@@ -12,12 +12,14 @@ import (
 )
 
 type config struct {
-	Addr      string
-	GameDir   string
-	DSN       string
-	ClientDir string // 遊戲客戶端目錄（道具圖示來源，選填）
-	GameAddr  string
-	Password  string // 只從環境變數讀，避免出現在 process 參數列
+	Addr        string
+	GameDir     string
+	DSN         string
+	ClientDir   string // 遊戲客戶端目錄（道具圖示來源，選填）
+	GameAddr    string
+	IconsDir    string // 匯出的圖示目錄
+	ExportIcons bool   // 匯出圖示後結束
+	Password    string // 只從環境變數讀，避免出現在 process 參數列
 }
 
 type gameConfig struct {
@@ -45,10 +47,15 @@ func loadConfig(args []string) (config, string, error) {
 	fs.StringVar(&cfg.Addr, "addr", envOr("L1JGO_WEB_ADDR", "127.0.0.1:8080"), "Web UI 監聽位址")
 	fs.StringVar(&cfg.GameDir, "game-dir", envOr("L1JGO_GAME_DIR", "."), "遊戲伺服器目錄（預設目前目錄）")
 	fs.StringVar(&cfg.ClientDir, "client-dir", os.Getenv("L1JGO_CLIENT_DIR"), "遊戲客戶端目錄（顯示道具圖示用）")
+	fs.StringVar(&cfg.IconsDir, "icons-dir", os.Getenv("L1JGO_ICONS_DIR"), "圖示 PNG 目錄（預設 <game-dir>/data/icons）")
+	fs.BoolVar(&cfg.ExportIcons, "export-icons", false, "從 -client-dir 匯出所有道具圖示到 -icons-dir 後結束")
 	if err := fs.Parse(args); err != nil {
 		return cfg, "", err
 	}
 	cfg.Password = os.Getenv("L1JGO_WEB_PASSWORD")
+	if cfg.IconsDir == "" {
+		cfg.IconsDir = filepath.Join(cfg.GameDir, "data", "icons")
+	}
 
 	var gc gameConfig
 	path := gameConfigPath(cfg.GameDir, os.Getenv("L1JGO_CONFIG"))

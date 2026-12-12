@@ -32,7 +32,7 @@ type app struct {
 	data       *gameData
 	pages      map[string]*template.Template
 	probe      portProbe
-	icons      *iconStore // nil 表示未設定客戶端目錄
+	icons      iconSource
 }
 
 // portProbe 快取遊戲埠探測結果，避免頻繁重新整理在遊戲伺服器留下大量連線紀錄。
@@ -95,7 +95,7 @@ func formatNumber(v any) string {
 }
 
 func newApp(cfg config, serverName string, st *store, gd *gameData) (*app, error) {
-	a := &app{cfg: cfg, serverName: serverName, store: st, data: gd, pages: map[string]*template.Template{}}
+	a := &app{icons: noIcons{}, cfg: cfg, serverName: serverName, store: st, data: gd, pages: map[string]*template.Template{}}
 	for _, page := range []string{"overview", "characters", "character", "clans"} {
 		t, err := template.New("layout.html").Funcs(funcs).
 			ParseFS(templateFS, "templates/layout.html", "templates/"+page+".html")

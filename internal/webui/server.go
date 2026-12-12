@@ -17,6 +17,9 @@ func Run(args []string) error {
 	if err != nil {
 		return err
 	}
+	if cfg.ExportIcons {
+		return runExport(cfg)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
@@ -37,11 +40,8 @@ func Run(args []string) error {
 		return err
 	}
 
-	if cfg.ClientDir != "" {
-		if a.icons, err = openIconStore(cfg.ClientDir); err != nil {
-			return err
-		}
-		slog.Info("道具圖示已載入", "count", len(a.icons.entries))
+	if a.icons, err = openIcons(cfg); err != nil {
+		return err
 	}
 
 	srv := &http.Server{Addr: cfg.Addr, Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second}
@@ -58,5 +58,43 @@ func Run(args []string) error {
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	return nil
+}
+
+// openIcons 優先用匯出好的圖示目錄，其次直接讀客戶端；都沒有就不顯示圖示。
+func openIcons(cfg config) (iconSource, error) {
+	dir, err := openDirIcons(cfg.IconsDir)
+	if err != nil {
+		return nil, err
+	}
+	if dir != nil {
+		slog.Info("道具圖示已載入", "dir", cfg.IconsDir, "count", len(dir.ids))
+		return dir, nil
+	}
+	if cfg.ClientDir == "" {
+		slog.Warn("沒有道具圖示：找不到圖示目錄，也未指定 -client-dir", "dir", cfg.IconsDir)
+		return noIcons{}, nil
+	}
+	client, err := openIconStore(cfg.ClientDir)
+	if err != nil {
+		return nil, err
+	}
+	slog.Info("道具圖示已載入", "client", cfg.ClientDir, "count", len(client.entries))
+	return client, nil
+}
+
+func runExport(cfg config) error {
+	if cfg.ClientDir == "" {
+		return errors.New("-export-icons 需要 -client-dir")
+	}
+	src, err := openIconStore(cfg.ClientDir)
+	if err != nil {
+		return err
+	}
+	written, failed, err := exportIcons(src, cfg.IconsDir)
+	if err != nil {
+		return err
+	}
+	slog.Info("圖示匯出完成", "dir", cfg.IconsDir, "written", written, "failed", failed)
 	return nil
 }

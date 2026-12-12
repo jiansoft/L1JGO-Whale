@@ -3,7 +3,7 @@
 # ============================================================
 
 # Stage 1: 編譯 Go 二進位
-FROM golang:1.23-alpine AS builder
+FROM golang:1.27-alpine AS builder
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download

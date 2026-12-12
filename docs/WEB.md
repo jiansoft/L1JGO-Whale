@@ -35,7 +35,33 @@ go run ./cmd/l1jgo-web -client-dir "D:\你的\天堂客戶端目錄"
 
 ## 道具圖示
 
-執行時從客戶端的 `Sprite*.idx` / `.pak` 讀取 `<inv_gfx>.tbt` 轉成 PNG，不會把圖檔寫入本專案。遊戲素材有版權，請勿提交到版控。
+先在有遊戲客戶端的機器匯出一次：
+
+```powershell
+go run ./cmd/l1jgo-web -export-icons -client-dir "D:\你的\天堂客戶端目錄"
+```
+
+圖示會寫到 `data/icons/<inv_gfx>.png`。把這個資料夾複製到 prod 的遊戲目錄即可，prod 不需要客戶端；放別處時用 `-icons-dir` / `L1JGO_ICONS_DIR` 指定。
+沒有圖示目錄時，若有指定 `-client-dir` 會直接讀客戶端。
+
+`data/icons/` 是遊戲素材，已列入 `.gitignore`，請勿提交到版控。
+
+## 部署到 prod
+
+不需要客戶端，也不需要原始碼。先編譯（prod 是 Linux 時先設 `$env:GOOS="linux"; $env:GOARCH="amd64"`）：
+
+```powershell
+go build -o l1jgo-web.exe ./cmd/l1jgo-web
+```
+
+prod 的遊戲目錄需要有：
+
+- 編譯出的 `l1jgo-web` 執行檔（樣板與 JavaScript 已內嵌）
+- `config/server.toml`（讀資料庫連線）
+- `data/yaml/`、`scripts/core/tables.lua`（名稱與經驗表）
+- `data/icons/`（匯出的圖示）
+
+在遊戲目錄直接執行即可。預設只能從本機瀏覽；要讓別台電腦連線需設 `L1JGO_WEB_PASSWORD` 並加 `-addr 0.0.0.0:8080`。
 
 ## 安全
 
