@@ -60,3 +60,25 @@ func TestDeathExpPenaltySkipsLowLevel(t *testing.T) {
 		t.Fatalf("10 級以下不應扣經驗 Exp=%d Level=%d", player.Exp, player.Level)
 	}
 }
+
+// 舊版直線公式存下的 52 級角色（經驗低於新表門檻）不可因為打怪或死亡被打回 50 級。
+func TestLegacyExpBelowThresholdDoesNotDropLevels(t *testing.T) {
+	ws := world.NewState()
+	deps := newDeathTombDeps(t, ws, false)
+
+	player := newDeathTombPlayer(t, 1)
+	player.Level, player.Exp = 52, 75_881_878
+	ws.AddPlayer(player)
+
+	addExp(player, 1000, deps)
+	if player.Level != 52 || player.Exp != 127_941_146+1000 {
+		t.Fatalf("加經驗後 Level=%d Exp=%d", player.Level, player.Exp)
+	}
+
+	// 死亡仍照 Java 扣經驗：從門檻扣完會降一級，但不可一次掉到 50
+	player.Exp = 75_881_878
+	applyDeathExpPenalty(player, deps)
+	if player.Level != 51 {
+		t.Fatalf("死亡後 Level=%d want=51", player.Level)
+	}
+}

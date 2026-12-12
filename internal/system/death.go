@@ -332,6 +332,7 @@ func mapDeathPenaltyEnabled(mapID int16, deps *handler.Deps) bool {
 // applyDeathExpPenalty 對齊 Java L1PcInstance.deathPenalty + onChangeExp：
 // 依 Lua 公式扣經驗（下一級所需經驗 × 比例），經驗不足當前等級門檻時降級。
 func applyDeathExpPenalty(player *world.PlayerInfo, deps *handler.Deps) {
+	repairLegacyExp(player, deps)
 	penalty := deps.Scripting.CalcDeathExpPenalty(int(player.Level), int(player.Exp))
 	if penalty <= 0 {
 		return

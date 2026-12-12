@@ -865,6 +865,7 @@ func clampPlayerExp(cur, gain int32) int32 {
 // 升級 HP/MP 公式在 Lua（scripts/core/levelup.lua）。
 // 經驗值表在 Lua（scripts/core/tables.lua）。
 func addExp(player *world.PlayerInfo, expGain int32, deps *handler.Deps) {
+	repairLegacyExp(player, deps)
 	player.Exp = clampPlayerExp(player.Exp, expGain)
 	gap := syncLevelWithExp(player, deps)
 
@@ -874,6 +875,19 @@ func addExp(player *world.PlayerInfo, expGain int32, deps *handler.Deps) {
 		handler.SendShowDrop(player.Session, handler.ShowDropExp, expGain)
 	}
 	afterLevelChange(player, gap, deps)
+}
+
+// repairLegacyExp 把低於目前等級門檻的經驗值補到門檻。
+// 舊版（51 級以上用直線公式、死亡扣經驗不降級）存下的角色會有這種資料，
+// 不補的話下一次經驗變動就會被判定降級。現行邏輯扣經驗後會立即降級，不會再產生這種狀態。
+func repairLegacyExp(player *world.PlayerInfo, deps *handler.Deps) {
+	floor := int32(deps.Scripting.ExpForLevel(int(player.Level)))
+	if player.Exp >= floor {
+		return
+	}
+	deps.Log.Info(fmt.Sprintf("修正舊版經驗值  角色=%s  等級=%d  經驗=%d→%d", player.Name, player.Level, player.Exp, floor))
+	player.Exp = floor
+	player.Dirty = true
 }
 
 // syncLevelWithExp 對齊 Java L1PcInstance.onChangeExp：由累積經驗反查等級（上限 99），
