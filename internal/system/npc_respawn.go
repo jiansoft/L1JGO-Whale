@@ -161,33 +161,46 @@ func (s *NpcRespawnSystem) respawnMobGroup(leader *world.NpcInfo, group *data.Mo
 
 // createMinion 從模板建立隊員 NPC。
 func (s *NpcRespawnSystem) createMinion(tmpl *data.NpcTemplate, x, y int32, leader *world.NpcInfo) *world.NpcInfo {
+	mob := newNpcFromTemplate(tmpl, x, y, leader.MapID, leader.Heading, s.deps.SprTable)
+	mob.SpawnX = leader.SpawnX
+	mob.SpawnY = leader.SpawnY
+	mob.SpawnMapID = leader.SpawnMapID
+	mob.IsMinion = true
+	mob.ShowID = leader.ShowID
+	ApplyNpcMinionHideLikeJava(mob, leader)
+	return mob
+}
+
+// newNpcFromTemplate 依 NPC 模板建立位於指定座標的 NPC。
+func newNpcFromTemplate(tmpl *data.NpcTemplate, x, y int32, mapID, heading int16, sprTable *data.SprTable) *world.NpcInfo {
 	atkSpeed := tmpl.AtkSpeed
 	moveSpeed := tmpl.PassiveSpeed
-	if s.deps.SprTable != nil {
+	if sprTable != nil {
 		gfx := int(tmpl.GfxID)
 		if tmpl.AtkSpeed != 0 {
-			if v := s.deps.SprTable.GetAttackSpeed(gfx, data.ActAttack); v > 0 {
+			if v := sprTable.GetAttackSpeed(gfx, data.ActAttack); v > 0 {
 				atkSpeed = int16(v)
 			}
 		}
 		if tmpl.PassiveSpeed != 0 {
-			if v := s.deps.SprTable.GetMoveSpeed(gfx, data.ActWalk); v > 0 {
+			if v := sprTable.GetMoveSpeed(gfx, data.ActWalk); v > 0 {
 				moveSpeed = int16(v)
 			}
 		}
 	}
-	mob := &world.NpcInfo{
+	return &world.NpcInfo{
 		ID:                world.NextNpcID(),
 		NpcID:             tmpl.NpcID,
 		Impl:              tmpl.Impl,
 		GfxID:             tmpl.GfxID,
+		LightSize:         byte(tmpl.LightSize),
 		Name:              tmpl.Name,
 		NameID:            tmpl.NameID,
 		Level:             tmpl.Level,
 		X:                 x,
 		Y:                 y,
-		MapID:             leader.MapID,
-		Heading:           leader.Heading,
+		MapID:             mapID,
+		Heading:           heading,
 		HP:                tmpl.HP,
 		MaxHP:             tmpl.HP,
 		MP:                tmpl.MP,
@@ -222,12 +235,8 @@ func (s *NpcRespawnSystem) createMinion(tmpl *data.NpcTemplate, x, y int32, lead
 		EarthRes:          tmpl.EarthRes,
 		WeakAttr:          tmpl.WeakAttr,
 		WeaponRequired:    tmpl.WeaponRequired,
-		SpawnX:            leader.SpawnX,
-		SpawnY:            leader.SpawnY,
-		SpawnMapID:        leader.SpawnMapID,
-		IsMinion:          true,
-		ShowID:            leader.ShowID,
+		SpawnX:            x,
+		SpawnY:            y,
+		SpawnMapID:        mapID,
 	}
-	ApplyNpcMinionHideLikeJava(mob, leader)
-	return mob
 }

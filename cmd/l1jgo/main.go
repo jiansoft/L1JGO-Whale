@@ -190,6 +190,11 @@ func run() error {
 	}
 	printStat("路燈點位", len(lightSpawnList))
 
+	bossTable, err := data.LoadBossSpawnTable("data/yaml/boss_spawn.yaml", time.Now())
+	if err != nil {
+		return fmt.Errorf("load boss spawn: %w", err)
+	}
+
 	mapDataTable, err := data.LoadMapData("data/yaml/map_list.yaml", "map")
 	if err != nil {
 		return fmt.Errorf("load map data: %w", err)
@@ -708,6 +713,9 @@ func run() error {
 	deps.Summon = summonSys
 	runner.Register(system.NewBuffTickSystem(worldState, deps))
 	runner.Register(system.NewNpcRespawnSystem(worldState, mapDataTable, deps))
+	bossSys := system.NewBossSpawnSystem(worldState, mapDataTable, deps, bossTable)
+	printStat("Boss 重生點", bossSys.Count())
+	runner.Register(bossSys)
 	runner.Register(system.NewNpcAISystem(worldState, deps))
 	runner.Register(system.NewCompanionAISystem(worldState, deps))
 	// Phase 3: Post-update

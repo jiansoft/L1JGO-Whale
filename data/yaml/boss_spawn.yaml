@@ -1,0 +1,266 @@
+# Boss 重生表，轉自 l1j-tw 的 spawnlist_boss.sql 與 data/xml/Cycle/BossCycle.xml。
+# 週期：每個 period 開一輪，在該輪的 [start, end] 時段內隨機挑時間出現；end 省略代表到週期結束。
+# base_date / base_time 是起算點，省略時為伺服器啟動當天 00:00。
+
+# 啟動時是否讓 Boss 在目前這一輪就出現（Java: InitBossSpawn）
+init_spawn: true
+
+# 原版週期
+cycles:
+  DK:      {period: 7h, start: 3h30m, base_date: "2008-05-18", base_time: "00:00"}
+  Oren:    {period: 5h, start: 2h30m, base_date: "2002-07-23"}
+  Aden:    {period: 4h, start: 1h30m, base_time: "01:30"}
+  Caspa:   {period: 1h, start: 30m}
+  1Drake:  {period: 2h, end: 1h}
+  2Drake:  {period: 3h, start: 1h30m}
+  Night:   {period: 4h, end: 2h}
+  Dragon:  {period: 24h}
+  etc1:    {period: 10m}
+  Unknown: {period: 7h, start: 3h30m, base_date: "2008-05-18", base_time: "00:00"}
+
+# 覆蓋上面的同名週期（來自 l1j-tw 的 users/BossCycle.xml）。整段刪掉即回到原版間隔。
+overrides:
+  DK:      {period: 10m}
+  Oren:    {period: 10m}
+  Aden:    {period: 10m}
+  Caspa:   {period: 10m}
+  1Drake:  {period: 10m}
+  2Drake:  {period: 10m}
+  Night:   {period: 10m}
+  Dragon:  {period: 18h}
+  etc1:    {period: 10m}
+  Unknown: {period: 10m}
+
+spawns:
+  # 希爾黛斯
+  - {npc_id: 45228, cycle: Caspa, map_id: 63, x: 32804, y: 32869, count: 1, locx1: 32576, locy1: 32640, locx2: 32895, locy2: 32959, heading: 5, percentage: 100, respawn_screen: true}
+  # 老虎
+  - {npc_id: 45313, cycle: Unknown, map_id: 480, x: 32767, y: 32899, count: 1, locx1: 32660, locy1: 32791, locx2: 32875, locy2: 33007, percentage: 100}
+  # 強盜
+  - {npc_id: 45317, cycle: DK, map_id: 56, x: 32770, y: 32730, count: 1, locx1: 32704, locy1: 32704, locx2: 32831, locy2: 32831, heading: 5, percentage: 100, respawn_screen: true}
+  # 巨大鱷魚
+  - {npc_id: 45338, cycle: Caspa, map_id: 4, x: 33503, y: 33205, count: 1, locx1: 33485, locy1: 33185, locx2: 33522, locy2: 33227, percentage: 100}
+  # 強盜頭目
+  - {npc_id: 45370, cycle: etc1, map_id: 4, x: 33878, y: 32749, count: 1, randomx: 10, randomy: 10, percentage: 100}
+  # 強盜頭目
+  - {npc_id: 45370, cycle: etc1, map_id: 4, x: 33859, y: 32766, count: 1, randomx: 10, randomy: 10, percentage: 100}
+  # 強盜頭目
+  - {npc_id: 45370, cycle: etc1, map_id: 4, x: 33781, y: 32681, count: 1, randomx: 10, randomy: 10, percentage: 100}
+  # 強盜頭目
+  - {npc_id: 45370, cycle: etc1, map_id: 4, x: 33841, y: 32778, count: 1, randomx: 10, randomy: 10, percentage: 100}
+  # 強盜頭目
+  - {npc_id: 45370, cycle: etc1, map_id: 4, x: 33820, y: 32664, count: 1, randomx: 10, randomy: 10, percentage: 100}
+  # 魔法師
+  - {npc_id: 45456, cycle: etc1, map_id: 12, x: 32727, y: 32751, count: 1, locx1: 32704, locy1: 32704, locx2: 32831, locy2: 32831, group_id: 15, percentage: 100}
+  # 德雷克
+  - {npc_id: 45458, cycle: Oren, map_id: 443, x: 32764, y: 32837, count: 1, heading: 5, percentage: 100}
+  # 卡士伯
+  - {npc_id: 45488, cycle: Caspa, map_id: 9, x: 32762, y: 32768, count: 1, locx1: 32704, locy1: 32704, locx2: 32831, locy2: 32831, group_id: 14, percentage: 100, respawn_screen: true, map_random: 2}
+  # 庫曼
+  - {npc_id: 45492, cycle: etc1, map_id: 480, x: 32767, y: 32899, count: 1, locx1: 32660, locy1: 32791, locx2: 32875, locy2: 33007, group_id: 49, percentage: 100}
+  # 曼波兔
+  - {npc_id: 45534, cycle: Caspa, map_id: 440, x: 32594, y: 33009, count: 1, locx1: 32581, locy1: 32993, locx2: 32654, locy2: 33044, group_id: 20, percentage: 100, respawn_screen: true}
+  # 潔尼斯女王
+  - {npc_id: 45513, cycle: Oren, map_id: 110, x: 32798, y: 32798, count: 1, locx1: 32704, locy1: 32704, locx2: 32895, locy2: 32895, heading: 6, percentage: 100, respawn_screen: true}
+  # 伊弗利特
+  - {npc_id: 45516, cycle: 1Drake, map_id: 4, x: 33644, y: 32269, count: 1, locx1: 33635, locy1: 32232, locx2: 33659, locy2: 32300, percentage: 100, respawn_screen: true}
+  # 伊弗利特
+  - {npc_id: 45516, cycle: 1Drake, map_id: 4, x: 33672, y: 32311, count: 1, locx1: 33655, locy1: 32288, locx2: 33690, locy2: 32335, percentage: 100, respawn_screen: true}
+  # 伊弗利特
+  - {npc_id: 45516, cycle: 1Drake, map_id: 4, x: 33719, y: 32269, count: 1, locx1: 33697, locy1: 32237, locx2: 33740, locy2: 32283, percentage: 100, respawn_screen: true}
+  # 伊弗利特
+  - {npc_id: 45516, cycle: 1Drake, map_id: 4, x: 33737, y: 32281, count: 1, locx1: 33723, locy1: 32270, locx2: 33765, locy2: 32329, percentage: 100, respawn_screen: true}
+  # 飛龍
+  - {npc_id: 45529, cycle: 2Drake, map_id: 4, x: 33406, y: 32412, count: 1, locx1: 33398, locy1: 32403, locx2: 33410, locy2: 32415, heading: 5, group_id: 17, percentage: 100, respawn_screen: true}
+  # 飛龍
+  - {npc_id: 45529, cycle: 1Drake, map_id: 4, x: 33355, y: 32353, count: 1, locx1: 33339, locy1: 32348, locx2: 33354, locy2: 32363, heading: 5, percentage: 100, respawn_screen: true}
+  # 飛龍
+  - {npc_id: 45529, cycle: 1Drake, map_id: 4, x: 33389, y: 32336, count: 1, locx1: 33382, locy1: 32330, locx2: 33397, locy2: 32345, heading: 5, percentage: 100, respawn_screen: true}
+  # 飛龍
+  - {npc_id: 45529, cycle: 2Drake, map_id: 4, x: 33365, y: 32384, count: 1, locx1: 33356, locy1: 32375, locx2: 33371, locy2: 32390, heading: 5, group_id: 17, percentage: 100, respawn_screen: true}
+  # 曼波兔
+  - {npc_id: 45535, cycle: Caspa, map_id: 430, x: 32799, y: 32839, count: 1, locx1: 32723, locy1: 32787, locx2: 32875, locy2: 32892, group_id: 21, percentage: 100, respawn_screen: true}
+  # 黑長者
+  - {npc_id: 45545, cycle: Caspa, map_id: 4, x: 33385, y: 32349, count: 1, randomx: 1, randomy: 1, group_id: 16, percentage: 100, respawn_screen: true}
+  # 黑長者
+  - {npc_id: 45545, cycle: Caspa, map_id: 4, x: 33271, y: 32394, count: 1, randomx: 1, randomy: 1, group_id: 16, percentage: 100, respawn_screen: true}
+  # 變形怪
+  - {npc_id: 45546, cycle: Aden, map_id: 4, x: 33709, y: 33307, count: 1, locx1: 33698, locy1: 33281, locx2: 33745, locy2: 33328, percentage: 100, respawn_screen: true}
+  # 幻象眼魔
+  - {npc_id: 45547, cycle: Oren, map_id: 120, x: 32800, y: 32799, count: 1, locx1: 32722, locy1: 32722, locx2: 32877, locy2: 32877, percentage: 100, respawn_screen: true}
+  # 巴風特
+  - {npc_id: 45573, cycle: Oren, map_id: 2, x: 32706, y: 32846, count: 1, locx1: 32704, locy1: 32842, locx2: 32711, locy2: 32849, heading: 5, percentage: 100, respawn_screen: true}
+  # 巴列斯
+  - {npc_id: 45583, cycle: Oren, map_id: 24, x: 32768, y: 32768, count: 1, locx1: 32758, locy1: 32758, locx2: 32777, locy2: 32777, percentage: 100, respawn_screen: true}
+  # 巨大牛人
+  - {npc_id: 45584, cycle: Aden, map_id: 70, x: 32652, y: 32726, count: 1, locx1: 32640, locy1: 32713, locx2: 32676, locy2: 32761, percentage: 100, respawn_screen: true}
+  # 克特
+  - {npc_id: 45600, cycle: Night, map_id: 0, x: 32635, y: 32959, count: 1, locx1: 32621, locy1: 32951, locx2: 32640, locy2: 32971, group_id: 13, percentage: 100, respawn_screen: true}
+  # 死亡騎士
+  - {npc_id: 45601, cycle: DK, map_id: 11, x: 32799, y: 32804, count: 1, locx1: 32704, locy1: 32704, locx2: 32831, locy2: 32831, percentage: 100, respawn_screen: true, map_random: 3}
+  # 吸血鬼
+  - {npc_id: 45606, cycle: Oren, map_id: 130, x: 32799, y: 32799, count: 1, locx1: 32722, locy1: 32722, locx2: 32877, locy2: 32877, heading: 6, percentage: 100, respawn_screen: true}
+  # 古代巨人
+  - {npc_id: 45610, cycle: Aden, map_id: 4, x: 34230, y: 33369, count: 1, locx1: 34238, locy1: 33383, locx2: 34254, locy2: 33406, percentage: 100, respawn_screen: true}
+  # 巨蟻女皇
+  - {npc_id: 45614, cycle: DK, map_id: 543, x: 32742, y: 32856, count: 1, randomx: 12, randomy: 12, heading: 4, percentage: 100, respawn_screen: true}
+  # 不死鳥
+  - {npc_id: 45617, cycle: DK, map_id: 4, x: 33723, y: 32255, count: 1, locx1: 33718, locy1: 32240, locx2: 33725, locy2: 32268, percentage: 100, respawn_screen: true}
+  # 騎士范德
+  - {npc_id: 45618, cycle: Oren, map_id: 180, x: 32724, y: 32822, count: 1, locx1: 32576, locy1: 32768, locx2: 32767, locy2: 32959, heading: 5, percentage: 100, respawn_screen: true}
+  # 混沌
+  - {npc_id: 45625, cycle: DK, map_id: 522, x: 32734, y: 32895, count: 1, randomx: 6, randomy: 6, percentage: 100, respawn_screen: true}
+  # 獨角獸
+  - {npc_id: 45640, cycle: Caspa, map_id: 303, x: 32740, y: 32735, count: 3, locx1: 32728, locy1: 32717, locx2: 32752, locy2: 32753, heading: 4, percentage: 100, respawn_screen: true}
+  # 土精靈王
+  - {npc_id: 45642, cycle: Caspa, map_id: 303, x: 32727, y: 32749, count: 3, locx1: 32685, locy1: 32701, locx2: 32770, locy2: 32798, heading: 4, percentage: 100, respawn_screen: true}
+  # 水精靈王
+  - {npc_id: 45643, cycle: Caspa, map_id: 303, x: 32762, y: 32616, count: 3, locx1: 32717, locy1: 32593, locx2: 32808, locy2: 32640, heading: 4, percentage: 100, respawn_screen: true}
+  # 風精靈王
+  - {npc_id: 45644, cycle: Caspa, map_id: 303, x: 32624, y: 32807, count: 3, locx1: 32588, locy1: 32739, locx2: 32660, locy2: 32876, heading: 4, percentage: 100, respawn_screen: true}
+  # 火精靈王
+  - {npc_id: 45645, cycle: Caspa, map_id: 303, x: 32833, y: 32778, count: 3, locx1: 32798, locy1: 32738, locx2: 32869, locy2: 32818, heading: 4, percentage: 100, respawn_screen: true}
+  # 深淵之主
+  - {npc_id: 45646, cycle: Oren, map_id: 430, x: 32824, y: 32815, count: 1, locx1: 32704, locy1: 32768, locx2: 32959, locy2: 33023, group_id: 22, percentage: 100, respawn_screen: true}
+  # 惡魔
+  - {npc_id: 45649, cycle: Oren, map_id: 82, x: 32698, y: 32823, count: 1, locx1: 32640, locy1: 32768, locx2: 32767, locy2: 32895, percentage: 100, respawn_screen: true}
+  # 殭屍王
+  - {npc_id: 45650, cycle: Oren, map_id: 140, x: 32800, y: 32797, count: 1, locx1: 32722, locy1: 32722, locx2: 32877, locy2: 32877, percentage: 100, respawn_screen: true}
+  # 黑豹
+  - {npc_id: 45652, cycle: Oren, map_id: 150, x: 32794, y: 32800, count: 1, locx1: 32722, locy1: 32722, locx2: 32877, locy2: 32877, heading: 5, percentage: 100, respawn_screen: true}
+  # 木乃伊王
+  - {npc_id: 45653, cycle: Oren, map_id: 160, x: 32721, y: 32822, count: 1, locx1: 32576, locy1: 32768, locx2: 32767, locy2: 32959, heading: 3, percentage: 100, respawn_screen: true}
+  # 艾莉絲
+  - {npc_id: 45654, cycle: Oren, map_id: 170, x: 32721, y: 32822, count: 1, locx1: 32576, locy1: 32768, locx2: 32767, locy2: 32959, percentage: 100, respawn_screen: true}
+  # 阿利歐克
+  - {npc_id: 45671, cycle: Aden, map_id: 243, x: 32681, y: 32947, count: 1, locx1: 32678, locy1: 32937, locx2: 32692, locy2: 32948, heading: 5, percentage: 100, respawn_screen: true}
+  # 巫妖
+  - {npc_id: 45672, cycle: Oren, map_id: 190, x: 32716, y: 32817, count: 1, locx1: 32576, locy1: 32768, locx2: 32767, locy2: 32959, percentage: 100, respawn_screen: true}
+  # 鐮刀死神
+  - {npc_id: 45673, cycle: Oren, map_id: 200, x: 32784, y: 32806, count: 1, locx1: 32576, locy1: 32768, locx2: 32831, locy2: 33023, heading: 6, percentage: 100, respawn_screen: true}
+  # 死亡
+  - {npc_id: 45674, cycle: DK, map_id: 523, x: 32746, y: 32897, count: 1, percentage: 100, respawn_screen: true}
+  # 火焰之影
+  - {npc_id: 45675, cycle: DK, map_id: 524, x: 32733, y: 32894, count: 1, percentage: 100, respawn_screen: true}
+  # 反王肯恩
+  - {npc_id: 45680, cycle: Aden, map_id: 4, x: 34092, y: 33262, count: 1, locx1: 34079, locy1: 33250, locx2: 34100, locy2: 33271, group_id: 18, percentage: 100}
+  # 林德拜爾
+  - {npc_id: 45681, cycle: Dragon, map_id: 4, x: 34041, y: 33007, count: 1, randomx: 3, randomy: 3, percentage: 100}
+  # 安塔瑞斯
+  - {npc_id: 45682, cycle: Dragon, map_id: 37, x: 32697, y: 32823, count: 1, randomx: 3, randomy: 3, percentage: 100}
+  # 法利昂
+  - {npc_id: 45683, cycle: Dragon, map_id: 65, x: 32771, y: 32831, count: 1, randomx: 3, randomy: 3, percentage: 100}
+  # 巴拉卡斯
+  - {npc_id: 45684, cycle: Dragon, map_id: 67, x: 32725, y: 32800, count: 1, randomx: 3, randomy: 3, percentage: 100}
+  # 墮落
+  - {npc_id: 45685, cycle: DK, map_id: 410, x: 32904, y: 32801, count: 1, locx1: 32889, locy1: 32788, locx2: 32916, locy2: 32810, percentage: 100, respawn_screen: true}
+  # 高麗幼犬
+  - {npc_id: 45711, cycle: Unknown, map_id: 440, x: 32511, y: 33024, count: 1, locx1: 32276, locy1: 32785, locx2: 32746, locy2: 33263, percentage: 100}
+  # 高麗幼犬
+  - {npc_id: 45711, cycle: Unknown, map_id: 480, x: 32767, y: 32899, count: 1, locx1: 32660, locy1: 32791, locx2: 32875, locy2: 33007, percentage: 100}
+  # 高麗幼犬
+  - {npc_id: 45711, cycle: Unknown, map_id: 70, x: 32796, y: 32863, count: 1, locx1: 32629, locy1: 32692, locx2: 32964, locy2: 32978, percentage: 100}
+  # 高麗幼犬
+  - {npc_id: 45711, cycle: Unknown, map_id: 69, x: 32671, y: 32862, count: 1, locx1: 32527, locy1: 32718, locx2: 32815, locy2: 33007, percentage: 100}
+  # 高麗幼犬
+  - {npc_id: 45711, cycle: Unknown, map_id: 0, x: 32522, y: 33013, count: 1, locx1: 32299, locy1: 32787, locx2: 32745, locy2: 33240, percentage: 100}
+  # 高麗幼犬
+  - {npc_id: 45711, cycle: Unknown, map_id: 68, x: 32804, y: 32734, count: 1, locx1: 32654, locy1: 32591, locx2: 32955, locy2: 32878, percentage: 100}
+  # 高麗幼犬
+  - {npc_id: 45711, cycle: Unknown, map_id: 4, x: 33408, y: 32834, count: 5, locx1: 32528, locy1: 32200, locx2: 34288, locy2: 33519, percentage: 100}
+  # 大王烏賊
+  - {npc_id: 45734, cycle: Unknown, map_id: 558, x: 32781, y: 32799, count: 1, locx1: 32704, locy1: 32768, locx2: 33215, locy2: 33279, percentage: 100, respawn_screen: true}
+  # 半魚人首領
+  - {npc_id: 45735, cycle: Unknown, map_id: 558, x: 32781, y: 32799, count: 1, locx1: 32704, locy1: 32768, locx2: 33215, locy2: 33279, percentage: 100, respawn_screen: true}
+  # 炎魔
+  - {npc_id: 45752, cycle: DK, map_id: 603, x: 32726, y: 32832, count: 1, percentage: 100, respawn_screen: true}
+  # 污濁妖魔鬥士
+  - {npc_id: 45772, cycle: Unknown, map_id: 244, x: 32729, y: 32792, count: 1, locx1: 32729, locy1: 32792, locx2: 32809, locy2: 32930, heading: 5, percentage: 100, respawn_screen: true}
+  # 樹精
+  - {npc_id: 45795, cycle: Unknown, map_id: 244, x: 32841, y: 32913, count: 1, locx1: 32841, locy1: 32913, locx2: 32880, locy2: 32947, heading: 5, percentage: 100, respawn_screen: true}
+  # 瑪依奴夏門的鑽石高侖
+  - {npc_id: 45801, cycle: Unknown, map_id: 255, x: 32778, y: 32797, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 瑪依奴夏門
+  - {npc_id: 45802, cycle: Unknown, map_id: 256, x: 32696, y: 32793, count: 1, locx1: 32640, locy1: 32768, locx2: 32895, locy2: 33023, heading: 5, percentage: 100, respawn_screen: true}
+  # 巴貝多
+  - {npc_id: 45829, cycle: Unknown, map_id: 254, x: 32675, y: 32860, count: 1, percentage: 100, respawn_screen: true}
+  # 法利昂的信仰者
+  - {npc_id: 81081, cycle: Caspa, map_id: 60, x: 32727, y: 32808, count: 1, locx1: 32640, locy1: 32768, locx2: 32767, locy2: 32895, heading: 5, percentage: 100, respawn_screen: true}
+  # 法利昂的信仰者
+  - {npc_id: 81081, cycle: Caspa, map_id: 61, x: 32727, y: 32808, count: 1, locx1: 32640, locy1: 32768, locx2: 32767, locy2: 32895, heading: 5, percentage: 100, respawn_screen: true}
+  # 豪勢
+  - {npc_id: 45548, cycle: Oren, map_id: 484, x: 32775, y: 32849, count: 1, locx1: 32710, locy1: 32770, locx2: 32830, locy2: 32895, heading: 5, percentage: 100}
+  # 暗殺團長．佈雷哲
+  - {npc_id: 45585, cycle: Unknown, map_id: 495, x: 32785, y: 32837, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 親衛隊長．凱特
+  - {npc_id: 45574, cycle: Unknown, map_id: 494, x: 32831, y: 32762, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 暗殺軍王．史雷佛
+  - {npc_id: 45648, cycle: Unknown, map_id: 492, x: 32853, y: 32863, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 突擊旅長．暗黑劍士
+  - {npc_id: 45577, cycle: Unknown, map_id: 452, x: 32783, y: 32837, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 巴蘭卡
+  - {npc_id: 45844, cycle: Unknown, map_id: 453, x: 32838, y: 32758, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 魔獸師長．辛克萊
+  - {npc_id: 45588, cycle: Unknown, map_id: 456, x: 32745, y: 32823, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 魔獸團長．凱巴勒
+  - {npc_id: 45607, cycle: Unknown, map_id: 455, x: 32758, y: 32823, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 神官長．邦妮
+  - {npc_id: 45612, cycle: Unknown, map_id: 466, x: 32770, y: 32829, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 魔法團長．卡勒米爾
+  - {npc_id: 45602, cycle: Unknown, map_id: 461, x: 32842, y: 32821, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 法令軍王．蕾雅
+  - {npc_id: 45863, cycle: Unknown, map_id: 462, x: 32805, y: 32839, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 傭兵隊長．麥帕斯托
+  - {npc_id: 45608, cycle: Unknown, map_id: 471, x: 32791, y: 32815, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 冥法團長．可利波斯
+  - {npc_id: 45615, cycle: Unknown, map_id: 473, x: 32922, y: 32846, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 冥法軍王．海露拜
+  - {npc_id: 45676, cycle: Unknown, map_id: 475, x: 32785, y: 32844, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 伯爵的親衛隊
+  - {npc_id: 46024, cycle: Unknown, map_id: 250, x: 32737, y: 32827, count: 1, heading: 5, group_id: 51, percentage: 100, respawn_screen: true}
+  # 塔洛斯伯爵
+  - {npc_id: 46025, cycle: Unknown, map_id: 251, x: 32809, y: 32796, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 曼孟
+  - {npc_id: 46026, cycle: Unknown, map_id: 251, x: 32797, y: 32790, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 瑪雅
+  - {npc_id: 46037, cycle: Unknown, map_id: 258, x: 32796, y: 33072, count: 1, heading: 6, percentage: 100, respawn_screen: true}
+  # 受詛咒的 梅杜莎
+  - {npc_id: 45935, cycle: 1Drake, map_id: 60, x: 32700, y: 32830, count: 1, locx1: 32640, locy1: 32768, locx2: 32767, locy2: 32895, percentage: 100, respawn_screen: true}
+  # 受詛咒的 水精靈王
+  - {npc_id: 45942, cycle: 1Drake, map_id: 61, x: 32700, y: 32830, count: 1, locx1: 32640, locy1: 32768, locx2: 32767, locy2: 32895, percentage: 100, respawn_screen: true}
+  # 受詛咒的巫女莎爾
+  - {npc_id: 45941, cycle: 1Drake, map_id: 63, x: 32735, y: 32799, count: 1, locx1: 32576, locy1: 32640, locx2: 32895, locy2: 32959, percentage: 100, respawn_screen: true}
+  # 水之精靈
+  - {npc_id: 45931, cycle: 1Drake, map_id: 63, x: 32735, y: 32799, count: 1, locx1: 32576, locy1: 32640, locx2: 32895, locy2: 32959, percentage: 100, respawn_screen: true}
+  # 卡普
+  - {npc_id: 45943, cycle: 1Drake, map_id: 63, x: 32735, y: 32799, count: 2, locx1: 32576, locy1: 32640, locx2: 32895, locy2: 32959, percentage: 100, respawn_screen: true}
+  # 巨大蜈蚣
+  - {npc_id: 45944, cycle: 1Drake, map_id: 63, x: 32735, y: 32799, count: 1, locx1: 32735, locy1: 32640, locx2: 32895, locy2: 32799, percentage: 100, respawn_screen: true}
+  # 長老．琪娜
+  - {npc_id: 45955, cycle: Unknown, map_id: 530, x: 32862, y: 32840, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 長老．巴塔斯
+  - {npc_id: 45956, cycle: Unknown, map_id: 531, x: 32757, y: 32744, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 長老．巴塔斯
+  - {npc_id: 45957, cycle: Unknown, map_id: 531, x: 32791, y: 32786, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 長老．安迪斯
+  - {npc_id: 45958, cycle: Unknown, map_id: 531, x: 32845, y: 32857, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 長老．艾迪爾
+  - {npc_id: 45959, cycle: Unknown, map_id: 532, x: 32789, y: 32812, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 長老．泰瑪斯
+  - {npc_id: 45960, cycle: Unknown, map_id: 533, x: 32859, y: 32897, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 長老．拉曼斯
+  - {npc_id: 45961, cycle: Unknown, map_id: 533, x: 32789, y: 32891, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 長老．巴陸德
+  - {npc_id: 45962, cycle: Unknown, map_id: 533, x: 32753, y: 32811, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 副神官．卡山德拉
+  - {npc_id: 45963, cycle: Unknown, map_id: 534, x: 32858, y: 32821, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 底比斯之神 阿努比斯
+  - {npc_id: 46124, cycle: etc1, map_id: 782, x: 32782, y: 32827, count: 1, heading: 6, percentage: 100, respawn_screen: true}
+  # 底比斯之神 荷魯斯
+  - {npc_id: 46123, cycle: etc1, map_id: 782, x: 32782, y: 32836, count: 1, heading: 6, percentage: 100, respawn_screen: true}
+  # アイス クイーン
+  - {npc_id: 46141, cycle: Oren, map_id: 74, x: 32842, y: 32921, count: 1, heading: 5, percentage: 100, respawn_screen: true}
+  # 冰魔
+  - {npc_id: 46142, cycle: Oren, map_id: 73, x: 32753, y: 32776, count: 1, randomx: 10, randomy: 10, heading: 5, percentage: 100, respawn_screen: true}
+  # 精銳 黑騎士隊長
+  - {npc_id: 81321, cycle: Night, map_id: 28, x: 32768, y: 32768, count: 1, locx1: 32704, locy1: 32704, locx2: 32831, locy2: 32831, group_id: 79, percentage: 100, respawn_screen: true}
