@@ -70,6 +70,8 @@ type gameData struct {
 	npcs   map[int32]string
 	quests map[int32]string
 	exp    map[int]int64 // 等級 → 累積經驗
+
+	itemIconByName map[string]int32 // buff 圖示遞補用
 }
 
 func readYAML(dir, file string, out any) error {
@@ -111,6 +113,8 @@ func loadGameData(dir string) (*gameData, error) {
 			gd.items[it.ItemID] = it
 		}
 	}
+
+	gd.itemIconByName = fallbackItemIcons(gd.items)
 
 	var names struct {
 		Skills []struct {

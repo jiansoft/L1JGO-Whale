@@ -41,7 +41,8 @@ go run ./cmd/l1jgo-web -client-dir "D:\你的\天堂客戶端目錄"
 go run ./cmd/l1jgo-web -export-icons -client-dir "D:\你的\天堂客戶端目錄"
 ```
 
-圖示會寫到 `data/icons/<inv_gfx>.png`。把這個資料夾複製到 prod 的遊戲目錄即可，prod 不需要客戶端；放別處時用 `-icons-dir` / `L1JGO_ICONS_DIR` 指定。
+圖示會寫到 `data/icons/<編號>.png`（道具與法術圖示），並附上法術對照表 `spellicon.idx`。
+Buff 的圖示依法術表；表裡沒有的（騎士、龍騎士、幻術師技能與藥水狀態）用同名技能書或道具的圖示。把這個資料夾複製到 prod 的遊戲目錄即可，prod 不需要客戶端；放別處時用 `-icons-dir` / `L1JGO_ICONS_DIR` 指定。
 沒有圖示目錄時，若有指定 `-client-dir` 會直接讀客戶端。
 
 `data/icons/` 是遊戲素材，已列入 `.gitignore`，請勿提交到版控。

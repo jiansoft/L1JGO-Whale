@@ -331,6 +331,12 @@ func (a *app) characterDetail(ctx context.Context, r *http.Request) (string, vie
 			}
 		}
 	}
+	spells := a.icons.spells()
+	for i := range page.Buffs {
+		if icon := a.data.buffIcon(page.Buffs[i].SkillID, spells); a.icons.has(icon) {
+			page.Buffs[i].Icon = icon
+		}
+	}
 	return "character", view{Title: c.Name, Nav: "characters", Data: page}, nil
 }
 

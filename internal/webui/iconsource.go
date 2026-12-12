@@ -13,17 +13,21 @@ import (
 type iconSource interface {
 	has(id int32) bool
 	png(id int32) ([]byte, error)
+	spells() []int32 // skill_id-1 → 圖示編號
 }
 
 type noIcons struct{}
 
 func (noIcons) has(int32) bool            { return false }
 func (noIcons) png(int32) ([]byte, error) { return nil, errNotFound }
+func (noIcons) spells() []int32           { return nil }
 
 // dirIcons 讀取 -export-icons 產生的 <inv_gfx>.png，prod 不需要客戶端。
 type dirIcons struct {
 	dir string
 	ids map[int32]bool
+
+	spellIDs []int32
 }
 
 // openDirIcons 列出目錄中的圖示；目錄不存在或沒有圖示時回傳 (nil, nil)。
@@ -48,8 +52,15 @@ func openDirIcons(dir string) (*dirIcons, error) {
 	if len(d.ids) == 0 {
 		return nil, nil
 	}
+	raw, err := os.ReadFile(filepath.Join(dir, spellIconFile))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	d.spellIDs = parseSpellIcons(raw)
 	return d, nil
 }
+
+func (d *dirIcons) spells() []int32 { return d.spellIDs }
 
 func (d *dirIcons) has(id int32) bool { return d.ids[id] }
 
@@ -65,6 +76,15 @@ func (d *dirIcons) png(id int32) ([]byte, error) {
 func exportIcons(src *iconStore, dir string) (written, failed int, err error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return 0, 0, err
+	}
+	table, err := src.spellTable()
+	if err != nil {
+		return 0, 0, fmt.Errorf("讀取法術圖示對照表: %w", err)
+	}
+	if table != nil {
+		if err := os.WriteFile(filepath.Join(dir, spellIconFile), table, 0o644); err != nil {
+			return 0, 0, err
+		}
 	}
 	for id := range src.entries {
 		data, err := src.png(id)

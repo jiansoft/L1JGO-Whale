@@ -19,6 +19,7 @@ import (
 // 圖檔只存在記憶體，不複製進本專案。
 type iconStore struct {
 	entries map[int32]pakEntry
+	table   *pakEntry // spellicon.idx 的位置
 	mu      sync.Mutex
 	cache   map[int32][]byte
 }
@@ -63,6 +64,10 @@ func (s *iconStore) addIndex(pak string, raw []byte) {
 	}
 	for rec := raw[4:]; len(rec) >= idxRecordSize; rec = rec[idxRecordSize:] {
 		name, _, _ := bytes.Cut(rec[4:24], []byte{0})
+		entry := pakEntry{pak, binary.LittleEndian.Uint32(rec), binary.LittleEndian.Uint32(rec[24:])}
+		if s.table == nil && strings.EqualFold(string(name), spellIconFile) {
+			s.table = &entry
+		}
 		stem, ok := strings.CutSuffix(strings.ToLower(string(name)), ".tbt")
 		if !ok {
 			continue
@@ -72,7 +77,7 @@ func (s *iconStore) addIndex(pak string, raw []byte) {
 			continue
 		}
 		if _, dup := s.entries[id]; !dup {
-			s.entries[id] = pakEntry{pak, binary.LittleEndian.Uint32(rec), binary.LittleEndian.Uint32(rec[24:])}
+			s.entries[id] = entry
 		}
 	}
 }
@@ -95,17 +100,8 @@ func (s *iconStore) png(id int32) ([]byte, error) {
 	if data, ok := s.cache[id]; ok {
 		return data, nil
 	}
-	e := s.entries[id]
-	if e.size > maxIconBytes {
-		return nil, fmt.Errorf("圖示 %d 大小異常: %d", id, e.size)
-	}
-	f, err := os.Open(e.pak)
+	raw, err := readEntry(s.entries[id])
 	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	raw := make([]byte, e.size)
-	if _, err := io.ReadFull(io.NewSectionReader(f, int64(e.offset), int64(e.size)), raw); err != nil {
 		return nil, fmt.Errorf("讀取圖示 %d: %w", id, err)
 	}
 	img, err := decodeTBT(raw)
@@ -118,6 +114,38 @@ func (s *iconStore) png(id int32) ([]byte, error) {
 	}
 	s.cache[id] = buf.Bytes()
 	return buf.Bytes(), nil
+}
+
+func readEntry(e pakEntry) ([]byte, error) {
+	if e.size > maxIconBytes {
+		return nil, fmt.Errorf("大小異常: %d", e.size)
+	}
+	f, err := os.Open(e.pak)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	raw := make([]byte, e.size)
+	if _, err := io.ReadFull(io.NewSectionReader(f, int64(e.offset), int64(e.size)), raw); err != nil {
+		return nil, err
+	}
+	return raw, nil
+}
+
+// spellTable 回傳法術圖示對照表的原始內容；客戶端沒有時回傳 (nil, nil)。
+func (s *iconStore) spellTable() ([]byte, error) {
+	if s.table == nil {
+		return nil, nil
+	}
+	return readEntry(*s.table)
+}
+
+func (s *iconStore) spells() []int32 {
+	raw, err := s.spellTable()
+	if err != nil {
+		return nil
+	}
+	return parseSpellIcons(raw)
 }
 
 var errBadTBT = errors.New("tbt 格式錯誤")

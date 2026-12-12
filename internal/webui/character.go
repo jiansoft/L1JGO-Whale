@@ -59,6 +59,8 @@ type statRow struct {
 func (s statRow) Total() int { return s.Base + s.Equip + s.Buff }
 
 type buffView struct {
+	Icon      int32
+	SkillID   int32
 	Name      string
 	Remaining string
 	Effects   string
@@ -171,7 +173,7 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 		bf.sp += int(b.SP)
 		bf.mr += int(b.MR)
 		p.Buffs = append(p.Buffs, buffView{
-			Name: gd.buffName(b.SkillID), Remaining: formatSeconds(b.Remaining), Effects: buffEffects(b),
+			SkillID: b.SkillID, Name: gd.buffName(b.SkillID), Remaining: formatSeconds(b.Remaining), Effects: buffEffects(b),
 		})
 	}
 

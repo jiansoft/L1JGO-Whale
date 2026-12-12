@@ -49,7 +49,7 @@
   <h2>Buff（最後存檔時）</h2>
   <table>
     <tr><th>技能</th><th>剩餘時間</th><th>效果</th></tr>
-    {{range .Buffs}}<tr><td>{{.Name}}</td><td>{{.Remaining}}</td><td>{{.Effects}}</td></tr>
+    {{range .Buffs}}<tr><td><span class="icon">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span>{{.Name}}</td><td>{{.Remaining}}</td><td>{{.Effects}}</td></tr>
     {{else}}<tr><td colspan="3" class="mut">沒有 buff 紀錄</td></tr>{{end}}
   </table>
 </section>
