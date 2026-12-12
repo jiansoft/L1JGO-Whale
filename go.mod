@@ -1,6 +1,6 @@
 module github.com/l1jgo/server
 
-go 1.23
+go 1.27
 
 require (
 	github.com/BurntSushi/toml v1.3.2
