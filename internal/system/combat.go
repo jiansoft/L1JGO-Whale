@@ -842,17 +842,38 @@ func handleMobGroupDeath(npc *world.NpcInfo) {
 const (
 	bonusStatMinLevel int16 = 51  // 開始獲得獎勵屬性的最低等級
 	maxTotalStats     int16 = 210 // 6 項基本屬性總和上限
+
+	// 對齊 Java ExpTable.MAX_LEVEL / MAX_EXP（Lua tables.lua 同步定義）
+	playerMaxLevel int16 = 99
+	playerMaxExp   int32 = 1859065562 // 0x6ecf16da
 )
+
+// clampPlayerExp 以 int64 計算 cur+gain，並夾在 [0, playerMaxExp]，避免 int32 溢位。
+// 對齊 Java L1PcInstance.addExp（超過 MAX_EXP 即截斷）。
+func clampPlayerExp(cur, gain int32) int32 {
+	v := int64(cur) + int64(gain)
+	if v > int64(playerMaxExp) {
+		return playerMaxExp
+	}
+	if v < 0 {
+		return 0
+	}
+	return int32(v)
+}
 
 // addExp 增加經驗值並檢查升級。
 // 升級 HP/MP 公式在 Lua（scripts/core/levelup.lua）。
 // 經驗值表在 Lua（scripts/core/tables.lua）。
 func addExp(player *world.PlayerInfo, expGain int32, deps *handler.Deps) {
-	player.Exp += expGain
+	player.Exp = clampPlayerExp(player.Exp, expGain)
 
-	newLevel := deps.Scripting.LevelFromExp(int(player.Exp))
+	// 對齊 Java onChangeExp：由累積經驗反查等級（上限 99），差距即升級數
+	newLevel := int16(deps.Scripting.LevelFromExp(int(player.Exp)))
+	if newLevel > playerMaxLevel {
+		newLevel = playerMaxLevel
+	}
 	leveledUp := false
-	for int16(newLevel) > player.Level && player.Level < 99 {
+	for newLevel > player.Level {
 		player.Level++
 		leveledUp = true
 

@@ -99,7 +99,8 @@ func (s *QuestSystem) ExecuteQuestAction(sess *net.Session, player *world.Player
 
 	// 給予經驗值
 	if act.GiveExp > 0 {
-		player.Exp += act.GiveExp
+		// 走 addExp：經驗上限截斷 + 升級判斷（原本直接累加，不會觸發升級）
+		addExp(player, act.GiveExp, s.deps)
 		player.Dirty = true
 	}
 

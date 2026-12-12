@@ -149,7 +149,62 @@ EXP_TABLE = {
     [48] = 9833681,
     [49] = 19745870,
     [50] = 55810962,
+    -- 51 級以上：對齊 Java ExpTable._expTable（每級 +36,065,092）
+    [51] = 91876054,
+    [52] = 127941146,
+    [53] = 164006238,
+    [54] = 200071330,
+    [55] = 236136422,
+    [56] = 272201514,
+    [57] = 308266606,
+    [58] = 344331698,
+    [59] = 380396790,
+    [60] = 416461882,
+    [61] = 452526974,
+    [62] = 488592066,
+    [63] = 524657158,
+    [64] = 560722250,
+    [65] = 596787342,
+    [66] = 632852434,
+    [67] = 668917526,
+    [68] = 704982618,
+    [69] = 741047710,
+    [70] = 777112802,
+    [71] = 813177894,
+    [72] = 849242986,
+    [73] = 885308078,
+    [74] = 921373170,
+    [75] = 957438262,
+    [76] = 993503354,
+    [77] = 1029568446,
+    [78] = 1065633538,
+    [79] = 1101698630,
+    [80] = 1137763722,
+    [81] = 1173828814,
+    [82] = 1209893906,
+    [83] = 1245958998,
+    [84] = 1282024090,
+    [85] = 1318089182,
+    [86] = 1354154274,
+    [87] = 1390219366,
+    [88] = 1426284458,
+    [89] = 1462349550,
+    [90] = 1498414642,
+    [91] = 1534479734,
+    [92] = 1570544826,
+    [93] = 1606609918,
+    [94] = 1642675010,
+    [95] = 1678740102,
+    [96] = 1714805194,
+    [97] = 1750870286,
+    [98] = 1786935378,
+    [99] = 1823000470,
+    [100] = 1859065562, -- = MAX_EXP（Java 0x6ecf16da）
 }
+
+-- 等級上限 / 經驗值上限（Java ExpTable.MAX_LEVEL / MAX_EXP）
+MAX_LEVEL = 99
+MAX_EXP = 1859065562
 
 -- Helper: clamp value to table bounds.
 function table_lookup(tbl, index)
@@ -182,22 +237,19 @@ function apply_er_evasion(is_hit, dodge)
     return math.random(1, 3000) > er
 end
 
--- Get level from cumulative exp
+-- Get level from cumulative exp（Java ExpTable.getLevelByExp：最高 MAX_LEVEL）
 function level_from_exp(exp)
-    for lv = 50, 2, -1 do
-        if EXP_TABLE[lv] and exp >= EXP_TABLE[lv] then
+    for lv = MAX_LEVEL, 2, -1 do
+        if exp >= EXP_TABLE[lv] then
             return lv
         end
     end
     return 1
 end
 
--- Get cumulative exp required for a given level
+-- Get cumulative exp required for a given level（Java ExpTable.getExpByLevel）
 function exp_for_level(level)
     if level <= 1 then return 0 end
-    if level <= 50 then
-        return EXP_TABLE[level] or 0
-    end
-    -- Beyond 50: linear extension
-    return (EXP_TABLE[50] or 0) + (level - 50) * 10000000
+    if level > MAX_LEVEL + 1 then level = MAX_LEVEL + 1 end
+    return EXP_TABLE[level]
 end
