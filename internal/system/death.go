@@ -28,8 +28,8 @@ func (s *DeathSystem) KillPlayer(player *world.PlayerInfo) {
 		return
 	}
 
-	// 決鬥死亡：清除雙方決鬥狀態（在其他處理之前）
-	handler.ClearDuelOnDeath(player, s.deps.World)
+	// 決鬥死亡：清除雙方決鬥狀態（在其他處理之前）；決鬥死亡不扣經驗（Java Death.run）
+	isDuel := handler.ClearDuelOnDeath(player, s.deps.World)
 
 	player.Dead = true
 	player.HP = 0
@@ -70,9 +70,10 @@ func (s *DeathSystem) KillPlayer(player *world.PlayerInfo) {
 	// 發送 HP 更新（0）
 	handler.SendHpUpdate(player.Session, player)
 
-	// Lua 經驗懲罰（scripts/core/levelup.lua）：等級經驗範圍的 5%
-	applyDeathExpPenalty(player, s.deps)
-	handler.SendExpUpdate(player.Session, player.Level, player.Exp)
+	// 經驗懲罰（對齊 Java deathPenalty）：地圖 penalty=false 或決鬥死亡不扣；扣完可能降級
+	if !isDuel && mapDeathPenaltyEnabled(player.MapID, s.deps) {
+		applyDeathExpPenalty(player, s.deps)
+	}
 
 	// 發出 PlayerDied 事件（下一 tick 可讀取）
 	if s.deps.Bus != nil {
@@ -315,12 +316,31 @@ func clearPlayerTomb(ws *world.State, player *world.PlayerInfo) {
 	}
 }
 
-// applyDeathExpPenalty 透過 Lua 扣除死亡經驗懲罰。
+// mapDeathPenaltyEnabled 對齊 Java L1Map.isEnabledDeathPenalty（maps.penalty 欄位）。
+// 查不到地圖資料時視為有懲罰。
+func mapDeathPenaltyEnabled(mapID int16, deps *handler.Deps) bool {
+	if deps.MapData == nil {
+		return true
+	}
+	info := deps.MapData.GetInfo(mapID)
+	if info == nil {
+		return true
+	}
+	return info.Penalty
+}
+
+// applyDeathExpPenalty 對齊 Java L1PcInstance.deathPenalty + onChangeExp：
+// 依 Lua 公式扣經驗（下一級所需經驗 × 比例），經驗不足當前等級門檻時降級。
 func applyDeathExpPenalty(player *world.PlayerInfo, deps *handler.Deps) {
 	penalty := deps.Scripting.CalcDeathExpPenalty(int(player.Level), int(player.Exp))
-	if penalty > 0 {
-		player.Exp -= int32(penalty)
+	if penalty <= 0 {
+		return
 	}
+	player.Exp = clampPlayerExp(player.Exp, -int32(penalty))
+	player.Dirty = true
+	gap := syncLevelWithExp(player, deps)
+	handler.SendExpUpdate(player.Session, player.Level, player.Exp)
+	afterLevelChange(player, gap, deps)
 }
 
 // getBackLocation 透過 Lua 取得重生座標。

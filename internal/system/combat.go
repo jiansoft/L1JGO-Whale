@@ -866,18 +866,31 @@ func clampPlayerExp(cur, gain int32) int32 {
 // 經驗值表在 Lua（scripts/core/tables.lua）。
 func addExp(player *world.PlayerInfo, expGain int32, deps *handler.Deps) {
 	player.Exp = clampPlayerExp(player.Exp, expGain)
+	gap := syncLevelWithExp(player, deps)
 
-	// 對齊 Java onChangeExp：由累積經驗反查等級（上限 99），差距即升級數
+	// 發送經驗值更新
+	handler.SendExpUpdate(player.Session, player.Level, player.Exp)
+	if expGain > 0 {
+		handler.SendShowDrop(player.Session, handler.ShowDropExp, expGain)
+	}
+	afterLevelChange(player, gap, deps)
+}
+
+// syncLevelWithExp 對齊 Java L1PcInstance.onChangeExp：由累積經驗反查等級（上限 99），
+// gap > 0 升級、gap < 0 降級，回傳等級差。只改數值，不送封包。
+func syncLevelWithExp(player *world.PlayerInfo, deps *handler.Deps) int16 {
 	newLevel := int16(deps.Scripting.LevelFromExp(int(player.Exp)))
 	if newLevel > playerMaxLevel {
 		newLevel = playerMaxLevel
 	}
-	leveledUp := false
+	if newLevel < 1 {
+		newLevel = 1
+	}
+	gap := newLevel - player.Level
+
+	// 升級（Java levelUp）：每級以 Lua 擲骰 HP/MP 成長
 	for newLevel > player.Level {
 		player.Level++
-		leveledUp = true
-
-		// 透過 Lua 擲骰每級 HP/MP 成長
 		result := deps.Scripting.CalcLevelUp(int(player.ClassType), int(player.Con), int(player.Wis))
 		player.MaxHP += int32(result.HP)
 		player.MaxMP += int32(result.MP)
@@ -885,28 +898,54 @@ func addExp(player *world.PlayerInfo, expGain int32, deps *handler.Deps) {
 		player.MP = player.MaxMP
 	}
 
-	// 發送經驗值更新
-	handler.SendExpUpdate(player.Session, player.Level, player.Exp)
-	if expGain > 0 {
-		handler.SendShowDrop(player.Session, handler.ShowDropExp, expGain)
+	// 降級（Java levelDown）：每級以同一套擲骰公式扣回 HP/MP 上限
+	for newLevel < player.Level {
+		player.Level--
+		result := deps.Scripting.CalcLevelUp(int(player.ClassType), int(player.Con), int(player.Wis))
+		player.MaxHP -= int32(result.HP)
+		player.MaxMP -= int32(result.MP)
 	}
-
-	if leveledUp {
-		player.Dirty = true
-		// 發送完整狀態更新（客戶端偵測等級變化後自動播放升級特效）
-		handler.SendPlayerStatus(player.Session, player)
-
-		// 51 級以上顯示加點對話框
-		if player.Level >= bonusStatMinLevel {
-			available := player.Level - 50 - player.BonusStats
-			totalStats := player.Str + player.Dex + player.Con + player.Wis + player.Intel + player.Cha
-			if available > 0 && totalStats < maxTotalStats {
-				handler.SendRaiseAttrDialog(player.Session, player.CharID)
-			}
+	if gap < 0 {
+		if player.MaxHP < 1 {
+			player.MaxHP = 1
 		}
-
-		deps.Log.Info(fmt.Sprintf("玩家升級  角色=%s  等級=%d  經驗=%d  最大HP=%d  最大MP=%d", player.Name, player.Level, player.Exp, player.MaxHP, player.MaxMP))
+		if player.MaxMP < 0 {
+			player.MaxMP = 0
+		}
+		if player.HP > player.MaxHP {
+			player.HP = player.MaxHP
+		}
+		if player.MP > player.MaxMP {
+			player.MP = player.MaxMP
+		}
 	}
+	return gap
+}
+
+// afterLevelChange 等級變動後的存檔標記、狀態封包、加點對話框與日誌。
+func afterLevelChange(player *world.PlayerInfo, gap int16, deps *handler.Deps) {
+	if gap == 0 {
+		return
+	}
+	player.Dirty = true
+	// 發送完整狀態更新（客戶端偵測等級變化後自動播放升級特效）
+	handler.SendPlayerStatus(player.Session, player)
+
+	if gap < 0 {
+		deps.Log.Info(fmt.Sprintf("玩家降級  角色=%s  等級=%d  經驗=%d  最大HP=%d  最大MP=%d", player.Name, player.Level, player.Exp, player.MaxHP, player.MaxMP))
+		return
+	}
+
+	// 51 級以上顯示加點對話框
+	if player.Level >= bonusStatMinLevel {
+		available := player.Level - 50 - player.BonusStats
+		totalStats := player.Str + player.Dex + player.Con + player.Wis + player.Intel + player.Cha
+		if available > 0 && totalStats < maxTotalStats {
+			handler.SendRaiseAttrDialog(player.Session, player.CharID)
+		}
+	}
+
+	deps.Log.Info(fmt.Sprintf("玩家升級  角色=%s  等級=%d  經驗=%d  最大HP=%d  最大MP=%d", player.Name, player.Level, player.Exp, player.MaxHP, player.MaxMP))
 }
 
 // ==================== 戰鬥工具函式 ====================

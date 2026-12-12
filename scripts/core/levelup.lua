@@ -68,19 +68,23 @@ function calc_level_up_mp(class_type, wis)
     return mp
 end
 
--- Death exp penalty: lose 5% of current level's exp range
+-- Death exp penalty（對齊 Java L1PcInstance.deathPenalty）
+-- needExp = 升到下一級所需經驗（ExpTable.getNeedExpNextLevel）
+--   1-10 級：0；11-44：10%；45：9%；46：8%；47：7%；48：6%；49 以上：5%
+-- 扣到低於當前等級門檻時，由 Go 端反查等級並降級（Java onChangeExp → levelDown）
+local DEATH_PENALTY_RATE = { [45] = 0.09, [46] = 0.08, [47] = 0.07, [48] = 0.06 }
+
 function calc_death_exp_penalty(level, exp)
-    if level <= 1 then return 0 end
-    local current = EXP_TABLE[level]
-    local prev = EXP_TABLE[level - 1] or 0
-    if not current then return 0 end
-    local range = current - prev
-    if range <= 0 then return 0 end
-    local penalty = math.floor(range * 5 / 100)
-    -- Don't go below previous level's exp
-    if exp - penalty < prev then
-        penalty = exp - prev
+    if level < 11 then return 0 end
+    local need = exp_for_level(level + 1) - exp_for_level(level)
+    local rate
+    if level < 45 then
+        rate = 0.1
+    else
+        rate = DEATH_PENALTY_RATE[level] or 0.05
     end
+    local penalty = math.floor(need * rate)
+    if penalty > exp then penalty = exp end
     if penalty < 0 then penalty = 0 end
     return penalty
 end
