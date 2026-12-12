@@ -1,6 +1,8 @@
 package data
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -50,8 +52,8 @@ func TestLoadBossSpawnTableFile(t *testing.T) {
 	if len(table.Spawns) != 116 {
 		t.Fatalf("spawns = %d, want 116", len(table.Spawns))
 	}
-	if got := table.Cycle("Dragon").Period; got != 18*time.Hour {
-		t.Fatalf("Dragon period = %v, 覆蓋設定沒有生效", got)
+	if got := table.Cycle("Dragon").Period; got != 24*time.Hour {
+		t.Fatalf("Dragon period = %v, 應為原版間隔", got)
 	}
 	npcs, err := LoadNpcTable("../../data/yaml/npc_list.yaml")
 	if err != nil {
@@ -61,5 +63,21 @@ func TestLoadBossSpawnTableFile(t *testing.T) {
 		if npcs.Get(s.NpcID) == nil {
 			t.Errorf("npc %d 沒有樣板", s.NpcID)
 		}
+	}
+}
+
+func TestLoadBossSpawnTableOverrides(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "boss.yaml")
+	content := "cycles:\n  a: {period: 7h, start: 3h}\noverrides:\n  a: {period: 10m}\n"
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	table, err := LoadBossSpawnTable(path, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 覆蓋是整筆取代，不沿用原本的 start
+	if c := table.Cycle("a"); c.Period != 10*time.Minute || c.Start != 0 {
+		t.Fatalf("period = %v, start = %v", c.Period, c.Start)
 	}
 }

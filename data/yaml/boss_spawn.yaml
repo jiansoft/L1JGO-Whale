@@ -18,18 +18,9 @@ cycles:
   etc1:    {period: 10m}
   Unknown: {period: 7h, start: 3h30m, base_date: "2008-05-18", base_time: "00:00"}
 
-# 覆蓋上面的同名週期（來自 l1j-tw 的 users/BossCycle.xml）。整段刪掉即回到原版間隔。
-overrides:
-  DK:      {period: 10m}
-  Oren:    {period: 10m}
-  Aden:    {period: 10m}
-  Caspa:   {period: 10m}
-  1Drake:  {period: 10m}
-  2Drake:  {period: 10m}
-  Night:   {period: 10m}
-  Dragon:  {period: 18h}
-  etc1:    {period: 10m}
-  Unknown: {period: 10m}
+# 要縮短或拉長間隔時加上 overrides 區塊，會整筆取代 cycles 裡的同名週期，例如：
+# overrides:
+#   Dragon: {period: 18h}
 
 spawns:
   # 希爾黛斯
