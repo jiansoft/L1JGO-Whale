@@ -1,0 +1,325 @@
+package webui
+
+import (
+	"bytes"
+	"context"
+	"crypto/subtle"
+	"embed"
+	"errors"
+	"fmt"
+	"html/template"
+	"log/slog"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+//go:embed templates/*.html
+var templateFS embed.FS
+
+//go:embed tooltip.js
+var tooltipJS []byte
+
+type app struct {
+	cfg        config
+	serverName string
+	store      *store
+	data       *gameData
+	pages      map[string]*template.Template
+	probe      portProbe
+	icons      *iconStore // nil 表示未設定客戶端目錄
+}
+
+// portProbe 快取遊戲埠探測結果，避免頻繁重新整理在遊戲伺服器留下大量連線紀錄。
+type portProbe struct {
+	mu sync.Mutex
+	at time.Time
+	up bool
+}
+
+func (p *portProbe) check(addr string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if time.Since(p.at) < time.Minute {
+		return p.up
+	}
+	conn, err := net.DialTimeout("tcp", addr, time.Second)
+	p.up, p.at = err == nil, time.Now()
+	if err == nil {
+		_ = conn.Close()
+	}
+	return p.up
+}
+
+var classNames = []string{"王族", "騎士", "精靈", "法師", "黑暗精靈", "龍騎士", "幻術師"}
+
+var slotNames = map[int16]string{
+	1: "頭盔", 2: "盔甲", 3: "手套", 4: "靴子", 5: "盾牌", 6: "斗篷", 7: "戒指 1", 8: "戒指 2",
+	9: "項鍊", 10: "腰帶", 11: "武器", 12: "耳環", 13: "臂甲", 14: "內衣", 15: "戒指 3", 16: "戒指 4",
+	17: "符石", 18: "符石 2", 19: "耳環 2", 20: "褲子", 21: "擴充 1", 22: "擴充 2", 23: "擴充 3",
+	24: "擴充 4", 25: "徽章", 26: "盾甲",
+}
+
+var funcs = template.FuncMap{
+	"className": func(c int16) string {
+		if c >= 0 && int(c) < len(classNames) {
+			return classNames[c]
+		}
+		return fmt.Sprintf("職業 %d", c)
+	},
+	"num": formatNumber,
+	"signed": func(n int) string {
+		if n == 0 {
+			return "—"
+		}
+		return fmt.Sprintf("%+d", n)
+	},
+}
+
+// formatNumber 加千分位。
+func formatNumber(v any) string {
+	s := fmt.Sprintf("%d", v)
+	sign := ""
+	if strings.HasPrefix(s, "-") {
+		sign, s = "-", s[1:]
+	}
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return sign + s
+}
+
+func newApp(cfg config, serverName string, st *store, gd *gameData) (*app, error) {
+	a := &app{cfg: cfg, serverName: serverName, store: st, data: gd, pages: map[string]*template.Template{}}
+	for _, page := range []string{"overview", "characters", "character", "clans"} {
+		t, err := template.New("layout.html").Funcs(funcs).
+			ParseFS(templateFS, "templates/layout.html", "templates/"+page+".html")
+		if err != nil {
+			return nil, err
+		}
+		a.pages[page] = t
+	}
+	return a, nil
+}
+
+func (a *app) routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", a.handle(a.overview))
+	mux.HandleFunc("GET /characters", a.handle(a.characterList))
+	mux.HandleFunc("GET /characters/{id}", a.handle(a.characterDetail))
+	mux.HandleFunc("GET /clans", a.handle(a.clanList))
+	mux.HandleFunc("GET /icons/{id}", a.icon)
+	mux.HandleFunc("GET /tooltip.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		_, _ = w.Write(tooltipJS)
+	})
+	return a.guard(mux)
+}
+
+// guard：有設密碼就要求 Basic Auth；本機模式檢查 Host，阻擋 DNS rebinding。
+func (a *app) guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if a.cfg.Password != "" {
+			_, pass, ok := r.BasicAuth()
+			if !ok || subtle.ConstantTimeCompare([]byte(pass), []byte(a.cfg.Password)) != 1 {
+				w.Header().Set("WWW-Authenticate", `Basic realm="l1jgo-web", charset="UTF-8"`)
+				http.Error(w, "需要密碼", http.StatusUnauthorized)
+				return
+			}
+		} else {
+			host, _, err := net.SplitHostPort(r.Host)
+			if err != nil {
+				host = r.Host
+			}
+			if !isLoopback(net.JoinHostPort(strings.Trim(host, "[]"), "0")) {
+				http.Error(w, "forbidden host", http.StatusForbidden)
+				return
+			}
+		}
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (a *app) icon(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(strings.TrimSuffix(r.PathValue("id"), ".png"), 10, 32)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	data, err := a.icons.png(int32(id))
+	if errors.Is(err, errNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		slog.Error("圖示讀取失敗", "id", id, "err", err)
+		http.Error(w, "圖示讀取失敗", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	_, _ = w.Write(data)
+}
+
+type view struct {
+	Title, ServerName, Nav string
+	Refresh                int
+	Now                    string
+	Data                   any
+}
+
+var errNotFound = errors.New("not found")
+
+func (a *app) handle(fn func(context.Context, *http.Request) (string, view, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		page, v, err := fn(ctx, r)
+		if errors.Is(err, errNotFound) || errors.Is(err, pgx.ErrNoRows) {
+			http.NotFound(w, r)
+			return
+		}
+		if err == nil {
+			v.ServerName, v.Now = a.serverName, time.Now().Format("2006-01-02 15:04:05")
+			var buf bytes.Buffer
+			if err = a.pages[page].Execute(&buf, v); err == nil {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				_, _ = buf.WriteTo(w)
+				return
+			}
+		}
+		slog.Error("頁面產生失敗", "path", r.URL.Path, "err", err)
+		http.Error(w, "查詢失敗，詳見伺服器日誌", http.StatusInternalServerError)
+	}
+}
+
+type bar struct {
+	Label   string
+	Count   int64
+	Percent int
+}
+
+func bars(rows []countRow, label func(int32) string) []bar {
+	var top int64
+	for _, r := range rows {
+		top = max(top, r.Count)
+	}
+	out := make([]bar, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, bar{Label: label(r.Key), Count: r.Count, Percent: int(r.Count * 100 / max(top, 1))})
+	}
+	return out
+}
+
+type charView struct {
+	charSummary
+	MapName string
+}
+
+func (a *app) charViews(rows []charSummary) []charView {
+	out := make([]charView, 0, len(rows))
+	for _, c := range rows {
+		out = append(out, charView{c, lookup(a.data.maps, int32(c.MapID))})
+	}
+	return out
+}
+
+func (a *app) overview(ctx context.Context, _ *http.Request) (string, view, error) {
+	stats, err := a.store.stats(ctx)
+	if err != nil {
+		return "", view{}, err
+	}
+	classes, err := a.store.classCounts(ctx)
+	if err != nil {
+		return "", view{}, err
+	}
+	levels, err := a.store.levelCounts(ctx)
+	if err != nil {
+		return "", view{}, err
+	}
+	top, err := a.store.characters(ctx, "", 10)
+	if err != nil {
+		return "", view{}, err
+	}
+	return "overview", view{Title: "系統狀態", Nav: "overview", Refresh: 30, Data: map[string]any{
+		"Stats":    stats,
+		"GameUp":   a.cfg.GameAddr != "" && a.probe.check(a.cfg.GameAddr),
+		"GameAddr": a.cfg.GameAddr,
+		"Classes": bars(classes, func(k int32) string {
+			return funcs["className"].(func(int16) string)(int16(k))
+		}),
+		"Levels": bars(levels, func(k int32) string { return fmt.Sprintf("Lv %d–%d", max(k, 1), k+9) }),
+		"Top":    a.charViews(top),
+	}}, nil
+}
+
+const listLimit = 200
+
+func (a *app) characterList(ctx context.Context, r *http.Request) (string, view, error) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	rows, err := a.store.characters(ctx, q, listLimit)
+	if err != nil {
+		return "", view{}, err
+	}
+	return "characters", view{Title: "角色", Nav: "characters", Data: map[string]any{
+		"Q": q, "Rows": a.charViews(rows), "Truncated": len(rows) == listLimit, "Limit": listLimit,
+	}}, nil
+}
+
+func (a *app) characterDetail(ctx context.Context, r *http.Request) (string, view, error) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil {
+		return "", view{}, errNotFound
+	}
+	c, err := a.store.character(ctx, int32(id))
+	if err != nil {
+		return "", view{}, err
+	}
+	inv, err := a.store.inventory(ctx, c.ID)
+	if err != nil {
+		return "", view{}, err
+	}
+	wh, err := a.store.warehouse(ctx, c.Account)
+	if err != nil {
+		return "", view{}, err
+	}
+	buffs, err := a.store.buffs(ctx, c.ID)
+	if err != nil {
+		return "", view{}, err
+	}
+	quests, err := a.store.quests(ctx, c.ID)
+	if err != nil {
+		return "", view{}, err
+	}
+	pets, err := a.store.pets(ctx, c.ID)
+	if err != nil {
+		return "", view{}, err
+	}
+	page := buildCharacterPage(a.data, c, inv, wh, buffs, quests, pets)
+	// 客戶端沒有的圖示就不輸出 <img>，避免破圖
+	for _, list := range [][]itemView{page.Equipped, page.Bag, page.Warehouse} {
+		for i := range list {
+			if !a.icons.has(list[i].Icon) {
+				list[i].Icon = 0
+			}
+		}
+	}
+	return "character", view{Title: c.Name, Nav: "characters", Data: page}, nil
+}
+
+func (a *app) clanList(ctx context.Context, _ *http.Request) (string, view, error) {
+	clans, err := a.store.clans(ctx)
+	if err != nil {
+		return "", view{}, err
+	}
+	return "clans", view{Title: "血盟", Nav: "clans", Data: clans}, nil
+}

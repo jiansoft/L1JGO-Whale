@@ -1,0 +1,304 @@
+package webui
+
+import (
+	"fmt"
+	"slices"
+)
+
+type itemView struct {
+	Slot     string
+	Name     string
+	Category string
+	Count    int32
+	Notes    string
+	Equipped bool
+	Icon     int32 // 0 = 沒有圖示
+	Tip      *tooltip
+	slotID   int16
+}
+
+// displayName 組出 "+7 長劍" 形式；未鑑定的道具照樣顯示名稱（管理者視角）。
+func displayName(t itemTemplate, enchant int16) string {
+	if t.Category != "etc" && enchant != 0 {
+		return fmt.Sprintf("%+d %s", enchant, t.Name)
+	}
+	return t.Name
+}
+
+// itemNotes 列出祝福/詛咒、未鑑定、耐久、次數、屬性衝裝。
+// bless 對齊 Java/DB 慣例：0=祝福、1=普通、2=詛咒。
+func itemNotes(bless int16, identified bool, durability, charge, attrKind, attrLevel int16) string {
+	var notes []string
+	switch bless {
+	case 0:
+		notes = append(notes, "祝福")
+	case 2:
+		notes = append(notes, "詛咒")
+	}
+	if !identified {
+		notes = append(notes, "未鑑定")
+	}
+	if durability > 0 {
+		notes = append(notes, fmt.Sprintf("損壞 %d", durability))
+	}
+	if charge > 0 {
+		notes = append(notes, fmt.Sprintf("次數 %d", charge))
+	}
+	if attrLevel > 0 {
+		notes = append(notes, fmt.Sprintf("屬性 %d / %d 階", attrKind, attrLevel))
+	}
+	out := ""
+	for i, n := range notes {
+		if i > 0 {
+			out += "、"
+		}
+		out += n
+	}
+	return out
+}
+
+type statRow struct {
+	Name              string
+	Base, Equip, Buff int
+}
+
+func (s statRow) Total() int { return s.Base + s.Equip + s.Buff }
+
+type buffView struct {
+	Name      string
+	Remaining string
+	Effects   string
+}
+
+type questView struct {
+	Name         string
+	Status       string
+	Step         int32
+	Kills, Items int32
+}
+
+type petView struct {
+	petRow
+	Species string
+}
+
+type characterPage struct {
+	C             character
+	MapName       string
+	ExpPercent    string
+	Stats         []statRow
+	Extra         []statRow  // 只來自裝備/buff 的數值（資料庫沒有存基礎值）
+	Equipped      []itemView // 依部位排序，空部位 Name 為空字串
+	EquippedCount int
+	Bag           []itemView
+	Warehouse     []itemView
+	Buffs         []buffView
+	Spells        []string
+	Quests        []questView
+	Pets          []petView
+}
+
+func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouseRow,
+	buffs []buffRow, quests []questRow, pets []petRow,
+) characterPage {
+	p := characterPage{C: c, MapName: lookup(gd.maps, int32(c.MapID))}
+	if pct, ok := gd.expPercent(int(c.Level), c.Exp); ok {
+		p.ExpPercent = fmt.Sprintf("%.2f%%", pct)
+	}
+
+	var eq itemTemplate // 借用欄位當作裝備加成累計
+	var eqAC int
+	for _, row := range inv {
+		t := gd.item(row.ItemID)
+		v := itemView{
+			Name: displayName(t, row.Enchant), Category: t.Category, Count: row.Count, Equipped: row.Equipped,
+			Notes:  itemNotes(row.Bless, row.Identified, row.Durability, row.Charge, row.AttrKind, row.AttrLevel),
+			slotID: row.Slot, Icon: t.InvGfx,
+		}
+		v.Tip = buildTooltip(t, row.Enchant, row.Bless, v.Notes)
+		if !row.Equipped {
+			p.Bag = append(p.Bag, v)
+			continue
+		}
+		v.Slot = slotNames[row.Slot]
+		if v.Slot == "" {
+			v.Slot = fmt.Sprintf("欄位 %d", row.Slot)
+		}
+		p.Equipped = append(p.Equipped, v)
+
+		eq.AddStr += t.AddStr
+		eq.AddDex += t.AddDex
+		eq.AddCon += t.AddCon
+		eq.AddWis += t.AddWis
+		eq.AddInt += t.AddInt
+		eq.AddCha += t.AddCha
+		eq.AddHP += t.AddHP
+		eq.AddMP += t.AddMP
+		eq.AddSP += t.AddSP
+		eq.MDef += t.MDef
+		if t.Category == "armor" {
+			eqAC += t.AC
+			// 飾品不加衝裝值（對齊 equip.go calcEquipStats）
+			if !isAccessory(t.Type) {
+				eqAC -= int(row.Enchant)
+			}
+		}
+	}
+	p.EquippedCount = len(p.Equipped)
+	// 沒裝備的部位也要列出
+	used := map[int16]bool{}
+	for _, v := range p.Equipped {
+		used[v.slotID] = true
+	}
+	done := map[int32]bool{}
+	for _, q := range quests {
+		done[q.QuestID] = q.Step == questDoneStep
+	}
+	for id, name := range slotNames {
+		if !used[id] && slotOpen(id, done) {
+			p.Equipped = append(p.Equipped, itemView{Slot: name, slotID: id})
+		}
+	}
+	slices.SortStableFunc(p.Equipped, func(a, b itemView) int { return int(a.slotID) - int(b.slotID) })
+
+	var bf struct{ str, dex, con, wis, intel, cha, hp, mp, ac, hit, dmg, sp, mr int }
+	for _, b := range buffs {
+		bf.str += int(b.Str)
+		bf.dex += int(b.Dex)
+		bf.con += int(b.Con)
+		bf.wis += int(b.Wis)
+		bf.intel += int(b.Intel)
+		bf.cha += int(b.Cha)
+		bf.hp += int(b.MaxHP)
+		bf.mp += int(b.MaxMP)
+		bf.ac += int(b.AC)
+		bf.hit += int(b.Hit)
+		bf.dmg += int(b.Dmg)
+		bf.sp += int(b.SP)
+		bf.mr += int(b.MR)
+		p.Buffs = append(p.Buffs, buffView{
+			Name: gd.buffName(b.SkillID), Remaining: formatSeconds(b.Remaining), Effects: buffEffects(b),
+		})
+	}
+
+	p.Stats = []statRow{
+		{"力量", int(c.Str), eq.AddStr, bf.str},
+		{"敏捷", int(c.Dex), eq.AddDex, bf.dex},
+		{"體質", int(c.Con), eq.AddCon, bf.con},
+		{"精神", int(c.Wis), eq.AddWis, bf.wis},
+		{"智力", int(c.Intel), eq.AddInt, bf.intel},
+		{"魅力", int(c.Cha), eq.AddCha, bf.cha},
+		{"HP 上限", int(c.MaxHP), eq.AddHP, bf.hp},
+		{"MP 上限", int(c.MaxMP), eq.AddMP, bf.mp},
+	}
+	p.Extra = []statRow{
+		{Name: "AC", Equip: eqAC, Buff: bf.ac},
+		{Name: "魔防", Equip: eq.MDef, Buff: bf.mr},
+		{Name: "魔攻 SP", Equip: eq.AddSP, Buff: bf.sp},
+		{Name: "命中", Buff: bf.hit},
+		{Name: "傷害", Buff: bf.dmg},
+	}
+
+	for _, w := range wh {
+		t := gd.item(w.ItemID)
+		kind := "個人倉庫"
+		if w.Type == 4 {
+			kind = "精靈倉庫"
+		}
+		p.Warehouse = append(p.Warehouse, itemView{
+			Slot: kind, Name: displayName(t, w.Enchant), Category: t.Category, Count: w.Count,
+			Notes: itemNotes(w.Bless, w.Identified, 0, 0, 0, 0), Icon: t.InvGfx,
+			Tip: buildTooltip(t, w.Enchant, w.Bless, itemNotes(w.Bless, w.Identified, 0, 0, 0, 0)),
+		})
+	}
+	for _, id := range c.spellIDs() {
+		p.Spells = append(p.Spells, lookup(gd.skills, id))
+	}
+	questStatus := []string{"進行中", "已完成", "失敗"}
+	for _, q := range quests {
+		status := fmt.Sprintf("狀態 %d", q.Status)
+		if q.Status >= 0 && int(q.Status) < len(questStatus) {
+			status = questStatus[q.Status]
+		}
+		p.Quests = append(p.Quests, questView{lookup(gd.quests, q.QuestID), status, q.Step, q.Kills, q.Items})
+	}
+	for _, pet := range pets {
+		p.Pets = append(p.Pets, petView{pet, lookup(gd.npcs, pet.NpcID)})
+	}
+	return p
+}
+
+// statusNames 是伺服器在程式碼裡定義、skill_list.yaml 沒有的狀態 ID
+// （對照 internal/handler/item.go、internal/system/npc_ai.go）。
+var statusNames = map[int32]string{
+	1000: "勇敢藥水", 1001: "自我加速藥水", 1002: "藍色藥水", 1003: "伊娃的祝福（水中呼吸）",
+	1004: "慎重藥水", 1016: "精靈餅乾", 1017: "生命之樹果實", 1027: "三段加速",
+	2999: "料理製作中", 4011: "藥水霜化", 4012: "污濁的水流", 4013: "治癒侵蝕術",
+}
+
+func (gd *gameData) buffName(id int32) string {
+	if name, ok := statusNames[id]; ok {
+		return name
+	}
+	return lookup(gd.skills, id)
+}
+
+const questDoneStep = 255 // 對齊 world.PlayerInfo.IsQuestDone
+
+// slotOpen 決定空部位要不要列出（已裝備的一律顯示）。
+// 戒指 3/4 需完成任務 79/80（equip.go EquipArmor）；
+// 符石、耳環 2、褲子、擴充欄、徽章、盾甲屬擴充部位，沒裝東西就不列。
+func slotOpen(slot int16, questDone map[int32]bool) bool {
+	switch slot {
+	case 15:
+		return questDone[79]
+	case 16:
+		return questDone[80]
+	}
+	return slot <= 14
+}
+
+func isAccessory(armorType string) bool {
+	switch armorType {
+	case "ring", "amulet", "belt", "earring", "earring2":
+		return true
+	}
+	return false
+}
+
+func formatSeconds(s int32) string {
+	if s <= 0 {
+		return "—"
+	}
+	return fmt.Sprintf("%d:%02d:%02d", s/3600, s/60%60, s%60)
+}
+
+func buffEffects(b buffRow) string {
+	out := ""
+	add := func(name string, v int) {
+		if v == 0 {
+			return
+		}
+		if out != "" {
+			out += " "
+		}
+		out += fmt.Sprintf("%s%+d", name, v)
+	}
+	add("AC", int(b.AC))
+	add("力", int(b.Str))
+	add("敏", int(b.Dex))
+	add("體", int(b.Con))
+	add("精", int(b.Wis))
+	add("智", int(b.Intel))
+	add("魅", int(b.Cha))
+	add("HP", int(b.MaxHP))
+	add("MP", int(b.MaxMP))
+	add("命中", int(b.Hit))
+	add("傷害", int(b.Dmg))
+	add("SP", int(b.SP))
+	add("MR", int(b.MR))
+	if b.PolyID > 0 {
+		out += fmt.Sprintf(" 變身 %d", b.PolyID)
+	}
+	return out
+}

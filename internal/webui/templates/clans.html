@@ -1,0 +1,10 @@
+{{define "content"}}
+<h1>血盟</h1>
+<section class="card">
+  <table>
+    <tr><th>血盟</th><th>盟主</th><th class="r">人數</th><th class="r">城堡</th><th class="r">血盟小屋</th></tr>
+    {{range .Data}}<tr><td>{{.Name}}</td><td>{{.Leader}}</td><td class="r">{{.Members}}</td><td class="r">{{if .Castle}}{{.Castle}}{{else}}—{{end}}</td><td class="r">{{if .House}}{{.House}}{{else}}—{{end}}</td></tr>
+    {{else}}<tr><td colspan="5" class="mut">還沒有血盟</td></tr>{{end}}
+  </table>
+</section>
+{{end}}

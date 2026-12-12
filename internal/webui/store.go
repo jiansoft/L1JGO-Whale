@@ -1,0 +1,238 @@
+package webui
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// store 是唯讀資料存取層。連線層級即強制 read only，避免任何寫入。
+// 刻意不查 password_hash、warehouse_password 與 IP。
+type store struct{ pool *pgxpool.Pool }
+
+func newStore(ctx context.Context, dsn string) (*store, error) {
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		return nil, err
+	}
+	cfg.ConnConfig.RuntimeParams["default_transaction_read_only"] = "on"
+	cfg.MaxConns = 4
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	return &store{pool: pool}, nil
+}
+
+func queryAll[T any](ctx context.Context, s *store, sql string, args ...any) ([]T, error) {
+	rows, err := s.pool.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[T])
+}
+
+type serverStats struct {
+	Accounts, OnlineAccounts, Banned, Characters, Clans, Items, Pets int64
+	Adena, WarehouseAdena                                            int64
+	DBSize                                                           string
+}
+
+const adenaItemID = 40308
+
+func (s *store) stats(ctx context.Context) (serverStats, error) {
+	var v serverStats
+	err := s.pool.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM accounts),
+		(SELECT count(*) FROM accounts WHERE online),
+		(SELECT count(*) FROM accounts WHERE banned),
+		(SELECT count(*) FROM characters WHERE deleted_at IS NULL),
+		(SELECT count(*) FROM clans),
+		(SELECT count(*) FROM character_items),
+		(SELECT count(*) FROM character_pets),
+		(SELECT COALESCE(sum(i.count),0)::bigint FROM character_items i JOIN characters c ON c.id = i.char_id
+		  WHERE i.item_id = $1 AND c.deleted_at IS NULL),
+		(SELECT COALESCE(sum(count),0)::bigint FROM warehouse_items WHERE item_id = $1),
+		pg_size_pretty(pg_database_size(current_database()))`, adenaItemID).
+		Scan(&v.Accounts, &v.OnlineAccounts, &v.Banned, &v.Characters, &v.Clans, &v.Items, &v.Pets,
+			&v.Adena, &v.WarehouseAdena, &v.DBSize)
+	return v, err
+}
+
+type countRow struct {
+	Key   int32
+	Count int64
+}
+
+func (s *store) classCounts(ctx context.Context) ([]countRow, error) {
+	return queryAll[countRow](ctx, s, `SELECT class_type::int, count(*) FROM characters
+		WHERE deleted_at IS NULL GROUP BY 1 ORDER BY 1`)
+}
+
+func (s *store) levelCounts(ctx context.Context) ([]countRow, error) {
+	return queryAll[countRow](ctx, s, `SELECT (level/10*10)::int, count(*) FROM characters
+		WHERE deleted_at IS NULL GROUP BY 1 ORDER BY 1`)
+}
+
+type charSummary struct {
+	ID        int32
+	Name      string
+	Account   string
+	ClassType int16
+	Level     int16
+	Exp       int64
+	MapID     int16
+	ClanName  string
+	Online    bool
+}
+
+// characters 依帳號 online 旗標把「可能在線」的角色排前面。
+// 資料庫沒有角色層級的上線旗標，只能標示帳號在線。
+func (s *store) characters(ctx context.Context, q string, limit int) ([]charSummary, error) {
+	return queryAll[charSummary](ctx, s, `SELECT c.id, c.name, c.account_name, c.class_type, c.level, c.exp,
+			c.map_id, c.clan_name, a.online
+		FROM characters c JOIN accounts a ON a.name = c.account_name
+		WHERE c.deleted_at IS NULL
+		  AND ($1 = '' OR strpos(lower(c.name), lower($1)) > 0 OR strpos(lower(c.account_name), lower($1)) > 0)
+		ORDER BY a.online DESC, c.level DESC, c.exp DESC, c.id
+		LIMIT $2`, q, limit)
+}
+
+type character struct {
+	ID                             int32
+	Name, Account                  string
+	ClassType, Sex                 int16
+	Level                          int16
+	Exp                            int64
+	HP, MP, MaxHP, MaxMP           int32
+	Str, Dex, Con, Wis, Intel, Cha int16
+	BonusStats, ElixirStats        int16
+	X, Y                           int32
+	MapID                          int16
+	Lawful                         int32
+	Title, ClanName                string
+	PKCount, Karma                 int32
+	Food                           int16
+	Online                         bool
+	CreatedAt                      time.Time
+	LastActive                     *time.Time
+	KnownSpells                    []byte
+}
+
+func (s *store) character(ctx context.Context, id int32) (character, error) {
+	rows, err := s.pool.Query(ctx, `SELECT c.id, c.name, c.account_name, c.class_type, c.sex, c.level, c.exp,
+			c.hp, c.mp, c.max_hp, c.max_mp, c.str, c.dex, c.con, c.wis, c.intel, c.cha,
+			c.bonus_stats, c.elixir_stats, c.x, c.y, c.map_id, c.lawful, COALESCE(c.title,''), c.clan_name,
+			c.pk_count, c.karma, c.food, a.online, c.created_at, a.last_active,
+			COALESCE(c.known_spells, '[]'::jsonb)
+		FROM characters c JOIN accounts a ON a.name = c.account_name
+		WHERE c.id = $1 AND c.deleted_at IS NULL`, id)
+	if err != nil {
+		return character{}, err
+	}
+	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[character])
+}
+
+func (c character) spellIDs() []int32 {
+	var ids []int32
+	if err := json.Unmarshal(c.KnownSpells, &ids); err != nil {
+		return nil
+	}
+	return ids
+}
+
+type itemRow struct {
+	ItemID     int32
+	Count      int32
+	Enchant    int16
+	Bless      int16
+	Equipped   bool
+	Identified bool
+	Slot       int16
+	Durability int16
+	Charge     int16
+	AttrKind   int16
+	AttrLevel  int16
+}
+
+func (s *store) inventory(ctx context.Context, charID int32) ([]itemRow, error) {
+	return queryAll[itemRow](ctx, s, `SELECT item_id, count, enchant_lvl, bless, equipped, identified, equip_slot,
+			durability, charge_count, attr_enchant_kind, attr_enchant_level
+		FROM character_items WHERE char_id = $1 ORDER BY item_id, id`, charID)
+}
+
+type warehouseRow struct {
+	Type       int16
+	CharName   string
+	ItemID     int32
+	Count      int32
+	Enchant    int16
+	Bless      int16
+	Identified bool
+}
+
+// warehouse 回傳帳號的個人（3）與精靈（4）倉庫；血盟倉庫屬於血盟，不在角色頁列出。
+func (s *store) warehouse(ctx context.Context, account string) ([]warehouseRow, error) {
+	return queryAll[warehouseRow](ctx, s, `SELECT wh_type, char_name, item_id, count, enchant_lvl, bless, identified
+		FROM warehouse_items WHERE account_name = $1 AND wh_type IN (3, 4) ORDER BY wh_type, item_id, id`, account)
+}
+
+type buffRow struct {
+	SkillID                            int32
+	Remaining, PolyID                  int32
+	AC, Str, Dex, Con, Wis, Intel, Cha int16
+	MaxHP, MaxMP                       int32
+	Hit, Dmg, SP, MR                   int16
+}
+
+func (s *store) buffs(ctx context.Context, charID int32) ([]buffRow, error) {
+	return queryAll[buffRow](ctx, s, `SELECT skill_id, remaining_time, poly_id,
+			delta_ac, delta_str, delta_dex, delta_con, delta_wis, delta_intel, delta_cha,
+			delta_max_hp, delta_max_mp, delta_hit_mod, delta_dmg_mod, delta_sp, delta_mr
+		FROM character_buffs WHERE char_id = $1 ORDER BY skill_id`, charID)
+}
+
+type questRow struct {
+	QuestID, Step int32
+	Status        int16
+	Kills, Items  int32
+}
+
+func (s *store) quests(ctx context.Context, charID int32) ([]questRow, error) {
+	return queryAll[questRow](ctx, s, `SELECT quest_id, step, status, kill_count, item_count
+		FROM character_quests WHERE char_id = $1 ORDER BY quest_id`, charID)
+}
+
+type petRow struct {
+	Name      string
+	NpcID     int32
+	Level     int16
+	HP, MaxHP int32
+	MP, MaxMP int32
+	Exp       int32
+}
+
+// pets 透過背包中的項圈（obj_id）找出角色持有的寵物。
+func (s *store) pets(ctx context.Context, charID int32) ([]petRow, error) {
+	return queryAll[petRow](ctx, s, `SELECT p.name, p.npc_id, p.level, p.hp, p.hpmax, p.mp, p.mpmax, p.exp
+		FROM character_pets p JOIN character_items i ON i.obj_id = p.item_obj_id
+		WHERE i.char_id = $1 ORDER BY p.level DESC`, charID)
+}
+
+type clanRow struct {
+	ID      int32
+	Name    string
+	Leader  string
+	Castle  int32
+	House   int32
+	Members int64
+}
+
+func (s *store) clans(ctx context.Context) ([]clanRow, error) {
+	return queryAll[clanRow](ctx, s, `SELECT c.clan_id, c.clan_name, c.leader_name, c.has_castle, c.has_house,
+			(SELECT count(*) FROM clan_members m WHERE m.clan_id = c.clan_id)
+		FROM clans c ORDER BY 6 DESC, c.clan_name`)
+}

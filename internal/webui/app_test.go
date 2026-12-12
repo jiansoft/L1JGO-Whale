@@ -1,0 +1,75 @@
+package webui
+
+import (
+	"io"
+	"testing"
+)
+
+func TestParseExpTableOnlyReadsExpBlock(t *testing.T) {
+	got := parseExpTable("X = { [1] = 9 }\nEXP_TABLE = {\n  [1] = 0,\n  [2] = 125, -- c\n}\nY = { [3] = 7 }")
+	if len(got) != 2 || got[2] != 125 {
+		t.Fatalf("got=%v", got)
+	}
+}
+
+func TestLoopbackDetection(t *testing.T) {
+	for addr, want := range map[string]bool{
+		"127.0.0.1:8080": true, "localhost:8080": true, "[::1]:8080": true,
+		"0.0.0.0:8080": false, ":8080": false, "192.168.1.2:8080": false, "evil.example:80": false,
+	} {
+		if got := isLoopback(addr); got != want {
+			t.Errorf("isLoopback(%q)=%v want=%v", addr, got, want)
+		}
+	}
+}
+
+// 樣板欄位打錯只會在執行期才爆，這裡用假資料把角色頁跑一遍。
+func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
+	gd := &gameData{items: map[int32]itemTemplate{
+		1: {Name: "長劍", Category: "weapon", AddStr: 2},
+		2: {Name: "皮盔甲", Category: "armor", Type: "armor", AC: -2},
+	}}
+	page := buildCharacterPage(gd, character{Name: "<b>x</b>", Str: 16, KnownSpells: []byte("[1]")},
+		[]itemRow{
+			{ItemID: 1, Count: 1, Enchant: 7, Bless: 1, Equipped: true, Identified: true, Slot: 11},
+			{ItemID: 2, Count: 1, Enchant: 3, Bless: 0, Equipped: true, Identified: true, Slot: 2},
+		}, nil, []buffRow{{SkillID: 1, Str: 5, Remaining: 3661}}, []questRow{{QuestID: 1}}, []petRow{{}})
+
+	if total := page.Stats[0].Total(); total != 23 {
+		t.Fatalf("力量合計=%d want=23", total)
+	}
+	if ac := page.Extra[0].Equip; ac != -5 {
+		t.Fatalf("裝備 AC=%d want=-5", ac)
+	}
+	if page.Equipped[1].Name != "+3 皮盔甲" || page.Equipped[0].Name != "" || len(page.Equipped) != 14 || page.EquippedCount != 2 || page.Buffs[0].Remaining != "1:01:01" {
+		t.Fatalf("equipped=%v buffs=%v", page.Equipped, page.Buffs)
+	}
+	a, err := newApp(config{}, "test", nil, gd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.pages["character"].Execute(io.Discard, view{Data: page}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// 武器顯示傷害、防具 AC 要計入衝裝、飾品不計。
+func TestBuildTooltip(t *testing.T) {
+	armor := buildTooltip(itemTemplate{Name: "皮盔甲", Category: "armor", Type: "armor", AC: -2, AddStr: 1}, 3, 0, "祝福")
+	if armor.Base[0].Value != "-5" || armor.Quality != "blessed" || armor.Bonus[0] != "力量 +1" || armor.Classes != "全職業" {
+		t.Fatalf("armor=%+v", armor)
+	}
+	ring := buildTooltip(itemTemplate{Category: "armor", Type: "ring", AC: -1, Weight: 2500}, 3, 1, "")
+	if ring.Base[0].Value != "-1" || ring.Base[2].Value != "2.5" {
+		t.Fatalf("ring=%+v", ring)
+	}
+}
+
+func TestSlotOpen(t *testing.T) {
+	done := map[int32]bool{79: true}
+	for slot, want := range map[int16]bool{1: true, 14: true, 15: true, 16: false, 17: false, 20: false} {
+		if got := slotOpen(slot, done); got != want {
+			t.Errorf("slotOpen(%d)=%v want=%v", slot, got, want)
+		}
+	}
+}

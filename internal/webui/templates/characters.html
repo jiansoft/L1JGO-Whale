@@ -1,0 +1,8 @@
+{{define "content"}}{{with .Data}}
+<h1>角色</h1>
+<form action="/characters" method="get">
+  <input type="search" name="q" value="{{.Q}}" placeholder="角色名稱或帳號"> <button type="submit">搜尋</button>
+</form>
+<p class="note">{{if .Truncated}}只顯示前 {{.Limit}} 筆，請用搜尋縮小範圍。{{end}}</p>
+<section class="card">{{template "chartable" .Rows}}</section>
+{{end}}{{end}}

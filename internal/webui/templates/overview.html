@@ -1,0 +1,26 @@
+{{define "content"}}{{with .Data}}
+<h1>系統狀態</h1>
+<div class="tiles">
+  <div class="card tile"><small>遊戲伺服器 {{.GameAddr}}</small>{{if .GameUp}}<strong class="ok">運作中</strong>{{else}}<strong class="bad">無法連線</strong>{{end}}</div>
+  <div class="card tile"><small>在線帳號</small><strong>{{num .Stats.OnlineAccounts}}</strong></div>
+  <div class="card tile"><small>帳號（停權 {{.Stats.Banned}}）</small><strong>{{num .Stats.Accounts}}</strong></div>
+  <div class="card tile"><small>角色</small><strong>{{num .Stats.Characters}}</strong></div>
+  <div class="card tile"><small>血盟</small><strong>{{num .Stats.Clans}}</strong></div>
+  <div class="card tile"><small>寵物</small><strong>{{num .Stats.Pets}}</strong></div>
+  <div class="card tile"><small>背包道具筆數</small><strong>{{num .Stats.Items}}</strong></div>
+  <div class="card tile"><small>角色身上金幣</small><strong>{{num .Stats.Adena}}</strong></div>
+  <div class="card tile"><small>倉庫金幣</small><strong>{{num .Stats.WarehouseAdena}}</strong></div>
+  <div class="card tile"><small>資料庫大小</small><strong>{{.Stats.DBSize}}</strong></div>
+</div>
+<div class="grid">
+  <section class="card"><h2>職業分布</h2>{{template "bars" .Classes}}</section>
+  <section class="card"><h2>等級分布</h2>{{template "bars" .Levels}}</section>
+</div>
+<section class="card"><h2>角色（在線帳號優先，其次依等級）</h2>{{template "chartable" .Top}}</section>
+{{end}}{{end}}
+{{define "bars"}}
+<table>
+  {{range .}}<tr><td>{{.Label}}</td><td style="width:100%"><div class="meter"><i style="width:{{.Percent}}%"></i></div></td><td class="r">{{.Count}}</td></tr>
+  {{else}}<tr><td class="mut">沒有資料</td></tr>{{end}}
+</table>
+{{end}}

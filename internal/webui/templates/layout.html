@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{if .Refresh}}<meta http-equiv="refresh" content="{{.Refresh}}">{{end}}
+<title>{{.Title}} · {{.ServerName}}</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#1c2430;--mut:#667085;--line:#e4e7ec;--acc:#2f6fdb;--ok:#15803d;--bad:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#11151c;--card:#1a202b;--fg:#e6e9ef;--mut:#98a2b3;--line:#2b3342;--acc:#6ea8fe;--ok:#4ade80;--bad:#f97066}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Microsoft JhengHei",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:10px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+header b{font-size:17px}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+nav a{margin-right:14px;color:var(--mut)}nav a.on{color:var(--fg);font-weight:700}
+header span{margin-left:auto;color:var(--mut);font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:20px}
+h1{font-size:22px;margin:4px 0 14px}h2{font-size:15px;margin:0 0 10px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-bottom:14px;align-items:start}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;min-width:0}
+section.card{margin-bottom:14px}.grid section.card{margin-bottom:0}
+.tile small{color:var(--mut);display:block}.tile strong{font-size:24px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td.r,th.r{text-align:right}tr:last-child td{border-bottom:0}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.icon{display:inline-block;width:36px;height:36px;padding:2px;margin-right:8px;vertical-align:middle;background:#10141b;border-radius:5px}
+.icon img{width:32px;height:32px;image-rendering:pixelated;display:block}
+.item{display:inline-flex;align-items:center;cursor:help;outline:none;border-radius:6px}
+.item:hover .icon,.item:focus-visible .icon{box-shadow:0 0 0 2px #c8a45c}
+.iname.blessed{color:#b7791f}.iname.cursed{color:var(--bad)}
+.tip{display:none;position:fixed;z-index:50;width:280px;padding:12px 14px;white-space:normal;text-align:left;line-height:1.5;font-size:13px;color:#e9e4d8;background:linear-gradient(180deg,#232a38,#12161f);border:1px solid #8a7240;border-radius:10px;box-shadow:0 0 0 1px #000,0 12px 32px rgba(0,0,0,.55);pointer-events:none}
+.tip.show{display:block;animation:tipin .12s ease-out}
+@keyframes tipin{from{opacity:0;transform:translateY(4px)}}
+.tip-head{display:flex;gap:10px;align-items:center;padding-bottom:8px;border-bottom:1px solid #8a724066}
+.tip-head b{display:block;font-size:15px;color:#fff}.tip-head b.blessed{color:#f5c86b}.tip-head b.cursed{color:#ff7b72}
+.tip small{display:block;color:#9aa4b8;font-size:12px}
+.icon.big{width:44px;height:44px;padding:6px;margin:0;flex:none;border:1px solid #8a724066}
+.tip-sec{display:block;padding:7px 0;border-bottom:1px solid #8a724033}
+.tip-row{display:flex;justify-content:space-between;gap:12px}.tip-row>span:first-child{color:#9aa4b8}
+.tip-bonus{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;color:#7fd3a0}
+.tip-foot{display:flex;justify-content:space-between;gap:10px;padding-top:7px;color:#6f7990;font-size:12px}
+.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:120px}
+.meter i{display:block;height:100%;background:var(--acc)}
+.tags span{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:1px 10px;margin:0 6px 6px 0;font-size:13px}
+.note{color:var(--mut);font-size:13px;margin:10px 0 0}
+input,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+</style>
+</head>
+<body>
+<header>
+  <b>{{.ServerName}}</b>
+  <nav>
+    <a href="/" {{if eq .Nav "overview"}}class="on"{{end}}>系統狀態</a>
+    <a href="/characters" {{if eq .Nav "characters"}}class="on"{{end}}>角色</a>
+    <a href="/clans" {{if eq .Nav "clans"}}class="on"{{end}}>血盟</a>
+  </nav>
+  <span>查詢時間 {{.Now}}・資料以伺服器最後存檔為準（自動存檔約 5 分鐘一次）</span>
+</header>
+<main>{{template "content" .}}</main>
+<script src="/tooltip.js"></script>
+</body>
+</html>
+{{define "chartable"}}
+<table>
+  <tr><th>角色</th><th>帳號</th><th>職業</th><th class="r">等級</th><th class="r">經驗值</th><th>地圖</th><th>血盟</th><th>帳號狀態</th></tr>
+  {{range .}}
+  <tr>
+    <td><a href="/characters/{{.ID}}">{{.Name}}</a></td><td>{{.Account}}</td><td>{{className .ClassType}}</td>
+    <td class="r">{{.Level}}</td><td class="r">{{num .Exp}}</td><td>{{.MapName}}</td><td>{{.ClanName}}</td>
+    <td>{{if .Online}}<span class="ok">● 在線</span>{{else}}<span class="mut">離線</span>{{end}}</td>
+  </tr>
+  {{else}}<tr><td colspan="8" class="mut">沒有角色</td></tr>{{end}}
+</table>
+{{end}}

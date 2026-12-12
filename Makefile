@@ -1,4 +1,4 @@
-.PHONY: build run clean tidy check testbot
+.PHONY: build run web clean tidy check testbot
 
 BINARY=l1jgo
 
@@ -7,6 +7,10 @@ build:
 
 run: build
 	./bin/$(BINARY)
+
+# 唯讀狀態網頁（詳見 docs/WEB.md）
+web:
+	go run ./cmd/l1jgo-web
 
 clean:
 	rm -rf bin/
