@@ -2,17 +2,24 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"log/slog"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/l1jgo/server/internal/webui"
 )
 
 func main() {
-	if err := webui.Run(os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
-		slog.Error("啟動失敗", "err", err)
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err := webui.Run(ctx, logger, os.Args[1:])
+	stop()
+	if err != nil && !errors.Is(err, flag.ErrHelp) {
+		logger.Error("啟動失敗", "err", err)
 		os.Exit(1)
 	}
 }

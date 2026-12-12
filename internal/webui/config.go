@@ -1,6 +1,7 @@
 package webui
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -34,18 +35,11 @@ type gameConfig struct {
 	} `toml:"network"`
 }
 
-func envOr(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}
-
 func loadConfig(args []string) (config, string, error) {
 	fs := flag.NewFlagSet("l1jgo-web", flag.ContinueOnError)
 	var cfg config
-	fs.StringVar(&cfg.Addr, "addr", envOr("L1JGO_WEB_ADDR", "127.0.0.1:8080"), "Web UI 監聽位址")
-	fs.StringVar(&cfg.GameDir, "game-dir", envOr("L1JGO_GAME_DIR", "."), "遊戲伺服器目錄（預設目前目錄）")
+	fs.StringVar(&cfg.Addr, "addr", cmp.Or(os.Getenv("L1JGO_WEB_ADDR"), "127.0.0.1:8080"), "Web UI 監聽位址")
+	fs.StringVar(&cfg.GameDir, "game-dir", cmp.Or(os.Getenv("L1JGO_GAME_DIR"), "."), "遊戲伺服器目錄（預設目前目錄）")
 	fs.StringVar(&cfg.ClientDir, "client-dir", os.Getenv("L1JGO_CLIENT_DIR"), "遊戲客戶端目錄（顯示道具圖示用）")
 	fs.StringVar(&cfg.IconsDir, "icons-dir", os.Getenv("L1JGO_ICONS_DIR"), "圖示 PNG 目錄（預設 <game-dir>/data/icons）")
 	fs.BoolVar(&cfg.ExportIcons, "export-icons", false, "從 -client-dir 匯出所有道具圖示到 -icons-dir 後結束")
@@ -63,7 +57,7 @@ func loadConfig(args []string) (config, string, error) {
 		return cfg, "", fmt.Errorf("讀取 %s（請用 -game-dir 指定遊戲目錄）: %w", path, err)
 	}
 
-	cfg.DSN = envOr("L1JGO_WEB_DSN", gc.Database.DSN)
+	cfg.DSN = cmp.Or(os.Getenv("L1JGO_WEB_DSN"), gc.Database.DSN)
 	if cfg.DSN == "" {
 		return cfg, "", errors.New("找不到資料庫 DSN（server.toml 或 L1JGO_WEB_DSN）")
 	}

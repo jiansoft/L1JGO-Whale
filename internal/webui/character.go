@@ -3,6 +3,7 @@ package webui
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 type itemView struct {
@@ -47,14 +48,7 @@ func itemNotes(bless int16, identified bool, durability, charge, attrKind, attrL
 	if attrLevel > 0 {
 		notes = append(notes, fmt.Sprintf("屬性 %d / %d 階", attrKind, attrLevel))
 	}
-	out := ""
-	for i, n := range notes {
-		if i > 0 {
-			out += "、"
-		}
-		out += n
-	}
-	return out
+	return strings.Join(notes, "、")
 }
 
 type statRow struct {
@@ -274,15 +268,11 @@ func formatSeconds(s int32) string {
 }
 
 func buffEffects(b buffRow) string {
-	out := ""
+	var out []string
 	add := func(name string, v int) {
-		if v == 0 {
-			return
+		if v != 0 {
+			out = append(out, fmt.Sprintf("%s%+d", name, v))
 		}
-		if out != "" {
-			out += " "
-		}
-		out += fmt.Sprintf("%s%+d", name, v)
 	}
 	add("AC", int(b.AC))
 	add("力", int(b.Str))
@@ -298,7 +288,7 @@ func buffEffects(b buffRow) string {
 	add("SP", int(b.SP))
 	add("MR", int(b.MR))
 	if b.PolyID > 0 {
-		out += fmt.Sprintf(" 變身 %d", b.PolyID)
+		out = append(out, fmt.Sprintf("變身 %d", b.PolyID))
 	}
-	return out
+	return strings.Join(out, " ")
 }

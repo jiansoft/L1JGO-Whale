@@ -26,6 +26,7 @@ var templateFS embed.FS
 var tooltipJS []byte
 
 type app struct {
+	logger     *slog.Logger
 	cfg        config
 	serverName string
 	store      *store
@@ -65,14 +66,16 @@ var slotNames = map[int16]string{
 	24: "擴充 4", 25: "徽章", 26: "盾甲",
 }
 
+func className(c int16) string {
+	if c >= 0 && int(c) < len(classNames) {
+		return classNames[c]
+	}
+	return fmt.Sprintf("職業 %d", c)
+}
+
 var funcs = template.FuncMap{
-	"className": func(c int16) string {
-		if c >= 0 && int(c) < len(classNames) {
-			return classNames[c]
-		}
-		return fmt.Sprintf("職業 %d", c)
-	},
-	"num": formatNumber,
+	"className": className,
+	"num":       formatNumber,
 	"signed": func(n int) string {
 		if n == 0 {
 			return "—"
@@ -94,8 +97,8 @@ func formatNumber(v any) string {
 	return sign + s
 }
 
-func newApp(cfg config, serverName string, st *store, gd *gameData) (*app, error) {
-	a := &app{icons: noIcons{}, cfg: cfg, serverName: serverName, store: st, data: gd, pages: map[string]*template.Template{}}
+func newApp(logger *slog.Logger, cfg config, serverName string, st *store, gd *gameData) (*app, error) {
+	a := &app{logger: logger, icons: noIcons{}, cfg: cfg, serverName: serverName, store: st, data: gd, pages: map[string]*template.Template{}}
 	for _, page := range []string{"overview", "characters", "character", "clans"} {
 		t, err := template.New("layout.html").Funcs(funcs).
 			ParseFS(templateFS, "templates/layout.html", "templates/"+page+".html")
@@ -161,7 +164,7 @@ func (a *app) icon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		slog.Error("圖示讀取失敗", "id", id, "err", err)
+		a.logger.Error("圖示讀取失敗", "id", id, "err", err)
 		http.Error(w, "圖示讀取失敗", http.StatusInternalServerError)
 		return
 	}
@@ -197,7 +200,7 @@ func (a *app) handle(fn func(context.Context, *http.Request) (string, view, erro
 				return
 			}
 		}
-		slog.Error("頁面產生失敗", "path", r.URL.Path, "err", err)
+		a.logger.Error("頁面產生失敗", "path", r.URL.Path, "err", err)
 		http.Error(w, "查詢失敗，詳見伺服器日誌", http.StatusInternalServerError)
 	}
 }
@@ -233,6 +236,14 @@ func (a *app) charViews(rows []charSummary) []charView {
 	return out
 }
 
+type overviewPage struct {
+	Stats           serverStats
+	GameUp          bool
+	GameAddr        string
+	Classes, Levels []bar
+	Top             []charView
+}
+
 func (a *app) overview(ctx context.Context, _ *http.Request) (string, view, error) {
 	stats, err := a.store.stats(ctx)
 	if err != nil {
@@ -250,19 +261,26 @@ func (a *app) overview(ctx context.Context, _ *http.Request) (string, view, erro
 	if err != nil {
 		return "", view{}, err
 	}
-	return "overview", view{Title: "系統狀態", Nav: "overview", Refresh: 30, Data: map[string]any{
-		"Stats":    stats,
-		"GameUp":   a.cfg.GameAddr != "" && a.probe.check(a.cfg.GameAddr),
-		"GameAddr": a.cfg.GameAddr,
-		"Classes": bars(classes, func(k int32) string {
-			return funcs["className"].(func(int16) string)(int16(k))
+	return "overview", view{Title: "系統狀態", Nav: "overview", Refresh: 30, Data: overviewPage{
+		Stats:    stats,
+		GameUp:   a.cfg.GameAddr != "" && a.probe.check(a.cfg.GameAddr),
+		GameAddr: a.cfg.GameAddr,
+		Classes: bars(classes, func(k int32) string {
+			return className(int16(k))
 		}),
-		"Levels": bars(levels, func(k int32) string { return fmt.Sprintf("Lv %d–%d", max(k, 1), k+9) }),
-		"Top":    a.charViews(top),
+		Levels: bars(levels, func(k int32) string { return fmt.Sprintf("Lv %d–%d", max(k, 1), k+9) }),
+		Top:    a.charViews(top),
 	}}, nil
 }
 
 const listLimit = 200
+
+type charactersPage struct {
+	Q         string
+	Rows      []charView
+	Truncated bool
+	Limit     int
+}
 
 func (a *app) characterList(ctx context.Context, r *http.Request) (string, view, error) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
@@ -270,8 +288,8 @@ func (a *app) characterList(ctx context.Context, r *http.Request) (string, view,
 	if err != nil {
 		return "", view{}, err
 	}
-	return "characters", view{Title: "角色", Nav: "characters", Data: map[string]any{
-		"Q": q, "Rows": a.charViews(rows), "Truncated": len(rows) == listLimit, "Limit": listLimit,
+	return "characters", view{Title: "角色", Nav: "characters", Data: charactersPage{
+		Q: q, Rows: a.charViews(rows), Truncated: len(rows) == listLimit, Limit: listLimit,
 	}}, nil
 }
 

@@ -2,6 +2,7 @@ package webui
 
 import (
 	"io"
+	"log/slog"
 	"testing"
 )
 
@@ -44,7 +45,7 @@ func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
 	if page.Equipped[1].Name != "+3 皮盔甲" || page.Equipped[0].Name != "" || len(page.Equipped) != 14 || page.EquippedCount != 2 || page.Buffs[0].Remaining != "1:01:01" {
 		t.Fatalf("equipped=%v buffs=%v", page.Equipped, page.Buffs)
 	}
-	a, err := newApp(config{}, "test", nil, gd)
+	a, err := newApp(slog.New(slog.DiscardHandler), config{}, "test", nil, gd)
 	if err != nil {
 		t.Fatal(err)
 	}
