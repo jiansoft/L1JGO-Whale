@@ -42,6 +42,19 @@ func NpcActionStatus(npc *NpcInfo) byte {
 	}
 }
 
+// NpcFlyingByte 回傳 S_NPCPack 的飛行旗標（Java: S_NPCPack）：
+// 飛行系外型在空中為 2、在地面為 1，其他外型為 0。
+func NpcFlyingByte(npc *NpcInfo) byte {
+	switch npc.GfxID {
+	case 1024, 1204, 2353, 2363, 2544, 3631, 6697, 8180:
+		if npc.HiddenStatus == NpcHiddenFly {
+			return 2
+		}
+		return 1
+	}
+	return 0
+}
+
 // NpcInfo holds runtime data for an NPC currently in-world.
 // Accessed only from the game loop goroutine — no locks.
 type NpcInfo struct {

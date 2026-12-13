@@ -2542,7 +2542,7 @@ func sendNpcPack(sess *gonet.Session, npc *world.NpcInfo) {
 	w.WriteD(0)
 	w.WriteS("")
 	w.WriteS("")
-	w.WriteC(0x00)
+	w.WriteC(world.NpcFlyingByte(npc))
 	w.WriteC(0xFF)
 	w.WriteC(0x00)
 	w.WriteC(byte(npc.Level))

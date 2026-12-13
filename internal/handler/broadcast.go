@@ -267,7 +267,7 @@ func SendNpcPack(viewer *net.Session, npc *world.NpcInfo) {
 	w.WriteD(0)                       // reserved
 	w.WriteS("")                      // no clan
 	w.WriteS("")                      // no master
-	w.WriteC(0x00)                    // hidden = 0 (normal)
+	w.WriteC(world.NpcFlyingByte(npc)) // 飛行旗標
 	w.WriteC(0xFF)                    // HP% (0xFF = full for initial)
 	w.WriteC(0x00)                    // reserved
 	w.WriteC(byte(npc.Level))         // level

@@ -161,6 +161,8 @@ func npcShouldAppearForPlayerLikeJava(npc *world.NpcInfo, p *world.PlayerInfo) b
 	switch npc.HiddenStatus {
 	case world.NpcHiddenSink:
 		return npc.HP == npc.MaxHP && chebyshev32(p.X, p.Y, npc.X, npc.Y) <= 2
+	case world.NpcHiddenFly:
+		return npc.HP == npc.MaxHP && chebyshev32(p.X, p.Y, npc.X, npc.Y) <= 1
 	case world.NpcHiddenIce:
 		return npc.HP < npc.MaxHP
 	case world.NpcHiddenKirtas:
@@ -178,6 +180,9 @@ func npcAppearOnGroundLikeJava(npc *world.NpcInfo, ws *world.State, p *world.Pla
 	if npc.HiddenStatus == world.NpcHiddenKirtas {
 		action = clearNpcKirtasBarrierLikeJava(npc)
 	} else {
+		if npc.HiddenStatus == world.NpcHiddenFly {
+			action = 45 // Java ActionCodes.ACTION_Movedown
+		}
 		clearNpcHidden(npc)
 		if npc.GfxID == 1245 || npc.PolyOriginalGfxID == 1245 {
 			action = 11

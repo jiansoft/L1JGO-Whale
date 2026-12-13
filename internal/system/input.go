@@ -730,7 +730,7 @@ func sendNpcPackForInput(sess *net.Session, npc *world.NpcInfo) {
 	w.WriteD(0)
 	w.WriteS("")
 	w.WriteS("")
-	w.WriteC(0)
+	w.WriteC(world.NpcFlyingByte(npc))
 	w.WriteC(0xFF)
 	w.WriteC(0)
 	w.WriteC(0)
