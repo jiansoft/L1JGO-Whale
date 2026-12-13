@@ -271,6 +271,10 @@ func (s *EquipSystem) EquipArmor(sess *net.Session, player *world.PlayerInfo, in
 	if invItem.ItemID == 20077 || invItem.ItemID == 120077 {
 		s.applyInvisCloak(sess, player, true)
 	}
+	// 特殊裝備效果：傳送(1)/變形(2)/召喚(5)控制戒指（Java: L1EquipmentSlot.setArmor → S_Ability）
+	if abilityType := controlRingAbilityType(invItem.ItemID); abilityType != 0 {
+		sendAbility(sess, abilityType, true)
+	}
 	if itemInfo.HasteItem {
 		s.applyHasteItemOnEquip(sess, player)
 	}
@@ -318,6 +322,10 @@ func (s *EquipSystem) UnequipSlot(sess *net.Session, player *world.PlayerInfo, s
 	// 特殊效果解除：隱身斗篷
 	if item.ItemID == 20077 || item.ItemID == 120077 {
 		s.applyInvisCloak(sess, player, false)
+	}
+	// 特殊效果解除：控制戒指（若仍裝備另一枚同類控制戒指則維持開啟）
+	if abilityType := controlRingAbilityType(item.ItemID); abilityType != 0 && !hasControlRingAbility(player, abilityType) {
+		sendAbility(sess, abilityType, false)
 	}
 
 	// 武器專屬變身解除（item-on-unequip）
@@ -378,6 +386,18 @@ func (s *EquipSystem) InitEquipStats(player *world.PlayerInfo) {
 // SendEquipList 發送完整裝備欄位列表封包（登入時用）。
 func (s *EquipSystem) SendEquipList(sess *net.Session, player *world.PlayerInfo) {
 	sendEquipSlotList(sess, player)
+	// 登入還原控制戒指客戶端能力開關（Java: C_LoginToServer → L1EquipmentSlot.setArmor → S_Ability）
+	var sent [6]bool
+	for i := world.EquipSlot(1); i < world.SlotMax; i++ {
+		item := player.Equip.Get(i)
+		if item == nil {
+			continue
+		}
+		if abilityType := controlRingAbilityType(item.ItemID); abilityType != 0 && !sent[abilityType] {
+			sent[abilityType] = true
+			sendAbility(sess, abilityType, true)
+		}
+	}
 }
 
 // ==================== 套裝系統 ====================
@@ -844,6 +864,46 @@ func sendEquipSlotList(sess *net.Session, player *world.PlayerInfo) {
 			sendEquipSlotUpdate(sess, item.ObjectID, i, true)
 		}
 	}
+}
+
+// controlRingAbilityType 回傳控制戒指對應的 S_Ability 能力類型（0 表示非控制戒指）。
+// Java ref: L1EquipmentSlot.java — 1=傳送控制戒指(20288)、2=變形控制戒指(20281)、5=召喚控制戒指(20284)。
+func controlRingAbilityType(itemID int32) byte {
+	switch itemID {
+	case 20288, 120288:
+		return 1
+	case 20281, 120281:
+		return 2
+	case 20284, 120284:
+		return 5
+	default:
+		return 0
+	}
+}
+
+// hasControlRingAbility 檢查角色目前是否仍裝備任一枚對應能力類型的控制戒指。
+func hasControlRingAbility(player *world.PlayerInfo, abilityType byte) bool {
+	for i := world.EquipSlot(1); i < world.SlotMax; i++ {
+		if item := player.Equip.Get(i); item != nil && controlRingAbilityType(item.ItemID) == abilityType {
+			return true
+		}
+	}
+	return false
+}
+
+// sendAbility 發送 S_Ability (opcode 36) — 切換客戶端控制戒指能力開關。
+// Java ref: S_Ability.java — [C opcode=36][C type][C 0/1][C 0][H 0]。
+func sendAbility(sess *net.Session, abilityType byte, equipped bool) {
+	w := packet.NewWriterWithOpcode(packet.S_OPCODE_ABILITY)
+	w.WriteC(abilityType)
+	if equipped {
+		w.WriteC(0x01)
+	} else {
+		w.WriteC(0x00)
+	}
+	w.WriteC(0x00)
+	w.WriteH(0x0000)
+	sess.Send(w.Bytes())
 }
 
 // sendServerMessageS 發送帶 $xxx 參數的伺服器訊息。

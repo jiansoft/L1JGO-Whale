@@ -67,6 +67,7 @@ const (
 	S_OPCODE_RETRIEVE_LIST          byte = 176 // S_RetrieveList (warehouse item list)
 	S_OPCODE_TRADE                  byte = 52  // S_Trade
 	S_OPCODE_TRADEADDITEM           byte = 35  // S_TradeAddItem
+	S_OPCODE_ABILITY                byte = 36  // S_Ability（傳送/變形/召喚控制戒指能力開關）
 	S_OPCODE_TRADESTATUS            byte = 112 // S_TradeStatus
 	S_OPCODE_CHANGEHEADING          byte = 122 // S_ChangeHeading
 	S_OPCODE_YES_NO                 byte = 219 // S_Message_YN (yes/no dialog)
