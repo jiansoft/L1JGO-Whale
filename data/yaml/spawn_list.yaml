@@ -40271,7 +40271,7 @@ spawns:
       spread: point
     - npc_id: 81002
       map_id: 4
-      x: 33064
+      x: 33065
       "y": 33388
       count: 1
       randomx: 0
@@ -40291,7 +40291,7 @@ spawns:
     - npc_id: 81003
       map_id: 4
       x: 33063
-      "y": 33390
+      "y": 33391
       count: 1
       randomx: 0
       randomy: 0
@@ -40310,7 +40310,7 @@ spawns:
     - npc_id: 81004
       map_id: 4
       x: 33063
-      "y": 33391
+      "y": 33393
       count: 1
       randomx: 0
       randomy: 0
@@ -40329,7 +40329,7 @@ spawns:
     - npc_id: 81005
       map_id: 4
       x: 33063
-      "y": 33392
+      "y": 33395
       count: 1
       randomx: 0
       randomy: 0
@@ -40348,7 +40348,7 @@ spawns:
     - npc_id: 81006
       map_id: 4
       x: 33063
-      "y": 33393
+      "y": 33397
       count: 1
       randomx: 0
       randomy: 0
@@ -40367,7 +40367,7 @@ spawns:
     - npc_id: 81007
       map_id: 4
       x: 33063
-      "y": 33394
+      "y": 33399
       count: 1
       randomx: 0
       randomy: 0
@@ -40386,7 +40386,7 @@ spawns:
     - npc_id: 81008
       map_id: 4
       x: 33063
-      "y": 33395
+      "y": 33401
       count: 1
       randomx: 0
       randomy: 0
@@ -40405,7 +40405,7 @@ spawns:
     - npc_id: 81009
       map_id: 4
       x: 33063
-      "y": 33396
+      "y": 33403
       count: 1
       randomx: 0
       randomy: 0
@@ -40424,7 +40424,7 @@ spawns:
     - npc_id: 81010
       map_id: 4
       x: 33063
-      "y": 33397
+      "y": 33405
       count: 1
       randomx: 0
       randomy: 0
@@ -40443,7 +40443,7 @@ spawns:
     - npc_id: 81011
       map_id: 4
       x: 33063
-      "y": 33398
+      "y": 33407
       count: 1
       randomx: 0
       randomy: 0
@@ -40461,7 +40461,7 @@ spawns:
       spread: point
     - npc_id: 81012
       map_id: 4
-      x: 33071
+      x: 33079
       "y": 33388
       count: 1
       randomx: 0
@@ -40480,7 +40480,7 @@ spawns:
       spread: point
     - npc_id: 81013
       map_id: 4
-      x: 33070
+      x: 33077
       "y": 33388
       count: 1
       randomx: 0
@@ -40499,7 +40499,7 @@ spawns:
       spread: point
     - npc_id: 81014
       map_id: 4
-      x: 33069
+      x: 33075
       "y": 33388
       count: 1
       randomx: 0
@@ -40518,7 +40518,7 @@ spawns:
       spread: point
     - npc_id: 81015
       map_id: 4
-      x: 33068
+      x: 33073
       "y": 33388
       count: 1
       randomx: 0
@@ -40537,7 +40537,7 @@ spawns:
       spread: point
     - npc_id: 81016
       map_id: 4
-      x: 33067
+      x: 33071
       "y": 33388
       count: 1
       randomx: 0
@@ -40556,7 +40556,7 @@ spawns:
       spread: point
     - npc_id: 81017
       map_id: 4
-      x: 33066
+      x: 33069
       "y": 33388
       count: 1
       randomx: 0
@@ -40575,7 +40575,7 @@ spawns:
       spread: point
     - npc_id: 81018
       map_id: 4
-      x: 33065
+      x: 33067
       "y": 33388
       count: 1
       randomx: 0
@@ -40613,7 +40613,7 @@ spawns:
       spread: point
     - npc_id: 81020
       map_id: 4
-      x: 33089
+      x: 33090
       "y": 33390
       count: 1
       randomx: 0
@@ -40632,7 +40632,7 @@ spawns:
       spread: point
     - npc_id: 81021
       map_id: 4
-      x: 33090
+      x: 33092
       "y": 33390
       count: 1
       randomx: 0
@@ -40651,8 +40651,8 @@ spawns:
       spread: point
     - npc_id: 81022
       map_id: 4
-      x: 33094
-      "y": 33401
+      x: 33082
+      "y": 33406
       count: 1
       randomx: 0
       randomy: 0
@@ -40660,7 +40660,7 @@ spawns:
       locy1: 0
       locx2: 0
       locy2: 0
-      heading: 6
+      heading: 0
       respawn_delay: 0
       mob_group_id: 0
       respawn_screen: false
@@ -40670,8 +40670,8 @@ spawns:
       spread: point
     - npc_id: 81023
       map_id: 4
-      x: 33094
-      "y": 33402
+      x: 33084
+      "y": 33406
       count: 1
       randomx: 0
       randomy: 0
@@ -40679,7 +40679,7 @@ spawns:
       locy1: 0
       locx2: 0
       locy2: 0
-      heading: 6
+      heading: 0
       respawn_delay: 0
       mob_group_id: 0
       respawn_screen: false
@@ -40689,8 +40689,8 @@ spawns:
       spread: point
     - npc_id: 81024
       map_id: 4
-      x: 33094
-      "y": 33403
+      x: 33086
+      "y": 33406
       count: 1
       randomx: 0
       randomy: 0
@@ -40698,7 +40698,7 @@ spawns:
       locy1: 0
       locx2: 0
       locy2: 0
-      heading: 6
+      heading: 0
       respawn_delay: 0
       mob_group_id: 0
       respawn_screen: false
@@ -40708,8 +40708,8 @@ spawns:
       spread: point
     - npc_id: 81025
       map_id: 4
-      x: 33094
-      "y": 33404
+      x: 33088
+      "y": 33406
       count: 1
       randomx: 0
       randomy: 0
@@ -40717,7 +40717,7 @@ spawns:
       locy1: 0
       locx2: 0
       locy2: 0
-      heading: 6
+      heading: 0
       respawn_delay: 0
       mob_group_id: 0
       respawn_screen: false
@@ -40727,8 +40727,8 @@ spawns:
       spread: point
     - npc_id: 81026
       map_id: 4
-      x: 33094
-      "y": 33405
+      x: 33090
+      "y": 33406
       count: 1
       randomx: 0
       randomy: 0
@@ -40736,7 +40736,7 @@ spawns:
       locy1: 0
       locx2: 0
       locy2: 0
-      heading: 6
+      heading: 0
       respawn_delay: 0
       mob_group_id: 0
       respawn_screen: false
@@ -40746,7 +40746,7 @@ spawns:
       spread: point
     - npc_id: 81027
       map_id: 4
-      x: 33091
+      x: 33094
       "y": 33390
       count: 1
       randomx: 0
@@ -40765,7 +40765,7 @@ spawns:
       spread: point
     - npc_id: 81028
       map_id: 4
-      x: 33092
+      x: 33096
       "y": 33390
       count: 1
       randomx: 0
@@ -40784,7 +40784,7 @@ spawns:
       spread: point
     - npc_id: 81029
       map_id: 4
-      x: 33093
+      x: 33098
       "y": 33390
       count: 1
       randomx: 0
@@ -41678,7 +41678,7 @@ spawns:
     - npc_id: 81241
       map_id: 4
       x: 33063
-      "y": 33399
+      "y": 33409
       count: 1
       randomx: 0
       randomy: 0
@@ -41697,7 +41697,7 @@ spawns:
     - npc_id: 81242
       map_id: 4
       x: 33063
-      "y": 33400
+      "y": 33411
       count: 1
       randomx: 0
       randomy: 0
@@ -41715,7 +41715,7 @@ spawns:
       spread: point
     - npc_id: 81243
       map_id: 4
-      x: 33094
+      x: 33092
       "y": 33406
       count: 1
       randomx: 0
@@ -41724,7 +41724,7 @@ spawns:
       locy1: 0
       locx2: 0
       locy2: 0
-      heading: 6
+      heading: 0
       respawn_delay: 0
       mob_group_id: 0
       respawn_screen: false
@@ -41735,7 +41735,7 @@ spawns:
     - npc_id: 81244
       map_id: 4
       x: 33094
-      "y": 33408
+      "y": 33406
       count: 1
       randomx: 0
       randomy: 0
@@ -41743,7 +41743,7 @@ spawns:
       locy1: 0
       locx2: 0
       locy2: 0
-      heading: 6
+      heading: 0
       respawn_delay: 0
       mob_group_id: 0
       respawn_screen: false
