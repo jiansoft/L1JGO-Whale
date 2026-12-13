@@ -165,7 +165,7 @@ func (s *BossSpawnSystem) spawn(slot *bossSlot, now time.Time) {
 		slot.at = now.Add(bossRetryDelay)
 		return
 	}
-	s.deps.Log.Debug("Boss 出現", zap.String("name", tmpl.Name), zap.Int16("map_id", mapID))
+	s.deps.Log.Info("Boss 出現", zap.String("name", tmpl.Name), zap.Int16("map_id", mapID))
 }
 
 // spawnGroup 生成 Boss 的群體隨從並回傳它們。
