@@ -66,20 +66,13 @@ func readFrame(r io.Reader, header *[2]byte, pooled bool) ([]byte, error) {
 
 // WriteFrame 將單一 L1J 封包訊框寫入 w。
 // 傳輸格式：[2 bytes little-endian 總長度（len(data)+2）][data]。
-// 標頭與內容合併於單次 Write 呼叫送出，避免拆成兩次小寫入觸發額外系統呼叫或 TCP 延遲；
-// 128 bytes 以內的常見短訊框使用堆疊緩衝區避免 heap 配置。
+// 標頭與內容合併於單次 Write 呼叫送出，避免拆成兩次小寫入觸發額外系統呼叫或 TCP 延遲。
 func WriteFrame(w io.Writer, data []byte) error {
 	if len(data) > maxPayloadBytes {
 		return fmt.Errorf("frame payload too large: %d", len(data))
 	}
 	totalLen := len(data) + 2
-	var stack [128]byte
-	var frame []byte
-	if totalLen <= len(stack) {
-		frame = stack[:totalLen]
-	} else {
-		frame = make([]byte, totalLen)
-	}
+	frame := make([]byte, totalLen)
 	binary.LittleEndian.PutUint16(frame[0:2], uint16(totalLen))
 	copy(frame[2:], data)
 

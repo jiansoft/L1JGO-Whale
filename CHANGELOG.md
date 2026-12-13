@@ -8,6 +8,8 @@
 - **取消倉庫新增道具的 100 格上限**：遊戲內存入倉庫不設限，超過 100 格的倉庫原本無法從網頁新增任何需要新格子的道具。
 
 ### 遊戲伺服器（Server）
+- **修正中文封包建構比最佳化前慢**：字串編碼的緩衝區改按 UTF-8 長度預留，短中文封包不再重新配置；與最佳化前相比，各種長度的寫入快 1.1x–1.5x。
+- **移除 `WriteFrame` 無效的堆疊緩衝區**：傳給 `io.Writer` 的陣列一定會配置在 heap，原註解與實際不符。
 - **網路傳輸與封包層優化（`internal/net`、`internal/net/packet`）**：
   - `Registry.Dispatch` 改為 `[256]` 固定陣列索引、`uint16` 狀態位元遮罩、惰性 Debug 日誌檢查與池化 `*Reader`（每包分派 `304 B / 3 allocs → 0 B / 0 allocs`，實測約快 6.4x）。
   - 文字編解碼改為 `atomic.Pointer`＋`sync.Pool` 消除多執行緒競態，補齊 `WriteS` / `EncodeString` 純 ASCII 快速路徑，中文編解碼改以直寫與池內緩衝降低中繼配置（`WriterASCII` `3 → 1 alloc`、`WriterCJK` `96 → 32 B`、`ReaderStrings` `144 → 56 B`）。

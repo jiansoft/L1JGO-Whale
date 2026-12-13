@@ -83,7 +83,8 @@ func EncodeString(s string) []byte {
 	codec := activeCodec.Load()
 	enc := codec.encPool.Get().(*encoding.Encoder)
 	enc.Reset()
-	out := make([]byte, len(s)*2)
+	// Big5 / GBK 編碼後不會比原本的 UTF-8 長
+	out := make([]byte, len(s))
 	src := unsafe.Slice(unsafe.StringData(s), len(s))
 	nDst, _, err := enc.Transform(out, src, true)
 	codec.encPool.Put(enc)
@@ -105,7 +106,9 @@ func appendEncodedString(dst []byte, s string) []byte {
 		return append(dst, 0)
 	}
 	origLen := len(dst)
-	maxNeed := len(s)*2 + 1
+	// Big5 / GBK 編碼後不會比原本的 UTF-8 長，只需多留結尾的 0。
+	// 多留空間會讓常見的短中文封包超出初始容量而重新配置。
+	maxNeed := len(s) + 1
 	dst = slices.Grow(dst, maxNeed)
 
 	codec := activeCodec.Load()
