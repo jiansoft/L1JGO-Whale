@@ -60,7 +60,10 @@ type itemTemplate struct {
 	UseDarkElf      bool   `yaml:"use_darkelf"`
 	UseDragonKnight bool   `yaml:"use_dragonknight"`
 	UseIllusionist  bool   `yaml:"use_illusionist"`
-	Category        string `yaml:"-"` // weapon / armor / etc
+	Stackable       bool   `yaml:"stackable"`
+	MaxChargeCount  int16  `yaml:"max_charge_count"`
+	Bless           int16  `yaml:"bless"` // 0=祝福、1=普通、2=詛咒
+	Category        string `yaml:"-"`     // weapon / armor / etc
 }
 
 type gameData struct {

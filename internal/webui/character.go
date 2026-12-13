@@ -75,23 +75,38 @@ type questView struct {
 
 type petView struct {
 	petRow
-	Species string
+	Species      string
+	HPBar, MPBar int
 }
 
 type characterPage struct {
-	C             character
-	MapName       string
-	ExpPercent    string
-	Stats         []statRow
-	Extra         []statRow  // 只來自裝備/buff 的數值（資料庫沒有存基礎值）
-	Equipped      []itemView // 依部位排序，空部位 Name 為空字串
-	EquippedCount int
-	Bag           []itemView
-	Warehouse     []itemView
-	Buffs         []buffView
-	Spells        []string
-	Quests        []questView
-	Pets          []petView
+	C                      character
+	MapName                string
+	ExpPercent             string
+	ExpBar, HPBar, MPBar   int
+	FoodBar                int
+	TotalMaxHP, TotalMaxMP int
+	Stats                  []statRow
+	Extra                  []statRow  // 只來自裝備/buff 的數值（資料庫沒有存基礎值）
+	Equipped               []itemView // 依部位排序，空部位 Name 為空字串
+	EquippedCount          int
+	Bag                    []itemView
+	Warehouse              []itemView
+	ID                     int32
+	Add                    *addItemForm // nil = 未啟用新增功能
+	Edit                   *statForm    // nil = 未啟用修改功能
+	BuffEdit               *buffForm    // nil = 未啟用或腳本未載入
+	Buffs                  []buffView
+	Spells                 []string
+	Quests                 []questView
+	Pets                   []petView
+}
+
+func barPercent(cur, top int) int {
+	if top <= 0 {
+		return 0
+	}
+	return min(max(cur*100/top, 0), 100)
 }
 
 func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouseRow,
@@ -100,6 +115,7 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 	p := characterPage{C: c, MapName: lookup(gd.maps, int32(c.MapID))}
 	if pct, ok := gd.expPercent(int(c.Level), c.Exp); ok {
 		p.ExpPercent = fmt.Sprintf("%.2f%%", pct)
+		p.ExpBar = min(max(int(pct+0.5), 0), 100)
 	}
 
 	var eq itemTemplate // 借用欄位當作裝備加成累計
@@ -187,6 +203,11 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 		{"HP 上限", int(c.MaxHP), eq.AddHP, bf.hp},
 		{"MP 上限", int(c.MaxMP), eq.AddMP, bf.mp},
 	}
+	p.TotalMaxHP = max(int(c.MaxHP)+eq.AddHP+bf.hp, int(c.HP))
+	p.TotalMaxMP = max(int(c.MaxMP)+eq.AddMP+bf.mp, int(c.MP))
+	p.HPBar = barPercent(int(c.HP), p.TotalMaxHP)
+	p.MPBar = barPercent(int(c.MP), p.TotalMaxMP)
+	p.FoodBar = barPercent(int(c.Food), 225)
 	p.Extra = []statRow{
 		{Name: "AC", Equip: eqAC, Buff: bf.ac},
 		{Name: "魔防", Equip: eq.MDef, Buff: bf.mr},
@@ -219,7 +240,12 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 		p.Quests = append(p.Quests, questView{lookup(gd.quests, q.QuestID), status, q.Step, q.Kills, q.Items})
 	}
 	for _, pet := range pets {
-		p.Pets = append(p.Pets, petView{pet, lookup(gd.npcs, pet.NpcID)})
+		p.Pets = append(p.Pets, petView{
+			petRow:  pet,
+			Species: lookup(gd.npcs, pet.NpcID),
+			HPBar:   barPercent(int(pet.HP), max(int(pet.MaxHP), int(pet.HP))),
+			MPBar:   barPercent(int(pet.MP), max(int(pet.MaxMP), int(pet.MP))),
+		})
 	}
 	return p
 }
@@ -229,7 +255,10 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 var statusNames = map[int32]string{
 	1000: "勇敢藥水", 1001: "自我加速藥水", 1002: "藍色藥水", 1003: "伊娃的祝福（水中呼吸）",
 	1004: "慎重藥水", 1016: "精靈餅乾", 1017: "生命之樹果實", 1027: "三段加速",
-	2999: "料理製作中", 4011: "藥水霜化", 4012: "污濁的水流", 4013: "治癒侵蝕術",
+	2999: "料理製作中", 4009: "卡瑞的祝福", 4010: "莎爾的祝福", 4011: "藥水霜化", 4012: "污濁的水流", 4013: "治癒侵蝕術",
+	4018: "甘特的祝福",
+	6683: "火龍之眼", 6684: "地龍之眼", 6685: "水龍之眼", 6686: "風龍之眼",
+	6687: "生命之眼", 6688: "誕生之眼", 6689: "形象之眼",
 }
 
 func (gd *gameData) buffName(id int32) string {

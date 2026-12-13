@@ -1,10 +1,30 @@
 {{define "content"}}
-<h1>血盟</h1>
+<div class="page-head">
+  <div>
+    <h1>血盟盟約</h1>
+    <div class="page-sub">伺服器內已創立的血盟、盟主、城池與小屋歸屬</div>
+  </div>
+  <span class="pill gold">共 {{len .Data}} 個血盟</span>
+</div>
+
 <section class="card">
   <table>
-    <tr><th>血盟</th><th>盟主</th><th class="r">人數</th><th class="r">城堡</th><th class="r">血盟小屋</th></tr>
-    {{range .Data}}<tr><td>{{.Name}}</td><td>{{.Leader}}</td><td class="r">{{.Members}}</td><td class="r">{{if .Castle}}{{.Castle}}{{else}}—{{end}}</td><td class="r">{{if .House}}{{.House}}{{else}}—{{end}}</td></tr>
-    {{else}}<tr><td colspan="5" class="mut">還沒有血盟</td></tr>{{end}}
+    <thead>
+      <tr><th>血盟名稱</th><th>王族盟主</th><th class="r">盟員人數</th><th class="r">佔領城池</th><th class="r">血盟小屋</th></tr>
+    </thead>
+    <tbody>
+      {{range .Data}}
+      <tr>
+        <td><b>{{.Name}}</b></td>
+        <td>{{.Leader}}</td>
+        <td class="r"><span class="pill">{{num .Members}} 人</span></td>
+        <td class="r">{{if .Castle}}<span class="pill gold">◆ {{castleName .Castle}}</span>{{else}}<span class="mut">—</span>{{end}}</td>
+        <td class="r">{{if .House}}<span class="pill sky">小屋 #{{.House}}</span>{{else}}<span class="mut">—</span>{{end}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="5" class="mut">目前尚無創立任何血盟</td></tr>
+      {{end}}
+    </tbody>
   </table>
 </section>
 {{end}}

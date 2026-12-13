@@ -1,4 +1,6 @@
-// Package webui 是唯讀狀態網頁：直接讀 PostgreSQL 與遊戲目錄的資料檔，不連接遊戲行程。
+// Package webui 是狀態網頁：直接讀 PostgreSQL 與遊戲目錄的資料檔，不連接遊戲行程。
+// 預設唯讀；設定管理密碼後多三個寫入功能：新增倉庫道具（additem.go）、
+// 修改角色能力值（editstats.go）與編輯 Buff（editbuffs.go）。
 package webui
 
 import (
@@ -7,10 +9,15 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"path/filepath"
+	"sync"
 	"time"
+
+	"github.com/l1jgo/server/internal/scripting"
+	"go.uber.org/zap"
 )
 
-// Run 啟動唯讀狀態網頁，阻塞到 ctx 取消或伺服器出錯。
+// Run 啟動狀態網頁，阻塞到 ctx 取消或伺服器出錯。
 func Run(ctx context.Context, logger *slog.Logger, args []string) error {
 	cfg, serverName, err := loadConfig(args)
 	if err != nil {
@@ -38,6 +45,36 @@ func Run(ctx context.Context, logger *slog.Logger, args []string) error {
 	}
 	if a.icons, err = openIcons(logger, cfg); err != nil {
 		return fmt.Errorf("載入道具圖示: %w", err)
+	}
+
+	if cfg.AdminPassword != "" {
+		writer, err := newPGWriter(ctx, cfg.DSN)
+		if err != nil {
+			return fmt.Errorf("建立寫入連線池: %w", err)
+		}
+		defer writer.pool.Close()
+		a.writer = writer
+		logger.Info("已啟用管理功能（新增倉庫道具、修改角色）")
+
+		// 升級的 HP/MP 增加量沿用遊戲的 Lua 公式；載入失敗只停用這個選項
+		engine, err := scripting.NewEngine(filepath.Join(cfg.GameDir, "scripts"), zap.NewNop())
+		if err != nil {
+			logger.Warn("載入腳本失敗，停用依等級增減 HP/MP 與 Buff 編輯", "err", err)
+		} else {
+			defer engine.Close()
+			var mu sync.Mutex // Lua VM 不可併發使用
+			a.buffEffect = func(skillID, level int) *scripting.BuffEffect {
+				mu.Lock()
+				defer mu.Unlock()
+				return engine.GetBuffEffect(skillID, level)
+			}
+			a.levelUp = func(classType, con, wis int16) (int, int) {
+				mu.Lock()
+				defer mu.Unlock()
+				r := engine.CalcLevelUp(int(classType), int(con), int(wis))
+				return r.HP, r.MP
+			}
+		}
 	}
 
 	logger.Info("Web UI 啟動", "url", "http://"+cfg.Addr, "items", len(data.items))

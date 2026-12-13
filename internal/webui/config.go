@@ -21,6 +21,8 @@ type config struct {
 	IconsDir    string // 匯出的圖示目錄
 	ExportIcons bool   // 匯出圖示後結束
 	Password    string // 只從環境變數讀，避免出現在 process 參數列
+	// AdminPassword 啟用「新增道具到倉庫」；未設定時網頁完全唯讀。
+	AdminPassword string
 }
 
 type gameConfig struct {
@@ -47,6 +49,7 @@ func loadConfig(args []string) (config, string, error) {
 		return cfg, "", err
 	}
 	cfg.Password = os.Getenv("L1JGO_WEB_PASSWORD")
+	cfg.AdminPassword = os.Getenv("L1JGO_WEB_ADMIN_PASSWORD")
 	if cfg.IconsDir == "" {
 		cfg.IconsDir = filepath.Join(cfg.GameDir, "data", "icons")
 	}

@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/l1jgo/server/internal/scripting"
 )
 
 //go:embed templates/*.html
@@ -24,6 +26,9 @@ var templateFS embed.FS
 
 //go:embed tooltip.js
 var tooltipJS []byte
+
+//go:embed admin.js
+var adminJS []byte
 
 type app struct {
 	logger     *slog.Logger
@@ -34,6 +39,13 @@ type app struct {
 	pages      map[string]*template.Template
 	probe      portProbe
 	icons      iconSource
+
+	// writer 只在設定管理密碼時非 nil。
+	writer      adminWriter
+	levelUp     func(classType, con, wis int16) (hp, mp int)   // 升一級的增加量；nil = 腳本未載入
+	buffEffect  func(skillID, level int) *scripting.BuffEffect // nil = 腳本未載入
+	owner       func(context.Context, int32) (character, error)
+	badPassword sync.Mutex
 }
 
 // portProbe 快取遊戲埠探測結果，避免頻繁重新整理在遊戲伺服器留下大量連線紀錄。
@@ -66,6 +78,11 @@ var slotNames = map[int16]string{
 	24: "擴充 4", 25: "徽章", 26: "盾甲",
 }
 
+var castleNames = map[int32]string{
+	1: "肯特城", 2: "妖魔城", 3: "風木城", 4: "奇巖城",
+	5: "海音城", 6: "侏儒城", 7: "亞丁城", 8: "狄亞得要塞",
+}
+
 func className(c int16) string {
 	if c >= 0 && int(c) < len(classNames) {
 		return classNames[c]
@@ -73,9 +90,46 @@ func className(c int16) string {
 	return fmt.Sprintf("職業 %d", c)
 }
 
+func classCode(c int16) string {
+	if c >= 0 && int(c) < len(classNames) {
+		return fmt.Sprintf("c%d", c)
+	}
+	return "cx"
+}
+
+func castleName(id int32) string {
+	if name, ok := castleNames[id]; ok {
+		return name
+	}
+	return fmt.Sprintf("城堡 #%d", id)
+}
+
 var funcs = template.FuncMap{
-	"className": className,
-	"num":       formatNumber,
+	"className":  className,
+	"classCode":  classCode,
+	"castleName": castleName,
+	"num":        formatNumber,
+	"add64":      func(a, b int64) int64 { return a + b },
+	"lawfulClass": func(v int32) string {
+		switch {
+		case v >= 500:
+			return "lawful"
+		case v <= -500:
+			return "chaotic"
+		default:
+			return "neutral"
+		}
+	},
+	"lawfulLabel": func(v int32) string {
+		switch {
+		case v >= 500:
+			return "正義"
+		case v <= -500:
+			return "邪惡"
+		default:
+			return "中立"
+		}
+	},
 	"signed": func(n int) string {
 		if n == 0 {
 			return "—"
@@ -99,6 +153,9 @@ func formatNumber(v any) string {
 
 func newApp(logger *slog.Logger, cfg config, serverName string, st *store, gd *gameData) (*app, error) {
 	a := &app{logger: logger, icons: noIcons{}, cfg: cfg, serverName: serverName, store: st, data: gd, pages: map[string]*template.Template{}}
+	if st != nil {
+		a.owner = st.character
+	}
 	for _, page := range []string{"overview", "characters", "character", "clans"} {
 		t, err := template.New("layout.html").Funcs(funcs).
 			ParseFS(templateFS, "templates/layout.html", "templates/"+page+".html")
@@ -117,11 +174,19 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /characters/{id}", a.handle(a.characterDetail))
 	mux.HandleFunc("GET /clans", a.handle(a.clanList))
 	mux.HandleFunc("GET /icons/{id}", a.icon)
+	mux.HandleFunc("GET /api/items", a.itemSearch)
+	mux.HandleFunc("POST /characters/{id}/warehouse", a.addToWarehouse)
+	mux.HandleFunc("POST /characters/{id}/stats", a.editStats)
+	mux.HandleFunc("POST /characters/{id}/buffs", a.editBuffs)
+	mux.HandleFunc("GET /admin.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		_, _ = w.Write(adminJS)
+	})
 	mux.HandleFunc("GET /tooltip.js", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		_, _ = w.Write(tooltipJS)
 	})
-	return a.guard(mux)
+	return a.guard(http.NewCrossOriginProtection().Handler(mux))
 }
 
 // guard：有設密碼就要求 Basic Auth；本機模式檢查 Host，阻擋 DNS rebinding。
@@ -145,7 +210,7 @@ func (a *app) guard(next http.Handler) http.Handler {
 			}
 		}
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Cache-Control", "no-store")
 		next.ServeHTTP(w, r)
@@ -323,6 +388,14 @@ func (a *app) characterDetail(ctx context.Context, r *http.Request) (string, vie
 		return "", view{}, err
 	}
 	page := buildCharacterPage(a.data, c, inv, wh, buffs, quests, pets)
+	page.ID = c.ID
+	if a.writer != nil {
+		page.Add = a.newAddForm(r.URL.Query())
+		page.Edit = a.newStatForm(c, r.URL.Query())
+		if a.buffEffect != nil {
+			page.BuffEdit = a.newBuffForm(c, buffs, r.URL.Query())
+		}
+	}
 	// 客戶端沒有的圖示就不輸出 <img>，避免破圖
 	for _, list := range [][]itemView{page.Equipped, page.Bag, page.Warehouse} {
 		for i := range list {

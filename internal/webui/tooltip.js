@@ -1,4 +1,4 @@
-// 道具浮動說明：用 fixed 定位，避免被表格的捲動容器裁掉。
+// 道具浮動說明：用 fixed 定位，避免被表格或卡片的捲動容器裁掉。
 (() => {
   let open = null;
   const hide = () => { if (open) { open.classList.remove("show"); open = null; } };
@@ -23,5 +23,25 @@
     item.addEventListener("blur", hide);
   }
   addEventListener("scroll", hide, true);
+  addEventListener("resize", hide);
   addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+})();
+
+// 手機上把長清單預設收合；按跳轉列時展開目標區塊。
+(() => {
+  if (matchMedia("(max-width:720px)").matches) {
+    for (const d of document.querySelectorAll("details[data-fold]")) d.open = false;
+  }
+  // 送出表單後帶著 #區塊 回來時要展開
+  const target = document.getElementById(location.hash.slice(1));
+  if (target && target.tagName === "DETAILS") {
+    target.open = true;
+    target.scrollIntoView();
+  }
+  for (const a of document.querySelectorAll(".jump a")) {
+    a.addEventListener("click", () => {
+      const el = document.getElementById(a.hash.slice(1));
+      if (el && el.tagName === "DETAILS") el.open = true;
+    });
+  }
 })();

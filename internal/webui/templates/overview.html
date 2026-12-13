@@ -1,26 +1,92 @@
 {{define "content"}}{{with .Data}}
-<h1>系統狀態</h1>
+<section class="hero">
+  <div class="hero-main">
+    <div class="hero-emblem" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l3-3v3l4-4 4 4V5l3 3v13"/><path d="M10 21v-5a2 2 0 1 1 4 0v5"/></svg>
+    </div>
+    <div>
+      <div class="hero-title">
+        <h1>王國系統狀態</h1>
+        {{if .GameUp}}
+          <span class="pill on"><i class="dot"></i>遊戲伺服器運作中</span>
+        {{else}}
+          <span class="pill bad"><i class="dot"></i>遊戲伺服器無法連線</span>
+        {{end}}
+      </div>
+      <div class="hero-meta">
+        {{if .GameAddr}}<span>連線位址 <b>{{.GameAddr}}</b></span><span>·</span>{{end}}
+        <span>每 30 秒自動重新整理</span>
+      </div>
+    </div>
+  </div>
+  <div class="hero-kpis">
+    <div class="hero-kpi">
+      <small>目前在線帳號</small>
+      <strong>{{num .Stats.OnlineAccounts}}</strong>
+    </div>
+    <div class="hero-kpi">
+      <small>王國流通總金幣</small>
+      <strong class="gold">{{num (add64 .Stats.Adena .Stats.WarehouseAdena)}}</strong>
+      <small>角色 {{num .Stats.Adena}} · 倉庫 {{num .Stats.WarehouseAdena}}</small>
+    </div>
+    <div class="hero-kpi">
+      <small>資料庫容量</small>
+      <strong>{{.Stats.DBSize}}</strong>
+    </div>
+  </div>
+</section>
+
 <div class="tiles">
-  <div class="card tile"><small>遊戲伺服器 {{.GameAddr}}</small>{{if .GameUp}}<strong class="ok">運作中</strong>{{else}}<strong class="bad">無法連線</strong>{{end}}</div>
-  <div class="card tile"><small>在線帳號</small><strong>{{num .Stats.OnlineAccounts}}</strong></div>
-  <div class="card tile"><small>帳號（停權 {{.Stats.Banned}}）</small><strong>{{num .Stats.Accounts}}</strong></div>
-  <div class="card tile"><small>角色</small><strong>{{num .Stats.Characters}}</strong></div>
-  <div class="card tile"><small>血盟</small><strong>{{num .Stats.Clans}}</strong></div>
-  <div class="card tile"><small>寵物</small><strong>{{num .Stats.Pets}}</strong></div>
-  <div class="card tile"><small>背包道具筆數</small><strong>{{num .Stats.Items}}</strong></div>
-  <div class="card tile"><small>角色身上金幣</small><strong>{{num .Stats.Adena}}</strong></div>
-  <div class="card tile"><small>倉庫金幣</small><strong>{{num .Stats.WarehouseAdena}}</strong></div>
-  <div class="card tile"><small>資料庫大小</small><strong>{{.Stats.DBSize}}</strong></div>
+  <div class="card tile">
+    <small>註冊帳號 <span class="sub">停權 {{num .Stats.Banned}}</span></small>
+    <strong>{{num .Stats.Accounts}}</strong>
+  </div>
+  <div class="card tile">
+    <small>創立角色</small>
+    <strong>{{num .Stats.Characters}}</strong>
+  </div>
+  <div class="card tile">
+    <small>血盟組織</small>
+    <strong>{{num .Stats.Clans}}</strong>
+  </div>
+  <div class="card tile">
+    <small>契約寵物</small>
+    <strong>{{num .Stats.Pets}}</strong>
+  </div>
+  <div class="card tile">
+    <small>背包道具筆數</small>
+    <strong>{{num .Stats.Items}}</strong>
+  </div>
 </div>
+
 <div class="grid">
-  <section class="card"><h2>職業分布</h2>{{template "bars" .Classes}}</section>
-  <section class="card"><h2>等級分布</h2>{{template "bars" .Levels}}</section>
+  <section class="card">
+    <h2>職業分布</h2>
+    {{template "bars" .Classes}}
+  </section>
+  <section class="card">
+    <h2>等級分布</h2>
+    {{template "bars" .Levels}}
+  </section>
 </div>
-<section class="card"><h2>角色（在線帳號優先，其次依等級）</h2>{{template "chartable" .Top}}</section>
+
+<section class="card">
+  <h2>活躍與高等角色 <span class="cnt"><a href="/characters">查看完整名冊 →</a></span></h2>
+  {{template "chartable" .Top}}
+</section>
 {{end}}{{end}}
 {{define "bars"}}
 <table>
-  {{range .}}<tr><td>{{.Label}}</td><td style="width:100%"><div class="meter"><i style="width:{{.Percent}}%"></i></div></td><td class="r">{{.Count}}</td></tr>
-  {{else}}<tr><td class="mut">沒有資料</td></tr>{{end}}
+  <tbody>
+  {{range .}}
+    <tr>
+      <td style="min-width:88px"><b>{{.Label}}</b></td>
+      <td style="width:100%"><div class="meter"><i style="width:{{.Percent}}%"></i></div></td>
+      <td class="r"><b>{{num .Count}}</b></td>
+    </tr>
+  {{else}}
+    <tr><td class="mut">尚無統計資料</td></tr>
+  {{end}}
+  </tbody>
 </table>
 {{end}}

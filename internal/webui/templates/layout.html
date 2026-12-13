@@ -6,73 +6,544 @@
 {{if .Refresh}}<meta http-equiv="refresh" content="{{.Refresh}}">{{end}}
 <title>{{.Title}} · {{.ServerName}}</title>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--fg:#1c2430;--mut:#667085;--line:#e4e7ec;--acc:#2f6fdb;--ok:#15803d;--bad:#b42318}
-@media (prefers-color-scheme:dark){:root{--bg:#11151c;--card:#1a202b;--fg:#e6e9ef;--mut:#98a2b3;--line:#2b3342;--acc:#6ea8fe;--ok:#4ade80;--bad:#f97066}}
+:root{
+  --bg:#0a0c12;
+  --bg-2:#0f131c;
+  --card:#151924;
+  --card-2:#10141d;
+  --card-hi:#1c2231;
+  --slot:#090b10;
+  --fg:#ebe4d5;
+  --fg-hi:#fff9ec;
+  --mut:#8e96a8;
+  --dim:#5a6275;
+  --line:#252c3d;
+  --bronze:#463923;
+  --gold-dim:#785f32;
+  --gold:#cfa758;
+  --gold-hi:#f3d289;
+  --ok:#4ade80;
+  --bad:#f87171;
+  --sky:#67c3ff;
+  --hp-1:#7f1920;--hp-2:#d6363c;
+  --mp-1:#1a4699;--mp-2:#3898ff;
+  --exp-1:#7a5618;--exp-2:#dfb357;
+  --food-1:#21573f;--food-2:#48b581;
+  color-scheme:dark;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Microsoft JhengHei",sans-serif}
-header{display:flex;flex-wrap:wrap;gap:20px;align-items:center;padding:10px 24px;background:var(--card);border-bottom:1px solid var(--line)}
-header b{font-size:17px}
-a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
-nav a{margin-right:14px;color:var(--mut)}nav a.on{color:var(--fg);font-weight:700}
-header span{margin-left:auto;color:var(--mut);font-size:13px}
-main{max-width:1180px;margin:0 auto;padding:20px}
-h1{font-size:22px;margin:4px 0 14px}h2{font-size:15px;margin:0 0 10px}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-bottom:14px;align-items:start}
-.tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;min-width:0}
-section.card{margin-bottom:14px}.grid section.card{margin-bottom:0}
-.tile small{color:var(--mut);display:block}.tile strong{font-size:24px;font-variant-numeric:tabular-nums}
+html{background:var(--bg);scrollbar-color:var(--bronze) var(--bg)}
+body{
+  margin:0;min-height:100vh;color:var(--fg);
+  background:
+    radial-gradient(900px 380px at 50% -80px,rgba(207,167,88,.13),transparent 70%),
+    radial-gradient(700px 420px at 90% 10%,rgba(56,152,255,.05),transparent 70%),
+    linear-gradient(180deg,#0c0f17 0%,var(--bg) 100%);
+  font:15px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+a{color:var(--gold-hi);text-decoration:none;transition:color .15s ease}
+a:hover{color:#fff3d1;text-decoration:underline}
+
+/* 頂部王國導覽列 */
+header.topbar{
+  position:sticky;top:0;z-index:30;
+  background:linear-gradient(180deg,rgba(22,26,37,.96),rgba(13,16,24,.95));
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--bronze);
+  box-shadow:0 1px 0 rgba(243,210,137,.08),0 8px 24px rgba(0,0,0,.5);
+}
+.topbar-in{
+  max-width:1240px;margin:0 auto;padding:0 22px;min-height:60px;
+  display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;
+}
+.brand{
+  display:inline-flex;align-items:center;gap:10px;
+  font-weight:800;font-size:18px;letter-spacing:.04em;
+  color:var(--fg-hi);text-decoration:none;
+}
+.brand:hover{text-decoration:none;color:#fff}
+.brand-crest{
+  width:32px;height:32px;border-radius:7px;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#2a2113,#120f0a);
+  border:1px solid var(--gold-dim);
+  box-shadow:inset 0 1px 0 rgba(243,210,137,.28),0 2px 8px rgba(0,0,0,.5);
+  color:var(--gold-hi);
+}
+.brand-text{
+  background:linear-gradient(180deg,#fff7e2 15%,#cfa758 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+nav.topnav{display:flex;align-items:center;gap:6px}
+nav.topnav a{
+  position:relative;display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px;border-radius:7px;
+  color:var(--mut);font-weight:600;font-size:14px;letter-spacing:.03em;
+  border:1px solid transparent;transition:all .16s ease;
+}
+nav.topnav a:hover{
+  color:var(--fg-hi);text-decoration:none;
+  background:rgba(207,167,88,.07);border-color:rgba(207,167,88,.2);
+}
+nav.topnav a.on{
+  color:var(--gold-hi);
+  background:linear-gradient(180deg,rgba(207,167,88,.16),rgba(207,167,88,.05));
+  border-color:var(--gold-dim);
+  box-shadow:inset 0 1px 0 rgba(243,210,137,.22),0 2px 10px rgba(0,0,0,.3);
+}
+.meta-stamp{
+  margin-left:auto;display:inline-flex;align-items:center;gap:8px;
+  color:var(--mut);font-size:12.5px;
+  padding:4px 11px;border-radius:999px;
+  background:rgba(9,11,16,.65);border:1px solid var(--line);
+}
+.meta-stamp i{width:6px;height:6px;border-radius:50%;background:var(--gold);display:inline-block;box-shadow:0 0 6px var(--gold)}
+
+/* 主內容與標題 */
+main{max-width:1240px;margin:0 auto;padding:24px 22px 48px}
+.page-head{
+  display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;
+  gap:12px;margin:0 0 18px;padding-bottom:12px;
+  border-bottom:1px solid rgba(207,167,88,.22);
+}
+.page-head h1{margin:0}
+.page-sub{color:var(--mut);font-size:13.5px}
+h1{
+  font-size:24px;font-weight:800;letter-spacing:.04em;margin:0 0 16px;
+  color:var(--fg-hi);text-shadow:0 2px 10px rgba(0,0,0,.6);
+}
+h2{
+  display:flex;align-items:center;gap:8px;
+  font-size:15px;font-weight:700;letter-spacing:.05em;
+  color:var(--gold-hi);margin:0 0 13px;padding-bottom:9px;
+  border-bottom:1px solid rgba(207,167,88,.18);
+}
+h2::before{
+  content:"◆";font-size:10px;color:var(--gold);
+  text-shadow:0 0 8px rgba(207,167,88,.55);
+}
+h2 .cnt{
+  margin-left:auto;font-size:12px;font-weight:600;color:var(--mut);
+  padding:1px 9px;border-radius:999px;background:var(--slot);border:1px solid var(--line);
+}
+
+/* 版面網格與暗黑描金卡片 */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));margin-bottom:16px;align-items:start}
+.tiles{display:grid;gap:13px;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));margin-bottom:18px}
+.card{
+  position:relative;overflow-x:auto;min-width:0;
+  background:linear-gradient(180deg,var(--card) 0%,var(--card-2) 100%);
+  border:1px solid var(--bronze);border-radius:10px;padding:17px 18px;
+  box-shadow:inset 0 1px 0 rgba(243,210,137,.1),0 10px 26px rgba(0,0,0,.42);
+}
+.card::before{
+  content:"";position:absolute;top:0;left:18px;right:18px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(243,210,137,.42),transparent);
+  pointer-events:none;
+}
+section.card{margin-bottom:16px}
+.grid section.card{margin-bottom:0}
+
+/* 頂部橫幅（系統狀態 / 角色英雄卡） */
+.hero{
+  display:flex;flex-wrap:wrap;gap:18px 24px;align-items:center;justify-content:space-between;
+  margin-bottom:18px;padding:18px 22px;
+  background:
+    radial-gradient(520px 180px at 0% 0%,rgba(207,167,88,.14),transparent 70%),
+    linear-gradient(180deg,#1a1f2d 0%,#111520 100%);
+  border:1px solid var(--gold-dim);border-radius:12px;
+  box-shadow:inset 0 1px 0 rgba(243,210,137,.2),0 12px 30px rgba(0,0,0,.5);
+}
+.hero-main{display:flex;align-items:center;gap:16px;min-width:0}
+.hero-emblem{
+  width:52px;height:52px;border-radius:11px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#2b2213,#110e09);
+  border:1px solid var(--gold);
+  box-shadow:inset 0 1px 0 rgba(255,235,180,.3),0 4px 14px rgba(0,0,0,.55);
+  color:var(--gold-hi);font-size:22px;font-weight:800;
+}
+.hero-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.hero-title h1{margin:0;font-size:23px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:5px;color:var(--mut);font-size:13.5px}
+.hero-kpis{display:flex;flex-wrap:wrap;gap:18px 26px;align-items:center}
+.hero-kpi small{display:block;color:var(--mut);font-size:12px;letter-spacing:.04em}
+.hero-kpi strong{font-size:21px;color:var(--fg-hi);font-variant-numeric:tabular-nums}
+.hero-kpi strong.gold{color:var(--gold-hi)}
+
+/* 指標小卡 */
+.tile{padding:14px 16px;transition:transform .15s ease,border-color .15s ease}
+.tile:hover{border-color:var(--gold-dim);transform:translateY(-1px)}
+.tile small{color:var(--mut);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;margin-bottom:4px}
+.tile strong{display:block;font-size:23px;font-weight:800;color:var(--fg-hi);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tile.gold strong{color:var(--gold-hi)}
+.tile .sub{font-size:12px;color:var(--dim);font-weight:500}
+
+/* 狀態徽章與職業徽章 */
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;
+  border:1px solid var(--line);background:var(--slot);color:var(--mut);white-space:nowrap;
+}
+.pill.on{color:#86efac;background:rgba(21,128,61,.18);border-color:rgba(74,222,128,.38)}
+.pill.off{color:var(--mut);background:rgba(15,18,26,.8);border-color:var(--line)}
+.pill.bad{color:#fca5a5;background:rgba(180,35,24,.22);border-color:rgba(248,113,113,.4)}
+.pill.gold{color:var(--gold-hi);background:rgba(207,167,88,.14);border-color:rgba(207,167,88,.42)}
+.pill.sky{color:#93c5fd;background:rgba(37,99,235,.18);border-color:rgba(96,165,250,.38)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.on .dot{box-shadow:0 0 8px #4ade80}
+
+.cbadge{
+  display:inline-flex;align-items:center;padding:1px 9px;border-radius:5px;
+  font-size:12.5px;font-weight:700;letter-spacing:.03em;border:1px solid var(--line);white-space:nowrap;
+}
+.cbadge.c0{color:#f5d284;background:#292011;border-color:#785c25} /* 王族 */
+.cbadge.c1{color:#fca5a5;background:#2a1417;border-color:#732d33} /* 騎士 */
+.cbadge.c2{color:#6ee7b7;background:#10271f;border-color:#235e47} /* 精靈 */
+.cbadge.c3{color:#7dd3fc;background:#102233;border-color:#255178} /* 法師 */
+.cbadge.c4{color:#d8b4fe;background:#201530;border-color:#55387d} /* 黑暗精靈 */
+.cbadge.c5{color:#fdba74;background:#2b1910;border-color:#78421e} /* 龍騎士 */
+.cbadge.c6{color:#5eead4;background:#0f2627;border-color:#215d5a} /* 幻術師 */
+.cbadge.cx{color:var(--mut);background:var(--slot);border-color:var(--line)}
+
+.lv-pill{
+  display:inline-block;min-width:44px;text-align:center;
+  padding:1px 7px;border-radius:5px;font-weight:700;font-size:13px;
+  color:var(--gold-hi);background:rgba(207,167,88,.1);border:1px solid rgba(207,167,88,.28);
+}
+.clan-tag{
+  display:inline-flex;align-items:center;gap:5px;
+  color:#d9d0be;font-size:13px;padding:1px 8px;border-radius:5px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);
+}
+
+/* 正義值陣營顏色 */
+.lawful{color:#7cc4ff}
+.neutral{color:var(--fg)}
+.chaotic{color:#ff8080}
+
+/* 表格樣式 */
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--mut);font-weight:500;font-size:13px}
-td.r,th.r{text-align:right}tr:last-child td{border-bottom:0}
-.mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}
-.icon{display:inline-block;width:36px;height:36px;padding:2px;margin-right:8px;vertical-align:middle;background:#10141b;border-radius:5px}
+th,td{padding:8px 10px;border-bottom:1px solid rgba(37,44,61,.85);text-align:left;white-space:nowrap}
+th{
+  color:var(--mut);font-weight:600;font-size:12.5px;letter-spacing:.05em;
+  background:rgba(9,11,16,.45);border-bottom:1px solid var(--bronze);
+}
+td.r,th.r{text-align:right}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .12s ease}
+tbody tr:hover td{background:rgba(207,167,88,.045)}
+table.kv td:first-child{color:var(--mut);width:40%}
+table.kv td:last-child{white-space:normal}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}.gold-txt{color:var(--gold-hi)}.sky-txt{color:var(--sky)}
+
+/* 血量 / 魔力 / 經驗 / 分布進度條 */
+.vitals{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));width:100%;padding-top:14px;border-top:1px solid rgba(207,167,88,.16)}
+.vital-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.vital-top b{letter-spacing:.05em;font-size:12px;color:var(--mut)}
+.vital-top span{font-weight:700;color:var(--fg-hi)}
+.bar{
+  height:11px;background:var(--slot);border:1px solid #2a3142;border-radius:6px;
+  overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.85);
+}
+.bar i{
+  display:block;height:100%;border-radius:5px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+}
+.bar.hp i{background:linear-gradient(90deg,var(--hp-1),var(--hp-2))}
+.bar.mp i{background:linear-gradient(90deg,var(--mp-1),var(--mp-2))}
+.bar.exp i{background:linear-gradient(90deg,var(--exp-1),var(--exp-2))}
+.bar.food i{background:linear-gradient(90deg,var(--food-1),var(--food-2))}
+.bar.mini{height:6px;min-width:78px;margin-top:3px}
+
+.meter{
+  height:10px;background:var(--slot);border:1px solid #262d3d;border-radius:5px;
+  overflow:hidden;min-width:120px;box-shadow:inset 0 1px 2px rgba(0,0,0,.8);
+}
+.meter i{
+  display:block;height:100%;
+  background:linear-gradient(90deg,#6e511e,#cfa758,#f0cf85);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+/* RPG 裝備欄位格 */
+.eq-grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.eq-slot{
+  display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 11px;
+  background:linear-gradient(180deg,#121620,#0c0f16);
+  border:1px solid #352d20;border-radius:8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  transition:border-color .15s ease,background .15s ease;
+}
+.eq-slot:hover{border-color:var(--gold-dim);background:#161b27}
+.eq-slot.empty{
+  background:rgba(9,11,16,.55);border:1px dashed #242b3b;opacity:.72;
+}
+.eq-slot.blessed{border-color:#6e5626;box-shadow:inset 0 0 14px rgba(207,167,88,.08)}
+.eq-slot.cursed{border-color:#6b2629;box-shadow:inset 0 0 14px rgba(248,113,113,.08)}
+.eq-body{min-width:0;flex:1}
+.eq-label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--mut);line-height:1.3;margin-bottom:2px}
+.eq-notes{font-size:11.5px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eq-empty{font-size:13px;color:var(--dim)}
+
+/* 道具圖示框與名稱品質 */
+.icon{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:38px;height:38px;padding:2px;margin-right:9px;vertical-align:middle;flex:none;
+  background:radial-gradient(circle at 50% 35%,#1b2130,#090b10);
+  border:1px solid #473b26;border-radius:6px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(243,210,137,.08);
+}
+.icon.no-img::after{content:"❖";font-size:13px;color:#3d3526}
 .icon img{width:32px;height:32px;image-rendering:pixelated;display:block}
-.item{display:inline-flex;align-items:center;cursor:help;outline:none;border-radius:6px}
-.item:hover .icon,.item:focus-visible .icon{box-shadow:0 0 0 2px #c8a45c}
-.iname.blessed{color:#b7791f}.iname.cursed{color:var(--bad)}
-.tip{display:none;position:fixed;z-index:50;width:280px;padding:12px 14px;white-space:normal;text-align:left;line-height:1.5;font-size:13px;color:#e9e4d8;background:linear-gradient(180deg,#232a38,#12161f);border:1px solid #8a7240;border-radius:10px;box-shadow:0 0 0 1px #000,0 12px 32px rgba(0,0,0,.55);pointer-events:none}
+.eq-slot .icon{margin-right:0}
+.item{display:inline-flex;align-items:center;cursor:help;outline:none;border-radius:6px;max-width:100%}
+.item:hover .icon,.item:focus-visible .icon{
+  border-color:var(--gold-hi);
+  box-shadow:0 0 0 1px var(--gold),0 0 12px rgba(207,167,88,.35);
+}
+.iname{font-weight:600;color:var(--fg-hi)}
+.iname.blessed{color:#f6cc73;text-shadow:0 0 10px rgba(246,204,115,.22)}
+.iname.cursed{color:#ff8078;text-shadow:0 0 10px rgba(255,128,120,.2)}
+
+/* 天堂風道具浮動說明視窗 */
+.tip{
+  display:none;position:fixed;z-index:60;width:296px;padding:13px 15px;
+  white-space:normal;text-align:left;line-height:1.55;font-size:13px;color:#ece6d8;
+  background:
+    radial-gradient(240px 90px at 50% 0%,rgba(207,167,88,.14),transparent 75%),
+    linear-gradient(180deg,#1a202d 0%,#0d1017 100%);
+  border:1px solid var(--gold);border-radius:10px;
+  box-shadow:0 0 0 1px #000,inset 0 1px 0 rgba(255,235,185,.25),0 16px 38px rgba(0,0,0,.78);
+  pointer-events:none;
+}
 .tip.show{display:block;animation:tipin .12s ease-out}
 @keyframes tipin{from{opacity:0;transform:translateY(4px)}}
-.tip-head{display:flex;gap:10px;align-items:center;padding-bottom:8px;border-bottom:1px solid #8a724066}
-.tip-head b{display:block;font-size:15px;color:#fff}.tip-head b.blessed{color:#f5c86b}.tip-head b.cursed{color:#ff7b72}
-.tip small{display:block;color:#9aa4b8;font-size:12px}
-.icon.big{width:44px;height:44px;padding:6px;margin:0;flex:none;border:1px solid #8a724066}
-.tip-sec{display:block;padding:7px 0;border-bottom:1px solid #8a724033}
-.tip-row{display:flex;justify-content:space-between;gap:12px}.tip-row>span:first-child{color:#9aa4b8}
-.tip-bonus{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;color:#7fd3a0}
-.tip-foot{display:flex;justify-content:space-between;gap:10px;padding-top:7px;color:#6f7990;font-size:12px}
-.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:120px}
-.meter i{display:block;height:100%;background:var(--acc)}
-.tags span{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:1px 10px;margin:0 6px 6px 0;font-size:13px}
-.note{color:var(--mut);font-size:13px;margin:10px 0 0}
-input,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+.tip-head{display:flex;gap:11px;align-items:center;padding-bottom:9px;border-bottom:1px solid rgba(207,167,88,.35)}
+.tip-head b{display:block;font-size:15px;color:#fff}.tip-head b.blessed{color:#f6cc73}.tip-head b.cursed{color:#ff8078}
+.tip small{display:block;color:#98a2b6;font-size:12px}
+.icon.big{width:46px;height:46px;padding:6px;margin:0;flex:none;border:1px solid var(--gold-dim)}
+.tip-sec{display:block;padding:8px 0;border-bottom:1px solid rgba(207,167,88,.18)}
+.tip-row{display:flex;justify-content:space-between;gap:12px}.tip-row>span:first-child{color:#98a2b6}
+.tip-bonus{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;color:#7ee2a8;font-weight:600}
+.tip-foot{display:flex;justify-content:space-between;gap:10px;padding-top:8px;color:#747e94;font-size:12px}
+
+/* 法術書標籤與搜尋列 */
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tags span{
+  display:inline-flex;align-items:center;gap:5px;
+  background:linear-gradient(180deg,#191e2b,#111520);
+  border:1px solid #3c3424;border-radius:6px;
+  padding:3px 11px;font-size:13px;color:#e5decb;
+  box-shadow:inset 0 1px 0 rgba(243,210,137,.08);
+}
+.tags span::before{content:"✦";font-size:10px;color:var(--gold)}
+.tags span.mut::before{content:none}
+.note{color:var(--mut);font-size:12.5px;margin:10px 0 0;line-height:1.55}
+
+.toolbar{
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;
+}
+input[type="search"],input[type="text"]{
+  font:inherit;color:var(--fg-hi);
+  background:var(--slot);border:1px solid var(--bronze);border-radius:7px;
+  padding:8px 13px;min-width:260px;outline:none;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.7);
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+input[type="search"]:focus,input[type="text"]:focus{
+  border-color:var(--gold);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 0 0 2px rgba(207,167,88,.2);
+}
+button{
+  font:inherit;font-weight:700;letter-spacing:.04em;cursor:pointer;
+  color:#1a1306;
+  background:linear-gradient(180deg,#efd089 0%,#c59a49 100%);
+  border:1px solid #f5dca0;border-radius:7px;padding:8px 18px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 8px rgba(0,0,0,.4);
+  transition:filter .15s ease,transform .1s ease;
+}
+button:hover{filter:brightness(1.07)}
+button:active{transform:translateY(1px)}
+.btn-ghost{
+  display:inline-flex;align-items:center;padding:7px 13px;border-radius:7px;
+  font-size:13.5px;color:var(--mut);border:1px solid var(--line);background:rgba(15,19,28,.7);
+}
+.btn-ghost:hover{color:var(--fg-hi);border-color:var(--bronze);text-decoration:none}
+
+/* 裝備格：圖示與名稱間距 */
+.eq-slot .item{gap:10px}
+
+/* 角色頁跳轉列 */
+.jump{
+  position:sticky;top:61px;z-index:20;display:flex;gap:6px;overflow-x:auto;
+  margin:0 0 16px;padding:8px 0;background:rgba(10,12,18,.94);backdrop-filter:blur(8px);
+}
+.jump a{
+  flex:none;padding:5px 14px;border-radius:999px;font-size:13.5px;font-weight:600;
+  color:var(--mut);border:1px solid var(--line);background:var(--card-2);
+}
+.jump a:hover{color:var(--fg-hi);border-color:var(--gold-dim);text-decoration:none}
+[id]{scroll-margin-top:118px}
+
+/* 可收合區塊 */
+details.card{margin-bottom:16px}
+details.card>summary{list-style:none;cursor:pointer}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary h2::after{content:"▾";color:var(--mut);font-size:13px}
+details.card:not([open])>summary h2{margin:0;padding:0;border:0}
+details.card:not([open])>summary h2::after{content:"▸"}
+
+/* 道具與 Buff 網格 */
+.cells{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.cell{
+  display:flex;align-items:center;gap:8px;min-width:0;min-height:52px;padding:6px 10px;
+  background:linear-gradient(180deg,#121620,#0c0f16);border:1px solid var(--line);border-radius:8px;
+}
+.cell:hover{border-color:var(--gold-dim)}
+.cell-main{flex:1;min-width:0;line-height:1.35}
+.cell-main .item{max-width:100%}
+.cell-main .icon,.cell>.icon{margin-right:9px}
+.cell-note{display:block;font-size:12px;color:var(--mut)}
+/* 道具格的備註對齊名稱（圖示 38px + 間距 9px） */
+.cell-main .item~.cell-note{margin:-9px 0 0 47px}
+.cell-side{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* 管理表單：跳出視窗編輯（新增道具、修改角色） */
+.open-dlg{padding:6px 14px;font-size:13.5px}
+.card-actions{margin:0 0 12px}
+html:has(dialog[open]){overflow:hidden}
+.modal{
+  width:min(660px,calc(100vw - 20px));max-height:calc(92dvh - 16px);overflow-y:auto;
+  margin:8vh auto auto;padding:18px 20px;color:var(--fg);
+  background:#141925;border:1px solid var(--gold-dim);border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.75);
+}
+.modal::backdrop{background:rgba(4,6,10,.74);backdrop-filter:blur(3px)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.modal-head h2{margin:0;padding:0;border:0;outline:none}
+.modal-x{padding:0 10px;font-size:22px;line-height:1.4;color:var(--mut);background:none;border-color:transparent;box-shadow:none}
+.modal-x:hover{color:var(--fg-hi)}
+/* 內容超出時按鈕固定在視窗底部 */
+.modal-actions{position:sticky;bottom:-18px;display:flex;justify-content:flex-end;gap:8px;margin:6px 0 -18px;padding:10px 0 18px;background:#141925}
+.modal button:disabled{opacity:.45;cursor:default}
+.form-grid{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;border:0;min-width:0}
+.form-grid>*{min-width:0}
+.form-grid .wide{grid-column:1/-1}
+.form-grid label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+.form-grid input:not([type="checkbox"]),.form-grid select{
+  width:100%;min-width:0;font:inherit;font-size:14px;color:var(--fg-hi);background:var(--slot);
+  border:1px solid var(--bronze);border-radius:7px;padding:7px 10px;outline:none;
+}
+.form-grid input:focus,.form-grid select:focus{border-color:var(--gold)}
+.form-grid input:disabled{opacity:.4}
+.form-grid label.f-check{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--fg-hi)}
+.form-grid:disabled{opacity:.45}
+/* Buff 勾選清單 */
+.buff-set,.buff-options{margin:0;padding:0;border:0;min-width:0}
+.buff-set:disabled{opacity:.45}
+.buff-set h3{margin:12px 0 6px;font-size:13px;color:var(--gold)}
+.buff-set h3:first-child{margin-top:0}
+.buff-grid{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.buff-opt{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border:1px solid var(--line);border-radius:7px;cursor:pointer;background:#0f131c}
+.buff-opt:hover{border-color:var(--gold-dim)}
+.buff-opt:has(input:checked){border-color:var(--gold);background:rgba(207,167,88,.14)}
+.buff-opt input{margin:3px 0 0}
+.buff-opt span{min-width:0;line-height:1.35}
+.buff-opt b{font-size:13.5px;color:var(--fg-hi)}
+.buff-opt em{margin-left:6px;font-size:11.5px;font-style:normal;color:#86efac}
+.buff-opt small{display:block;font-size:11.5px;color:var(--mut)}
+.buff-options{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.form-grid .wide2{grid-column:span 2}
+.hint{margin:10px 0 0;font-size:12px;color:var(--mut);line-height:1.55}
+.picked{margin:6px 0 0;font-size:12.5px;color:var(--gold)}
+.picked:empty{display:none}
+/* 清單排在版面內（不浮動），才不會被視窗邊界切掉 */
+.suggest{
+  max-height:min(300px,38dvh);overflow-y:auto;margin:4px 0 0;padding:4px;list-style:none;
+  background:#0f131c;border:1px solid var(--gold-dim);border-radius:8px;
+}
+.suggest li{display:flex;align-items:center;padding:4px 8px;border-radius:6px;cursor:pointer;color:var(--fg-hi);font-size:14px}
+.suggest li.on,.suggest li:hover{background:rgba(207,167,88,.18)}
+.suggest li.none{color:var(--mut);cursor:default}
+.suggest .sg-name{flex:1;min-width:0}
+.suggest small{margin-left:8px;color:var(--mut);white-space:nowrap}
+.flash{margin:0 0 12px;padding:8px 12px;border-radius:7px;font-size:13.5px;border:1px solid}
+.flash.ok{color:#86efac;background:rgba(21,128,61,.18);border-color:rgba(74,222,128,.38)}
+.flash.bad{color:#fca5a5;background:rgba(180,35,24,.22);border-color:rgba(248,113,113,.4)}
+
+@media (max-width:720px){
+  .modal{margin-top:8px;max-height:calc(100dvh - 16px);padding:14px}
+  .modal-actions{bottom:-14px;margin-bottom:-14px;padding-bottom:14px}
+  .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .form-grid input:not([type="checkbox"]),.form-grid select{font-size:16px}
+  header.topbar{position:static}
+  .jump{top:0}
+  [id]{scroll-margin-top:56px}
+  .cells{grid-template-columns:1fr}
+  .tiles{grid-template-columns:1fr 1fr}
+  .tiles>:last-child:nth-child(odd){grid-column:1/-1}
+  /* 角色清單改為一人一張卡，避免欄位被切掉 */
+  table.chars thead{display:none}
+  table.chars,table.chars tbody{display:block}
+  table.chars tr{
+    display:grid;gap:4px 8px;align-items:center;padding:10px 0;
+    grid-template-columns:1fr auto auto auto;
+    grid-template-areas:"name cls lv st" "acct exp exp exp" "map map clan clan";
+    border-bottom:1px solid var(--line);
+  }
+  table.chars tr:last-child{border-bottom:0}
+  table.chars td{display:block;padding:0;border:0;min-width:0}
+  table.chars td[colspan]{grid-column:1/-1}
+  .c-name{grid-area:name}.c-acct{grid-area:acct}.c-cls{grid-area:cls}.c-lv{grid-area:lv}
+  .c-exp{grid-area:exp}.c-map{grid-area:map}.c-clan{grid-area:clan;justify-self:end}.c-st{grid-area:st}
+  table.chars td.c-exp::before{content:"經驗 ";color:var(--mut);font-size:12px}
+  .topbar-in{padding:10px 14px}
+  .meta-stamp{margin-left:0;width:100%;justify-content:center}
+  main{padding:16px 14px 36px}
+  .grid{grid-template-columns:1fr}
+  .hero{padding:15px}
+  input[type="search"]{min-width:0;flex:1}
+}
 </style>
 </head>
 <body>
-<header>
-  <b>{{.ServerName}}</b>
-  <nav>
-    <a href="/" {{if eq .Nav "overview"}}class="on"{{end}}>系統狀態</a>
-    <a href="/characters" {{if eq .Nav "characters"}}class="on"{{end}}>角色</a>
-    <a href="/clans" {{if eq .Nav "clans"}}class="on"{{end}}>血盟</a>
-  </nav>
-  <span>查詢時間 {{.Now}}・資料以伺服器最後存檔為準（自動存檔約 5 分鐘一次）</span>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/">
+      <span class="brand-crest" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5.5v6c0 5.3 3.4 9.9 8 11.5 4.6-1.6 8-6.2 8-11.5v-6L12 2Z"/><path d="M12 7v10M9 10h6"/></svg>
+      </span>
+      <span class="brand-text">{{.ServerName}}</span>
+    </a>
+    <nav class="topnav">
+      <a href="/" {{if eq .Nav "overview"}}class="on"{{end}}>系統狀態</a>
+      <a href="/characters" {{if eq .Nav "characters"}}class="on"{{end}}>角色名冊</a>
+      <a href="/clans" {{if eq .Nav "clans"}}class="on"{{end}}>血盟盟約</a>
+    </nav>
+    <span class="meta-stamp"><i></i>查詢 {{.Now}} · 唯讀快照（約 5 分鐘自動存檔）</span>
+  </div>
 </header>
 <main>{{template "content" .}}</main>
 <script src="/tooltip.js"></script>
 </body>
 </html>
 {{define "chartable"}}
-<table>
-  <tr><th>角色</th><th>帳號</th><th>職業</th><th class="r">等級</th><th class="r">經驗值</th><th>地圖</th><th>血盟</th><th>帳號狀態</th></tr>
+<table class="chars">
+  <thead>
+    <tr><th>角色</th><th>帳號</th><th>職業</th><th class="r">等級</th><th class="r">經驗值</th><th>所在地圖</th><th>血盟</th><th>狀態</th></tr>
+  </thead>
+  <tbody>
   {{range .}}
   <tr>
-    <td><a href="/characters/{{.ID}}">{{.Name}}</a></td><td>{{.Account}}</td><td>{{className .ClassType}}</td>
-    <td class="r">{{.Level}}</td><td class="r">{{num .Exp}}</td><td>{{.MapName}}</td><td>{{.ClanName}}</td>
-    <td>{{if .Online}}<span class="ok">● 在線</span>{{else}}<span class="mut">離線</span>{{end}}</td>
+    <td class="c-name"><a href="/characters/{{.ID}}"><b>{{.Name}}</b></a></td>
+    <td class="c-acct mut">{{.Account}}</td>
+    <td class="c-cls"><span class="cbadge {{classCode .ClassType}}">{{className .ClassType}}</span></td>
+    <td class="c-lv r"><span class="lv-pill">Lv.{{.Level}}</span></td>
+    <td class="c-exp r">{{num .Exp}}</td>
+    <td class="c-map">{{.MapName}}</td>
+    <td class="c-clan">{{if .ClanName}}<span class="clan-tag">{{.ClanName}}</span>{{else}}<span class="mut">—</span>{{end}}</td>
+    <td class="c-st">{{if .Online}}<span class="pill on"><i class="dot"></i>在線</span>{{else}}<span class="pill off">離線</span>{{end}}</td>
   </tr>
-  {{else}}<tr><td colspan="8" class="mut">沒有角色</td></tr>{{end}}
+  {{else}}<tr><td colspan="8" class="mut">目前沒有符合條件的角色紀錄</td></tr>{{end}}
+  </tbody>
 </table>
 {{end}}

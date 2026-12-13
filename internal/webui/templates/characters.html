@@ -1,8 +1,21 @@
 {{define "content"}}{{with .Data}}
-<h1>角色</h1>
-<form action="/characters" method="get">
-  <input type="search" name="q" value="{{.Q}}" placeholder="角色名稱或帳號"> <button type="submit">搜尋</button>
+<div class="page-head">
+  <div>
+    <h1>角色名冊</h1>
+    <div class="page-sub">在線帳號優先排列，其次依等級與經驗值排序</div>
+  </div>
+  <span class="pill gold">顯示 {{len .Rows}} 名角色{{if .Truncated}}（上限 {{.Limit}}）{{end}}</span>
+</div>
+
+<form class="toolbar" action="/characters" method="get">
+  <input type="search" name="q" value="{{.Q}}" placeholder="輸入角色名稱或帳號搜尋…">
+  <button type="submit">搜尋角色</button>
+  {{if .Q}}<a class="btn-ghost" href="/characters">清除條件</a>{{end}}
 </form>
-<p class="note">{{if .Truncated}}只顯示前 {{.Limit}} 筆，請用搜尋縮小範圍。{{end}}</p>
-<section class="card">{{template "chartable" .Rows}}</section>
+
+{{if .Truncated}}<p class="note" style="margin:0 0 12px">目前僅列出前 {{.Limit}} 筆結果，請透過關鍵字縮小搜尋範圍。</p>{{end}}
+
+<section class="card">
+  {{template "chartable" .Rows}}
+</section>
 {{end}}{{end}}

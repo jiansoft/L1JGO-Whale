@@ -52,6 +52,26 @@ func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
 	if err := a.pages["character"].Execute(io.Discard, view{Data: page}); err != nil {
 		t.Fatal(err)
 	}
+	sampleChars := []charView{{charSummary: charSummary{ID: 1, Name: "亞丁騎士", Account: "acc", ClassType: 1, Level: 52, Exp: 12345, ClanName: "王族血盟", Online: true}, MapName: "說話之島"}}
+	if err := a.pages["overview"].Execute(io.Discard, view{Nav: "overview", Data: overviewPage{
+		GameUp: true, GameAddr: "127.0.0.1:2000",
+		Stats:   serverStats{Accounts: 10, OnlineAccounts: 2, Characters: 15, Adena: 50000, WarehouseAdena: 30000, DBSize: "12 MB"},
+		Classes: []bar{{Label: "騎士", Count: 5, Percent: 100}},
+		Levels:  []bar{{Label: "Lv 50–59", Count: 5, Percent: 100}},
+		Top:     sampleChars,
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.pages["characters"].Execute(io.Discard, view{Nav: "characters", Data: charactersPage{
+		Q: "亞丁", Rows: sampleChars, Truncated: true, Limit: 200,
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.pages["clans"].Execute(io.Discard, view{Nav: "clans", Data: []clanRow{
+		{ID: 1, Name: "王族血盟", Leader: "君主", Castle: 4, House: 262145, Members: 28},
+	}}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // 武器顯示傷害、防具 AC 要計入衝裝、飾品不計。

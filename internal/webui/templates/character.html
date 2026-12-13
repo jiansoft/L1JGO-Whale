@@ -1,94 +1,353 @@
 {{define "content"}}{{with .Data}}
-<h1>{{.C.Name}} <span class="mut">Lv {{.C.Level}} {{className .C.ClassType}}{{if eq .C.Sex 0}} ♂{{else}} ♀{{end}}</span></h1>
-<div class="grid">
+<section class="hero">
+  <div class="hero-main">
+    <div class="hero-emblem" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>
+    </div>
+    <div>
+      <div class="hero-title">
+        <h1>{{.C.Name}}</h1>
+        {{if .C.Title}}<span class="pill gold">「{{.C.Title}}」</span>{{end}}
+        {{if .C.Online}}<span class="pill on"><i class="dot"></i>在線</span>{{else}}<span class="pill off">離線</span>{{end}}
+        {{if .Edit}}<button type="button" class="open-dlg" data-dialog="edit-dlg">✎ 修改角色</button>{{end}}
+      </div>
+      <div class="hero-meta">
+        <span class="lv-pill">Lv.{{.C.Level}}</span>
+        <span class="cbadge {{classCode .C.ClassType}}">{{className .C.ClassType}} {{if eq .C.Sex 0}}♂{{else}}♀{{end}}</span>
+        {{if .C.ClanName}}<span class="clan-tag">血盟 · {{.C.ClanName}}</span>{{end}}
+        <span>返回 <a href="/characters">角色名冊</a></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="vitals">
+    <div>
+      <div class="vital-top"><b>HP 體力</b><span>{{num .C.HP}} / {{num .TotalMaxHP}}</span></div>
+      <div class="bar hp"><i style="width:{{.HPBar}}%"></i></div>
+    </div>
+    <div>
+      <div class="vital-top"><b>MP 魔力</b><span>{{num .C.MP}} / {{num .TotalMaxMP}}</span></div>
+      <div class="bar mp"><i style="width:{{.MPBar}}%"></i></div>
+    </div>
+    <div>
+      <div class="vital-top"><b>EXP 經驗</b><span>{{if .ExpPercent}}{{.ExpPercent}}{{else}}{{num .C.Exp}}{{end}}</span></div>
+      <div class="bar exp"><i style="width:{{.ExpBar}}%"></i></div>
+    </div>
+    <div>
+      <div class="vital-top"><b>飽食度</b><span>{{.C.Food}} / 225（{{.FoodBar}}%）</span></div>
+      <div class="bar food"><i style="width:{{.FoodBar}}%"></i></div>
+    </div>
+  </div>
+</section>
+
+{{with .Edit}}{{if .OK}}<p class="flash ok" role="status">{{.Message}}</p>{{end}}{{end}}
+
+<nav class="jump" aria-label="區塊跳轉">
+  <a href="#stats">能力</a>
+  <a href="#equip">裝備</a>
+  <a href="#bag">背包</a>
+  <a href="#buffs">Buff</a>
+  <a href="#spells">法術</a>
+  <a href="#warehouse">倉庫</a>
+  <a href="#quests">任務</a>
+  <a href="#pets">寵物</a>
+</nav>
+
+<div class="grid" id="stats">
   <section class="card">
-    <h2>狀態</h2>
-    <table>
-      <tr><td>帳號</td><td>{{.C.Account}} {{if .C.Online}}<span class="ok">● 在線</span>{{else}}<span class="mut">離線</span>{{end}}</td></tr>
-      <tr><td>HP</td><td>{{num .C.HP}}</td></tr>
-      <tr><td>MP</td><td>{{num .C.MP}}</td></tr>
-      <tr><td>經驗值</td><td>{{num .C.Exp}}{{if .ExpPercent}}（本級 {{.ExpPercent}}）{{end}}</td></tr>
-      <tr><td>位置</td><td>{{.MapName}}（{{.C.MapID}}） {{.C.X}}, {{.C.Y}}</td></tr>
-      <tr><td>正義值</td><td>{{num .C.Lawful}}</td></tr>
-      <tr><td>PK 次數 / 友好度</td><td>{{.C.PKCount}} / {{num .C.Karma}}</td></tr>
-      <tr><td>飽食度</td><td>{{.C.Food}}</td></tr>
-      <tr><td>已配獎勵點 / 萬能藥</td><td>{{.C.BonusStats}} / {{.C.ElixirStats}}</td></tr>
-      <tr><td>血盟 / 稱號</td><td>{{or .C.ClanName "—"}} / {{or .C.Title "—"}}</td></tr>
-      <tr><td>建立時間</td><td>{{.C.CreatedAt.Local.Format "2006-01-02 15:04"}}</td></tr>
-      <tr><td>帳號最後活動</td><td>{{with .C.LastActive}}{{.Local.Format "2006-01-02 15:04"}}{{else}}—{{end}}</td></tr>
+    <h2>角色檔案</h2>
+    <table class="kv">
+      <tbody>
+        <tr><td>所屬帳號</td><td><b>{{.C.Account}}</b></td></tr>
+        <tr><td>累積經驗值</td><td>{{num .C.Exp}}{{if .ExpPercent}} <span class="mut">（本級 {{.ExpPercent}}）</span>{{end}}</td></tr>
+        <tr><td>所在位置</td><td><b>{{.MapName}}</b> <span class="mut">（地圖 #{{.C.MapID}} · {{.C.X}}, {{.C.Y}}）</span></td></tr>
+        <tr><td>正義值 / 陣營</td><td><b class="{{lawfulClass .C.Lawful}}">{{num .C.Lawful}}（{{lawfulLabel .C.Lawful}}）</b></td></tr>
+        <tr><td>PK 次數 / 友好度</td><td>{{.C.PKCount}} / {{num .C.Karma}}</td></tr>
+        <tr><td>已配獎勵點 / 萬能藥</td><td>{{.C.BonusStats}} / {{.C.ElixirStats}}</td></tr>
+        <tr><td>血盟 / 稱號</td><td>{{or .C.ClanName "—"}} / {{or .C.Title "—"}}</td></tr>
+        <tr><td>創立時間</td><td>{{.C.CreatedAt.Local.Format "2006-01-02 15:04"}}</td></tr>
+        <tr><td>帳號最後活動</td><td>{{with .C.LastActive}}{{.Local.Format "2006-01-02 15:04"}}{{else}}—{{end}}</td></tr>
+      </tbody>
     </table>
   </section>
+
   <section class="card">
-    <h2>數值</h2>
+    <h2>能力與戰鬥數值</h2>
     <table>
-      <tr><th>能力</th><th class="r">基礎</th><th class="r">裝備</th><th class="r">Buff</th><th class="r">合計</th></tr>
-      {{range .Stats}}<tr><td>{{.Name}}</td><td class="r">{{.Base}}</td><td class="r">{{signed .Equip}}</td><td class="r">{{signed .Buff}}</td><td class="r"><b>{{.Total}}</b></td></tr>{{end}}
-      {{range .Extra}}<tr><td>{{.Name}}</td><td class="r mut">—</td><td class="r">{{signed .Equip}}</td><td class="r">{{signed .Buff}}</td><td class="r mut">—</td></tr>{{end}}
+      <thead>
+        <tr><th>能力項目</th><th class="r">基礎</th><th class="r">裝備</th><th class="r">Buff</th><th class="r">合計</th></tr>
+      </thead>
+      <tbody>
+        {{range .Stats}}
+        <tr>
+          <td><b>{{.Name}}</b></td>
+          <td class="r">{{.Base}}</td>
+          <td class="r {{if ne .Equip 0}}gold-txt{{else}}mut{{end}}">{{signed .Equip}}</td>
+          <td class="r {{if ne .Buff 0}}sky-txt{{else}}mut{{end}}">{{signed .Buff}}</td>
+          <td class="r"><b class="gold-txt">{{.Total}}</b></td>
+        </tr>
+        {{end}}
+        {{range .Extra}}
+        <tr>
+          <td>{{.Name}}</td>
+          <td class="r mut">—</td>
+          <td class="r {{if ne .Equip 0}}gold-txt{{else}}mut{{end}}">{{signed .Equip}}</td>
+          <td class="r {{if ne .Buff 0}}sky-txt{{else}}mut{{end}}">{{signed .Buff}}</td>
+          <td class="r mut">—</td>
+        </tr>
+        {{end}}
+      </tbody>
     </table>
-    <p class="note">裝備欄只計道具本身的基本加成，不含套裝、特殊衝裝效果、魔法娃娃等；AC、魔防的基礎值沒有存進資料庫。實際數值以遊戲內為準。</p>
+    <p class="note">裝備欄只計道具本身的基本加成，不含套裝、特殊衝裝效果、魔法娃娃等；AC、魔防的基礎值未存入資料庫，實際數值以遊戲內為準。</p>
   </section>
 </div>
-<div class="grid">
-  <section class="card">
-    <h2>裝備中（{{.EquippedCount}}）</h2>
-    <table>
-      <tr><th>部位</th><th>道具</th><th>備註</th></tr>
-      {{range .Equipped}}<tr><td>{{.Slot}}</td><td>{{if .Name}}{{template "item" .}}{{else}}<span class="mut">—</span>{{end}}</td><td class="mut">{{.Notes}}</td></tr>{{end}}
-    </table>
+
+<section class="card" id="equip">
+    <h2>穿戴裝備 <span class="cnt">已裝備 {{.EquippedCount}} 件</span></h2>
+    <div class="eq-grid">
+      {{range $it := .Equipped}}
+        {{if .Name}}
+        <div class="eq-slot {{with .Tip}}{{.Quality}}{{end}}">
+          <span class="item" tabindex="0" style="width:100%">
+            <span class="icon{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span>
+            <span class="eq-body">
+              <span class="eq-label"><span>{{.Slot}}</span></span>
+              <span class="iname {{with .Tip}}{{.Quality}}{{end}}" style="display:block">{{.Name}}</span>
+              {{if .Notes}}<span class="eq-notes" style="display:block">{{.Notes}}</span>{{end}}
+            </span>
+            {{with .Tip}}{{template "tip" $it}}{{end}}
+          </span>
+        </div>
+        {{else}}
+        <div class="eq-slot empty">
+          <span class="icon no-img"></span>
+          <span class="eq-body">
+            <span class="eq-label"><span>{{.Slot}}</span></span>
+            <span class="eq-empty">未裝備</span>
+          </span>
+        </div>
+        {{end}}
+      {{end}}
+    </div>
   </section>
-  <section class="card">
-    <h2>背包（{{len .Bag}}）</h2>
+</section>
+
+<details class="card" id="bag" open data-fold>
+  <summary><h2>隨身背包 <span class="cnt">{{len .Bag}} 項</span></h2></summary>
+  <div class="cells">
+    {{range .Bag}}
+    <div class="cell">
+      <div class="cell-main">{{template "item" .}}{{if .Notes}}<span class="cell-note">{{.Notes}}</span>{{end}}</div>
+      <span class="cell-side">×{{num .Count}}</span>
+    </div>
+    {{else}}<span class="mut">背包目前是空的</span>{{end}}
+  </div>
+</details>
+
+<details class="card" id="buffs" open data-fold>
+  <summary><h2>常駐狀態 Buff（最後存檔時） <span class="cnt">{{len .Buffs}} 個</span></h2></summary>
+  {{with .BuffEdit}}
+  {{if .OK}}<p class="flash ok" role="status">{{.Message}}</p>{{end}}
+  <p class="card-actions"><button type="button" class="open-dlg" data-dialog="buff-dlg">✎ 編輯 Buff</button></p>
+  {{end}}
+  <div class="cells">
+    {{range .Buffs}}
+    <div class="cell">
+      <span class="icon{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span>
+      <div class="cell-main"><b>{{.Name}}</b>{{if .Effects}}<span class="cell-note sky-txt">{{.Effects}}</span>{{end}}</div>
+      <span class="pill">{{.Remaining}}</span>
+    </div>
+    {{else}}<span class="mut">沒有常駐 Buff 紀錄</span>{{end}}
+  </div>
+</details>
+
+<section class="card" id="spells">
+  <h2>已習得法術與技能 <span class="cnt">{{len .Spells}} 招</span></h2>
+  <div class="tags">{{range .Spells}}<span>{{.}}</span>{{else}}<span class="mut">尚未習得技能</span>{{end}}</div>
+</section>
+
+<details class="card" id="warehouse" open data-fold>
+  <summary><h2>帳號共用倉庫 <span class="cnt">{{len .Warehouse}} 項</span></h2></summary>
+  {{with .Add}}
+  {{if .OK}}<p class="flash ok" role="status">{{.Message}}</p>{{end}}
+  <p class="card-actions"><button type="button" class="open-dlg" data-dialog="add-dlg">＋ 新增道具</button></p>
+  {{end}}
+  <div class="cells">
+    {{range .Warehouse}}
+    <div class="cell">
+      <div class="cell-main">{{template "item" .}}<span class="cell-note">{{.Slot}}{{if .Notes}} · {{.Notes}}{{end}}</span></div>
+      <span class="cell-side">×{{num .Count}}</span>
+    </div>
+    {{else}}<span class="mut">倉庫目前是空的</span>{{end}}
+  </div>
+</details>
+
+<section class="card" id="quests">
+    <h2>任務進度 <span class="cnt">{{len .Quests}} 筆</span></h2>
+    {{if .Quests}}
     <table>
-      <tr><th>道具</th><th class="r">數量</th><th>備註</th></tr>
-      {{range .Bag}}<tr><td>{{template "item" .}}</td><td class="r">{{num .Count}}</td><td class="mut">{{.Notes}}</td></tr>
-      {{else}}<tr><td colspan="3" class="mut">背包是空的</td></tr>{{end}}
+      <thead>
+        <tr><th>任務名稱</th><th>狀態</th><th class="r">步驟</th><th class="r">擊殺</th><th class="r">收集</th></tr>
+      </thead>
+      <tbody>
+        {{range .Quests}}
+        <tr>
+          <td><b>{{.Name}}</b></td>
+          <td>
+            {{if eq .Status "已完成"}}<span class="pill on">{{.Status}}</span>
+            {{else if eq .Status "失敗"}}<span class="pill bad">{{.Status}}</span>
+            {{else}}<span class="pill gold">{{.Status}}</span>{{end}}
+          </td>
+          <td class="r">{{.Step}}</td>
+          <td class="r">{{.Kills}}</td>
+          <td class="r">{{.Items}}</td>
+        </tr>
+        {{end}}
+      </tbody>
     </table>
-  </section>
-</div>
-<section class="card">
-  <h2>Buff（最後存檔時）</h2>
+    {{else}}<span class="mut">沒有任務紀錄</span>{{end}}
+</section>
+
+<section class="card" id="pets">
+  <h2>隨行寵物 <span class="cnt">{{len .Pets}} 隻</span></h2>
+  {{if .Pets}}
   <table>
-    <tr><th>技能</th><th>剩餘時間</th><th>效果</th></tr>
-    {{range .Buffs}}<tr><td><span class="icon">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span>{{.Name}}</td><td>{{.Remaining}}</td><td>{{.Effects}}</td></tr>
-    {{else}}<tr><td colspan="3" class="mut">沒有 buff 紀錄</td></tr>{{end}}
+    <thead>
+      <tr><th>寵物名稱</th><th>種類</th><th class="r">等級</th><th class="r">HP</th><th class="r">MP</th><th class="r">經驗值</th></tr>
+    </thead>
+    <tbody>
+      {{range .Pets}}
+      <tr>
+        <td><b>{{.Name}}</b></td>
+        <td class="mut">{{.Species}}</td>
+        <td class="r"><span class="lv-pill">Lv.{{.Level}}</span></td>
+        <td class="r">
+          <div>{{num .HP}} / {{num .MaxHP}}</div>
+          <div class="bar hp mini"><i style="width:{{.HPBar}}%"></i></div>
+        </td>
+        <td class="r">
+          <div>{{num .MP}} / {{num .MaxMP}}</div>
+          <div class="bar mp mini"><i style="width:{{.MPBar}}%"></i></div>
+        </td>
+        <td class="r">{{num .Exp}}</td>
+      </tr>
+      {{end}}
+    </tbody>
   </table>
+  {{else}}<span class="mut">沒有持有寵物</span>{{end}}
 </section>
-<section class="card">
-  <h2>已學技能（{{len .Spells}}）</h2>
-  <div class="tags">{{range .Spells}}<span>{{.}}</span>{{else}}<span class="mut">無</span>{{end}}</div>
-</section>
-<div class="grid">
-  <section class="card">
-    <h2>倉庫（帳號共用，{{len .Warehouse}}）</h2>
-    <table>
-      <tr><th>倉庫</th><th>道具</th><th class="r">數量</th><th>備註</th></tr>
-      {{range .Warehouse}}<tr><td>{{.Slot}}</td><td>{{template "item" .}}</td><td class="r">{{num .Count}}</td><td class="mut">{{.Notes}}</td></tr>
-      {{else}}<tr><td colspan="4" class="mut">倉庫是空的</td></tr>{{end}}
-    </table>
-  </section>
-  <section class="card">
-    <h2>任務</h2>
-    <table>
-      <tr><th>任務</th><th>狀態</th><th class="r">步驟</th><th class="r">擊殺</th><th class="r">收集</th></tr>
-      {{range .Quests}}<tr><td>{{.Name}}</td><td>{{.Status}}</td><td class="r">{{.Step}}</td><td class="r">{{.Kills}}</td><td class="r">{{.Items}}</td></tr>
-      {{else}}<tr><td colspan="5" class="mut">沒有任務紀錄</td></tr>{{end}}
-    </table>
-  </section>
-</div>
-<section class="card">
-  <h2>寵物</h2>
-  <table>
-    <tr><th>名稱</th><th>種類</th><th class="r">等級</th><th class="r">HP</th><th class="r">MP</th><th class="r">經驗值</th></tr>
-    {{range .Pets}}<tr><td>{{.Name}}</td><td>{{.Species}}</td><td class="r">{{.Level}}</td><td class="r">{{.HP}} / {{.MaxHP}}</td><td class="r">{{.MP}} / {{.MaxMP}}</td><td class="r">{{num .Exp}}</td></tr>
-    {{else}}<tr><td colspan="6" class="mut">沒有寵物</td></tr>{{end}}
-  </table>
-</section>
+
+{{with .Edit}}
+<dialog class="modal" id="edit-dlg" aria-labelledby="edit-title" {{if and .Message (not .OK)}}data-open{{end}}>
+  <div class="modal-head">
+    <h2 id="edit-title" tabindex="-1" autofocus>修改角色 · {{$.Data.C.Name}}</h2>
+    <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
+  </div>
+  {{if and .Message (not .OK)}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
+  {{if .Online}}<p class="flash bad">角色的帳號目前在線，登出遊戲後重新整理才能修改。</p>{{end}}
+  <form method="post" action="/characters/{{$.Data.ID}}/stats">
+    <fieldset class="form-grid" {{if .Online}}disabled{{end}}>
+      {{range .Fields}}
+      <label>{{.Label}}<input type="number" name="{{.Key}}" value="{{.Value}}" min="{{.Min}}" max="{{.Max}}" required><input type="hidden" name="old_{{.Key}}" value="{{.Old}}"></label>
+      {{end}}
+      {{if .CanRecalc}}<label class="f-check wide"><input type="checkbox" name="recalc" value="1" checked> 改等級時一併增減 HP/MP 上限</label>{{end}}
+      <label class="wide">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
+    </fieldset>
+    <p class="hint">只會寫入有改動的欄位。能力值為基礎值（不含裝備與 Buff）；改等級會把經驗值設為該級起點；上限增減多少，目前 HP/MP 就跟著增減。</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" data-close>取消</button>
+      <button type="submit" {{if .Online}}disabled{{end}}>儲存修改</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+
+{{with .BuffEdit}}
+<dialog class="modal" id="buff-dlg" aria-labelledby="buff-title" {{if and .Message (not .OK)}}data-open{{end}}>
+  <div class="modal-head">
+    <h2 id="buff-title" tabindex="-1" autofocus>編輯 Buff · {{$.Data.C.Name}}</h2>
+    <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
+  </div>
+  {{if and .Message (not .OK)}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
+  {{if .Online}}<p class="flash bad">角色的帳號目前在線，登出遊戲後重新整理才能修改。</p>{{end}}
+  <form method="post" action="/characters/{{$.Data.ID}}/buffs">
+    <fieldset class="buff-set" {{if .Online}}disabled{{end}}>
+      {{range .Groups}}
+      <h3>{{.Name}}</h3>
+      <div class="buff-grid">
+        {{range .Options}}
+        <label class="buff-opt"><input type="checkbox" name="buff" value="{{.ID}}" {{if .Checked}}checked{{end}}>
+          <span><b>{{.Name}}</b>{{if .Active}}<em>剩 {{.Left}}</em>{{end}}{{if .Effects}}<small>{{.Effects}}</small>{{end}}</span></label>
+        {{if .Active}}<input type="hidden" name="old_buff" value="{{.ID}}">{{end}}
+        {{end}}
+      </div>
+      {{end}}
+    </fieldset>
+    <fieldset class="form-grid buff-options" {{if .Online}}disabled{{end}}>
+      <label>持續時間（分鐘）<input type="number" name="minutes" value="{{.Minutes}}" min="1" max="43200" required></label>
+      <label class="wide2">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
+      <label class="f-check wide"><input type="checkbox" name="retime" value="1" {{if .Retime}}checked{{end}}> 原本就有的 Buff 也改成這個時間</label>
+      <p class="hint wide">超過 1092 分鐘時，遊戲內圖示的倒數會不準，實際效果時間不受影響。</p>
+    </fieldset>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" data-uncheck>全部取消勾選</button>
+      <button type="button" class="btn-ghost" data-close>取消</button>
+      <button type="submit" {{if .Online}}disabled{{end}}>儲存 Buff</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+
+{{with .Add}}
+<dialog class="modal" id="add-dlg" aria-labelledby="add-title" {{if and .Message (not .OK)}}data-open{{end}}>
+  <div class="modal-head">
+    <h2 id="add-title">新增道具到倉庫</h2>
+    <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
+  </div>
+  {{if and .Message (not .OK)}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
+  <form class="additem" method="post" action="/characters/{{$.Data.ID}}/warehouse">
+    <div class="form-grid">
+      <div class="wide">
+        <label>道具
+          <input type="text" data-item-search value="{{.ItemName}}" placeholder="輸入道具名稱或編號…" autocomplete="off" required autofocus
+                 role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="suggest">
+        </label>
+        <input type="hidden" name="item_id" value="{{.ItemID}}">
+        <ul class="suggest" id="suggest" role="listbox" hidden></ul>
+        <p class="picked" aria-live="polite"></p>
+      </div>
+      <label>數量<input type="number" name="count" value="{{.Count}}" min="1" max="2000000000" required></label>
+      <label>強化<input type="number" name="enchant" value="{{.Enchant}}" min="0" max="20"></label>
+      <label>祝福
+        <select name="bless">
+          <option value="" {{if eq .Bless ""}}selected{{end}}>道具預設</option>
+          <option value="1" {{if eq .Bless "1"}}selected{{end}}>一般</option>
+          <option value="0" {{if eq .Bless "0"}}selected{{end}}>祝福</option>
+          <option value="2" {{if eq .Bless "2"}}selected{{end}}>詛咒</option>
+        </select>
+      </label>
+      <label>倉庫
+        <select name="wh">
+          <option value="3" {{if eq .Type "3"}}selected{{end}}>個人倉庫</option>
+          <option value="4" {{if eq .Type "4"}}selected{{end}}>精靈倉庫</option>
+        </select>
+      </label>
+      <label class="wide">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" data-close>取消</button>
+      <button type="submit">放入倉庫</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{if .Edit}}<script src="/admin.js" defer></script>{{end}}
 {{end}}{{end}}
-{{define "item"}}<span class="item" tabindex="0"><span class="icon">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span><span class="iname {{with .Tip}}{{.Quality}}{{end}}">{{.Name}}</span>{{with .Tip}}{{template "tip" $}}{{end}}</span>{{end}}
+{{define "item"}}<span class="item" tabindex="0"><span class="icon{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span><span class="iname {{with .Tip}}{{.Quality}}{{end}}">{{.Name}}</span>{{with .Tip}}{{template "tip" $}}{{end}}</span>{{end}}
 {{define "tip"}}<span class="tip" role="tooltip">
-  <span class="tip-head"><span class="icon big">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="">{{end}}</span><span><b class="iname {{.Tip.Quality}}">{{.Tip.Name}}</b><small>{{.Tip.Kind}}</small></span></span>
+  <span class="tip-head"><span class="icon big{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="">{{end}}</span><span><b class="iname {{.Tip.Quality}}">{{.Tip.Name}}</b><small>{{.Tip.Kind}}</small></span></span>
   {{with .Tip.Base}}<span class="tip-sec">{{range .}}<span class="tip-row"><span>{{.Label}}</span><span>{{.Value}}</span></span>{{end}}</span>{{end}}
   {{with .Tip.Bonus}}<span class="tip-sec tip-bonus">{{range .}}<span>{{.}}</span>{{end}}</span>{{end}}
   {{with .Tip.Classes}}<span class="tip-sec"><small>可使用職業</small>{{.}}</span>{{end}}
-  <span class="tip-foot"><span>{{.Tip.State}}</span><span>#{{.Tip.ID}}</span></span>
+  <span class="tip-foot"><span>{{or .Tip.State "一般狀態"}}</span><span>#{{.Tip.ID}}</span></span>
 </span>{{end}}
