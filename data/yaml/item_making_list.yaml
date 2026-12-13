@@ -154,3 +154,599 @@ recipes:
     residue_item_id: 0
     residue_item_count: 0
     broadcast: false
+
+  # ---- 威頓村龍甲工匠：強韌的海斯(81282) — 力量（金屬鎧甲系） ----
+  - action: "request elite antharas plate armor"
+    npc_id: 81282
+    note: "安塔瑞斯的力量"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21200       # 安塔瑞斯的力量
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20130       # 古代地龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40052       # 高品質鑽石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40304       # 馬普勒之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40346       # 安塔瑞斯之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite fafurion plate armor"
+    npc_id: 81282
+    note: "法利昂的力量"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21204       # 法利昂的力量
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20153       # 古代水龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40055       # 高品質綠寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40306       # 伊娃之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40362       # 法利昂之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite lindvior plate armor"
+    npc_id: 81282
+    note: "林德拜爾的力量"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21208       # 林德拜爾的力量
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20108       # 古代風龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40054       # 高品質藍寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40307       # 沙哈之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40370       # 林德拜爾之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite valakas plate armor"
+    npc_id: 81282
+    note: "巴拉卡斯的力量"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21212       # 巴拉卡斯的力量
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20119       # 古代火龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40053       # 高品質紅寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40305       # 帕格里奧之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40354       # 巴拉卡斯之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  # ---- 威頓村龍甲工匠：細心的修樂(81283) — 魅惑（法袍系） ----
+  - action: "request elite antharas robe"
+    npc_id: 81283
+    note: "安塔瑞斯的魅惑"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21201       # 安塔瑞斯的魅惑
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20130       # 古代地龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40052       # 高品質鑽石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40304       # 馬普勒之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40346       # 安塔瑞斯之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite fafurion robe"
+    npc_id: 81283
+    note: "法利昂的魅惑"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21205       # 法利昂的魅惑
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20153       # 古代水龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40055       # 高品質綠寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40306       # 伊娃之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40362       # 法利昂之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite lindvior robe"
+    npc_id: 81283
+    note: "林德拜爾的魅惑"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21209       # 林德拜爾的魅惑
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20108       # 古代風龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40054       # 高品質藍寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40307       # 沙哈之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40370       # 林德拜爾之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite valakas robe"
+    npc_id: 81283
+    note: "巴拉卡斯的魅惑"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21213       # 巴拉卡斯的魅惑
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20119       # 古代火龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40053       # 高品質紅寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40305       # 帕格里奧之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40354       # 巴拉卡斯之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  # ---- 威頓村龍甲工匠：頑強的歐浩(81284) — 泉源（皮甲系） ----
+  - action: "request elite antharas leather armor"
+    npc_id: 81284
+    note: "安塔瑞斯的泉源"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21202       # 安塔瑞斯的泉源
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20130       # 古代地龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40052       # 高品質鑽石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40304       # 馬普勒之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40346       # 安塔瑞斯之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite fafurion leather armor"
+    npc_id: 81284
+    note: "法利昂的泉源"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21206       # 法利昂的泉源
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20153       # 古代水龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40055       # 高品質綠寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40306       # 伊娃之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40362       # 法利昂之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite lindvior leather armor"
+    npc_id: 81284
+    note: "林德拜爾的泉源"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21210       # 林德拜爾的泉源
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20108       # 古代風龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40054       # 高品質藍寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40307       # 沙哈之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40370       # 林德拜爾之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite valakas leather armor"
+    npc_id: 81284
+    note: "巴拉卡斯的泉源"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21214       # 巴拉卡斯的泉源
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20119       # 古代火龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40053       # 高品質紅寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40305       # 帕格里奧之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40354       # 巴拉卡斯之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  # ---- 威頓村龍甲工匠：燦爛的艾咪(81285) — 霸氣（鱗甲系） ----
+  - action: "request elite antharas scale armor"
+    npc_id: 81285
+    note: "安塔瑞斯的霸氣"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21203       # 安塔瑞斯的霸氣
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20130       # 古代地龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40052       # 高品質鑽石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40304       # 馬普勒之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40346       # 安塔瑞斯之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite fafurion scale armor"
+    npc_id: 81285
+    note: "法利昂的霸氣"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21207       # 法利昂的霸氣
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20153       # 古代水龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40055       # 高品質綠寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40306       # 伊娃之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40362       # 法利昂之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite lindvior scale armor"
+    npc_id: 81285
+    note: "林德拜爾的霸氣"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21211       # 林德拜爾的霸氣
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20108       # 古代風龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40054       # 高品質藍寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40307       # 沙哈之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40370       # 林德拜爾之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
+
+  - action: "request elite valakas scale armor"
+    npc_id: 81285
+    note: "巴拉卡斯的霸氣"
+    amount_inputable: false
+    all_in_once: false
+    required_level: 0
+    required_class: 0
+    hp_consume: 0
+    mp_consume: 0
+    success_rate: 0
+    items:
+      - item_id: 21215       # 巴拉卡斯的霸氣
+        amount: 1
+        enchant_lvl: 0
+        bless: 0
+    materials:
+      - item_id: 20119       # 古代火龍鱗盔甲
+        amount: 1
+        enchant_lvl: 0
+      - item_id: 40053       # 高品質紅寶石
+        amount: 3
+        enchant_lvl: 0
+      - item_id: 40305       # 帕格里奧之石
+        amount: 50
+        enchant_lvl: 0
+      - item_id: 40308       # 金幣
+        amount: 100000
+        enchant_lvl: 0
+      - item_id: 40354       # 巴拉卡斯之心
+        amount: 2
+        enchant_lvl: 0
+    bonus_item_id: 0
+    bonus_item_count: 0
+    residue_item_id: 0
+    residue_item_count: 0
+    broadcast: false
