@@ -231,10 +231,9 @@ func TestClanWarehousePermissionLockAndHistory(t *testing.T) {
 	}
 }
 
-// 以下是目前已確認的缺陷。修正後拿掉 Skip 即可作為回歸測試。
+// 回歸測試；標記 Skip 者是尚未修正的缺陷。
 
 func TestWarehouseStaleCacheCannotDuplicate(t *testing.T) {
-	t.Skip("已知缺陷：Withdraw 不檢查庫存量，快取比資料庫舊時會多領")
 	s, deps := newWarehouseFlow(t)
 	p, sess := newFlowPlayer(t, deps, 1, "甲")
 	give(t, deps, p, world.AdenaItemID, 100)
@@ -248,6 +247,29 @@ func TestWarehouseStaleCacheCannotDuplicate(t *testing.T) {
 	s.HandleWarehouseOp(sess, dwords(wc.TempObjID, 100), opWithdraw, 1, p)
 	if got := total(p, itemPotion); got > 10 {
 		t.Fatalf("資料庫只剩 10 個卻領到 %d 個", got)
+	}
+}
+
+// 成員各自保有開啟時的快取；另一人領走後，舊快取不能再領到超出庫存的數量。
+func TestClanWarehouseStaleMemberCacheCannotDuplicate(t *testing.T) {
+	s, deps := newWarehouseFlow(t)
+	a, sa := newFlowPlayer(t, deps, 1, "甲")
+	b, sb := newFlowPlayer(t, deps, 2, "乙")
+	newFlowClan(t, deps, a, b)
+	give(t, deps, a, world.AdenaItemID, 100)
+	give(t, deps, b, world.AdenaItemID, 100)
+	potion := give(t, deps, a, itemPotion, 100)
+	s.OpenClanWarehouse(sa, a, 9000)
+	s.HandleWarehouseOp(sa, dwords(potion.ObjectID, 100), opClanDeposit, 1, a)
+
+	s.OpenClanWarehouse(sb, b, 9000)
+	s.HandleWarehouseOp(sb, dwords(), opClanDeposit, 0, b) // 按取消，快取留著
+	s.OpenClanWarehouse(sa, a, 9000)
+	s.HandleWarehouseOp(sa, dwords(cached(a, itemPotion).TempObjID, 90), opClanWithdraw, 1, a)
+	s.HandleWarehouseOp(sb, dwords(cached(b, itemPotion).TempObjID, 100), opClanWithdraw, 1, b)
+
+	if got := total(a, itemPotion) + total(b, itemPotion); got != 90 || total(b, world.AdenaItemID) != 100 {
+		t.Fatalf("兩人合計=%d（應為 90），乙金幣=%d（沒領到不收費）", got, total(b, world.AdenaItemID))
 	}
 }
 

@@ -2,6 +2,7 @@ package persist
 
 import (
 	"context"
+	"fmt"
 )
 
 // WarehouseItem represents a single item stored in the warehouse.
@@ -92,15 +93,16 @@ func (r *WarehouseRepo) AddToStack(ctx context.Context, whItemID int32, addCount
 }
 
 // Withdraw removes a warehouse item or decrements count for stackable.
-// Returns true if fully removed.
+// Returns true if fully removed. 庫存少於 count 時回傳錯誤且不扣除：
+// 呼叫端的快取可能已過期（例如血盟倉庫被其他成員領過）。
 func (r *WarehouseRepo) Withdraw(ctx context.Context, whItemID int32, count int32) (bool, error) {
 	var remaining int32
 	err := r.db.Pool.QueryRow(ctx,
-		`UPDATE warehouse_items SET count = count - $1 WHERE id = $2 RETURNING count`,
+		`UPDATE warehouse_items SET count = count - $1 WHERE id = $2 AND count >= $1 RETURNING count`,
 		count, whItemID,
 	).Scan(&remaining)
 	if err != nil {
-		return false, err
+		return false, fmt.Errorf("倉庫道具 %d 取出 %d 個（庫存不足或已不存在）: %w", whItemID, count, err)
 	}
 
 	if remaining <= 0 {

@@ -136,10 +136,9 @@ func TestPrivateShopSell(t *testing.T) {
 	}
 }
 
-// 以下是目前已確認的缺陷。修正後拿掉 Skip 即可作為回歸測試。
+// 回歸測試；標記 Skip 者是尚未修正的缺陷。
 
 func TestPrivateShopSellRejectsProtectedItems(t *testing.T) {
-	t.Skip("已知缺陷：收購端不檢查裝備中、封印、不可交易的道具（出售端開店時有檢查）")
 	for name, mark := range map[string]func(*world.InvItem){
 		"裝備中": func(it *world.InvItem) { it.Equipped = true },
 		"封印":  func(it *world.InvItem) { it.Bless = 129 },
@@ -155,5 +154,18 @@ func TestPrivateShopSellRejectsProtectedItems(t *testing.T) {
 				t.Fatal("受保護的道具被收走了")
 			}
 		})
+	}
+}
+
+func TestPrivateShopBuyRejectsItemProtectedAfterOpening(t *testing.T) {
+	s, deps, owner, visitor := newShopFlow(t)
+	dagger := give(t, deps, owner, itemDagger, 1)
+	give(t, deps, visitor, world.AdenaItemID, 100)
+	s.SetupShop(owner, []*world.PrivateShopSell{{ItemObjectID: dagger.ObjectID, SellTotal: 1, SellPrice: 10}}, nil, nil)
+	visitor.ShopPartnerCount = 1
+	dagger.Equipped = true
+	s.ExecuteBuy(visitor, owner, []handler.ShopBuyOrder{{Order: 0, Count: 1}})
+	if total(owner, itemDagger) != 1 || total(visitor, world.AdenaItemID) != 100 {
+		t.Fatal("裝備中的道具不可被買走")
 	}
 }

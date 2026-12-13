@@ -475,8 +475,8 @@ func handleShopSell(sess *net.Session, npcID, objID int32, deps *Deps) {
 		if !ok {
 			continue
 		}
-		if invItem.EnchantLvl != 0 || invItem.Bless >= 128 {
-			continue // skip enchanted/sealed
+		if invItem.Equipped || invItem.EnchantLvl != 0 || invItem.Bless >= 128 {
+			continue // skip equipped/enchanted/sealed
 		}
 		items = append(items, assessedItem{objectID: invItem.ObjectID, price: price})
 	}

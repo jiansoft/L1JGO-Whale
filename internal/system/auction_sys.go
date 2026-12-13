@@ -125,8 +125,7 @@ func (s *AuctionSystem) PlaceBid(sess *net.Session, player *world.PlayerInfo, ho
 		prevBidder := s.ws.GetByName(entry.Bidder)
 		if prevBidder != nil {
 			// 線上玩家：直接加記憶體
-			addAdena(prevBidder, int32(entry.Price))
-			handler.SendAdenaUpdate(prevBidder.Session, prevBidder)
+			s.addAdena(prevBidder, int32(entry.Price))
 			handler.SendServerMsgWithParam(prevBidder.Session, 525, player.Name) // "{0} 出了更高的價錢"
 		} else {
 			// 離線玩家：直接 DB UPDATE
@@ -239,8 +238,7 @@ func (s *AuctionSystem) settleWithOwnerAndBidder(ctx context.Context, entry *per
 	// 退金幣給原屋主
 	oldOwner := s.ws.GetByName(entry.OldOwner)
 	if oldOwner != nil {
-		addAdena(oldOwner, int32(refund))
-		handler.SendAdenaUpdate(oldOwner.Session, oldOwner)
+		s.addAdena(oldOwner, int32(refund))
 	} else {
 		_ = s.repo.RefundOfflineGold(ctx, entry.OldOwnerID, refund)
 	}
@@ -330,13 +328,23 @@ func auctionNextMidnight(t time.Time) time.Time {
 	return time.Date(y, m, d+1, 0, 0, 0, 0, t.Location())
 }
 
-// addAdena 為玩家增加金幣。
-func addAdena(player *world.PlayerInfo, amount int32) {
-	adena := player.Inv.FindByItemID(world.AdenaItemID)
-	if adena != nil {
-		adena.Count += amount
-	}
+// addAdena 給玩家金幣並更新客戶端；身上沒有金幣道具時建立一疊。
+// 這是退款與賣屋收入，不檢查背包格數與負重，避免金幣消失。
+func (s *AuctionSystem) addAdena(player *world.PlayerInfo, amount int32) {
 	player.Dirty = true
+	if adena := player.Inv.FindByItemID(world.AdenaItemID); adena != nil {
+		adena.Count += amount
+		handler.SendAdenaUpdate(player.Session, player)
+		return
+	}
+	info := s.deps.Items.Get(world.AdenaItemID)
+	name, gfx, weight := "金幣", int32(0), int32(0)
+	if info != nil {
+		name, gfx, weight = info.Name, info.InvGfx, info.Weight
+	}
+	adena := player.Inv.AddItem(world.AdenaItemID, amount, name, gfx, weight, true, 1)
+	handler.SendAddItem(player.Session, adena, info)
+	handler.SendWeightUpdate(player.Session, player)
 }
 
 // deductAdena 扣除玩家金幣。

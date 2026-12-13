@@ -94,7 +94,8 @@ func (s *PrivateShopSystem) ExecuteBuy(buyer *world.PlayerInfo, shopPlayer *worl
 		}
 
 		item := shopPlayer.Inv.FindByObjectID(pssl.ItemObjectID)
-		if item == nil {
+		// 開店後道具可能已被穿上或封印
+		if item == nil || !s.sellable(item) {
 			handler.SendServerMessage(buyer.Session, 989) // 無法交易
 			continue
 		}
@@ -200,6 +201,11 @@ func (s *PrivateShopSystem) ExecuteSell(seller *world.PlayerInfo, shopPlayer *wo
 			return // 可能作弊
 		}
 
+		if !s.sellable(item) {
+			handler.SendServerMessage(seller.Session, 989)
+			continue
+		}
+
 		// 驗證物品數量
 		if item.Count < count {
 			handler.SendServerMessage(seller.Session, 989)
@@ -288,6 +294,15 @@ func buildPrivateShopWALEntries(itemFrom, itemTo, goldFrom, goldTo *world.Player
 			GoldAmount: int64(price),
 		},
 	}
+}
+
+// sellable 回傳道具能否經個人商店易手：裝備中、封印與不可交易的道具不行。
+func (s *PrivateShopSystem) sellable(item *world.InvItem) bool {
+	if item.Equipped || item.Bless >= 128 {
+		return false
+	}
+	info := s.deps.Items.Get(item.ItemID)
+	return info == nil || info.Tradeable
 }
 
 // TransferItem 從來源玩家背包移動物品到目標玩家背包。

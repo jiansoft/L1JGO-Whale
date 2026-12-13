@@ -255,7 +255,7 @@ func sendPrivateShopBuyList(sess *net.Session, viewer, shopPlayer *world.PlayerI
 
 		// 在查詢者背包中找到符合條件的物品
 		for _, pcItem := range viewer.Inv.Items {
-			if pcItem.ItemID == psbl.ItemID && pcItem.EnchantLvl == psbl.EnchantLvl {
+			if !pcItem.Equipped && pcItem.Bless < 128 && pcItem.ItemID == psbl.ItemID && pcItem.EnchantLvl == psbl.EnchantLvl {
 				remaining := psbl.BuyTotal - psbl.BoughtCount
 				if remaining <= 0 {
 					break

@@ -140,10 +140,9 @@ func TestAuctionSettlement(t *testing.T) {
 	})
 }
 
-// 以下是目前已確認的缺陷。修正後拿掉 Skip 即可作為回歸測試。
+// 回歸測試；標記 Skip 者是尚未修正的缺陷。
 
 func TestAuctionRefundWhenBidderSpentAllAdena(t *testing.T) {
-	t.Skip("已知缺陷：addAdena 在身上沒有金幣道具時什麼都不做，退款消失（賣家收款同樣如此）")
 	deps, repo := newAuctionFlow(t)
 	s := NewAuctionSystem(deps.World, deps, repo)
 	a, _ := newFlowPlayer(t, deps, 1, "甲")
@@ -156,5 +155,20 @@ func TestAuctionRefundWhenBidderSpentAllAdena(t *testing.T) {
 	s.PlaceBid(b.Session, b, flowHouse, 2000)
 	if got := total(a, world.AdenaItemID); got != 1000 {
 		t.Fatalf("被超過出價後應退回 1000，實得 %d", got)
+	}
+}
+
+func TestAuctionPaysSellerWithoutAdena(t *testing.T) {
+	deps, repo := newAuctionFlow(t)
+	s := NewAuctionSystem(deps.World, deps, repo)
+	seller, _ := newFlowPlayer(t, deps, 1, "甲")
+	buyer, _ := newFlowPlayer(t, deps, 2, "乙")
+	give(t, deps, buyer, world.AdenaItemID, 5000)
+	s.CreateSale(saleEntry(seller.CharID, seller.Name, time.Now().Add(time.Hour)))
+	s.PlaceBid(buyer.Session, buyer, flowHouse, 3000)
+	s.GetEntry(flowHouse).Deadline = time.Now().Add(-time.Minute)
+	settle(s)
+	if got := total(seller, world.AdenaItemID); got != 2700 || !seller.Dirty {
+		t.Fatalf("賣家應收 2700，實得 %d", got)
 	}
 }

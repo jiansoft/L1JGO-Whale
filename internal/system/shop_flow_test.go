@@ -75,10 +75,9 @@ func TestNpcShopSell(t *testing.T) {
 	s.SellToNpc(p.Session, dwords(), 101, p, flowShop)
 }
 
-// 以下是目前已確認的缺陷。修正後拿掉 Skip 即可作為回歸測試。
+// 回歸測試；標記 Skip 者是尚未修正的缺陷。
 
 func TestNpcShopSellRejectsProtectedItems(t *testing.T) {
-	t.Skip("已知缺陷：可賣掉裝備中與封印的道具（Java L1Shop 兩者都排除）")
 	for name, mark := range map[string]func(*world.InvItem){
 		"裝備中": func(it *world.InvItem) { it.Equipped = true },
 		"封印":  func(it *world.InvItem) { it.Bless = 129 },

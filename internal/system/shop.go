@@ -216,7 +216,8 @@ func (s *ShopSystem) SellToNpc(sess *net.Session, r *packet.Reader, count int, p
 
 	for _, o := range orders {
 		invItem := player.Inv.FindByObjectID(o.objectID)
-		if invItem == nil {
+		// 裝備中與封印的道具不收（Java: L1Shop）
+		if invItem == nil || invItem.Equipped || invItem.Bless >= 128 {
 			continue
 		}
 
