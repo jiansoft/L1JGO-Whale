@@ -90,19 +90,14 @@ func TestPGWarehouseAdd(t *testing.T) {
 		t.Fatalf("武器=%+v", got)
 	}
 
-	// 目前 5 格，再放 96 件超過上限，整批不寫入
-	if err := add(warehouseAdd{ItemID: 2, Count: 96, Bless: 1}); !errors.Is(err, errWarehouseFull) {
-		t.Fatalf("應回報倉庫已滿 err=%v", err)
+	// 容量不設限（遊戲內存入倉庫也沒有上限）：超過 100 格仍可新增
+	for range 2 {
+		if err := add(warehouseAdd{ItemID: 2, Count: maxPerAdd, Bless: 1}); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if got := rows(2); len(got) != 0 {
-		t.Fatalf("超量時不可寫入部分資料 len=%d", len(got))
-	}
-	if err := add(warehouseAdd{ItemID: 2, Count: 95, Bless: 1}); err != nil {
-		t.Fatal(err)
-	}
-	// 滿了仍可加到既有堆疊
-	if err := add(gold); err != nil {
-		t.Fatalf("滿倉時堆疊應成功 err=%v", err)
+	if got := rows(2); len(got) != 2*maxPerAdd {
+		t.Fatalf("超過 100 格應可寫入 len=%d", len(got))
 	}
 }
 

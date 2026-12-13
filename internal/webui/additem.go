@@ -28,7 +28,7 @@ const (
 	whPersonal int16 = 3
 	whElf      int16 = 4
 
-	warehouseSlots    = 100           // Java MaxPersonalWarehouseItem 預設值
+	maxPerAdd         = 100           // 不可堆疊道具一次最多新增的件數
 	maxStack          = 2_000_000_000 // Java L1Inventory.MAX_AMOUNT
 	maxEnchant        = 20
 	searchLimit       = 20
@@ -37,8 +37,7 @@ const (
 )
 
 var (
-	errWarehouseFull = errors.New("warehouse full")
-	errStackTooBig   = errors.New("stack too big")
+	errStackTooBig = errors.New("stack too big")
 )
 
 var addMessages = map[string]string{
@@ -48,7 +47,6 @@ var addMessages = map[string]string{
 	"count":           "數量不正確：可堆疊道具最多 20 億，不可堆疊一次最多 100 個。",
 	"enchant":         "強化值要在 0 到 20 之間，且只有武器和防具可以強化。",
 	"input":           "欄位內容不正確。",
-	"full":            "倉庫放不下了（上限 100 格）。",
 	"stack":           "加上原有數量會超過 20 億。",
 	"failed":          "寫入失敗，詳見伺服器日誌。",
 }
@@ -89,7 +87,7 @@ func newPGWriter(ctx context.Context, dsn string) (*pgWriter, error) {
 
 func (w *pgWriter) add(ctx context.Context, req warehouseAdd) error {
 	return pgx.BeginFunc(ctx, w.pool, func(tx pgx.Tx) error {
-		// 同帳號的新增排隊，避免容量檢查與堆疊互相踩到
+		// 同帳號的新增排隊，避免堆疊互相踩到
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, req.Account); err != nil {
 			return err
 		}
@@ -113,14 +111,6 @@ func (w *pgWriter) add(ctx context.Context, req warehouseAdd) error {
 		rows, each := 1, req.Count
 		if !req.Stackable {
 			rows, each = int(req.Count), 1
-		}
-		var used int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM warehouse_items WHERE account_name = $1 AND wh_type = $2`,
-			req.Account, req.Type).Scan(&used); err != nil {
-			return err
-		}
-		if used+rows > warehouseSlots {
-			return errWarehouseFull
 		}
 		for range rows {
 			if _, err := tx.Exec(ctx, `INSERT INTO warehouse_items
@@ -247,7 +237,7 @@ func parseAdd(items map[int32]itemTemplate, form url.Values) (warehouseAdd, stri
 	req.ItemID, req.Stackable = t.ItemID, stackable(t)
 
 	count, err := strconv.ParseInt(form.Get("count"), 10, 32)
-	limit := int64(warehouseSlots)
+	limit := int64(maxPerAdd)
 	if req.Stackable {
 		limit = maxStack
 	}
@@ -356,8 +346,6 @@ func (a *app) writeAdd(ctx context.Context, charID int32, req warehouseAdd, remo
 		err = a.writer.add(ctx, req)
 	}
 	switch {
-	case errors.Is(err, errWarehouseFull):
-		return "full"
 	case errors.Is(err, errStackTooBig):
 		return "stack"
 	case err != nil:

@@ -159,8 +159,8 @@ func TestAddToWarehouseRejects(t *testing.T) {
 	if w := postAdd(newAddApp(t, wh), form, "Sec-Fetch-Site", "cross-site"); w.Code != http.StatusForbidden || len(wh.got) != 0 {
 		t.Fatalf("跨站請求應被擋 code=%d", w.Code)
 	}
-	full := &fakeWarehouse{err: errWarehouseFull}
-	if loc := postAdd(newAddApp(t, full), form).Header().Get("Location"); !strings.Contains(loc, "msg=full") {
+	tooBig := &fakeWarehouse{err: errStackTooBig}
+	if loc := postAdd(newAddApp(t, tooBig), form).Header().Get("Location"); !strings.Contains(loc, "msg=stack") {
 		t.Fatalf("loc=%s", loc)
 	}
 }
