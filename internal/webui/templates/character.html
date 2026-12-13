@@ -268,7 +268,12 @@
     <h2 id="buff-title" tabindex="-1" autofocus>編輯 Buff · {{$.Data.C.Name}}</h2>
     <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
   </div>
-  {{if and .Message (not .OK)}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
+  {{if and .Message (not .OK) (not .Conflicts)}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
+  <div class="flash bad buff-conflicts" data-buff-conflicts role="alert"{{if not .Conflicts}} hidden{{end}}>
+    <b>以下勾選的新 Buff 互相衝突，每組只能擇一：</b>
+    <ul>{{range .Conflicts}}<li>{{.}}</li>{{end}}</ul>
+  </div>
+  <div class="flash warn buff-replaces" data-buff-replaces hidden></div>
   {{if .Online}}<p class="flash bad">角色的帳號目前在線，登出遊戲後重新整理才能修改。</p>{{end}}
   <form method="post" action="/characters/{{$.Data.ID}}/buffs">
     <fieldset class="buff-set" {{if .Online}}disabled{{end}}>
@@ -276,8 +281,10 @@
       <h3>{{.Name}}</h3>
       <div class="buff-grid">
         {{range .Options}}
-        <label class="buff-opt"><input type="checkbox" name="buff" value="{{.ID}}" {{if .Checked}}checked{{end}}>
-          <span><b>{{.Name}}</b>{{if .Active}}<em>剩 {{.Left}}</em>{{end}}{{if .Effects}}<small>{{.Effects}}</small>{{end}}</span></label>
+        <label class="buff-opt{{if .Conflict}} conflict{{end}}" data-buff-id="{{.ID}}" data-buff-name="{{.Name}}"{{if .Excludes}} data-ex="{{.Excludes}}"{{end}}{{if .Speed}} data-speed="{{.Speed}}"{{end}}{{if .GroupHint}} data-group="{{.GroupHint}}"{{end}}>
+          <input type="checkbox" name="buff" value="{{.ID}}" {{if .Checked}}checked{{end}}>
+          <span><b>{{.Name}}</b><i class="cf-tag">衝突</i>{{if .Active}}<em>剩 {{.Left}}</em>{{end}}{{if .Effects}}<small>{{.Effects}}</small>{{end}}</span>
+        </label>
         {{if .Active}}<input type="hidden" name="old_buff" value="{{.ID}}">{{end}}
         {{end}}
       </div>

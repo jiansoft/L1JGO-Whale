@@ -58,8 +58,18 @@ var buffMessages = map[string]string{
 	"online":   "這個帳號正在線上，請先登出遊戲再修改。",
 	"minutes":  "持續時間要在 1 到 43200 分鐘（30 天）之間。",
 	"input":    "欄位內容不正確。",
-	"conflict": "勾選的新 Buff 之間互相排斥（例如兩種加速只能擇一）。",
+	"conflict": "以下勾選的新 Buff 互相衝突，每組只能擇一：",
 	"failed":   "寫入失敗，詳見伺服器日誌。",
+}
+
+type buffConflict struct {
+	Reason string
+	IDs    []int32
+	Names  []string
+}
+
+func (c buffConflict) String() string {
+	return c.Reason + "：" + strings.Join(c.Names, "、")
 }
 
 type buffInsert struct {
@@ -128,9 +138,10 @@ func effectText(e scripting.BuffEffect) string {
 }
 
 type buffOption struct {
-	ID                  int32
-	Name, Effects, Left string
-	Checked, Active     bool
+	ID                         int32
+	Name, Effects, Left        string
+	Checked, Active, Conflict  bool
+	Excludes, Speed, GroupHint string
 }
 
 type buffGroup struct {
@@ -141,10 +152,161 @@ type buffGroup struct {
 // buffForm 是角色頁上的 Buff 編輯視窗。
 type buffForm struct {
 	Message    string
+	Conflicts  []string
 	OK, Online bool
 	Minutes    string
 	Retime     bool
 	Groups     []buffGroup
+}
+
+func (a *app) buffLabel(id int32) string {
+	if a.data != nil {
+		return a.data.buffName(id)
+	}
+	if name, ok := statusNames[id]; ok {
+		return name
+	}
+	return fmt.Sprintf("#%d", id)
+}
+
+func conflictGroupLabel(ids []int32, defs map[int32]scripting.BuffEffect) string {
+	allAC, allStr, allDex, allWep := true, true, true, true
+	for _, id := range ids {
+		e := defs[id]
+		if !(e.AC < 0 && e.DmgMod == 0 && e.HitMod == 0 && e.Str == 0 && e.Dex == 0) {
+			allAC = false
+		}
+		if e.Str <= 0 {
+			allStr = false
+		}
+		if e.Dex <= 0 {
+			allDex = false
+		}
+		if !(e.DmgMod > 0 || e.HitMod > 0 || e.BowHit > 0 || e.BowDmg > 0) {
+			allWep = false
+		}
+	}
+	switch {
+	case allAC:
+		return "同類防禦效果"
+	case allStr:
+		return "力量加成"
+	case allDex:
+		return "敏捷加成"
+	case allWep:
+		return "武器強化效果"
+	default:
+		return "同類互斥效果"
+	}
+}
+
+func buffGroupHint(e scripting.BuffEffect) string {
+	switch {
+	case e.MoveSpeed > 0:
+		return "移動加速"
+	case e.BraveSpeed > 0:
+		return "攻擊加速"
+	case e.AC < 0 && e.DmgMod == 0 && e.HitMod == 0 && e.Str == 0 && e.Dex == 0:
+		return "同類防禦效果"
+	case e.Str > 0:
+		return "力量加成"
+	case e.Dex > 0:
+		return "敏捷加成"
+	case e.DmgMod > 0 || e.HitMod > 0 || e.BowHit > 0 || e.BowDmg > 0:
+		return "武器強化效果"
+	default:
+		return "同類互斥效果"
+	}
+}
+
+// findBuffConflicts 找出欲新增的 Buff 之間所有互斥衝突群組（同類只列一次）。
+func (a *app) findBuffConflicts(adds []buffInsert) []buffConflict {
+	var conflicts []buffConflict
+	defs := make(map[int32]scripting.BuffEffect, len(adds))
+	inAdd := make(map[int32]bool, len(adds))
+	var haste, brave []int32
+	inHaste, inBrave := map[int32]bool{}, map[int32]bool{}
+
+	for _, add := range adds {
+		defs[add.SkillID] = add.Effect
+		inAdd[add.SkillID] = true
+		if add.Effect.MoveSpeed > 0 {
+			haste = append(haste, add.SkillID)
+			inHaste[add.SkillID] = true
+		}
+		if add.Effect.BraveSpeed > 0 {
+			brave = append(brave, add.SkillID)
+			inBrave[add.SkillID] = true
+		}
+	}
+	toNames := func(ids []int32) []string {
+		names := make([]string, len(ids))
+		for i, id := range ids {
+			names[i] = a.buffLabel(id)
+		}
+		return names
+	}
+	if len(haste) > 1 {
+		conflicts = append(conflicts, buffConflict{Reason: "移動加速", IDs: haste, Names: toNames(haste)})
+	}
+	if len(brave) > 1 {
+		conflicts = append(conflicts, buffConflict{Reason: "攻擊加速", IDs: brave, Names: toNames(brave)})
+	}
+
+	// 其餘 Exclusions 衝突以無向連通分量分組，避免同一組互斥重複列出多對
+	adj := map[int32][]int32{}
+	for _, add := range adds {
+		for _, raw := range add.Effect.Exclusions {
+			ex := int32(raw)
+			if !inAdd[ex] || ex == add.SkillID {
+				continue
+			}
+			if len(haste) > 1 && inHaste[add.SkillID] && inHaste[ex] {
+				continue
+			}
+			if len(brave) > 1 && inBrave[add.SkillID] && inBrave[ex] {
+				continue
+			}
+			adj[add.SkillID] = append(adj[add.SkillID], ex)
+			adj[ex] = append(adj[ex], add.SkillID)
+		}
+	}
+	visited := map[int32]bool{}
+	for _, add := range adds {
+		id := add.SkillID
+		if visited[id] || len(adj[id]) == 0 {
+			continue
+		}
+		compSet := map[int32]bool{id: true}
+		queue := []int32{id}
+		visited[id] = true
+		for len(queue) > 0 {
+			cur := queue[0]
+			queue = queue[1:]
+			for _, nb := range adj[cur] {
+				if !visited[nb] {
+					visited[nb] = true
+					compSet[nb] = true
+					queue = append(queue, nb)
+				}
+			}
+		}
+		// 維持原本目錄／勾選順序
+		var comp []int32
+		for _, x := range adds {
+			if compSet[x.SkillID] {
+				comp = append(comp, x.SkillID)
+			}
+		}
+		if len(comp) > 1 {
+			conflicts = append(conflicts, buffConflict{
+				Reason: conflictGroupLabel(comp, defs),
+				IDs:    comp,
+				Names:  toNames(comp),
+			})
+		}
+	}
+	return conflicts
 }
 
 func (a *app) newBuffForm(c character, active []buffRow, q url.Values) *buffForm {
@@ -159,14 +321,101 @@ func (a *app) newBuffForm(c character, active []buffRow, q url.Values) *buffForm
 	if f.Message != "" && !f.OK {
 		kept = map[string]bool{}
 		for _, v := range strings.Split(q.Get("buffs"), ",") {
-			kept[v] = true
+			if v != "" {
+				kept[v] = true
+			}
 		}
 		f.Minutes = cmp.Or(q.Get("minutes"), f.Minutes)
 		f.Retime = q.Get("retime") != ""
 	}
-	option := func(id int32, effects string) buffOption {
+
+	// 先載入所有目錄 Buff 定義，同時整理前端即時檢查用的雙向互斥關係
+	catalogDefs := map[int32]scripting.BuffEffect{}
+	symEx := map[int32]map[int32]bool{}
+	addEdge := func(x, y int32) {
+		if x == y {
+			return
+		}
+		if symEx[x] == nil {
+			symEx[x] = map[int32]bool{}
+		}
+		symEx[x][y] = true
+	}
+	var added []buffInsert
+	for _, g := range buffCatalog {
+		for _, id := range g.IDs {
+			eff, ok := a.buffDef(id, c)
+			if !ok {
+				continue
+			}
+			catalogDefs[id] = eff
+			if kept != nil && kept[strconv.Itoa(int(id))] {
+				if _, already := left[id]; !already {
+					added = append(added, buffInsert{SkillID: id, Effect: eff})
+				}
+			}
+		}
+	}
+	for id, eff := range catalogDefs {
+		for _, raw := range eff.Exclusions {
+			ex := int32(raw)
+			if _, ok := catalogDefs[ex]; ok {
+				addEdge(id, ex)
+				addEdge(ex, id)
+			}
+		}
+	}
+
+	conflictIDs := map[int32]bool{}
+	if msg == "conflict" {
+		for _, cf := range a.findBuffConflicts(added) {
+			f.Conflicts = append(f.Conflicts, cf.String())
+			for _, id := range cf.IDs {
+				conflictIDs[id] = true
+			}
+		}
+		if len(f.Conflicts) == 0 {
+			f.Message = "勾選的新 Buff 之間互相排斥（每組互斥效果只能擇一）。"
+		}
+	}
+
+	formatEx := func(id int32) string {
+		m := symEx[id]
+		if len(m) == 0 {
+			return ""
+		}
+		ids := make([]int32, 0, len(m))
+		for ex := range m {
+			ids = append(ids, ex)
+		}
+		slices.Sort(ids)
+		parts := make([]string, len(ids))
+		for i, ex := range ids {
+			parts[i] = strconv.Itoa(int(ex))
+		}
+		return strings.Join(parts, ",")
+	}
+
+	option := func(id int32, effects string, eff *scripting.BuffEffect) buffOption {
 		sec, on := left[id]
-		o := buffOption{ID: id, Name: a.data.buffName(id), Effects: effects, Active: on, Checked: on}
+		o := buffOption{
+			ID:       id,
+			Name:     a.data.buffName(id),
+			Effects:  effects,
+			Active:   on,
+			Checked:  on,
+			Conflict: conflictIDs[id],
+			Excludes: formatEx(id),
+		}
+		if eff != nil {
+			switch {
+			case eff.MoveSpeed > 0:
+				o.Speed = "move"
+			case eff.BraveSpeed > 0:
+				o.Speed = "brave"
+			}
+			o.GroupHint = buffGroupHint(*eff)
+		}
 		if on {
 			o.Left = formatSeconds(sec)
 		}
@@ -179,7 +428,7 @@ func (a *app) newBuffForm(c character, active []buffRow, q url.Values) *buffForm
 	var other buffGroup
 	for _, b := range active {
 		if !inCatalog(b.SkillID) {
-			other.Options = append(other.Options, option(b.SkillID, buffEffects(b)))
+			other.Options = append(other.Options, option(b.SkillID, buffEffects(b), nil))
 		}
 	}
 	if len(other.Options) > 0 {
@@ -189,8 +438,8 @@ func (a *app) newBuffForm(c character, active []buffRow, q url.Values) *buffForm
 	for _, g := range buffCatalog {
 		group := buffGroup{Name: g.Name}
 		for _, id := range g.IDs {
-			if eff, ok := a.buffDef(id, c); ok {
-				group.Options = append(group.Options, option(id, effectText(eff)))
+			if eff, ok := catalogDefs[id]; ok {
+				group.Options = append(group.Options, option(id, effectText(eff), &eff))
 			}
 		}
 		f.Groups = append(f.Groups, group)
@@ -248,23 +497,19 @@ func (a *app) planBuffs(c character, form url.Values) (buffChange, string) {
 		ch.Seconds = minutes * 60
 	}
 
-	haste, brave := 0, 0
 	for _, add := range ch.Add {
 		for _, ex := range add.Effect.Exclusions {
-			if slices.ContainsFunc(ch.Add, func(o buffInsert) bool { return o.SkillID == int32(ex) }) {
-				return ch, "conflict"
-			}
 			// 原本就有、這次沒取消的互斥 Buff 由新的取代
 			ch.Remove = append(ch.Remove, int32(ex))
 		}
 		if add.Effect.MoveSpeed > 0 {
-			haste, ch.DropHaste = haste+1, true
+			ch.DropHaste = true
 		}
 		if add.Effect.BraveSpeed > 0 {
-			brave, ch.DropBrave = brave+1, true
+			ch.DropBrave = true
 		}
 	}
-	if haste > 1 || brave > 1 {
+	if len(a.findBuffConflicts(ch.Add)) > 0 {
 		return ch, "conflict"
 	}
 	if len(ch.Add)+len(ch.Remove)+len(ch.Retime) == 0 {

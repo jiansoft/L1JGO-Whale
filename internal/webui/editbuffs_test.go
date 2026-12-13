@@ -49,12 +49,24 @@ func TestBuffCatalogMatchesGameData(t *testing.T) {
 
 func fakeBuffs(id, _ int) *scripting.BuffEffect {
 	switch id {
+	case 3:
+		return &scripting.BuffEffect{AC: -2, Exclusions: []int{21, 24}}
+	case 21:
+		return &scripting.BuffEffect{AC: -3, Exclusions: []int{3, 24}}
+	case 8:
+		return &scripting.BuffEffect{DmgMod: 1, HitMod: 1, Exclusions: []int{12, 48}}
+	case 12:
+		return &scripting.BuffEffect{DmgMod: 2, HitMod: 2, Exclusions: []int{8, 48}}
 	case 43:
 		return &scripting.BuffEffect{MoveSpeed: 1, Exclusions: []int{29, 76, 54}}
+	case 52:
+		return &scripting.BuffEffect{BraveSpeed: 4, Exclusions: []int{101, 150, 155, 186}}
 	case 54:
 		return &scripting.BuffEffect{MoveSpeed: 1, Exclusions: []int{43, 29, 76}}
 	case 42:
 		return &scripting.BuffEffect{Str: 5, Exclusions: []int{109}}
+	case 109:
+		return &scripting.BuffEffect{Str: 3, Exclusions: []int{42}}
 	}
 	return &scripting.BuffEffect{}
 }
@@ -150,6 +162,69 @@ func TestEditBuffsHandlerAndForm(t *testing.T) {
 	for _, want := range []string{`name="old_buff" value="3"`, `name="old_buff" value="29"`, "其他（目前生效", `剩 0:01:30`, "admin.js"} {
 		if !strings.Contains(b.String(), want) {
 			t.Errorf("視窗缺少 %s", want)
+		}
+	}
+}
+
+func TestBuffConflictDetails(t *testing.T) {
+	a := newAddApp(t, &fakeWarehouse{})
+	a.data.skills = map[int32]string{
+		3: "保護罩", 21: "鎧甲護持", 8: "神聖武器", 12: "擬似魔法武器",
+		42: "體魄強健術", 43: "加速術", 52: "神聖疾走", 54: "強力加速術", 109: "力量提升",
+	}
+	a.buffEffect = fakeBuffs
+
+	// 1000（勇敢藥水）已在身上；新勾選 43+54（移動加速）、52+1016（攻擊加速）、8+12（武器強化）、42+109（力量）
+	active := []buffRow{{SkillID: 1000, Remaining: 600}}
+	q := url.Values{
+		"bmsg":  {"conflict"},
+		"buffs": {"1000,43,54,52,1016,8,12,42,109"},
+	}
+	form := a.newBuffForm(statChar, active, q)
+	if len(form.Conflicts) != 4 {
+		t.Fatalf("conflicts=%v want 4 groups", form.Conflicts)
+	}
+	joined := strings.Join(form.Conflicts, "\n")
+	for _, want := range []string{
+		"移動加速：加速術、強力加速術",
+		"攻擊加速：精靈餅乾、神聖疾走",
+		"武器強化效果：神聖武器、擬似魔法武器",
+		"力量加成：體魄強健術、力量提升",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("衝突清單缺少 %q，實際：\n%s", want, joined)
+		}
+	}
+	// 原本就在身上的 1000（勇敢藥水）不應被標為衝突，新勾選的 52（神聖疾走）應被標為衝突
+	var got1000, got52 *buffOption
+	for i := range form.Groups {
+		for j := range form.Groups[i].Options {
+			o := &form.Groups[i].Options[j]
+			if o.ID == 1000 {
+				got1000 = o
+			}
+			if o.ID == 52 {
+				got52 = o
+			}
+		}
+	}
+	if got1000 == nil || got1000.Conflict {
+		t.Fatalf("原本就生效的 1000 不應標為衝突: %+v", got1000)
+	}
+	if got52 == nil || !got52.Conflict {
+		t.Fatalf("新勾選衝突的 52 應標為衝突: %+v", got52)
+	}
+
+	page := buildCharacterPage(a.data, statChar, nil, nil, active, nil, nil)
+	page.Edit = a.newStatForm(statChar, nil)
+	page.BuffEdit = form
+	var html strings.Builder
+	if err := a.pages["character"].Execute(&html, view{Data: page}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"移動加速：加速術、強力加速術", "class=\"buff-opt conflict\"", "data-buff-conflicts", "data-buff-replaces"} {
+		if !strings.Contains(html.String(), want) {
+			t.Errorf("HTML 缺少 %s", want)
 		}
 	}
 }
