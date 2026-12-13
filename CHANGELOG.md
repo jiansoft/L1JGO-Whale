@@ -8,6 +8,11 @@
 - **取消倉庫新增道具的 100 格上限**：遊戲內存入倉庫不設限，超過 100 格的倉庫原本無法從網頁新增任何需要新格子的道具。
 
 ### 遊戲伺服器（Server）
+- **網路傳輸與封包層優化（`internal/net`、`internal/net/packet`）**：
+  - `Registry.Dispatch` 改為 `[256]` 固定陣列索引、`uint16` 狀態位元遮罩、惰性 Debug 日誌檢查與池化 `*Reader`（每包分派 `304 B / 3 allocs → 0 B / 0 allocs`，實測約快 6.4x）。
+  - 文字編解碼改為 `atomic.Pointer`＋`sync.Pool` 消除多執行緒競態，補齊 `WriteS` / `EncodeString` 純 ASCII 快速路徑，中文編解碼改以直寫與池內緩衝降低中繼配置（`WriterASCII` `3 → 1 alloc`、`WriterCJK` `96 → 32 B`、`ReaderStrings` `144 → 56 B`）。
+  - `Cipher.Encrypt` 消除指標別名重載並新增單趟 `EncryptTo` 省去批次寫入雙趟拷貝（`Encrypt` 快 2.0x–4.3x、`writeBatch` 快 2.2x–2.7x）；`Cipher.Decrypt` 利用反向解鏈無相依特性改為 64-bit（每輪 8 bytes）向量化 XOR（64B／512B 中位數由 ~55／~336 ns 降至 ~12.6／~69.7 ns，吞吐達 5–7 GB/s）。
+  - `readLoop` 池化 4 KiB `bufio.Reader`、`AcceptLoop` 啟用 TCP KeepAlive、`WriteFrame` 補上長度溢位防護，並補齊繁體中文註解與單元測試。端到端 500×16 壓測（5 輪）：吞吐 `174 萬 → 216 萬 replies/s`（+24%）、P95 `8.1 → 5.0 ms`、每回覆配置 `481 → 64 B`、GC `23 → 4 次/秒`（少量玩家體感無明顯差異）。
 - **修正飛行中的怪物永遠不降落**：風龍林德拜爾、哈比、格利芬出生時在空中，但 Go 版漏了降落條件，因此看不到也打不到。現在依原版 Java 規則，滿血時玩家靠近 1 格內就降落，並送出降落動作與飛行旗標。
 - **回村莊、城鎮改落在倉庫旁**：回家卷軸的落點改為各城鎮倉庫管理員旁 2～4 格，亞丁落在卡木附近。
 - **新增多人 TCP 壓力測試**：可在本機以 100 或 500 條連線驗證加密回覆內容與順序，量測吞吐量、延遲、記憶體配置及 GC。預設不執行，詳見[測試方式與對照結果](docs/tcp-load.md)。

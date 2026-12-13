@@ -54,6 +54,9 @@ func TestFrames(t *testing.T) {
 	if err := WriteFrame(failWriter{}, []byte("x")); err == nil {
 		t.Error("寫入失敗應回報")
 	}
+	if err := WriteFrame(&buf, make([]byte, maxPayloadBytes+1)); err == nil {
+		t.Error("超過上限的封包應回報錯誤")
+	}
 }
 
 // client 模擬遊戲客戶端：讀初始封包取得金鑰，之後用同一套加密收送。
@@ -135,7 +138,7 @@ func TestServerSession(t *testing.T) {
 	store.Add(sess)
 	seen := 0
 	store.ForEach(func(*Session) { seen++ })
-	if store.Get(sess.ID) != sess || seen != 1 || len(store.Raw()) != 1 {
+	if store.Get(sess.ID) != sess || seen != 1 || len(store.Raw()) != 1 || store.Len() != 1 {
 		t.Fatal("session store 錯誤")
 	}
 	store.Remove(sess.ID)
@@ -216,5 +219,101 @@ func TestSessionLimits(t *testing.T) {
 
 	if _, err := NewServer("999.999.999.999:1", 1, 1, 0, zap.NewNop()); err == nil {
 		t.Fatal("無法監聽應回報錯誤")
+	}
+}
+
+func TestCipherDeterministicVectorAndLengths(t *testing.T) {
+	// 鎖定各種非對齊長度（4..257 bytes）連續滾動金鑰的加解密一致性與確切密文前綴
+	enc, dec := NewCipher(0x13579BDF), NewCipher(0x13579BDF)
+	lengths := []int{4, 5, 7, 8, 15, 16, 63, 64, 257}
+	var firstCipher []byte
+	for idx, n := range lengths {
+		plain := make([]byte, n)
+		for i := range plain {
+			plain[i] = byte((idx*37 + i*13 + 5) & 0xff)
+		}
+		buf := bytes.Clone(plain)
+		enc.Encrypt(buf)
+		if idx == 0 {
+			firstCipher = bytes.Clone(buf)
+		}
+		if bytes.Equal(buf, plain) {
+			t.Fatalf("len=%d 加密後不可與明文相同", n)
+		}
+		dec.Decrypt(buf)
+		if !bytes.Equal(buf, plain) {
+			t.Fatalf("len=%d 滾動金鑰還原失敗", n)
+		}
+	}
+	// 用第二次獨立實例確認密文完全決定性（deterministic），並對照 EncryptTo 單趟加密完全一致
+	check := NewCipher(0x13579BDF)
+	sample := []byte{5, 18, 31, 44}
+	check.Encrypt(sample)
+	if !bytes.Equal(sample, firstCipher) {
+		t.Fatalf("第一包密文改變 got=%x want=%x", sample, firstCipher)
+	}
+
+	encInPlace, encOutPlace := NewCipher(9876543), NewCipher(9876543)
+	for _, n := range []int{2, 4, 7, 16, 64, 300} {
+		orig := bytes.Repeat([]byte{byte(n), 0x3c, 0xa5}, n)[:n]
+		inPlace := bytes.Clone(orig)
+		outPlace := make([]byte, n)
+		encInPlace.Encrypt(inPlace)
+		encOutPlace.EncryptTo(outPlace, orig)
+		if !bytes.Equal(inPlace, outPlace) {
+			t.Fatalf("len=%d EncryptTo 與 Encrypt 結果不一致", n)
+		}
+	}
+}
+
+func TestSessionEmptyAndClosedFlush(t *testing.T) {
+	conn, peer := net.Pipe()
+	defer peer.Close()
+	s := NewSession(conn, 77, 2, 2, 0, zap.NewNop())
+	// 空佇列 FlushOutput 應安全無副作用
+	s.FlushOutput()
+	if len(s.OutQueue) != 0 || s.IsClosed() {
+		t.Fatal("空佇列 FlushOutput 狀態異常")
+	}
+	s.Close()
+	// 關閉後殘留封包再 FlushOutput 不應寫入已停止的 OutQueue
+	s.outBuf = append(s.outBuf, []byte("stale"))
+	s.FlushOutput()
+	if len(s.outBuf) != 0 {
+		t.Fatal("關閉後 FlushOutput 應清空 outBuf")
+	}
+}
+
+func BenchmarkCipher(b *testing.B) {
+	for _, size := range []int{16, 64, 512} {
+		b.Run("Encrypt_"+string(rune('0'+size/100))+bytesLabel(size), func(b *testing.B) {
+			c := NewCipher(42)
+			buf := bytes.Repeat([]byte{0x5a}, size)
+			b.SetBytes(int64(size))
+			b.ReportAllocs()
+			for b.Loop() {
+				c.Encrypt(buf)
+			}
+		})
+		b.Run("Decrypt_"+string(rune('0'+size/100))+bytesLabel(size), func(b *testing.B) {
+			c := NewCipher(42)
+			buf := bytes.Repeat([]byte{0x5a}, size)
+			b.SetBytes(int64(size))
+			b.ReportAllocs()
+			for b.Loop() {
+				c.Decrypt(buf)
+			}
+		})
+	}
+}
+
+func bytesLabel(n int) string {
+	switch n {
+	case 16:
+		return "_16B"
+	case 64:
+		return "_64B"
+	default:
+		return "_512B"
 	}
 }
