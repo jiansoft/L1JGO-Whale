@@ -119,16 +119,18 @@ func (s *Session) Send(data []byte) {
 // Called by OutputSystem at Phase 4 (once per tick).
 // Non-blocking: if OutQueue is full, the session is disconnected (backpressure).
 func (s *Session) FlushOutput() {
+flush:
 	for _, data := range s.outBuf {
 		select {
 		case s.OutQueue <- data:
 		default:
 			s.log.Warn("輸出佇列已滿，斷開慢速連線")
 			s.Close()
-			s.outBuf = s.outBuf[:0]
-			return
+			break flush
 		}
 	}
+	// 保留陣列供下一輪使用，避免較小的批次讓舊封包持續被引用。
+	clear(s.outBuf)
 	s.outBuf = s.outBuf[:0]
 }
 

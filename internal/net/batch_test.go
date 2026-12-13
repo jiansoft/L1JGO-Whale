@@ -65,3 +65,57 @@ func BenchmarkWriteBatch(b *testing.B) {
 		})
 	}
 }
+
+func TestFlushOutputReleasesPackets(t *testing.T) {
+	for _, limit := range []int{3, 1} {
+		t.Run(fmt.Sprintf("capacity_%d", limit), func(t *testing.T) {
+			conn, peer := net.Pipe()
+			defer peer.Close()
+			s := NewSession(conn, 1, 1, limit, 0, zap.NewNop())
+			defer s.Close()
+			for _, value := range []string{"first", "second", "third"} {
+				s.Send([]byte(value))
+			}
+			s.FlushOutput()
+			if s.IsClosed() != (limit < 3) || len(s.OutQueue) != limit || len(s.outBuf) != 0 {
+				t.Fatal("unexpected queue or connection state")
+			}
+			for _, want := range []string{"first", "second", "third"}[:limit] {
+				if got := string(<-s.OutQueue); got != want {
+					t.Fatalf("got %q, want %q", got, want)
+				}
+			}
+			for i, p := range s.outBuf[:cap(s.outBuf)] {
+				if p != nil {
+					t.Fatalf("outBuf still references packet %d", i)
+				}
+			}
+		})
+	}
+}
+
+func BenchmarkFlushOutput(b *testing.B) {
+	const count = 50
+	s := &Session{OutQueue: make(chan []byte, count), outBuf: make([][]byte, 0, count)}
+	var packets [count][]byte
+	for i := range packets {
+		packets[i] = make([]byte, 64)
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		for _, p := range packets {
+			s.Send(p)
+		}
+		s.FlushOutput()
+		for range count {
+			<-s.OutQueue
+		}
+	}
+	var refs int
+	for _, p := range s.outBuf[:cap(s.outBuf)] {
+		if p != nil {
+			refs++
+		}
+	}
+	b.ReportMetric(float64(refs), "retained-refs")
+}
