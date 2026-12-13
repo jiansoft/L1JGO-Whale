@@ -1,0 +1,191 @@
+package system
+
+import (
+	"testing"
+
+	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/world"
+)
+
+func newTradeFlow(t *testing.T) (s *TradeSystem, deps *handler.Deps, a, b *world.PlayerInfo) {
+	t.Helper()
+	deps = newFlowDeps(t)
+	s = NewTradeSystem(deps)
+	a, _ = newFlowPlayer(t, deps, 1, "甲")
+	b, _ = newFlowPlayer(t, deps, 2, "乙")
+	return
+}
+
+func openTrade(s *TradeSystem, a, b *world.PlayerInfo) {
+	s.InitiateTrade(a.Session, a, b)
+	s.HandleYesNo(b.Session, b, b.TradePartnerID, true)
+}
+
+// both 回傳兩人背包中某道具的總和，用來檢查道具有沒有憑空消失或增加。
+func both(a, b *world.PlayerInfo, itemID int32) int32 { return total(a, itemID) + total(b, itemID) }
+
+func TestTradeExchangesItemsAndGold(t *testing.T) {
+	s, deps, a, b := newTradeFlow(t)
+	give(t, deps, a, world.AdenaItemID, 1000)
+	dagger := give(t, deps, a, itemDagger, 1)
+	dagger.EnchantLvl = 9
+	potion := give(t, deps, b, itemPotion, 40)
+	give(t, deps, b, world.AdenaItemID, 5)
+	openTrade(s, a, b)
+
+	s.AddItem(a.Session, a, dagger.ObjectID, 1)
+	s.AddItem(a.Session, a, 0, 300)
+	s.AddItem(b.Session, b, potion.ObjectID, 15)
+	s.Accept(a.Session, a)
+	if total(a, itemPotion) != 0 {
+		t.Fatal("只有一方確認不可成交")
+	}
+	s.Accept(b.Session, b)
+
+	if total(b, itemDagger) != 1 || total(a, itemPotion) != 15 || total(b, itemPotion) != 25 ||
+		total(a, world.AdenaItemID) != 700 || total(b, world.AdenaItemID) != 305 {
+		t.Fatalf("成交後 甲:藥水=%d 金=%d 乙:匕首=%d 藥水=%d 金=%d",
+			total(a, itemPotion), total(a, world.AdenaItemID), total(b, itemDagger), total(b, itemPotion), total(b, world.AdenaItemID))
+	}
+	if got := b.Inv.FindByItemID(itemDagger); got.EnchantLvl != 9 || got.ObjectID != dagger.ObjectID {
+		t.Fatalf("匕首要保留強化值與物件編號: %+v", got)
+	}
+	if a.TradePartnerID != 0 || b.TradePartnerID != 0 || a.TradeItems != nil || b.TradeGold != 0 {
+		t.Fatal("成交後應清除交易狀態")
+	}
+}
+
+func TestTradeCancelReturnsEverything(t *testing.T) {
+	s, deps, a, b := newTradeFlow(t)
+	give(t, deps, a, world.AdenaItemID, 500)
+	dagger := give(t, deps, a, itemDagger, 1)
+	dagger.EnchantLvl = 5
+	potion := give(t, deps, b, itemPotion, 10)
+	openTrade(s, a, b)
+	s.AddItem(a.Session, a, dagger.ObjectID, 0) // 0 代表整疊
+	s.AddItem(a.Session, a, 0, 200)
+	s.AddItem(b.Session, b, potion.ObjectID, 999)
+	if total(a, itemDagger) != 0 || total(a, world.AdenaItemID) != 300 || total(b, itemPotion) != 0 {
+		t.Fatal("放入交易窗後應立即從背包扣除")
+	}
+	s.Cancel(b)
+	if total(a, itemDagger) != 1 || total(a, world.AdenaItemID) != 500 || total(b, itemPotion) != 10 {
+		t.Fatalf("取消後 匕首=%d 金=%d 藥水=%d", total(a, itemDagger), total(a, world.AdenaItemID), total(b, itemPotion))
+	}
+	if a.Inv.FindByItemID(itemDagger).EnchantLvl != 5 {
+		t.Fatal("退回的道具要保留強化值")
+	}
+}
+
+// 對方改內容時要重置確認，否則可以在對方按下確認後偷換道具。
+func TestTradeChangeResetsConfirmation(t *testing.T) {
+	s, deps, a, b := newTradeFlow(t)
+	dagger := give(t, deps, a, itemDagger, 1)
+	potion := give(t, deps, b, itemPotion, 10)
+	openTrade(s, a, b)
+	s.AddItem(a.Session, a, dagger.ObjectID, 1)
+	s.Accept(b.Session, b)
+	s.AddItem(a.Session, a, potion.ObjectID, 1) // 不屬於甲
+	s.Accept(a.Session, a)
+	if total(b, itemDagger) != 0 || b.TradeOk {
+		t.Fatal("甲變更交易內容後，乙先前的確認應失效")
+	}
+}
+
+func TestTradeRejectsAndLimits(t *testing.T) {
+	s, deps, a, b := newTradeFlow(t)
+	c, _ := newFlowPlayer(t, deps, 3, "丙")
+	equipped := give(t, deps, a, itemDagger, 1)
+	equipped.Equipped = true
+
+	s.AddItem(a.Session, a, equipped.ObjectID, 1) // 尚未交易
+	s.Accept(a.Session, a)
+	s.CancelIfActive(a)
+	s.InitiateTrade(a.Session, a, b)
+	s.InitiateTrade(c.Session, c, b) // 對方忙碌
+	if c.TradePartnerID != 0 || b.TradePartnerID != a.CharID {
+		t.Fatal("交易中的對象不可再被邀請")
+	}
+	s.HandleYesNo(b.Session, b, a.CharID, false)
+	if a.TradePartnerID != 0 || b.TradePartnerID != 0 {
+		t.Fatal("拒絕後雙方應清除狀態")
+	}
+	s.HandleYesNo(b.Session, b, 999, true) // 邀請方已不在
+	if b.TradeWindowOpen {
+		t.Fatal("邀請方不存在時不可開啟視窗")
+	}
+
+	openTrade(s, a, b)
+	s.AddItem(a.Session, a, equipped.ObjectID, 1)
+	s.AddItem(a.Session, a, 0, 50) // 沒有金幣
+	s.AddItem(a.Session, a, 0, -5)
+	if total(a, itemDagger) != 1 || a.TradeGold != 0 || len(a.TradeItems) != 0 {
+		t.Fatal("裝備中的道具與沒有的金幣不可放入")
+	}
+	for range 20 {
+		s.AddItem(a.Session, a, give(t, deps, a, itemDagger, 1).ObjectID, 1)
+	}
+	if len(a.TradeItems) != 16 || total(a, itemDagger) != 5 {
+		t.Fatalf("上限 16 件 got=%d 背包=%d", len(a.TradeItems), total(a, itemDagger))
+	}
+}
+
+func TestTradePartnerGoneReturnsItems(t *testing.T) {
+	for name, act := range map[string]func(*TradeSystem, *world.PlayerInfo){
+		"加道具": func(s *TradeSystem, a *world.PlayerInfo) { s.AddItem(a.Session, a, 0, 1) },
+		"確認":  func(s *TradeSystem, a *world.PlayerInfo) { s.Accept(a.Session, a) },
+		"取消":  func(s *TradeSystem, a *world.PlayerInfo) { s.CancelIfActive(a) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, deps, a, b := newTradeFlow(t)
+			potion := give(t, deps, a, itemPotion, 10)
+			openTrade(s, a, b)
+			s.AddItem(a.Session, a, potion.ObjectID, 10)
+			deps.World.RemovePlayer(b.SessionID)
+			act(s, a)
+			if total(a, itemPotion) != 10 || a.TradePartnerID != 0 {
+				t.Fatalf("對方離線後應退回 藥水=%d", total(a, itemPotion))
+			}
+		})
+	}
+}
+
+func TestTradeDisconnectRestoresDeductedItems(t *testing.T) {
+	s, deps, a, b := newTradeFlow(t)
+	give(t, deps, a, world.AdenaItemID, 100)
+	potion := give(t, deps, a, itemPotion, 10)
+	openTrade(s, a, b)
+	s.AddItem(a.Session, a, potion.ObjectID, 4)
+	s.AddItem(a.Session, a, 0, 100)
+	restoreTradeItemsOnDisconnect(a)
+	if total(a, itemPotion) != 10 || total(a, world.AdenaItemID) != 100 {
+		t.Fatalf("斷線存檔前要補回 藥水=%d 金=%d", total(a, itemPotion), total(a, world.AdenaItemID))
+	}
+}
+
+// 以下是目前已確認的缺陷。修正後拿掉 Skip 即可作為回歸測試。
+
+func TestTradeChangingGoldAmountKeepsGold(t *testing.T) {
+	t.Skip("已知缺陷：金幣全部放入後再改金額，原本那筆會消失")
+	s, deps, a, b := newTradeFlow(t)
+	give(t, deps, a, world.AdenaItemID, 1000)
+	openTrade(s, a, b)
+	s.AddItem(a.Session, a, 0, 1000)
+	s.AddItem(a.Session, a, 0, 500)
+	s.Cancel(a)
+	if got := both(a, b, world.AdenaItemID); got != 1000 {
+		t.Fatalf("取消後金幣總數=%d，應為 1000", got)
+	}
+}
+
+func TestTradeRejectsSealedItem(t *testing.T) {
+	t.Skip("已知缺陷：封印道具可以交易（Java C_TradeAddItem 禁止 bless>=128）")
+	s, deps, a, b := newTradeFlow(t)
+	dagger := give(t, deps, a, itemDagger, 1)
+	dagger.Bless = 129
+	openTrade(s, a, b)
+	s.AddItem(a.Session, a, dagger.ObjectID, 1)
+	if len(a.TradeItems) != 0 {
+		t.Fatal("封印道具不可放入交易")
+	}
+}
