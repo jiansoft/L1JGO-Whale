@@ -9,7 +9,8 @@ import (
 	"go.uber.org/zap"
 )
 
-const maxBookmarks = 50
+// maxBookmarks 取登入清單封包順序表的格數上限（原版 Java 為 50）。
+const maxBookmarks = 127
 
 // HandleBookmark processes C_BOOKMARK (opcode 165) — player adds a bookmark at current location.
 // Format: [S name]
@@ -97,8 +98,8 @@ func HandleDeleteBookmark(sess *net.Session, r *packet.Reader, deps *Deps) {
 // silently populates the bookmark list without showing the "added" popup.
 func SendAllBookmarks(sess *net.Session, bookmarks []world.Bookmark) {
 	count := len(bookmarks)
-	if count > 127 {
-		count = 127
+	if count > maxBookmarks {
+		count = maxBookmarks
 	}
 
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHARSYNACK) // S_OPCODE_CHARRESET = 64
@@ -108,7 +109,7 @@ func SendAllBookmarks(sess *net.Session, bookmarks []world.Bookmark) {
 	w.WriteC(0x02)
 
 	// 127-byte slot occupancy array: slot index if occupied, 0x00 if empty
-	for i := 0; i <= 126; i++ {
+	for i := 0; i < maxBookmarks; i++ {
 		if i < count {
 			w.WriteC(byte(i))
 		} else {
@@ -116,10 +117,8 @@ func SendAllBookmarks(sess *net.Session, bookmarks []world.Bookmark) {
 		}
 	}
 
-	w.WriteC(0x3c)
-	w.WriteC(0)
-	w.WriteC(byte(count))
-	w.WriteC(0)
+	w.WriteH(maxBookmarks) // 客戶端的記憶空間大小
+	w.WriteH(uint16(count))
 
 	// Each bookmark: [H x][H y][S name][H mapID][D id]
 	for i := 0; i < count; i++ {
