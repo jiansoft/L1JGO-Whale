@@ -1,6 +1,7 @@
 package net
 
 import (
+	"bufio"
 	"encoding/binary"
 	"fmt"
 	"math/rand"
@@ -150,6 +151,9 @@ func (s *Session) IsClosed() bool {
 func (s *Session) readLoop() {
 	defer s.Close()
 
+	// 同一連線必須沿用同一個 reader，保留預讀到的後續封包。
+	reader := bufio.NewReader(s.conn)
+	var header [2]byte
 	for {
 		select {
 		case <-s.closeCh:
@@ -157,7 +161,7 @@ func (s *Session) readLoop() {
 		default:
 		}
 
-		payload, err := ReadFrame(s.conn)
+		payload, err := readFrame(reader, &header)
 		if err != nil {
 			if !s.closed.Load() {
 				s.log.Debug("讀取錯誤", zap.Error(err))

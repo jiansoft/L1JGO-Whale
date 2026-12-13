@@ -11,6 +11,11 @@ import (
 // Returns the payload bytes (without the 2-byte length header).
 func ReadFrame(r io.Reader) ([]byte, error) {
 	var header [2]byte
+	return readFrame(r, &header)
+}
+
+// readFrame 允許連續讀取時重用標頭，payload 則由接收佇列獨立持有。
+func readFrame(r io.Reader, header *[2]byte) ([]byte, error) {
 	if _, err := io.ReadFull(r, header[:]); err != nil {
 		return nil, fmt.Errorf("read frame header: %w", err)
 	}
