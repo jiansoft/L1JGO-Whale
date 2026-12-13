@@ -202,9 +202,7 @@ func (s *Session) readLoop() {
 
 // writeLoop 在獨立 goroutine 中運行，從 OutQueue 讀取封包、加密並寫入 TCP。
 //
-// 採用批量寫入策略：收集 OutQueue 中所有已佇列的封包，個別加密後合併為
-// 一次 conn.Write。這避免了 per-packet sleep 在 Phase 4 batch flush 時
-// 造成的累積延遲（50 個封包 × 1ms = 50ms），同時減少 TCP syscall 次數。
+// 每次只處理當下已排隊的封包，避免持續入列時無法返回檢查關閉訊號。
 func (s *Session) writeLoop() {
 	defer s.Close()
 
@@ -220,22 +218,26 @@ func (s *Session) writeLoop() {
 	}
 }
 
-// writeBatch 將第一個封包與 OutQueue 中所有剩餘封包加密後，合併為單次 TCP 寫入。
-// 每個封包個別加密（維持 XOR cipher 狀態序列），但只執行一次 conn.Write。
+const maxBatchBytes = 16 << 10
+
+// writeBatch 依序加密並限量合併寫入。單一超過上限的封包獨立寫出。
 func (s *Session) writeBatch(first []byte) bool {
 	batch := s.appendFrame(s.writeBuf[:0], first)
-
-	// 排空 OutQueue 中所有剩餘封包
-drain:
-	for {
-		select {
-		case more := <-s.OutQueue:
-			batch = s.appendFrame(batch, more)
-		default:
-			break drain
+	// writeLoop 是 OutQueue 唯一的消費者。
+	for range len(s.OutQueue) {
+		more := <-s.OutQueue
+		if len(batch)+2+len(more) > maxBatchBytes {
+			if !s.writeFrames(batch) {
+				return false
+			}
+			batch = s.writeBuf[:0]
 		}
+		batch = s.appendFrame(batch, more)
 	}
+	return s.writeFrames(batch)
+}
 
+func (s *Session) writeFrames(batch []byte) bool {
 	s.conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 	if _, err := s.conn.Write(batch); err != nil {
 		if !s.closed.Load() {
@@ -244,8 +246,7 @@ drain:
 		return false
 	}
 	// 避免偶發的大批次長期佔用每條連線的記憶體。
-	const maxRetained = 16 << 10
-	if cap(batch) <= maxRetained {
+	if cap(batch) <= maxBatchBytes {
 		s.writeBuf = batch[:0]
 	}
 	return true
@@ -262,6 +263,12 @@ func (s *Session) appendFrame(batch, data []byte) []byte {
 		}
 	}
 
+	// 大批次直接擴至上限，避免 append 自動擴容超過可重用的容量。
+	if need := len(batch) + 2 + len(data); need > cap(batch) && need > maxBatchBytes/2 {
+		buf := make([]byte, len(batch), max(need, maxBatchBytes))
+		copy(buf, batch)
+		batch = buf
+	}
 	batch = binary.LittleEndian.AppendUint16(batch, uint16(len(data)+2))
 	start := len(batch)
 	batch = append(batch, data...)

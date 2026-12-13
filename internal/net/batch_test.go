@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"slices"
 	"testing"
 	"time"
 
@@ -13,13 +14,15 @@ import (
 
 type batchConn struct {
 	net.Conn
-	dst    io.Writer
-	writes int
+	dst      io.Writer
+	writes   int
+	maxWrite int
 }
 
 func (c *batchConn) SetWriteDeadline(time.Time) error { return nil }
 func (c *batchConn) Write(p []byte) (int, error) {
 	c.writes++
+	c.maxWrite = max(c.maxWrite, len(p))
 	return c.dst.Write(p)
 }
 
@@ -29,7 +32,7 @@ func TestWriteBatch(t *testing.T) {
 	s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: make(chan []byte, 2), log: zap.NewNop()}
 	peer := NewCipher(42)
 	shared := []byte("broadcast")
-	for i, size := range []int{4, 4096, 1, 65533, 32} {
+	for i, size := range []int{4, 4096, 1, 32} {
 		last := bytes.Repeat([]byte{7}, size)
 		s.OutQueue <- []byte("x")
 		s.OutQueue <- last
@@ -48,10 +51,54 @@ func TestWriteBatch(t *testing.T) {
 	}
 }
 
+func TestWriteBatchBoundaries(t *testing.T) {
+	var wire bytes.Buffer
+	var sizes []int
+	conn := &batchConn{dst: writerFunc(func(p []byte) (int, error) {
+		sizes = append(sizes, len(p))
+		return wire.Write(p)
+	})}
+	s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: make(chan []byte, 6), log: zap.NewNop()}
+	var frames [][]byte
+	for i, n := range []int{8190, 8190, 5, 65533, 8191, 8190} {
+		p := bytes.Repeat([]byte{byte(i)}, n)
+		frames = append(frames, p)
+		s.OutQueue <- p
+	}
+	if !s.writeBatch(<-s.OutQueue) || !slices.Equal(sizes, []int{16384, 7, 65535, 8193, 8192}) {
+		t.Fatalf("write sizes %v", sizes)
+	}
+	peer := NewCipher(42)
+	for i, p := range frames {
+		got, err := ReadFrame(&wire)
+		if err != nil || !bytes.Equal(peer.Decrypt(got), p) {
+			t.Fatalf("frame %d: %v", i, err)
+		}
+	}
+	if wire.Len() != 0 || cap(s.writeBuf) > 16384 {
+		t.Fatal("trailing bytes or oversized retained buffer")
+	}
+}
+
+type writerFunc func([]byte) (int, error)
+
+func (w writerFunc) Write(p []byte) (int, error) { return w(p) }
+
+func TestWriteBatchStopsOnError(t *testing.T) {
+	conn := &batchConn{dst: failWriter{}}
+	s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: make(chan []byte, 2), log: zap.NewNop()}
+	s.OutQueue <- []byte("next")
+	s.OutQueue <- []byte("last")
+	if s.writeBatch(make([]byte, maxBatchBytes-2)) || conn.writes != 1 || len(s.OutQueue) != 1 {
+		t.Fatal("expected immediate stop after first failed write")
+	}
+}
+
 func BenchmarkWriteBatch(b *testing.B) {
-	for _, count := range []int{1, 50} {
+	for _, count := range []int{1, 50, 2048} {
 		b.Run(fmt.Sprintf("%d_frames", count), func(b *testing.B) {
-			s := &Session{conn: &batchConn{dst: io.Discard}, cipher: NewCipher(42), OutQueue: make(chan []byte, count), log: zap.NewNop()}
+			conn := &batchConn{dst: io.Discard}
+			s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: make(chan []byte, count), log: zap.NewNop()}
 			data := bytes.Repeat([]byte{42}, 64)
 			b.ReportAllocs()
 			for b.Loop() {
@@ -62,6 +109,8 @@ func BenchmarkWriteBatch(b *testing.B) {
 					b.Fatal("write failed")
 				}
 			}
+			b.ReportMetric(float64(conn.maxWrite), "max-write-B")
+			b.ReportMetric(float64(conn.writes)/float64(b.N), "writes/op")
 		})
 	}
 }
