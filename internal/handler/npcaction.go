@@ -341,7 +341,7 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 			}
 		}
 
-		if npc.NpcID == 81445 { // 欄位開放專家 史奈普
+		if npc.NpcID == slotNpcID {
 			handleSlotNpc(sess, player, objID, lowerAction, deps)
 			return
 		}
@@ -1510,6 +1510,8 @@ func isNumericString(s string) bool {
 }
 
 // ---------- 欄位開放專家 史奈普（NPC 81445）----------
+
+const slotNpcID = 81445
 // Java: C_NPCAction.java — npcId == 81445
 // 動作 A = Lv76 戒指欄位（任務 79）
 // 動作 B = Lv81 戒指欄位（任務 80）

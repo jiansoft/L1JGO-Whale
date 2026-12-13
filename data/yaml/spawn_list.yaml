@@ -40573,6 +40573,26 @@ spawns:
       rest: false
       avoid_pc: false
       spread: point
+    # 欄位開放專家 史奈普（開通戒指欄位；l1j-tw 只有 NPC 定義，沒有重生點）
+    - npc_id: 81445
+      map_id: 4
+      x: 33063
+      "y": 33387
+      count: 1
+      randomx: 0
+      randomy: 0
+      locx1: 0
+      locy1: 0
+      locx2: 0
+      locy2: 0
+      heading: 4
+      respawn_delay: 0
+      mob_group_id: 0
+      respawn_screen: false
+      movement_distance: 0
+      rest: false
+      avoid_pc: false
+      spread: point
     - npc_id: 81018
       map_id: 4
       x: 33067
