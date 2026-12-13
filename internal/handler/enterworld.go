@@ -37,12 +37,25 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	// 比歷史最高等級低太多時拒絕登入（Java C_LoginToServer 步驟 5：LevelDownRange）
+	if LevelDownExceeded(ch.HighLevel, ch.Level, deps) {
+		deps.Log.Info("登入拒絕：超出降級容忍範圍",
+			zap.String("char", charName), zap.Int16("high_level", ch.HighLevel), zap.Int16("level", ch.Level))
+		sess.Close()
+		return
+	}
+
 	sess.CharName = charName
 	sess.SetState(packet.StateInWorld)
 
 	// 死亡狀態自動復活：客戶端死亡時可能自動關閉，導致角色卡在死亡位置 HP=0。
 	// 重新登入時若 HP <= 0，自動傳送到附近村莊並補滿基礎 HP/MP/飽食度。
 	// Java C_Restart 復活行為等效（pc.setCurrentHp(pc.getLevel()), set_food(40)）。
+	// 在特定地圖（船、試煉之塔、副本等）登出，登入時移到指定位置（Java: getback_restart）
+	if loc, ok := deps.LoginRelocations.Get(ch.MapID); ok && ch.HP > 0 {
+		ch.X, ch.Y, ch.MapID = loc.X, loc.Y, loc.MapID
+	}
+
 	revivedOnLogin := ch.HP <= 0
 	if revivedOnLogin {
 		oldX, oldY, oldMap := ch.X, ch.Y, ch.MapID
@@ -108,6 +121,8 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		FoodFullTime: -1,      // 登入時重置生存吶喊計時（Java: _h_time = -1）
 		AccessLevel:  ch.AccessLevel,
 		PKCount:      ch.PKCount,
+		HighLevel:    ch.HighLevel,
+		ExpRes:       ch.ExpRes,
 		Karma:        ch.Karma,
 		AttackView:   true, // Java: is_attack_view 預設啟用浮動傷害數字
 		Inv:          world.NewInventory(),
@@ -347,6 +362,10 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	if deps.War != nil {
 		deps.War.CheckCastleWar(sess)
 	}
+
+	// 新手保護圖示（Java C_LoginToServer: checkNoviceType）
+	player.HighLevel = max(player.HighLevel, player.Level)
+	UpdateNoviceStatus(player, deps)
 
 	// S_GameTime — 最後發送，避免干擾客戶端初始化
 	sendGameTime(sess, world.GameTimeNow().Seconds())

@@ -81,6 +81,10 @@ type PlayerInfo struct {
 	CookingID                 int32 // 當前料理 buff 的 skill ID（0=無）；同時只能有一個
 	AccessLevel               int16 // GM 等級（0=一般玩家, ≥200=GM）
 	PKCount                   int32 // PK kill count
+	HighLevel                 int16 // 曾經達到的最高等級
+	ExpRes                    int16 // 1 = 死亡扣過經驗，可找回一次（Java: ExpRes）
+	Novice                    bool  // 目前顯示新手保護圖示（Java: STATUS_NOVICE）
+	GresValid                 bool  // 這次死亡有扣經驗，終極返生術可找回（Java: isGresValid，不存檔）
 	KillCount                 int32 // PvP 擊殺累計（排名用）
 	DeathCount                int32 // PvP 死亡累計（排名用）
 	PartnerID                 int32 // 配偶角色 ID（0=未婚；結婚系統用）
@@ -119,6 +123,7 @@ type PlayerInfo struct {
 
 	Dead             bool  // true when HP <= 0, waiting for restart
 	PendingResSkill  int32 // 待同意的復活技能 ID（61/75），0=無待復活
+	PendingResGres   bool  // 待確認的復活來自終極返生術技能，可找回經驗（Java: isGres）
 	PendingResCaster int32 // 施法者 CharID
 	TombEffectID     int32 // 死亡時生成的墓碑 GroundEffect ID（Java: pc.get_tomb）
 	Invisible        bool  // true when under Invisibility

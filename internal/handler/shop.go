@@ -74,7 +74,7 @@ func HandleBuySell(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	shop := deps.Shops.Get(npc.NpcID)
+	shop := shopFor(npc.NpcID, deps)
 	if shop == nil {
 		return
 	}

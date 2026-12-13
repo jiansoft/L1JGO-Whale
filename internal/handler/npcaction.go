@@ -143,6 +143,10 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	if handleRaceStatus(sess, npc, objID, lowerAction, deps) {
+		return
+	}
+
 	// L1Housekeeper（管家 NPC）— 管家動作優先處理
 	if npc.Impl == "L1Housekeeper" {
 		if handleHousekeeperAction(sess, player, objID, npc.NpcID, lowerAction, deps) {
@@ -210,9 +214,9 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 			deps.Warehouse.SendClanWarehouseHistory(sess, player.ClanID)
 		}
 
-	// EXP recovery / PK redemption (stub)
+	// 恢復經驗值 / 贖罪
 	case "exp":
-		sendHypertext(sess, objID, "expr")
+		handleExpRecoveryRequest(sess, player, deps)
 	case "pk":
 		sendHypertext(sess, objID, "pkr")
 
@@ -399,7 +403,7 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 // handleShopBuy — player presses "Buy" — show items NPC sells.
 // Sends S_SELL_LIST (opcode 70) = S_ShopSellList in Java (items NPC sells to player).
 func handleShopBuy(sess *net.Session, npcID, objID int32, deps *Deps) {
-	shop := deps.Shops.Get(npcID)
+	shop := shopFor(npcID, deps)
 	if shop == nil || len(shop.SellingItems) == 0 {
 		sendNoSell(sess, objID)
 		return
@@ -448,7 +452,7 @@ func handleShopBuy(sess *net.Session, npcID, objID int32, deps *Deps) {
 // handleShopSell — player presses "Sell" — show items NPC will buy from player.
 // Sends S_SHOP_SELL_LIST (opcode 65) with assessed prices for player's items.
 func handleShopSell(sess *net.Session, npcID, objID int32, deps *Deps) {
-	shop := deps.Shops.Get(npcID)
+	shop := shopFor(npcID, deps)
 	if shop == nil || len(shop.PurchasingItems) == 0 {
 		sendNoSell(sess, objID)
 		return
@@ -460,12 +464,6 @@ func handleShopSell(sess *net.Session, npcID, objID int32, deps *Deps) {
 		return
 	}
 
-	// Build purchasing price lookup
-	purchMap := make(map[int32]int32, len(shop.PurchasingItems))
-	for _, pi := range shop.PurchasingItems {
-		purchMap[pi.ItemID] = pi.PurchasingPrice
-	}
-
 	// Find sellable items in player's inventory
 	type assessedItem struct {
 		objectID int32
@@ -473,7 +471,7 @@ func handleShopSell(sess *net.Session, npcID, objID int32, deps *Deps) {
 	}
 	var items []assessedItem
 	for _, invItem := range player.Inv.Items {
-		price, ok := purchMap[invItem.ItemID]
+		price, ok := PurchasePrice(shop, invItem.ItemID, deps)
 		if !ok {
 			continue
 		}

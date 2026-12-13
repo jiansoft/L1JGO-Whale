@@ -1,0 +1,11 @@
+# 只在遊戲時間某時段出現的怪物，轉自 l1j-tw 的 spawnlist_time.sql 與對應的 spawnlist 列。
+# start / end 是遊戲內時間（跨午夜時 end 小於 start）；時段結束時移除。
+# Java 的 spawnlist_time 另有 62092 一筆，但 spawnlist 裡沒有這個 id，無從轉換。
+
+spawns:
+  # 士兵的怨靈
+  - {npc_id: 45912, map_id: 4, x: 32616, y: 32672, count: 5, locx1: 32598, locy1: 32652, locx2: 32633, locy2: 32687, respawn_delay: 25, start: "18:00", end: "04:00"}
+  - {npc_id: 45913, map_id: 4, x: 32616, y: 32672, count: 5, locx1: 32598, locy1: 32652, locx2: 32633, locy2: 32687, respawn_delay: 25, start: "18:00", end: "04:00"}
+  # 怨靈
+  - {npc_id: 45914, map_id: 4, x: 32616, y: 32672, count: 5, locx1: 32598, locy1: 32652, locx2: 32633, locy2: 32687, respawn_delay: 25, start: "18:00", end: "04:00"}
+  - {npc_id: 45915, map_id: 4, x: 32616, y: 32672, count: 5, locx1: 32598, locy1: 32652, locx2: 32633, locy2: 32687, respawn_delay: 25, start: "18:00", end: "04:00"}

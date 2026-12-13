@@ -88,3 +88,32 @@ function calc_death_exp_penalty(level, exp)
     if penalty < 0 then penalty = 0 end
     return penalty
 end
+
+-- 找回死亡損失的經驗（對齊 Java L1PcInstance.resExp）
+--   1-44 級：下一級所需經驗 5%；45：4.5%；46：4%；47：3.5%；48：3%；49 以上：2.5%
+local RES_EXP_RATE = { [45] = 0.045, [46] = 0.04, [47] = 0.035, [48] = 0.03 }
+
+function calc_res_exp(level)
+    if level >= MAX_LEVEL then return 0 end
+    local need = exp_for_level(level + 1) - exp_for_level(level)
+    local rate
+    if level < 45 then
+        rate = 0.05
+    else
+        rate = RES_EXP_RATE[level] or 0.025
+    end
+    return math.floor(need * rate)
+end
+
+-- 向 NPC 找回經驗的費用（對齊 Java C_NPCAction "exp"）：
+-- 45 級以下 等級² × 100，以上 等級² × 200；正義值 ≥ 0 時半價
+function calc_res_exp_cost(level, lawful)
+    local cost
+    if level < 45 then
+        cost = level * level * 100
+    else
+        cost = level * level * 200
+    end
+    if lawful >= 0 then cost = math.floor(cost / 2) end
+    return cost
+end

@@ -80,6 +80,7 @@ func (s *SkillSystem) executeResurrection(sess *net.Session, player *world.Playe
 			}
 			// 儲存待復活資訊 → 發送同意對話框
 			target.PendingResSkill = skill.SkillID
+			target.PendingResGres = skill.SkillID == 75
 			target.PendingResCaster = player.CharID
 			// Java: msgID 321（返生術）、322（終極返生術）— "%0 要為你施展復活術，是否同意？(Y/N)"
 			msgID := uint16(321)
@@ -128,6 +129,7 @@ func (s *SkillSystem) executeResurrection(sess *net.Session, player *world.Playe
 			}
 			target.TempID = player.CharID
 			target.PendingResSkill = skill.SkillID
+			target.PendingResGres = skill.SkillID == 75
 			target.PendingResCaster = player.CharID
 			handler.SendYesNoDialog(target.Session, 322)
 			return

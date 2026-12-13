@@ -177,6 +177,9 @@ func (s *ShopSystem) BuyFromNpc(sess *net.Session, r *packet.Reader, count int, 
 		if _, ok := s.deps.ItemCreate.GiveItem(sess, player, ri.itemID, ri.qty); !ok {
 			return
 		}
+		if s.deps.Race != nil {
+			s.deps.Race.RecordBet(ri.itemID, ri.qty)
+		}
 	}
 
 	if totalTax > 0 {
@@ -217,15 +220,7 @@ func (s *ShopSystem) SellToNpc(sess *net.Session, r *packet.Reader, count int, p
 			continue
 		}
 
-		var purchPrice int32
-		found := false
-		for _, pi := range shop.PurchasingItems {
-			if pi.ItemID == invItem.ItemID {
-				purchPrice = pi.PurchasingPrice
-				found = true
-				break
-			}
-		}
+		purchPrice, found := handler.PurchasePrice(shop, invItem.ItemID, s.deps)
 		if !found {
 			continue
 		}

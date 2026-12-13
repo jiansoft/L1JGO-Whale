@@ -145,6 +145,7 @@ func run() error {
 	questRepo := persist.NewQuestRepo(db)
 	houseRepo := persist.NewHouseRepo(db)
 	innRepo := persist.NewInnRepo(db)
+	raceRepo := persist.NewRaceRepo(db)
 	buddyRepo := persist.NewBuddyRepo(db)
 	excludeRepo := persist.NewExcludeRepo(db)
 	boardRepo := persist.NewBoardRepo(db)
@@ -183,12 +184,23 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("load spawn list: %w", err)
 	}
+	// 補上 l1j-tw 有而 spawn_list.yaml 少掉的重生點（見檔案說明）
+	supplement, err := data.LoadSpawnList("data/yaml/spawn_supplement.yaml")
+	if err != nil {
+		return fmt.Errorf("load spawn supplement: %w", err)
+	}
+	spawnList = append(spawnList, supplement...)
 
 	lightSpawnList, err := data.LoadLightSpawnList("data/yaml/light_spawn_list.yaml")
 	if err != nil {
 		return fmt.Errorf("load light spawn list: %w", err)
 	}
 	printStat("路燈點位", len(lightSpawnList))
+
+	timeSpawns, err := data.LoadTimeSpawns("data/yaml/time_spawn.yaml")
+	if err != nil {
+		return fmt.Errorf("load time spawn: %w", err)
+	}
 
 	bossTable, err := data.LoadBossSpawnTable("data/yaml/boss_spawn.yaml", time.Now())
 	if err != nil {
@@ -449,6 +461,17 @@ func run() error {
 	printStat("陷阱範本", len(trapData.Templates))
 	printStat("陷阱生成點", len(trapData.Spawns))
 
+	beginnerItems, err := data.LoadBeginnerItemTable("data/yaml/beginner_items.yaml", itemTable)
+	if err != nil {
+		return fmt.Errorf("load beginner items: %w", err)
+	}
+
+	loginRelocations, err := data.LoadLoginRelocationTable("data/yaml/getback_restart.yaml")
+	if err != nil {
+		return fmt.Errorf("load getback_restart: %w", err)
+	}
+	printStat("登入傳送點", loginRelocations.Count())
+
 	castleTable, err := data.LoadCastleTable("data/yaml/castles.yaml")
 	if err != nil {
 		return fmt.Errorf("load castles: %w", err)
@@ -566,6 +589,8 @@ func run() error {
 		Alliances:        handler.NewAllianceManager(),
 		TrapMgr:          trapMgr,
 		Castles:          castleTable,
+		LoginRelocations: loginRelocations,
+		BeginnerItems:    beginnerItems,
 		WarGifts:         warGiftTable,
 		CastleRepo:       castleRepo,
 		Dialogs:          dialogManager,
@@ -716,6 +741,20 @@ func run() error {
 	bossSys := system.NewBossSpawnSystem(worldState, mapDataTable, deps, bossTable)
 	printStat("Boss 重生點", bossSys.Count())
 	runner.Register(bossSys)
+
+	// 食人妖精賽跑（奇岩賽場）
+	raceSys := system.NewBugBearRaceSystem(worldState, mapDataTable, deps, raceRepo)
+	{
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err := raceSys.Load(ctx)
+		cancel()
+		if err != nil {
+			return fmt.Errorf("load race rounds: %w", err)
+		}
+	}
+	deps.Race = raceSys
+	runner.Register(raceSys)
+	runner.Register(system.NewTimeSpawnSystem(worldState, mapDataTable, deps, timeSpawns))
 	runner.Register(system.NewNpcAISystem(worldState, deps))
 	runner.Register(system.NewCompanionAISystem(worldState, deps))
 	// Phase 3: Post-update

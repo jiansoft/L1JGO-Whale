@@ -214,6 +214,8 @@ func (s *ItemUseSystem) UseConsumable(sess *net.Session, player *world.PlayerInf
 			}
 			s.BroadcastEffect(sess, player, gfx)
 		}
+	} else if invItem.ItemID == revivalPotionID {
+		consumed = s.useRevivalPotion(sess, player)
 	} else if elixirStat := elixirStatField(invItem.ItemID); elixirStat != nil {
 		// 萬能藥（40033-40038）：永久 +1 對應屬性（Java: PanaceaStr/Con/Dex/Int/Wis/Cha）
 		consumed = s.useElixir(sess, player, invItem.ItemID, elixirStat(player))
@@ -337,6 +339,7 @@ func (s *ItemUseSystem) UseResurrectionScroll(sess *net.Session, player *world.P
 			}
 		}
 		target.PendingResCaster = player.CharID
+		target.PendingResGres = false // 卷軸不能找回經驗
 		if scroll.Bless != 0 {
 			target.PendingResSkill = 61
 			handler.SendYesNoDialog(target.Session, 321)
@@ -1385,6 +1388,27 @@ const (
 	maxElixirStat  int16 = 45 // 單項屬性上限（Java: ConfigAlt.POWERMEDICINE 預設 45）
 	maxElixirUsage int16 = 20 // 萬能藥總使用次數上限（Java: ConfigAlt.MEDICINE 預設 20）
 )
+
+// revivalPotionID 返生藥水：等級回到 1（Java: C_ItemUSe itemId 43000）。
+const revivalPotionID = 43000
+
+// useRevivalPotion 經驗歸 1、等級回到 1、加點次數歸零；HP/MP 上限與能力值保留（Java 只重設等級）。
+// 歷史最高等級一併重設，避免開啟 level_down_range 時轉生後無法登入。
+func (s *ItemUseSystem) useRevivalPotion(sess *net.Session, player *world.PlayerInfo) bool {
+	player.Exp = 1
+	player.Level = 1
+	player.HighLevel = 1
+	player.BonusStats = 0
+	player.ExpRes = 0
+	player.Dirty = true
+	s.BroadcastEffect(sess, player, 191)
+	handler.SendExpUpdate(sess, player.Level, player.Exp)
+	handler.SendPlayerStatus(sess, player)
+	handler.SendServerMessage(sess, 822)
+	handler.UpdateNoviceStatus(player, s.deps)
+	s.deps.Log.Info(fmt.Sprintf("返生藥水  角色=%s", player.Name))
+	return true
+}
 
 // elixirStatField 回傳萬能藥 itemID 對應的屬性指標取得函式。
 // 非萬能藥時回傳 nil。

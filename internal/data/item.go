@@ -234,7 +234,10 @@ type ItemTable struct {
 
 // Get returns an item by ID, or nil if not found.
 func (t *ItemTable) Get(itemID int32) *ItemInfo {
-	return t.items[itemID]
+	if info := t.items[itemID]; info != nil {
+		return info
+	}
+	return t.raceTicketInfo(itemID)
 }
 
 // Count returns total loaded items.

@@ -821,6 +821,16 @@ func (e *Engine) CalcDeathExpPenalty(level, exp int) int {
 	return e.callIntFunc("calc_death_exp_penalty", level, exp)
 }
 
+// CalcResExp 回傳找回死亡經驗時加回的經驗（Lua calc_res_exp）。
+func (e *Engine) CalcResExp(level int) int {
+	return e.callIntFunc("calc_res_exp", level)
+}
+
+// CalcResExpCost 回傳向 NPC 找回經驗的金幣費用（Lua calc_res_exp_cost）。
+func (e *Engine) CalcResExpCost(level, lawful int) int {
+	return e.callIntFunc("calc_res_exp_cost", level, lawful)
+}
+
 // --- Enchant Bridge ---
 
 // EnchantContext holds data for enchant scroll calculation.

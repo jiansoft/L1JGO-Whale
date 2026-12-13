@@ -219,8 +219,8 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 		if target.HP <= 0 {
 			// 在 KillPlayer 之前保存決鬥狀態（KillPlayer 會清除 FightId）
 			isDuel := attacker.FightId == target.CharID && target.FightId == attacker.CharID
-			s.deps.Death.KillPlayer(target)
-			if !isDuel {
+			s.deps.Death.KillPlayerBy(target, attacker)
+			if !isDuel && !PvPDeathExempt(target, attacker, s.deps) {
 				s.processPKKill(attacker, target)
 			}
 		}
@@ -370,8 +370,8 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 
 		if target.HP <= 0 {
 			isDuel := attacker.FightId == target.CharID && target.FightId == attacker.CharID
-			s.deps.Death.KillPlayer(target)
-			if !isDuel {
+			s.deps.Death.KillPlayerBy(target, attacker)
+			if !isDuel && !PvPDeathExempt(target, attacker, s.deps) {
 				s.processPKKill(attacker, target)
 			}
 		}
@@ -510,7 +510,9 @@ func (s *PvPSystem) processPKKill(killer, victim *world.PlayerInfo) {
 		})
 	}
 
-	s.dropItemsOnPKDeath(victim)
+	if !NoviceProtected(victim, killer, s.deps) {
+		s.dropItemsOnPKDeath(victim)
+	}
 
 	// 擊殺公告（Java: S_GreenMessage — 受害者等級 ≥ KillMessageLevel 時全伺服器廣播）
 	s.broadcastKillMessage(killer, victim)

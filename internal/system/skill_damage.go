@@ -287,7 +287,7 @@ func (s *SkillSystem) applySkillDamageToPlayer(sess *net.Session, player, target
 	if target.HP <= 0 {
 		target.HP = 0
 		if s.deps.Death != nil {
-			s.deps.Death.KillPlayer(target)
+			s.deps.Death.KillPlayerBy(target, player)
 		}
 		return dmg
 	}

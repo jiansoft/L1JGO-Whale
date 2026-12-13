@@ -169,6 +169,17 @@ func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	// 初始道具（Java: Beginner.GiveItem）
+	if starter := deps.BeginnerItems.ForClass(classType); len(starter) > 0 && deps.ItemRepo != nil {
+		items := make([]persist.NewItem, len(starter))
+		for i, it := range starter {
+			items[i] = persist.NewItem{ItemID: it.ItemID, Count: it.Count, EnchantLvl: it.Enchant, ChargeCount: it.ChargeCount}
+		}
+		if err := deps.ItemRepo.AddNewItems(ctx, row.ID, items); err != nil {
+			deps.Log.Error("寫入初始道具", zap.Error(err))
+		}
+	}
+
 	// Grant initial spells from Lua data
 	if len(classData.InitialSpells) > 0 {
 		spells := make([]int32, len(classData.InitialSpells))

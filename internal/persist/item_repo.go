@@ -72,6 +72,33 @@ func (r *ItemRepo) LoadByCharID(ctx context.Context, charID int32) ([]ItemRow, e
 	return result, rows.Err()
 }
 
+// NewItem 是要直接寫入角色背包的新道具。
+type NewItem struct {
+	ItemID      int32
+	Count       int32
+	EnchantLvl  int16
+	ChargeCount int16
+}
+
+// AddNewItems 把道具寫入角色背包（未裝備、未鑑定、一般祝福狀態）。用於建立角色時的初始道具。
+func (r *ItemRepo) AddNewItems(ctx context.Context, charID int32, items []NewItem) error {
+	tx, err := r.db.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	for _, it := range items {
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO character_items (char_id, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, charge_count)
+			 VALUES ($1, $2, $3, $4, 1, FALSE, FALSE, 0, 0, $5)`,
+			charID, it.ItemID, it.Count, it.EnchantLvl, it.ChargeCount,
+		); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
 // MaxObjID returns the maximum obj_id across all character items.
 // Used on startup to initialize the ObjectID counter above all persisted values.
 func (r *ItemRepo) MaxObjID(ctx context.Context) (int32, error) {

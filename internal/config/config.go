@@ -132,6 +132,18 @@ type GameplayConfig struct {
 	// EnableTombEffect 啟用 yiwei 客製墓碑效果。
 	// 3.80C 原生客戶端沒有墓碑圖檔，只有安裝額外圖檔時才能開啟。
 	EnableTombEffect bool `toml:"enable_tomb_effect"`
+
+	// 新手保護（Java fights.properties: NoviceProtectionIsActive / NoviceMaxLevel / ProtectionLevelRange）：
+	// 等級不超過 NoviceMaxLevel 的角色，被高出 NoviceLevelRange 級以上的玩家打死時不扣經驗、不噴裝。
+	NoviceProtection bool `toml:"novice_protection"`
+	NoviceMaxLevel   int  `toml:"novice_max_level"`
+	NoviceLevelRange int  `toml:"novice_level_range"`
+
+	// LevelDownRange 角色比歷史最高等級低這麼多級時強制斷線、拒絕登入（Java: LevelDownRange，0 = 關閉）。
+	LevelDownRange int `toml:"level_down_range"`
+
+	// RevivalPotion 升到 99 級時給一瓶返生藥水（Java: RevivalPotion，預設關閉）。
+	RevivalPotion bool `toml:"revival_potion"`
 }
 
 type DebugConfig struct {
@@ -228,6 +240,8 @@ func defaults() *Config {
 			MaxFoodSatiety:          225,
 			HouseHPRBonus:           10,
 			HouseMPRBonus:           10,
+			NoviceMaxLevel:          20,
+			NoviceLevelRange:        10,
 		},
 		Lua: LuaConfig{
 			TickBudgetPct: 0.50,                   // warn if Lua uses > 50% of tick

@@ -1,0 +1,41 @@
+# 新角色的初始道具，轉自 l1j-tw 的 beginner.sql（Java: Beginner.GiveItem）。
+# class: all / prince / knight / elf / wizard / darkelf / dragonknight / illusionist
+# 道具未鑑定、一般祝福狀態。
+
+items:
+  - {item_id: 40308, count: 20000, class: all}  # 金幣（Go 版原本就發）
+  - {item_id: 40005, count: 1, class: all}  # 蠟燭
+  - {item_id: 40005, count: 1, class: all}  # 蠟燭
+  - {item_id: 40641, count: 1, class: all}  # 說話卷軸
+  - {item_id: 35, count: 1, class: knight}  # 象牙塔單手劍
+  - {item_id: 48, count: 1, class: knight}  # 象牙塔雙手劍
+  - {item_id: 147, count: 1, class: knight}  # 象牙塔斧頭
+  - {item_id: 105, count: 1, class: knight}  # 象牙塔長矛
+  - {item_id: 174, count: 1, class: knight}  # 象牙塔石弓
+  - {item_id: 7, count: 1, class: knight}  # 象牙塔短劍
+  - {item_id: 49309, count: 1, class: knight}  # 象牙塔箭筒
+  - {item_id: 35, count: 1, class: prince}  # 象牙塔單手劍
+  - {item_id: 48, count: 1, class: prince}  # 象牙塔雙手劍
+  - {item_id: 147, count: 1, class: prince}  # 象牙塔斧頭
+  - {item_id: 7, count: 1, class: prince}  # 象牙塔短劍
+  - {item_id: 35, count: 1, class: elf}  # 象牙塔單手劍
+  - {item_id: 175, count: 1, class: elf}  # 象牙塔長弓
+  - {item_id: 174, count: 1, class: elf}  # 象牙塔石弓
+  - {item_id: 7, count: 1, class: elf}  # 象牙塔短劍
+  - {item_id: 49309, count: 1, class: elf}  # 象牙塔箭筒
+  - {item_id: 35, count: 1, class: wizard}  # 象牙塔單手劍
+  - {item_id: 224, count: 1, class: wizard}  # 象牙塔魔杖
+  - {item_id: 7, count: 1, class: wizard}  # 象牙塔短劍
+  - {item_id: 35, count: 1, class: darkelf}  # 象牙塔單手劍
+  - {item_id: 174, count: 1, class: darkelf}  # 象牙塔石弓
+  - {item_id: 73, count: 1, class: darkelf}  # 象牙塔雙刀
+  - {item_id: 156, count: 1, class: darkelf}  # 象牙塔鋼爪
+  - {item_id: 7, count: 1, class: darkelf}  # 象牙塔短劍
+  - {item_id: 49309, count: 1, class: darkelf}  # 象牙塔箭筒
+  - {item_id: 35, count: 1, class: dragonknight}  # 象牙塔單手劍
+  - {item_id: 48, count: 1, class: dragonknight}  # 象牙塔雙手劍
+  - {item_id: 147, count: 1, class: dragonknight}  # 象牙塔斧頭
+  - {item_id: 147, count: 1, class: illusionist}  # 象牙塔斧頭
+  - {item_id: 174, count: 1, class: illusionist}  # 象牙塔石弓
+  - {item_id: 224, count: 1, class: illusionist}  # 象牙塔魔杖
+  - {item_id: 49309, count: 1, class: illusionist}  # 象牙塔箭筒

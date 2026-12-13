@@ -11,7 +11,6 @@ import (
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
-	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
@@ -1016,31 +1015,7 @@ func gmSave(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	row := &persist.CharacterRow{
-		Name:       player.Name,
-		Level:      player.Level,
-		Exp:        int64(player.Exp),
-		HP:         player.HP,
-		MP:         player.MP,
-		MaxHP:      player.MaxHP,
-		MaxMP:      player.MaxMP,
-		X:          player.X,
-		Y:          player.Y,
-		MapID:      player.MapID,
-		Heading:    player.Heading,
-		Lawful:     player.Lawful,
-		Str:        player.Str,
-		Dex:        player.Dex,
-		Con:        player.Con,
-		Wis:        player.Wis,
-		Cha:        player.Cha,
-		Intel:      player.Intel,
-		BonusStats: player.BonusStats,
-		ClanID:     player.ClanID,
-		ClanName:   player.ClanName,
-		ClanRank:   player.ClanRank,
-		Title:      player.Title,
-	}
+	row := CharacterSaveRow(player)
 	if err := deps.CharRepo.SaveCharacter(ctx, row); err != nil {
 		gmMsgf(sess, "\\f3存檔失敗: %v", err)
 		return

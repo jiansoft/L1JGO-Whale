@@ -22,11 +22,17 @@ const tombEffectDurationTicks = 300 * groundEffectTickSec
 
 // ==================== 玩家死亡 ====================
 
-// KillPlayer implements handler.DeathManager — 處理玩家死亡。
+// KillPlayer implements handler.DeathManager — 處理非玩家造成的死亡。
 func (s *DeathSystem) KillPlayer(player *world.PlayerInfo) {
+	s.KillPlayerBy(player, nil)
+}
+
+// KillPlayerBy implements handler.DeathManager — 處理玩家死亡；killer 為最後一擊的玩家，沒有則為 nil。
+func (s *DeathSystem) KillPlayerBy(player, killer *world.PlayerInfo) {
 	if player.Dead {
 		return
 	}
+	player.GresValid = false // 這次死亡扣了經驗才允許終極返生術找回（Java: setGresValid）
 
 	// 決鬥死亡：清除雙方決鬥狀態（在其他處理之前）；決鬥死亡不扣經驗（Java Death.run）
 	isDuel := handler.ClearDuelOnDeath(player, s.deps.World)
@@ -70,9 +76,10 @@ func (s *DeathSystem) KillPlayer(player *world.PlayerInfo) {
 	// 發送 HP 更新（0）
 	handler.SendHpUpdate(player.Session, player)
 
-	// 經驗懲罰（對齊 Java deathPenalty）：地圖 penalty=false 或決鬥死亡不扣；扣完可能降級
-	if !isDuel && mapDeathPenaltyEnabled(player.MapID, s.deps) {
-		applyDeathExpPenalty(player, s.deps)
+	// 經驗懲罰（對齊 Java L1PcInstance.death / deathPenalty）；扣完可能降級
+	if !isDuel && deathExpPenaltyApplies(player, killer, s.deps) && applyDeathExpPenalty(player, s.deps) {
+		player.GresValid = true
+		player.ExpRes = 1
 	}
 
 	// 發出 PlayerDied 事件（下一 tick 可讀取）
@@ -316,6 +323,54 @@ func clearPlayerTomb(ws *world.State, player *world.PlayerInfo) {
 	}
 }
 
+// deathExpPenaltyApplies 依 Java L1PcInstance.death 的順序判斷這次死亡是否扣經驗（決鬥由呼叫端處理）。
+func deathExpPenaltyApplies(victim, killer *world.PlayerInfo, deps *handler.Deps) bool {
+	return !PvPDeathExempt(victim, killer, deps) &&
+		mapDeathPenaltyEnabled(victim.MapID, deps) &&
+		!NoviceProtected(victim, killer, deps) &&
+		!inCastleWar(victim, deps)
+}
+
+// PvPDeathExempt 在安全區或戰鬥區被玩家打死，且雙方不在同一座城的攻城戰中時，
+// 不扣經驗、不噴裝、不算 PK（Java: getZoneType() != 0 + isInWarAreaAndWarTime）。
+func PvPDeathExempt(victim, killer *world.PlayerInfo, deps *handler.Deps) bool {
+	if killer == nil || killer == victim || deps.MapData == nil {
+		return false
+	}
+	if deps.MapData.IsNormalZone(victim.MapID, victim.X, victim.Y) {
+		return false
+	}
+	id := castleWarAt(victim, deps)
+	return id == 0 || id != castleWarAt(killer, deps)
+}
+
+// NoviceProtected 新手保護：被高出設定等級的玩家打死時不扣經驗、不噴裝（Java: STATUS_NOVICE）。
+func NoviceProtected(victim, killer *world.PlayerInfo, deps *handler.Deps) bool {
+	if killer == nil || deps.Config == nil {
+		return false
+	}
+	g := deps.Config.Gameplay
+	return g.NoviceProtection && int(victim.Level) <= g.NoviceMaxLevel &&
+		int(killer.Level) > int(victim.Level)+g.NoviceLevelRange
+}
+
+// inCastleWar 角色在正在攻城的城堡範圍內死亡不扣經驗（Java: castleWarResult）。
+func inCastleWar(p *world.PlayerInfo, deps *handler.Deps) bool {
+	return castleWarAt(p, deps) != 0
+}
+
+// castleWarAt 回傳角色所在、且正在攻城戰中的城堡 ID；不在攻城範圍內回傳 0。
+func castleWarAt(p *world.PlayerInfo, deps *handler.Deps) int32 {
+	if deps.Castles == nil || deps.Castle == nil {
+		return 0
+	}
+	id := deps.Castles.GetCastleIDByArea(p.X, p.Y, p.MapID)
+	if id == 0 || !deps.Castle.IsWarNow(id) {
+		return 0
+	}
+	return id
+}
+
 // mapDeathPenaltyEnabled 對齊 Java L1Map.isEnabledDeathPenalty（maps.penalty 欄位）。
 // 查不到地圖資料時視為有懲罰。
 func mapDeathPenaltyEnabled(mapID int16, deps *handler.Deps) bool {
@@ -331,17 +386,19 @@ func mapDeathPenaltyEnabled(mapID int16, deps *handler.Deps) bool {
 
 // applyDeathExpPenalty 對齊 Java L1PcInstance.deathPenalty + onChangeExp：
 // 依 Lua 公式扣經驗（下一級所需經驗 × 比例），經驗不足當前等級門檻時降級。
-func applyDeathExpPenalty(player *world.PlayerInfo, deps *handler.Deps) {
+// 回傳是否真的扣了經驗。
+func applyDeathExpPenalty(player *world.PlayerInfo, deps *handler.Deps) bool {
 	repairLegacyExp(player, deps)
 	penalty := deps.Scripting.CalcDeathExpPenalty(int(player.Level), int(player.Exp))
 	if penalty <= 0 {
-		return
+		return false
 	}
 	player.Exp = clampPlayerExp(player.Exp, -int32(penalty))
 	player.Dirty = true
 	gap := syncLevelWithExp(player, deps)
 	handler.SendExpUpdate(player.Session, player.Level, player.Exp)
 	afterLevelChange(player, gap, deps)
+	return true
 }
 
 // getBackLocation 透過 Lua 取得重生座標。

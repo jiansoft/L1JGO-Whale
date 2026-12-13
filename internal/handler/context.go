@@ -88,6 +88,8 @@ type SkillManager interface {
 type DeathManager interface {
 	// KillPlayer 處理玩家死亡（動畫、經驗懲罰、清 buff）。
 	KillPlayer(player *world.PlayerInfo)
+	// KillPlayerBy 同 KillPlayer，killer 是造成最後一擊的玩家，用於安全區、戰鬥區與新手保護的判斷。
+	KillPlayerBy(player, killer *world.PlayerInfo)
 	// ProcessRestart 處理死亡重生（回城、重建 Known）。
 	ProcessRestart(sess *net.Session, player *world.PlayerInfo)
 	// ClearPlayerTomb 清除玩家死亡時生成的墓碑。
@@ -828,6 +830,9 @@ type Deps struct {
 	Fishing          FishingManager                       // 釣魚邏輯（filled after FishingSystem is created）
 	MapTimer         MapTimerManager                      // 限時地圖計時（filled after MapTimerSystem is created）
 	Castles          *data.CastleTable                    // 城堡靜態地理資料
+	LoginRelocations *data.LoginRelocationTable           // 登入時強制傳送點（getback_restart）
+	BeginnerItems    *data.BeginnerItemTable              // 新角色初始道具（beginner）
+	Race             RaceManager                          // 食人妖精賽跑（可為 nil）
 	WarGifts         *data.WarGiftTable                   // 攻城戰禮物資料
 	CastleRepo       *persist.CastleRepo                  // 城堡動態狀態持久化
 	Castle           CastleManager                        // 城堡管理邏輯（filled after CastleSystem is created）

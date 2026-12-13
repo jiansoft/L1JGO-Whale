@@ -110,6 +110,9 @@ func HandleAttr(sess *net.Session, r *packet.Reader, deps *Deps) {
 	case 223: // 聯盟邀請回應（Java: C_Attr case 223）— 暫存 stub
 		// TODO: 處理聯盟邀請接受/拒絕
 
+	case msgExpRecoverConfirm: // 恢復經驗值需消耗%0金幣（Java: C_Attr case 738）
+		handleExpRecoveryYesNo(sess, player, accepted, deps)
+
 	case 321, 322: // 返生術(61) / 終極返生術(75) 復活同意
 		handleResurrectionResponse(sess, player, accepted, deps)
 	}
@@ -118,6 +121,8 @@ func HandleAttr(sess *net.Session, r *packet.Reader, deps *Deps) {
 // handleResurrectionResponse 處理復活同意/拒絕回應（Java: C_Attr case 321/322）。
 func handleResurrectionResponse(sess *net.Session, player *world.PlayerInfo, accepted bool, deps *Deps) {
 	skillID := player.PendingResSkill
+	gres := player.PendingResGres
+	player.PendingResGres = false
 	casterID := player.PendingResCaster
 	player.PendingResSkill = 0
 	player.PendingResCaster = 0
@@ -170,6 +175,11 @@ func handleResurrectionResponse(sess *net.Session, player *world.PlayerInfo, acc
 			viewer.Session.Send(resData)
 			sendCharVisualUpdate(viewer.Session, player)
 		}
+	}
+
+	// 終極返生術可找回這次死亡損失的經驗（Java: C_Attr case 322 — getExpRes()==1 && isGres && isGresValid）
+	if gres && player.ExpRes == 1 && player.GresValid {
+		restoreDeathExp(player, deps)
 	}
 
 	deps.Log.Info("玩家復活（同意）",

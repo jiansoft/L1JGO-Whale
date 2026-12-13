@@ -944,6 +944,7 @@ func afterLevelChange(player *world.PlayerInfo, gap int16, deps *handler.Deps) {
 	player.Dirty = true
 	// 發送完整狀態更新（客戶端偵測等級變化後自動播放升級特效）
 	handler.SendPlayerStatus(player.Session, player)
+	defer handler.ApplyLevelRules(player, gap > 0, deps)
 
 	if gap < 0 {
 		deps.Log.Info(fmt.Sprintf("玩家降級  角色=%s  等級=%d  經驗=%d  最大HP=%d  最大MP=%d", player.Name, player.Level, player.Exp, player.MaxHP, player.MaxMP))

@@ -47,50 +47,7 @@ func HandleChangeChar(sess *net.Session, _ *packet.Reader, deps *Deps) {
 
 		// Save full character state
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		// 儲存時必須扣除裝備加成和 buff 加成，只保存基礎值。
-		// 否則重新登入時 InitEquipStats / loadAndRestoreBuffs 會重複疊加，造成屬性膨脹。
-		eq := player.EquipBonuses
-		var bStr, bDex, bCon, bWis, bIntel, bCha int16
-		var bMaxHP, bMaxMP int32
-		for _, b := range player.ActiveBuffs {
-			bStr += b.DeltaStr
-			bDex += b.DeltaDex
-			bCon += b.DeltaCon
-			bWis += b.DeltaWis
-			bIntel += b.DeltaIntel
-			bCha += b.DeltaCha
-			bMaxHP += b.DeltaMaxHP
-			bMaxMP += b.DeltaMaxMP
-		}
-		row := &persist.CharacterRow{
-			Name:        player.Name,
-			Level:       player.Level,
-			Exp:         int64(player.Exp),
-			HP:          player.HP,
-			MP:          player.MP,
-			MaxHP:       player.MaxHP - int32(eq.AddHP) - bMaxHP,
-			MaxMP:       player.MaxMP - int32(eq.AddMP) - bMaxMP,
-			X:           player.X,
-			Y:           player.Y,
-			MapID:       player.MapID,
-			Heading:     player.Heading,
-			Lawful:      player.Lawful,
-			Str:         player.Str - int16(eq.AddStr) - bStr,
-			Dex:         player.Dex - int16(eq.AddDex) - bDex,
-			Con:         player.Con - int16(eq.AddCon) - bCon,
-			Wis:         player.Wis - int16(eq.AddWis) - bWis,
-			Cha:         player.Cha - int16(eq.AddCha) - bCha,
-			Intel:       player.Intel - int16(eq.AddInt) - bIntel,
-			BonusStats:  player.BonusStats,
-			ElixirStats: player.ElixirStats,
-			ClanID:      player.ClanID,
-			ClanName:    player.ClanName,
-			ClanRank:    player.ClanRank,
-			Title:       player.Title,
-			Karma:       player.Karma,
-			PKCount:     player.PKCount,
-			Food:        player.Food,
-		}
+		row := CharacterSaveRow(player)
 		if err := deps.CharRepo.SaveCharacter(ctx, row); err != nil {
 			deps.Log.Error("切換角色時存檔角色失敗",
 				zap.String("name", player.Name), zap.Error(err))
