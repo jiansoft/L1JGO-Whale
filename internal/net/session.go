@@ -37,7 +37,8 @@ type Session struct {
 	AccountName string
 	CharName    string
 
-	outBuf [][]byte // buffered packets, flushed by OutputSystem (game loop only)
+	outBuf   [][]byte // buffered packets, flushed by OutputSystem (game loop only)
+	writeBuf []byte   // writeLoop 專用，僅在同步 Write 返回後重用
 
 	closeCh   chan struct{}
 	closeOnce sync.Once
@@ -216,14 +217,14 @@ func (s *Session) writeLoop() {
 // writeBatch 將第一個封包與 OutQueue 中所有剩餘封包加密後，合併為單次 TCP 寫入。
 // 每個封包個別加密（維持 XOR cipher 狀態序列），但只執行一次 conn.Write。
 func (s *Session) writeBatch(first []byte) bool {
-	batch := s.encryptFrame(first)
+	batch := s.appendFrame(s.writeBuf[:0], first)
 
 	// 排空 OutQueue 中所有剩餘封包
 drain:
 	for {
 		select {
 		case more := <-s.OutQueue:
-			batch = append(batch, s.encryptFrame(more)...)
+			batch = s.appendFrame(batch, more)
 		default:
 			break drain
 		}
@@ -236,25 +237,28 @@ drain:
 		}
 		return false
 	}
+	// 避免偶發的大批次長期佔用每條連線的記憶體。
+	const maxRetained = 16 << 10
+	if cap(batch) <= maxRetained {
+		s.writeBuf = batch[:0]
+	}
 	return true
 }
 
-// encryptFrame 加密單一封包並回傳含長度標頭的完整 frame [2B LE length][encrypted payload]。
-func (s *Session) encryptFrame(data []byte) []byte {
+// appendFrame 只加密新增的 payload，保留可能由多個連線共用的原始封包。
+func (s *Session) appendFrame(batch, data []byte) []byte {
 	if len(data) > 0 {
-		s.log.Debug("TX",
-			zap.String("op", fmt.Sprintf("0x%02X(%d)", data[0], data[0])),
-			zap.Int("len", len(data)),
-		)
+		if entry := s.log.Check(zap.DebugLevel, "TX"); entry != nil {
+			entry.Write(
+				zap.String("op", fmt.Sprintf("0x%02X(%d)", data[0], data[0])),
+				zap.Int("len", len(data)),
+			)
+		}
 	}
 
-	encrypted := make([]byte, len(data))
-	copy(encrypted, data)
-	s.cipher.Encrypt(encrypted)
-
-	totalLen := len(encrypted) + 2
-	frame := make([]byte, totalLen)
-	binary.LittleEndian.PutUint16(frame[0:2], uint16(totalLen))
-	copy(frame[2:], encrypted)
-	return frame
+	batch = binary.LittleEndian.AppendUint16(batch, uint16(len(data)+2))
+	start := len(batch)
+	batch = append(batch, data...)
+	s.cipher.Encrypt(batch[start:])
+	return batch
 }
