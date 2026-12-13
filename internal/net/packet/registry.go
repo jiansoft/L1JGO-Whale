@@ -39,6 +39,7 @@ func (s SessionState) String() string {
 }
 
 // HandlerFunc is the callback signature for packet handlers.
+// The reader is valid only during the call. ReadBytes returns an independent copy.
 // The session pointer is passed as an opaque interface to avoid import cycles.
 type HandlerFunc func(sess any, r *Reader)
 

@@ -106,7 +106,7 @@ doneDead:
 			for i := 0; i < s.maxPerTick; i++ {
 				select {
 				case data := <-sess.InQueue:
-					if err := s.registry.Dispatch(sess, sess.State(), data); err != nil {
+					if err := sess.DispatchInput(s.registry, data); err != nil {
 						s.log.Debug("封包分派錯誤 (斷線中)",
 							zap.Uint64("session", sess.ID),
 							zap.Error(err),
@@ -130,7 +130,7 @@ doneDead:
 			select {
 			case data := <-sess.InQueue:
 				processed = true
-				if err := s.registry.Dispatch(sess, sess.State(), data); err != nil {
+				if err := sess.DispatchInput(s.registry, data); err != nil {
 					s.log.Debug("封包分派錯誤",
 						zap.Uint64("session", sess.ID),
 						zap.Error(err),

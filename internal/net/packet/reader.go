@@ -88,13 +88,9 @@ func decodeClientString(raw []byte) string {
 	return string(decoded)
 }
 
-// ReadBytes reads n raw bytes.
+// ReadBytes copies up to n bytes so the result can outlive the input packet.
 func (r *Reader) ReadBytes(n int) []byte {
-	if r.off+n > len(r.data) {
-		remaining := r.data[r.off:]
-		r.off = len(r.data)
-		return remaining
-	}
+	n = min(n, r.Remaining())
 	b := make([]byte, n)
 	copy(b, r.data[r.off:r.off+n])
 	r.off += n

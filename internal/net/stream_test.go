@@ -6,6 +6,7 @@ import (
 	"net"
 	"testing"
 
+	"github.com/l1jgo/server/internal/net/packet"
 	"go.uber.org/zap"
 )
 
@@ -35,7 +36,7 @@ func streamSession(c *streamConn, capacity int) *Session {
 func TestReadLoopStream(t *testing.T) {
 	var wire bytes.Buffer
 	enc := NewCipher(42)
-	frames := [][]byte{[]byte("first"), []byte("x"), bytes.Repeat([]byte{7}, 65533), []byte("last")}
+	frames := [][]byte{[]byte("first"), []byte("x"), bytes.Repeat([]byte{4}, 63), bytes.Repeat([]byte{5}, 64), bytes.Repeat([]byte{6}, 65), bytes.Repeat([]byte{7}, 65533), []byte("last")}
 	for _, frame := range frames {
 		if err := WriteFrame(&wire, enc.Encrypt(bytes.Clone(frame))); err != nil {
 			t.Fatal(err)
@@ -57,6 +58,42 @@ func TestReadLoopStream(t *testing.T) {
 			if got := <-s.InQueue; !bytes.Equal(got, want) {
 				t.Fatalf("limit %d: frame %d mismatch", limit, i)
 			}
+		}
+	}
+}
+
+func TestDispatchInputLifetime(t *testing.T) {
+	const count = 512
+	var wire bytes.Buffer
+	enc := NewCipher(42)
+	for i := range count {
+		frame := []byte{7, byte(i), byte(i >> 8), 42}
+		if err := WriteFrame(&wire, enc.Encrypt(frame)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c := &streamConn{}
+	c.src.Reset(wire.Bytes())
+	s := streamSession(c, 2)
+	defer s.Close()
+	reg := packet.NewRegistry(zap.NewNop())
+	var saved [][]byte
+	reg.Register(7, []packet.SessionState{packet.StateHandshake, packet.StateDisconnecting}, func(_ any, r *packet.Reader) {
+		saved = append(saved, r.ReadBytes(10))
+	})
+	go s.readLoop()
+	for range count {
+		if err := s.DispatchInput(reg, receive(t, s.InQueue)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	receive(t, s.closeCh)
+	if len(saved) != count {
+		t.Fatalf("dispatched %d packets", len(saved))
+	}
+	for i, got := range saved {
+		if !bytes.Equal(got, []byte{byte(i), byte(i >> 8), 42}) {
+			t.Fatalf("packet %d changed: %v", i, got)
 		}
 	}
 }
@@ -83,6 +120,9 @@ func BenchmarkReadLoop(b *testing.B) {
 				s.readLoop()
 				if len(s.InQueue) != count {
 					b.Fatal("missing frames")
+				}
+				for range count {
+					releaseInput(<-s.InQueue)
 				}
 			}
 			b.ReportMetric(float64(c.reads)/float64(b.N), "reads/op")
@@ -126,7 +166,7 @@ func BenchmarkFrameTCP(b *testing.B) {
 					if mode == "direct" {
 						_, err = ReadFrame(receiver)
 					} else {
-						_, err = readFrame(reader, &header)
+						_, err = readFrame(reader, &header, false)
 					}
 					if err != nil {
 						b.Fatal(err)

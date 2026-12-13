@@ -31,7 +31,7 @@ type Session struct {
 	state  atomic.Int32 // packet.SessionState stored as int32
 	mu     sync.Mutex   // protects conn writes during init
 
-	InQueue  chan []byte // game loop reads packets from here
+	InQueue  chan []byte // game loop passes each packet to DispatchInput exactly once
 	OutQueue chan []byte // writer goroutine reads from here
 
 	IP          string
@@ -163,7 +163,7 @@ func (s *Session) readLoop() {
 		default:
 		}
 
-		payload, err := readFrame(reader, &header)
+		payload, err := readFrame(reader, &header, true)
 		if err != nil {
 			if !s.closed.Load() {
 				s.log.Debug("讀取錯誤", zap.Error(err))
@@ -182,6 +182,7 @@ func (s *Session) readLoop() {
 			}
 			s.pktCount++
 			if s.pktCount > s.pktPerSec {
+				releaseInput(payload)
 				s.log.Warn("封包速率超限，斷開連線", zap.Int("pps", s.pktCount))
 				return
 			}
@@ -195,9 +196,16 @@ func (s *Session) readLoop() {
 		select {
 		case s.InQueue <- decrypted:
 		case <-s.closeCh:
+			releaseInput(payload)
 			return
 		}
 	}
+}
+
+// DispatchInput 同步處理 InQueue 的封包，返回後呼叫端不得再使用 data。
+func (s *Session) DispatchInput(reg *packet.Registry, data []byte) error {
+	defer releaseInput(data)
+	return reg.Dispatch(s, s.State(), data)
 }
 
 // writeLoop 在獨立 goroutine 中運行，從 OutQueue 讀取封包、加密並寫入 TCP。

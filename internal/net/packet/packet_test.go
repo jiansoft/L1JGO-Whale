@@ -7,6 +7,17 @@ import (
 	"go.uber.org/zap"
 )
 
+func TestReadBytesOwnsResult(t *testing.T) {
+	for _, n := range []int{3, 10} {
+		frame := []byte{1, 2, 3, 4}
+		got := NewReader(frame).ReadBytes(n)
+		clear(frame)
+		if !bytes.Equal(got, []byte{2, 3, 4}) {
+			t.Fatalf("ReadBytes(%d) retained input: %v", n, got)
+		}
+	}
+}
+
 func TestWriterReaderRoundTrip(t *testing.T) {
 	w := NewWriterWithOpcode(9)
 	w.WriteC(1)
