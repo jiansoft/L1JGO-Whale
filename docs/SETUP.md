@@ -196,7 +196,7 @@ go run ./cmd/l1jgo
 
 ```sql
 -- 將帳號設為 GM（access_level = 200）
-UPDATE accounts SET access_level = 200 WHERE login = '你的帳號名';
+UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 ```
 
 | access_level | 權限 |

@@ -209,6 +209,15 @@ func (r *ClanRepo) DissolveClan(ctx context.Context, clanID int32) error {
 		return err
 	}
 
+	// 血盟倉庫（wh_type=5）以血盟名稱為鍵，不清掉會被之後的同名血盟接收（Java: ClanTable.deleteClan）
+	_, err = tx.Exec(ctx,
+		`DELETE FROM warehouse_items
+		 WHERE wh_type = 5 AND account_name = (SELECT clan_name FROM clans WHERE clan_id = $1)`,
+		clanID)
+	if err != nil {
+		return err
+	}
+
 	// Delete clan
 	_, err = tx.Exec(ctx,
 		`DELETE FROM clans WHERE clan_id = $1`, clanID)

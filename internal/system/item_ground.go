@@ -22,6 +22,22 @@ func NewItemGroundSystem(deps *handler.Deps) *ItemGroundSystem {
 	return &ItemGroundSystem{deps: deps}
 }
 
+// refuseItemInUse 在道具正被寵物或魔法娃娃使用時通知玩家並回傳 true。
+// 這時移除道具會讓召喚出的同伴失去依附對象（Java: C_DropItem / C_TradeAddItem）。
+func refuseItemInUse(ws *world.State, sess *net.Session, charID, objectID int32) bool {
+	if ws.GetPetByItemObjID(objectID) != nil {
+		handler.SendServerMessage(sess, 1187) // 寵物項鍊正在使用中。
+		return true
+	}
+	for _, doll := range ws.GetDollsByOwner(charID) {
+		if doll.ItemObjID == objectID {
+			handler.SendServerMessage(sess, 1181) // 這個魔法娃娃目前正在使用中。
+			return true
+		}
+	}
+	return false
+}
+
 // DestroyItem 銷毀背包中的物品。
 func (s *ItemGroundSystem) DestroyItem(sess *net.Session, player *world.PlayerInfo, objectID, count int32) {
 	item := player.Inv.FindByObjectID(objectID)
@@ -31,6 +47,14 @@ func (s *ItemGroundSystem) DestroyItem(sess *net.Session, player *world.PlayerIn
 
 	// 已裝備的物品不可銷毀
 	if item.Equipped {
+		return
+	}
+	// 封印道具不可銷毀（Java: C_DeleteInventoryItem）
+	if item.Bless >= 128 {
+		handler.SendServerMessageArgs(sess, 210, item.Name)
+		return
+	}
+	if refuseItemInUse(s.deps.World, sess, player.CharID, objectID) {
 		return
 	}
 
@@ -71,6 +95,9 @@ func (s *ItemGroundSystem) DropItem(sess *net.Session, player *world.PlayerInfo,
 
 	// 已裝備的物品不可掉落
 	if item.Equipped {
+		return
+	}
+	if refuseItemInUse(s.deps.World, sess, player.CharID, objectID) {
 		return
 	}
 

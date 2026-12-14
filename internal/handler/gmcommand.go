@@ -15,10 +15,14 @@ import (
 	"go.uber.org/zap"
 )
 
+// gmAccessLevel 是可使用 GM 指令的最低權限（docs/SETUP.md）。
+const gmAccessLevel int16 = 200
+
 // HandleGMCommand processes a "." prefixed GM command.
 // Returns true if the text was a GM command (consumed), false otherwise.
+// 權限不足時回傳 false，讓訊息照一般聊天處理。
 func HandleGMCommand(sess *net.Session, player *world.PlayerInfo, text string, deps *Deps) bool {
-	if !strings.HasPrefix(text, ".") {
+	if player.AccessLevel < gmAccessLevel || !strings.HasPrefix(text, ".") {
 		return false
 	}
 

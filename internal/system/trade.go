@@ -120,6 +120,9 @@ func (s *TradeSystem) AddItem(sess *net.Session, player *world.PlayerInfo, objec
 		handler.SendGlobalChat(sess, 9, "此道具無法交易。")
 		return
 	}
+	if refuseItemInUse(s.deps.World, sess, player.CharID, objectID) {
+		return
+	}
 
 	if count <= 0 {
 		count = invItem.Count

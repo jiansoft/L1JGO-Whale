@@ -3,7 +3,10 @@ package handler
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -24,6 +27,17 @@ const (
 	startMapID int16 = 2005
 )
 
+// maxCharNameLen 受限於 warehouse_items.char_name VARCHAR(16)。
+const maxCharNameLen = 16
+
+// validCharName 拒絕空名稱、超長名稱，以及含空白、控制字元或解碼失敗字元的名稱。
+func validCharName(name string) bool {
+	n := utf8.RuneCountInString(name)
+	return n > 0 && n <= maxCharNameLen && !strings.ContainsFunc(name, func(r rune) bool {
+		return r == utf8.RuneError || unicode.IsSpace(r) || !unicode.IsGraphic(r)
+	})
+}
+
 // HandleCreateChar processes C_CreateChar (opcode 84).
 // Class stat tables and initial HP/MP formulas are in Lua (scripts/character/creation.lua).
 func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
@@ -38,7 +52,7 @@ func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 	intel := int16(r.ReadC())
 
 	// Validate name
-	if len(name) == 0 {
+	if !validCharName(name) {
 		sendCharCreateStatus(sess, charCreateInvalidName)
 		return
 	}

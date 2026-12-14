@@ -127,11 +127,12 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		AttackView:   true, // Java: is_attack_view 預設啟用浮動傷害數字
 		Inv:          world.NewInventory(),
 	}
-	// 載入帳號的倉庫密碼
+	// 載入帳號的倉庫密碼與權限。GM 權限可設在帳號或角色上，取較高者。
 	if deps.AccountRepo != nil {
 		acct, acctErr := deps.AccountRepo.Load(ctx, sess.AccountName)
 		if acctErr == nil && acct != nil {
 			player.WarehousePassword = acct.WarehousePassword
+			player.AccessLevel = max(player.AccessLevel, acct.AccessLevel)
 		}
 	}
 

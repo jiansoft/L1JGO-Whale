@@ -63,7 +63,7 @@ func TestCastleWithdrawUsesItemCreateForAdena(t *testing.T) {
 		CharID:    1,
 		Name:      "castle-test",
 		ClanID:    7,
-		ClanRank:  1,
+		ClanRank:  world.ClanRankPrince,
 		Session:   sess,
 		Inv:       world.NewInventory(),
 	}

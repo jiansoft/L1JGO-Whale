@@ -336,6 +336,12 @@ func (s *PartySystem) InviteResponse(player *world.PlayerInfo, inviterID int32, 
 		return
 	}
 
+	// 發出邀請後受邀者可能已加入別的隊伍
+	if s.deps.World.Parties.IsInParty(player.CharID) {
+		handler.SendServerMessage(inviter.Session, 415) // 您無法邀請已經參加其他隊伍的人。
+		return
+	}
+
 	// 從邀請上下文取得隊伍類型
 	pType := world.PartyType(player.PartyInviteType)
 
@@ -384,6 +390,11 @@ func (s *PartySystem) ChatInviteResponse(player *world.PlayerInfo, inviterID int
 	}
 
 	if inviter == nil {
+		return
+	}
+
+	if s.deps.World.ChatParties.IsInParty(player.CharID) {
+		handler.SendServerMessage(inviter.Session, 415) // 您無法邀請已經參加其他隊伍的人。
 		return
 	}
 

@@ -1606,8 +1606,8 @@ func handleCatapultAction(sess *net.Session, player *world.PlayerInfo, npc *worl
 		return
 	}
 
-	// 必須是君主（ClanRank: 0=盟主, 7=聯盟盟主）
-	if player.ClanRank != 0 && player.ClanRank != 7 {
+	// 必須是君主（血盟盟主或聯盟君主）
+	if player.ClanRank != world.ClanRankPrince && player.ClanRank != world.ClanRankLeaguePrince {
 		SendServerMessage(sess, 2498) // 只有血盟君主才可
 		return
 	}
