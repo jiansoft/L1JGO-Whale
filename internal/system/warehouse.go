@@ -50,19 +50,8 @@ func (s *WarehouseSystem) OpenWarehouseDeposit(sess *net.Session, player *world.
 // OpenClanWarehouse 開啟血盟倉庫，含權限驗證與單人使用鎖定。
 // Java: S_RetrievePledgeList 建構函數中執行鎖定。
 func (s *WarehouseSystem) OpenClanWarehouse(sess *net.Session, player *world.PlayerInfo, npcObjID int32) {
-	if player.ClanID == 0 {
-		handler.SendServerMessage(sess, 208) // 必須加入血盟
-		return
-	}
-	// Java: 禁止 rank=7（一般成員）和 rank=2（聯盟一般）
-	if player.ClanRank == world.ClanRankPublic || player.ClanRank == world.ClanRankLeaguePublic {
-		handler.SendServerMessage(sess, 728) // 等級不符
-		return
-	}
-
-	clan := s.deps.World.Clans.GetClan(player.ClanID)
+	clan := s.clanWarehouseOf(sess, player)
 	if clan == nil {
-		handler.SendServerMessage(sess, 208)
 		return
 	}
 
@@ -89,6 +78,44 @@ func (s *WarehouseSystem) OpenClanWarehouse(sess *net.Session, player *world.Pla
 	)
 }
 
+// clanWarehouseOf 回傳玩家有權使用其倉庫的血盟；沒有權限時送出訊息並回傳 nil。
+func (s *WarehouseSystem) clanWarehouseOf(sess *net.Session, player *world.PlayerInfo) *world.ClanInfo {
+	if player.ClanID == 0 {
+		handler.SendServerMessage(sess, 208) // 必須加入血盟
+		return nil
+	}
+	// Java: 禁止 rank=7（一般成員）和 rank=2（聯盟一般）
+	if player.ClanRank == world.ClanRankPublic || player.ClanRank == world.ClanRankLeaguePublic {
+		handler.SendServerMessage(sess, 728) // 等級不符
+		return nil
+	}
+	clan := s.deps.World.Clans.GetClan(player.ClanID)
+	if clan == nil {
+		handler.SendServerMessage(sess, 208)
+	}
+	return clan
+}
+
+// allowClanWarehouseOp 檢查血盟倉庫的存取封包。封包不一定經過 OpenClanWarehouse，
+// 所以權限與單人使用鎖定要在這裡再驗一次：存入時鎖不可在別人手上；
+// 領出的清單是開啟時載入的，必須仍持有當時取得的鎖。
+func (s *WarehouseSystem) allowClanWarehouseOp(sess *net.Session, player *world.PlayerInfo, isDeposit bool) bool {
+	clan := s.clanWarehouseOf(sess, player)
+	if clan == nil {
+		s.releaseClanWarehouseLock(player)
+		return false
+	}
+	switch clan.WarehouseUsingCharID {
+	case player.CharID:
+		return true
+	case 0:
+		return isDeposit
+	default:
+		handler.SendServerMessage(sess, 209) // 血盟倉庫正被他人使用
+		return false
+	}
+}
+
 // HandleWarehouseOp 處理倉庫存入/領出操作。
 // 由 handler.HandleWarehouseResult 在封包解析後呼叫。
 func (s *WarehouseSystem) HandleWarehouseOp(sess *net.Session, r *packet.Reader, resultType byte, count int, player *world.PlayerInfo) {
@@ -101,6 +128,16 @@ func (s *WarehouseSystem) HandleWarehouseOp(sess *net.Session, r *packet.Reader,
 	if count == 0 && whType == handler.WhTypeClan {
 		s.releaseClanWarehouseLock(player)
 		return
+	}
+
+	if whType == handler.WhTypeClan {
+		if !s.allowClanWarehouseOp(sess, player, isDeposit) {
+			return
+		}
+		// 存入要併進現有堆疊，別的成員可能動過倉庫，清單一律重新載入。
+		if isDeposit {
+			player.WarehouseItems = nil
+		}
 	}
 
 	// 3.80C 客戶端的 "storage" 對話框「存放物品」按鈕會直接開啟存入介面，

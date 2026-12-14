@@ -274,7 +274,6 @@ func TestClanWarehouseStaleMemberCacheCannotDuplicate(t *testing.T) {
 }
 
 func TestClanWarehousePacketRechecksRankAndLock(t *testing.T) {
-	t.Skip("已知缺陷：血盟倉庫操作封包不重查階級與使用鎖，先送存入封包即可繞過")
 	s, deps := newWarehouseFlow(t)
 	leader, sl := newFlowPlayer(t, deps, 1, "甲")
 	low, sw := newFlowPlayer(t, deps, 2, "乙")
@@ -291,6 +290,60 @@ func TestClanWarehousePacketRechecksRankAndLock(t *testing.T) {
 	}
 	if got := total(low, itemPotion); got != 0 {
 		t.Fatalf("一般成員領走了 %d 個", got)
+	}
+}
+
+func TestClanWarehousePacketRespectsLock(t *testing.T) {
+	s, deps := newWarehouseFlow(t)
+	a, sa := newFlowPlayer(t, deps, 1, "甲")
+	b, sb := newFlowPlayer(t, deps, 2, "乙")
+	clan := newFlowClan(t, deps, a, b)
+	give(t, deps, b, world.AdenaItemID, 100)
+	mine := give(t, deps, a, itemPotion, 5)
+	other := give(t, deps, b, itemPotion, 5)
+	s.HandleWarehouseOp(sa, dwords(mine.ObjectID, 5), opClanDeposit, 1, a)
+
+	s.OpenClanWarehouse(sa, a, 9000)
+	s.HandleWarehouseOp(sb, dwords(other.ObjectID, 5), opClanDeposit, 1, b) // 甲使用中
+	if total(b, itemPotion) != 5 || clan.WarehouseUsingCharID != a.CharID {
+		t.Fatalf("別人使用中不可存入 背包=%d 鎖定者=%d", total(b, itemPotion), clan.WarehouseUsingCharID)
+	}
+	listed := cached(a, itemPotion).TempObjID
+	s.HandleWarehouseOp(sa, dwords(), opClanWithdraw, 0, a) // 按取消
+	s.HandleWarehouseOp(sa, dwords(listed, 5), opClanWithdraw, 1, a)
+	if total(a, itemPotion) != 0 {
+		t.Fatal("取消後沒有重新開啟就不可領出")
+	}
+
+	// 使用中被降階：拒絕並解除鎖定
+	s.OpenClanWarehouse(sa, a, 9000)
+	a.ClanRank = world.ClanRankPublic
+	s.HandleWarehouseOp(sa, dwords(cached(a, itemPotion).TempObjID, 5), opClanWithdraw, 1, a)
+	if total(a, itemPotion) != 0 || clan.WarehouseUsingCharID != 0 {
+		t.Fatalf("降階後不可領出 背包=%d 鎖定者=%d", total(a, itemPotion), clan.WarehouseUsingCharID)
+	}
+}
+
+// 清單過期時併入一個已被別人領空的堆疊，道具不可消失。
+func TestClanWarehouseDepositWithStaleListKeepsItems(t *testing.T) {
+	s, deps := newWarehouseFlow(t)
+	a, sa := newFlowPlayer(t, deps, 1, "甲")
+	b, sb := newFlowPlayer(t, deps, 2, "乙")
+	clan := newFlowClan(t, deps, a, b)
+	give(t, deps, a, world.AdenaItemID, 100)
+	mine := give(t, deps, a, itemPotion, 5)
+	other := give(t, deps, b, itemPotion, 7)
+	s.HandleWarehouseOp(sa, dwords(mine.ObjectID, 5), opClanDeposit, 1, a)
+
+	s.OpenClanWarehouse(sb, b, 9000)
+	s.HandleWarehouseOp(sb, dwords(), opClanDeposit, 0, b) // 乙手上留著清單
+	s.OpenClanWarehouse(sa, a, 9000)
+	s.HandleWarehouseOp(sa, dwords(cached(a, itemPotion).TempObjID, 5), opClanWithdraw, 1, a)
+	s.HandleWarehouseOp(sb, dwords(other.ObjectID, 7), opClanDeposit, 1, b)
+
+	rows := stored(t, deps, clan.ClanName, handler.WhTypeClan)[itemPotion]
+	if len(rows) != 1 || rows[0] != 7 || total(b, itemPotion) != 0 {
+		t.Fatalf("存入的 7 個應在倉庫 db=%v 背包=%d", rows, total(b, itemPotion))
 	}
 }
 
