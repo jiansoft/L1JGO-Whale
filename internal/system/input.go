@@ -355,6 +355,16 @@ func (s *InputSystem) handleDisconnect(sess *net.Session) {
 		}
 		cancel3()
 
+		// 魔法書學會的魔法；漏存的話，下次自動存檔前斷線就會遺失
+		ctxSpell, cancelSpell := context.WithTimeout(context.Background(), 3*time.Second)
+		if err := s.charRepo.SaveKnownSpells(ctxSpell, player.Name, player.KnownSpells); err != nil {
+			s.log.Error("斷線存檔魔法書失敗",
+				zap.String("name", player.Name),
+				zap.Error(err),
+			)
+		}
+		cancelSpell()
+
 		// 存檔限時地圖已使用時間（JSONB）
 		if len(player.MapTimeUsed) > 0 {
 			ctx3b, cancel3b := context.WithTimeout(context.Background(), 3*time.Second)
@@ -368,18 +378,17 @@ func (s *InputSystem) handleDisconnect(sess *net.Session) {
 		}
 
 		// Save active buffs to DB (including polymorph state)
-		if s.buffRepo != nil && len(player.ActiveBuffs) > 0 {
+		// 沒有 buff 也要寫入：要清掉先前自動存檔留下的紀錄，否則下次登入會復活
+		if s.buffRepo != nil {
 			buffRows := buffRowsFromPlayer(player)
-			if len(buffRows) > 0 {
-				ctx4, cancel4 := context.WithTimeout(context.Background(), 3*time.Second)
-				if err := s.buffRepo.SaveBuffs(ctx4, player.CharID, buffRows); err != nil {
-					s.log.Error("斷線存檔buff失敗",
-						zap.String("name", player.Name),
-						zap.Error(err),
-					)
-				}
-				cancel4()
+			ctx4, cancel4 := context.WithTimeout(context.Background(), 3*time.Second)
+			if err := s.buffRepo.SaveBuffs(ctx4, player.CharID, buffRows); err != nil {
+				s.log.Error("斷線存檔buff失敗",
+					zap.String("name", player.Name),
+					zap.Error(err),
+				)
 			}
+			cancel4()
 		}
 	}
 
@@ -640,6 +649,7 @@ func (s *InputSystem) cleanupCompanions(player *world.PlayerInfo) {
 			})
 			cancel()
 		}
+		ws.ReturnPetItems(player, pet)
 		ws.RemovePet(pet.ID)
 		nearby := ws.GetNearbyPlayersInShow(pet.X, pet.Y, pet.MapID, 0, pet.ShowID)
 		for _, viewer := range nearby {

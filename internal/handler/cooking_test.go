@@ -33,7 +33,8 @@ func (s *cookingNpcServiceStub) ConsumeItem(_ *gonet.Session, _ *world.PlayerInf
 	s.consumedCount = count
 	return true
 }
-func (s *cookingNpcServiceStub) Refine(*gonet.Session, *world.PlayerInfo, *world.InvItem, int32, int32) {
+func (s *cookingNpcServiceStub) Refine(*gonet.Session, *world.PlayerInfo, []RefineInput, int32, int32) bool {
+	return true
 }
 func (s *cookingNpcServiceStub) FireSmithCraft(*gonet.Session, *world.PlayerInfo, *data.FireSmithRecipe, int32, int32) {
 }

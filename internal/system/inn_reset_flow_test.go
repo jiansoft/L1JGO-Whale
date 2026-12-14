@@ -1,6 +1,7 @@
 package system
 
 import (
+	"math"
 	"testing"
 
 	"github.com/l1jgo/server/internal/handler"
@@ -185,5 +186,26 @@ func TestInnRentHugeAmountRejected(t *testing.T) {
 	s.RentRoom(sess, p, 900, flowInnNpc, 10_000_000) // 300*10,000,000 溢位為 -1,294,967,296
 	if got := total(p, world.AdenaItemID); got > 1000 || total(p, innKeyItemID) != 0 {
 		t.Fatalf("金幣=%d 鑰匙=%d", got, total(p, innKeyItemID))
+	}
+}
+
+// TestInnKeyAmountLimit 鑰匙數量由客戶端提供，超過上限（含會讓總價溢位的數量）一律拒絕。
+func TestInnKeyAmountLimit(t *testing.T) {
+	s, deps := newInnFlow(t)
+	p, sess := newFlowPlayer(t, deps, 1, "甲")
+	give(t, deps, p, world.AdenaItemID, 100_000)
+	// 300 × 7158279 在 int32 會變成負數；300 × 14316559 會繞回 404
+	for _, amount := range []int32{0, -1, 9, 7_158_279, 14_316_559, math.MaxInt32} {
+		p.PendingInnRoomNum = 0
+		s.RentRoom(sess, p, 900, flowInnNpc, amount)
+		drainSkillTestPackets(sess)
+		if total(p, world.AdenaItemID) != 100_000 || total(p, innKeyItemID) != 0 {
+			t.Fatalf("數量 %d：金=%d 鑰匙=%d", amount, total(p, world.AdenaItemID), total(p, innKeyItemID))
+		}
+	}
+	p.PendingInnRoomNum = 0
+	s.RentRoom(sess, p, 900, flowInnNpc, 8)
+	if total(p, world.AdenaItemID) != 100_000-8*300 || total(p, innKeyItemID) != 8 {
+		t.Fatalf("上限 8 把應可租：金=%d 鑰匙=%d", total(p, world.AdenaItemID), total(p, innKeyItemID))
 	}
 }

@@ -155,11 +155,6 @@ func HandleRingTeleport(sess *net.Session, player *world.PlayerInfo, item *world
 		return
 	}
 
-	if player.MarriageRingID == 0 || item.ItemID != player.MarriageRingID {
-		SendServerMessage(sess, 79) // "沒有任何事情發生"
-		return
-	}
-
 	partner := deps.World.GetByCharID(player.PartnerID)
 	if partner == nil {
 		SendServerMessage(sess, 546) // 配偶不在線

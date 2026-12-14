@@ -1,5 +1,7 @@
 package world
 
+import "slices"
+
 // PetStatus represents the AI behavior mode of a pet.
 // Values must match Java L1PetInstance exactly (3.80C client expects these).
 type PetStatus int
@@ -24,6 +26,51 @@ type PetInvItem struct {
 	Equipped bool
 	IsWeapon bool // true = tooth/weapon, false = armor
 	Bless    byte
+	Origin   *InvItem // 交給寵物前的道具實例；歸還與存檔時沿用，保留強化值等欄位
+}
+
+// InvItem 回傳放回主人背包用的道具。
+func (it *PetInvItem) InvItem() *InvItem {
+	if it.Origin != nil {
+		return it.Origin
+	}
+	return &InvItem{
+		ObjectID: it.ObjectID, ItemID: it.ItemID, Name: it.Name, InvGfx: it.GfxID,
+		Count: it.Count, Bless: it.Bless, Identified: true,
+	}
+}
+
+// ReturnPetItems 把寵物身上的道具全部放回主人背包並回傳這些道具。
+// 寵物身上的道具只存在記憶體，寵物離開世界前一定要呼叫。
+// 不受背包格數限制：寧可暫時超過上限，也不可讓道具消失。
+func (s *State) ReturnPetItems(owner *PlayerInfo, pet *PetInfo) []*InvItem {
+	if len(pet.Items) == 0 {
+		return nil
+	}
+	returned := make([]*InvItem, 0, len(pet.Items))
+	for _, it := range pet.Items {
+		returned = append(returned, it.InvItem())
+	}
+	owner.Inv.Items = append(owner.Inv.Items, returned...)
+	pet.Items = nil
+	pet.WeaponObjID, pet.ArmorObjID = 0, 0
+	owner.Dirty = true
+	return returned
+}
+
+// InventoryForSave 回傳存檔用的背包內容：把寵物身上的道具一併算入主人背包，
+// 伺服器重啟或異常中止後才不會遺失。
+func (s *State) InventoryForSave(p *PlayerInfo) *Inventory {
+	var held []*InvItem
+	for _, pet := range s.GetPetsByOwner(p.CharID) {
+		for _, it := range pet.Items {
+			held = append(held, it.InvItem())
+		}
+	}
+	if len(held) == 0 {
+		return p.Inv
+	}
+	return &Inventory{Items: slices.Concat(p.Inv.Items, held)}
 }
 
 // PetInfo holds in-memory data for a pet currently spawned in-world.

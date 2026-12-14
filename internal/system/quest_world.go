@@ -63,8 +63,8 @@ func NewQuestWorldSystem(ws *world.State, dungeons *data.DungeonTable, deps *han
 func (s *QuestWorldSystem) Phase() coresys.Phase { return coresys.PhasePostUpdate }
 
 // Update 每 tick 增進系統時間並檢查：
-//   1. on_timer 觸發類 round 是否到期
-//   2. 時間限制副本是否過期
+//  1. on_timer 觸發類 round 是否到期
+//  2. 時間限制副本是否過期
 func (s *QuestWorldSystem) Update(_ time.Duration) {
 	s.mu.Lock()
 	s.tick++
@@ -446,6 +446,12 @@ func (s *QuestWorldSystem) cleanupExitItems(player *world.PlayerInfo, def *data.
 			it := player.Inv.FindByItemID(itemID)
 			if it == nil {
 				break
+			}
+			// 裝備中的要先脫下，否則裝備欄仍指向已刪除的道具，能力會帶出副本
+			if it.Equipped && player.Session != nil && s.deps.Equip != nil {
+				if slot := s.deps.Equip.FindEquippedSlot(player, it); slot != world.SlotNone {
+					s.deps.Equip.UnequipSlot(player.Session, player, slot)
+				}
 			}
 			objID := it.ObjectID
 			removed := player.Inv.RemoveItem(objID, it.Count)

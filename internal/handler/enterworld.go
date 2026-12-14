@@ -121,6 +121,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		FoodFullTime: -1,      // 登入時重置生存吶喊計時（Java: _h_time = -1）
 		AccessLevel:  ch.AccessLevel,
 		PKCount:      ch.PKCount,
+		PartnerID:    ch.PartnerID,
 		HighLevel:    ch.HighLevel,
 		ExpRes:       ch.ExpRes,
 		Karma:        ch.Karma,
@@ -240,12 +241,8 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	SendKarma(sess, player.Karma)
 
 	// 13. 屬性配點對話框（等級 51+）
-	if player.Level >= bonusStatMinLevel {
-		available := player.Level - 50 - player.BonusStats
-		totalStats := player.Str + player.Dex + player.Con + player.Wis + player.Intel + player.Cha
-		if available > 0 && totalStats < maxTotalStats {
-			sendRaiseAttrDialog(sess, player.CharID)
-		}
+	if CanAllocStat(player) {
+		sendRaiseAttrDialog(sess, player.CharID)
 	}
 
 	// 初始化 Known 集合（VisibilitySystem 用於 AOI diff）

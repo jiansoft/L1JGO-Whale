@@ -5,6 +5,7 @@ import (
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
+	"slices"
 )
 
 // --- 血盟配對系統（Clan Matching） ---
@@ -20,16 +21,16 @@ type ClanMatchingEntry struct {
 
 // ClanMatchingApply 血盟配對申請記錄。
 type ClanMatchingApply struct {
-	PCName  string
-	PCObjID int32
+	PCName   string
+	PCObjID  int32
 	ClanName string
-	ClanID  int32
+	ClanID   int32
 }
 
 // ClanMatchingManager 管理血盟配對資料。
 type ClanMatchingManager struct {
-	listings map[string]*ClanMatchingEntry   // clanName → entry
-	applies  map[int32][]*ClanMatchingApply  // clanID → applies
+	listings map[string]*ClanMatchingEntry  // clanName → entry
+	applies  map[int32][]*ClanMatchingApply // clanID → applies
 }
 
 // NewClanMatchingManager 建構血盟配對管理器。
@@ -175,8 +176,8 @@ func handleClanMatchingBrowse(sess *net.Session, player *world.PlayerInfo, deps 
 	listings := deps.ClanMatching.GetAllListings()
 
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CLANMATCHING)
-	w.WriteC(2)                  // type=2
-	w.WriteC(0)                  // padding
+	w.WriteC(2)                   // type=2
+	w.WriteC(0)                   // padding
 	w.WriteC(byte(len(listings))) // count
 
 	for _, entry := range listings {
@@ -184,8 +185,8 @@ func handleClanMatchingBrowse(sess *net.Session, player *world.PlayerInfo, deps 
 		if clan == nil {
 			continue
 		}
-		w.WriteD(clan.ClanID)    // clan_id
-		w.WriteS(clan.ClanName)  // clan_name
+		w.WriteD(clan.ClanID)     // clan_id
+		w.WriteS(clan.ClanName)   // clan_name
 		w.WriteS(clan.LeaderName) // leader_name
 
 		// 計算線上人數
@@ -195,13 +196,13 @@ func handleClanMatchingBrowse(sess *net.Session, player *world.PlayerInfo, deps 
 				online++
 			}
 		}
-		w.WriteD(online)         // online_count
-		w.WriteC(byte(entry.Type)) // clan_type
+		w.WriteD(online)                       // online_count
+		w.WriteC(byte(entry.Type))             // clan_type
 		w.WriteC(boolByte(clan.HasCastle > 0)) // has_house
-		w.WriteC(0)              // in_war (暫時固定 0)
-		w.WriteC(0)              // padding
-		w.WriteS(entry.Text)     // clan_desc
-		w.WriteD(clan.EmblemID)  // emblem_id
+		w.WriteC(0)                            // in_war (暫時固定 0)
+		w.WriteC(0)                            // padding
+		w.WriteS(entry.Text)                   // clan_desc
+		w.WriteD(clan.EmblemID)                // emblem_id
 	}
 
 	sess.Send(w.Bytes())
@@ -211,9 +212,9 @@ func handleClanMatchingBrowse(sess *net.Session, player *world.PlayerInfo, deps 
 func handleClanMatchingMyApplies(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	// 簡化版：回傳空列表
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CLANMATCHING)
-	w.WriteC(3)  // type=3
-	w.WriteC(0)  // padding
-	w.WriteC(0)  // count=0
+	w.WriteC(3) // type=3
+	w.WriteC(0) // padding
+	w.WriteC(0) // count=0
 	sess.Send(w.Bytes())
 }
 
@@ -241,10 +242,10 @@ func handleClanMatchingInvites(sess *net.Session, player *world.PlayerInfo, deps
 	applies := deps.ClanMatching.GetApplies(player.ClanID)
 
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CLANMATCHING)
-	w.WriteC(4) // type=4
-	w.WriteC(0) // padding
-	w.WriteC(2) // padding（Java: 固定寫 2）
-	w.WriteC(0) // padding
+	w.WriteC(4)                  // type=4
+	w.WriteC(0)                  // padding
+	w.WriteC(2)                  // padding（Java: 固定寫 2）
+	w.WriteC(0)                  // padding
 	w.WriteC(byte(len(applies))) // count
 
 	for _, apply := range applies {
@@ -292,24 +293,41 @@ func handleClanMatchingApply(sess *net.Session, player *world.PlayerInfo, clanID
 
 	// 回應客戶端
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CLANMATCHING)
-	w.WriteC(5)       // type=5
-	w.WriteC(0)       // padding
-	w.WriteD(clanID)  // target_id
-	w.WriteC(0)       // htype
+	w.WriteC(5)      // type=5
+	w.WriteC(0)      // padding
+	w.WriteD(clanID) // target_id
+	w.WriteC(0)      // htype
 	sess.Send(w.Bytes())
 }
 
 // handleClanMatchingDecision 處理加入許可/拒絕/取消（type=6）。
+// canApproveJoin 只有君主與守護騎士能處理入盟申請。
+func canApproveJoin(player *world.PlayerInfo, deps *Deps) bool {
+	clan := deps.World.Clans.GetClan(player.ClanID)
+	if clan == nil {
+		return false
+	}
+	member := clan.Members[player.CharID]
+	return member != nil && (member.Rank == world.ClanRankPrince || member.Rank == world.ClanRankGuardian)
+}
+
 func handleClanMatchingDecision(sess *net.Session, player *world.PlayerInfo, targetID int32, subType uint8, deps *Deps) {
 	switch subType {
 	case 1: // 許可
 		// 透過 JoinResponse 流程加入血盟（模擬盟主同意加入）
-		if deps.Clan != nil && player.ClanID != 0 {
-			deps.Clan.JoinResponse(sess, player, targetID, true)
+		// 只能核准真的提出過申請的人，否則任何人都能被直接拉進血盟
+		applied := slices.ContainsFunc(deps.ClanMatching.GetApplies(player.ClanID),
+			func(a *ClanMatchingApply) bool { return a.PCObjID == targetID })
+		if deps.Clan == nil || player.ClanID == 0 || !applied || !canApproveJoin(player, deps) {
+			return
 		}
+		deps.Clan.JoinResponse(sess, player, targetID, true)
 		deps.ClanMatching.RemoveApply(player.ClanID, targetID)
 
 	case 2: // 拒絕
+		if !canApproveJoin(player, deps) {
+			return
+		}
 		deps.ClanMatching.RemoveApply(player.ClanID, targetID)
 		// 通知申請人（如果線上）
 		applicant := deps.World.GetByCharID(targetID)

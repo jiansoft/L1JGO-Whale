@@ -45,6 +45,11 @@ func HandleChangeChar(sess *net.Session, _ *packet.Reader, deps *Deps) {
 
 		broadcastChangeCharRemoveObject(player, deps.World, sess.ID)
 
+		// 寵物身上的道具只存在記憶體，存檔前先還給主人
+		for _, pet := range deps.World.GetPetsByOwner(player.CharID) {
+			deps.World.ReturnPetItems(player, pet)
+		}
+
 		// Save full character state
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		row := CharacterSaveRow(player)
@@ -95,16 +100,15 @@ func HandleChangeChar(sess *net.Session, _ *packet.Reader, deps *Deps) {
 		}
 
 		// Save active buffs (including polymorph state)
-		if deps.BuffRepo != nil && len(player.ActiveBuffs) > 0 {
+		// 沒有 buff 也要寫入，清掉先前自動存檔留下的紀錄
+		if deps.BuffRepo != nil {
 			buffRows := BuffRowsFromPlayer(player)
-			if len(buffRows) > 0 {
-				ctx5, cancel5 := context.WithTimeout(context.Background(), 3*time.Second)
-				if err := deps.BuffRepo.SaveBuffs(ctx5, player.CharID, buffRows); err != nil {
-					deps.Log.Error("切換角色時存檔buff失敗",
-						zap.String("name", player.Name), zap.Error(err))
-				}
-				cancel5()
+			ctx5, cancel5 := context.WithTimeout(context.Background(), 3*time.Second)
+			if err := deps.BuffRepo.SaveBuffs(ctx5, player.CharID, buffRows); err != nil {
+				deps.Log.Error("切換角色時存檔buff失敗",
+					zap.String("name", player.Name), zap.Error(err))
 			}
+			cancel5()
 		}
 	}
 

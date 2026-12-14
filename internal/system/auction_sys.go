@@ -120,18 +120,18 @@ func (s *AuctionSystem) PlaceBid(sess *net.Session, player *world.PlayerInfo, ho
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
+	// 更新 DB。必須在退款之前：寫入失敗時前一位競標者仍在紀錄上，先退款會重複退
+	if err := s.repo.UpdateBid(ctx, houseID, amount, player.Name, player.CharID); err != nil {
+		s.log.Error("更新拍賣出價失敗", zap.Error(err))
+		return false
+	}
+
 	// 退還前一位競標者的金幣
 	if entry.BidderID != 0 {
 		s.payOwner(ctx, entry.BidderID, entry.Bidder, entry.Price)
 		if prev := s.ws.GetByName(entry.Bidder); prev != nil {
 			handler.SendServerMsgWithParam(prev.Session, 525, player.Name) // "{0} 出了更高的價錢"
 		}
-	}
-
-	// 更新 DB
-	if err := s.repo.UpdateBid(ctx, houseID, amount, player.Name, player.CharID); err != nil {
-		s.log.Error("更新拍賣出價失敗", zap.Error(err))
-		return false
 	}
 
 	// 扣金幣（直接在 system 層操作，不再反向呼叫 handler）

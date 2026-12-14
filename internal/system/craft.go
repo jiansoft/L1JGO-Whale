@@ -66,6 +66,10 @@ func (s *CraftSystem) ExecuteCraft(sess *net.Session, player *world.PlayerInfo, 
 	if amount <= 0 {
 		return
 	}
+	// 批量製作的配方代號由客戶端送來，必須屬於正在對話的 NPC
+	if npc != nil && recipe.NpcID != 0 && recipe.NpcID != npc.NpcID {
+		return
+	}
 
 	npcObjID := int32(0)
 	npcName := ""
@@ -107,9 +111,10 @@ func (s *CraftSystem) ExecuteCraft(sess *net.Session, player *world.PlayerInfo, 
 	}
 
 	// 材料檢查（數量 + 強化值）
+	// amount 由客戶端提供，需求量用 int64 計算，避免溢位後略過材料檢查
 	for _, mat := range recipe.Materials {
-		have := countUnequippedByIDEnchant(player.Inv, mat.ItemID, mat.EnchantLvl)
-		need := mat.Amount * amount
+		have := int64(countUnequippedByIDEnchant(player.Inv, mat.ItemID, mat.EnchantLvl))
+		need := int64(mat.Amount) * int64(amount)
 		if have < need {
 			shortage := need - have
 			itemInfo := s.deps.Items.Get(mat.ItemID)
@@ -118,6 +123,15 @@ func (s *CraftSystem) ExecuteCraft(sess *net.Session, player *world.PlayerInfo, 
 				name = itemInfo.Name
 			}
 			handler.SendServerMessageArgs(sess, 337, name, fmt.Sprintf("%d", shortage))
+			handler.SendCloseList(sess, npcObjID)
+			return
+		}
+	}
+
+	// 成品數量不可超過堆疊上限（需在消耗材料前檢查）
+	for _, out := range recipe.Items {
+		if !player.Inv.StackFits(out.ItemID, int64(out.Amount)*int64(amount)) {
+			sendStackLimit(sess)
 			handler.SendCloseList(sess, npcObjID)
 			return
 		}

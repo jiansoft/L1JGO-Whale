@@ -193,7 +193,7 @@ func handleInnHall(sess *net.Session, player *world.PlayerInfo, npcObjID, npcID 
 		player.PendingInnNpcObjID = npcObjID
 		player.PendingInnRoomNum = roomNumber
 		player.PendingInnHall = true
-		sendInnKeyDialog(sess, npcObjID, 300, 1, 16, "inn12", deps.World.GetNpc(npcObjID))
+		sendInnKeyDialog(sess, npcObjID, 300, 1, 8, "inn12", deps.World.GetNpc(npcObjID))
 	}
 }
 

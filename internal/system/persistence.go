@@ -73,7 +73,7 @@ func (s *PersistenceSystem) savePlayers(dirtyOnly bool) {
 			s.log.Error("自動存檔角色失敗", zap.String("name", p.Name), zap.Error(err))
 			return
 		}
-		if err := s.itemRepo.SaveInventory(ctx, p.CharID, p.Inv, &p.Equip); err != nil {
+		if err := s.itemRepo.SaveInventory(ctx, p.CharID, s.world.InventoryForSave(p), &p.Equip); err != nil {
 			s.log.Error("自動存檔背包失敗", zap.String("name", p.Name), zap.Error(err))
 			return
 		}
@@ -89,12 +89,11 @@ func (s *PersistenceSystem) savePlayers(dirtyOnly bool) {
 			}
 		}
 		// Save active buffs (including polymorph state)
-		if s.buffRepo != nil && len(p.ActiveBuffs) > 0 {
+		// 沒有 buff 也要寫入，清掉上一次存檔留下的紀錄
+		if s.buffRepo != nil {
 			buffRows := handler.BuffRowsFromPlayer(p)
-			if len(buffRows) > 0 {
-				if err := s.buffRepo.SaveBuffs(ctx, p.CharID, buffRows); err != nil {
-					s.log.Error("自動存檔buff失敗", zap.String("name", p.Name), zap.Error(err))
-				}
+			if err := s.buffRepo.SaveBuffs(ctx, p.CharID, buffRows); err != nil {
+				s.log.Error("自動存檔buff失敗", zap.String("name", p.Name), zap.Error(err))
 			}
 		}
 		p.Dirty = false

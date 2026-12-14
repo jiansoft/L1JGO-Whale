@@ -26,51 +26,45 @@ func NewStatAllocSystem(deps *handler.Deps) *StatAllocSystem {
 // AllocStat 分配一個屬性點。回傳是否成功。
 func (s *StatAllocSystem) AllocStat(sess *net.Session, player *world.PlayerInfo, statName string) {
 	// 檢查可用配點
-	available := player.Level - 50 - player.BonusStats
-	if available <= 0 {
+	if !handler.CanAllocStat(player) {
 		return
 	}
+	// 上限看基礎值：裝備與 buff 加成不能讓玩家少點屬性
+	base := handler.BaseStats(player)
 
-	// 檢查六屬性總和上限
-	totalStats := player.Str + player.Dex + player.Con + player.Wis + player.Intel + player.Cha
-	if totalStats >= maxTotalStats {
-		return
-	}
-
-	// 套用屬性增加
 	switch statName {
 	case "str":
-		if player.Str >= maxStatValue {
+		if base.Str >= maxStatValue {
 			handler.SendServerMessage(sess, 481)
 			return
 		}
 		player.Str++
 	case "dex":
-		if player.Dex >= maxStatValue {
+		if base.Dex >= maxStatValue {
 			handler.SendServerMessage(sess, 481)
 			return
 		}
 		player.Dex++
 	case "con":
-		if player.Con >= maxStatValue {
+		if base.Con >= maxStatValue {
 			handler.SendServerMessage(sess, 481)
 			return
 		}
 		player.Con++
 	case "wis":
-		if player.Wis >= maxStatValue {
+		if base.Wis >= maxStatValue {
 			handler.SendServerMessage(sess, 481)
 			return
 		}
 		player.Wis++
 	case "int":
-		if player.Intel >= maxStatValue {
+		if base.Intel >= maxStatValue {
 			handler.SendServerMessage(sess, 481)
 			return
 		}
 		player.Intel++
 	case "cha":
-		if player.Cha >= maxStatValue {
+		if base.Cha >= maxStatValue {
 			handler.SendServerMessage(sess, 481)
 			return
 		}
@@ -88,9 +82,7 @@ func (s *StatAllocSystem) AllocStat(sess *net.Session, player *world.PlayerInfo,
 	handler.SendAbilityScores(sess, player)
 
 	// 若還有剩餘配點，再次顯示配點對話框
-	remainingBonus := player.Level - 50 - player.BonusStats
-	newTotal := player.Str + player.Dex + player.Con + player.Wis + player.Intel + player.Cha
-	if remainingBonus > 0 && newTotal < maxTotalStats {
+	if handler.CanAllocStat(player) {
 		handler.SendRaiseAttrDialog(sess, player.CharID)
 	}
 }

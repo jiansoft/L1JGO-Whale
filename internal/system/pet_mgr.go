@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -229,6 +230,7 @@ func (s *PetSystem) changePetStatus(player *world.PlayerInfo, pet *world.PetInfo
 // DismissPet 解放寵物（轉為野生 NPC、刪除 DB、移除項圈）。
 func (s *PetSystem) DismissPet(pet *world.PetInfo, player *world.PlayerInfo) {
 	ws := s.deps.World
+	s.collectPetItems(player.Session, player, pet)
 
 	// 從世界移除
 	ws.RemovePet(pet.ID)
@@ -298,6 +300,7 @@ func (s *PetSystem) DismissPet(pet *world.PetInfo, player *world.PlayerInfo) {
 // CollectPet 收回寵物至項圈（儲存 DB、從世界移除）。
 func (s *PetSystem) CollectPet(pet *world.PetInfo, player *world.PlayerInfo) {
 	ws := s.deps.World
+	s.collectPetItems(player.Session, player, pet)
 
 	// 儲存到 DB
 	if s.deps.PetRepo != nil {
@@ -430,32 +433,23 @@ func (s *PetSystem) collectPetItems(sess *net.Session, player *world.PlayerInfo,
 	if len(pet.Items) == 0 {
 		return
 	}
-	for _, petItem := range pet.Items {
-		// 先脫下裝備
-		if petItem.Equipped {
-			if petItem.IsWeapon {
-				s.unequipPetWeapon(pet)
-			} else {
-				s.unequipPetArmor(pet)
-			}
-		}
-		// 查詢物品模板取得重量/名稱/圖示
-		name := petItem.Name
-		gfx := petItem.GfxID
-		var weight int32
-		if s.deps.Items != nil {
-			tmpl := s.deps.Items.Get(petItem.ItemID)
-			if tmpl != nil {
-				name = tmpl.Name
-				gfx = tmpl.InvGfx
-				weight = tmpl.Weight
-			}
-		}
-		invItem := player.Inv.AddItemWithID(petItem.ObjectID, petItem.ItemID, petItem.Count,
-			name, gfx, weight, false, petItem.Bless)
-		handler.SendAddItem(sess, invItem)
+	// 先脫下裝備，把能力加成收回
+	if pet.WeaponObjID != 0 {
+		s.unequipPetWeapon(pet)
 	}
-	pet.Items = nil
+	if pet.ArmorObjID != 0 {
+		s.unequipPetArmor(pet)
+	}
+	for _, item := range s.deps.World.ReturnPetItems(player, pet) {
+		var info *data.ItemInfo
+		if s.deps.Items != nil {
+			info = s.deps.Items.Get(item.ItemID)
+		}
+		if info != nil {
+			item.Name, item.InvGfx, item.Weight = info.Name, info.InvGfx, info.Weight
+		}
+		handler.SendAddItem(sess, item, info)
+	}
 	handler.SendPetInventory(sess, pet)
 }
 
@@ -510,6 +504,7 @@ func (s *PetSystem) GiveToPet(sess *net.Session, player *world.PlayerInfo, pet *
 				Equipped: false,
 				IsWeapon: petItemInfo.IsWeapon(),
 				Bless:    invItem.Bless,
+				Origin:   invItem,
 			})
 			handler.SendPetInventory(sess, pet)
 			return
@@ -697,7 +692,7 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 
 	// 移除野生 NPC
 	nearby := companionViewersAt(ws, npc.X, npc.Y, npc.MapID, npc.ShowID)
-	ws.RemoveNpc(npc.ID)
+	s.takeWildNpc(npc)
 	for _, viewer := range nearby {
 		handler.SendRemoveObject(viewer.Session, npc.ID)
 	}
@@ -1104,4 +1099,25 @@ func (s *PetSystem) unequipPetArmor(pet *world.PetInfo) {
 	}
 
 	pet.ArmorObjID = 0
+}
+
+// takeWildNpc 讓被馴服的野生 NPC 離場；有重生設定的照死亡流程排重生（Java: deleteMe → onDecay），
+// 否則每馴服一次地圖上就永久少一隻怪。
+func (s *PetSystem) takeWildNpc(npc *world.NpcInfo) {
+	ws := s.deps.World
+	if s.deps.MapData != nil {
+		s.deps.MapData.SetImpassable(npc.MapID, npc.X, npc.Y, false)
+	}
+	if npc.RespawnDelay <= 0 {
+		ws.RemoveNpc(npc.ID)
+		return
+	}
+	npc.Dead = true
+	npc.AggroTarget = 0
+	ClearHateList(npc)
+	StopNpcChat(npc)
+	ws.NpcDied(npc)
+	ws.NpcCorpseCleanup(npc)
+	npc.DeleteTimer = 0
+	npc.RespawnTimer = npc.RespawnDelay * 5
 }

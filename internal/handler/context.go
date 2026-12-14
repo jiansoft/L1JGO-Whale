@@ -454,6 +454,12 @@ type RankingChecker interface {
 	GetWealthRanking() []RankingEntry
 }
 
+// RefineInput 精煉要消耗的一筆道具。
+type RefineInput struct {
+	ObjectID int32
+	Count    int32
+}
+
 // NpcServiceManager 處理 NPC 服務邏輯（治療、附魔、變身、傳送、升級）。由 system.NpcServiceSystem 實作。
 type NpcServiceManager interface {
 	// NpcFullHeal 處理 NPC 完整治療。
@@ -475,7 +481,7 @@ type NpcServiceManager interface {
 	// ConsumeItem 消耗背包物品（移除 + 發送更新 + 標記 dirty）。
 	ConsumeItem(sess *net.Session, player *world.PlayerInfo, objectID int32, count int32) bool
 	// Refine 火神精煉分解（移除裝備 + 給予結晶體）。
-	Refine(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, crystalItemID int32, crystalCount int32)
+	Refine(sess *net.Session, player *world.PlayerInfo, inputs []RefineInput, crystalItemID int32, crystalCount int32) bool
 	// FireSmithCraft 火神合成（消耗結晶體+契約+催化材料 → 給予成品）。
 	// plusItemObjID/plusItemCount 為客戶端 SmithUI plus 槽拖入的火神之槌/淚 objID 與數量。
 	FireSmithCraft(sess *net.Session, player *world.PlayerInfo, recipe *data.FireSmithRecipe, plusItemObjID int32, plusItemCount int32)

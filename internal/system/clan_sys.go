@@ -214,6 +214,12 @@ func (s *ClanSystem) JoinResponse(sess *net.Session, responder *world.PlayerInfo
 		return
 	}
 
+	// 只有君主與守護騎士能同意入盟（與 JoinRequest 找對象的條件一致）
+	member := clan.Members[responder.CharID]
+	if member == nil || (member.Rank != world.ClanRankPrince && member.Rank != world.ClanRankGuardian) {
+		return
+	}
+
 	// DB：加入成員
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

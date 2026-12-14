@@ -14,6 +14,7 @@ import (
 const (
 	innKeyItemID    int32 = 40312
 	innPricePerKey  int32 = 300
+	innMaxKeys      int32 = 8 // Java: S_HowManyKey(npc, 300, 1, 8, ...)
 	innRentalDurSys       = 4 * time.Hour
 )
 
@@ -99,6 +100,10 @@ func (s *InnSystem) ReturnRoom(sess *net.Session, player *world.PlayerInfo, npcO
 
 // RentRoom 處理租房：扣金幣、建立鑰匙、更新房間。
 func (s *InnSystem) RentRoom(sess *net.Session, player *world.PlayerInfo, npcObjID, npcID int32, amount int32) {
+	// amount 由客戶端提供：不設上限時總價會 int32 溢位，反而讓玩家拿到金幣
+	if amount < 1 || amount > innMaxKeys {
+		return
+	}
 	totalCost := innPricePerKey * amount
 
 	adena := player.Inv.FindByItemID(world.AdenaItemID)

@@ -26,6 +26,7 @@ func newServerDeps(t *testing.T) *handler.Deps {
 	deps.BoardRepo = persist.NewBoardRepo(db)
 	deps.MailRepo = persist.NewMailRepo(db)
 	deps.CastleRepo = persist.NewCastleRepo(db)
+	deps.HouseRepo = persist.NewHouseRepo(db)
 
 	deps.NpcActions = must[*data.NpcActionTable](t)(data.LoadNpcActionTable(dir + "npc_action_list.yaml"))
 	deps.Shops = must[*data.ShopTable](t)(data.LoadShopTable(dir + "shop_list.yaml"))

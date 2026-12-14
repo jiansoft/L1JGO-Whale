@@ -10,6 +10,7 @@ package handler
 // 不在 dialog 套件內直接 import handler 的原因：避免循環依賴。
 
 import (
+	"slices"
 	"time"
 
 	"github.com/l1jgo/server/internal/dialog"
@@ -40,19 +41,20 @@ func (a *dialogEffectAdapter) TakeItem(sess *net.Session, p *world.PlayerInfo, i
 	if p == nil || p.Inv == nil {
 		return false
 	}
-	it := p.Inv.FindByItemID(itemID)
-	if it == nil || it.Count < count {
+	// 只取未裝備的道具
+	i := slices.IndexFunc(p.Inv.Items, func(it *world.InvItem) bool {
+		return it.ItemID == itemID && !it.Equipped && it.Count >= count
+	})
+	if i < 0 {
 		return false
 	}
-	it.Count -= count
-	if it.Count <= 0 {
-		for i := range p.Inv.Items {
-			if p.Inv.Items[i] == it {
-				p.Inv.Items = append(p.Inv.Items[:i], p.Inv.Items[i+1:]...)
-				break
-			}
-		}
+	it := p.Inv.Items[i]
+	if p.Inv.RemoveItem(it.ObjectID, count) {
+		SendRemoveInventoryItem(sess, it.ObjectID)
+	} else {
+		SendItemCountUpdate(sess, it)
 	}
+	SendWeightUpdate(sess, p)
 	p.Dirty = true
 	return true
 }

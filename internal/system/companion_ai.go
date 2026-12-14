@@ -77,9 +77,7 @@ func (s *CompanionAISystem) tickSummons() {
 		// Check if on same map as master
 		if sum.MapID != master.MapID {
 			// Teleport to master
-			s.companionTeleportToMaster(sum.ID, master, func(id int32, x, y int32, h int16) {
-				ws.UpdateSummonPosition(id, x, y, h)
-			})
+			s.summonTeleportToMaster(sum, master)
 			return
 		}
 
@@ -573,10 +571,7 @@ func (s *CompanionAISystem) tickPets() {
 
 		// Check if on same map as master
 		if pet.MapID != master.MapID {
-			s.companionTeleportToMaster(pet.ID, master, func(id int32, x, y int32, h int16) {
-				ws.UpdatePetPosition(id, x, y, h)
-			})
-			pet.MapID = master.MapID
+			s.petTeleportToMaster(pet, master)
 			return
 		}
 
@@ -585,9 +580,7 @@ func (s *CompanionAISystem) tickPets() {
 		// Java: auto-teleport if > 5 tiles from master (for non-rest/extend/alert)
 		if dist > 5 && pet.Status != world.PetStatusRest &&
 			pet.Status != world.PetStatusExtend && pet.Status != world.PetStatusAlert {
-			s.companionTeleportToMaster(pet.ID, master, func(id int32, x, y int32, h int16) {
-				ws.UpdatePetPosition(id, x, y, h)
-			})
+			s.petTeleportToMaster(pet, master)
 			return
 		}
 
@@ -1180,11 +1173,35 @@ func (s *CompanionAISystem) companionMoveToward(objID int32, curX, curY int32, m
 	}
 }
 
-// companionTeleportToMaster moves a companion directly to the master (cross-map or long distance).
-func (s *CompanionAISystem) companionTeleportToMaster(objID int32, master *world.PlayerInfo, updatePos updatePosFunc) {
-	newX := master.X + int32(world.RandInt(3)) - 1
-	newY := master.Y + int32(world.RandInt(3)) - 1
-	updatePos(objID, newX, newY, master.Heading)
+// summonTeleportToMaster 將召喚獸瞬移到主人身邊（跨地圖或距離過遠）。
+func (s *CompanionAISystem) summonTeleportToMaster(sum *world.SummonInfo, master *world.PlayerInfo) {
+	for _, viewer := range companionViewersAt(s.world, sum.X, sum.Y, sum.MapID, sum.ShowID) {
+		sendCompanionRemove(viewer.Session, sum.ID)
+	}
+	newX, newY := tileNear(master)
+	s.world.TeleportSummon(sum.ID, newX, newY, master.MapID, master.Heading)
+	sum.AggroTarget, sum.AggroPlayerID = 0, 0
+	for _, viewer := range companionViewersAt(s.world, sum.X, sum.Y, sum.MapID, sum.ShowID) {
+		handler.SendSummonPack(viewer.Session, sum, viewer.CharID == master.CharID, master.Name)
+	}
+}
+
+// petTeleportToMaster 將寵物瞬移到主人身邊（跨地圖或距離過遠）。
+func (s *CompanionAISystem) petTeleportToMaster(pet *world.PetInfo, master *world.PlayerInfo) {
+	for _, viewer := range companionViewersAt(s.world, pet.X, pet.Y, pet.MapID, pet.ShowID) {
+		sendCompanionRemove(viewer.Session, pet.ID)
+	}
+	newX, newY := tileNear(master)
+	s.world.TeleportPet(pet.ID, newX, newY, master.MapID, master.Heading)
+	pet.AggroTarget, pet.AggroPlayerID = 0, 0
+	for _, viewer := range companionViewersAt(s.world, pet.X, pet.Y, pet.MapID, pet.ShowID) {
+		handler.SendPetPack(viewer.Session, pet, viewer.CharID == master.CharID, master.Name)
+	}
+}
+
+// tileNear 回傳主人周圍一格內的隨機座標。
+func tileNear(master *world.PlayerInfo) (int32, int32) {
+	return master.X + int32(world.RandInt(3)) - 1, master.Y + int32(world.RandInt(3)) - 1
 }
 
 // ========================================================================

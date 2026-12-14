@@ -332,7 +332,9 @@ type PlayerInfo struct {
 
 	// VIP 物品系統：已啟用的 VIP 物品 objectID，按 type 分組（同 type 只能一個）。
 	// key=VIP type, value=InvItem.ObjectID
-	ActiveVIP map[int]int32
+	ActiveVIP map[int]int32 // VIP 類型 → 生效中的道具 ID
+	// VIPBonus 是 VIP 已加到角色身上的能力值與 HP/MP 上限，存檔時要扣掉
+	VIPBonus StatBlock
 
 	// Dirty flag for batch persistence. Set to true when any persisted state
 	// changes (position, HP/MP, exp, inventory, buffs). PersistenceSystem only

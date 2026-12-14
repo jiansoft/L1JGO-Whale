@@ -1020,6 +1020,17 @@ func SendInputAmount(sess *net.Session, npcObjID int32, maxSets int32, action st
 	sendInputAmount(sess, npcObjID, maxSets, action)
 }
 
+// craftRecipeFor 依 NPC 與代號查配方；不限 NPC 的配方（npc_id 0）以代號查詢。
+func craftRecipeFor(deps *Deps, npcID int32, action string) *data.CraftRecipe {
+	if recipe := deps.ItemMaking.GetByNpcAction(npcID, action); recipe != nil {
+		return recipe
+	}
+	if recipe := deps.ItemMaking.Get(action); recipe != nil && recipe.NpcID == 0 {
+		return recipe
+	}
+	return nil
+}
+
 // HandleCraftAmount processes C_Amount (opcode 11) when a crafting batch response is pending.
 // Called from HandleHypertextInputResult when player.PendingCraftAction is set.
 // Java: C_Amount.java — [D npcObjID][D amount][C unknown][S actionStr]
@@ -1048,10 +1059,11 @@ func HandleCraftAmount(sess *net.Session, r *packet.Reader, player *world.Player
 		return
 	}
 
-	// Look up recipe — prefer the action string from client, fallback to stored action
-	recipe := deps.ItemMaking.Get(actionStr)
+	// 配方代號（"A"、"B"…）由多個 NPC 共用，必須依 NPC 查詢。
+	// 以開啟數量框時記下的代號為準，客戶端送回的代號只在該 NPC 沒有對應配方時採用。
+	recipe := craftRecipeFor(deps, npc.NpcID, action)
 	if recipe == nil {
-		recipe = deps.ItemMaking.Get(action)
+		recipe = craftRecipeFor(deps, npc.NpcID, actionStr)
 	}
 	if recipe == nil {
 		return
@@ -1512,6 +1524,7 @@ func isNumericString(s string) bool {
 // ---------- 欄位開放專家 史奈普（NPC 81445）----------
 
 const slotNpcID = 81445
+
 // Java: C_NPCAction.java — npcId == 81445
 // 動作 A = Lv76 戒指欄位（任務 79）
 // 動作 B = Lv81 戒指欄位（任務 80）

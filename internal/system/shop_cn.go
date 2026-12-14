@@ -42,6 +42,13 @@ func (s *ShopCnSystem) BuyCnItem(sess *net.Session, player *world.PlayerInfo, cn
 		return
 	}
 
+	// 給道具失敗（超重、堆疊上限）時要把天寶幣還給玩家
+	refund := func() {
+		if s.deps.ItemCreate != nil {
+			s.deps.ItemCreate.GiveItem(sess, player, handler.CnCurrencyItemID, price)
+		}
+	}
+
 	// 扣除天寶幣
 	currency.Count -= price
 	player.Dirty = true
@@ -76,13 +83,13 @@ func (s *ShopCnSystem) BuyCnItem(sess *net.Session, player *world.PlayerInfo, cn
 			GiveItemWithOptions(sess *net.Session, player *world.PlayerInfo, itemID, count int32, opts ItemCreateOptions) (*world.InvItem, bool)
 		}); ok {
 			if _, ok := creator.GiveItemWithOptions(sess, player, cnItem.ItemID, actualCount, opts); !ok {
-				return
+				refund()
 			}
 			return
 		}
 		if cnItem.EnchantLevel <= 0 {
 			if _, ok := s.deps.ItemCreate.GiveItem(sess, player, cnItem.ItemID, actualCount); !ok {
-				return
+				refund()
 			}
 			return
 		}

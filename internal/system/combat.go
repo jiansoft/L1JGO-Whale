@@ -715,7 +715,8 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 				if p == nil || p.Dead {
 					continue
 				}
-				share := baseExp * hate / totalHate
+				// 經驗值乘傷害量會超過 int32
+				share := int32(int64(baseExp) * int64(hate) / int64(totalHate))
 				if share > 0 {
 					addExp(p, share, deps)
 				}
@@ -840,8 +841,6 @@ func handleMobGroupDeath(npc *world.NpcInfo) {
 // ==================== 經驗值與升級 ====================
 
 const (
-	bonusStatMinLevel int16 = 51  // 開始獲得獎勵屬性的最低等級
-	maxTotalStats     int16 = 210 // 6 項基本屬性總和上限
 
 	// 對齊 Java ExpTable.MAX_LEVEL / MAX_EXP（Lua tables.lua 同步定義）
 	playerMaxLevel int16 = 99
@@ -952,12 +951,8 @@ func afterLevelChange(player *world.PlayerInfo, gap int16, deps *handler.Deps) {
 	}
 
 	// 51 級以上顯示加點對話框
-	if player.Level >= bonusStatMinLevel {
-		available := player.Level - 50 - player.BonusStats
-		totalStats := player.Str + player.Dex + player.Con + player.Wis + player.Intel + player.Cha
-		if available > 0 && totalStats < maxTotalStats {
-			handler.SendRaiseAttrDialog(player.Session, player.CharID)
-		}
+	if handler.CanAllocStat(player) {
+		handler.SendRaiseAttrDialog(player.Session, player.CharID)
 	}
 
 	deps.Log.Info(fmt.Sprintf("玩家升級  角色=%s  等級=%d  經驗=%d  最大HP=%d  最大MP=%d", player.Name, player.Level, player.Exp, player.MaxHP, player.MaxMP))

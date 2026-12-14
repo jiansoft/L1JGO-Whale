@@ -184,15 +184,15 @@ func (r *CharacterRepo) SaveCharacter(ctx context.Context, c *CharacterRow) erro
 			bonus_stats = $18, elixir_stats = $19,
 			clan_id = $20, clan_name = $21, clan_rank = $22,
 			title = $23, karma = $24, pk_count = $25, food = $26,
-			high_level = $27, exp_res = $28
-		WHERE name = $29`,
+			high_level = $27, exp_res = $28, partner_id = $29
+		WHERE name = $30`,
 		c.Level, c.Exp, c.HP, c.MP, c.MaxHP, c.MaxMP,
 		c.X, c.Y, c.MapID, c.Heading,
 		c.Lawful, c.Str, c.Dex, c.Con, c.Wis, c.Cha, c.Intel,
 		c.BonusStats, c.ElixirStats,
 		c.ClanID, c.ClanName, c.ClanRank,
 		c.Title, c.Karma, c.PKCount, c.Food,
-		c.HighLevel, c.ExpRes,
+		c.HighLevel, c.ExpRes, c.PartnerID,
 		c.Name,
 	)
 	return err
@@ -324,6 +324,16 @@ func (r *CharacterRepo) LoadMapTimes(ctx context.Context, name string) (map[int]
 		}
 	}
 	return result, nil
+}
+
+// ClearPartner 解除離線角色的婚姻；只在對方仍與 partnerID 結婚時更動。
+// Java: CharacterTable.updatePartnerId
+func (r *CharacterRepo) ClearPartner(ctx context.Context, charID, partnerID int32) error {
+	_, err := r.db.Pool.Exec(ctx,
+		`UPDATE characters SET partner_id = 0 WHERE id = $1 AND partner_id = $2`,
+		charID, partnerID,
+	)
+	return err
 }
 
 // SaveMapTimes 儲存角色的限時地圖已使用時間（JSONB）。

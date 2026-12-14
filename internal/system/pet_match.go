@@ -413,6 +413,7 @@ func (s *PetMatchSystem) cleanupPlayer(pc *world.PlayerInfo, slotIdx int) {
 	if pc.MapID == petMatchMapIDs[slotIdx] {
 		pets := ws.GetPetsByOwner(pc.CharID)
 		for _, pet := range pets {
+			ws.ReturnPetItems(pc, pet)
 			ws.RemovePet(pet.ID)
 			nearby := companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID)
 			for _, viewer := range nearby {

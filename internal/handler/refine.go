@@ -128,30 +128,26 @@ func handleRefineResolve(sess *net.Session, r *packet.Reader, player *world.Play
 		}
 	}
 
-	// 委派系統執行分解（移除裝備 + 給予火神結晶體 80029）
-	deps.NpcSvc.Refine(sess, player, item, data.FireSmithCrystalItemID, crystalCount)
-
-	// 扣火神之淚（Refine 已執行完才扣；確保失敗早退時不誤扣）
+	// 裝備與火神之淚由系統一起消耗；放不下結晶時兩者都保留
+	inputs := []RefineInput{{ObjectID: item.ObjectID, Count: 1}}
 	if usedTear {
-		if !deps.NpcSvc.ConsumeItem(sess, player, assistObjID, 1) {
-			deps.Log.Warn("火神精煉/淚扣除失敗",
-				zap.String("char", player.Name),
-				zap.Int32("assistObjID", assistObjID),
-			)
-		}
+		inputs = append(inputs, RefineInput{ObjectID: assistObjID, Count: 1})
+	}
+	if !deps.NpcSvc.Refine(sess, player, inputs, data.FireSmithCrystalItemID, crystalCount) {
+		return
 	}
 
-	// 系統訊息：獲得 X 個火神結晶體
 	sendGlobalChat(sess, 9, fmt.Sprintf("\\f2獲得 %d 個火神結晶體。", crystalCount))
 	deps.Log.Info(fmt.Sprintf("火神精煉  角色=%s  物品=%d(+%d)  結晶=%d", player.Name, item.ItemID, item.EnchantLvl, crystalCount))
 }
 
 // handleRefineTransform 處理火神合成（C_PledgeContent type=14）— 材料合成裝備。
 // 3.80C 客戶端反編譯（RVA 0x29774D，mode 2 分支）封包格式 "ccdhdd"：
-//   [D npcObjID]      // SmithUI+0x1cc
-//   [H actionID]      // SmithUI+0x1dc，來源為客戶端 MakeInfo.tbl 第 1 欄
-//   [D plusItemObjID] // SmithUI+0x1e4，玩家拖入的火神之槌/火神之淚 objID
-//   [D plusItemCount] // SmithUI+0x20c，玩家拖入的火神之槌/火神之淚數量
+//
+//	[D npcObjID]      // SmithUI+0x1cc
+//	[H actionID]      // SmithUI+0x1dc，來源為客戶端 MakeInfo.tbl 第 1 欄
+//	[D plusItemObjID] // SmithUI+0x1e4，玩家拖入的火神之槌/火神之淚 objID
+//	[D plusItemCount] // SmithUI+0x20c，玩家拖入的火神之槌/火神之淚數量
 //
 // actionID 由客戶端 MakeInfo.tbl 定義；server 端對齊用 firesmith_recipe_list.yaml 查表。
 // plus 數量直接用於成功率加成（每個 hammer +PlusHammerBonus%）並全部消耗。

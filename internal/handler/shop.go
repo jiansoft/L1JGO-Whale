@@ -114,12 +114,12 @@ func sendAddItem(sess *net.Session, item *world.InvItem, optInfo ...*data.ItemIn
 		descID = world.ItemDescID(item.ItemID)
 	}
 	w.WriteH(descID)
-	w.WriteC(item.UseType)                 // use type
-	w.WriteC(byte(item.ChargeCount))       // charge count
-	w.WriteH(uint16(item.InvGfx))         // inventory graphic ID
-	w.WriteC(world.EffectiveBless(item))   // bless: 3=unidentified, else actual
-	w.WriteD(item.Count)                   // stack count
-	w.WriteC(itemStatusX(item, itemInfo))  // itemStatusX
+	w.WriteC(item.UseType)                  // use type
+	w.WriteC(byte(item.ChargeCount))        // charge count
+	w.WriteH(uint16(item.InvGfx))           // inventory graphic ID
+	w.WriteC(world.EffectiveBless(item))    // bless: 3=unidentified, else actual
+	w.WriteD(item.Count)                    // stack count
+	w.WriteC(itemStatusX(item, itemInfo))   // itemStatusX
 	w.WriteS(buildViewName(item, itemInfo)) // display name
 	// Status bytes: include item stats for identified items
 	if item.Identified && itemInfo != nil {
@@ -207,12 +207,12 @@ func sendInvList(sess *net.Session, inv *world.Inventory, items *data.ItemTable)
 			descID = world.ItemDescID(item.ItemID)
 		}
 		w.WriteH(descID)
-		w.WriteC(item.UseType) // use type
-		w.WriteC(byte(item.ChargeCount))          // charge count
-		w.WriteH(uint16(item.InvGfx))            // inv gfx
-		w.WriteC(world.EffectiveBless(item))      // bless: 3=unidentified
-		w.WriteD(item.Count)                      // count
-		w.WriteC(itemStatusX(item, itemInfo))     // itemStatusX
+		w.WriteC(item.UseType)                // use type
+		w.WriteC(byte(item.ChargeCount))      // charge count
+		w.WriteH(uint16(item.InvGfx))         // inv gfx
+		w.WriteC(world.EffectiveBless(item))  // bless: 3=unidentified
+		w.WriteD(item.Count)                  // count
+		w.WriteC(itemStatusX(item, itemInfo)) // itemStatusX
 		// 顯示名稱（含強化前綴、數量後綴、裝備後綴）
 		viewName := buildViewName(item, itemInfo)
 		w.WriteS(viewName)
@@ -297,10 +297,12 @@ func handleFireSmithSell(sess *net.Session, r *packet.Reader, count int, player 
 	}
 
 	var totalCrystals int32
+	var inputs []RefineInput
+	chosen := map[int32]bool{} // 同一件道具在封包裡重複出現只算一次
 
 	for _, o := range orders {
 		invItem := player.Inv.FindByObjectID(o.objectID)
-		if invItem == nil || invItem.Equipped {
+		if invItem == nil || invItem.Equipped || chosen[o.objectID] {
 			continue
 		}
 
@@ -340,16 +342,13 @@ func handleFireSmithSell(sess *net.Session, r *packet.Reader, count int, player 
 		}
 
 		totalCrystals += crystalCount * sellQty
-
-		// 移除物品
-		deps.NpcSvc.ConsumeItem(sess, player, invItem.ObjectID, sellQty)
+		chosen[o.objectID] = true
+		inputs = append(inputs, RefineInput{ObjectID: invItem.ObjectID, Count: sellQty})
 	}
 
-	// 給予魔法結晶體
-	if totalCrystals > 0 {
-		// 使用空的 InvItem 佔位（Refine 會處理移除+給予，但此處已移除完畢）
-		// 直接給予結晶體
-		deps.NpcSvc.Refine(sess, player, nil, crystalItemID, totalCrystals)
+	// 消耗與給予由系統一次完成；放不下結晶時裝備全部保留
+	if totalCrystals <= 0 || !deps.NpcSvc.Refine(sess, player, inputs, crystalItemID, totalCrystals) {
+		return
 	}
 	deps.Log.Info(fmt.Sprintf("火神精煉  角色=%s  獲得結晶=%d", player.Name, totalCrystals))
 }

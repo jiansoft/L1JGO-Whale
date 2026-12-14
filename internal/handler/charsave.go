@@ -13,6 +13,15 @@ func ExternalStatBonus(p *world.PlayerInfo) world.StatBlock {
 		Wis: int16(eq.AddWis), Intel: int16(eq.AddInt), Cha: int16(eq.AddCha),
 		MaxHP: int32(eq.AddHP), MaxMP: int32(eq.AddMP),
 	}
+	vip := p.VIPBonus
+	bonus.Str += vip.Str
+	bonus.Dex += vip.Dex
+	bonus.Con += vip.Con
+	bonus.Wis += vip.Wis
+	bonus.Intel += vip.Intel
+	bonus.Cha += vip.Cha
+	bonus.MaxHP += vip.MaxHP
+	bonus.MaxMP += vip.MaxMP
 	for _, b := range p.ActiveBuffs {
 		bonus.Str += b.DeltaStr
 		bonus.Dex += b.DeltaDex
@@ -48,6 +57,7 @@ func CharacterSaveRow(p *world.PlayerInfo) *persist.CharacterRow {
 	}
 	return &persist.CharacterRow{
 		Name:        p.Name,
+		PartnerID:   p.PartnerID,
 		Level:       level,
 		HighLevel:   max(p.HighLevel, level),
 		Exp:         int64(p.Exp),

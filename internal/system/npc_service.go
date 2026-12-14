@@ -165,7 +165,7 @@ func (s *NpcServiceSystem) NpcTeleportWithCost(sess *net.Session, player *world.
 // NpcUpgrade 處理物品升級合成。
 func (s *NpcServiceSystem) NpcUpgrade(sess *net.Session, player *world.PlayerInfo, upg *data.ItemUpgrade) {
 	// 1. 驗證主物品
-	mainItem := player.Inv.FindByItemID(upg.MainItemID)
+	mainItem := findUnequippedByID(player.Inv, upg.MainItemID)
 	if mainItem == nil || mainItem.Count < upg.MainItemCount {
 		handler.SendSystemMessage(sess, "缺少必要的主要材料。")
 		return
@@ -176,7 +176,7 @@ func (s *NpcServiceSystem) NpcUpgrade(sess *net.Session, player *world.PlayerInf
 		if i >= len(upg.NeedCounts) {
 			break
 		}
-		needItem := player.Inv.FindByItemID(needID)
+		needItem := findUnequippedByID(player.Inv, needID)
 		if needItem == nil || needItem.Count < upg.NeedCounts[i] {
 			handler.SendSystemMessage(sess, "缺少必要的材料。")
 			return
@@ -190,7 +190,7 @@ func (s *NpcServiceSystem) NpcUpgrade(sess *net.Session, player *world.PlayerInf
 		if i >= len(upg.PlusCounts) || i >= len(upg.PlusAddChance) {
 			break
 		}
-		pi := player.Inv.FindByItemID(plusID)
+		pi := findUnequippedByID(player.Inv, plusID)
 		if pi != nil && pi.Count >= upg.PlusCounts[i] {
 			bonusChance += upg.PlusAddChance[i]
 			plusItems = append(plusItems, pi)
@@ -214,7 +214,7 @@ func (s *NpcServiceSystem) NpcUpgrade(sess *net.Session, player *world.PlayerInf
 		if i >= len(upg.NeedCounts) {
 			break
 		}
-		needItem := player.Inv.FindByItemID(needID)
+		needItem := findUnequippedByID(player.Inv, needID)
 		if needItem == nil {
 			continue
 		}
@@ -371,7 +371,7 @@ func (s *NpcServiceSystem) FireSmithCraft(sess *net.Session, player *world.Playe
 	}
 	var catalyst *world.InvItem
 	if recipe.CatalystItemID > 0 && recipe.CatalystCount > 0 {
-		catalyst = player.Inv.FindByItemID(recipe.CatalystItemID)
+		catalyst = findUnequippedByID(player.Inv, recipe.CatalystItemID)
 		if catalyst == nil || catalyst.Count < recipe.CatalystCount {
 			handler.SendGlobalChat(sess, 9, "\\f3催化材料不足。")
 			return
@@ -479,27 +479,68 @@ func consumeStack(sess *net.Session, player *world.PlayerInfo, item *world.InvIt
 	}
 }
 
-// Refine 火神精煉分解（移除裝備 + 給予結晶體）。
-func (s *NpcServiceSystem) Refine(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, crystalItemID int32, crystalCount int32) {
-	if !s.canReceiveNpcServiceItem(sess, player, crystalItemID, crystalCount) {
-		return
+// Refine 火神精煉分解：消耗 inputs 並給予結晶體。
+// 先確認結晶放得下才消耗任何道具，放不下時回傳 false，道具全部保留。
+func (s *NpcServiceSystem) Refine(sess *net.Session, player *world.PlayerInfo, inputs []handler.RefineInput, crystalItemID int32, crystalCount int32) bool {
+	if !s.canRefine(sess, player, inputs, crystalItemID, crystalCount) {
+		return false
 	}
-
-	// 移除原物品（item 為 nil 時表示已由呼叫方移除，僅給予結晶體）
-	if item != nil {
-		removed := player.Inv.RemoveItem(item.ObjectID, 1)
-		if removed {
-			handler.SendRemoveInventoryItem(sess, item.ObjectID)
+	for _, in := range inputs {
+		item := player.Inv.FindByObjectID(in.ObjectID)
+		if player.Inv.RemoveItem(in.ObjectID, in.Count) {
+			handler.SendRemoveInventoryItem(sess, in.ObjectID)
 		} else {
 			handler.SendItemCountUpdate(sess, item)
 		}
 	}
-
-	// 給予結晶體
 	s.giveNpcServiceItem(sess, player, crystalItemID, crystalCount)
-
 	handler.SendWeightUpdate(sess, player)
 	player.Dirty = true
+	return true
+}
+
+// canRefine 檢查 inputs 都在身上，且扣掉它們釋出的格子與重量後放得下結晶。
+func (s *NpcServiceSystem) canRefine(sess *net.Session, player *world.PlayerInfo, inputs []handler.RefineInput, crystalItemID, crystalCount int32) bool {
+	var freedSlots int
+	var freedWeight int64
+	seen := map[int32]bool{}
+	for _, in := range inputs {
+		item := player.Inv.FindByObjectID(in.ObjectID)
+		if item == nil || seen[in.ObjectID] || in.Count <= 0 || in.Count > item.Count {
+			return false
+		}
+		seen[in.ObjectID] = true
+		if in.Count == item.Count {
+			freedSlots++
+		}
+		freedWeight += int64(item.Weight) * int64(in.Count)
+	}
+	if crystalCount <= 0 {
+		return false
+	}
+	if s.deps.ItemCreate == nil {
+		return true
+	}
+	info := s.deps.Items.Get(crystalItemID)
+	if info == nil {
+		return false
+	}
+	newSlots := 1
+	if info.Stackable && player.Inv.FindByItemID(crystalItemID) != nil {
+		newSlots = 0
+	} else if !info.Stackable {
+		newSlots = int(crystalCount)
+	}
+	if newSlots > 0 && player.Inv.Size()-freedSlots+newSlots > world.MaxInventorySize {
+		handler.SendServerMessage(sess, 263)
+		return false
+	}
+	addWeight := int64(info.Weight)*int64(crystalCount) - freedWeight
+	if addWeight > 0 && player.Inv.IsOverWeight(addWeight, world.PlayerMaxWeight(player)) {
+		handler.SendServerMessage(sess, 82)
+		return false
+	}
+	return true
 }
 
 func (s *NpcServiceSystem) canReceiveNpcServiceItem(sess *net.Session, player *world.PlayerInfo, itemID, count int32) bool {

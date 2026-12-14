@@ -10,6 +10,12 @@ import (
 	"go.uber.org/zap"
 )
 
+// consentDialogs 回應前必須比對詢問類型的 Yes/No 對話框。
+var consentDialogs = map[uint16]bool{
+	97: true, 252: true, 512: true, 630: true, 653: true, 654: true,
+	729: true, 748: true, 951: true, 953: true, 954: true,
+}
+
 // HandleAttr processes C_ATTR (opcode 121) — 多用途封包。
 // Java C_Attr 格式：
 //
@@ -49,9 +55,16 @@ func HandleAttr(sess *net.Session, r *packet.Reader, deps *Deps) {
 	)
 
 	// Clear pending state
+	pending := uint16(player.PendingYesNoType)
 	player.PendingYesNoType = 0
 	data := player.PendingYesNoData
 	player.PendingYesNoData = 0
+
+	// 這些對話框的暫存值是「對方的角色編號」等同意依據，回應的 mode 必須就是當初詢問的那一個，
+	// 否則客戶端可拿 A 對話框的暫存值去回應 B（例如把隊伍邀請當成入盟同意）
+	if consentDialogs[mode] && pending != mode {
+		return
+	}
 
 	switch mode {
 	case 252: // Trade confirmation

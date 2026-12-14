@@ -1635,19 +1635,17 @@ func (s *ItemUseSystem) ActivateVIP(sess *net.Session, player *world.PlayerInfo,
 	}
 
 	// 同 type 互斥：移除舊的 VIP 效果
-	if oldObjID, ok := player.ActiveVIP[vip.Type]; ok {
-		oldItem := player.Inv.FindByObjectID(oldObjID)
-		if oldItem != nil {
-			if oldVIP := s.deps.ItemVIPs.Get(oldItem.ItemID); oldVIP != nil {
-				s.revertVIPStats(player, oldVIP)
-			}
+	// 記道具 ID 而非物件 ID：舊道具就算已轉出背包也要能收回加成
+	if oldItemID, ok := player.ActiveVIP[vip.Type]; ok {
+		if oldVIP := s.deps.ItemVIPs.Get(oldItemID); oldVIP != nil {
+			s.revertVIPStats(player, oldVIP)
 		}
 		delete(player.ActiveVIP, vip.Type)
 	}
 
 	// 套用新 VIP 屬性
 	s.applyVIPStats(player, vip)
-	player.ActiveVIP[vip.Type] = invItem.ObjectID
+	player.ActiveVIP[vip.Type] = invItem.ItemID
 	player.Dirty = true
 
 	// 發送屬性更新封包
@@ -1690,6 +1688,7 @@ func (s *ItemUseSystem) applyVIPStats(p *world.PlayerInfo, vip *data.ItemVIP) {
 	p.RegistFreeze += vip.AddFreeze
 	p.RegistSustain += vip.AddSustain
 	p.RegistBlind += vip.AddBlind
+	addVIPBonus(p, vip, 1)
 }
 
 // revertVIPStats 移除 VIP 屬性加成。
@@ -1721,6 +1720,19 @@ func (s *ItemUseSystem) revertVIPStats(p *world.PlayerInfo, vip *data.ItemVIP) {
 	p.RegistFreeze -= vip.AddFreeze
 	p.RegistSustain -= vip.AddSustain
 	p.RegistBlind -= vip.AddBlind
+	addVIPBonus(p, vip, -1)
+}
+
+// addVIPBonus 記錄 VIP 加在基本能力值上的部分。
+func addVIPBonus(p *world.PlayerInfo, vip *data.ItemVIP, sign int16) {
+	p.VIPBonus.Str += sign * vip.AddStr
+	p.VIPBonus.Dex += sign * vip.AddDex
+	p.VIPBonus.Con += sign * vip.AddCon
+	p.VIPBonus.Intel += sign * vip.AddInt
+	p.VIPBonus.Wis += sign * vip.AddWis
+	p.VIPBonus.Cha += sign * vip.AddCha
+	p.VIPBonus.MaxHP += int32(sign) * vip.AddHP
+	p.VIPBonus.MaxMP += int32(sign) * vip.AddMP
 }
 
 // sendVIPStatusUpdates 根據 VIP 屬性變化發送對應的更新封包。

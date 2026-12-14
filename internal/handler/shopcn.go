@@ -178,10 +178,13 @@ func handleCnBuyResult(sess *net.Session, r *packet.Reader, count int, player *w
 		cnItem := items[idx]
 
 		// 計算實際數量（考慮 packCount）
-		actualCount := buyCount
-		if cnItem.PackCount > 1 {
-			actualCount = buyCount * cnItem.PackCount
+		// buyCount 由客戶端提供，用 int64 計算避免溢位
+		packed := int64(buyCount) * int64(max(cnItem.PackCount, 1))
+		if packed > int64(world.MaxStackCount) {
+			SendServerMessageArgs(sess, 904, "2000000000")
+			return
 		}
+		actualCount := int32(packed)
 
 		// 計算總價
 		totalPrice := int64(cnItem.SellingPrice) * int64(buyCount)

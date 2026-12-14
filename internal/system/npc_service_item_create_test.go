@@ -57,7 +57,7 @@ func TestNpcRefineUsesItemCreateForCrystals(t *testing.T) {
 		Log:        zap.NewNop(),
 	})
 
-	sys.Refine(player.Session, player, item, 1001, 7)
+	sys.Refine(player.Session, player, []handler.RefineInput{{ObjectID: item.ObjectID, Count: 1}}, 1001, 7)
 
 	if itemCreate.calls != 1 {
 		t.Fatalf("ItemCreate 呼叫次數錯誤：got %d want 1", itemCreate.calls)

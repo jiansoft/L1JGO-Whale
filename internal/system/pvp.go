@@ -547,6 +547,10 @@ func (s *PvPSystem) dropOneItem(victim *world.PlayerInfo) {
 	if itemInfo == nil || !itemInfo.Tradeable {
 		return
 	}
+	// 封印道具不可掉落，否則別人撿走就等於轉移
+	if item.Bless >= 128 {
+		return
+	}
 
 	// 召喚寵物或魔法娃娃中的道具不掉落
 	if itemInUseMessage(s.deps.World, victim.CharID, item.ObjectID) != 0 {
@@ -566,21 +570,27 @@ func (s *PvPSystem) dropOneItem(victim *world.PlayerInfo) {
 		dropCount = item.Count
 	}
 
+	// 血盟小屋範圍內不自動消失，與一般丟棄相同
+	inHouse := s.deps.Houses != nil && s.deps.Houses.FindHouseAt(victim.X, victim.Y, victim.MapID) != nil
 	gndItem := &world.GroundItem{
 		ID:         item.ObjectID,
 		ItemID:     item.ItemID,
 		Count:      dropCount,
 		EnchantLvl: item.EnchantLvl,
+		Item:       cloneInventoryItemForGround(item, dropCount),
 		Name:       itemInfo.Name,
 		GrdGfx:     itemInfo.GrdGfx,
 		X:          victim.X,
 		Y:          victim.Y,
 		MapID:      victim.MapID,
 		ShowID:     victim.ShowID,
+		TTL:        5 * 60 * 5, // 5 分鐘（200ms tick）
+		NoExpire:   inHouse,
 	}
 	s.deps.World.AddGroundItem(gndItem)
 
-	victim.Inv.RemoveItem(item.ObjectID, 0)
+	victim.Inv.RemoveItem(item.ObjectID, dropCount)
+	victim.Dirty = true
 	handler.SendRemoveInventoryItem(victim.Session, item.ObjectID)
 	handler.SendWeightUpdate(victim.Session, victim)
 

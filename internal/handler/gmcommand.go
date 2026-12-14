@@ -1024,7 +1024,7 @@ func gmSave(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 		gmMsgf(sess, "\\f3存檔失敗: %v", err)
 		return
 	}
-	if err := deps.ItemRepo.SaveInventory(ctx, player.CharID, player.Inv, &player.Equip); err != nil {
+	if err := deps.ItemRepo.SaveInventory(ctx, player.CharID, deps.World.InventoryForSave(player), &player.Equip); err != nil {
 		gmMsgf(sess, "\\f3物品存檔失敗: %v", err)
 		return
 	}
