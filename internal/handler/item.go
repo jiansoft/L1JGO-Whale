@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"time"
 
@@ -666,11 +667,11 @@ func calcItemWeight(item *world.InvItem, info *data.ItemInfo) int32 {
 	if info.Weight == 0 {
 		return 0
 	}
-	w := item.Count * info.Weight / 1000
+	w := int64(item.Count) * int64(info.Weight) / 1000
 	if w < 1 {
 		w = 1
 	}
-	return w
+	return int32(min(w, math.MaxInt32))
 }
 
 // buildStatusBytes generates the TLV-encoded item attribute bytes matching

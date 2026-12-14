@@ -114,9 +114,9 @@ func (s *TradeSystem) AddItem(sess *net.Session, player *world.PlayerInfo, objec
 		return
 	}
 
-	// 檢查可交易性 — YAML tradeable: false 表示不可交易
+	// 檢查可交易性 — YAML tradeable: false 與封印（bless >= 128）的道具不可交易
 	itemInfo := s.deps.Items.Get(invItem.ItemID)
-	if itemInfo != nil && !itemInfo.Tradeable {
+	if invItem.Bless >= 128 || (itemInfo != nil && !itemInfo.Tradeable) {
 		handler.SendGlobalChat(sess, 9, "此道具無法交易。")
 		return
 	}
@@ -185,12 +185,9 @@ func (s *TradeSystem) addGoldToTrade(sess *net.Session, player, partner *world.P
 		return
 	}
 
-	// 先歸還之前的金幣（若修改金額）
+	// 先歸還之前的金幣（若修改金額）。全部放入後身上已沒有金幣道具，歸還時要重新建立。
 	if player.TradeGold > 0 {
-		adena := player.Inv.FindByItemID(world.AdenaItemID)
-		if adena != nil {
-			adena.Count += player.TradeGold
-		}
+		s.addGoldToPlayer(player, player.TradeGold)
 		player.TradeGold = 0
 	}
 

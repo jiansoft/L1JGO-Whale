@@ -374,7 +374,7 @@ func testHousing(t *testing.T, ctx context.Context, db *DB, hero *CharacterRow) 
 	}
 	t.Run("離線退款", func(t *testing.T) {
 		if err := auctions.RefundOfflineGold(ctx, hero.ID, 1); err != nil {
-			t.Skipf("已知問題：%v", err)
+			t.Fatal(err)
 		}
 	})
 	ok(t, auctions.DeleteAuction(ctx, entry.HouseID))

@@ -122,18 +122,9 @@ func (s *AuctionSystem) PlaceBid(sess *net.Session, player *world.PlayerInfo, ho
 
 	// 退還前一位競標者的金幣
 	if entry.BidderID != 0 {
-		prevBidder := s.ws.GetByName(entry.Bidder)
-		if prevBidder != nil {
-			// 線上玩家：直接加記憶體
-			s.addAdena(prevBidder, int32(entry.Price))
-			handler.SendServerMsgWithParam(prevBidder.Session, 525, player.Name) // "{0} 出了更高的價錢"
-		} else {
-			// 離線玩家：直接 DB UPDATE
-			if err := s.repo.RefundOfflineGold(ctx, entry.BidderID, entry.Price); err != nil {
-				s.log.Error("退還離線競標者金幣失敗",
-					zap.Int32("charID", entry.BidderID),
-					zap.Error(err))
-			}
+		s.payOwner(ctx, entry.BidderID, entry.Bidder, entry.Price)
+		if prev := s.ws.GetByName(entry.Bidder); prev != nil {
+			handler.SendServerMsgWithParam(prev.Session, 525, player.Name) // "{0} 出了更高的價錢"
 		}
 	}
 
@@ -235,30 +226,8 @@ func (s *AuctionSystem) settleWithOwnerAndBidder(ctx context.Context, entry *per
 	// 原屋主得 price × 0.9（10% 手續費）
 	refund := int64(float64(entry.Price) * 0.9)
 
-	// 退金幣給原屋主
-	oldOwner := s.ws.GetByName(entry.OldOwner)
-	if oldOwner != nil {
-		s.addAdena(oldOwner, int32(refund))
-	} else {
-		_ = s.repo.RefundOfflineGold(ctx, entry.OldOwnerID, refund)
-	}
-
-	// 更新競標者的血盟 HasHouse
-	bidder := s.ws.GetByName(entry.Bidder)
-	if bidder != nil && bidder.ClanID > 0 {
-		clan := s.ws.Clans.GetClan(bidder.ClanID)
-		if clan != nil {
-			clan.HasHouse = entry.HouseID
-		}
-	}
-
-	// 清除原屋主血盟的 HasHouse
-	if oldOwner != nil && oldOwner.ClanID > 0 {
-		oldClan := s.ws.Clans.GetClan(oldOwner.ClanID)
-		if oldClan != nil {
-			oldClan.HasHouse = 0
-		}
-	}
+	s.payOwner(ctx, entry.OldOwnerID, entry.OldOwner, refund)
+	s.transferHouse(ctx, entry.HouseID, entry.BidderID)
 
 	// 刪除拍賣記錄
 	if err := s.repo.DeleteAuction(ctx, entry.HouseID); err != nil {
@@ -276,14 +245,7 @@ func (s *AuctionSystem) settleWithOwnerAndBidder(ctx context.Context, entry *per
 
 // settleNewOwner 無原屋主+有競標者：直接獲得小屋。
 func (s *AuctionSystem) settleNewOwner(ctx context.Context, entry *persist.AuctionEntry) {
-	// 更新競標者的血盟 HasHouse
-	bidder := s.ws.GetByName(entry.Bidder)
-	if bidder != nil && bidder.ClanID > 0 {
-		clan := s.ws.Clans.GetClan(bidder.ClanID)
-		if clan != nil {
-			clan.HasHouse = entry.HouseID
-		}
-	}
+	s.transferHouse(ctx, entry.HouseID, entry.BidderID)
 
 	// 刪除拍賣記錄
 	if err := s.repo.DeleteAuction(ctx, entry.HouseID); err != nil {
@@ -320,6 +282,40 @@ func (s *AuctionSystem) extendDeadline(ctx context.Context, entry *persist.Aucti
 		return
 	}
 	entry.Deadline = newDeadline
+}
+
+// transferHouse 把小屋從原持有血盟移給得標者的血盟，並寫回資料庫。
+// 用血盟成員索引查找，得標者離線也適用。
+func (s *AuctionSystem) transferHouse(ctx context.Context, houseID, bidderID int32) {
+	if old := s.ws.Clans.FindClanByHouse(houseID); old != nil {
+		s.setClanHouse(ctx, old, 0)
+	}
+	if clan := s.ws.Clans.GetClan(s.ws.Clans.GetPlayerClanID(bidderID)); clan != nil {
+		s.setClanHouse(ctx, clan, houseID)
+	}
+}
+
+func (s *AuctionSystem) setClanHouse(ctx context.Context, clan *world.ClanInfo, houseID int32) {
+	clan.HasHouse = houseID
+	if s.deps.ClanRepo == nil {
+		return
+	}
+	if err := s.deps.ClanRepo.UpdateHasHouse(ctx, clan.ClanID, houseID); err != nil {
+		s.log.Error("儲存血盟小屋失敗",
+			zap.Int32("clanID", clan.ClanID), zap.Int32("houseID", houseID), zap.Error(err))
+	}
+}
+
+// payOwner 把金幣交給角色；離線者寫進資料庫中的背包。
+func (s *AuctionSystem) payOwner(ctx context.Context, charID int32, name string, amount int64) {
+	if player := s.ws.GetByName(name); player != nil {
+		s.addAdena(player, int32(amount))
+		return
+	}
+	if err := s.repo.RefundOfflineGold(ctx, charID, amount); err != nil {
+		s.log.Error("退還離線角色金幣失敗",
+			zap.Int32("charID", charID), zap.Int64("amount", amount), zap.Error(err))
+	}
 }
 
 // auctionNextMidnight 回傳下一個午夜時間。

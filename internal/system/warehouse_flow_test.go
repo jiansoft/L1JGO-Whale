@@ -231,7 +231,7 @@ func TestClanWarehousePermissionLockAndHistory(t *testing.T) {
 	}
 }
 
-// 回歸測試；標記 Skip 者是尚未修正的缺陷。
+// 回歸測試。
 
 func TestWarehouseStaleCacheCannotDuplicate(t *testing.T) {
 	s, deps := newWarehouseFlow(t)
@@ -347,8 +347,9 @@ func TestClanWarehouseDepositWithStaleListKeepsItems(t *testing.T) {
 	}
 }
 
-func TestWarehouseStackingKeepsBlessState(t *testing.T) {
-	t.Skip("已知缺陷：倉庫堆疊只比道具編號，詛咒與祝福狀態會被併掉")
+// 可堆疊道具只比道具編號合併，保留既有堆疊的祝福狀態。
+// 這與原版一致（Java: L1Inventory.storeTradeItem → findItemId），不是缺陷。
+func TestWarehouseStacksByItemIDLikeJava(t *testing.T) {
 	s, deps := newWarehouseFlow(t)
 	p, sess := newFlowPlayer(t, deps, 1, "甲")
 	normal := give(t, deps, p, itemPotion, 5)
@@ -356,7 +357,7 @@ func TestWarehouseStackingKeepsBlessState(t *testing.T) {
 	cursed := give(t, deps, p, itemPotion, 5)
 	cursed.Bless = 2
 	s.HandleWarehouseOp(sess, dwords(cursed.ObjectID, 5), opDeposit, 1, p)
-	if rows := stored(t, deps, "甲", handler.WhTypePersonal)[itemPotion]; len(rows) != 2 {
-		t.Fatalf("不同祝福狀態應分開存放: %v", rows)
+	if rows := stored(t, deps, "甲", handler.WhTypePersonal)[itemPotion]; len(rows) != 1 || rows[0] != 10 {
+		t.Fatalf("應併成一堆: %v", rows)
 	}
 }

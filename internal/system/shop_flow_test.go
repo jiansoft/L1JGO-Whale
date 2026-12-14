@@ -1,6 +1,7 @@
 package system
 
 import (
+	"math"
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
@@ -75,7 +76,7 @@ func TestNpcShopSell(t *testing.T) {
 	s.SellToNpc(p.Session, dwords(), 101, p, flowShop)
 }
 
-// 回歸測試；標記 Skip 者是尚未修正的缺陷。
+// 回歸測試。
 
 func TestNpcShopSellRejectsProtectedItems(t *testing.T) {
 	for name, mark := range map[string]func(*world.InvItem){
@@ -95,11 +96,18 @@ func TestNpcShopSellRejectsProtectedItems(t *testing.T) {
 }
 
 func TestNpcShopBuyHugeQuantityIsOverWeight(t *testing.T) {
-	t.Skip("已知缺陷：負重以 int32 計算，重量 × 數量溢位成負值後通過檢查")
 	s, deps, p := newNpcShopFlow(t)
 	give(t, deps, p, world.AdenaItemID, 2_000_000_000)
 	s.BuyFromNpc(p.Session, dwords(0, 5_000_000), 1, p, flowShop, nil)
 	if got := total(p, itemPotion); got != 0 {
 		t.Fatalf("超過負重仍買到 %d 個", got)
+	}
+}
+
+func TestInventoryWeightDoesNotOverflow(t *testing.T) {
+	_, deps, p := newNpcShopFlow(t)
+	give(t, deps, p, itemPotion, 2_000_000_000)
+	if w := p.Inv.TotalWeight(); w != math.MaxInt32 || !p.Inv.IsOverWeight(1, world.PlayerMaxWeight(p)) {
+		t.Fatalf("總負重=%d", w)
 	}
 }

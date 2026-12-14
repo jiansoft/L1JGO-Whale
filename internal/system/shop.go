@@ -2,6 +2,7 @@ package system
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -62,14 +63,18 @@ func (s *ShopSystem) BuyFromNpc(sess *net.Session, r *packet.Reader, count int, 
 			continue
 		}
 
-		qty := o.qty * si.PackCount
+		qty := int64(o.qty) * int64(si.PackCount)
+		if qty > math.MaxInt32 {
+			handler.SendServerMessage(sess, 82) // 太重了
+			return
+		}
 		price := int64(si.SellingPrice) * int64(o.qty)
 		totalCost += price
 
 		resolved = append(resolved, resolvedItem{
 			itemID: si.ItemID,
 			weight: itemInfo.Weight,
-			qty:    qty,
+			qty:    int32(qty),
 			stack:  itemInfo.Stackable || si.ItemID == world.AdenaItemID,
 		})
 	}
@@ -127,9 +132,9 @@ func (s *ShopSystem) BuyFromNpc(sess *net.Session, r *packet.Reader, count int, 
 	}
 
 	// 扣除金幣（含稅）
-	var addWeight int32
+	var addWeight int64
 	for _, ri := range resolved {
-		addWeight += ri.weight * ri.qty
+		addWeight += int64(ri.weight) * int64(ri.qty)
 	}
 	if player.Inv.IsOverWeight(addWeight, world.PlayerMaxWeight(player)) {
 		handler.SendServerMessage(sess, 82)

@@ -163,10 +163,9 @@ func TestTradeDisconnectRestoresDeductedItems(t *testing.T) {
 	}
 }
 
-// 以下是目前已確認的缺陷。修正後拿掉 Skip 即可作為回歸測試。
+// 回歸測試。
 
 func TestTradeChangingGoldAmountKeepsGold(t *testing.T) {
-	t.Skip("已知缺陷：金幣全部放入後再改金額，原本那筆會消失")
 	s, deps, a, b := newTradeFlow(t)
 	give(t, deps, a, world.AdenaItemID, 1000)
 	openTrade(s, a, b)
@@ -179,7 +178,6 @@ func TestTradeChangingGoldAmountKeepsGold(t *testing.T) {
 }
 
 func TestTradeRejectsSealedItem(t *testing.T) {
-	t.Skip("已知缺陷：封印道具可以交易（Java C_TradeAddItem 禁止 bless>=128）")
 	s, deps, a, b := newTradeFlow(t)
 	dagger := give(t, deps, a, itemDagger, 1)
 	dagger.Bless = 129
@@ -187,5 +185,25 @@ func TestTradeRejectsSealedItem(t *testing.T) {
 	s.AddItem(a.Session, a, dagger.ObjectID, 1)
 	if len(a.TradeItems) != 0 {
 		t.Fatal("封印道具不可放入交易")
+	}
+}
+
+// 丟在地上再由別人撿走等同交易，限制要一致。
+func TestDropRejectsSealedAndUntradeableItems(t *testing.T) {
+	deps := newFlowDeps(t)
+	s := NewItemGroundSystem(deps)
+	p, _ := newFlowPlayer(t, deps, 1, "甲")
+	sealed := give(t, deps, p, itemDagger, 1)
+	sealed.Bless = 129
+	bound := give(t, deps, p, itemDagger, 1)
+
+	s.DropItem(p.Session, p, sealed.ObjectID, 1)
+	original := deps.Items.Get(itemDagger).Tradeable
+	deps.Items.Get(itemDagger).Tradeable = false
+	s.DropItem(p.Session, p, bound.ObjectID, 1)
+	deps.Items.Get(itemDagger).Tradeable = original
+
+	if total(p, itemDagger) != 2 || len(deps.World.GetNearbyGroundItems(p.X, p.Y, p.MapID)) != 0 {
+		t.Fatalf("不可丟棄 背包=%d", total(p, itemDagger))
 	}
 }

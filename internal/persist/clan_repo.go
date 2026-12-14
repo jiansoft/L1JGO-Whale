@@ -304,3 +304,11 @@ func (r *ClanRepo) UpdateHasCastle(ctx context.Context, clanID int32, castleID i
 
 // ErrInsufficientGold is returned when the player doesn't have enough gold.
 var ErrInsufficientGold = errors.New("insufficient gold")
+
+// UpdateHasHouse 更新公會的小屋持有狀態。
+func (r *ClanRepo) UpdateHasHouse(ctx context.Context, clanID int32, houseID int32) error {
+	_, err := r.db.Pool.Exec(ctx,
+		`UPDATE clans SET has_house = $1 WHERE clan_id = $2`,
+		houseID, clanID)
+	return err
+}

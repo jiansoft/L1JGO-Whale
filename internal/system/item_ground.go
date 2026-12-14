@@ -63,6 +63,12 @@ func (s *ItemGroundSystem) DropItem(sess *net.Session, player *world.PlayerInfo,
 		return
 	}
 
+	// 封印與不可交易的道具不可丟棄，否則撿起來就等於轉移（Java: C_DropItem）
+	if info := s.deps.Items.Get(item.ItemID); item.Bless >= 128 || (info != nil && !info.Tradeable) {
+		handler.SendServerMessageArgs(sess, 210, item.Name)
+		return
+	}
+
 	// 已裝備的物品不可掉落
 	if item.Equipped {
 		return
@@ -188,7 +194,7 @@ func (s *ItemGroundSystem) PickupItem(sess *net.Session, player *world.PlayerInf
 	// 負重檢查
 	pickupInfo := s.deps.Items.Get(gndItem.ItemID)
 	if pickupInfo != nil {
-		addWeight := pickupInfo.Weight * gndItem.Count
+		addWeight := int64(pickupInfo.Weight) * int64(gndItem.Count)
 		maxW := world.PlayerMaxWeight(player)
 		if player.Inv.IsOverWeight(addWeight, maxW) {
 			handler.SendServerMessage(sess, 82) // 此物品太重了，所以你無法攜帶。

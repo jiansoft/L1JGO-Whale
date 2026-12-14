@@ -190,18 +190,19 @@ func (inv *Inventory) GetAdena() int32 {
 // TotalWeight returns the total carried weight in display units.
 // Java: each item weight = max(count * templateWeight / 1000, 1); sum all.
 func (inv *Inventory) TotalWeight() int32 {
-	var total int32
+	// 以 int64 累加：重量 × 數量很容易超過 int32
+	var total int64
 	for _, it := range inv.Items {
 		if it.Weight == 0 {
 			continue
 		}
-		w := it.Count * it.Weight / 1000
+		w := int64(it.Count) * int64(it.Weight) / 1000
 		if w < 1 {
 			w = 1
 		}
 		total += w
 	}
-	return total
+	return int32(min(total, math.MaxInt32))
 }
 
 // MaxWeight calculates max carrying capacity from STR/CON.
@@ -247,12 +248,12 @@ func (inv *Inventory) Weight242(maxWeight int32) byte {
 }
 
 // IsOverWeight returns true if adding the given raw template weight would exceed capacity.
-func (inv *Inventory) IsOverWeight(addWeight int32, maxWeight int32) bool {
+func (inv *Inventory) IsOverWeight(addWeight int64, maxWeight int32) bool {
 	extra := addWeight / 1000
 	if extra < 1 && addWeight > 0 {
 		extra = 1
 	}
-	return inv.TotalWeight()+extra >= maxWeight
+	return int64(inv.TotalWeight())+extra >= int64(maxWeight)
 }
 
 // ItemDescID returns the descId value for S_AddItem / S_AddInventoryBatch packets.

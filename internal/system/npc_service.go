@@ -524,7 +524,7 @@ func (s *NpcServiceSystem) canReceiveNpcServiceItem(sess *net.Session, player *w
 		handler.SendServerMessage(sess, 263)
 		return false
 	}
-	addWeight := info.Weight * count
+	addWeight := int64(info.Weight) * int64(count)
 	if addWeight > 0 && player.Inv.IsOverWeight(addWeight, world.PlayerMaxWeight(player)) {
 		handler.SendServerMessage(sess, 82)
 		return false

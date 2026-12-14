@@ -136,7 +136,7 @@ func TestPrivateShopSell(t *testing.T) {
 	}
 }
 
-// 回歸測試；標記 Skip 者是尚未修正的缺陷。
+// 回歸測試。
 
 func TestPrivateShopSellRejectsProtectedItems(t *testing.T) {
 	for name, mark := range map[string]func(*world.InvItem){

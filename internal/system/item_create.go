@@ -61,7 +61,7 @@ func (s *ItemCreateSystem) GiveItemWithOptions(sess *net.Session, player *world.
 		return nil, false
 	}
 
-	addWeight := info.Weight * count
+	addWeight := int64(info.Weight) * int64(count)
 	if addWeight > 0 && player.Inv.IsOverWeight(addWeight, world.PlayerMaxWeight(player)) {
 		if sess != nil {
 			handler.SendServerMessage(sess, 82)
