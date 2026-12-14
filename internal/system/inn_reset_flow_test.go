@@ -53,7 +53,10 @@ func TestInnRentAndReturn(t *testing.T) {
 	s.ReturnRoom(sess, p, 900, 1)
 }
 
-func TestCharResetFlow(t *testing.T) {
+// newResetFlow 建立一名 55 級騎士：等級屬性點 5 點全加在力量、用過 2 瓶萬能藥（加在體質），
+// 身上有 +3 力量的裝備與 +5 敏捷的 buff，背包有回憶蠟燭。
+func newResetFlow(t *testing.T) (*CharResetSystem, *handler.Deps, *world.PlayerInfo, world.StatBlock) {
+	t.Helper()
 	deps := newFlowDeps(t)
 	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
 	if err != nil {
@@ -61,61 +64,115 @@ func TestCharResetFlow(t *testing.T) {
 	}
 	t.Cleanup(engine.Close)
 	deps.Scripting = engine
-	s := NewCharResetSystem(deps)
-	p, sess := newFlowPlayer(t, deps, 1, "甲")
-	p.ClassType, p.Level = 1, 55
 	d := engine.GetCharCreateData(1)
-	p.Str, p.Intel, p.Wis = int16(d.BaseSTR)+5, int16(d.BaseINT), int16(d.BaseWIS)
-	p.Dex, p.Con, p.Cha = int16(d.BaseDEX), int16(d.BaseCON), int16(d.BaseCHA)
+	base := world.StatBlock{
+		Str: int16(d.BaseSTR + d.BonusAmount + 5), Intel: int16(d.BaseINT), Wis: int16(d.BaseWIS),
+		Dex: int16(d.BaseDEX), Con: int16(d.BaseCON + 2), Cha: int16(d.BaseCHA), MaxHP: 900, MaxMP: 100,
+	}
+	if got := statTotal(base); got != 82 {
+		t.Fatalf("騎士初始總點數應為 75，目前基礎值合計=%d", got)
+	}
+	p, _ := newFlowPlayer(t, deps, 1, "甲")
+	p.ClassType, p.Level, p.BonusStats, p.ElixirStats = 1, 55, 5, 2
+	p.Str, p.Intel, p.Wis = base.Str+3, base.Intel, base.Wis
+	p.Dex, p.Con, p.Cha = base.Dex+5, base.Con, base.Cha
+	p.HP, p.MP, p.MaxHP, p.MaxMP = 700, 80, base.MaxHP, base.MaxMP
+	p.EquipBonuses.AddStr = 3
+	p.AddBuff(&world.ActiveBuff{SkillID: 42, DeltaDex: 5, TicksLeft: 1000})
+	give(t, deps, p, 49142, 1)
+	return NewCharResetSystem(deps), deps, p, base
+}
+
+// 重置到一半斷線或自動存檔，存下來的必須是重置前的角色。
+func TestCharResetInterruptedKeepsCharacter(t *testing.T) {
+	s, _, p, base := newResetFlow(t)
+	s.Start(p.Session, p)
+	s.ResetStage2(p.Session, p, 0)
+	drainSkillTestPackets(p.Session)
+	row := handler.CharacterSaveRow(p)
+	if row.Level != 55 || row.Str != base.Str || row.Dex != base.Dex || row.Con != base.Con ||
+		row.MaxHP != base.MaxHP || row.MaxMP != base.MaxMP || row.HP != 700 || row.MP != 80 {
+		t.Fatalf("存檔應保留重置前的狀態: %+v", row)
+	}
+}
+
+func TestCharResetFlow(t *testing.T) {
+	s, deps, p, base := newResetFlow(t)
+	sess := p.Session
+	d := deps.Scripting.GetCharCreateData(1)
 	drainAll := func() { drainSkillTestPackets(sess) }
 
-	s.Start(sess, p) // 沒有回憶蠟燭
-	if p.InCharReset {
-		t.Fatal("缺道具不可開始")
-	}
-	give(t, deps, p, 49142, 1)
 	s.Start(sess, p)
+	s.Start(sess, p) // 重置中再次觸發不影響
 	drainAll()
-	s.Start(sess, p)
-	if !p.InCharReset || p.Level != 1 || p.Str != int16(d.BaseSTR) {
-		t.Fatalf("開始後 Lv=%d Str=%d", p.Level, p.Str)
+	// 裝備與 buff 加成不能換成等級
+	if !p.InCharReset || p.Level != 1 || p.Str != int16(d.BaseSTR) || p.ResetMaxLevel != 55 {
+		t.Fatalf("開始後 Lv=%d Str=%d 目標=%d", p.Level, p.Str, p.ResetMaxLevel)
 	}
 
-	base := [6]int16{int16(d.BaseSTR), int16(d.BaseINT), int16(d.BaseWIS), int16(d.BaseDEX), int16(d.BaseCON), int16(d.BaseCHA)}
-	s.ResetStage1(sess, p, base[0]-1, base[1], base[2], base[3], base[4], base[5])
-	s.ResetStage1(sess, p, base[0], base[1], base[2], base[3], base[4], base[5]) // 點數沒分完
-	if p.Str != base[0] {
+	knight := [6]int16{int16(d.BaseSTR), int16(d.BaseINT), int16(d.BaseWIS), int16(d.BaseDEX), int16(d.BaseCON), int16(d.BaseCHA)}
+	s.ResetStage1(sess, p, knight[0]-1, knight[1], knight[2], knight[3], knight[4], knight[5])
+	s.ResetStage1(sess, p, knight[0], knight[1], knight[2], knight[3], knight[4], knight[5]) // 點數沒分完
+	if p.Str != knight[0] {
 		t.Fatal("無效分配不應套用")
 	}
-	s.ResetStage1(sess, p, base[0]+int16(d.BonusAmount), base[1], base[2], base[3], base[4], base[5])
+	start := knight[0] + int16(d.BonusAmount)
+	s.ResetStage1(sess, p, start, knight[1], knight[2], knight[3], knight[4], knight[5])
 	drainAll()
-	if p.Str != base[0]+int16(d.BonusAmount) {
+	if p.Str != start {
 		t.Fatalf("Str=%d", p.Str)
 	}
 
-	p.ResetMaxLevel = 20
-	for kind := byte(1); kind <= 6; kind++ {
-		s.ResetStage2(sess, p, kind)
+	for range 4 {
+		s.ResetStage2(sess, p, 7)
 		drainAll()
 	}
-	s.ResetStage2(sess, p, 0)
-	s.ResetStage2(sess, p, 7) // 1+7=8，可再升 10
-	drainAll()
-	if p.ResetTempLevel != 18 {
-		t.Fatalf("暫時等級=%d", p.ResetTempLevel)
+	for range 6 { // 只有 5 點可加
+		s.ResetStage2(sess, p, 1)
+		drainAll()
 	}
-	s.ResetStage2(sess, p, 7) // 剩 2 級，不可升 10
-	s.ResetStage2(sess, p, 0)
-	s.ResetStage2(sess, p, 0)
-	drainAll()
-	str := p.Str
-	s.ResetStage2(sess, p, 1) // 已達上限
-	if p.ResetTempLevel != 20 || p.Str != str {
-		t.Fatalf("超過上限 Lv=%d Str=%d", p.ResetTempLevel, p.Str)
+	if p.ResetTempLevel != 46 || p.Str != start+5 {
+		t.Fatalf("屬性點上限 Lv=%d Str=%d", p.ResetTempLevel, p.Str)
 	}
-	s.ResetStage2Finish(sess, p, 6)
-	if p.InCharReset || p.Level != 20 || total(p, 49142) != 0 || p.X != 32628 || p.MapID != 4 {
+	s.ResetStage2(sess, p, 7) // 剩 9 級，不可升 10
+	for range 10 {
+		s.ResetStage2(sess, p, 0)
+		drainAll()
+	}
+	s.ResetStage2Finish(sess, p, 1) // 點數已用完
+	drainAll()
+	if p.ResetTempLevel != 55 || p.Str != start+5 || !p.InCharReset {
+		t.Fatalf("等萬能藥分配 Lv=%d Str=%d", p.ResetTempLevel, p.Str)
+	}
+
+	s.ResetStage3(sess, p, p.Str, p.Intel, p.Wis, p.Dex, p.Con+3, p.Cha)   // 超過萬能藥點數
+	s.ResetStage3(sess, p, p.Str-1, p.Intel, p.Wis, p.Dex, p.Con+2, p.Cha) // 不可搬移已分配的點
+	if !p.InCharReset {
+		t.Fatal("不合法的分配不應完成重置")
+	}
+	s.ResetStage3(sess, p, p.Str, p.Intel, p.Wis, p.Dex, p.Con+2, p.Cha)
+	drainAll()
+
+	if p.InCharReset || p.Level != 55 || total(p, 49142) != 0 || p.X != 32628 || p.MapID != 4 {
 		t.Fatalf("完成後 Lv=%d 蠟燭=%d 座標=%d", p.Level, total(p, 49142), p.X)
+	}
+	if p.Str != base.Str+3 || p.Con != base.Con || p.Dex != base.Dex+5 {
+		t.Fatalf("加成要疊回去 Str=%d Con=%d Dex=%d", p.Str, p.Con, p.Dex)
+	}
+	if row := handler.CharacterSaveRow(p); row.Str != base.Str || row.Con != base.Con || row.Dex != base.Dex {
+		t.Fatalf("存檔基礎值 Str=%d Con=%d Dex=%d", row.Str, row.Con, row.Dex)
+	}
+}
+
+// 提早按完成時等級要回到目標等級，不可掉級。
+func TestCharResetEarlyFinishKeepsLevel(t *testing.T) {
+	s, _, p, _ := newResetFlow(t)
+	p.ElixirStats, p.Con = 0, p.Con-2
+	s.Start(p.Session, p)
+	s.ResetStage2Finish(p.Session, p, 0)
+	drainSkillTestPackets(p.Session)
+	if p.InCharReset || p.Level != 55 {
+		t.Fatalf("Lv=%d", p.Level)
 	}
 }
 

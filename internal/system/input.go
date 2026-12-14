@@ -455,7 +455,7 @@ func restoreTradeItemsOnDisconnect(p *world.PlayerInfo) {
 	if p.TradeGold > 0 {
 		adena := p.Inv.FindByItemID(world.AdenaItemID)
 		if adena != nil {
-			adena.Count += p.TradeGold
+			adena.Count = world.AddCount(adena.Count, p.TradeGold)
 			sendChangeItemUsePacket(p.Session, adena)
 		} else {
 			newItem := p.Inv.AddItem(world.AdenaItemID, p.TradeGold, "金幣", 0, 0, true, 0)

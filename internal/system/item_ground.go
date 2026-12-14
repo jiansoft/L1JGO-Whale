@@ -25,17 +25,32 @@ func NewItemGroundSystem(deps *handler.Deps) *ItemGroundSystem {
 // refuseItemInUse 在道具正被寵物或魔法娃娃使用時通知玩家並回傳 true。
 // 這時移除道具會讓召喚出的同伴失去依附對象（Java: C_DropItem / C_TradeAddItem）。
 func refuseItemInUse(ws *world.State, sess *net.Session, charID, objectID int32) bool {
+	msgID := itemInUseMessage(ws, charID, objectID)
+	if msgID != 0 {
+		handler.SendServerMessage(sess, msgID)
+	}
+	return msgID != 0
+}
+
+// itemInUseMessage 回傳道具使用中的訊息編號，沒有在使用則回傳 0。
+func itemInUseMessage(ws *world.State, charID, objectID int32) uint16 {
+	if ws == nil {
+		return 0
+	}
 	if ws.GetPetByItemObjID(objectID) != nil {
-		handler.SendServerMessage(sess, 1187) // 寵物項鍊正在使用中。
-		return true
+		return 1187 // 寵物項鍊正在使用中。
 	}
 	for _, doll := range ws.GetDollsByOwner(charID) {
 		if doll.ItemObjID == objectID {
-			handler.SendServerMessage(sess, 1181) // 這個魔法娃娃目前正在使用中。
-			return true
+			return 1181 // 這個魔法娃娃目前正在使用中。
 		}
 	}
-	return false
+	return 0
+}
+
+// sendStackLimit 通知玩家這次操作會超過單疊數量上限（Java: L1PcInventory.checkAddItem）。
+func sendStackLimit(sess *net.Session) {
+	handler.SendServerMessageArgs(sess, 166, "所持有的道具", "超過了2,000,000,000上限。")
 }
 
 // DestroyItem 銷毀背包中的物品。
@@ -215,6 +230,11 @@ func (s *ItemGroundSystem) PickupItem(sess *net.Session, player *world.PlayerInf
 	// 背包空間檢查
 	if player.Inv.IsFull() {
 		handler.SendServerMessage(sess, 263) // 背包已滿
+		return
+	}
+
+	if !player.Inv.StackFits(gndItem.ItemID, int64(gndItem.Count)) {
+		sendStackLimit(sess)
 		return
 	}
 

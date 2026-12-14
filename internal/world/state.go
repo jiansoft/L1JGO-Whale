@@ -7,6 +7,19 @@ import (
 	"github.com/l1jgo/server/internal/net"
 )
 
+// StatBlock 是一組能力值與 HP/MP 上限。
+type StatBlock struct {
+	Str, Dex, Con, Wis, Intel, Cha int16
+	MaxHP, MaxMP                   int32
+}
+
+// ResetOriginal 是角色重置前的狀態（不含裝備與 buff 加成）。
+type ResetOriginal struct {
+	StatBlock
+	Level  int16
+	HP, MP int32
+}
+
 // PlayerInfo holds in-memory data for a player currently in-world.
 // Accessed only from the game loop goroutine — no locks needed.
 type PlayerInfo struct {
@@ -120,6 +133,9 @@ type PlayerInfo struct {
 	ResetTempLevel   int16 // 重置過程中的臨時等級（從 1 開始逐級升）
 	ResetMaxLevel    int16 // 重置目標等級（當前等級）
 	ResetElixirStats int16 // 萬能藥額外點數
+	// 重置期間角色身上的能力值只供客戶端顯示，以下兩組才是依據：
+	ResetStats    StatBlock     // 目前分配中的基礎值，完成時套用
+	ResetOriginal ResetOriginal // 重置前的狀態，中途斷線或存檔時寫入這組
 
 	Dead             bool  // true when HP <= 0, waiting for restart
 	PendingResSkill  int32 // 待同意的復活技能 ID（61/75），0=無待復活

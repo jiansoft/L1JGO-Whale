@@ -221,3 +221,23 @@ func TestClanDissolveClearsWarehouse(t *testing.T) {
 		t.Fatalf("新血盟接收了 %d 筆舊道具", len(rows))
 	}
 }
+
+// 修正前解散的血盟可能留下倉庫資料；同名的新血盟不可接收。
+func TestClanCreateClearsLeftoverWarehouse(t *testing.T) {
+	f := newClanFlow(t)
+	ctx := context.Background()
+	if _, err := f.deps.WarehouseRepo.Deposit(ctx, persist.WarehouseItem{
+		AccountName: "王國", CharName: "前盟主", WhType: handler.WhTypeClan, ItemID: itemPotion, Count: 5,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	leader, sl := f.member(t, "王子", 0)
+	f.found(t, leader, sl, "王國")
+	rows, err := f.deps.WarehouseRepo.Load(ctx, "王國", handler.WhTypeClan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 0 {
+		t.Fatalf("新血盟接收了 %d 筆舊道具", len(rows))
+	}
+}

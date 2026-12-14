@@ -76,7 +76,7 @@ func (s *InnSystem) ReturnRoom(sess *net.Session, player *world.PlayerInfo, npcO
 		if price > 0 {
 			adena := player.Inv.FindByItemID(world.AdenaItemID)
 			if adena != nil {
-				adena.Count += price
+				adena.Count = world.AddCount(adena.Count, price)
 				handler.SendItemCountUpdate(sess, adena)
 			} else {
 				s.giveInnItem(sess, player, world.AdenaItemID, price)

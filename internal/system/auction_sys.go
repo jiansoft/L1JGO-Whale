@@ -329,7 +329,7 @@ func auctionNextMidnight(t time.Time) time.Time {
 func (s *AuctionSystem) addAdena(player *world.PlayerInfo, amount int32) {
 	player.Dirty = true
 	if adena := player.Inv.FindByItemID(world.AdenaItemID); adena != nil {
-		adena.Count += amount
+		adena.Count = world.AddCount(adena.Count, amount)
 		handler.SendAdenaUpdate(player.Session, player)
 		return
 	}

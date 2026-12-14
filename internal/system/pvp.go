@@ -548,6 +548,11 @@ func (s *PvPSystem) dropOneItem(victim *world.PlayerInfo) {
 		return
 	}
 
+	// 召喚寵物或魔法娃娃中的道具不掉落
+	if itemInUseMessage(s.deps.World, victim.CharID, item.ObjectID) != 0 {
+		return
+	}
+
 	// 脫裝備
 	if item.Equipped {
 		slot := s.deps.Equip.FindEquippedSlot(victim, item)

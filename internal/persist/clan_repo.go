@@ -109,6 +109,13 @@ func (r *ClanRepo) CreateClan(ctx context.Context, leaderCharID int32, leaderNam
 		return 0, err
 	}
 
+	// 血盟倉庫以盟名為鍵。新盟名下若有舊資料，是先前解散時沒清掉的殘留。
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM warehouse_items WHERE wh_type = 5 AND account_name = $1`, clanName,
+	); err != nil {
+		return 0, err
+	}
+
 	// Insert leader as member with rank 10 (prince)
 	_, err = tx.Exec(ctx,
 		`INSERT INTO clan_members (clan_id, char_id, char_name, rank)

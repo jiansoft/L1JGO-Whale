@@ -114,10 +114,16 @@ func (s *ShopSystem) BuyFromNpc(sess *net.Session, r *packet.Reader, count int, 
 		return
 	}
 
-	// 檢查背包空間
+	// 檢查堆疊上限與背包空間
 	newSlots := 0
+	stacked := make(map[int32]int64)
 	for _, ri := range resolved {
 		if ri.stack {
+			stacked[ri.itemID] += int64(ri.qty)
+			if !player.Inv.StackFits(ri.itemID, stacked[ri.itemID]) {
+				sendStackLimit(sess)
+				return
+			}
 			existing := player.Inv.FindByItemID(ri.itemID)
 			if existing == nil {
 				newSlots++
@@ -225,6 +231,9 @@ func (s *ShopSystem) SellToNpc(sess *net.Session, r *packet.Reader, count int, p
 		if invItem == nil || invItem.Equipped || invItem.Bless >= 128 {
 			continue
 		}
+		if refuseItemInUse(s.deps.World, sess, player.CharID, invItem.ObjectID) {
+			continue
+		}
 
 		purchPrice, found := handler.PurchasePrice(shop, invItem.ItemID, s.deps)
 		if !found {
@@ -237,6 +246,11 @@ func (s *ShopSystem) SellToNpc(sess *net.Session, r *packet.Reader, count int, p
 		}
 
 		earned := int64(purchPrice) * int64(sellQty)
+		// 收入放不下就停手，道具留在身上
+		if !player.Inv.StackFits(world.AdenaItemID, totalEarned+earned) {
+			handler.SendServerMessageArgs(sess, 904, "2000000000")
+			break
+		}
 		totalEarned += earned
 
 		removed := player.Inv.RemoveItem(invItem.ObjectID, sellQty)

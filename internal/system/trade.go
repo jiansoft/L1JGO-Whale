@@ -257,6 +257,13 @@ func (s *TradeSystem) CancelIfActive(player *world.PlayerInfo) {
 
 // executeTrade 執行物品+金幣交換。物品已在 AddItem 時從來源扣除。
 func (s *TradeSystem) executeTrade(p1, p2 *world.PlayerInfo) {
+	if !tradeFits(p1, p2) || !tradeFits(p2, p1) {
+		sendStackLimit(p1.Session)
+		sendStackLimit(p2.Session)
+		s.cancelTrade(p1, p2)
+		return
+	}
+
 	// 建構 WAL 條目
 	walEntries := buildTradeWALEntries(p1, p2)
 
@@ -294,6 +301,22 @@ func (s *TradeSystem) executeTrade(p1, p2 *world.PlayerInfo) {
 	clearTradeState(p2)
 
 	s.deps.Log.Info(fmt.Sprintf("交易完成  玩家1=%s  玩家2=%s", p1.Name, p2.Name))
+}
+
+// tradeFits 回報 to 收下 from 放上交易欄的金幣與道具後，每一疊是否仍在上限內。
+func tradeFits(from, to *world.PlayerInfo) bool {
+	incoming := map[int32]int64{world.AdenaItemID: int64(from.TradeGold)}
+	for _, item := range from.TradeItems {
+		if item.Stackable {
+			incoming[item.ItemID] += int64(item.Count)
+		}
+	}
+	for itemID, count := range incoming {
+		if !to.Inv.StackFits(itemID, count) {
+			return false
+		}
+	}
+	return true
 }
 
 func buildTradeWALEntries(p1, p2 *world.PlayerInfo) []persist.WALEntry {
@@ -385,7 +408,7 @@ func (s *TradeSystem) addTradeItemToPlayer(receiver *world.PlayerInfo, item *wor
 func (s *TradeSystem) addGoldToPlayer(receiver *world.PlayerInfo, amount int32) {
 	adena := receiver.Inv.FindByItemID(world.AdenaItemID)
 	if adena != nil {
-		adena.Count += amount
+		adena.Count = world.AddCount(adena.Count, amount)
 		handler.SendItemCountUpdate(receiver.Session, adena)
 	} else {
 		newItem := receiver.Inv.AddItem(world.AdenaItemID, amount, "金幣", 0, 0, true, 1)
@@ -447,7 +470,7 @@ func (s *TradeSystem) restoreTradeItems(p *world.PlayerInfo) {
 	if p.TradeGold > 0 {
 		adena := p.Inv.FindByItemID(world.AdenaItemID)
 		if adena != nil {
-			adena.Count += p.TradeGold
+			adena.Count = world.AddCount(adena.Count, p.TradeGold)
 			handler.SendItemCountUpdate(p.Session, adena)
 		} else {
 			newItem := p.Inv.AddItem(world.AdenaItemID, p.TradeGold, "金幣", 0, 0, true, 1)

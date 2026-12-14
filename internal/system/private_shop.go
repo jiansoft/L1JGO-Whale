@@ -95,7 +95,7 @@ func (s *PrivateShopSystem) ExecuteBuy(buyer *world.PlayerInfo, shopPlayer *worl
 
 		item := shopPlayer.Inv.FindByObjectID(pssl.ItemObjectID)
 		// 開店後道具可能已被穿上或封印
-		if item == nil || !s.sellable(item) {
+		if item == nil || !s.sellable(shopPlayer, item) {
 			handler.SendServerMessage(buyer.Session, 989) // 無法交易
 			continue
 		}
@@ -125,6 +125,12 @@ func (s *PrivateShopSystem) ExecuteBuy(buyer *world.PlayerInfo, shopPlayer *worl
 		if !item.Stackable && buyer.Inv.Size()+int(count) > world.MaxInventorySize {
 			handler.SendServerMessage(buyer.Session, 270) // 背包過重
 			break
+		}
+
+		if !shopPlayer.Inv.StackFits(world.AdenaItemID, int64(price)) ||
+			item.Stackable && !buyer.Inv.StackFits(item.ItemID, int64(count)) {
+			sendStackLimit(buyer.Session)
+			continue
 		}
 
 		if !s.writePrivateShopWAL(shopPlayer, buyer, buyer, shopPlayer, item, count, price) {
@@ -201,7 +207,7 @@ func (s *PrivateShopSystem) ExecuteSell(seller *world.PlayerInfo, shopPlayer *wo
 			return // 可能作弊
 		}
 
-		if !s.sellable(item) {
+		if !s.sellable(seller, item) {
 			handler.SendServerMessage(seller.Session, 989)
 			continue
 		}
@@ -231,6 +237,12 @@ func (s *PrivateShopSystem) ExecuteSell(seller *world.PlayerInfo, shopPlayer *wo
 		if !item.Stackable && shopPlayer.Inv.Size()+int(count) > world.MaxInventorySize {
 			handler.SendServerMessage(seller.Session, 271) // 對方背包過重
 			break
+		}
+
+		if !seller.Inv.StackFits(world.AdenaItemID, int64(price)) ||
+			item.Stackable && !shopPlayer.Inv.StackFits(item.ItemID, int64(count)) {
+			sendStackLimit(seller.Session)
+			continue
 		}
 
 		if !s.writePrivateShopWAL(seller, shopPlayer, shopPlayer, seller, item, count, price) {
@@ -296,9 +308,10 @@ func buildPrivateShopWALEntries(itemFrom, itemTo, goldFrom, goldTo *world.Player
 	}
 }
 
-// sellable 回傳道具能否經個人商店易手：裝備中、封印與不可交易的道具不行。
-func (s *PrivateShopSystem) sellable(item *world.InvItem) bool {
-	if item.Equipped || item.Bless >= 128 {
+// sellable 回傳 owner 的道具能否經個人商店易手：
+// 裝備中、封印、不可交易，以及召喚寵物或魔法娃娃中的道具不行。
+func (s *PrivateShopSystem) sellable(owner *world.PlayerInfo, item *world.InvItem) bool {
+	if item.Equipped || item.Bless >= 128 || itemInUseMessage(s.deps.World, owner.CharID, item.ObjectID) != 0 {
 		return false
 	}
 	info := s.deps.Items.Get(item.ItemID)

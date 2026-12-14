@@ -3,6 +3,7 @@ package system
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -355,6 +356,9 @@ func (s *WarehouseSystem) handleWarehouseDeposit(sess *net.Session, r *packet.Re
 		if invItem == nil || invItem.Equipped {
 			continue
 		}
+		if refuseItemInUse(s.deps.World, sess, player.CharID, o.objectID) {
+			continue
+		}
 
 		qty := o.qty
 		if qty > invItem.Count {
@@ -374,6 +378,14 @@ func (s *WarehouseSystem) handleWarehouseDeposit(sess *net.Session, r *packet.Re
 			stackable = itemInfo.Stackable || invItem.ItemID == world.AdenaItemID
 			useType = itemInfo.UseTypeID
 			itemName = itemInfo.Name
+		}
+
+		if stackable {
+			i := slices.IndexFunc(player.WarehouseItems, func(wc *world.WarehouseCache) bool { return wc.ItemID == invItem.ItemID })
+			if i >= 0 && int64(player.WarehouseItems[i].Count)+int64(qty) > int64(world.MaxStackCount) {
+				sendStackLimit(sess)
+				continue
+			}
 		}
 
 		// 檢查倉庫中是否已有同種可堆疊物品
@@ -521,6 +533,11 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		if player.Inv.IsFull() {
 			handler.SendServerMessage(sess, 263)
 			break
+		}
+
+		if wc.Stackable && !player.Inv.StackFits(wc.ItemID, int64(qty)) {
+			sendStackLimit(sess)
+			continue
 		}
 
 		fullyRemoved, err := s.deps.WarehouseRepo.Withdraw(ctx, wc.DbID, qty)

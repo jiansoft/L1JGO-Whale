@@ -136,7 +136,7 @@ func (inv *Inventory) AddItemWithID(objID int32, itemID int32, count int32, name
 	if stackable {
 		existing := inv.FindByItemID(itemID)
 		if existing != nil {
-			existing.Count += count
+			existing.Count = AddCount(existing.Count, count)
 			return existing
 		}
 	}
@@ -150,7 +150,7 @@ func (inv *Inventory) AddItemWithID(objID int32, itemID int32, count int32, name
 		ItemID:     itemID,
 		Name:       name,
 		InvGfx:     invGfx,
-		Count:      count,
+		Count:      min(count, MaxStackCount),
 		Identified: true,
 		Stackable:  stackable,
 		Weight:     weight,

@@ -146,7 +146,12 @@ func (s *CastleSystem) Deposit(sess *net.Session, player *world.PlayerInfo, cast
 	// 扣金幣
 	adena.Count -= amount
 	player.Dirty = true
-	handler.SendItemCountUpdate(sess, adena)
+	if adena.Count <= 0 {
+		player.Inv.RemoveItem(adena.ObjectID, 0)
+		handler.SendRemoveInventoryItem(sess, adena.ObjectID)
+	} else {
+		handler.SendItemCountUpdate(sess, adena)
+	}
 
 	// 加寶庫
 	ci.PublicMoney += int64(amount)
@@ -170,6 +175,11 @@ func (s *CastleSystem) Withdraw(sess *net.Session, player *world.PlayerInfo, cas
 		amount = int32(ci.PublicMoney)
 	}
 	if amount <= 0 {
+		return
+	}
+
+	if !player.Inv.StackFits(world.AdenaItemID, int64(amount)) {
+		sendStackLimit(sess)
 		return
 	}
 

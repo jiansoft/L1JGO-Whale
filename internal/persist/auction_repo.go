@@ -96,12 +96,12 @@ func (r *AuctionRepo) InsertAuction(ctx context.Context, e *AuctionEntry) error 
 func (r *AuctionRepo) RefundOfflineGold(ctx context.Context, charID int32, amount int64) error {
 	_, err := r.db.Pool.Exec(ctx,
 		`WITH stack AS (
-			UPDATE character_items SET count = count + $2::int
+			UPDATE character_items SET count = LEAST(count::bigint + $2::bigint, $4::bigint)
 			WHERE id = (SELECT id FROM character_items WHERE char_id = $1::int AND item_id = $3::int ORDER BY id LIMIT 1)
 			RETURNING id
 		)
 		INSERT INTO character_items (char_id, item_id, count, bless)
 		SELECT $1::int, $3::int, $2::int, 1 WHERE NOT EXISTS (SELECT 1 FROM stack)`,
-		charID, amount, world.AdenaItemID)
+		charID, amount, world.AdenaItemID, world.MaxStackCount)
 	return err
 }
