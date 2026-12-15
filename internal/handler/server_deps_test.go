@@ -81,5 +81,7 @@ func newServerDeps(t *testing.T) *handler.Deps {
 
 	auctionRepo := persist.NewAuctionRepo(db)
 	deps.Auction = system.NewAuctionSystem(deps.World, deps, auctionRepo)
+	deps.PetRepo = persist.NewPetRepo(db)
+	deps.WorldLeaver = system.NewInputSystem(nil, nil, nil, 0, deps.AccountRepo, deps.CharRepo, deps.ItemRepo, deps.BuffRepo, deps.World, deps.MapData, deps.PetRepo, deps.Log)
 	return deps
 }

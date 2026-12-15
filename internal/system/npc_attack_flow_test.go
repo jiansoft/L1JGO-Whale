@@ -1,0 +1,80 @@
+package system
+
+import (
+	"testing"
+
+	"github.com/l1jgo/server/internal/world"
+)
+
+// 怪物近戰與遠程攻擊玩家：絕對屏障擋下、打醒睡眠、反彈技能打死怪物、守衛殺死通緝犯會減 PK 次數。
+func TestNpcAttacksOnPlayers(t *testing.T) {
+	w := newFullWorld(t)
+	p := w.player(t, 1, "甲")
+	w.inField(t, p)
+	ai := w.npcAI
+	mob := func() *world.NpcInfo {
+		n := w.npc(t, 45005, p.X+1, p.Y)
+		n.Impl, n.HP, n.MaxHP, n.AtkDmg, n.Level, n.STR = "L1Monster", 100, 100, 200, 60, 30
+		n.AggroTarget = p.SessionID
+		return n
+	}
+	both := func(n *world.NpcInfo, times int) {
+		for range times {
+			if n.Dead {
+				return
+			}
+			ai.npcMeleeAttack(n, p)
+			ai.npcRangedAttack(n, p)
+		}
+		w.drain()
+	}
+
+	m := mob()
+	p.AbsoluteBarrier = true
+	both(m, 1)
+	if m.AggroTarget != 0 || p.HP != 500 {
+		t.Fatal("絕對屏障應擋下攻擊並讓怪物放棄目標")
+	}
+	p.AbsoluteBarrier = false
+
+	p.Sleeped = true
+	p.AddBuff(&world.ActiveBuff{SkillID: 62, TicksLeft: 100})
+	both(m, 1)
+	if p.Sleeped {
+		t.Fatal("被打應醒來")
+	}
+
+	// 致命身軀與反擊屏障會反彈傷害，把血少的怪打死
+	p.HP, p.MaxHP = 100000, 100000
+	p.AddBuff(&world.ActiveBuff{SkillID: skillMortalBody, TicksLeft: 10000})
+	weak := mob()
+	weak.HP = 1
+	both(weak, 200)
+	if !weak.Dead {
+		t.Error("致命身軀應反彈打死怪物")
+	}
+	p.RemoveBuff(skillMortalBody)
+	p.AddBuff(&world.ActiveBuff{SkillID: 91, TicksLeft: 10000})
+	p.Level = 99
+	weak2 := mob()
+	weak2.HP = 1
+	both(weak2, 200)
+	if !weak2.Dead {
+		t.Error("反擊屏障應反彈打死怪物")
+	}
+	p.RemoveBuff(91)
+
+	// 有毒的怪物
+	venom := mob()
+	venom.PoisonAtk = 1
+	both(venom, 100)
+
+	// 守衛打死通緝犯：PK 次數減一、通緝解除
+	guard := mob()
+	guard.Impl = "L1Guard"
+	p.HP, p.PKCount, p.WantedTicks = 1, 3, 1000
+	both(guard, 100)
+	if !p.Dead || p.PKCount != 2 || p.WantedTicks != 0 {
+		t.Fatalf("守衛擊殺：死亡=%v PK=%d 通緝=%d", p.Dead, p.PKCount, p.WantedTicks)
+	}
+}

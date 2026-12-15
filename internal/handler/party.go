@@ -123,13 +123,6 @@ func HandleChatPartyInviteResponse(player *world.PlayerInfo, inviterID int32, ac
 
 // ==================== 包裝器（供其他 handler / system 呼叫） ====================
 
-// partyLeaveMember 離開隊伍包裝器（由 changechar.go 呼叫）。
-func partyLeaveMember(player *world.PlayerInfo, deps *Deps) {
-	if deps.Party != nil {
-		deps.Party.Leave(player)
-	}
-}
-
 // UpdatePartyMiniHP 廣播 HP 變化到隊伍成員（由 npcaction.go、combat 等呼叫）。
 func UpdatePartyMiniHP(player *world.PlayerInfo, deps *Deps) {
 	if deps.Party != nil {

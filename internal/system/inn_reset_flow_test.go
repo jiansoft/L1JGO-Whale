@@ -209,3 +209,43 @@ func TestInnKeyAmountLimit(t *testing.T) {
 		t.Fatalf("上限 8 把應可租：金=%d 鑰匙=%d", total(p, world.AdenaItemID), total(p, innKeyItemID))
 	}
 }
+
+// 每一種屬性都能在升級時加一點；到頂之後加點會退回；最後一點與沒有萬能藥時直接完成。
+func TestCharResetEveryStat(t *testing.T) {
+	s, deps, p, _ := newResetFlow(t)
+	sess := p.Session
+	d := deps.Scripting.GetCharCreateData(1)
+	p.ElixirStats = 0
+	s.Start(sess, p)
+	s.ResetStage1(sess, p, int16(d.BaseSTR+d.BonusAmount), int16(d.BaseINT), int16(d.BaseWIS), int16(d.BaseDEX), int16(d.BaseCON), int16(d.BaseCHA))
+	for range 4 {
+		s.ResetStage2(sess, p, 7)
+	}
+	before := p.ResetStats
+	for _, kind := range []byte{2, 3, 4, 5} {
+		s.ResetStage2(sess, p, kind)
+	}
+	got := p.ResetStats
+	if got.Intel != before.Intel+1 || got.Wis != before.Wis+1 || got.Dex != before.Dex+1 || got.Con != before.Con+1 {
+		t.Fatalf("各屬性應各加一點：%+v → %+v", before, got)
+	}
+	for p.ResetTempLevel < p.ResetMaxLevel {
+		s.ResetStage2(sess, p, 0)
+	}
+	// 已到最高等級：加點升級失敗，屬性退回
+	cha := p.ResetStats.Cha
+	s.ResetStage2(sess, p, 6)
+	if p.ResetStats.Cha != cha {
+		t.Fatal("無法升級時加的點應退回")
+	}
+	s.ResetStage2(sess, p, 0)
+	// 還有一點：用最後一點加魅力後直接完成（沒有萬能藥）
+	s.ResetStage2Finish(sess, p, 6)
+	drainSkillTestPackets(sess)
+	if p.InCharReset || p.Cha != cha+1 {
+		t.Fatalf("完成後 重置中=%v 魅力=%d", p.InCharReset, p.Cha)
+	}
+	for _, attr := range []byte{1, 2, 3, 4, 5, 6, 9} {
+		s.applyLastAttr(p, attr)
+	}
+}

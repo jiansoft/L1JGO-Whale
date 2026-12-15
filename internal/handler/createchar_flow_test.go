@@ -16,6 +16,7 @@ import (
 type createFlow struct {
 	t    *testing.T
 	deps *handler.Deps
+	db   *persist.DB
 }
 
 func newCreateFlow(t *testing.T) createFlow {
@@ -39,7 +40,7 @@ func newCreateFlow(t *testing.T) createFlow {
 	if _, err := deps.AccountRepo.Create(context.Background(), "acc", "pw-123456", "", ""); err != nil {
 		t.Fatal(err)
 	}
-	return createFlow{t, deps}
+	return createFlow{t, deps, db}
 }
 
 // stats 回傳某職業合法的能力值：基本值加滿可分配點數到總和 75。
@@ -121,6 +122,42 @@ func TestCreateCharRejectsInvalidNames(t *testing.T) {
 	for _, name := range []string{"   ", "a\nb", "甲 乙", "甲　乙", strings.Repeat("長", 17)} {
 		if f.create(name, 1, 0, f.stats(1)) {
 			t.Errorf("名稱 %q 不應接受", name)
+		}
+	}
+}
+
+// 能力值總和不是 75，或資料庫查詢失敗時都不建立角色。
+func TestCreateCharRejectsBadTotalsAndDBErrors(t *testing.T) {
+	f := newCreateFlow(t)
+	short := f.stats(1)
+	short[0]--
+	if f.create("甲", 1, 0, short) {
+		t.Fatal("總和 74 不應建立")
+	}
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := f.db.Pool.Exec(context.Background(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct{ name, broke, fix string }{
+		{"查名稱失敗", `ALTER TABLE characters RENAME TO characters_x`, `ALTER TABLE characters_x RENAME TO characters`},
+		{"載入帳號失敗", `ALTER TABLE accounts RENAME TO accounts_x`, `ALTER TABLE accounts_x RENAME TO accounts`},
+		{"計算角色數失敗", `ALTER TABLE characters RENAME COLUMN account_name TO account_x`, `ALTER TABLE characters RENAME COLUMN account_x TO account_name`},
+	} {
+		exec(c.broke)
+		w := packet.NewWriterWithOpcode(0)
+		w.WriteS("乙")
+		st := f.stats(1)
+		for _, v := range append([]byte{1, 0}, st[:]...) {
+			w.WriteC(v)
+		}
+		sess := newSession(t, 1)
+		sess.AccountName = "acc"
+		handler.HandleCreateChar(sess, packet.NewReader(w.RawBytes()), f.deps)
+		exec(c.fix)
+		if n, _ := f.deps.CharRepo.CountByAccount(context.Background(), "acc"); n != 0 {
+			t.Fatalf("%s：不應建立角色", c.name)
 		}
 	}
 }

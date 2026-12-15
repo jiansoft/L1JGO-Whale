@@ -14,13 +14,27 @@ const (
 	fishingPoleA  int32 = 83014 // 裝上捲線器 A
 	fishingPoleB  int32 = 83024 // 裝上捲線器 B
 	fishingBaitID int32 = 83002 // 營養釣餌
-	fishingMap    int16 = 5300
-	fishingAction byte  = 71 // ACTION_Fishing
+	// 道具表與商店用的是 l1j-tw 的編號；83xxx 是另一套客戶端的編號，兩套都接受
+	magicFishingPole int32 = 41293 // 魔法釣竿
+	freshBaitID      int32 = 47103 // 新鮮的餌
+	fishingMap       int16 = 5300
+	fishingAction    byte  = 71 // ACTION_Fishing
 )
 
 // IsFishingPole 檢查物品是否為釣竿。
 func IsFishingPole(itemID int32) bool {
-	return itemID == fishingPoleID || itemID == fishingPoleA || itemID == fishingPoleB
+	return itemID == magicFishingPole || itemID == fishingPoleID || itemID == fishingPoleA || itemID == fishingPoleB
+}
+
+// FindFishingBait 回傳背包中可用的魚餌，沒有時回 nil。
+func FindFishingBait(inv *world.Inventory) *world.InvItem {
+	if inv == nil {
+		return nil
+	}
+	if bait := inv.FindByItemID(freshBaitID); bait != nil {
+		return bait
+	}
+	return inv.FindByItemID(fishingBaitID)
 }
 
 // HandleFishingPole 處理使用釣竿開始釣魚。驗證後委派給 FishingSystem。
@@ -32,7 +46,7 @@ func HandleFishingPole(sess *net.Session, player *world.PlayerInfo, item *world.
 	if player.Fishing {
 		return
 	}
-	if player.Inv == nil || player.Inv.FindByItemID(fishingBaitID) == nil {
+	if FindFishingBait(player.Inv) == nil {
 		SendServerMessage(sess, 1136) // "你沒有釣魚餌"
 		return
 	}

@@ -213,28 +213,13 @@ func findNearbyPlayer(player *world.PlayerInfo, deps *Deps) *world.PlayerInfo {
 	return findFaceToFace(player, deps)
 }
 
-// HeadingOffset 根據朝向回傳偏移量。Exported for system package usage.
+// HeadingOffset 回傳朝向前方一格的偏移量，與移動使用同一張方向表（朝向 0 為北，y 減少）。
+// 超出範圍的朝向視為 0。Exported for system package usage.
 func HeadingOffset(heading int16) (int32, int32) {
-	switch heading {
-	case 0:
-		return 0, 1
-	case 1:
-		return -1, 1
-	case 2:
-		return -1, 0
-	case 3:
-		return -1, -1
-	case 4:
-		return 0, -1
-	case 5:
-		return 1, -1
-	case 6:
-		return 1, 0
-	case 7:
-		return 1, 1
-	default:
-		return 0, 1
+	if heading < 0 || heading > 7 {
+		heading = 0
 	}
+	return headingDX[heading], headingDY[heading]
 }
 
 func sendMarriageRemoveItem(sess *net.Session, objectID int32) {

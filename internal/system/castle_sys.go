@@ -260,6 +260,13 @@ func (s *CastleSystem) AddPublicMoney(castleID int32, amount int64) {
 		return
 	}
 	ci.PublicMoney += amount
+	if s.deps.CastleRepo != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := s.deps.CastleRepo.UpdatePublicMoney(ctx, castleID, ci.PublicMoney); err != nil {
+			s.deps.Log.Error("城堡稅收寫入失敗", zap.Int32("castle_id", castleID), zap.Error(err))
+		}
+	}
 }
 
 // TransferCastle 轉移城堡主權。

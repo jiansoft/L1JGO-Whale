@@ -725,44 +725,7 @@ func (s *SkillSystem) executeNpcDebuffSkill(sess *net.Session, player *world.Pla
 		}
 		s.deps.Log.Info(fmt.Sprintf("緩速術  施法者=%s  NPC=%s  技能=%d  持續=%d秒", player.Name, npc.Name, skill.SkillID, dur))
 
-	case 50: // 冰矛 — NPC 凍結（Java: setFrozen + S_Poison 灰色）
-		if npc.Paralyzed || npc.HasDebuff(50) || npc.HasDebuff(80) || npc.HasDebuff(22) || npc.HasDebuff(30) {
-			break // 已被凍結
-		}
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 8
-		}
-		npc.Paralyzed = true
-		npc.AddDebuff(50, (dur+1)*5)
-		handler.BroadcastToPlayers(nearby, handler.BuildPoison(npc.ID, 2))
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("冰矛凍結  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur+1))
-
-	case 80: // 冰雪颶風 — 對 NPC 施加凍結（Java: setFrozen + S_Poison 灰色）
-		if npc.Paralyzed || npc.HasDebuff(50) || npc.HasDebuff(80) {
-			break // 已被凍結/冰矛
-		}
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			break // 抗性判定失敗不阻止傷害，只是不凍結
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 16
-		}
-		npc.Paralyzed = true
-		npc.AddDebuff(80, (dur+1)*5) // Java: buffDuration + 1
-		handler.BroadcastToPlayers(nearby, handler.BuildPoison(npc.ID, 2))
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("冰雪颶風凍結  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur+1))
+	// 冰矛圍籬（50）、冰雪颶風（80）不是 buff 目標，凍結在 skill_damage.go 攻擊流程處理。
 
 	case 47: // 弱化術 — NPC debuff（Java: DMG-5, HIT-1）
 		if !s.checkNpcMRResist(player, npc, skill.SkillID) {

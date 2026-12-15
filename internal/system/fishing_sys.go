@@ -103,7 +103,7 @@ func (s *FishingSystem) Tick(player *world.PlayerInfo) {
 	}
 
 	// 檢查餌料
-	bait := player.Inv.FindByItemID(fishingBaitID)
+	bait := handler.FindFishingBait(player.Inv)
 	if bait == nil {
 		s.StopFishing(player, true)
 		return

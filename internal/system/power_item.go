@@ -35,9 +35,13 @@ func (s *PowerItemSystem) BuyPowerItem(sess *net.Session, player *world.PlayerIn
 		return
 	}
 
-	// 扣除金幣
 	adenaItem := player.Inv.FindByItemID(world.AdenaItemID)
 	if adenaItem == nil {
+		return
+	}
+
+	// 先給道具再收錢：給不出（超重、堆疊上限）時金幣不動
+	if !s.givePowerItem(sess, player, pItem) {
 		return
 	}
 	adenaItem.Count -= pItem.Price
@@ -48,8 +52,10 @@ func (s *PowerItemSystem) BuyPowerItem(sess *net.Session, player *world.PlayerIn
 	} else {
 		handler.SendItemCountUpdate(sess, adenaItem)
 	}
+}
 
-	// 給予強化物品
+// givePowerItem 把強化物品交給玩家（含強化、祝福與屬性），回報是否成功。
+func (s *PowerItemSystem) givePowerItem(sess *net.Session, player *world.PlayerInfo, pItem *data.PowerShopItem) bool {
 	itemInfo := s.deps.Items.Get(pItem.ItemID)
 	itemName := fmt.Sprintf("item#%d", pItem.ItemID)
 	gfxID := int32(0)
@@ -84,16 +90,12 @@ func (s *PowerItemSystem) BuyPowerItem(sess *net.Session, player *world.PlayerIn
 		if creator, ok := s.deps.ItemCreate.(interface {
 			GiveItemWithOptions(sess *net.Session, player *world.PlayerInfo, itemID, count int32, opts ItemCreateOptions) (*world.InvItem, bool)
 		}); ok {
-			if _, ok := creator.GiveItemWithOptions(sess, player, pItem.ItemID, 1, opts); !ok {
-				return
-			}
-			return
+			_, ok := creator.GiveItemWithOptions(sess, player, pItem.ItemID, 1, opts)
+			return ok
 		}
 		if pItem.EnchantLvl == 0 && pItem.Bless == 0 && pItem.AttrKind <= 0 {
-			if _, ok := s.deps.ItemCreate.GiveItem(sess, player, pItem.ItemID, 1); !ok {
-				return
-			}
-			return
+			_, ok := s.deps.ItemCreate.GiveItem(sess, player, pItem.ItemID, 1)
+			return ok
 		}
 	}
 
@@ -105,4 +107,5 @@ func (s *PowerItemSystem) BuyPowerItem(sess *net.Session, player *world.PlayerIn
 		newItem.AttrEnchantLevel = int8(pItem.AttrLevel)
 	}
 	handler.SendAddItem(sess, newItem, itemInfo)
+	return true
 }

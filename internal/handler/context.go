@@ -299,6 +299,12 @@ type HauntedHouseManager interface {
 	GiveReward(sess *net.Session, player *world.PlayerInfo)
 }
 
+// WorldLeaver 讓玩家離開世界：收拾同伴、交易、隊伍、副本與倉庫鎖並存檔。
+// 斷線與切換角色共用同一套流程，由 system.InputSystem 實作。
+type WorldLeaver interface {
+	LeaveWorld(sess *net.Session) *world.PlayerInfo
+}
+
 // DragonDoorManager 龍門系統管理器。由 system.DragonDoorSystem 實作。
 type DragonDoorManager interface {
 	// GetAvailableCounts 取得各類型門衛可用名額（安塔瑞斯、法利昂、林德拜爾）。
@@ -796,6 +802,7 @@ type Deps struct {
 	HauntedHouse     HauntedHouseManager // filled after HauntedHouseSystem is created
 	DragonDoor       DragonDoorManager   // filled after DragonDoorSystem is created
 	QuestWorld       QuestWorldManager   // filled after QuestWorldSystem is created (MISS-P0-003)
+	WorldLeaver      WorldLeaver         // 離開世界的收拾與存檔（filled after InputSystem is created）
 	PetMatch         PetMatchManager     // filled after PetMatchSystem is created
 	Bus              *event.Bus          // event bus for emitting game events (EntityKilled, etc.)
 	WeaponSkills     *data.WeaponSkillTable

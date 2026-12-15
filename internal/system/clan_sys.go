@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/l1jgo/server/internal/handler"
@@ -554,7 +555,7 @@ func (s *ClanSystem) UpdateSettings(sess *net.Session, player *world.PlayerInfo,
 			return
 		}
 
-		announcement := truncateBig5(content, 478)
+		announcement := clanText(content, clanAnnounceSize)
 
 		err := s.deps.ClanRepo.UpdateAnnouncement(ctx, clan.ClanID, announcement)
 		if err != nil {
@@ -565,7 +566,7 @@ func (s *ClanSystem) UpdateSettings(sess *net.Session, player *world.PlayerInfo,
 		clan.Announcement = announcement
 
 	case 16: // 設定個人備註
-		notes := truncateBig5(content, 62)
+		notes := clanText(content, clanNotesSize)
 
 		err := s.deps.ClanRepo.UpdateMemberNotes(ctx, clan.ClanID, player.CharID, notes)
 		if err != nil {
@@ -692,9 +693,10 @@ func canGrantRank(myRank, targetRank int16) bool {
 
 // SetTitle 設定稱號。
 func (s *ClanSystem) SetTitle(sess *net.Session, player *world.PlayerInfo, charName, title string) {
-	// 截斷稱號（Java: 16 字元）
-	if len(title) > 48 { // ~16 CJK 字 × 3 bytes UTF-8
-		title = title[:48]
+	// 稱號最多 16 個字。依字元截斷：以位元組截斷會切壞中文字，
+	// 不合法的 UTF-8 寫入資料庫會被拒絕，之後這個角色每次存檔都失敗。
+	if runes := []rune(title); len(runes) > 16 {
+		title = string(runes[:16])
 	}
 
 	settingSelf := charName == player.Name
@@ -899,9 +901,7 @@ func sendPledgeAnnounce(sess *net.Session, clan *world.ClanInfo) {
 	w.WriteD(clan.EmblemID)
 	w.WriteD(clan.FoundDate)
 
-	ann := make([]byte, 478)
-	copy(ann, clan.Announcement)
-	w.WriteBytes(ann)
+	w.WriteBytes(clientTextField(clan.Announcement, clanAnnounceSize))
 
 	sess.Send(w.Bytes())
 }
@@ -963,9 +963,7 @@ func sendPledgeMembers(sess *net.Session, clan *world.ClanInfo, deps *handler.De
 		w.WriteC(byte(m.rank))
 		w.WriteC(byte(m.level))
 
-		notes := make([]byte, 62)
-		copy(notes, m.notes)
-		w.WriteBytes(notes)
+		w.WriteBytes(clientTextField(m.notes, clanNotesSize))
 
 		w.WriteD(m.memberID)
 		w.WriteC(byte(m.classType))
@@ -976,13 +974,41 @@ func sendPledgeMembers(sess *net.Session, clan *world.ClanInfo, deps *handler.De
 
 // ==================== 工具函式 ====================
 
-// truncateBig5 截斷字串到指定位元組數。
-func truncateBig5(s string, maxLen int) []byte {
-	b := []byte(s)
-	if len(b) > maxLen {
-		b = b[:maxLen]
+// 血盟公告與成員備註在封包裡是固定長度的客戶端編碼欄位（Java S_Pledge）。
+const (
+	clanAnnounceSize = 478
+	clanNotesSize    = 62
+)
+
+// clanText 依客戶端編碼後的長度截斷文字，回傳 UTF-8 位元組供存檔。
+// 以字元為單位截斷，不會切壞中文字。
+func clanText(s string, size int) []byte {
+	runes := []rune(s)
+	for len(runes) > 0 && len(packet.EncodeString(string(runes))) > size {
+		runes = runes[:len(runes)-1]
 	}
-	return b
+	return []byte(string(runes))
+}
+
+// clientTextField 把存檔的 UTF-8 文字轉成客戶端編碼，填入固定長度的欄位。
+// 舊版直接存放截斷過的 UTF-8，尾端可能有殘缺的字，轉換前先去掉。
+func clientTextField(text []byte, size int) []byte {
+	out := make([]byte, size)
+	enc := packet.EncodeString(strings.ToValidUTF8(string(text), ""))
+	// 不切開雙位元組字：首位元組 0x81 以上的字占兩個位元組
+	n := 0
+	for n < len(enc) {
+		w := 1
+		if enc[n] >= 0x81 {
+			w = 2
+		}
+		if n+w > size {
+			break
+		}
+		n += w
+	}
+	copy(out, enc[:n])
+	return out
 }
 
 // HealMember 處理血盟飽食度 HP 回復（含飽食度消耗）。

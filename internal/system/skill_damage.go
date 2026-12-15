@@ -463,21 +463,6 @@ func doubleBreakLevelBonus(attacker *world.PlayerInfo) int {
 	return int(attacker.Level-45) / 5
 }
 
-func (s *SkillSystem) equippedWeaponType(player *world.PlayerInfo) string {
-	if player == nil || s == nil || s.deps == nil || s.deps.Items == nil {
-		return ""
-	}
-	wpn := player.Equip.Weapon()
-	if wpn == nil {
-		return ""
-	}
-	info := s.deps.Items.Get(wpn.ItemID)
-	if info == nil {
-		return ""
-	}
-	return info.Type
-}
-
 // ========================================================================
 //  攻擊技能
 // ========================================================================

@@ -144,6 +144,7 @@ func (s *NpcRespawnSystem) respawnMobGroup(leader *world.NpcInfo, group *data.Mo
 			}
 
 			mob := s.createMinion(mTmpl, mx, my, leader)
+			mob.GroupInfo = groupInfo // 隊員也要回指群體，打隊員時全隊才會一起反擊
 			s.world.AddNpc(mob)
 			if s.maps != nil {
 				s.maps.SetImpassable(mob.MapID, mob.X, mob.Y, true)

@@ -2611,7 +2611,7 @@ func tickNpcDebuffs(npc *world.NpcInfo, ws *world.State, deps *handler.Deps) {
 // isFreezeDebuff 判斷是否為凍結類 debuff（需要維持灰色色調的技能）。
 func isFreezeDebuff(skillID int32) bool {
 	switch skillID {
-	case 22, 30, 50, 80, 157:
+	case 22, 30, 50, 80, 157, 194:
 		return true
 	}
 	return false
@@ -2623,8 +2623,11 @@ func removeNpcDebuffEffect(npc *world.NpcInfo, skillID int32, ws *world.State) {
 	clearPoison := handler.BuildPoison(npc.ID, 0) // 預建清除色調封包
 
 	switch skillID {
-	case 87: // 衝擊之暈 — 解除暈眩
+	case 87, skillCopyShockStun, 192, 208: // 衝擊之暈、屠宰者暈眩、奪命之雷、骷髏毀壞 — 解除麻痺
 		npc.Paralyzed = false
+	case 194: // 寒冰噴吐 — 解除凍結 + 灰色色調
+		npc.Paralyzed = false
+		handler.BroadcastToPlayers(nearby, clearPoison)
 	case 157: // 大地屏障 — 解除凍結 + 灰色色調
 		npc.Paralyzed = false
 		handler.BroadcastToPlayers(nearby, clearPoison)

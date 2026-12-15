@@ -625,6 +625,7 @@ func run() error {
 	// （透過 Runner.TickPhase 在系統 tick 之間只跑 Phase 0，消除 0~200ms 的輸入延遲）
 	inputSys := system.NewInputSystem(netServer, pktReg, sessStore, cfg.Network.MaxPacketsPerTick, accountRepo, charRepo, itemRepo, buffRepo, worldState, mapDataTable, petRepo, log)
 	runner.Register(inputSys)
+	deps.WorldLeaver = inputSys // 切換角色與斷線共用離開世界的流程
 	// Phase 1: Event dispatch (double-buffer swap + deliver previous tick's events)
 	runner.Register(system.NewEventDispatchSystem(eventBus))
 	// Phase 1: 卷軸延遲傳送（特效後延遲 1 tick 執行傳送）

@@ -3667,7 +3667,16 @@ func TestSkillClanShockStunNpcCasterExistingBuffSendsJavaPacketsOnly(t *testing.
 	s.deps.Skill = s
 
 	ai := NewNpcAISystem(ws, s.deps)
-	ai.executeNpcSkill(npc, target, 87, 19, 0, 0)
+	// NPC 衝擊之暈的命中率上限 90%，多施放幾次直到命中
+	var packets [][]byte
+	for range 30 {
+		npc.MP = npc.MaxMP
+		ai.executeNpcSkill(npc, target, 87, 19, 0, 0)
+		packets = append(packets, drainSkillTestPackets(target.Session)...)
+		if countSkillEffectPackets(packets, target.CharID, 4434) > 0 {
+			break
+		}
+	}
 
 	if got := target.GetBuff(87).TicksLeft; got != 999 {
 		t.Fatalf("Java NPC 施放 SHOCK_STUN 到已有 87 目標不應刷新時間，ticks=%d", got)
@@ -3675,7 +3684,6 @@ func TestSkillClanShockStunNpcCasterExistingBuffSendsJavaPacketsOnly(t *testing.
 	if effects := ws.GetNearbyGroundEffects(target.X, target.Y, target.MapID); len(effects) != 0 {
 		t.Fatalf("Java NPC 施放 SHOCK_STUN 到已有 87 目標不應再次 spawnEffect(81162)，got=%d", len(effects))
 	}
-	packets := drainSkillTestPackets(target.Session)
 	if !hasActionGfxPacket(packets, npc.ID, 19) {
 		t.Fatal("Java NPC 施放 SHOCK_STUN 到已有 87 目標仍應廣播施法者 S_DoActionGFX")
 	}

@@ -161,6 +161,19 @@ doneDead:
 // handleDisconnect cleans up when a session closes:
 // removes from world state, broadcasts S_REMOVE_OBJECT, saves position, marks offline.
 func (s *InputSystem) handleDisconnect(sess *net.Session) {
+	s.LeaveWorld(sess)
+
+	// Mark account offline
+	if sess.AccountName != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		s.accountRepo.SetOnline(ctx, sess.AccountName, false)
+		cancel()
+	}
+}
+
+// LeaveWorld 讓玩家離開世界並存檔，回傳離開的角色（不在世界中時回 nil）。
+// 斷線與切換角色共用這一套收拾流程；帳號是否下線由呼叫端決定。
+func (s *InputSystem) LeaveWorld(sess *net.Session) *world.PlayerInfo {
 	// Clear player tile before removal (for NPC pathfinding)
 	if pre := s.worldState.GetBySession(sess.ID); pre != nil && s.mapData != nil {
 		s.mapData.SetImpassable(pre.MapID, pre.X, pre.Y, false)
@@ -380,7 +393,7 @@ func (s *InputSystem) handleDisconnect(sess *net.Session) {
 		// Save active buffs to DB (including polymorph state)
 		// 沒有 buff 也要寫入：要清掉先前自動存檔留下的紀錄，否則下次登入會復活
 		if s.buffRepo != nil {
-			buffRows := buffRowsFromPlayer(player)
+			buffRows := handler.BuffRowsFromPlayer(player)
 			ctx4, cancel4 := context.WithTimeout(context.Background(), 3*time.Second)
 			if err := s.buffRepo.SaveBuffs(ctx4, player.CharID, buffRows); err != nil {
 				s.log.Error("斷線存檔buff失敗",
@@ -391,13 +404,7 @@ func (s *InputSystem) handleDisconnect(sess *net.Session) {
 			cancel4()
 		}
 	}
-
-	// Mark account offline
-	if sess.AccountName != "" {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		s.accountRepo.SetOnline(ctx, sess.AccountName, false)
-		cancel()
-	}
+	return player
 }
 
 // bookmarksToRows converts world.Bookmark slice to persist.BookmarkRow slice for JSONB storage.
@@ -537,60 +544,6 @@ func sendServerMessageArgsPacket(sess *net.Session, msgID uint16, args ...string
 		w.WriteS(arg)
 	}
 	sess.Send(w.Bytes())
-}
-
-// buffRowsFromPlayer converts active buffs to persist.BuffRow for DB save.
-// Duplicated from handler.BuffRowsFromPlayer to avoid circular imports.
-const skillShapeChange int32 = 67
-
-func buffRowsFromPlayer(p *world.PlayerInfo) []persist.BuffRow {
-	if len(p.ActiveBuffs) == 0 {
-		return nil
-	}
-	rows := make([]persist.BuffRow, 0, len(p.ActiveBuffs))
-	for _, buff := range p.ActiveBuffs {
-		if buff.SetInvisible || buff.SetParalyzed || buff.SetSleeped {
-			continue
-		}
-		remainSec := buff.TicksLeft / 5
-		if remainSec <= 0 {
-			continue
-		}
-		row := persist.BuffRow{
-			CharID:        p.CharID,
-			SkillID:       buff.SkillID,
-			RemainingTime: remainSec,
-			DeltaAC:       buff.DeltaAC,
-			DeltaStr:      buff.DeltaStr,
-			DeltaDex:      buff.DeltaDex,
-			DeltaCon:      buff.DeltaCon,
-			DeltaWis:      buff.DeltaWis,
-			DeltaIntel:    buff.DeltaIntel,
-			DeltaCha:      buff.DeltaCha,
-			DeltaMaxHP:    buff.DeltaMaxHP,
-			DeltaMaxMP:    buff.DeltaMaxMP,
-			DeltaHitMod:   buff.DeltaHitMod,
-			DeltaDmgMod:   buff.DeltaDmgMod,
-			DeltaSP:       buff.DeltaSP,
-			DeltaMR:       buff.DeltaMR,
-			DeltaHPR:      buff.DeltaHPR,
-			DeltaMPR:      buff.DeltaMPR,
-			DeltaBowHit:   buff.DeltaBowHit,
-			DeltaBowDmg:   buff.DeltaBowDmg,
-			DeltaFireRes:  buff.DeltaFireRes,
-			DeltaWaterRes: buff.DeltaWaterRes,
-			DeltaWindRes:  buff.DeltaWindRes,
-			DeltaEarthRes: buff.DeltaEarthRes,
-			DeltaDodge:    buff.DeltaDodge,
-			SetMoveSpeed:  buff.SetMoveSpeed,
-			SetBraveSpeed: buff.SetBraveSpeed,
-		}
-		if buff.SkillID == skillShapeChange {
-			row.PolyID = p.PolyID
-		}
-		rows = append(rows, row)
-	}
-	return rows
 }
 
 // cleanupCompanions removes all companion entities owned by a disconnecting player.

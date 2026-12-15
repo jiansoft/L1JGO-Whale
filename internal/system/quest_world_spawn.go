@@ -307,6 +307,7 @@ func (s *QuestWorldSystem) spawnGroupMinions(inst *world.QuestInstance, leader *
 				continue
 			}
 			mob.IsMinion = true
+			mob.GroupInfo = groupInfo
 			ApplyNpcMinionHideLikeJava(mob, leader)
 
 			s.addDungeonNpc(inst, mob)

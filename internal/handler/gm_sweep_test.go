@@ -6,9 +6,11 @@ import (
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
+	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/system"
+	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
 
@@ -29,7 +31,9 @@ var flowTables = sync.OnceValues(func() (*handler.Deps, error) {
 })
 
 // TestGMCommandSweep 依序執行各指令與錯誤參數，確認不會 panic，並檢查主要效果。
-func TestGMCommandSweep(t *testing.T) {
+// newGMSweep 建立接上技能、變身、戰鬥與資料庫的 GM 測試環境，旁邊站著玩家乙。
+func newGMSweep(t *testing.T) (*handler.Deps, *world.PlayerInfo, *l1net.Session, *world.PlayerInfo) {
+	t.Helper()
 	deps, p, sess := newGMFlow(t)
 	tables, err := flowTables()
 	if err != nil {
@@ -51,6 +55,11 @@ func TestGMCommandSweep(t *testing.T) {
 	other, _ := newPlayer(t, deps, 2, "乙")
 	p.X, p.Y, other.X, other.Y = 33000, 33000, 33001, 33000
 	p.HP, p.MaxHP, p.MP, p.MaxMP = 50, 100, 10, 100
+	return deps, p, sess, other
+}
+
+func TestGMCommandSweep(t *testing.T) {
+	deps, p, sess, other := newGMSweep(t)
 
 	run := func(cmds ...string) {
 		t.Helper()
@@ -117,4 +126,59 @@ func TestGMCommandSweep(t *testing.T) {
 	}
 	run(".invisible", ".slottest", ".slottest 1", ".slotexpand", ".slotexpand 1", ".slotexpand2", ".slotexpand2 1")
 	run(".cleartest")
+}
+
+// 帶參數的 GM 指令：清場、壓力測試、職業、正義值、道具參數與欄位測試。
+func TestGMCommandArguments(t *testing.T) {
+	deps, p, sess, _ := newGMSweep(t)
+	run := func(cmds ...string) {
+		t.Helper()
+		for _, cmd := range cmds {
+			if !handler.HandleGMCommand(sess, p, cmd, deps) {
+				t.Fatalf("%q 應視為指令", cmd)
+			}
+			drain(sess)
+		}
+	}
+
+	run(".spawn 45005 3")
+	run(".killall")
+	for _, n := range deps.World.GetNearbyNpcs(p.X, p.Y, p.MapID) {
+		if !n.Dead {
+			t.Fatalf("清場後 NPC %d 仍活著", n.ID)
+		}
+	}
+	run(".killall")
+
+	run(".stresstest", ".stresstest x", ".stresstest 45005 5 3", ".stresstest 45005 99999 x", ".cleartest")
+
+	for i, want := range []int16{0, 1, 2, 3, 4, 5, 6} {
+		run(".class " + string(rune('0'+i)))
+		if p.ClassType != want {
+			t.Fatalf(".class %d 後職業=%d", i, p.ClassType)
+		}
+	}
+	run(".class -1", ".class 7")
+
+	run(".lawful 99999", ".lawful +x", ".lawful +99999999999", ".lawful +1 不存在", ".lawful +1 a b")
+	run(".lawful +99999")
+	if p.Lawful != 32767 {
+		t.Fatalf("正義值上限：%d", p.Lawful)
+	}
+	run(".lawful -99999")
+	if p.Lawful != -32768 {
+		t.Fatalf("正義值下限：%d", p.Lawful)
+	}
+	run(".law 0", ".lawful +5 me", ".lawful -5 乙")
+
+	before := total(p, 40010)
+	run(".item", ".item 40010 x", ".item 40010 0", ".item 40010 3", ".item 不存在的道具", ".item 999999999",
+		".item 35 +7", ".item 35 +7 2", ".item 35 +x", ".item 35 +99", ".item 35 -3", ".item 40010 +1")
+	if total(p, 40010) < before+3 {
+		t.Fatalf("治癒藥水 %d → %d", before, total(p, 40010))
+	}
+
+	run(".slottest clearall", ".slottest clear 3", ".slottest clear x", ".slottest scan 20011", ".slottest scan x",
+		".slottest 20011 3", ".slottest x 3", ".slottest 20011 x")
+	run(".broken 0", ".broken 200", ".poly 乙 240", ".poly 240 乙")
 }

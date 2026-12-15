@@ -303,3 +303,50 @@ func TestCatapults(t *testing.T) {
 		t.Fatal("投石車應清除")
 	}
 }
+
+// 守護塔只有在攻城戰中、已宣戰的攻方可以打；亞丁主塔要等四座子塔倒下。
+func TestTowerDamageRules(t *testing.T) {
+	s := newSiege(t)
+	tower := s.npc(t, 81111, 33168, 32779)
+	outside := s.npc(t, 81111, 33000, 32000)
+	if s.castle.CanDamageTower(s.attacker, outside) {
+		t.Fatal("城外的塔不屬於任何城堡")
+	}
+	if s.castle.CanDamageTower(s.attacker, tower) {
+		t.Fatal("非攻城戰期間不可攻擊")
+	}
+	s.info.IsWar = true
+	if s.castle.CanDamageTower(s.attacker, tower) {
+		t.Fatal("未宣戰不可攻擊")
+	}
+	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
+	if !s.castle.CanDamageTower(s.attacker, tower) {
+		t.Fatal("已宣戰的攻方應可攻擊")
+	}
+	if s.castle.CanDamageTower(s.keeper, tower) {
+		t.Fatal("城主血盟不可攻擊自家塔")
+	}
+	s.attacker.ClanID = 0
+	if s.castle.CanDamageTower(s.attacker, tower) {
+		t.Fatal("沒有血盟不可攻擊")
+	}
+	s.attacker.ClanID = s.red.ClanID
+
+	// 亞丁城：主塔要等子塔全倒
+	aden := s.deps.Castles.Get(7)
+	if aden == nil {
+		t.Skip("沒有亞丁城設定")
+	}
+	s.castle.castles[7] = &handler.CastleInfo{CastleID: 7, Name: aden.Name, OwnerClanID: s.blue.ClanID, IsWar: true}
+	main := s.npc(t, 81189, aden.Tower.X, aden.Tower.Y)
+	main.MapID = aden.Tower.Map
+	sub := s.npc(t, 81190, aden.Tower.X+2, aden.Tower.Y)
+	sub.MapID = aden.Tower.Map
+	if s.castle.CanDamageTower(s.attacker, main) {
+		t.Fatal("子塔存活時不可攻擊亞丁主塔")
+	}
+	sub.Dead = true
+	if !s.castle.CanDamageTower(s.attacker, main) {
+		t.Fatal("子塔倒下後應可攻擊主塔")
+	}
+}

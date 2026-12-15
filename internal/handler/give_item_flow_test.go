@@ -53,3 +53,43 @@ func TestGiveItemRefusals(t *testing.T) {
 	offer(npcObj, potion.ObjectID)
 	keep("死亡中")
 }
+
+// 交給自己的寵物、用使用中的項圈、交給不可馴服的怪物，以及真正的馴服。
+func TestGiveItemToPetsAndTaming(t *testing.T) {
+	deps := newServerDeps(t)
+	p, sess := newPlayer(t, deps, 1, "甲")
+	p.X, p.Y = 33000, 33000
+	offer := func(target, objID int32) {
+		handler.HandleGiveItem(sess, request(target, uint16(0), uint16(0), objID, int32(0)), deps)
+		drain(sess)
+	}
+
+	collar := give(t, deps, p, 40314, 1)
+	pet := &world.PetInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, NpcID: 45034, ItemObjID: collar.ObjectID,
+		HP: 10, MaxHP: 10, X: 33001, Y: 33000, MapID: 4}
+	deps.World.AddPet(pet)
+	other := &world.PetInfo{ID: world.NextNpcID(), OwnerCharID: 99, NpcID: 45034, HP: 10, MaxHP: 10, X: 33001, Y: 33001, MapID: 4}
+	deps.World.AddPet(other)
+
+	offer(pet.ID, collar.ObjectID)
+	if p.Inv.FindByObjectID(collar.ObjectID) == nil {
+		t.Fatal("使用中的項圈不能交出去")
+	}
+	meat := give(t, deps, p, 40010, 3)
+	pet.X = 33010
+	offer(pet.ID, meat.ObjectID)
+	pet.X = 33001
+	offer(other.ID, meat.ObjectID)
+	if total(p, 40010) != 3 {
+		t.Fatalf("太遠或別人的寵物不應收下：剩 %d", total(p, 40010))
+	}
+	offer(pet.ID, meat.ObjectID) // 自己的寵物：交給寵物系統判斷（藥水不是寵物道具，留在背包）
+	if total(p, 40010) != 3 {
+		t.Fatal("寵物不收的道具應留在背包")
+	}
+
+	// 不在寵物表的怪物不會被馴服
+	mob := &world.NpcInfo{ID: world.NextNpcID(), NpcID: 45005, X: 33000, Y: 33001, MapID: 4, HP: 10, MaxHP: 10}
+	deps.World.AddNpc(mob)
+	offer(mob.ID, meat.ObjectID)
+}

@@ -12,6 +12,7 @@ import (
 type disconnectFlow struct {
 	*fullWorld
 	in *InputSystem
+	db *persist.DB
 }
 
 func newDisconnectFlow(t *testing.T) *disconnectFlow {
@@ -25,7 +26,7 @@ func newDisconnectFlow(t *testing.T) *disconnectFlow {
 		accountRepo: w.deps.AccountRepo, charRepo: w.deps.CharRepo,
 		itemRepo: w.deps.ItemRepo, buffRepo: w.deps.BuffRepo,
 	}
-	return &disconnectFlow{fullWorld: w, in: in}
+	return &disconnectFlow{fullWorld: w, in: in, db: db}
 }
 
 // saved 建立資料庫裡真的存在的角色。
