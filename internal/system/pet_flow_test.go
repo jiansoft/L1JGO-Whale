@@ -181,6 +181,8 @@ func TestPetCommandsItemsAndEvolution(t *testing.T) {
 		}
 	}
 	f.owner.Level = 1
+	// map 走訪順序不固定，先回到非主動狀態才驗得出是否服從
+	pet.Status = world.PetStatusRest
 	f.pets.HandlePetAction(sess, f.owner, pet, "aggressive")
 	if pet.Status == world.PetStatusAggressive {
 		t.Error("主人等級不足時寵物不服從")

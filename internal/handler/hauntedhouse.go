@@ -42,13 +42,3 @@ func enterHauntedHouse(sess *net.Session, player *world.PlayerInfo, deps *Deps) 
 	}
 	deps.HauntedHouse.AddMember(sess, player)
 }
-
-// onHauntedHouseGoal 處理玩家點擊終點鬼火（NPC 81171）。
-// 由 CombatSystem 的 FieldObject 分支觸發。
-func onHauntedHouseGoal(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
-	if deps.HauntedHouse == nil {
-		return
-	}
-	deps.HauntedHouse.OnGoalReached(sess, player)
-}
-

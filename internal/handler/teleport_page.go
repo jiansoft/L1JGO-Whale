@@ -2,7 +2,6 @@ package handler
 
 import (
 	"fmt"
-	"math"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
@@ -165,25 +164,4 @@ func resolveItemName(itemID int32, deps *Deps) string {
 		return info.Name
 	}
 	return fmt.Sprintf("item#%d", itemID)
-}
-
-// isPagedTeleportAction returns true if the action string is a valid paginated
-// teleport command (category, page nav, or digit selection).
-func isPagedTeleportAction(action string, deps *Deps) bool {
-	switch action {
-	case "up", "dn", "del":
-		return true
-	case "0", "1", "2", "3", "4", "5", "6", "7", "8", "9":
-		return true
-	default:
-		// Check if it's a category name
-		return deps.TeleportPages.GetCategory(action) != nil
-	}
-}
-
-// isNearNpc checks if the player is within interaction range (5 tiles) of the NPC.
-func isNearNpc(player *world.PlayerInfo, npc *world.NpcInfo) bool {
-	dx := int32(math.Abs(float64(player.X - npc.X)))
-	dy := int32(math.Abs(float64(player.Y - npc.Y)))
-	return dx <= 5 && dy <= 5
 }

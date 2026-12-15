@@ -86,6 +86,8 @@ func TestAutoSaveWritesDirtyPlayersOnly(t *testing.T) {
 
 	dirty.Level, dirty.Dirty = 55, true
 	clean.Level = 66
+	// 已經存過且之後沒有變動的背包
+	clean.SavedInventory = inventoryFingerprint(w.deps.World.InventoryForSave(clean), &clean.Equip)
 	dirty.KnownSpells = []int32{4}
 	dirty.Bookmarks = []world.Bookmark{{ID: 1, Name: "家", X: 1, Y: 2, MapID: 4}}
 	dirty.MapTimeUsed = map[int]int{1: 30}

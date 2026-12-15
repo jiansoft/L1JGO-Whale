@@ -255,16 +255,6 @@ func unequipSlot(sess *net.Session, player *world.PlayerInfo, slot world.EquipSl
 	}
 }
 
-// findEquippedSlot finds which slot an item is in.
-func findEquippedSlot(player *world.PlayerInfo, item *world.InvItem) world.EquipSlot {
-	for i := world.EquipSlot(1); i < world.SlotMax; i++ {
-		if player.Equip.Get(i) == item {
-			return i
-		}
-	}
-	return world.SlotNone
-}
-
 // recalcEquipStats 重新計算裝備屬性並發送更新封包。委派給 EquipSystem。
 func recalcEquipStats(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	if deps.Equip != nil {

@@ -340,6 +340,9 @@ type PlayerInfo struct {
 	// changes (position, HP/MP, exp, inventory, buffs). PersistenceSystem only
 	// saves dirty players and resets this flag after each successful save.
 	Dirty bool
+
+	// SavedInventory 是最後一次自動存檔時的背包摘要，不同就代表需要再存。
+	SavedInventory uint64
 }
 
 // BuddyEntry represents a single buddy in the player's friend list.

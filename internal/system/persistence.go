@@ -2,6 +2,8 @@ package system
 
 import (
 	"context"
+	"fmt"
+	"hash/fnv"
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
@@ -62,7 +64,10 @@ func (s *PersistenceSystem) saveAllPlayers() {
 func (s *PersistenceSystem) savePlayers(dirtyOnly bool) {
 	count := 0
 	s.world.AllPlayers(func(p *world.PlayerInfo) {
-		if dirtyOnly && !p.Dirty {
+		// 交易、倉庫、商店等許多路徑不會打 Dirty，背包另外比對內容才不會漏存
+		inventory := s.world.InventoryForSave(p)
+		fingerprint := inventoryFingerprint(inventory, &p.Equip)
+		if dirtyOnly && !p.Dirty && fingerprint == p.SavedInventory {
 			return // skip clean players — no state change since last save
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -73,10 +78,11 @@ func (s *PersistenceSystem) savePlayers(dirtyOnly bool) {
 			s.log.Error("自動存檔角色失敗", zap.String("name", p.Name), zap.Error(err))
 			return
 		}
-		if err := s.itemRepo.SaveInventory(ctx, p.CharID, s.world.InventoryForSave(p), &p.Equip); err != nil {
+		if err := s.itemRepo.SaveInventory(ctx, p.CharID, inventory, &p.Equip); err != nil {
 			s.log.Error("自動存檔背包失敗", zap.String("name", p.Name), zap.Error(err))
 			return
 		}
+		p.SavedInventory = fingerprint
 		if err := s.charRepo.SaveBookmarks(ctx, p.Name, bookmarksToRows(p.Bookmarks)); err != nil {
 			s.log.Error("自動存檔書籤失敗", zap.String("name", p.Name), zap.Error(err))
 		}
@@ -112,6 +118,20 @@ func (s *PersistenceSystem) savePlayers(dirtyOnly bool) {
 			s.log.Error("WAL MarkProcessed 失敗", zap.Error(err))
 		}
 	}
+}
+
+// inventoryFingerprint 摘要會寫進資料庫的背包內容與裝備欄位置。
+func inventoryFingerprint(inv *world.Inventory, equip *world.Equipment) uint64 {
+	h := fnv.New64a()
+	for _, item := range inv.Items {
+		fmt.Fprintf(h, "%v;", *item)
+	}
+	for slot := world.EquipSlot(1); slot < world.SlotMax; slot++ {
+		if item := equip.Get(slot); item != nil {
+			fmt.Fprintf(h, "%d=%d;", slot, item.ObjectID)
+		}
+	}
+	return h.Sum64()
 }
 
 // bookmarksToRows is defined in input.go (shared within the system package).

@@ -702,10 +702,3 @@ func sendNpcPackForInput(sess *net.Session, npc *world.NpcInfo) {
 	w.WriteC(0xFF)
 	sess.Send(w.Bytes())
 }
-
-func boolToInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}

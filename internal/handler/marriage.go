@@ -222,10 +222,4 @@ func HeadingOffset(heading int16) (int32, int32) {
 	return headingDX[heading], headingDY[heading]
 }
 
-func sendMarriageRemoveItem(sess *net.Session, objectID int32) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_REMOVE_INVENTORY)
-	w.WriteD(objectID)
-	sess.Send(w.Bytes())
-}
-
 // TODO: sendMarriageChargeUpdate — 需要 InvItem 新增 ChargeCount 欄位後實作

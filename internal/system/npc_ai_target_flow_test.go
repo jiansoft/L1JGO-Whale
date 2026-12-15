@@ -87,7 +87,7 @@ func TestTownNpcRandomWalk(t *testing.T) {
 	for range 200 {
 		w.npcAI.Update(200 * time.Millisecond)
 	}
-	if chebyshevDist(walker.X, walker.Y, walker.SpawnX, walker.SpawnY) > 8 {
+	if chebyshevDist(walker.X, walker.Y, walker.SpawnX, walker.SpawnY) > 9 { // 超過 8 格才往回走，所以停在第 9 格是正常的
 		t.Fatal("隨機走動不應離出生點太遠")
 	}
 	dead := w.npc(t, 45005, p.X-2, p.Y)

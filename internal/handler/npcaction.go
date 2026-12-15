@@ -1281,21 +1281,6 @@ func craftTradeItemInfo(itemID, amount, enchantLvl int32, deps *Deps) (gfx uint1
 	return
 }
 
-// craftItemDisplayName 組裝成品顯示名稱（模擬 Java getLogName()）
-func craftItemDisplayName(itemID, amount, enchantLvl int32, deps *Deps) string {
-	name := fmt.Sprintf("item#%d", itemID)
-	if info := deps.Items.Get(itemID); info != nil {
-		name = info.Name
-	}
-	if enchantLvl > 0 {
-		name = fmt.Sprintf("+%d %s", enchantLvl, name)
-	}
-	if amount > 1 {
-		name += fmt.Sprintf(" (%d)", amount)
-	}
-	return name
-}
-
 // handleConfirmCraft 處理 "confirm craft" — 開啟交易視窗預覽成品與材料。
 // 直接送 S_Trade 開啟視窗，延遲 1 tick 發 S_TradeAddItem。
 func handleConfirmCraft(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, deps *Deps) {

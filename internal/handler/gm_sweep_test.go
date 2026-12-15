@@ -182,3 +182,31 @@ func TestGMCommandArguments(t *testing.T) {
 		".slottest 20011 3", ".slottest x 3", ".slottest 20011 x")
 	run(".broken 0", ".broken 200", ".poly 乙 240", ".poly 240 乙")
 }
+
+// 指令參數寫錯時要擋下，不可給出道具。
+func TestGMItemAndSlotArgumentErrors(t *testing.T) {
+	deps, p, sess, _ := newGMSweep(t)
+	deps.GMCmd = system.NewGMCommandSystem(deps)
+	run := func(cmds ...string) {
+		t.Helper()
+		for _, cmd := range cmds {
+			if !handler.HandleGMCommand(sess, p, cmd, deps) {
+				t.Fatalf("%q 應視為指令", cmd)
+			}
+			drain(sess)
+		}
+	}
+	before := p.Inv.Size()
+	run(".item", ".item 劍", ".item 查無此物", ".item 999999", ".item 40010 +3", ".item 9 11",
+		".item 9 +999", ".item 9 +999 2", ".item 9 2 +999", ".item 9 2 999", ".item 9 -999")
+	if p.Inv.Size() != before {
+		t.Fatalf("錯誤參數不應給道具：%d → %d", before, p.Inv.Size())
+	}
+	run(".item 9 2", ".item 9 +3", ".item 9 1 +3", ".item 9 +3 1", ".item 9 1 3")
+	if p.Inv.Size() <= before {
+		t.Fatal("正確參數應給道具")
+	}
+	run(".slottest", ".slottest clearall", ".slottest clear", ".slottest clear x", ".slottest clear 3",
+		".slottest scan", ".slottest scan x", ".slottest scan 999999", ".slottest scan 9", ".slottest x 1", ".slottest 9 x", ".slottest 9 3", ".slottest 999999 3",
+		".stresstest", ".stresstest x", ".stresstest 999999", ".cleartest")
+}
