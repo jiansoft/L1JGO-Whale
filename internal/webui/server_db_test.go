@@ -361,7 +361,7 @@ func TestRunStartupErrors(t *testing.T) {
 		}
 	}
 	out := filepath.Join(t.TempDir(), "icons")
-	if err := run("-export-icons", "-client-dir", fakeClient(t), "-icons-dir", out); err != nil {
+	if err := run("-export-icons", "-game-dir", "../..", "-client-dir", fakeClient(t), "-icons-dir", out); err != nil {
 		t.Fatal(err)
 	}
 	if icons, err := openIcons(quiet, config{IconsDir: out}); err != nil || !icons.has(7) || icons.has(8) || len(icons.spells()) != 0 {

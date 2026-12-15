@@ -232,3 +232,20 @@ func parseItemDesc(raw []byte) map[int32]string {
 	}
 	return out
 }
+
+// gfxIDs 回傳所有怪物用到的圖形編號（去重、由小到大）。
+func (c *catalog) gfxIDs() []int32 {
+	if c == nil {
+		return nil
+	}
+	seen := map[int32]bool{}
+	var out []int32
+	for _, m := range c.monsters {
+		if m.GfxID > 0 && !seen[m.GfxID] {
+			seen[m.GfxID] = true
+			out = append(out, m.GfxID)
+		}
+	}
+	slices.Sort(out)
+	return out
+}

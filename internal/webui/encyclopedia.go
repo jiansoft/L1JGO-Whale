@@ -247,6 +247,7 @@ func (a *app) itemDetail(_ context.Context, r *http.Request) (string, view, erro
 // ---------- 怪物圖鑑 ----------
 
 type monsterRow struct {
+	Gfx   int32 // 有圖片時才有值
 	ID    int32
 	Name  string
 	Level int16
@@ -300,7 +301,7 @@ func (a *app) monsterList(_ context.Context, r *http.Request) (string, view, err
 				continue
 			}
 			rows = append(rows, monsterRow{
-				ID: m.NpcID, Name: m.Name, Level: m.Level, HP: m.HP, Exp: m.Exp, Boss: m.Boss, Drops: m.DropCount,
+				Gfx: a.monsterGfx(m), ID: m.NpcID, Name: m.Name, Level: m.Level, HP: m.HP, Exp: m.Exp, Boss: m.Boss, Drops: m.DropCount,
 				Maps: a.mapNames(cat.spawns[m.NpcID], 2),
 			})
 		}
@@ -320,6 +321,7 @@ type spawnRow struct {
 }
 
 type monsterPage struct {
+	Gfx    int32
 	ID     int32
 	Name   string
 	Level  int16
@@ -359,7 +361,7 @@ func (a *app) monsterDetail(_ context.Context, r *http.Request) (string, view, e
 	if m == nil {
 		return "", view{}, errNotFound
 	}
-	p := monsterPage{ID: m.NpcID, Name: m.Name, Level: m.Level, Boss: m.Boss}
+	p := monsterPage{Gfx: a.monsterGfx(m), ID: m.NpcID, Name: m.Name, Level: m.Level, Boss: m.Boss}
 	line := func(label string, v any) { p.Stats = append(p.Stats, tipLine{label, fmt.Sprint(v)}) }
 	line("等級", m.Level)
 	line("HP", formatNumber(m.HP))
@@ -435,4 +437,12 @@ func (a *app) monsterDetail(_ context.Context, r *http.Request) (string, view, e
 		p.Drops = append(p.Drops, row)
 	}
 	return "monster", view{Title: m.Name, Nav: "monsters", Data: p}, nil
+}
+
+// monsterGfx 回傳怪物的圖形編號；沒有圖片時回傳 0。
+func (a *app) monsterGfx(m *monster) int32 {
+	if m.GfxID > 0 && a.monsterImgs.has(m.GfxID) {
+		return m.GfxID
+	}
+	return 0
 }

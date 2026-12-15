@@ -1,8 +1,11 @@
 {{define "content"}}{{with .Data}}
 <div class="page-head">
-  <div>
+  <div class="head-item">
+    <span class="icon big mon{{if not .Gfx}} no-img{{end}}">{{if .Gfx}}<img src="/mimg/{{.Gfx}}.png" alt="">{{end}}</span>
+    <div>
     <h1>{{.Name}}{{if .Boss}} <span class="pill gold">Boss</span>{{end}}</h1>
     <div class="page-sub">等級 {{.Level}} · #{{.ID}}</div>
+    </div>
   </div>
   <a class="btn-ghost" href="/monsters">← 怪物圖鑑</a>
 </div>

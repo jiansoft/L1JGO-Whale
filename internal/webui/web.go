@@ -31,14 +31,15 @@ var tooltipJS []byte
 var adminJS []byte
 
 type app struct {
-	logger     *slog.Logger
-	cfg        config
-	serverName string
-	store      *store
-	data       *gameData
-	pages      map[string]*template.Template
-	probe      portProbe
-	icons      iconSource
+	logger      *slog.Logger
+	cfg         config
+	serverName  string
+	store       *store
+	data        *gameData
+	pages       map[string]*template.Template
+	probe       portProbe
+	icons       iconSource
+	monsterImgs monsterImages // 怪物圖片（依 gfx_id）
 
 	// writer 只在設定管理密碼時非 nil。
 	writer      adminWriter
@@ -152,7 +153,7 @@ func formatNumber(v any) string {
 }
 
 func newApp(logger *slog.Logger, cfg config, serverName string, st *store, gd *gameData) (*app, error) {
-	a := &app{logger: logger, icons: noIcons{}, cfg: cfg, serverName: serverName, store: st, data: gd, pages: map[string]*template.Template{}}
+	a := &app{logger: logger, icons: noIcons{}, monsterImgs: noMonsterImages{}, cfg: cfg, serverName: serverName, store: st, data: gd, pages: map[string]*template.Template{}}
 	if st != nil {
 		a.owner = st.character
 	}
@@ -178,6 +179,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /monsters", a.handle(a.monsterList))
 	mux.HandleFunc("GET /monsters/{id}", a.handle(a.monsterDetail))
 	mux.HandleFunc("GET /icons/{id}", a.icon)
+	mux.HandleFunc("GET /mimg/{gfx}", a.monsterImage)
 	mux.HandleFunc("GET /api/items", a.itemSearch)
 	mux.HandleFunc("POST /characters/{id}/warehouse", a.addToWarehouse)
 	mux.HandleFunc("POST /characters/{id}/warehouse/delete", a.removeFromWarehouse)
@@ -425,4 +427,20 @@ func (a *app) clanList(ctx context.Context, _ *http.Request) (string, view, erro
 		return "", view{}, err
 	}
 	return "clans", view{Title: "血盟", Nav: "clans", Data: clans}, nil
+}
+
+func (a *app) monsterImage(w http.ResponseWriter, r *http.Request) {
+	gfx, err := strconv.ParseInt(strings.TrimSuffix(r.PathValue("gfx"), ".png"), 10, 32)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	data, err := a.monsterImgs.png(int32(gfx))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	_, _ = w.Write(data)
 }

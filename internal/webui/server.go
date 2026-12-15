@@ -46,6 +46,9 @@ func Run(ctx context.Context, logger *slog.Logger, args []string) error {
 	if a.icons, err = openIcons(logger, cfg); err != nil {
 		return fmt.Errorf("載入道具圖示: %w", err)
 	}
+	if a.monsterImgs, err = openMonsterImages(logger, cfg); err != nil {
+		return fmt.Errorf("載入怪物圖片: %w", err)
+	}
 
 	if cfg.AdminPassword != "" {
 		writer, err := newPGWriter(ctx, cfg.DSN)
@@ -138,5 +141,21 @@ func runExport(logger *slog.Logger, cfg config) error {
 		return err
 	}
 	logger.Info("圖示匯出完成", "dir", cfg.IconsDir, "written", written, "failed", failed)
+
+	// 怪物圖片：圖鑑裡每種怪物的 gfx_id
+	data, err := loadGameData(cfg.GameDir)
+	if err != nil {
+		return err
+	}
+	sprites, err := openSpriteStore(cfg.ClientDir)
+	if err != nil {
+		logger.Warn("略過怪物圖片", "err", err) // 圖示已匯出，客戶端缺少 Sprite 檔不算失敗
+		return nil
+	}
+	mw, mm, err := exportMonsterImages(sprites, data.cat.gfxIDs(), cfg.IconsDir)
+	if err != nil {
+		return err
+	}
+	logger.Info("怪物圖片匯出完成", "dir", filepath.Join(cfg.IconsDir, monsterImageDir), "written", mw, "missing", mm)
 	return nil
 }

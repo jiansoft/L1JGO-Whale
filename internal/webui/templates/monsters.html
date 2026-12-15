@@ -22,7 +22,7 @@
     <tbody>
       {{range .Rows}}
       <tr>
-        <td><a href="/monsters/{{.ID}}"><b>{{.Name}}</b></a> <span class="mut">#{{.ID}}</span>{{if .Boss}} <span class="pill gold">Boss</span>{{end}}</td>
+        <td><span class="icon mon{{if not .Gfx}} no-img{{end}}">{{if .Gfx}}<img src="/mimg/{{.Gfx}}.png" alt="" loading="lazy">{{end}}</span><a href="/monsters/{{.ID}}"><b>{{.Name}}</b></a> <span class="mut">#{{.ID}}</span>{{if .Boss}} <span class="pill gold">Boss</span>{{end}}</td>
         <td class="r">{{.Level}}</td>
         <td class="r">{{num .HP}}</td>
         <td class="r">{{num .Exp}}</td>
