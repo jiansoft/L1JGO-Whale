@@ -33,6 +33,7 @@ PLAN.md
 
 # Web 圖示（遊戲素材，勿提交）
 data/icons/
+data/text/
 
 # 轉換工具執行檔
 portalconv.exe

@@ -134,9 +134,21 @@
 
 <details class="card" id="bag" open data-fold>
   <summary><h2>隨身背包 <span class="cnt">{{len .Bag}} 項</span></h2></summary>
+  {{with .Add}}
+  {{if and .OK .Bag}}<p class="flash ok" role="status">{{.Message}}</p>{{end}}
+  {{if and .Message .Bag (not .OK)}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
+  {{if $.Data.C.Online}}<p class="flash bad">角色的帳號目前在線，登出遊戲後重新整理才能刪除背包道具。</p>
+  {{else if $.Data.Bag}}
+  <p class="card-actions">
+    <label class="sel-all"><input type="checkbox" data-del-all="bag"> 全選</label>
+    <button type="button" class="open-dlg danger" data-dialog="bag-del-dlg" data-del-open="bag" disabled>🗑 刪除所選（<span data-del-count="bag">0</span>）</button>
+  </p>
+  {{end}}
+  {{end}}
   <div class="cells">
     {{range .Bag}}
     <div class="cell">
+      {{if and $.Data.Add (not $.Data.C.Online)}}<input type="checkbox" class="pick" name="row" value="{{.RowID}}" form="bag-del-form" data-del-row="bag" aria-label="選取要刪除">{{end}}
       <div class="cell-main">{{template "item" .}}{{if .Notes}}<span class="cell-note">{{.Notes}}</span>{{end}}</div>
       <span class="cell-side">×{{num .Count}}</span>
     </div>
@@ -169,12 +181,24 @@
 <details class="card" id="warehouse" open data-fold>
   <summary><h2>帳號共用倉庫 <span class="cnt">{{len .Warehouse}} 項</span></h2></summary>
   {{with .Add}}
-  {{if .OK}}<p class="flash ok" role="status">{{.Message}}</p>{{end}}
-  <p class="card-actions"><button type="button" class="open-dlg" data-dialog="add-dlg">＋ 新增道具</button></p>
+  {{if and .OK (not .Bag)}}<p class="flash ok" role="status">{{.Message}}</p>{{end}}
+  {{if and .Message .Removing (not .OK) (not .Bag)}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
+  <p class="card-actions">
+    <button type="button" class="open-dlg" data-dialog="add-dlg">＋ 新增道具</button>
+    <label class="sel-all"><input type="checkbox" data-del-all="wh"> 全選</label>
+    <button type="button" class="open-dlg danger" data-dialog="del-dlg" data-del-open="wh" disabled>🗑 刪除所選（<span data-del-count="wh">0</span>）</button>
+  </p>
+  {{if $.Data.WarehouseGroups}}
+  <div class="chips" data-group-chips role="group" aria-label="依分類篩選倉庫">
+    <button type="button" class="chip on" data-group="">全部 <span>{{len $.Data.Warehouse}}</span></button>
+    {{range $.Data.WarehouseGroups}}<button type="button" class="chip" data-group="{{.Key}}">{{.Label}} <span>{{.Count}}</span></button>{{end}}
+  </div>
+  {{end}}
   {{end}}
   <div class="cells">
     {{range .Warehouse}}
-    <div class="cell">
+    <div class="cell" data-group="{{.Group}}">
+      {{if $.Data.Add}}<input type="checkbox" class="pick" name="row" value="{{.RowID}}" form="del-form" data-del-row="wh" aria-label="選取要刪除">{{end}}
       <div class="cell-main">{{template "item" .}}<span class="cell-note">{{.Slot}}{{if .Notes}} · {{.Notes}}{{end}}</span></div>
       <span class="cell-side">×{{num .Count}}</span>
     </div>
@@ -306,24 +330,31 @@
 {{end}}
 
 {{with .Add}}
-<dialog class="modal" id="add-dlg" aria-labelledby="add-title" {{if and .Message (not .OK)}}data-open{{end}}>
+<dialog class="modal" id="add-dlg" aria-labelledby="add-title" {{if and .Message (not .OK) (not .Removing)}}data-open{{end}}>
   <div class="modal-head">
     <h2 id="add-title">新增道具到倉庫</h2>
     <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
   </div>
-  {{if and .Message (not .OK)}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
-  <form class="additem" method="post" action="/characters/{{$.Data.ID}}/warehouse">
+  {{if and .Message (not .OK) (not .Removing)}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
+  <p class="flash bad" role="alert" data-add-error hidden></p>
+  <form class="additem" method="post" action="/characters/{{$.Data.ID}}/warehouse" data-max-batch="50">
     <div class="form-grid">
+      <label class="wide">分類（先選分類再找道具，範圍比較小）
+        <select data-item-group>
+          <option value="">全部分類</option>
+          {{range .Groups}}<option value="{{.Key}}">{{.Label}}</option>{{end}}
+        </select>
+      </label>
       <div class="wide">
         <label>道具
-          <input type="text" data-item-search value="{{.ItemName}}" placeholder="輸入道具名稱或編號…" autocomplete="off" required autofocus
+          <input type="text" data-item-search value="{{.ItemName}}" placeholder="輸入道具名稱或編號…" autocomplete="off" autofocus
                  role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="suggest">
         </label>
         <input type="hidden" name="item_id" value="{{.ItemID}}">
         <ul class="suggest" id="suggest" role="listbox" hidden></ul>
         <p class="picked" aria-live="polite"></p>
       </div>
-      <label>數量<input type="number" name="count" value="{{.Count}}" min="1" max="2000000000" required></label>
+      <label>數量<input type="number" name="count" value="{{.Count}}" min="1" max="2000000000"></label>
       <label>強化<input type="number" name="enchant" value="{{.Enchant}}" min="0" max="20"></label>
       <label>祝福
         <select name="bless">
@@ -333,24 +364,64 @@
           <option value="2" {{if eq .Bless "2"}}selected{{end}}>詛咒</option>
         </select>
       </label>
+      <label class="stage-btn"><span>&nbsp;</span><button type="submit" data-stage formnovalidate>＋ 加入清單</button></label>
+      <div class="wide staged" data-staged hidden>
+        <div class="staged-head"><b>待放入清單 <span data-staged-count>0</span> 項</b><button type="button" class="btn-ghost" data-staged-clear>清空</button></div>
+        <ul data-staged-list></ul>
+      </div>
       <label>倉庫
         <select name="wh">
           <option value="3" {{if eq .Type "3"}}selected{{end}}>個人倉庫</option>
           <option value="4" {{if eq .Type "4"}}selected{{end}}>精靈倉庫</option>
         </select>
       </label>
+      <label class="wide2">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
+      <p class="hint wide">可以連續「加入清單」多個道具，最後按「全部放入倉庫」一次寫入；整批要嘛全部成功、要嘛全部不寫入。</p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" data-close>取消</button>
+      <button type="submit" data-commit>全部放入倉庫（<span data-commit-count>0</span>）</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="modal" id="del-dlg" aria-labelledby="del-title">
+  <div class="modal-head">
+    <h2 id="del-title">刪除倉庫道具</h2>
+    <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
+  </div>
+  <form id="del-form" method="post" action="/characters/{{$.Data.ID}}/warehouse/delete">
+    <p class="flash warn">即將從帳號倉庫永久刪除下列 <b data-del-count="wh">0</b> 列道具；可堆疊的道具（例如金幣）會整疊刪除，無法復原。</p>
+    <ul class="del-list" data-del-list="wh"></ul>
+    <div class="form-grid">
       <label class="wide">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-ghost" data-close>取消</button>
-      <button type="submit">放入倉庫</button>
+      <button type="submit" class="danger">確定刪除</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="modal" id="bag-del-dlg" aria-labelledby="bag-del-title">
+  <div class="modal-head">
+    <h2 id="bag-del-title">刪除背包道具</h2>
+    <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
+  </div>
+  <form id="bag-del-form" method="post" action="/characters/{{$.Data.ID}}/bag/delete">
+    <p class="flash warn">即將從角色背包永久刪除下列 <b data-del-count="bag">0</b> 列道具；可堆疊的道具（例如金幣）會整疊刪除，無法復原。角色必須離線。</p>
+    <ul class="del-list" data-del-list="bag"></ul>
+    <div class="form-grid">
+      <label class="wide">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" data-close>取消</button>
+      <button type="submit" class="danger">確定刪除</button>
     </div>
   </form>
 </dialog>
 {{end}}
 {{if .Edit}}<script src="/admin.js" defer></script>{{end}}
 {{end}}{{end}}
-{{define "item"}}<span class="item" tabindex="0"><span class="icon{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span><span class="iname {{with .Tip}}{{.Quality}}{{end}}">{{.Name}}</span>{{with .Tip}}{{template "tip" $}}{{end}}</span>{{end}}
+{{define "item"}}<span class="item" tabindex="0"><span class="icon{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span>{{with .Tip}}<a class="iname {{.Quality}}" href="/items/{{.ID}}">{{$.Name}}</a>{{else}}<span class="iname">{{.Name}}</span>{{end}}{{with .Tip}}{{template "tip" $}}{{end}}</span>{{end}}
 {{define "tip"}}<span class="tip" role="tooltip">
   <span class="tip-head"><span class="icon big{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="">{{end}}</span><span><b class="iname {{.Tip.Quality}}">{{.Tip.Name}}</b><small>{{.Tip.Kind}}</small></span></span>
   {{with .Tip.Base}}<span class="tip-sec">{{range .}}<span class="tip-row"><span>{{.Label}}</span><span>{{.Value}}</span></span>{{end}}</span>{{end}}

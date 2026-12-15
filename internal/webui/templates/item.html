@@ -1,0 +1,58 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <div class="head-item">
+    <span class="icon big{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="">{{end}}</span>
+    <div>
+      <h1>{{.Name}}{{if .Bless}} <span class="pill {{if eq .Bless "祝福"}}sky{{else}}bad{{end}}">{{.Bless}}</span>{{end}}</h1>
+      <div class="page-sub">{{.Group}} · #{{.ID}}{{with .Tip}}{{if .Kind}} · {{.Kind}}{{end}}{{end}}</div>
+    </div>
+  </div>
+  <a class="btn-ghost" href="/items">← 道具圖鑑</a>
+</div>
+
+<div class="grid two">
+  <section class="card">
+    <h2>道具說明</h2>
+    {{if .Desc}}<p class="desc-text">{{.Desc}}</p>
+    {{else if .HasDescFile}}<p class="mut">這個道具沒有說明文字。</p>
+    {{else}}<p class="mut">尚未提供說明文字檔。把客戶端的 <code>ItemDesc-c.tbl</code> 放到遊戲目錄的 <code>data/text/</code> 後重新啟動，這裡就會顯示。</p>{{end}}
+    {{with .Tip}}
+    <table class="kv">
+      {{range .Base}}<tr><td>{{.Label}}</td><td>{{.Value}}</td></tr>{{end}}
+      {{if .Classes}}<tr><td>可使用職業</td><td>{{.Classes}}</td></tr>{{end}}
+      {{if .Bonus}}<tr><td>附加能力</td><td>{{range $i, $b := .Bonus}}{{if $i}}、{{end}}{{$b}}{{end}}</td></tr>{{end}}
+    </table>
+    {{end}}
+  </section>
+
+  <section class="card">
+    <h2>商店販售 <span class="cnt">{{len .Sold}} 處</span></h2>
+    {{if .Sold}}
+    <table>
+      <thead><tr><th>商人</th><th class="r">價格（金幣）</th></tr></thead>
+      <tbody>{{range .Sold}}<tr><td>{{.Name}} <span class="mut">#{{.NpcID}}</span></td><td class="r">{{.Price}}{{if gt .Pack 1}} <span class="mut">／{{.Pack}} 個</span>{{end}}</td></tr>{{end}}</tbody>
+    </table>
+    {{else}}<p class="mut">沒有商店販售這個道具。</p>{{end}}
+  </section>
+</div>
+
+<section class="card">
+  <h2>掉落的怪物 <span class="cnt">{{len .Drops}} 種</span></h2>
+  {{if .Drops}}
+  <table>
+    <thead><tr><th>怪物</th><th class="r">等級</th><th class="r">數量</th><th class="r">掉落機率</th></tr></thead>
+    <tbody>
+      {{range .Drops}}
+      <tr>
+        <td><a href="/monsters/{{.ID}}"><b>{{.Name}}</b></a> <span class="mut">#{{.ID}}</span>{{if .Boss}} <span class="pill gold">Boss</span>{{end}}{{if .EnchantNotice}} <span class="pill">{{.EnchantNotice}}</span>{{end}}</td>
+        <td class="r">{{.Level}}</td>
+        <td class="r">{{.Quantity}}</td>
+        <td class="r">{{.Chance}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  <p class="hint">機率是怪物掉落表上的基本機率，實際還會受地圖與伺服器的掉落倍率影響。</p>
+  {{else}}<p class="mut">沒有怪物會掉落這個道具。</p>{{end}}
+</section>
+{{end}}{{end}}

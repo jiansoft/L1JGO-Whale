@@ -303,6 +303,7 @@ table.kv td:last-child{white-space:normal}
   box-shadow:0 0 0 1px var(--gold),0 0 12px rgba(207,167,88,.35);
 }
 .iname{font-weight:600;color:var(--fg-hi)}
+a.iname:hover{text-decoration:underline}
 .iname.blessed{color:#f6cc73;text-shadow:0 0 10px rgba(246,204,115,.22)}
 .iname.cursed{color:#ff8078;text-shadow:0 0 10px rgba(255,128,120,.2)}
 
@@ -411,6 +412,50 @@ details.card:not([open])>summary h2::after{content:"▸"}
 /* 管理表單：跳出視窗編輯（新增道具、修改角色） */
 .open-dlg{padding:6px 14px;font-size:13.5px}
 .card-actions{margin:0 0 12px}
+.card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.cell[hidden]{display:none}
+.head-item{display:flex;align-items:center;gap:14px}
+.head-item h1{margin:0}
+.desc-text{margin:0 0 12px;line-height:1.7;color:var(--fg-hi);white-space:pre-wrap}
+.pager{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px}
+.btn-ghost.off{opacity:.4;pointer-events:none}
+.toolbar input[type="number"],.toolbar select{
+  font:inherit;color:var(--fg-hi);background:var(--slot);border:1px solid var(--bronze);border-radius:7px;
+  padding:8px 13px;outline:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)
+}
+.toolbar input.narrow{width:110px;flex:none}
+.toolbar select{min-width:120px}
+.toolbar .f-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--fg-hi)}
+code{padding:1px 6px;border-radius:4px;background:#10141d;border:1px solid var(--line);font-size:12.5px}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 -1px;padding:0 6px;position:relative;z-index:1}
+.tab{padding:7px 14px;font-size:13.5px;color:var(--mut);background:#10141d;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;white-space:nowrap}
+.tab span{margin-left:5px;font-size:11.5px;color:var(--gold-dim)}
+.tab:hover{color:var(--fg-hi);text-decoration:none;border-color:var(--gold-dim)}
+.tab.on{color:#1a1308;background:var(--gold);border-color:var(--gold);font-weight:700}
+.tab.on span{color:#3a2c10}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{padding:3px 11px;font-size:12.5px;color:var(--mut);background:#10141d;border:1px solid var(--line);border-radius:14px}
+.chip span{margin-left:3px;color:var(--gold-dim)}
+.chip:hover{color:var(--fg-hi);border-color:var(--gold-dim);filter:none}
+.chip.on{color:#1a1308;background:var(--gold);border-color:var(--gold)}
+.chip.on span{color:#1a1308}
+.sel-all{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--mut);cursor:pointer}
+button.danger{background:linear-gradient(180deg,#b42318,#7a1a12);border-color:#f87171;color:#fff}
+button.danger:disabled{background:none;border-color:var(--line);color:var(--mut)}
+.cell .pick{flex:none;width:16px;height:16px;margin:0;accent-color:#f87171;cursor:pointer}
+.cell.picked-row{border-color:#f87171;background:linear-gradient(180deg,#241519,#160d10)}
+.stage-btn{justify-content:flex-end}
+.stage-btn button{padding:7px 8px;font-size:13px}
+.staged{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#0f131c}
+.staged-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:13px;color:var(--gold)}
+.staged-head button{padding:3px 10px;font-size:12px}
+.staged ul,.del-list{list-style:none;margin:0;padding:0;max-height:min(240px,32dvh);overflow-y:auto}
+.staged li,.del-list li{display:flex;align-items:center;gap:8px;padding:4px 2px;border-top:1px solid var(--line);font-size:13.5px;color:var(--fg-hi)}
+.staged li:first-child,.del-list li:first-child{border-top:0}
+.staged li .st-name,.del-list li .st-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.staged li small,.del-list li small{color:var(--mut);white-space:nowrap}
+.staged li button{padding:1px 8px;font-size:12px;line-height:1.4}
+.del-list{margin:0 0 12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#0f131c}
 html:has(dialog[open]){overflow:hidden}
 .modal{
   width:min(660px,calc(100vw - 20px));max-height:calc(92dvh - 16px);overflow-y:auto;
@@ -468,6 +513,9 @@ html:has(dialog[open]){overflow:hidden}
 .suggest li.on,.suggest li:hover{background:rgba(207,167,88,.18)}
 .suggest li.none{color:var(--mut);cursor:default}
 .suggest .sg-name{flex:1;min-width:0}
+.suggest .bless-tag{margin-left:6px;padding:0 6px;border-radius:9px;font-size:11px;font-style:normal;border:1px solid}
+.suggest .bless-tag.bl{color:#7dd3fc;border-color:rgba(125,211,252,.45)}
+.suggest .bless-tag.cu{color:#fca5a5;border-color:rgba(252,165,165,.45)}
 .suggest small{margin-left:8px;color:var(--mut);white-space:nowrap}
 .flash{margin:0 0 12px;padding:8px 12px;border-radius:7px;font-size:13.5px;border:1px solid}
 .flash.ok{color:#86efac;background:rgba(21,128,61,.18);border-color:rgba(74,222,128,.38)}
@@ -524,6 +572,8 @@ html:has(dialog[open]){overflow:hidden}
       <a href="/" {{if eq .Nav "overview"}}class="on"{{end}}>系統狀態</a>
       <a href="/characters" {{if eq .Nav "characters"}}class="on"{{end}}>角色名冊</a>
       <a href="/clans" {{if eq .Nav "clans"}}class="on"{{end}}>血盟盟約</a>
+      <a href="/items" {{if eq .Nav "items"}}class="on"{{end}}>道具圖鑑</a>
+      <a href="/monsters" {{if eq .Nav "monsters"}}class="on"{{end}}>怪物圖鑑</a>
     </nav>
     <span class="meta-stamp"><i></i>查詢 {{.Now}} · 唯讀快照（約 5 分鐘自動存檔）</span>
   </div>
@@ -553,3 +603,10 @@ html:has(dialog[open]){overflow:hidden}
   </tbody>
 </table>
 {{end}}
+{{define "pager"}}{{if gt .Pages 1}}
+<nav class="pager" aria-label="分頁">
+  {{if .Prev}}<a class="btn-ghost" href="{{.Prev}}">← 上一頁</a>{{else}}<span class="btn-ghost off">← 上一頁</span>{{end}}
+  <span class="mut">第 {{.Page}} / {{.Pages}} 頁</span>
+  {{if .Next}}<a class="btn-ghost" href="{{.Next}}">下一頁 →</a>{{else}}<span class="btn-ghost off">下一頁 →</span>{{end}}
+</nav>
+{{end}}{{end}}

@@ -1,0 +1,39 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <div>
+    <h1>怪物圖鑑</h1>
+    <div class="page-sub">怪物的能力、出沒地點與掉落的道具</div>
+  </div>
+  <span class="pill gold">共 {{num .Total}} 種</span>
+</div>
+
+<form class="toolbar" action="/monsters" method="get">
+  <input type="search" name="q" value="{{.Q}}" placeholder="輸入怪物名稱或編號搜尋…">
+  <input type="number" name="min" value="{{.Min}}" min="0" placeholder="等級下限" class="narrow">
+  <input type="number" name="max" value="{{.Max}}" min="0" placeholder="等級上限" class="narrow">
+  <label class="f-check"><input type="checkbox" name="boss" value="1" {{if .BossOnly}}checked{{end}}> 只看 Boss</label>
+  <button type="submit">搜尋怪物</button>
+  {{if or .Q .Min .Max .BossOnly}}<a class="btn-ghost" href="/monsters">清除條件</a>{{end}}
+</form>
+
+<section class="card">
+  <table>
+    <thead><tr><th>怪物</th><th class="r">等級</th><th class="r">HP</th><th class="r">經驗值</th><th class="r">掉落道具</th><th>出沒地圖</th></tr></thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td><a href="/monsters/{{.ID}}"><b>{{.Name}}</b></a> <span class="mut">#{{.ID}}</span>{{if .Boss}} <span class="pill gold">Boss</span>{{end}}</td>
+        <td class="r">{{.Level}}</td>
+        <td class="r">{{num .HP}}</td>
+        <td class="r">{{num .Exp}}</td>
+        <td class="r">{{if .Drops}}<span class="pill">{{.Drops}} 種</span>{{else}}<span class="mut">—</span>{{end}}</td>
+        <td>{{if .Maps}}{{.Maps}}{{else}}<span class="mut">—</span>{{end}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="6" class="mut">找不到符合的怪物</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{template "pager" .Pager}}
+</section>
+{{end}}{{end}}

@@ -145,6 +145,7 @@ func (c character) spellIDs() []int32 {
 }
 
 type itemRow struct {
+	ID         int32 // character_items.id（刪除背包道具用）
 	ItemID     int32
 	Count      int32
 	Enchant    int16
@@ -159,12 +160,13 @@ type itemRow struct {
 }
 
 func (s *store) inventory(ctx context.Context, charID int32) ([]itemRow, error) {
-	return queryAll[itemRow](ctx, s, `SELECT item_id, count, enchant_lvl, bless, equipped, identified, equip_slot,
+	return queryAll[itemRow](ctx, s, `SELECT id, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot,
 			durability, charge_count, attr_enchant_kind, attr_enchant_level
 		FROM character_items WHERE char_id = $1 ORDER BY item_id, id`, charID)
 }
 
 type warehouseRow struct {
+	ID         int32
 	Type       int16
 	CharName   string
 	ItemID     int32
@@ -176,7 +178,7 @@ type warehouseRow struct {
 
 // warehouse 回傳帳號的個人（3）與精靈（4）倉庫；血盟倉庫屬於血盟，不在角色頁列出。
 func (s *store) warehouse(ctx context.Context, account string) ([]warehouseRow, error) {
-	return queryAll[warehouseRow](ctx, s, `SELECT wh_type, char_name, item_id, count, enchant_lvl, bless, identified
+	return queryAll[warehouseRow](ctx, s, `SELECT id, wh_type, char_name, item_id, count, enchant_lvl, bless, identified
 		FROM warehouse_items WHERE account_name = $1 AND wh_type IN (3, 4) ORDER BY wh_type, item_id, id`, account)
 }
 

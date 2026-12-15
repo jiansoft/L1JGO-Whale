@@ -2,11 +2,13 @@ package webui
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -23,7 +25,7 @@ func TestSearchItems(t *testing.T) {
 	hasIcon := func(gfx int32) bool { return gfx != 0 }
 	names := func(q string) string {
 		var out []string
-		for _, h := range searchItems(testItems, q, hasIcon) {
+		for _, h := range searchItems(testItems, q, "", hasIcon) {
 			out = append(out, h.Name)
 		}
 		return strings.Join(out, ",")
@@ -42,7 +44,7 @@ func TestSearchItems(t *testing.T) {
 	for i := range int32(50) {
 		many[i] = itemTemplate{ItemID: i, Name: "藥水", Category: "etc"}
 	}
-	if got := searchItems(many, "藥", hasIcon); len(got) != searchLimit || got[0].ID != 0 {
+	if got := searchItems(many, "藥", "", hasIcon); len(got) != searchLimit || got[0].ID != 0 {
 		t.Fatalf("應截斷為 %d 筆且依編號排序，len=%d", searchLimit, len(got))
 	}
 }
@@ -88,15 +90,33 @@ func TestParseAdd(t *testing.T) {
 }
 
 type fakeWarehouse struct {
-	got   []warehouseAdd
-	stats []map[string]int64
-	buffs []buffChange
-	err   error
+	got         []warehouseAdd
+	removed     []int32
+	removedFrom string
+	bagRemoved  []int32
+	bagChar     int32
+	bagN        int64
+	removeN     int64
+	stats       []map[string]int64
+	buffs       []buffChange
+	err         error
 }
 
-func (f *fakeWarehouse) add(_ context.Context, req warehouseAdd) error {
-	f.got = append(f.got, req)
+func (f *fakeWarehouse) add(_ context.Context, reqs []warehouseAdd) error {
+	f.got = append(f.got, reqs...)
 	return f.err
+}
+
+func (f *fakeWarehouse) remove(_ context.Context, account string, ids []int32) (int64, error) {
+	f.removed = append(f.removed, ids...)
+	f.removedFrom = account
+	return f.removeN, f.err
+}
+
+func (f *fakeWarehouse) removeBag(_ context.Context, charID int32, ids []int32) (int64, error) {
+	f.bagRemoved = append(f.bagRemoved, ids...)
+	f.bagChar = charID
+	return f.bagN, f.err
 }
 
 func newAddApp(t *testing.T, wh *fakeWarehouse) *app {
@@ -188,5 +208,272 @@ func TestAddFormRendering(t *testing.T) {
 	}
 	if f := a.newAddForm(url.Values{"msg": {"<script>"}}); f.Message != "" {
 		t.Fatal("未知訊息代碼不可顯示")
+	}
+}
+
+func TestParseAddBatch(t *testing.T) {
+	form := url.Values{
+		"item_id": {"1", "40308", "3"}, "count": {"1", "500", "2"},
+		"enchant": {"7", "0", "0"}, "bless": {"", "1", "0"}, "wh": {"4"},
+	}
+	reqs, msg := parseAddBatch(testItems, form)
+	if msg != "" || len(reqs) != 3 {
+		t.Fatalf("reqs=%+v msg=%s", reqs, msg)
+	}
+	if reqs[0].Enchant != 7 || reqs[1].Count != 500 || !reqs[1].Stackable || reqs[2].Bless != 0 || reqs[2].Type != whElf {
+		t.Fatalf("內容不對 %+v", reqs)
+	}
+
+	// 單筆可省略 enchant／bless（舊表單）
+	one, msg := parseAddBatch(testItems, url.Values{"item_id": {"1"}, "count": {"1"}, "wh": {"3"}})
+	if msg != "" || len(one) != 1 || one[0].Bless != 1 {
+		t.Fatalf("單筆 %+v %s", one, msg)
+	}
+
+	many := url.Values{"wh": {"3"}}
+	for range maxBatch + 1 {
+		many.Add("item_id", "1")
+		many.Add("count", "1")
+	}
+	cases := []struct {
+		name string
+		form url.Values
+		want string
+	}{
+		{"沒有道具", url.Values{"wh": {"3"}}, "item"},
+		{"超過上限", many, "batch"},
+		{"欄位數量不一致", url.Values{"item_id": {"1", "2"}, "count": {"1"}, "wh": {"3"}}, "input"},
+		{"其中一筆道具不存在", url.Values{"item_id": {"1", "999"}, "count": {"1", "1"}, "wh": {"3"}}, "item"},
+		{"其中一筆數量超限", url.Values{"item_id": {"1", "2"}, "count": {"1", "101"}, "wh": {"3"}}, "count"},
+		{"倉庫種類錯誤", url.Values{"item_id": {"1"}, "count": {"1"}, "wh": {"5"}}, "input"},
+	}
+	for _, c := range cases {
+		if got, msg := parseAddBatch(testItems, c.form); msg != c.want || got != nil {
+			t.Errorf("%s: msg=%q want %q", c.name, msg, c.want)
+		}
+	}
+}
+
+func TestAddToWarehouseBatchJSON(t *testing.T) {
+	wh := &fakeWarehouse{}
+	a := newAddApp(t, wh)
+	form := url.Values{
+		"item_id": {"1", "40308"}, "count": {"1", "100"}, "enchant": {"3", "0"}, "bless": {"", ""},
+		"wh": {"3"}, "password": {"s3cret"},
+	}
+	w := postAdd(a, form, "Accept", "application/json")
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"ok":true`) || len(wh.got) != 2 {
+		t.Fatalf("code=%d body=%s writes=%d", w.Code, w.Body, len(wh.got))
+	}
+	if wh.got[0].Account != "acc" || wh.got[1].Account != "acc" || wh.got[1].Count != 100 {
+		t.Fatalf("內容 %+v", wh.got)
+	}
+
+	// 錯誤時回傳訊息，且完全沒有寫入
+	wh = &fakeWarehouse{}
+	a = newAddApp(t, wh)
+	form.Set("password", "wrong")
+	w = postAdd(a, form, "Accept", "application/json")
+	if !strings.Contains(w.Body.String(), `"ok":false`) || !strings.Contains(w.Body.String(), "密碼") || len(wh.got) != 0 {
+		t.Fatalf("body=%s writes=%d", w.Body, len(wh.got))
+	}
+}
+
+func postRemove(a *app, form url.Values) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8080/characters/7/warehouse/delete", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	a.routes().ServeHTTP(w, r)
+	return w
+}
+
+func TestRemoveFromWarehouse(t *testing.T) {
+	loc := func(w *httptest.ResponseRecorder) string { return w.Header().Get("Location") }
+
+	wh := &fakeWarehouse{removeN: 2}
+	w := postRemove(newAddApp(t, wh), url.Values{"row": {"11", "12", "11"}, "password": {"s3cret"}})
+	if l := loc(w); w.Code != http.StatusSeeOther || !strings.Contains(l, "msg=removed") || !strings.Contains(l, "act=del") {
+		t.Fatalf("code=%d loc=%s", w.Code, l)
+	}
+	if len(wh.removed) != 2 || wh.removed[0] != 11 || wh.removed[1] != 12 || wh.removedFrom != "acc" {
+		t.Fatalf("重複的編號應去重 removed=%v from=%s", wh.removed, wh.removedFrom)
+	}
+
+	cases := []struct {
+		name string
+		form url.Values
+		n    int64
+		want string
+	}{
+		{"密碼錯誤", url.Values{"row": {"1"}, "password": {"nope"}}, 1, "msg=password"},
+		{"沒勾選", url.Values{"password": {"s3cret"}}, 1, "msg=nothing"},
+		{"編號不是數字", url.Values{"row": {"x"}, "password": {"s3cret"}}, 1, "msg=input"},
+		{"編號為零", url.Values{"row": {"0"}, "password": {"s3cret"}}, 1, "msg=input"},
+		{"已不在倉庫", url.Values{"row": {"5"}, "password": {"s3cret"}}, 0, "msg=missing"},
+	}
+	for _, c := range cases {
+		wh := &fakeWarehouse{removeN: c.n}
+		w := postRemove(newAddApp(t, wh), c.form)
+		if !strings.Contains(loc(w), c.want) || !strings.Contains(loc(w), "act=del") {
+			t.Errorf("%s: loc=%s want %s", c.name, loc(w), c.want)
+		}
+		if c.want != "msg=missing" && len(wh.removed) != 0 {
+			t.Errorf("%s: 不應呼叫刪除 removed=%v", c.name, wh.removed)
+		}
+	}
+
+	if w := postRemove(newAddApp(t, nil), url.Values{"row": {"1"}, "password": {"s3cret"}}); w.Code != http.StatusNotFound {
+		t.Fatalf("未啟用時應 404，code=%d", w.Code)
+	}
+	tooMany := url.Values{"password": {"s3cret"}}
+	for i := 1; i <= maxRemove+1; i++ {
+		tooMany.Add("row", strconv.Itoa(i))
+	}
+	if l := loc(postRemove(newAddApp(t, &fakeWarehouse{}), tooMany)); !strings.Contains(l, "msg=batch") {
+		t.Fatalf("超過上限 loc=%s", l)
+	}
+	failing := &fakeWarehouse{err: errors.New("db down"), removeN: 1}
+	if l := loc(postRemove(newAddApp(t, failing), url.Values{"row": {"1"}, "password": {"s3cret"}})); !strings.Contains(l, "msg=failed") {
+		t.Fatalf("寫入失敗 loc=%s", l)
+	}
+}
+
+func TestWarehouseDeleteRendering(t *testing.T) {
+	a := newAddApp(t, &fakeWarehouse{})
+	page := buildCharacterPage(a.data, character{Name: "x", KnownSpells: []byte("[]")}, nil,
+		[]warehouseRow{{ID: 41, Type: 3, ItemID: 1, Count: 1, Bless: 1}}, nil, nil, nil)
+	page.ID = 7
+	render := func() string {
+		var b strings.Builder
+		if err := a.pages["character"].Execute(io.Writer(&b), view{Data: page}); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+	if strings.Contains(render(), "warehouse/delete") {
+		t.Fatal("未啟用管理功能時不應出現刪除表單")
+	}
+	page.Add = a.newAddForm(url.Values{"msg": {"nothing"}, "act": {"del"}})
+	html := render()
+	for _, want := range []string{`name="row" value="41"`, `form="del-form"`, `action="/characters/7/warehouse/delete"`, `data-del-all`, "請先勾選要刪除的道具"} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("缺少 %s", want)
+		}
+	}
+	if strings.Contains(html, `id="add-dlg" aria-labelledby="add-title" data-open`) {
+		t.Fatal("刪除的錯誤訊息不應重新打開新增視窗")
+	}
+	if ok := a.newAddForm(url.Values{"msg": {"removed"}, "act": {"del"}}); !ok.OK {
+		t.Fatal("刪除成功應顯示成功訊息")
+	}
+}
+
+// 一般、祝福、詛咒版本同名：查詢結果要能分辨，否則搜「瞬間」會出現三個一樣的選項。
+func TestSearchItemsLabelsBlessVariants(t *testing.T) {
+	items := map[int32]itemTemplate{
+		40100:  {ItemID: 40100, Name: "瞬間移動卷軸", Category: "etc", Bless: 1},
+		140100: {ItemID: 140100, Name: "瞬間移動卷軸", Category: "etc", Bless: 0},
+		240100: {ItemID: 240100, Name: "瞬間移動卷軸", Category: "etc", Bless: 2},
+	}
+	got := map[int32]string{}
+	for _, h := range searchItems(items, "瞬間", "", func(int32) bool { return false }) {
+		got[h.ID] = h.Bless
+	}
+	if len(got) != 3 || got[40100] != "" || got[140100] != "祝福" || got[240100] != "詛咒" {
+		t.Fatalf("標籤=%v", got)
+	}
+}
+
+func postBagRemove(a *app, form url.Values) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8080/characters/7/bag/delete", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	a.routes().ServeHTTP(w, r)
+	return w
+}
+
+func TestRemoveFromBag(t *testing.T) {
+	loc := func(w *httptest.ResponseRecorder) string { return w.Header().Get("Location") }
+
+	wh := &fakeWarehouse{bagN: 2}
+	w := postBagRemove(newAddApp(t, wh), url.Values{"row": {"11", "12", "11"}, "password": {"s3cret"}})
+	if l := loc(w); w.Code != http.StatusSeeOther || !strings.Contains(l, "msg=bagremoved") || !strings.Contains(l, "act=bagdel") || !strings.HasSuffix(l, "#bag") {
+		t.Fatalf("code=%d loc=%s", w.Code, l)
+	}
+	if len(wh.bagRemoved) != 2 || wh.bagChar != 7 || len(wh.removed) != 0 {
+		t.Fatalf("應去重並只動背包 bag=%v char=%d wh=%v", wh.bagRemoved, wh.bagChar, wh.removed)
+	}
+
+	cases := []struct {
+		name string
+		form url.Values
+		n    int64
+		err  error
+		want string
+	}{
+		{"密碼錯誤", url.Values{"row": {"1"}, "password": {"nope"}}, 1, nil, "msg=password"},
+		{"沒勾選", url.Values{"password": {"s3cret"}}, 1, nil, "msg=nothing"},
+		{"編號不是數字", url.Values{"row": {"x"}, "password": {"s3cret"}}, 1, nil, "msg=input"},
+		{"已不在背包", url.Values{"row": {"5"}, "password": {"s3cret"}}, 0, nil, "msg=bagmissing"},
+		{"角色在線", url.Values{"row": {"5"}, "password": {"s3cret"}}, 1, errOnline, "msg=online"},
+		{"寫入失敗", url.Values{"row": {"5"}, "password": {"s3cret"}}, 1, errors.New("db down"), "msg=failed"},
+	}
+	for _, c := range cases {
+		wh := &fakeWarehouse{bagN: c.n, err: c.err}
+		w := postBagRemove(newAddApp(t, wh), c.form)
+		if !strings.Contains(loc(w), c.want) || !strings.Contains(loc(w), "act=bagdel") {
+			t.Errorf("%s: loc=%s want %s", c.name, loc(w), c.want)
+		}
+		if (c.want == "msg=password" || c.want == "msg=nothing" || c.want == "msg=input") && len(wh.bagRemoved) != 0 {
+			t.Errorf("%s: 不應呼叫刪除", c.name)
+		}
+	}
+	if w := postBagRemove(newAddApp(t, nil), url.Values{"row": {"1"}, "password": {"s3cret"}}); w.Code != http.StatusNotFound {
+		t.Fatalf("未啟用時應 404，code=%d", w.Code)
+	}
+}
+
+func TestBagDeleteRendering(t *testing.T) {
+	a := newAddApp(t, &fakeWarehouse{})
+	build := func(online bool) characterPage {
+		page := buildCharacterPage(a.data, character{Name: "x", Online: online, KnownSpells: []byte("[]")},
+			[]itemRow{{ID: 31, ItemID: 1, Count: 1}, {ID: 32, ItemID: 2, Count: 1, Equipped: true, Slot: 2}}, nil, nil, nil, nil)
+		page.ID = 7
+		return page
+	}
+	render := func(page characterPage) string {
+		var b strings.Builder
+		if err := a.pages["character"].Execute(io.Writer(&b), view{Data: page}); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+	if strings.Contains(render(build(false)), "bag/delete") {
+		t.Fatal("未啟用管理功能時不應出現背包刪除表單")
+	}
+
+	page := build(false)
+	page.Add = a.newAddForm(url.Values{"msg": {"nothing"}, "act": {"bagdel"}})
+	html := render(page)
+	for _, want := range []string{`name="row" value="31"`, `form="bag-del-form"`, `action="/characters/7/bag/delete"`, `data-del-all="bag"`, "請先勾選要刪除的道具"} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("缺少 %s", want)
+		}
+	}
+	if strings.Contains(html, `value="32"`) {
+		t.Fatal("裝備中的道具不在背包，不可勾選")
+	}
+	if strings.Count(html, "請先勾選要刪除的道具") != 1 {
+		t.Fatal("背包的訊息不應同時出現在倉庫區塊")
+	}
+
+	page = build(true)
+	page.Add = a.newAddForm(url.Values{})
+	html = render(page)
+	if strings.Contains(html, `form="bag-del-form"`) || !strings.Contains(html, "才能刪除背包道具") {
+		t.Fatal("角色在線時不應能勾選，並要說明原因")
+	}
+	if ok := a.newAddForm(url.Values{"msg": {"bagremoved"}, "act": {"bagdel"}}); !ok.OK || !ok.Bag {
+		t.Fatal("刪除成功應顯示成功訊息")
 	}
 }

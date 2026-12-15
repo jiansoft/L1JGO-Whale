@@ -16,6 +16,8 @@ type itemView struct {
 	Icon     int32 // 0 = 沒有圖示
 	Tip      *tooltip
 	slotID   int16
+	Group    string // 道具分類代號（倉庫篩選用）
+	RowID    int32  // 倉庫列編號（刪除用）；其他清單為 0
 }
 
 // displayName 組出 "+7 長劍" 形式；未鑑定的道具照樣顯示名稱（管理者視角）。
@@ -92,6 +94,7 @@ type characterPage struct {
 	EquippedCount          int
 	Bag                    []itemView
 	Warehouse              []itemView
+	WarehouseGroups        []groupChip
 	ID                     int32
 	Add                    *addItemForm // nil = 未啟用新增功能
 	Edit                   *statForm    // nil = 未啟用修改功能
@@ -126,6 +129,7 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 			Name: displayName(t, row.Enchant), Category: t.Category, Count: row.Count, Equipped: row.Equipped,
 			Notes:  itemNotes(row.Bless, row.Identified, row.Durability, row.Charge, row.AttrKind, row.AttrLevel),
 			slotID: row.Slot, Icon: t.InvGfx,
+			RowID: row.ID, Group: groupOf(t),
 		}
 		v.Tip = buildTooltip(t, row.Enchant, row.Bless, v.Notes)
 		if !row.Equipped {
@@ -216,6 +220,7 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 		{Name: "傷害", Buff: bf.dmg},
 	}
 
+	groupCounts := map[string]int{}
 	for _, w := range wh {
 		t := gd.item(w.ItemID)
 		kind := "個人倉庫"
@@ -223,11 +228,13 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 			kind = "精靈倉庫"
 		}
 		p.Warehouse = append(p.Warehouse, itemView{
-			Slot: kind, Name: displayName(t, w.Enchant), Category: t.Category, Count: w.Count,
+			RowID: w.ID, Group: groupOf(t), Slot: kind, Name: displayName(t, w.Enchant), Category: t.Category, Count: w.Count,
 			Notes: itemNotes(w.Bless, w.Identified, 0, 0, 0, 0), Icon: t.InvGfx,
 			Tip: buildTooltip(t, w.Enchant, w.Bless, itemNotes(w.Bless, w.Identified, 0, 0, 0, 0)),
 		})
+		groupCounts[groupOf(t)]++
 	}
+	p.WarehouseGroups = groupChips(groupCounts)
 	for _, id := range c.spellIDs() {
 		p.Spells = append(p.Spells, lookup(gd.skills, id))
 	}

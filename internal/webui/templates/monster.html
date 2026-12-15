@@ -1,0 +1,59 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <div>
+    <h1>{{.Name}}{{if .Boss}} <span class="pill gold">Boss</span>{{end}}</h1>
+    <div class="page-sub">等級 {{.Level}} · #{{.ID}}</div>
+  </div>
+  <a class="btn-ghost" href="/monsters">← 怪物圖鑑</a>
+</div>
+
+<div class="grid two">
+  <section class="card">
+    <h2>基本能力</h2>
+    <table class="kv">
+      {{range .Stats}}<tr><td>{{.Label}}</td><td>{{.Value}}</td></tr>{{end}}
+    </table>
+  </section>
+  <section class="card">
+    <h2>特性與抗性</h2>
+    {{if .Flags}}<div class="tags">{{range .Flags}}<span>{{.}}</span>{{end}}</div>{{else}}<p class="mut">沒有特別的特性。</p>{{end}}
+    {{if .Resist}}<table class="kv" style="margin-top:12px">{{range .Resist}}<tr><td>{{.Label}}</td><td>{{.Value}}</td></tr>{{end}}</table>{{end}}
+  </section>
+</div>
+
+<section class="card">
+  <h2>出沒地點 <span class="cnt">{{len .Spawns}} 處</span></h2>
+  {{if .Spawns}}
+  <table>
+    <thead><tr><th>地圖</th><th>範圍</th><th class="r">數量</th><th class="r">重生間隔</th></tr></thead>
+    <tbody>
+      {{range .Spawns}}
+      <tr><td>{{.MapName}}</td><td>{{.Area}}</td><td class="r">{{.Count}}</td><td class="r">{{if .Cycle}}<span class="pill gold">Boss 週期 {{.Cycle}}</span>{{else}}{{.Respawn}}{{end}}</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="mut">沒有一般重生點（可能只在任務、副本或指令召喚時出現）。</p>{{end}}
+</section>
+
+<section class="card">
+  <h2>掉落道具 <span class="cnt">{{len .Drops}} 種</span></h2>
+  {{if .Drops}}
+  <table>
+    <thead><tr><th>道具</th><th class="r">數量</th><th class="r">掉落機率</th></tr></thead>
+    <tbody>
+      {{range .Drops}}
+      <tr>
+        <td>
+          <span class="icon{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span>
+          <a href="/items/{{.ID}}"><b>{{.Name}}</b></a>{{if .Bless}} <span class="pill {{if eq .Bless "祝福"}}sky{{else}}bad{{end}}">{{.Bless}}</span>{{end}}{{if .EnchantNotice}} <span class="pill">{{.EnchantNotice}}</span>{{end}}
+        </td>
+        <td class="r">{{.Quantity}}</td>
+        <td class="r">{{.Chance}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  <p class="hint">機率是掉落表上的基本機率，實際還會受地圖與伺服器的掉落倍率影響。</p>
+  {{else}}<p class="mut">這個怪物沒有掉落設定。</p>{{end}}
+</section>
+{{end}}{{end}}

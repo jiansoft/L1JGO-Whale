@@ -62,8 +62,9 @@ type itemTemplate struct {
 	UseIllusionist  bool   `yaml:"use_illusionist"`
 	Stackable       bool   `yaml:"stackable"`
 	MaxChargeCount  int16  `yaml:"max_charge_count"`
-	Bless           int16  `yaml:"bless"` // 0=祝福、1=普通、2=詛咒
-	Category        string `yaml:"-"`     // weapon / armor / etc
+	Bless           int16  `yaml:"bless"`       // 0=祝福、1=普通、2=詛咒
+	ItemDescID      int32  `yaml:"itemdesc_id"` // 道具說明文字的編號（0 = 沒有說明）
+	Category        string `yaml:"-"`           // weapon / armor / etc
 }
 
 type gameData struct {
@@ -75,6 +76,8 @@ type gameData struct {
 	exp    map[int]int64 // 等級 → 累積經驗
 
 	itemIconByName map[string]int32 // buff 圖示遞補用
+
+	cat *catalog // 怪物與掉落圖鑑；測試用的精簡資料可以是 nil
 }
 
 func readYAML(dir, file string, out any) error {
@@ -118,6 +121,12 @@ func loadGameData(dir string) (*gameData, error) {
 	}
 
 	gd.itemIconByName = fallbackItemIcons(gd.items)
+
+	cat, err := loadCatalog(dir)
+	if err != nil {
+		return nil, err
+	}
+	gd.cat = cat
 
 	var names struct {
 		Skills []struct {

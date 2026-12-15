@@ -156,7 +156,7 @@ func newApp(logger *slog.Logger, cfg config, serverName string, st *store, gd *g
 	if st != nil {
 		a.owner = st.character
 	}
-	for _, page := range []string{"overview", "characters", "character", "clans"} {
+	for _, page := range []string{"overview", "characters", "character", "clans", "items", "item", "monsters", "monster"} {
 		t, err := template.New("layout.html").Funcs(funcs).
 			ParseFS(templateFS, "templates/layout.html", "templates/"+page+".html")
 		if err != nil {
@@ -173,9 +173,15 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /characters", a.handle(a.characterList))
 	mux.HandleFunc("GET /characters/{id}", a.handle(a.characterDetail))
 	mux.HandleFunc("GET /clans", a.handle(a.clanList))
+	mux.HandleFunc("GET /items", a.handle(a.itemList))
+	mux.HandleFunc("GET /items/{id}", a.handle(a.itemDetail))
+	mux.HandleFunc("GET /monsters", a.handle(a.monsterList))
+	mux.HandleFunc("GET /monsters/{id}", a.handle(a.monsterDetail))
 	mux.HandleFunc("GET /icons/{id}", a.icon)
 	mux.HandleFunc("GET /api/items", a.itemSearch)
 	mux.HandleFunc("POST /characters/{id}/warehouse", a.addToWarehouse)
+	mux.HandleFunc("POST /characters/{id}/warehouse/delete", a.removeFromWarehouse)
+	mux.HandleFunc("POST /characters/{id}/bag/delete", a.removeFromBag)
 	mux.HandleFunc("POST /characters/{id}/stats", a.editStats)
 	mux.HandleFunc("POST /characters/{id}/buffs", a.editBuffs)
 	mux.HandleFunc("GET /admin.js", func(w http.ResponseWriter, _ *http.Request) {

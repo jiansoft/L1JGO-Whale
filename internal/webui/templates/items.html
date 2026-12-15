@@ -1,0 +1,42 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <div>
+    <h1>道具圖鑑</h1>
+    <div class="page-sub">查道具的能力、說明與掉落的怪物</div>
+  </div>
+  <span class="pill gold">共 {{num .Total}} 項</span>
+</div>
+
+<form class="toolbar" action="/items" method="get">
+  <input type="search" name="q" value="{{.Q}}" placeholder="輸入道具名稱或編號搜尋…">
+  {{if .Group}}<input type="hidden" name="group" value="{{.Group}}">{{end}}
+  <button type="submit">搜尋道具</button>
+  {{if or .Q .Group}}<a class="btn-ghost" href="/items">清除條件</a>{{end}}
+</form>
+
+<nav class="tabs" aria-label="道具分類">
+  {{range .Tabs}}<a class="tab{{if .On}} on{{end}}" href="{{.Href}}"{{if .On}} aria-current="page"{{end}}>{{.Label}}<span>{{.Count}}</span></a>{{end}}
+</nav>
+
+<section class="card">
+  <table>
+    <thead><tr><th>道具</th><th>分類</th><th class="r">編號</th><th class="r">掉落怪物</th></tr></thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td>
+          <span class="icon{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span>
+          <a href="/items/{{.ID}}"><b>{{.Name}}</b></a>{{if .Bless}} <span class="pill {{if eq .Bless "祝福"}}sky{{else}}bad{{end}}">{{.Bless}}</span>{{end}}
+        </td>
+        <td>{{.Kind}}</td>
+        <td class="r mut">#{{.ID}}</td>
+        <td class="r">{{if .Sources}}<span class="pill">{{.Sources}} 種</span>{{else}}<span class="mut">—</span>{{end}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="4" class="mut">找不到符合的道具</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{template "pager" .Pager}}
+</section>
+{{end}}{{end}}

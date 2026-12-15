@@ -153,7 +153,7 @@
   evaluate();
 })();
 
-// 新增倉庫道具的查詢提示：邊打邊查，方向鍵選取、Enter 帶入。
+// 新增倉庫道具：邊打邊查（方向鍵選取、Enter 帶入），可連續加入清單後一次放入倉庫。
 (() => {
   const form = document.querySelector("form.additem");
   if (!form) return;
@@ -161,9 +161,18 @@
   const hidden = form.querySelector("[name=item_id]");
   const list = form.querySelector(".suggest");
   const picked = form.querySelector(".picked");
+  const groupSel = form.querySelector("[data-item-group]");
   const enchant = form.querySelector("[name=enchant]");
   const count = form.querySelector("[name=count]");
-  let hits = [], active = -1, timer = 0, request = null;
+  const bless = form.querySelector("[name=bless]");
+  const errorBox = form.parentElement.querySelector("[data-add-error]");
+  const stagedBox = form.querySelector("[data-staged]");
+  const stagedList = form.querySelector("[data-staged-list]");
+  const commitBtn = form.querySelector("[data-commit]");
+  const maxBatch = Number(form.dataset.maxBatch) || 50;
+  const blessNames = { "": "道具預設", 0: "祝福", 1: "一般", 2: "詛咒" };
+  let hits = [], active = -1, timer = 0, request = null, current = null;
+  const staged = [];
 
   const close = () => {
     list.hidden = true;
@@ -188,13 +197,13 @@
   };
 
   const pick = (hit) => {
+    current = hit;
     hidden.value = hit.id;
     input.value = hit.name;
-    input.setCustomValidity("");
     enchant.disabled = !hit.enchant || hit.stackable;
     if (enchant.disabled) enchant.value = "0";
     count.max = hit.stackable ? "2000000000" : "100";
-    picked.textContent = `已選：#${hit.id} ${hit.name}（${hit.kind}${hit.stackable ? "，可堆疊" : ""}）`;
+    picked.textContent = `已選：#${hit.id} ${hit.name}${hit.bless ? "（" + hit.bless + "）" : ""}（${hit.kind}${hit.stackable ? "，可堆疊" : ""}）`;
     close();
   };
 
@@ -216,6 +225,7 @@
       }
       const name = el("span", "sg-name", hit.name);
       const meta = el("small", "", `${hit.kind} #${hit.id}${hit.icon ? "" : "・客戶端無圖示"}`);
+      if (hit.bless) name.append(el("em", "bless-tag " + (hit.bless === "祝福" ? "bl" : "cu"), hit.bless));
       li.append(icon, name, meta);
       // mousedown 先於輸入框的 blur
       li.addEventListener("mousedown", (e) => { e.preventDefault(); pick(hit); });
@@ -228,11 +238,12 @@
 
   const search = async () => {
     const q = input.value.trim();
+    const group = groupSel?.value ?? "";
     if (request) request.abort();
-    if (!q) { close(); return; }
+    if (!q && !group) { close(); return; }
     request = new AbortController();
     try {
-      const res = await fetch(`/api/items?q=${encodeURIComponent(q)}`, { signal: request.signal });
+      const res = await fetch(`/api/items?q=${encodeURIComponent(q)}&group=${encodeURIComponent(group)}`, { signal: request.signal });
       if (!res.ok) return;
       hits = await res.json();
       render();
@@ -241,10 +252,16 @@
     }
   };
 
+  // 換分類：直接列出該分類的道具（有輸入關鍵字就在分類內搜尋）
+  groupSel?.addEventListener("change", () => {
+    clearTimeout(timer);
+    search();
+    input.focus();
+  });
   input.addEventListener("input", () => {
+    current = null;
     hidden.value = "";
     picked.textContent = "";
-    input.setCustomValidity("請從清單中選一個道具");
     clearTimeout(timer);
     timer = setTimeout(search, 150);
   });
@@ -266,5 +283,191 @@
   input.addEventListener("blur", close);
   // 拖曳清單捲軸時不讓輸入框失焦
   list.addEventListener("mousedown", (e) => e.preventDefault());
-  if (!hidden.value) input.setCustomValidity("請從清單中選一個道具");
+
+  // ---- 待放入清單 ----
+  const flag = (text) => {
+    if (!errorBox) return;
+    errorBox.textContent = text;
+    errorBox.hidden = !text;
+  };
+
+  const renderStaged = () => {
+    stagedList.replaceChildren();
+    staged.forEach((s, i) => {
+      const li = el("li");
+      const icon = el("span", s.hit.icon ? "icon" : "icon no-img");
+      if (s.hit.icon) {
+        const img = el("img");
+        img.src = `/icons/${s.hit.icon}.png`;
+        img.alt = "";
+        icon.append(img);
+      }
+      const title = (s.enchant ? `+${s.enchant} ` : "") + s.hit.name + (s.hit.bless ? `（${s.hit.bless}）` : "") + ` #${s.hit.id}`;
+      const name = el("span", "st-name", title);
+      name.title = title;
+      const meta = el("small", "", `${blessNames[s.bless]} ×${s.count.toLocaleString()}`);
+      const remove = el("button", "btn-ghost", "移除");
+      remove.type = "button";
+      remove.addEventListener("click", () => {
+        staged.splice(i, 1);
+        renderStaged();
+      });
+      li.append(icon, name, meta, remove);
+      stagedList.append(li);
+    });
+    stagedBox.hidden = staged.length === 0;
+    form.querySelector("[data-staged-count]").textContent = staged.length;
+    form.querySelector("[data-commit-count]").textContent = staged.length;
+  };
+
+  // 目前填的道具加進清單；失敗時顯示原因並回傳 false
+  const stage = () => {
+    flag("");
+    if (!current || !hidden.value) return flag("請從清單中選一個道具。"), false;
+    const n = Number(count.value);
+    const top = current.stackable ? 2_000_000_000 : 100;
+    if (!Number.isInteger(n) || n < 1 || n > top) {
+      return flag(current.stackable ? "數量要在 1 到 20 億之間。" : "不可堆疊的道具一次最多 100 個。"), false;
+    }
+    const ench = enchant.disabled ? 0 : Number(enchant.value || 0);
+    if (!Number.isInteger(ench) || ench < 0 || ench > 20) return flag("強化值要在 0 到 20 之間。"), false;
+
+    const same = staged.find((s) => s.hit.id === current.id && s.enchant === ench && s.bless === bless.value);
+    if (same && current.stackable) {
+      if (same.count + n > 2_000_000_000) return flag("同一個道具加起來會超過 20 億。"), false;
+      same.count += n;
+    } else if (staged.length >= maxBatch) {
+      return flag(`一次最多放入 ${maxBatch} 項，請先送出再繼續。`), false;
+    } else {
+      staged.push({ hit: current, count: n, enchant: ench, bless: bless.value });
+    }
+    current = null;
+    hidden.value = "";
+    input.value = "";
+    picked.textContent = "";
+    count.value = "1";
+    enchant.disabled = false;
+    enchant.value = "0";
+    bless.value = "";
+    renderStaged();
+    input.focus();
+    return true;
+  };
+
+  const commit = async () => {
+    // 已選好道具但沒按「加入清單」就直接送出：視為最後一筆
+    if (hidden.value && !stage()) return;
+    if (!staged.length) return flag("請先加入至少一個道具。");
+    flag("");
+    const body = new URLSearchParams();
+    for (const s of staged) {
+      body.append("item_id", s.hit.id);
+      body.append("count", s.count);
+      body.append("enchant", s.enchant);
+      body.append("bless", s.bless);
+    }
+    body.set("wh", form.elements.wh.value);
+    body.set("password", form.elements.password.value);
+    commitBtn.disabled = true;
+    try {
+      const res = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+      });
+      if (!res.ok) return flag(`送出失敗（HTTP ${res.status}）。`);
+      const data = await res.json();
+      if (!data.ok) return flag(data.message || "寫入失敗。");
+      const target = new URL(data.redirect, location.href);
+      const samePage = target.pathname + target.search === location.pathname + location.search;
+      location.href = target.href;
+      if (samePage) location.reload(); // 只差 #fragment 時瀏覽器不會重新載入
+    } catch {
+      flag("連線失敗，請重試。");
+    } finally {
+      commitBtn.disabled = false;
+    }
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (e.submitter?.hasAttribute("data-stage")) stage();
+    else commit();
+  });
+  // 密碼欄按 Enter 是要送出，不是加入清單
+  form.elements.password.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      commitBtn.click();
+    }
+  });
+  form.querySelector("[data-staged-clear]").addEventListener("click", () => {
+    staged.length = 0;
+    renderStaged();
+  });
+  renderStaged();
 })();
+
+// 勾選刪除（倉庫 wh、背包 bag 共用）：勾選、全選，開啟確認視窗時列出要刪的內容。
+for (const scope of ["wh", "bag"]) {
+  const open = document.querySelector(`[data-del-open="${scope}"]`);
+  const dialog = open && document.getElementById(open.dataset.dialog);
+  if (!open || !dialog) continue;
+  const root = document.getElementById(scope === "bag" ? "bag" : "warehouse");
+  const rows = [...document.querySelectorAll(`[data-del-row="${scope}"]`)];
+  const all = document.querySelector(`[data-del-all="${scope}"]`);
+  const counters = document.querySelectorAll(`[data-del-count="${scope}"]`);
+  const list = dialog.querySelector(`[data-del-list="${scope}"]`);
+
+  const chips = [...root.querySelectorAll("[data-group-chips] .chip")];
+  const cellOf = (r) => r.closest(".cell");
+  const visible = () => rows.filter((r) => !cellOf(r).hidden);
+  const checked = () => rows.filter((r) => r.checked);
+  const sync = () => {
+    const n = checked().length;
+    const shown = visible().length;
+    for (const c of counters) c.textContent = n;
+    open.disabled = n === 0;
+    all.checked = n > 0 && n === shown;
+    all.indeterminate = n > 0 && n < shown;
+    all.disabled = shown === 0;
+    for (const r of rows) r.closest(".cell")?.classList.toggle("picked-row", r.checked);
+  };
+
+  for (const r of rows) r.addEventListener("change", sync);
+  all.addEventListener("change", () => {
+    for (const r of visible()) r.checked = all.checked;
+    sync();
+  });
+  // 依分類篩選；被藏起來的列一律取消勾選，避免刪到看不見的東西
+  for (const chip of chips) {
+    chip.addEventListener("click", () => {
+      const group = chip.dataset.group;
+      for (const c of chips) c.classList.toggle("on", c === chip);
+      for (const r of rows) {
+        const cell = cellOf(r);
+        cell.hidden = group !== "" && cell.dataset.group !== group;
+        if (cell.hidden) r.checked = false;
+      }
+      sync();
+    });
+  }
+  open.addEventListener("click", () => {
+    list.replaceChildren(
+      ...checked().map((r) => {
+        const cell = r.closest(".cell");
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.className = "st-name";
+        name.textContent = cell.querySelector(".iname")?.textContent ?? "";
+        const meta = document.createElement("small");
+        meta.textContent = `${cell.querySelector(".cell-note")?.textContent ?? ""} ${cell.querySelector(".cell-side")?.textContent ?? ""}`.trim();
+        li.append(name, meta);
+        return li;
+      }),
+    );
+  });
+  // 重新整理或上一頁時瀏覽器可能保留勾選狀態
+  addEventListener("pageshow", sync);
+  sync();
+}
