@@ -2248,8 +2248,8 @@ weapons:
     use_mage: true
     use_elf: true
     use_darkelf: true
-    use_dragonknight: false
-    use_illusionist: false
+    use_dragonknight: true
+    use_illusionist: true
     hit_modifier: 20
     dmg_modifier: 120
     add_str: 5

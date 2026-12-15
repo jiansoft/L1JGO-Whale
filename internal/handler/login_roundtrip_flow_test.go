@@ -8,6 +8,7 @@ import (
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/system"
@@ -122,10 +123,43 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	sess := newSession(t, 1)
 	sess.AccountName = "acc"
 	handler.HandleEnterWorld(sess, request(row.Name), deps)
-	drain(sess)
+	loginPackets := drain(sess)
 	p := ws.GetBySession(sess.ID)
 	if p == nil {
 		t.Fatal("應進入世界")
+	}
+
+	// 防禦、抗性、魔防要排在其他所有封包（裝備欄位、buff 圖示…）之後，只有遊戲時間可以在它們後面，
+	// 否則客戶端會顯示未計入裝備的值
+	lastOther, lastStatus, lastAbility, lastSPMR := -1, -1, -1, -1
+	for i, pk := range loginPackets {
+		switch pk[0] {
+		case packet.S_OPCODE_STATUS:
+			lastStatus = i
+		case packet.S_OPCODE_ABILITY_SCORES:
+			lastAbility = i
+		case packet.S_OPCODE_MAGIC_STATUS:
+			lastSPMR = i
+		case packet.S_OPCODE_TIME:
+		default:
+			lastOther = i
+		}
+	}
+	// 裝備欄位封包要排在第一個狀態封包之前（Java：setEquipments 在 S_OwnCharStatus 之前）
+	firstStatus, lastSlot := -1, -1
+	for i, pk := range loginPackets {
+		if pk[0] == packet.S_OPCODE_STATUS && firstStatus < 0 {
+			firstStatus = i
+		}
+		if pk[0] == packet.S_OPCODE_CHARSYNACK && len(pk) > 1 && pk[1] == 0x42 {
+			lastSlot = i
+		}
+	}
+	if lastSlot < 0 || firstStatus < lastSlot {
+		t.Errorf("最後一個裝備欄位封包在 %d，第一個狀態封包在 %d，裝備欄位要在狀態之前", lastSlot, firstStatus)
+	}
+	if lastStatus < lastOther || lastAbility < lastOther || lastSPMR < lastOther {
+		t.Errorf("最後一個其他封包在 %d，最後的狀態 %d、抗性 %d、魔防 %d 都要排在它之後", lastOther, lastStatus, lastAbility, lastSPMR)
 	}
 
 	got := p.Inv.FindByObjectID(sword.ObjectID)
