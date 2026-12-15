@@ -157,7 +157,7 @@ func newApp(logger *slog.Logger, cfg config, serverName string, st *store, gd *g
 	if st != nil {
 		a.owner = st.character
 	}
-	for _, page := range []string{"overview", "characters", "character", "clans", "items", "item", "monsters", "monster"} {
+	for _, page := range []string{"overview", "characters", "character", "clans", "items", "item", "monsters", "monster", "skills"} {
 		t, err := template.New("layout.html").Funcs(funcs).
 			ParseFS(templateFS, "templates/layout.html", "templates/"+page+".html")
 		if err != nil {
@@ -178,6 +178,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /items/{id}", a.handle(a.itemDetail))
 	mux.HandleFunc("GET /monsters", a.handle(a.monsterList))
 	mux.HandleFunc("GET /monsters/{id}", a.handle(a.monsterDetail))
+	mux.HandleFunc("GET /skills", a.handle(a.skillList))
 	mux.HandleFunc("GET /icons/{id}", a.icon)
 	mux.HandleFunc("GET /mimg/{gfx}", a.monsterImage)
 	mux.HandleFunc("GET /api/items", a.itemSearch)

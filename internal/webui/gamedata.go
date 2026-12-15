@@ -77,6 +77,8 @@ type gameData struct {
 
 	itemIconByName map[string]int32 // buff 圖示遞補用
 
+	skillCat *skillCatalog // 魔法與技能圖鑑；測試用的精簡資料可以是 nil
+
 	cat *catalog // 怪物與掉落圖鑑；測試用的精簡資料可以是 nil
 }
 
@@ -127,6 +129,12 @@ func loadGameData(dir string) (*gameData, error) {
 		return nil, err
 	}
 	gd.cat = cat
+
+	sc, err := loadSkillCatalog(dir, gd.items)
+	if err != nil {
+		return nil, err
+	}
+	gd.skillCat = sc
 
 	var names struct {
 		Skills []struct {

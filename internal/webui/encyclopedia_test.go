@@ -4,8 +4,13 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/l1jgo/server/internal/data"
 )
 
 func TestParseItemDescAndFormatting(t *testing.T) {
@@ -124,5 +129,161 @@ func TestItemTabs(t *testing.T) {
 	tabs := itemTabs("", "armor", map[string]int{"weapon": 3, "armor": 2, "potion": 0}, 5)
 	if len(tabs) != 3 || tabs[0].Label != "全部" || tabs[0].On || !tabs[2].On || tabs[2].Count != 2 {
 		t.Fatalf("%+v", tabs)
+	}
+}
+
+func TestSkillCatalogAndPage(t *testing.T) {
+	gd, err := loadGameData("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc := gd.skillCat
+	if sc == nil || len(sc.skills) < 150 {
+		t.Fatalf("技能資料不完整 %v", sc)
+	}
+	for _, s := range sc.skills {
+		if s.Name == "none" || s.SkillLevel == 0 {
+			t.Fatalf("不該列入圖鑑 %+v", s)
+		}
+	}
+	// 每個職業頁籤都要有技能，而且每個圖鑑技能至少屬於一個職業
+	inClass := map[int32]bool{}
+	for _, c := range skillClasses {
+		n := 0
+		for _, s := range sc.skills {
+			if slices.Contains(c.Levels, s.SkillLevel) {
+				n++
+				inClass[s.SkillID] = true
+			}
+		}
+		if n == 0 {
+			t.Errorf("%s 沒有任何技能", c.Label)
+		}
+	}
+	for _, s := range sc.skills {
+		if !inClass[s.SkillID] {
+			t.Errorf("%s（%d 級）不屬於任何職業", s.Name, s.SkillLevel)
+		}
+	}
+	// 法師 1 級魔法書與學習等級（法師 4 級、王族 10 級、騎士 50 級）
+	book := sc.books["初級治癒術"]
+	if book != 45000 || sc.learnLevel(book, 3) != 4 || sc.learnLevel(book, 0) != 10 || sc.learnLevel(book, 1) != 50 || sc.learnLevel(book, 5) != 0 {
+		t.Fatalf("魔法書對照不對 book=%d", book)
+	}
+
+	a, err := newApp(slog.New(slog.DiscardHandler), config{}, "test", nil, gd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(path string) (int, string) {
+		r := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080"+path, nil)
+		w := httptest.NewRecorder()
+		a.routes().ServeHTTP(w, r)
+		return w.Code, w.Body.String()
+	}
+	code, body := get("/skills?class=wizard")
+	if code != 200 || !strings.Contains(body, "初級治癒術") || !strings.Contains(body, "10 級魔法") || !strings.Contains(body, `href="/items/45000"`) {
+		t.Fatalf("法師頁 code=%d", code)
+	}
+	if strings.Contains(body, "衝擊之暈") {
+		t.Fatal("法師頁不該有騎士技能")
+	}
+	if _, body := get("/skills?class=knight"); !strings.Contains(body, "衝擊之暈") {
+		t.Fatal("騎士頁要有衝擊之暈")
+	}
+	// 客戶端法術圖示表沒有的技能不能拿技能書的通用圖示頂替：騎士頁的衝擊之暈要是空白框，法師頁的初級治癒術要有圖
+	// 圖示：法術圖示表有的技能顯示圖，表上沒有的（87 號以後的騎士技能）顯示空白框，不能拿技能書圖示頂替
+	a.icons = &dirIcons{ids: map[int32]bool{100: true, 252: true}, spellIDs: []int32{100}}
+	if _, body := get("/skills?class=wizard&q=初級治癒術"); !strings.Contains(body, `/icons/100.png`) {
+		t.Fatal("初級治癒術要有圖示")
+	}
+	if _, body := get("/skills?class=knight&q=衝擊之暈"); !strings.Contains(body, `icon no-img`) || strings.Contains(body, `/icons/252.png`) {
+		t.Fatal("沒有圖示的技能要顯示空白框")
+	}
+	if _, body := get("/skills?class=nope&q=冰箭"); !strings.Contains(body, "冰箭") {
+		t.Fatal("未知職業退回第一個頁籤，搜尋仍要有效")
+	}
+	if code, body := get("/skills?class=wizard&q=找不到的名字"); code != 200 || !strings.Contains(body, "找不到符合的魔法或技能") {
+		t.Fatalf("空結果 code=%d", code)
+	}
+}
+
+func TestSkillFormatting(t *testing.T) {
+	for in, want := range map[int]string{0: "", 45: "45 秒", 3600: "1 小時", 5400: "1 小時 30 分", 1805: "30 分 5 秒"} {
+		if got := skillDuration(in); got != want {
+			t.Errorf("skillDuration(%d)=%q，應為 %q", in, got, want)
+		}
+	}
+	for in, want := range map[int]string{0: "", 99: "", 100: "0.1 秒", 1000: "1 秒", 1500: "1.5 秒"} {
+		if got := skillReuse(in); got != want {
+			t.Errorf("skillReuse(%d)=%q，應為 %q", in, got, want)
+		}
+	}
+	for _, tc := range []struct {
+		s    data.SkillInfo
+		want string
+	}{
+		{data.SkillInfo{Target: "attack"}, "攻擊"},
+		{data.SkillInfo{Target: "buff", Type: 16}, "治癒"},
+		{data.SkillInfo{Target: "none", BuffDuration: 60}, "輔助"},
+		{data.SkillInfo{Target: "none"}, "其他"},
+	} {
+		if got := skillKind(&tc.s); got != tc.want {
+			t.Errorf("skillKind(%+v)=%q，應為 %q", tc.s, got, tc.want)
+		}
+	}
+	for _, tc := range []struct {
+		s    data.SkillInfo
+		want string
+	}{
+		{data.SkillInfo{Ranged: -1}, "接觸"}, {data.SkillInfo{}, "自身"},
+		{data.SkillInfo{Ranged: 10, Area: 3}, "10 格・範圍 3 格"}, {data.SkillInfo{Ranged: 0, Area: -1}, "自身・全畫面"},
+	} {
+		if got := skillReach(&tc.s); got != tc.want {
+			t.Errorf("skillReach(%+v)=%q，應為 %q", tc.s, got, tc.want)
+		}
+	}
+	if got := skillGroupTitle(skillClasses[2], 17); got != "妖精專屬技能 1" {
+		t.Errorf("標題 %q", got)
+	}
+	if got := skillGroupTitle(skillClasses[3], 3); got != "3 級魔法" {
+		t.Errorf("標題 %q", got)
+	}
+}
+
+func TestSkillTexts(t *testing.T) {
+	missing, err := loadSkillTexts(filepath.Join(t.TempDir(), "none.yaml"))
+	if err != nil || len(missing) != 0 {
+		t.Fatalf("沒有說明檔應回傳空表 got=%v err=%v", missing, err)
+	}
+	path := filepath.Join(t.TempDir(), "skilldesc.yaml")
+	if err := os.WriteFile(path, []byte("skills:\n  - name: 日光術\n    target: 施法者\n    desc: 照亮周圍。\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := loadSkillTexts(path)
+	if err != nil || got["日光術"].Desc != "照亮周圍。" || got["日光術"].Target != "施法者" {
+		t.Fatalf("got=%v err=%v", got, err)
+	}
+	if err := os.WriteFile(path, []byte("skills: [oops"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadSkillTexts(path); err == nil {
+		t.Fatal("壞掉的說明檔要回報錯誤")
+	}
+
+	gd, err := loadGameData("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gd.skillCat.texts = map[string]skillText{"日光術": {Target: "施法者", Desc: "照亮周圍。"}}
+	a, err := newApp(slog.New(slog.DiscardHandler), config{}, "test", nil, gd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:8080/skills?class=wizard&q=日光術", nil)
+	w := httptest.NewRecorder()
+	a.routes().ServeHTTP(w, r)
+	if body := w.Body.String(); !strings.Contains(body, "照亮周圍。") || !strings.Contains(body, "對象：施法者") {
+		t.Fatal("說明文字沒有顯示")
 	}
 }

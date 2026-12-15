@@ -421,6 +421,7 @@ details.card:not([open])>summary h2::after{content:"▸"}
 .head-item{display:flex;align-items:center;gap:14px}
 .head-item h1{margin:0}
 .desc-text{margin:0 0 12px;line-height:1.7;color:var(--fg-hi);white-space:pre-wrap}
+.skill-desc{margin-top:5px;font-size:12.5px;line-height:1.65;color:var(--fg)}
 .pager{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px}
 .btn-ghost.off{opacity:.4;pointer-events:none}
 .toolbar input[type="number"],.toolbar select{
@@ -578,6 +579,7 @@ html:has(dialog[open]){overflow:hidden}
       <a href="/clans" {{if eq .Nav "clans"}}class="on"{{end}}>血盟盟約</a>
       <a href="/items" {{if eq .Nav "items"}}class="on"{{end}}>道具圖鑑</a>
       <a href="/monsters" {{if eq .Nav "monsters"}}class="on"{{end}}>怪物圖鑑</a>
+      <a href="/skills" {{if eq .Nav "skills"}}class="on"{{end}}>魔法技能</a>
     </nav>
     <span class="meta-stamp"><i></i>查詢 {{.Now}} · 唯讀快照（約 5 分鐘自動存檔）</span>
   </div>

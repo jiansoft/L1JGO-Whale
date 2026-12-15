@@ -1,0 +1,49 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <div>
+    <h1>魔法與技能圖鑑</h1>
+    <div class="page-sub">各職業能學的魔法與技能：消耗、距離、持續時間與學習條件</div>
+  </div>
+  <span class="pill gold">共 {{num .Total}} 項</span>
+</div>
+
+<form class="toolbar" action="/skills" method="get">
+  <input type="search" name="q" value="{{.Q}}" placeholder="輸入魔法或技能名稱、編號搜尋…">
+  <input type="hidden" name="class" value="{{.Class}}">
+  <button type="submit">搜尋</button>
+  {{if .Q}}<a class="btn-ghost" href="/skills?class={{.Class}}">清除條件</a>{{end}}
+</form>
+
+<nav class="tabs" aria-label="職業">
+  {{range .Tabs}}<a class="tab{{if .On}} on{{end}}" href="{{.Href}}"{{if .On}} aria-current="page"{{end}}>{{.Label}}<span>{{.Count}}</span></a>{{end}}
+</nav>
+
+{{range .Groups}}
+<section class="card">
+  <h2>{{.Title}}<span class="cnt">{{len .Rows}}</span></h2>
+  <table style="table-layout:fixed">
+    <colgroup><col style="width:36%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:8%"><col style="width:7%"><col style="width:18%"></colgroup>
+    <thead><tr><th>魔法／技能</th><th>種類</th><th>消耗</th><th>距離</th><th>持續</th><th>冷卻</th><th>學習</th></tr></thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td>
+          <span class="icon{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span>
+          <b>{{.Name}}</b> <span class="mut">#{{.ID}}</span>
+          {{if .Desc}}<div class="skill-desc">{{if .Target}}<span class="mut">對象：{{.Target}}</span><br>{{end}}{{.Desc}}</div>{{end}}
+        </td>
+        <td>{{.Kind}}{{if .Element}} <span class="pill">{{.Element}}</span>{{end}}{{if .Chance}} <span class="mut">成功率 {{.Chance}}</span>{{end}}</td>
+        <td>{{if .Cost}}{{.Cost}}{{else}}<span class="mut">—</span>{{end}}{{if .Item}}<div class="mut">{{if .ItemID}}<a href="/items/{{.ItemID}}">{{.Item}}</a>{{else}}{{.Item}}{{end}}</div>{{end}}</td>
+        <td>{{.Reach}}</td>
+        <td>{{if .Duration}}{{.Duration}}{{else}}<span class="mut">瞬發</span>{{end}}</td>
+        <td>{{if .Reuse}}{{.Reuse}}{{else}}<span class="mut">—</span>{{end}}</td>
+        <td>{{if .BookID}}<a href="/items/{{.BookID}}">{{.BookLabel}}</a>{{if .Learn}} <span class="mut">{{.Learn}}</span>{{end}}{{else}}<span class="mut">—</span>{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</section>
+{{else}}
+<section class="card"><p class="mut" style="padding:16px">找不到符合的魔法或技能</p></section>
+{{end}}
+{{end}}{{end}}

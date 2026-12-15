@@ -7,8 +7,9 @@
 - **血盟**：盟主、人數、城堡與小屋。
 - **道具圖鑑**（`/items`、`/items/{id}`）：依名稱或編號搜尋，分類用頁籤切換（數量隨搜尋關鍵字變動）；詳細頁有能力、說明文字、商店販售處、會掉落它的怪物（機率與數量）。
 - **怪物圖鑑**（`/monsters`、`/monsters/{id}`）：依名稱、等級範圍、Boss 篩選；詳細頁有能力、特性與抗性、出沒地點、掉落道具。
+- **魔法技能圖鑑**（`/skills`）：用職業頁籤切換（王族、騎士、妖精、法師、黑暗妖精、龍騎士、幻術師），依等級分組列出該職業能學的魔法與技能，附圖示、作用對象與效果說明、種類與屬性、消耗（MP、HP、道具）、距離與範圍、持續時間、冷卻、技能書與學習所需的角色等級；可依名稱或編號搜尋。說明文字讀 `data/text/skilldesc.yaml`（官方網站與攻略百科整理的文字，與 `ItemDesc-c.tbl` 一樣列入 .gitignore、不進版本控制，部署時要一併複製）；沒有這個檔案時只是不顯示說明。檔案格式為 `skills:` 清單，每筆有 `name`（技能名稱，需與 `skill_list.yaml` 相同）、`target`、`desc`。
 
-圖鑑資料來自遊戲目錄的 YAML（`npc_list`、`drop_list`、`spawn_list`、`boss_spawn`、`shop_list`），不查資料庫。道具說明文字讀 `data/text/ItemDesc-c.tbl`（客戶端 Text 目錄的檔案，已列入 .gitignore、不進版本控制）；沒有這個檔案時，道具頁會提示並只顯示能力資料。掉落機率是表上的基本值，實際還會受地圖與伺服器掉落倍率影響。
+圖鑑資料來自遊戲目錄的 YAML（`npc_list`、`drop_list`、`spawn_list`、`boss_spawn`、`shop_list`、`skill_list`、`spellbook_level_req`），不查資料庫。道具說明文字讀 `data/text/ItemDesc-c.tbl`（客戶端 Text 目錄的檔案，已列入 .gitignore、不進版本控制）；沒有這個檔案時，道具頁會提示並只顯示能力資料。掉落機率是表上的基本值，實際還會受地圖與伺服器掉落倍率影響。
 
 ## 執行
 
@@ -49,6 +50,16 @@ go run ./cmd/l1jgo-web -export-icons -client-dir "D:\你的\天堂客戶端目�
 圖示會寫到 `data/icons/<編號>.png`（道具與法術圖示），並附上法術對照表 `spellicon.idx`。
 Buff 的圖示依法術表；表裡沒有的（騎士、龍騎士、幻術師技能與藥水狀態）用同名技能書或道具的圖示。把這個資料夾複製到 prod 的遊戲目錄即可，prod 不需要客戶端；放別處時用 `-icons-dir` / `L1JGO_ICONS_DIR` 指定。
 沒有圖示目錄時，若有指定 `-client-dir` 會直接讀客戶端。
+
+### 圖示的命名規則
+
+圖示一律以數字命名，網頁只認這個數字；自行用別的工具提取、檔名不同的話會缺圖，請用 `-export-icons` 匯出。
+
+| 用途 | 檔名 | 數字從哪來 |
+|---|---|---|
+| 道具 | `data/icons/<inv_gfx>.png` | 道具表的 `inv_gfx`，等於客戶端 `<數字>.tbt` |
+| 魔法與技能 | `data/icons/<圖示編號>.png` | `spellicon.idx`（一併匯出到同一個資料夾）把 skill_id 對應到圖示編號；客戶端的表只到 168 號，騎士、龍騎士、幻術師的專屬技能與妖精的部分技能（三重矢、弱化屬性、鏡反射、水之防護、169～176 號）沒有圖示，頁面顯示空白框 |
+| 怪物 | `data/icons/monsters/<gfx_id>.png` | `npc_list` 的 `gfx_id`，等於客戶端 `<gfx>-<動作>.spr` 的前半 |
 
 ## 怪物圖片
 
