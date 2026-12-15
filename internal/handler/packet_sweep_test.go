@@ -226,3 +226,37 @@ func runPacketSweep(t *testing.T, wire func(*handler.Deps)) {
 	}
 	t.Logf("送出 %d 個封包", round)
 }
+
+// 尚未進入遊戲（世界裡沒有這個玩家）的連線送出任何遊戲封包，都只能被安靜地略過。
+func TestPacketSweepWithoutPlayerInWorld(t *testing.T) {
+	deps := newServerDeps(t)
+	core, logs := observer.New(zap.ErrorLevel)
+	reg := packet.NewRegistry(zap.New(core))
+	handler.RegisterAll(reg, deps)
+	ghost := newSession(t, 4242)
+	g := &packetGen{r: rand.New(rand.NewPCG(7, 9)), ids: []int32{0, 1, 5, 100, -1, math.MaxInt32}}
+	g.strings = append(npcActions(t), "甲", "不存在", "1234")
+
+	dispatched := 0
+	for opcode := range 256 {
+		op := byte(opcode)
+		if sweepSkipOpcodes[op] {
+			continue
+		}
+		for range 12 {
+			if reg.Dispatch(ghost, packet.StateInWorld, g.payload(op)) == nil {
+				dispatched++
+			}
+			drain(ghost)
+		}
+	}
+	for _, e := range logs.FilterMessage("處理器 panic 已恢復").All() {
+		t.Errorf("panic：%v", e.ContextMap())
+	}
+	if dispatched == 0 {
+		t.Fatal("沒有任何封包被分派")
+	}
+	if n := deps.World.PlayerCount(); n != 0 {
+		t.Fatalf("世界不該出現玩家：%d", n)
+	}
+}

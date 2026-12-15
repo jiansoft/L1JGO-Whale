@@ -229,3 +229,68 @@ func TestHouseKeeperServices(t *testing.T) {
 		}
 	}
 }
+
+// 管家服務的邊界：其他小屋的管家、各個傳送點、有地下盟屋之外的大廳、賣屋價格與資格檢查。
+func TestHouseKeeperEdges(t *testing.T) {
+	e := newEstate(t)
+	owner := e.lord(t, 1, "屋主", houseID, upgradeFee*2)
+	e.delist()
+
+	var otherKeeper int32
+	for id := int32(50000); id < 60000 && otherKeeper == 0; id++ {
+		if loc := e.deps.Houses.GetByKeeper(id); loc != nil && loc.HouseID != houseID {
+			otherKeeper = id
+		}
+	}
+	if otherKeeper == 0 {
+		t.Fatal("資料中應有第二間小屋")
+	}
+	const otherObj int32 = 7010
+	e.deps.World.AddNpc(&world.NpcInfo{ID: otherObj, NpcID: otherKeeper, Impl: "L1Housekeeper", MapID: 4, X: 33421, Y: 32823})
+	for _, action := range []string{"name", "tel0", "tel1", "upgrade", "hall", "agsell"} {
+		e.act(owner, otherObj, action) // 不是自己小屋的管家
+	}
+	if adena(owner) != upgradeFee*2 || owner.PendingSellHouseID != 0 || owner.PendingYesNoType != 0 {
+		t.Fatal("別人小屋的管家不可使用")
+	}
+
+	for _, action := range []string{"tel1", "tel2", "tel3"} {
+		owner.MapID, owner.X, owner.Y = 4, 33421, 32822
+		e.act(owner, keeperObj, action)
+	}
+	owner.Lawful = -5000
+	handler.HandleNpcTalk(owner.Session, request(keeperObj), e.deps)
+	handler.HandleNpcTalk(owner.Session, request(otherObj), e.deps)
+	owner.Lawful = 0
+	drain(owner.Session)
+
+	// 賣屋：價格過低、價格過高、沒有待售小屋、盟主資格改變
+	sell := func(amount int32) {
+		owner.PendingSellHouseID = houseID
+		e.amount(owner, keeperObj, amount, "agsell")
+	}
+	sell(99_999)
+	owner.PendingSellHouseID = houseID
+	e.amount(owner, keeperObj, 500_000, "")
+	e.act(owner, keeperObj, "agsell")
+	e.amount(owner, keeperObj, 500_000, "agsell 262145")
+	if e.auction.GetEntry(houseID) == nil {
+		t.Fatal("以封包內的小屋編號也應可上架")
+	}
+	e.delist()
+	owner.ClassType = 1
+	sell(500_000)
+	owner.ClassType = 0
+	clanID := owner.ClanID
+	owner.ClanID = 0
+	sell(500_000)
+	owner.ClanID = clanID
+	e.deps.World.Clans.GetClan(clanID).LeaderID = 12345
+	sell(500_000)
+	e.deps.World.Clans.GetClan(clanID).LeaderID = owner.CharID
+	e.deps.World.Clans.GetClan(clanID).HasHouse = 0
+	sell(500_000)
+	if e.auction.GetEntry(houseID) != nil {
+		t.Fatal("資格不符不應上架")
+	}
+}

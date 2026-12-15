@@ -226,15 +226,15 @@ func (s *AuctionSystem) settleWithOwnerAndBidder(ctx context.Context, entry *per
 	// 原屋主得 price × 0.9（10% 手續費）
 	refund := int64(float64(entry.Price) * 0.9)
 
-	s.payOwner(ctx, entry.OldOwnerID, entry.OldOwner, refund)
-	s.transferHouse(ctx, entry.HouseID, entry.BidderID)
-
-	// 刪除拍賣記錄
+	// 先刪紀錄再付款：刪除失敗時紀錄留著下一輪重試，先付款會讓賣家重複收款
 	if err := s.repo.DeleteAuction(ctx, entry.HouseID); err != nil {
 		s.log.Error("刪除拍賣記錄失敗", zap.Int32("houseID", entry.HouseID), zap.Error(err))
 		return
 	}
 	delete(s.entries, entry.HouseID)
+
+	s.payOwner(ctx, entry.OldOwnerID, entry.OldOwner, refund)
+	s.transferHouse(ctx, entry.HouseID, entry.BidderID)
 
 	s.log.Info("拍賣結標：轉讓",
 		zap.Int32("houseID", entry.HouseID),

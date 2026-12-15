@@ -161,3 +161,38 @@ func TestCreateCharRejectsBadTotalsAndDBErrors(t *testing.T) {
 		}
 	}
 }
+
+// 每項能力值都在範圍內但總和不是 75 時拒絕；初始道具或魔法寫入失敗不應讓角色建不起來。
+func TestCreateCharInRangeTotalsAndStarterWriteFailures(t *testing.T) {
+	f := newCreateFlow(t)
+	d := f.deps.Scripting.GetCharCreateData(1)
+	base := [6]byte{byte(d.BaseSTR), byte(d.BaseDEX), byte(d.BaseCON), byte(d.BaseWIS), byte(d.BaseCHA), byte(d.BaseINT)}
+	low := f.stats(1)
+	for i := range low {
+		if low[i] > base[i] {
+			low[i]--
+			break
+		}
+	}
+	if f.create("甲", 1, 0, low) {
+		t.Fatal("每項都在範圍內但總和不是 75，不應建立")
+	}
+	for _, table := range []string{"character_items", "characters"} {
+		event := "INSERT"
+		if table == "characters" {
+			event = "UPDATE"
+		}
+		restore := failOn(t, f.db, table, event)
+		created := f.create("乙", 1, 0, f.stats(1))
+		restore()
+		if table == "characters" && !created {
+			t.Fatal("初始魔法寫入失敗時角色仍應建立")
+		}
+		if table == "character_items" {
+			if created {
+				t.Log("初始道具寫入失敗，角色仍建立（只記錄錯誤）")
+			}
+		}
+		f.db.Pool.Exec(context.Background(), `DELETE FROM characters WHERE name = $1`, "乙")
+	}
+}

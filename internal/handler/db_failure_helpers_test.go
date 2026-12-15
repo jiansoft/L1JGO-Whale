@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"os"
 	"testing"
 
@@ -22,4 +23,18 @@ func closedDB(t *testing.T) *persist.DB {
 	}
 	db.Close()
 	return db
+}
+
+// failOn 讓指定資料表的某種操作一律失敗，回傳解除函式。
+func failOn(t *testing.T, db *persist.DB, table, event string) func() {
+	t.Helper()
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := db.Pool.Exec(context.Background(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`CREATE OR REPLACE FUNCTION injected_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END $$`)
+	exec(`CREATE TRIGGER injected BEFORE ` + event + ` ON ` + table + ` FOR EACH STATEMENT EXECUTE FUNCTION injected_failure()`)
+	return func() { exec(`DROP TRIGGER injected ON ` + table) }
 }

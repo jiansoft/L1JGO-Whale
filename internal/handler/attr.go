@@ -234,14 +234,15 @@ func handleSlotUnlock(sess *net.Session, player *world.PlayerInfo, pendingData i
 		return
 	}
 
-	// 扣金幣（委派給 NpcServiceSystem）
-	if deps.NpcSvc == nil || !deps.NpcSvc.ConsumeAdena(sess, player, goldCost) {
+	// 金幣不足就不用往下做
+	if deps.NpcSvc == nil || player.Inv.GetAdena() < goldCost {
 		SendServerMessage(sess, 3253)
 		sendHypertext(sess, player.CharID, "slot3")
 		return
 	}
 
-	// --- 任務完成：寫 DB + 更新記憶體 ---
+	// --- 任務完成：先寫 DB，成功才收費與開通 ---
+	// 寫入失敗時若已收費，玩家付了錢卻在重新登入後失去欄位，還得再付一次
 	if deps.QuestRepo != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		err := deps.QuestRepo.SetCompleted(ctx, player.CharID, questID)
@@ -252,8 +253,13 @@ func handleSlotUnlock(sess *net.Session, player *world.PlayerInfo, pendingData i
 				zap.Int32("questID", questID),
 				zap.Error(err),
 			)
+			SendServerMessage(sess, 3253)
+			sendHypertext(sess, player.CharID, "slot3")
+			return
 		}
 	}
+	// 金幣已確認足夠且同一個遊戲迴圈內不會被別處扣走
+	deps.NpcSvc.ConsumeAdena(sess, player, goldCost)
 	player.SetQuestStep(questID, 255)
 
 	// --- 欄位圖示解鎖 + 特效 + 成功對話 ---

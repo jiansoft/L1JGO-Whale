@@ -146,8 +146,9 @@ func HandleBoardWrite(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	// Charge posting fee
-	if !deps.NpcSvc.ConsumeAdena(sess, player, int32(deps.Config.Gameplay.BoardPostCost)) {
+	// 先確認付得起，文章寫入成功後才收費：寫入失敗時玩家不該白付發文費
+	cost := int32(deps.Config.Gameplay.BoardPostCost)
+	if player.Inv.GetAdena() < cost {
 		sendServerMessage(sess, 189) // "金幣不足。"
 		return
 	}
@@ -162,10 +163,11 @@ func HandleBoardWrite(sess *net.Session, r *packet.Reader, deps *Deps) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	_, err := deps.BoardRepo.Write(ctx, player.Name, date, title, content)
-	if err != nil {
+	if _, err := deps.BoardRepo.Write(ctx, player.Name, date, title, content); err != nil {
 		deps.Log.Error("寫入佈告欄失敗", zap.Error(err))
+		return
 	}
+	deps.NpcSvc.ConsumeAdena(sess, player, cost)
 }
 
 // HandleBoardDelete processes C_BoardDelete (opcode 153) — delete a post.
