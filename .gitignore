@@ -33,7 +33,8 @@ PLAN.md
 
 # Web 圖示（遊戲素材，勿提交）
 data/icons/
-data/text/
+data/text/*
+!data/text/skilldesc.yaml
 
 # 轉換工具執行檔
 portalconv.exe
