@@ -137,27 +137,21 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		}
 	}
 
+	// 任一項角色資料讀取失敗就中斷登入：帶著空白資料進遊戲，下次存檔會整批覆蓋原本的內容。
+	// 必須在 AddPlayer 之前，斷線時才不會把這份不完整的資料存回去。
+	buffRows, err := loadCharacterData(player, deps)
+	if err != nil {
+		deps.Log.Error("進入世界: 載入角色資料失敗", zap.String("name", player.Name), zap.Error(err))
+		sess.Close()
+		return
+	}
+
 	deps.World.AddPlayer(player)
 
 	// 死亡復活時標記 dirty，確保新位置與 HP 立刻被 batch save 持久化（避免再次崩潰仍卡舊位置）
 	if revivedOnLogin {
 		player.Dirty = true
 	}
-
-	// Load inventory from DB (or give starting gold if empty)
-	loadInventoryFromDB(player, deps)
-
-	// Load bookmarks from DB (JSONB column)
-	loadBookmarksFromDB(player, deps)
-
-	// Load known spells from DB (JSONB column)
-	loadKnownSpellsFromDB(player, deps)
-
-	// 從 DB 載入限時地圖已使用時間（JSONB column）
-	loadMapTimesFromDB(player, deps)
-
-	// 從 DB 載入已完成任務（欄位開通等）
-	loadQuestsFromDB(player, deps)
 
 	// Load buddy list from DB
 	loadBuddiesFromDB(player, deps)
@@ -171,7 +165,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 
 	// Restore persisted buffs (including polymorph state)
-	loadAndRestoreBuffs(player, deps)
+	loadAndRestoreBuffs(player, deps, buffRows)
 
 	// --- 發送初始化封包（順序參考 Java C_LoginToServer）---
 
@@ -385,15 +379,40 @@ func sendLoginGame(sess *net.Session, clanID int32, clanMemberID int32) {
 	sess.Send(w.Bytes())
 }
 
-// loadInventoryFromDB loads saved items from DB, or gives starting gold if no items exist.
-func loadInventoryFromDB(player *world.PlayerInfo, deps *Deps) {
+// loadCharacterData 讀取會在存檔時整批覆蓋的角色資料，回傳待恢復的 buff。
+func loadCharacterData(player *world.PlayerInfo, deps *Deps) ([]persist.BuffRow, error) {
+	for _, load := range []func(*world.PlayerInfo, *Deps) error{
+		loadInventoryFromDB,
+		loadBookmarksFromDB,
+		loadKnownSpellsFromDB,
+		loadMapTimesFromDB,
+		loadQuestsFromDB, // 已完成任務（欄位開通等）
+	} {
+		if err := load(player, deps); err != nil {
+			return nil, err
+		}
+	}
+	if deps.BuffRepo == nil {
+		return nil, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	rows, err := deps.BuffRepo.LoadByCharID(ctx, player.CharID)
+	if err != nil {
+		return nil, fmt.Errorf("載入 buff: %w", err)
+	}
+	return rows, nil
+}
+
+// loadInventoryFromDB 載入背包與裝備。起始金幣在建角時發放，這裡不補發。
+func loadInventoryFromDB(player *world.PlayerInfo, deps *Deps) error {
 	if deps.ItemRepo != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 
 		items, err := deps.ItemRepo.LoadByCharID(ctx, player.CharID)
 		if err != nil {
-			deps.Log.Error("載入背包失敗", zap.String("name", player.Name), zap.Error(err))
+			return fmt.Errorf("載入背包: %w", err)
 		} else if len(items) > 0 {
 			for _, row := range items {
 				itemInfo := deps.Items.Get(row.ItemID)
@@ -431,33 +450,19 @@ func loadInventoryFromDB(player *world.PlayerInfo, deps *Deps) {
 					}
 				}
 			}
-			return
 		}
 	}
-
-	// No saved items — give starting gold (bless=1 = normal)
-	if deps.ItemCreate != nil {
-		if _, ok := deps.ItemCreate.GiveItem(nil, player, world.AdenaItemID, 20000); ok {
-			return
-		}
-	}
-	adenaInfo := deps.Items.Get(world.AdenaItemID)
-	if adenaInfo != nil {
-		player.Inv.AddItem(world.AdenaItemID, 20000, adenaInfo.Name, adenaInfo.InvGfx, 0, true, byte(adenaInfo.Bless))
-	} else {
-		player.Inv.AddItem(world.AdenaItemID, 20000, "金幣", 318, 0, true, 1)
-	}
+	return nil
 }
 
 // loadBookmarksFromDB loads saved bookmarks from the JSONB column.
-func loadBookmarksFromDB(player *world.PlayerInfo, deps *Deps) {
+func loadBookmarksFromDB(player *world.PlayerInfo, deps *Deps) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
 	rows, err := deps.CharRepo.LoadBookmarks(ctx, player.Name)
 	if err != nil {
-		deps.Log.Error("載入書籤失敗", zap.String("name", player.Name), zap.Error(err))
-		return
+		return fmt.Errorf("載入書籤: %w", err)
 	}
 	for _, row := range rows {
 		player.Bookmarks = append(player.Bookmarks, world.Bookmark{
@@ -468,34 +473,35 @@ func loadBookmarksFromDB(player *world.PlayerInfo, deps *Deps) {
 			MapID: row.MapID,
 		})
 	}
+	return nil
 }
 
 // loadKnownSpellsFromDB loads saved known spells from the JSONB column.
-func loadKnownSpellsFromDB(player *world.PlayerInfo, deps *Deps) {
+func loadKnownSpellsFromDB(player *world.PlayerInfo, deps *Deps) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
 	spells, err := deps.CharRepo.LoadKnownSpells(ctx, player.Name)
 	if err != nil {
-		deps.Log.Error("載入魔法書失敗", zap.String("name", player.Name), zap.Error(err))
-		return
+		return fmt.Errorf("載入魔法書: %w", err)
 	}
 	player.KnownSpells = spells
+	return nil
 }
 
 // loadMapTimesFromDB 從 JSONB 欄位載入限時地圖已使用時間。
-func loadMapTimesFromDB(player *world.PlayerInfo, deps *Deps) {
+func loadMapTimesFromDB(player *world.PlayerInfo, deps *Deps) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
 	mt, err := deps.CharRepo.LoadMapTimes(ctx, player.Name)
 	if err != nil {
-		deps.Log.Error("載入限時地圖時間失敗", zap.String("name", player.Name), zap.Error(err))
-		return
+		return fmt.Errorf("載入限時地圖時間: %w", err)
 	}
 	if mt != nil {
 		player.MapTimeUsed = mt
 	}
+	return nil
 }
 
 // SendMapID 匯出 sendMapID — 供 system 套件發送地圖切換封包。
@@ -575,22 +581,14 @@ func sendOwnCharPack(sess *net.Session, ch *persist.CharacterRow, currentWeapon 
 	sess.Send(w.Bytes())
 }
 
-// loadAndRestoreBuffs loads persisted buffs from DB and restores stats/flags silently.
+// loadAndRestoreBuffs restores persisted buffs' stats/flags silently.
 // NO PACKETS are sent here — call sendRestoredBuffIcons after init packets are done.
 // Called after applyEquipStats so stat deltas stack correctly on top of equipment.
-func loadAndRestoreBuffs(player *world.PlayerInfo, deps *Deps) {
+func loadAndRestoreBuffs(player *world.PlayerInfo, deps *Deps, rows []persist.BuffRow) {
 	if deps.BuffRepo == nil {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-
-	rows, err := deps.BuffRepo.LoadByCharID(ctx, player.CharID)
-	if err != nil {
-		deps.Log.Error("載入buff失敗", zap.String("name", player.Name), zap.Error(err))
-		return
-	}
 	if len(rows) == 0 {
 		return
 	}
@@ -795,9 +793,9 @@ func sendUnlockedSlotExpansions(sess *net.Session, player *world.PlayerInfo) {
 }
 
 // loadQuestsFromDB 載入角色所有任務進度到 Quests map。
-func loadQuestsFromDB(player *world.PlayerInfo, deps *Deps) {
+func loadQuestsFromDB(player *world.PlayerInfo, deps *Deps) error {
 	if deps.QuestRepo == nil {
-		return
+		return nil
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -805,10 +803,10 @@ func loadQuestsFromDB(player *world.PlayerInfo, deps *Deps) {
 
 	quests, err := deps.QuestRepo.LoadAll(ctx, player.CharID)
 	if err != nil {
-		deps.Log.Error("載入任務失敗", zap.String("name", player.Name), zap.Error(err))
-		return
+		return fmt.Errorf("載入任務: %w", err)
 	}
 	player.Quests = quests
+	return nil
 }
 
 // loadBuddiesFromDB loads the buddy list from the character_buddys table.

@@ -7,6 +7,7 @@ package handler_test
 import (
 	"math"
 	"math/rand/v2"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
@@ -69,8 +71,81 @@ func checkBag(t *testing.T, label string, p *world.PlayerInfo) {
 	}
 }
 
-func TestPacketSweep(t *testing.T) {
+// sweepScene 隨機套用血盟、隊伍、交易、死亡與各種進行中旗標，回傳新出現的物件編號。
+func sweepScene(deps *handler.Deps, r *rand.Rand, p, other *world.PlayerInfo) []int32 {
+	ws := deps.World
+	ws.Clans = world.NewClanManager()
+	p.ClanID, other.ClanID, p.ClanRank = 0, 0, 0
+	var ids []int32
+	if r.IntN(2) == 0 {
+		clan := &world.ClanInfo{ClanID: 7, ClanName: "測試盟", LeaderID: p.CharID, LeaderName: p.Name, HasHouse: 262145,
+			Members: map[int32]*world.ClanMember{}}
+		if r.IntN(3) == 0 {
+			clan.LeaderID = other.CharID
+		}
+		if r.IntN(2) == 0 {
+			clan.HasCastle = 1
+		}
+		for _, m := range []*world.PlayerInfo{p, other} {
+			clan.Members[m.CharID] = &world.ClanMember{CharID: m.CharID, CharName: m.Name, Rank: world.ClanRankPublic}
+			m.ClanID, m.ClanName, m.ClanRank = 7, clan.ClanName, world.ClanRankPublic
+		}
+		if clan.LeaderID == p.CharID {
+			p.ClanRank, p.ClassType = world.ClanRankPrince, 0
+		}
+		ws.Clans.AddClan(clan)
+		ids = append(ids, 7, 1, 262145)
+	}
+	switch r.IntN(6) {
+	case 0:
+		p.Dead, p.HP = true, 0
+	case 1:
+		p.TradePartnerID, other.TradePartnerID, p.TradeWindowOpen = other.CharID, p.CharID, true
+		p.Heading, other.Heading = 2, 6
+	case 2:
+		if ws.Parties.GetParty(p.CharID) == nil {
+			ws.Parties.CreateParty(p.CharID, other.CharID, world.PartyTypeNormal)
+		}
+	case 3:
+		p.AccessLevel, other.Dead = 200, true
+	}
+	// 隨機翻幾個旗標與小數值，模擬進行中的各種流程
+	v := reflect.ValueOf(p).Elem()
+	keep := []string{"CharID", "SessionID", "MapID", "X", "Y", "HP", "MP", "MaxHP", "MaxMP", "ShowID", "Level", "ClassType", "ElixirStats"}
+	for range r.IntN(5) {
+		i := r.IntN(v.NumField())
+		f := v.Field(i)
+		if !f.CanSet() || slices.Contains(keep, v.Type().Field(i).Name) {
+			continue
+		}
+		switch f.Kind() {
+		case reflect.Bool:
+			f.SetBool(!f.Bool())
+		case reflect.Int8, reflect.Int16, reflect.Int32:
+			f.SetInt(int64(r.IntN(4)))
+		}
+	}
+	return ids
+}
+
+func TestPacketSweep(t *testing.T) { runPacketSweep(t, func(*handler.Deps) {}) }
+
+// 資料庫全面故障時，任何封包都不可讓伺服器 panic 或弄壞背包。
+func TestPacketSweepWithDatabaseDown(t *testing.T) {
+	runPacketSweep(t, func(deps *handler.Deps) {
+		db := closedDB(t)
+		deps.AccountRepo, deps.CharRepo, deps.ItemRepo = persist.NewAccountRepo(db), persist.NewCharacterRepo(db), persist.NewItemRepo(db)
+		deps.WarehouseRepo, deps.WALRepo, deps.ClanRepo = persist.NewWarehouseRepo(db), persist.NewWALRepo(db), persist.NewClanRepo(db)
+		deps.BuffRepo, deps.QuestRepo, deps.BuddyRepo = persist.NewBuffRepo(db), persist.NewQuestRepo(db), persist.NewBuddyRepo(db)
+		deps.ExcludeRepo, deps.BoardRepo, deps.MailRepo = persist.NewExcludeRepo(db), persist.NewBoardRepo(db), persist.NewMailRepo(db)
+		deps.PetRepo, deps.HouseRepo, deps.InnRepo = persist.NewPetRepo(db), persist.NewHouseRepo(db), persist.NewInnRepo(db)
+		deps.CastleRepo = persist.NewCastleRepo(db)
+	})
+}
+
+func runPacketSweep(t *testing.T, wire func(*handler.Deps)) {
 	deps := newServerDeps(t)
+	wire(deps)
 	core, logs := observer.New(zap.ErrorLevel)
 	reg := packet.NewRegistry(zap.New(core))
 	handler.RegisterAll(reg, deps)
@@ -115,6 +190,7 @@ func TestPacketSweep(t *testing.T) {
 			g.ids = append(g.ids, it.ObjectID, it.ObjectID)
 		}
 		p.Inv.FindByItemID(world.AdenaItemID).Count = 10_000_000
+		g.ids = append(g.ids, sweepScene(deps, g.r, p, other)...)
 	}
 
 	round := 0

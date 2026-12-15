@@ -351,6 +351,7 @@ func (s *WarehouseSystem) handleWarehouseDeposit(sess *net.Session, r *packet.Re
 
 	ctx := context.Background()
 
+nextOrder:
 	for _, o := range orders {
 		invItem := player.Inv.FindByObjectID(o.objectID)
 		if invItem == nil || invItem.Equipped {
@@ -396,7 +397,8 @@ func (s *WarehouseSystem) handleWarehouseDeposit(sess *net.Session, r *packet.Re
 					err := s.deps.WarehouseRepo.AddToStack(ctx, wc.DbID, qty)
 					if err != nil {
 						s.deps.Log.Error("倉庫堆疊新增失敗", zap.Error(err))
-						continue
+						// 不可退回新增一列，否則同一道具分成兩疊
+						continue nextOrder
 					}
 					wc.Count += qty
 					found = true

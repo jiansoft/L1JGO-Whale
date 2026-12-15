@@ -73,12 +73,13 @@ func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, recei
 	// 解析主旨與內文
 	subject, content := parseMailText(rawText)
 
-	// 扣除寄信費用
-	if !consumeAdena(player, int32(s.deps.Config.Gameplay.MailSendCost)) {
+	// 寄信費在信件寫入成功後才收，伺服器端故障不讓玩家損失金幣。
+	// Java C_Mail 是先扣款再查收件人，查無此人與信箱已滿照樣收費，這裡保留。
+	cost := int32(s.deps.Config.Gameplay.MailSendCost)
+	if player.Inv.GetAdena() < cost {
 		handler.SendServerMessage(sess, 189) // "金幣不足。"
 		return
 	}
-	sendAdenaUpdate(sess, player)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -98,6 +99,7 @@ func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, recei
 			return
 		}
 		if charRow == nil {
+			chargeMailFee(sess, player, cost)
 			handler.SendServerMessage(sess, 109) // "沒有這個人。"
 			return
 		}
@@ -112,6 +114,7 @@ func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, recei
 		return
 	}
 	if count >= s.deps.Config.Gameplay.MailMaxPerBox {
+		chargeMailFee(sess, player, cost)
 		handler.SendMailResult(sess, 0x20, false)
 		return
 	}
@@ -153,6 +156,8 @@ func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, recei
 		handler.SendMailResult(sess, 0x20, false)
 		return
 	}
+
+	chargeMailFee(sess, player, cost)
 
 	// 通知寄件者（備份）
 	handler.SendMailNotify(sess, player.Name, senderMailID, true, subject)
@@ -256,22 +261,20 @@ func (s *MailSystem) BulkDelete(sess *net.Session, player *world.PlayerInfo, sub
 
 // --- 輔助函式 ---
 
-// consumeAdena 扣除玩家金幣。成功回傳 true，不足回傳 false。
-func consumeAdena(player *world.PlayerInfo, amount int32) bool {
+// chargeMailFee 扣除寄信費，金幣用完時移除整疊。
+func chargeMailFee(sess *net.Session, player *world.PlayerInfo, cost int32) {
 	adena := player.Inv.FindByItemID(world.AdenaItemID)
-	if adena == nil || adena.Count < amount {
-		return false
+	if adena == nil || cost <= 0 {
+		return
 	}
-	adena.Count -= amount
-	return true
-}
-
-// sendAdenaUpdate 發送金幣數量更新封包。
-func sendAdenaUpdate(sess *net.Session, player *world.PlayerInfo) {
-	adena := player.Inv.FindByItemID(world.AdenaItemID)
-	if adena != nil {
-		handler.SendItemCountUpdate(sess, adena)
+	player.Dirty = true
+	if adena.Count <= cost {
+		player.Inv.RemoveItem(adena.ObjectID, adena.Count)
+		handler.SendRemoveInventoryItem(sess, adena.ObjectID)
+		return
 	}
+	adena.Count -= cost
+	handler.SendItemCountUpdate(sess, adena)
 }
 
 // parseMailText 拆分原始信件 bytes 為主旨和內文。

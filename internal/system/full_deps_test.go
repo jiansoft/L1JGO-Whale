@@ -113,6 +113,12 @@ func newFullWorld(t *testing.T) *fullWorld {
 		t.Fatal(err)
 	}
 	d := *tables
+	// 地圖的動態阻擋標記是共用且可變的，清掉前面測試在出生區域留下的格子
+	for x := sweepX - 150; x <= sweepX+150; x++ {
+		for y := sweepY - 150; y <= sweepY+450; y++ {
+			d.MapData.SetImpassable(sweepMap, x, y, false)
+		}
+	}
 	d.World = world.NewState()
 	d.Log = zap.NewNop()
 	if d.Config, err = config.Load("../../config/server.toml"); err != nil {

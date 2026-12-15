@@ -103,6 +103,12 @@ func TestLoadersRejectBadFiles(t *testing.T) {
 			if err := fn(bad); err == nil {
 				t.Error("格式錯誤的檔案應回報錯誤")
 			}
+			// 不存在的檔案：回報錯誤；少數可省略的表則回傳空表
+			missing := filepath.Join(t.TempDir(), "missing.yaml")
+			optional := name == "itemupgrade" || name == "mobgroup" || name == "npcchat" || name == "itembox" || name == "itemvip"
+			if err := fn(missing); (err == nil) != optional {
+				t.Errorf("不存在的檔案：err=%v", err)
+			}
 		})
 	}
 }

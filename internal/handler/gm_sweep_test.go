@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"fmt"
 	"sync"
 	"testing"
 
@@ -209,4 +210,108 @@ func TestGMItemAndSlotArgumentErrors(t *testing.T) {
 	run(".slottest", ".slottest clearall", ".slottest clear", ".slottest clear x", ".slottest clear 3",
 		".slottest scan", ".slottest scan x", ".slottest scan 999999", ".slottest scan 9", ".slottest x 1", ".slottest 9 x", ".slottest 9 3", ".slottest 999999 3",
 		".stresstest", ".stresstest x", ".stresstest 999999", ".cleartest")
+}
+
+// 資料表或子系統沒有載入時，GM 指令只回報訊息，不改動角色也不 panic。
+func TestGMCommandsWithMissingSubsystems(t *testing.T) {
+	deps, p, sess, other := newGMSweep(t)
+	deps.GMCmd = system.NewGMCommandSystem(deps)
+	give(t, deps, p, world.AdenaItemID, 100)
+
+	commands := []string{
+		".item 40010", ".gold 100", ".law 100", ".law 100 " + other.Name, ".allskill", ".allskill 99", ".spawn 45005",
+		".poly 95", ".polygfx 95", ".undopoly", ".buff 26", ".allbuff", ".clearbuff", ".poison 1", ".broken 5",
+		".stresstest 1", ".level 10", ".hp 10", ".mp 10", ".heal", ".stat str 20", ".save", ".class 1",
+		".rez", ".weather 1", ".water 1", ".wall", ".clearwall", ".who", ".help",
+	}
+	run := func(strip func(d *handler.Deps)) {
+		t.Helper()
+		d := *deps
+		strip(&d)
+		for _, cmd := range commands {
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						t.Errorf("%q panic：%v", cmd, r)
+					}
+				}()
+				handler.HandleGMCommand(sess, p, cmd, &d)
+			}()
+			drain(sess)
+		}
+	}
+	gold := total(p, world.AdenaItemID)
+	run(func(d *handler.Deps) { d.Npcs, d.Polys, d.Skill = nil, nil, nil })
+	if total(p, world.AdenaItemID) < gold {
+		t.Error("金幣不應減少")
+	}
+
+	// 背包已滿時給不出不可堆疊的道具
+	for p.Inv.Size() < world.MaxInventorySize {
+		p.Inv.AddItem(99999998, 1, "佔位", 0, 0, false, 1)
+	}
+	handler.HandleGMCommand(sess, p, ".item 40010", deps)
+	handler.HandleGMCommand(sess, p, ".item 35", deps)
+	if p.Inv.Size() > world.MaxInventorySize {
+		t.Errorf("背包超過上限：%d", p.Inv.Size())
+	}
+
+	// 每個職業與性別的外觀、變身與解除
+	for class := range 7 {
+		for _, sex := range []string{"0", "1", "m", "f"} {
+			handler.HandleGMCommand(sess, p, fmt.Sprintf(".class %d %s", class, sex), deps)
+		}
+		handler.HandleGMCommand(sess, p, ".allskill", deps)
+		drain(sess)
+	}
+	for _, cmd := range []string{".poly 95", ".poly 95 " + other.Name, ".undopoly " + other.Name, ".undopoly",
+		".broken 5 " + other.Name, ".kill 0", ".killall", ".spawn 45005 2", ".kill 5", ".killall", ".time"} {
+		handler.HandleGMCommand(sess, p, cmd, deps)
+		drain(sess)
+		drain(other.Session)
+	}
+}
+
+// GM 指令的邊界參數與存檔失敗。
+func TestGMCommandEdgeArguments(t *testing.T) {
+	deps, p, sess, other := newGMSweep(t)
+	run := func(cmds ...string) {
+		t.Helper()
+		for _, cmd := range cmds {
+			if !handler.HandleGMCommand(sess, p, cmd, deps) {
+				t.Fatalf("指令未被處理：%s", cmd)
+			}
+			drain(sess)
+		}
+	}
+	run(".item", ".item 0", ".item 40010 0", ".item 40010 -5", ".item +3", ".item 水", ".item 不存在的道具", ".item 長劍 2", ".item +9 長劍 1 0")
+	for _, class := range []string{"prince", "knight", "elf", "wizard", "darkelf", "dk", "illusionist", "0", "1", "2", "3", "4", "5", "6", "9", "x"} {
+		for _, sex := range []int16{0, 1} {
+			p.Sex = sex
+			run(".class "+class, ".allskill")
+		}
+	}
+	p.ClassType = 99
+	run(".allskill")
+	p.ClassType = 1
+	mobs := func() {
+		for i := range int32(4) {
+			npc := &world.NpcInfo{ID: 7000 + i, NpcID: 45005, Impl: "L1Monster", MapID: p.MapID, X: p.X + i, Y: p.Y + i*3, HP: 10, MaxHP: 10, RespawnDelay: 10}
+			npc.Dead = i == 0
+			deps.World.AddNpc(npc)
+		}
+	}
+	mobs()
+	run(".kill", ".kill 1", ".kill 100", ".killall", ".spawn 45005 1 999", ".stresstest 3 0", ".stresstest 500 5000", ".stresstest 2 3 45005 100", ".cleartest")
+	run(".time", ".time 0", ".time 12", ".time 23", ".wall -1", ".wall 0", ".broken 3", ".poison", ".poison 1", ".poison 4", ".water", ".water on", ".water off")
+	run(".lawful 100 不在線上", ".lawful 100 "+other.Name, ".broken 2 "+other.Name)
+
+	deps.World = world.NewState()
+	deps.World.AddPlayer(p)
+	healthy := deps.ItemRepo
+	deps.ItemRepo = persist.NewItemRepo(closedDB(t))
+	run(".save")
+	deps.ItemRepo = healthy
+	deps.CharRepo = persist.NewCharacterRepo(closedDB(t))
+	run(".save")
 }

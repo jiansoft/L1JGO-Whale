@@ -208,3 +208,66 @@ func hasServerMessageInSession(sess *l1net.Session, msgID uint16) bool {
 	}
 	return false
 }
+
+// 求婚被拒的各種理由都送出提示，且不向對方發出詢問。
+func TestMarriageRefusalsAndDivorce(t *testing.T) {
+	cases := map[string]func(deps *Deps, a, b *world.PlayerInfo){
+		"自己已婚":   func(_ *Deps, a, _ *world.PlayerInfo) { a.PartnerID = 9 },
+		"對方已婚":   func(_ *Deps, _, b *world.PlayerInfo) { b.PartnerID = 9 },
+		"面前沒人":   func(_ *Deps, a, _ *world.PlayerInfo) { a.Heading = 4 },
+		"自己沒戒指":  func(_ *Deps, a, _ *world.PlayerInfo) { a.Inv = world.NewInventory() },
+		"對方沒戒指":  func(_ *Deps, _, b *world.PlayerInfo) { b.Inv = nil },
+		"等級總和不足": func(_ *Deps, a, b *world.PlayerInfo) { a.Level, b.Level = 1, 1 },
+	}
+	for name, setup := range cases {
+		t.Run(name, func(t *testing.T) {
+			deps, a, b := newMarriageTestSetup(t)
+			setup(deps, a, b)
+			HandleMarriage(a.Session, buildProposePacket(0), deps)
+			if b.PendingYesNoType != 0 {
+				t.Fatal("不應向對方發出求婚詢問")
+			}
+			if len(sent(a.Session)) == 0 {
+				t.Fatal("應告知被拒原因")
+			}
+		})
+	}
+
+	deps, a, b := newMarriageTestSetup(t)
+	HandleMarriage(a.Session, buildProposePacket(1), deps)
+	if a.PendingYesNoType != 0 {
+		t.Fatal("未婚不可詢問離婚")
+	}
+	a.PartnerID = b.CharID
+	HandleMarriage(a.Session, buildProposePacket(1), deps)
+	if a.PendingYesNoType != 653 {
+		t.Fatalf("離婚詢問=%d", a.PendingYesNoType)
+	}
+	if FindRingID(a) != 40901 || IsMarriageRing(40900) || !IsMarriageRing(40908) {
+		t.Fatal("戒指判定錯誤")
+	}
+
+	// 沒有結婚系統時，回應一律忽略
+	HandleMarriageAccept(a.Session, a, b.CharID, true, deps)
+	HandleDivorceConfirm(a.Session, a, true, deps)
+	if a.PartnerID != b.CharID {
+		t.Fatal("婚姻狀態不應改變")
+	}
+
+	// 傳送：配偶離線、對方配偶不是自己時都留在原地
+	ring := a.Inv.FindByItemID(40901)
+	startX, startY := a.X, a.Y
+	for _, partner := range []int32{0, 999, b.CharID} {
+		a.PartnerID = partner
+		sent(a.Session)
+		HandleRingTeleport(a.Session, a, ring, deps)
+		if a.X != startX || a.Y != startY || len(sent(a.Session)) == 0 {
+			t.Fatalf("配偶=%d 不應傳送", partner)
+		}
+	}
+	b.PartnerID, b.X, b.Y = a.CharID, 32800, 32800
+	HandleRingTeleport(a.Session, a, ring, deps)
+	if a.X == startX && a.Y == startY {
+		t.Fatal("配偶在線應傳送到身邊")
+	}
+}

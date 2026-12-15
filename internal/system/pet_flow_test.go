@@ -329,3 +329,81 @@ func TestPetMatch(t *testing.T) {
 		t.Fatal("不應可報名")
 	}
 }
+
+// 等待中的玩家離場時讓出位置；雙方寵物同時死亡或超時算平手，各得一個獎牌。
+func TestPetMatchLeaversAndDraws(t *testing.T) {
+	f := newPetFlow(t)
+	ws := f.deps.World
+	match := NewPetMatchSystem(f.deps)
+	rival := f.player(t, 2, "對手")
+	collars := map[*world.PlayerInfo]*world.InvItem{}
+	enter := func(p *world.PlayerInfo) {
+		t.Helper()
+		collar := collars[p]
+		if collar == nil {
+			collar = give(t, f.deps, p, petCollarNormal, 1)
+			collars[p] = collar
+			if err := f.deps.PetRepo.Save(context.Background(), &persist.PetRow{
+				ItemObjID: collar.ObjectID, NpcID: highWolf, Name: p.Name, Level: 30, HP: 300, MaxHP: 300,
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if !match.EnterPetMatch(p.Session, p, collar.ObjectID) {
+			t.Fatalf("%s 報名失敗", p.Name)
+		}
+	}
+	leave := func(p *world.PlayerInfo) {
+		for _, pet := range ws.GetPetsByOwner(p.CharID) {
+			ws.RemovePet(pet.ID)
+		}
+		p.MapID = petMatchReturnMap
+	}
+
+	// 第一位離場後，下一位報名者成為新的等待者
+	enter(f.owner)
+	leave(f.owner)
+	enter(rival)
+	if slot := match.slots[0]; slot.Status != pmStatusReady1 || slot.Pc1CharID != rival.CharID {
+		t.Fatalf("slot=%+v", slot)
+	}
+	// 對手加入後兩邊都在：開打。雙方寵物同時死亡算平手
+	enter(f.owner)
+	if match.slots[0].Status != pmStatusPlaying {
+		t.Fatalf("應開始比賽：%+v", match.slots[0])
+	}
+	for _, p := range []*world.PlayerInfo{f.owner, rival} {
+		ws.GetPetsByOwner(p.CharID)[0].Dead = true
+	}
+	match.TickPetMatches()
+	if total(f.owner, petMatchMedalID) != 1 || total(rival, petMatchMedalID) != 1 {
+		t.Fatalf("平手獎牌：%d / %d", total(f.owner, petMatchMedalID), total(rival, petMatchMedalID))
+	}
+
+	// 超時也是平手
+	enter(f.owner)
+	enter(rival)
+	for range petMatchTimeout {
+		match.TickPetMatches()
+	}
+	if match.slots[0].Status != pmStatusNone || total(rival, petMatchMedalID) != 2 {
+		t.Fatalf("超時：status=%d 獎牌=%d", match.slots[0].Status, total(rival, petMatchMedalID))
+	}
+
+	// 雙方都離場：位置清空；開賽時寵物不在則直接結束
+	enter(f.owner)
+	enter(rival)
+	leave(f.owner)
+	leave(rival)
+	if got := match.getSlotStatus(0); got != pmStatusNone {
+		t.Fatalf("雙方離場後 status=%d", got)
+	}
+	match.slots[0] = PetMatchSlot{Status: pmStatusPlaying, Pc1CharID: f.owner.CharID, Pc2CharID: rival.CharID}
+	match.startMatch(0)
+	if match.slots[0].Status != pmStatusNone {
+		t.Error("沒有寵物時應結束比賽")
+	}
+	if total(f.owner, petMatchMedalID) != 2 {
+		t.Errorf("不在競技場不可領獎牌：%d", total(f.owner, petMatchMedalID))
+	}
+}
