@@ -725,6 +725,15 @@ func SendBluePotionIcon(sess *net.Session, timeSec uint16) {
 	sendBluePotionIcon(sess, timeSec)
 }
 
+// SendEvaBreathIcon 發送水中呼吸（伊娃的祝福）圖示，timeSec=0 取消圖示。
+// Java: S_SkillIconBlessOfEva — [C opcode=126][D objectId][H time]，是專用封包，不是 S_PacketBox。
+func SendEvaBreathIcon(sess *net.Session, charID int32, timeSec uint16) {
+	w := packet.NewWriterWithOpcode(packet.S_OPCODE_BLESSOFEVA)
+	w.WriteD(charID)
+	w.WriteH(timeSec)
+	sess.Send(w.Bytes())
+}
+
 // sendWeightUpdate sends S_PacketBox(WEIGHT) (opcode 250, subcode 10) — lightweight weight bar update.
 // Java: S_PacketBox.WEIGHT = 10; format: [C opcode=250][C 10][C weight242]
 // Sent after every inventory add/remove/count change.

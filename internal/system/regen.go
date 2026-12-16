@@ -34,6 +34,31 @@ type RegenSystem struct {
 	houses    *data.HouseTable
 	cfg       *config.Config
 	tickCount int
+
+	// 環境扣血（水下、魔族神殿、古代空間）。沒呼叫 SetEnvDrain 就不扣。
+	isUnderwater func(mapID int16) bool
+	kill         func(p *world.PlayerInfo)
+}
+
+// 環境扣血的常數，對齊 Java HpRegeneration.java。
+const (
+	buffUnderwaterBreath int32 = 1003 // 伊娃的祝福（水中呼吸）
+	itemDeepWaterBoots   int32 = 20207 // 深水長靴
+	itemFixedRing        int32 = 21048 // 修好的戒指
+	itemFixedEarring     int32 = 21049 // 修好的耳環
+	itemFixedNecklace    int32 = 21050 // 修好的項鍊
+
+	underwaterDrain int32 = 20 // 水下每次回血判定扣的 HP
+	hazardMapDrain  int32 = 10 // 魔族神殿、古代空間每次扣的 HP
+
+	mapDemonTemple int16 = 410 // 魔族神殿
+	mapAncient1    int16 = 2000
+	mapAncient2    int16 = 2001
+)
+
+// SetEnvDrain 啟用環境扣血：isUnderwater 查地圖是否水下，kill 處理 HP 扣到 0 的死亡。
+func (s *RegenSystem) SetEnvDrain(isUnderwater func(mapID int16) bool, kill func(p *world.PlayerInfo)) {
+	s.isUnderwater, s.kill = isUnderwater, kill
 }
 
 func NewRegenSystem(ws *world.State, lua *scripting.Engine, houses *data.HouseTable, cfg *config.Config) *RegenSystem {
@@ -63,7 +88,12 @@ func (s *RegenSystem) Update(_ time.Duration) {
 
 // tickHPRegen runs once per second. Uses accumulator to determine when to actually regen.
 func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
-	if p.Dead || p.HP <= 0 || p.HP >= p.MaxHP {
+	if p.Dead || p.HP <= 0 {
+		return
+	}
+	// 環境扣血要在滿血時照樣進行（Java：newHp = hp + 回復 - 扣血，最後才限制在上限內）
+	drains := s.envDrains(p)
+	if p.HP >= p.MaxHP && len(drains) == 0 {
 		return
 	}
 	// 絕對屏障期間停止 HP 回復（Java: pc.stopHpRegeneration）
@@ -95,19 +125,38 @@ func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
 		HasExoticVitalize: p.HasBuff(169),
 		HasAdditionalFire: p.HasBuff(176),
 	})
-	if amount == 0 {
+	if amount == 0 && len(drains) == 0 {
 		return
 	}
 
 	total := int32(amount)
-
-	// 血盟小屋 HP 回復加成（Java: HprExecutor + ConfigOther.HOMEHPR）
-	total += s.houseHPBonus(p)
-	total += s.lifeStreamHPBonus(p)
+	if amount != 0 {
+		// 血盟小屋 HP 回復加成（Java: HprExecutor + ConfigOther.HOMEHPR）
+		total += s.houseHPBonus(p)
+		total += s.lifeStreamHPBonus(p)
+	}
 
 	newHP := p.HP + total
 	if newHP < 1 {
-		newHP = 1
+		newHP = 1 // 回復減少的裝備不會讓人死亡
+	}
+	// 環境扣血：每項扣完都檢查，歸零就死亡（GM 停在 1）
+	for _, d := range drains {
+		newHP -= d
+		if newHP >= 1 {
+			continue
+		}
+		if p.AccessLevel >= 200 {
+			newHP = 1
+			continue
+		}
+		p.HP = 0
+		p.Dirty = true
+		sendHPUpdatePacket(p.Session, p.HP, p.MaxHP)
+		if s.kill != nil {
+			s.kill(p)
+		}
+		return
 	}
 	if newHP > p.MaxHP {
 		newHP = p.MaxHP
@@ -163,6 +212,34 @@ func (s *RegenSystem) tickMPRegen(p *world.PlayerInfo) {
 	p.MP = newMP
 	p.Dirty = true
 	sendMPUpdatePacket(p.Session, p.MP, p.MaxMP)
+}
+
+// envDrains 列出這次回血判定要扣的 HP（依 Java 的順序：水下、古代空間、魔族神殿）。
+// Java: HpRegeneration.regenHp / isUnderwater / isLv50Quest。
+func (s *RegenSystem) envDrains(p *world.PlayerInfo) []int32 {
+	var drains []int32
+	if s.isUnderwater != nil && s.isUnderwater(p.MapID) && !s.breathesUnderwater(p) {
+		drains = append(drains, underwaterDrain)
+	}
+	hazard := p.MapID == mapAncient1 || p.MapID == mapAncient2 || p.MapID == mapDemonTemple
+	if hazard && s.lifeStreamHPBonus(p) == 0 { // 生命之泉範圍內不扣
+		drains = append(drains, hazardMapDrain)
+	}
+	return drains
+}
+
+// breathesUnderwater 水下不扣血的條件：穿深水長靴、有伊娃的祝福，或同時穿齊修好的戒指、耳環、項鍊。
+func (s *RegenSystem) breathesUnderwater(p *world.PlayerInfo) bool {
+	if p.HasBuff(buffUnderwaterBreath) {
+		return true
+	}
+	worn := map[int32]bool{}
+	for _, it := range p.Equip.Slots {
+		if it != nil {
+			worn[it.ItemID] = true
+		}
+	}
+	return worn[itemDeepWaterBoots] || (worn[itemFixedRing] && worn[itemFixedEarring] && worn[itemFixedNecklace])
 }
 
 // isInHouse 判斷玩家是否在血盟小屋範圍內。

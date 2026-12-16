@@ -1499,13 +1499,9 @@ func sendBravePacket(sess *net.Session, charID int32, braveType byte, duration u
 	sess.Send(w.Bytes())
 }
 
-// sendEvaBreathIcon sends S_SkillIconBlessOfEva (S_PacketBox sub 44)。
+// sendEvaBreathIcon 發送水中呼吸圖示（原版專用封包，opcode 126）。
 func sendEvaBreathIcon(sess *net.Session, charID int32, timeSec uint16) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
-	w.WriteC(44)
-	w.WriteD(charID)
-	w.WriteH(timeSec)
-	sess.Send(w.Bytes())
+	handler.SendEvaBreathIcon(sess, charID, timeSec)
 }
 
 // sendLiquorPacket sends S_DRUNKEN (opcode 103) — 角色大小變化。

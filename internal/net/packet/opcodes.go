@@ -58,6 +58,7 @@ const (
 	S_OPCODE_LOGIN_CHECK            byte = 233 // S_LoginResult
 	S_OPCODE_MESSAGE                byte = 243 // S_GlobalChat
 	S_OPCODE_EVENT                  byte = 250 // S_PacketBox
+	S_OPCODE_BLESSOFEVA             byte = 126 // S_SkillIconBlessOfEva (水中呼吸圖示)
 	S_OPCODE_HP_METER               byte = 237 // S_HPMeter (NPC HP bar)
 	S_OPCODE_SELECT_TARGET          byte = 236 // S_SelectTarget (pet attack targeting)
 	S_OPCODE_STRUP                  byte = 166 // S_Strup (STR buff icon)

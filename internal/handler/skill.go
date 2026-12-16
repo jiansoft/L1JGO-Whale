@@ -233,6 +233,8 @@ func sendBuffIcon(target *world.PlayerInfo, skillID int32, durationSec uint16, d
 		sendWisdomPotionIcon(sess, durationSec)
 	case "blue_potion":
 		sendBluePotionIcon(sess, durationSec)
+	case "eva_breath":
+		SendEvaBreathIcon(sess, target.CharID, durationSec)
 	}
 }
 

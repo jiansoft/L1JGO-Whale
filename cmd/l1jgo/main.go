@@ -759,7 +759,13 @@ func run() error {
 	runner.Register(system.NewNpcAISystem(worldState, deps))
 	runner.Register(system.NewCompanionAISystem(worldState, deps))
 	// Phase 3: Post-update
-	runner.Register(system.NewRegenSystem(worldState, luaEngine, houseTable, cfg))
+	regenSys := system.NewRegenSystem(worldState, luaEngine, houseTable, cfg)
+	// 水下、魔族神殿、古代空間每次回血判定會扣 HP（Java HpRegeneration）
+	regenSys.SetEnvDrain(func(mapID int16) bool {
+		info := mapDataTable.GetInfo(mapID)
+		return info != nil && info.Underwater
+	}, deathSys.KillPlayer)
+	runner.Register(regenSys)
 	runner.Register(system.NewWeatherSystem(worldState))
 	runner.Register(system.NewLightSpawnSystem(worldState, lightSpawnList, npcTable))
 	mapTimerSys := system.NewMapTimerSystem(worldState, deps)

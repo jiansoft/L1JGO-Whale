@@ -121,6 +121,8 @@ func (s *SkillSystem) sendBuffIcon(target *world.PlayerInfo, skillID int32, dura
 		handler.SendWisdomPotionIcon(sess, durationSec)
 	case "blue_potion":
 		handler.SendBluePotionIcon(sess, durationSec)
+	case "eva_breath":
+		handler.SendEvaBreathIcon(sess, target.CharID, durationSec)
 	}
 }
 
