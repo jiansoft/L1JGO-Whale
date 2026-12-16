@@ -58,7 +58,7 @@ Buff 的圖示依法術表；表裡沒有的（騎士、龍騎士、幻術師技
 | 用途 | 檔名 | 數字從哪來 |
 |---|---|---|
 | 道具 | `data/icons/<inv_gfx>.png` | 道具表的 `inv_gfx`，等於客戶端 `<數字>.tbt` |
-| 魔法與技能 | `data/icons/<圖示編號>.png` | `spellicon.idx`（一併匯出到同一個資料夾）把 skill_id 對應到圖示編號；客戶端的表只到 168 號，騎士、龍騎士、幻術師的專屬技能與妖精的部分技能（三重矢、弱化屬性、鏡反射、水之防護、169～176 號）沒有圖示，頁面顯示空白框 |
+| 魔法與技能 | `data/icons/<圖示編號>.png` | `spellicon.idx`（一併匯出到同一個資料夾）把 skill_id 對應到圖示編號；客戶端的表只到 168 號，騎士、龍騎士、幻術師的專屬技能與妖精的部分技能不在表裡，改查 `data/yaml/skill_icon_override.yaml`（skill_id → 圖示編號，只有骷髏毀壞找不到對應圖示，顯示空白框）|
 | 怪物 | `data/icons/monsters/<gfx_id>.png` | `npc_list` 的 `gfx_id`，等於客戶端 `<gfx>-<動作>.spr` 的前半 |
 
 ## 怪物圖片

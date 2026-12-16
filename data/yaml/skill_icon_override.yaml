@@ -1,0 +1,60 @@
+# 魔法與技能圖鑑的圖示補充：skill_id → 客戶端圖示編號（data/icons/<編號>.png）。
+# 客戶端的 SpellIcon.idx 只到 168 號，下列技能不在表裡，圖示編號是拿官方網站與巴哈姆特
+# 攻略百科上的圖示逐張比對客戶端圖示（Sprite*.pak 的 .tbt）找出來的。
+# 骷髏毀壞（208）找不到對應的客戶端圖示，暫時不列；暴風疾走（172）是依風系圖示推定。
+icons:
+  # 騎士
+  - {skill_id: 87, icon: 1624}   # 衝擊之暈
+  - {skill_id: 88, icon: 1887}   # 增幅防禦
+  - {skill_id: 89, icon: 1881}   # 尖刺盔甲
+  - {skill_id: 90, icon: 2349}   # 堅固防護
+  - {skill_id: 91, icon: 2343}   # 反擊屏障
+  # 妖精
+  - {skill_id: 132, icon: 1755}  # 三重矢
+  - {skill_id: 133, icon: 1744}  # 弱化屬性
+  - {skill_id: 134, icon: 1731}  # 鏡反射
+  - {skill_id: 160, icon: 2340}  # 水之防護
+  - {skill_id: 169, icon: 1737}  # 體能激發
+  - {skill_id: 170, icon: 1756}  # 水之元氣
+  - {skill_id: 171, icon: 1734}  # 屬性之火
+  - {skill_id: 172, icon: 1748}  # 暴風疾走（推定）
+  - {skill_id: 173, icon: 2346}  # 污濁之水
+  - {skill_id: 174, icon: 2355}  # 精準射擊
+  - {skill_id: 175, icon: 2352}  # 烈焰之魂
+  - {skill_id: 176, icon: 2337}  # 能量激發
+  # 龍騎士
+  - {skill_id: 181, icon: 3079}  # 龍之護鎧
+  - {skill_id: 182, icon: 3076}  # 燃燒擊砍
+  - {skill_id: 183, icon: 3083}  # 護衛毀滅
+  - {skill_id: 184, icon: 3087}  # 岩漿噴吐
+  - {skill_id: 185, icon: 3181}  # 覺醒：安塔瑞斯
+  - {skill_id: 186, icon: 3074}  # 血之渴望
+  - {skill_id: 187, icon: 3081}  # 屠宰者
+  - {skill_id: 188, icon: 3090}  # 恐懼無助
+  - {skill_id: 189, icon: 3092}  # 衝擊之膚
+  - {skill_id: 190, icon: 3183}  # 覺醒：法利昂
+  - {skill_id: 191, icon: 3088}  # 致命身軀
+  - {skill_id: 192, icon: 3093}  # 奪命之雷
+  - {skill_id: 193, icon: 3085}  # 驚悚死神
+  - {skill_id: 194, icon: 3082}  # 寒冰噴吐
+  - {skill_id: 195, icon: 3077}  # 覺醒：巴拉卡斯
+  # 幻術師
+  - {skill_id: 201, icon: 3122}  # 鏡像
+  - {skill_id: 202, icon: 3098}  # 混亂
+  - {skill_id: 203, icon: 3130}  # 暴擊
+  - {skill_id: 204, icon: 3116}  # 幻覺：歐吉
+  - {skill_id: 205, icon: 3102}  # 立方：燃燒
+  - {skill_id: 206, icon: 3096}  # 專注
+  - {skill_id: 207, icon: 3121}  # 心靈破壞
+  - {skill_id: 209, icon: 3114}  # 幻覺：巫妖
+  - {skill_id: 210, icon: 3105}  # 立方：地裂
+  - {skill_id: 211, icon: 3126}  # 耐力
+  - {skill_id: 212, icon: 3128}  # 幻想
+  - {skill_id: 213, icon: 3254}  # 武器破壞者
+  - {skill_id: 214, icon: 3112}  # 幻覺：鑽石高崙
+  - {skill_id: 215, icon: 3107}  # 立方：衝擊
+  - {skill_id: 216, icon: 3118}  # 洞察
+  - {skill_id: 217, icon: 3124}  # 恐慌
+  - {skill_id: 218, icon: 3120}  # 疼痛的歡愉
+  - {skill_id: 219, icon: 3110}  # 幻覺：化身
+  - {skill_id: 220, icon: 3099}  # 立方：和諧

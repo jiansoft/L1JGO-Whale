@@ -193,12 +193,15 @@ func TestSkillCatalogAndPage(t *testing.T) {
 	}
 	// 客戶端法術圖示表沒有的技能不能拿技能書的通用圖示頂替：騎士頁的衝擊之暈要是空白框，法師頁的初級治癒術要有圖
 	// 圖示：法術圖示表有的技能顯示圖，表上沒有的（87 號以後的騎士技能）顯示空白框，不能拿技能書圖示頂替
-	a.icons = &dirIcons{ids: map[int32]bool{100: true, 252: true}, spellIDs: []int32{100}}
+	a.icons = &dirIcons{ids: map[int32]bool{100: true, 252: true, 1624: true}, spellIDs: []int32{100}}
 	if _, body := get("/skills?class=wizard&q=初級治癒術"); !strings.Contains(body, `/icons/100.png`) {
 		t.Fatal("初級治癒術要有圖示")
 	}
-	if _, body := get("/skills?class=knight&q=衝擊之暈"); !strings.Contains(body, `icon no-img`) || strings.Contains(body, `/icons/252.png`) {
-		t.Fatal("沒有圖示的技能要顯示空白框")
+	if _, body := get("/skills?class=knight&q=衝擊之暈"); !strings.Contains(body, `/icons/1624.png`) || strings.Contains(body, `/icons/252.png`) {
+		t.Fatal("衝擊之暈要用補充表的圖示 1624，不能用技能書圖示")
+	}
+	if _, body := get("/skills?class=knight&q=增幅防禦"); !strings.Contains(body, `icon no-img`) {
+		t.Fatal("圖示檔不存在的技能要顯示空白框")
 	}
 	if _, body := get("/skills?class=nope&q=冰箭"); !strings.Contains(body, "冰箭") {
 		t.Fatal("未知職業退回第一個頁籤，搜尋仍要有效")
@@ -285,5 +288,26 @@ func TestSkillTexts(t *testing.T) {
 	a.routes().ServeHTTP(w, r)
 	if body := w.Body.String(); !strings.Contains(body, "照亮周圍。") || !strings.Contains(body, "對象：施法者") {
 		t.Fatal("說明文字沒有顯示")
+	}
+}
+
+// 補充表裡的每個 skill_id 都要是圖鑑會列出的技能，圖示編號不重複（重複代表比對時貼錯）。
+func TestSkillIconOverrides(t *testing.T) {
+	gd, err := loadGameData("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[int32]int32{}
+	for id, icon := range gd.skillCat.icons {
+		if gd.skillCat.byID[id] == nil {
+			t.Errorf("補充表的 %d 不是圖鑑技能", id)
+		}
+		if other, dup := seen[icon]; dup {
+			t.Errorf("圖示 %d 同時給了 %d 與 %d", icon, other, id)
+		}
+		seen[icon] = id
+	}
+	if len(gd.skillCat.icons) < 40 {
+		t.Fatalf("補充表只有 %d 筆", len(gd.skillCat.icons))
 	}
 }

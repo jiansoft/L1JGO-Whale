@@ -67,6 +67,7 @@ type skillCatalog struct {
 	byID   map[int32]*data.SkillInfo
 	books  map[string]int32 // 技能名 → 技能書的道具編號（同名取最小編號）
 	reqs   []bookReq
+	icons  map[int32]int32 // skill_id → 圖示編號（客戶端法術圖示表沒有的技能）
 }
 
 func loadSkillCatalog(dir string, items map[int32]itemTemplate) (*skillCatalog, error) {
@@ -81,6 +82,19 @@ func loadSkillCatalog(dir string, items map[int32]itemTemplate) (*skillCatalog, 
 		return nil, err
 	}
 	c := &skillCatalog{byID: map[int32]*data.SkillInfo{}, books: map[string]int32{}, reqs: req.Reqs}
+	var ov struct {
+		Icons []struct {
+			SkillID int32 `yaml:"skill_id"`
+			Icon    int32 `yaml:"icon"`
+		} `yaml:"icons"`
+	}
+	if err := readYAML(dir, "skill_icon_override.yaml", &ov); err != nil {
+		return nil, err
+	}
+	c.icons = make(map[int32]int32, len(ov.Icons))
+	for _, i := range ov.Icons {
+		c.icons[i.SkillID] = i.Icon
+	}
 	c.texts, err = loadSkillTexts(filepath.Join(dir, skillDescFile))
 	if err != nil {
 		return nil, err
@@ -272,10 +286,12 @@ func (a *app) skillRow(sc *skillCatalog, s *data.SkillInfo, classType int) skill
 			r.Item += fmt.Sprintf(" ×%d", s.ItemConsumeCount)
 		}
 	}
-	// 只用客戶端法術圖示表的圖示。表上沒有的技能（妖精的三重矢、弱化屬性、鏡反射、水之防護與 22 級技能）
+	// 先用客戶端法術圖示表；表上沒有的技能（168 號之後與騎士、龍騎士、幻術師等）用 skill_icon_override.yaml。
 	// 不能拿技能書或同名道具的圖示頂替：那些是通用的水晶圖示，既不對、也會讓不同技能長得一樣。
 	if spells := a.icons.spells(); int(s.SkillID) <= len(spells) && spells[s.SkillID-1] != 0 && a.icons.has(spells[s.SkillID-1]) {
 		r.Icon = spells[s.SkillID-1]
+	} else if icon := sc.icons[s.SkillID]; icon != 0 && a.icons.has(icon) {
+		r.Icon = icon
 	}
 	if book, ok := sc.books[s.Name]; ok {
 		r.BookID, r.BookLabel = book, a.data.items[book].Name

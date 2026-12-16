@@ -126,10 +126,10 @@ skills:
     kind: "攻擊/大地"
     source: beanfun
   - name: "地面障礙"
-    target: "畫面內的1個玩家、NPC"
-    desc: "在持續時間，減少目標的移動速度。"
-    kind: ""
-    source: bahamut
+    target: "玩家、非玩家操縱角色"
+    desc: "持續時間內，減少對象攻擊速度之外的移動速度。"
+    kind: "操作、大地"
+    source: beanfun
   - name: "堅固防護"
     target: "施法者"
     desc: "時效內迴避率提升１５，只有裝備盾牌時才能使用。"
@@ -146,20 +146,20 @@ skills:
     kind: "轉換/火"
     source: beanfun
   - name: "大地屏障"
-    target: "8單位內的1個玩家、NPC"
-    desc: "對方在持續時間內無法攻擊任何人，亦不會受到任何人的攻擊。"
-    kind: ""
-    source: bahamut
+    target: "玩家、非玩家操縱角色"
+    desc: "被施法者在16秒之內，無法攻擊任何人，亦不會受到任何人的攻擊。"
+    kind: "操作/地"
+    source: beanfun
   - name: "大地的祝福"
     target: "全部隊友"
     desc: "持續時間內，增加全組隊員的7點防禦力。"
     kind: ""
     source: icelake
   - name: "大地防護"
-    target: "畫面內的1個玩家、NPC"
-    desc: "持續時間內，提升目標6點防禦力。"
-    kind: ""
-    source: bahamut
+    target: "玩家、非玩家操縱角色"
+    desc: "持續時間內，增加對象的6點防禦力"
+    kind: "賦予、大地"
+    source: beanfun
   - name: "奪命之雷"
     target: "1位玩家或非玩家操縱的角色"
     desc: "喚黑暗落雷攻擊敵人，有一定機率束縛對方的雙腳。"
@@ -201,10 +201,10 @@ skills:
     kind: "變化"
     source: beanfun
   - name: "屬性之火"
-    target: "自己"
-    desc: "時效內有機率性提升近距離物理攻擊力1.5倍。"
-    kind: ""
-    source: bahamut
+    target: "施法者"
+    desc: "持續時間內有一定機率，提升施法者的物理攻擊力。"
+    kind: "賦予/火"
+    source: beanfun
   - name: "屬性防禦"
     target: "施法者"
     desc: "在持續時間內，將施法者的四種屬性防禦力同時提昇10%"
@@ -346,15 +346,15 @@ skills:
     kind: "變化"
     source: beanfun
   - name: "暴風之眼"
-    target: "畫面內的全部隊友"
-    desc: "在持續時間內，將全體隊員的遠距離武器賦予風屬性，使之增加命中率與打擊值。"
-    kind: ""
-    source: bahamut
+    target: "施法者所組隊的成員"
+    desc: "在持續時間內，施法者本身及在同畫面的所有組隊成員增加命中率及打擊值"
+    kind: "操作/風"
+    source: beanfun
   - name: "暴風神射"
-    target: "自己"
-    desc: "持續時間內，自己的遠距離武器將被賦予最強的風屬性，使其增加打擊值、命中率。"
-    kind: ""
-    source: bahamut
+    target: "施法者"
+    desc: "在持續時間內，增加對象的遠距離攻擊打擊值，但減少命中率"
+    kind: "賦予/風"
+    source: beanfun
   - name: "會心一擊"
     target: "一個其他玩家或非玩家操縱角色"
     desc: "耗盡自己所有的體力與魔力向目標發出最強的一擊，使用後不管體力與魔力剩餘多少都會直接變成1。"
@@ -391,20 +391,20 @@ skills:
     kind: "控制"
     source: beanfun
   - name: "水之元氣"
-    target: "畫面內的1個玩家、NPC"
-    desc: "時效內第一次施放的治癒術有2倍效果。"
-    kind: ""
-    source: bahamut
+    target: "玩家、非玩家操縱角色"
+    desc: "在持續時間內，對象第一次接受治癒魔法時有２倍效果"
+    kind: "賦予"
+    source: beanfun
   - name: "水之防護"
-    target: "8單位內的1個玩家、NPC"
-    desc: "水的防護圍繞著身體，提高目標的5點迴避率。"
-    kind: ""
-    source: bahamut
+    target: "玩家、非玩家操縱角色"
+    desc: "水的防護圍繞著身體，提高迴避率５點。"
+    kind: "賦予、水"
+    source: beanfun
   - name: "污濁之水"
-    target: "3單位內的1個玩家、NPC"
-    desc: "使目標的治癒效果減半。"
-    kind: ""
-    source: bahamut
+    target: "玩家、非玩家操縱角色"
+    desc: "汙濁的水圍繞著身體，使所有治癒效果減半。"
+    kind: "詛咒、水"
+    source: beanfun
   - name: "沉睡之霧"
     target: "在畫面內的一個點"
     desc: "使目標三單元內的人或怪物進入睡眠，一旦遭到攻擊就會醒來。"
@@ -441,10 +441,10 @@ skills:
     kind: "賦予"
     source: beanfun
   - name: "火焰武器"
-    target: "畫面內的1個玩家、NPC"
-    desc: "在持續時間內，將目標的近距離武器賦予火屬性，使之增加攻擊力。"
-    kind: ""
-    source: bahamut
+    target: "玩家、非玩家操縱角色"
+    desc: "在持續時間內，施法對象直接增加火屬性攻擊傷害"
+    kind: "賦予/火"
+    source: beanfun
   - name: "火牢"
     target: "在畫面內的一個點"
     desc: "創造出一道火牆。玩家或NPC碰到火牆會受到傷害"
@@ -461,25 +461,25 @@ skills:
     kind: "攻擊/火/風"
     source: beanfun
   - name: "烈炎武器"
-    target: "自己"
-    desc: "時效內自己的近距離武器賦予更強的火屬性，使之增加命中率、攻擊力。"
-    kind: ""
-    source: bahamut
+    target: "施法者"
+    desc: "在持續時間內，施法對象直接增加強大的火屬性攻擊傷害"
+    kind: "賦予/火"
+    source: beanfun
   - name: "烈炎氣息"
-    target: "自己"
-    desc: "持續時間內自己的攻擊及移動速度上升。(2段加速)"
-    kind: ""
-    source: bahamut
+    target: "施法者所屬的隊伍成員"
+    desc: "在持續時間內，全組隊員近距離武器增加火屬性，增加攻擊傷害。"
+    kind: "賦予/火"
+    source: beanfun
   - name: "烈炎術"
     target: "玩家 、非玩家操縱角色"
     desc: "對單一對象做火屬性攻擊。攻擊目標周邊會出現光亮，集中後引爆，給予對方極大的傷害。"
     kind: "攻擊/火"
     source: beanfun
   - name: "烈焰之魂"
-    target: "自己"
-    desc: "時效內將自己近距離武器的攻擊力最大化。"
-    kind: ""
-    source: bahamut
+    target: "施法者"
+    desc: "在持續時間內，將施法者近距離武器的攻擊力最大化。"
+    kind: "賦予、火"
+    source: beanfun
   - name: "無所遁形術"
     target: "全畫面內"
     desc: "找出隱藏的生物，它能顯示出穿著隱形斗蓬的玩家、史巴托和高侖石頭怪"
@@ -506,15 +506,20 @@ skills:
     kind: "轉換"
     source: beanfun
   - name: "生命之泉"
-    target: "畫面內的1個玩家、NPC"
-    desc: "增加體力回復量，等級越高回復量越多，最多回復量增加15。"
-    kind: ""
-    source: bahamut
+    target: "玩家、非玩家操縱角色"
+    desc: "提升體力回復量，等級越高回復量越多，最多回復量增加15。"
+    kind: "治療/水"
+    source: beanfun
+  - name: "生命呼喚"
+    target: "玩家、非玩家操縱角色"
+    desc: "將已死亡的對象復活，而體力完全恢復。需消耗 1 個『精靈玉』"
+    kind: "治癒、水"
+    source: beanfun
   - name: "生命的祝福"
-    target: "畫面內的全部隊友"
-    desc: "回復全體隊員大量的體力。"
-    kind: ""
-    source: bahamut
+    target: "施法者所屬的隊伍成員"
+    desc: "恢復全隊員的相當程度的體力"
+    kind: "治癒、水"
+    source: beanfun
   - name: "疼痛的歡愉"
     target: "其他玩家或非玩家操縱角色"
     desc: "將自身所受的肉體痛苦回傳給目標。"
@@ -566,10 +571,10 @@ skills:
     kind: "控制"
     source: beanfun
   - name: "精準射擊"
-    target: "6單位內的1個玩家、NPC"
+    target: "玩家、非玩家操縱角色"
     desc: "在時效內，目標遠距離攻擊的迴避率無效化。"
-    kind: ""
-    source: bahamut
+    kind: "控制、風"
+    source: beanfun
   - name: "精準目標"
     target: "在畫面中的一個點"
     desc: "君主角色將畫面中的一點，或是指定一個角色(玩家/非玩家)而點選時，所有血盟成員的畫面中可看到此點或是被點選的角色會被強制標示。"
@@ -611,20 +616,15 @@ skills:
     kind: "控制"
     source: beanfun
   - name: "能量激發"
-    target: "自己"
-    desc: "負重超過５０％，亦能繼續回覆體力及魔力，但超過一定的限制後即無法發揮效果。"
-    kind: ""
-    source: bahamut
+    target: "施法者"
+    desc: "在持續時間內，負重狀態下仍可恢復魔力和體力。"
+    kind: "賦予、火"
+    source: beanfun
   - name: "致命身軀"
     target: "1位玩家或非玩家操縱的角色"
     desc: "以血之熔岩攻擊敵方的身體， 機率性的對敵人追加傷害。 (提高技能發動的成功機率)"
     kind: "變化"
     source: beanfun
-  - name: "舞躍之火"
-    target: "自己"
-    desc: "持續時間內自己的攻擊及移動速度上升。(2段加速)"
-    kind: ""
-    source: bahamut
   - name: "藥水霜化術"
     target: "玩家 、非玩家操縱角色"
     desc: "對象玩家無法使用任何藥水型態的道具。"
@@ -731,10 +731,10 @@ skills:
     kind: "賦予"
     source: beanfun
   - name: "鋼鐵防護"
-    target: "自己"
-    desc: "持續時間內，提升自己10點防禦力。"
-    kind: ""
-    source: bahamut
+    target: "施法者"
+    desc: "持續時間內，增加對象的10點防禦力"
+    kind: "賦予/地"
+    source: beanfun
   - name: "鎧甲護持"
     target: "施法者的盔甲"
     desc: "增加目標盔甲3點防禦，但效果能不累積。"
@@ -796,20 +796,20 @@ skills:
     kind: "轉換"
     source: beanfun
   - name: "風之枷鎖"
-    target: "8單位內的1個玩家、NPC"
-    desc: "持續時間內降低目標的攻擊速度。"
-    kind: ""
-    source: bahamut
+    target: "玩家、非玩家操縱角色"
+    desc: "在持續期間內，降低目標的攻擊速度。"
+    kind: "操作"
+    source: beanfun
   - name: "風之疾走"
-    target: "自己"
-    desc: "在持續時間內，攻擊速度不變，僅提升施法者的移動速度，可與加速藥水一起使用。"
-    kind: ""
-    source: bahamut
+    target: "施法者"
+    desc: "在持續時間，攻擊速度不變，僅提升施法者的移動速度，能與加速術共同使用"
+    kind: "操作/風"
+    source: beanfun
   - name: "風之神射"
-    target: "畫面內的1個玩家、NPC"
-    desc: "在持續時間內，將施法對象的遠距離武器賦予風屬性，使之增加命中率與打擊值。"
-    kind: ""
-    source: bahamut
+    target: "玩家、NPC"
+    desc: "在持續時間內，對象的長距離的命中率，傷害力會增加"
+    kind: "賦予/風"
+    source: beanfun
   - name: "風刃"
     target: "玩家、非玩家操縱角色"
     desc: "對單一對象做風屬性攻擊，投射由風之力所製作的高壓風刃，給予對象傷害。"
@@ -831,10 +831,10 @@ skills:
     kind: "治癒、水"
     source: beanfun
   - name: "體能激發"
-    target: "自己"
-    desc: "持續時間內，負重狀態下仍然可以回覆體力、魔力。但當負重顯示欄呈現紅色時(超過82%)時，就會無法發揮此效果。"
-    kind: ""
-    source: bahamut
+    target: "施法者"
+    desc: "在持續時間內，負重狀態下仍可恢復魔力和體力"
+    kind: "生命、地"
+    source: beanfun
   - name: "體魄強健術"
     target: "施法者或同血盟成員"
     desc: "提高目標的５點力量，但效果不累積"
