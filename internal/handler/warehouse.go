@@ -99,6 +99,10 @@ func SendWarehouseList(sess *net.Session, npcObjID int32, whType int16, items []
 		} else if it.EnchantLvl < 0 {
 			viewName = fmt.Sprintf("%d %s", it.EnchantLvl, viewName)
 		}
+		// 堆疊數量接在名稱後面（Java getNumberedName：數量大於 1 才加），客戶端倉庫清單靠它顯示目前數量
+		if it.Count > 1 {
+			viewName += fmt.Sprintf(" (%d)", it.Count)
+		}
 
 		w.WriteD(it.TempObjID) // item object ID
 		if whType == WhTypeElf {

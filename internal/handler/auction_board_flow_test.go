@@ -87,7 +87,7 @@ func TestAuctionBoardActions(t *testing.T) {
 	}
 }
 
-// 倉庫清單：強化值顯示在名稱前，精靈倉庫不帶手續費。
+// 倉庫清單：強化值顯示在名稱前、堆疊數量接在名稱後，精靈倉庫不帶手續費。
 func TestWarehouseListPacket(t *testing.T) {
 	_, sess := newPlayer(t, newFlowDeps(t), 1, "甲")
 	items := []*world.WarehouseCache{
@@ -100,6 +100,9 @@ func TestWarehouseListPacket(t *testing.T) {
 		pk := drain(sess)
 		if len(pk) != 1 || !contains(pk, pk[0][0], []byte("+7 ")) || !contains(pk, pk[0][0], []byte("-2 ")) {
 			t.Errorf("倉庫類型 %d 封包內容錯誤", typ)
+		}
+		if len(pk) == 1 && (!contains(pk, pk[0][0], []byte(" (30)")) || contains(pk, pk[0][0], []byte(" (1)"))) {
+			t.Errorf("倉庫類型 %d：數量大於 1 要接在名稱後面，等於 1 不加", typ)
 		}
 	}
 }
