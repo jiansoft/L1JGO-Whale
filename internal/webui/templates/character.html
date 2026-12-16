@@ -104,30 +104,23 @@
 
 <section class="card" id="equip">
     <h2>穿戴裝備 <span class="cnt">已裝備 {{.EquippedCount}} 件</span></h2>
-    <div class="eq-grid">
-      {{range $it := .Equipped}}
-        {{if .Name}}
-        <div class="eq-slot {{with .Tip}}{{.Quality}}{{end}}">
-          <span class="item" tabindex="0" style="width:100%">
-            <span class="icon{{if not .Icon}} no-img{{end}}">{{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{end}}</span>
-            <span class="eq-body">
-              <span class="eq-label"><span>{{.Slot}}</span></span>
-              <span class="iname {{with .Tip}}{{.Quality}}{{end}}" style="display:block">{{.Name}}</span>
-              {{if .Notes}}<span class="eq-notes" style="display:block">{{.Notes}}</span>{{end}}
-            </span>
-            {{with .Tip}}{{template "tip" $it}}{{end}}
-          </span>
-        </div>
-        {{else}}
-        <div class="eq-slot empty">
-          <span class="icon no-img"></span>
-          <span class="eq-body">
-            <span class="eq-label"><span>{{.Slot}}</span></span>
-            <span class="eq-empty">未裝備</span>
-          </span>
-        </div>
-        {{end}}
-      {{end}}
+    <div class="eq-wrap">
+      <div class="doll" role="group" aria-label="裝備視窗">
+        <div class="doll-grid">{{range .Doll}}{{template "dollcell" .}}{{end}}</div>
+        <div class="doll-strip">{{range .DollStrip}}{{template "dollcell" .}}{{end}}</div>
+      </div>
+      <table class="eq-list">
+        <thead><tr><th>部位</th><th>裝備</th><th>狀態</th></tr></thead>
+        <tbody>
+          {{range .Equipped}}{{if .Name}}
+          <tr>
+            <td class="eq-slotname">{{.Slot}}</td>
+            <td><span class="iname {{with .Tip}}{{.Quality}}{{end}}">{{.Name}}</span></td>
+            <td class="eq-notes">{{.Notes}}</td>
+          </tr>
+          {{end}}{{end}}
+        </tbody>
+      </table>
     </div>
   </section>
 </section>
@@ -429,3 +422,10 @@
   {{with .Tip.Classes}}<span class="tip-sec"><small>可使用職業</small>{{.}}</span>{{end}}
   <span class="tip-foot"><span>{{or .Tip.State "一般狀態"}}</span><span>#{{.Tip.ID}}</span></span>
 </span>{{end}}
+
+{{define "dollcell"}}{{with .Item}}<div class="doll-cell {{with .Tip}}{{.Quality}}{{end}}">
+  <span class="item" tabindex="0" aria-label="{{.Slot}}：{{.Name}}">
+    {{if .Icon}}<img src="/icons/{{.Icon}}.png" alt="" loading="lazy">{{else}}<span class="doll-noimg">{{.Slot}}</span>{{end}}
+    {{with .Tip}}{{template "tip" $.Item}}{{end}}
+  </span>
+</div>{{else}}<div class="doll-cell empty{{if .Locked}} locked{{end}}" title="{{.Slot}}{{if .Locked}}（需完成開啟任務）{{end}}"></div>{{end}}{{end}}

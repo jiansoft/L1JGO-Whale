@@ -92,6 +92,8 @@ type characterPage struct {
 	Extra                  []statRow  // 只來自裝備/buff 的數值（資料庫沒有存基礎值）
 	Equipped               []itemView // 依部位排序，空部位 Name 為空字串
 	EquippedCount          int
+	Doll                   [15]dollCell // 裝備視窗 3×5 格
+	DollStrip              []dollCell   // 裝備視窗底部一排
 	Bag                    []itemView
 	Warehouse              []itemView
 	WarehouseGroups        []groupChip
@@ -176,6 +178,7 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 		}
 	}
 	slices.SortStableFunc(p.Equipped, func(a, b itemView) int { return int(a.slotID) - int(b.slotID) })
+	p.Doll, p.DollStrip = buildDoll(p.Equipped, done)
 
 	var bf struct{ str, dex, con, wis, intel, cha, hp, mp, ac, hit, dmg, sp, mr int }
 	for _, b := range buffs {
@@ -329,4 +332,54 @@ func buffEffects(b buffRow) string {
 		out = append(out, fmt.Sprintf("變身 %d", b.PolyID))
 	}
 	return strings.Join(out, " ")
+}
+
+// dollCell 是遊戲裡裝備視窗的一格。Item 為 nil 代表沒裝備。
+type dollCell struct {
+	Slot   string
+	Item   *itemView
+	Locked bool // 戒指 3/4 還沒完成開啟任務
+}
+
+// dollGrid 是遊戲裝備視窗的 3 欄 × 5 列部位（slot 編號，由左到右、由上到下），
+// 版面取自 3.81C 客戶端的裝備視窗：耳環／頭盔／項鍊、內衣／盔甲／斗篷、手套／腰帶／臂甲、
+// 戒指 1／靴子／戒指 2、戒指 3／武器／戒指 4。
+var dollGrid = [15]int16{12, 1, 9, 14, 2, 6, 3, 10, 13, 7, 4, 8, 15, 11, 16}
+
+// dollStrip 是視窗底部那一排的固定部位：符石、符石 2、盾牌、褲子。
+// 其他擴充部位（耳環 2、擴充欄、徽章、盾甲）有裝東西才接在後面。
+var dollStrip = []int16{17, 18, 5, 20}
+
+// buildDoll 依 Equipped 排出裝備視窗的格子。
+func buildDoll(equipped []itemView, questDone map[int32]bool) (grid [15]dollCell, strip []dollCell) {
+	worn := make(map[int16]*itemView, len(equipped))
+	for i := range equipped {
+		if equipped[i].Name != "" {
+			worn[equipped[i].slotID] = &equipped[i]
+		}
+	}
+	cell := func(id int16) dollCell {
+		c := dollCell{Slot: slotNames[id], Item: worn[id]}
+		c.Locked = c.Item == nil && !slotOpen(id, questDone)
+		return c
+	}
+	for i, id := range dollGrid {
+		grid[i] = cell(id)
+	}
+	shown := map[int16]bool{}
+	for _, id := range dollGrid {
+		shown[id] = true
+	}
+	for _, id := range dollStrip {
+		c := cell(id)
+		c.Locked = false
+		strip = append(strip, c)
+		shown[id] = true
+	}
+	for id := int16(1); id <= 26; id++ {
+		if !shown[id] && worn[id] != nil {
+			strip = append(strip, cell(id))
+		}
+	}
+	return grid, strip
 }

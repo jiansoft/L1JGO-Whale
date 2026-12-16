@@ -266,25 +266,39 @@ table.kv td:last-child{white-space:normal}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
 }
 
-/* RPG 裝備欄位格 */
-.eq-grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-.eq-slot{
-  display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 11px;
-  background:linear-gradient(180deg,#121620,#0c0f16);
-  border:1px solid #352d20;border-radius:8px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
-  transition:border-color .15s ease,background .15s ease;
+/* 裝備視窗：仿遊戲內的 3×5 格 + 底部一排 */
+.eq-wrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.doll{
+  flex:none;width:292px;padding:12px;
+  background:linear-gradient(180deg,#3a3a33,#2b2b26);
+  border:2px solid #55554a;border-radius:6px;
+  box-shadow:inset 0 0 0 1px #17170f,inset 0 0 18px rgba(0,0,0,.55),0 6px 18px rgba(0,0,0,.45);
 }
-.eq-slot:hover{border-color:var(--gold-dim);background:#161b27}
-.eq-slot.empty{
-  background:rgba(9,11,16,.55);border:1px dashed #242b3b;opacity:.72;
+.doll-grid{
+  display:grid;grid-template-columns:repeat(3,80px);gap:6px;justify-content:center;
+  padding:10px 6px;background:#33332c;border:1px solid #1d1d17;border-radius:3px;
+  box-shadow:inset 0 0 10px rgba(0,0,0,.5);
 }
-.eq-slot.blessed{border-color:#6e5626;box-shadow:inset 0 0 14px rgba(207,167,88,.08)}
-.eq-slot.cursed{border-color:#6b2629;box-shadow:inset 0 0 14px rgba(248,113,113,.08)}
-.eq-body{min-width:0;flex:1}
-.eq-label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--mut);line-height:1.3;margin-bottom:2px}
-.eq-notes{font-size:11.5px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.eq-empty{font-size:13px;color:var(--dim)}
+.doll-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+.doll-cell{
+  position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+  background:#1b1a16;border:2px solid #0e0d0a;border-radius:2px;
+  box-shadow:inset 0 0 0 1px #3d3b31,inset 0 0 12px rgba(0,0,0,.7);
+}
+.doll-cell .item{width:100%;height:100%;justify-content:center;border-radius:0}
+.doll-cell img{width:64px;height:64px;image-rendering:pixelated;display:block}
+.doll-strip .doll-cell img{width:50%;height:auto}
+.doll-cell:hover:not(.empty){border-color:#8a7a45;box-shadow:inset 0 0 0 1px #c9a959,0 0 10px rgba(207,167,88,.35)}
+.doll-cell.blessed{box-shadow:inset 0 0 0 1px #8a6d2c,inset 0 0 12px rgba(207,167,88,.18)}
+.doll-cell.cursed{box-shadow:inset 0 0 0 1px #7a2e2e,inset 0 0 12px rgba(248,113,113,.18)}
+.doll-cell.empty{background:#14130f}
+.doll-cell.locked{background:repeating-linear-gradient(45deg,#14130f 0 6px,#1a1914 6px 12px)}
+.doll-noimg{font-size:11px;color:#8d8670;text-align:center;line-height:1.3}
+.eq-list{flex:1;min-width:300px;border-collapse:collapse;font-size:13.5px}
+.eq-list th{text-align:left;font-weight:500;font-size:12px;color:var(--mut);padding:6px 10px;border-bottom:1px solid #2a2f3d}
+.eq-list td{padding:7px 10px;border-bottom:1px solid #1d2230;vertical-align:top}
+.eq-slotname{color:var(--mut);white-space:nowrap;width:1%}
+.eq-notes{font-size:12px;color:var(--gold)}
 
 /* 道具圖示框與名稱品質 */
 .icon{
@@ -296,7 +310,6 @@ table.kv td:last-child{white-space:normal}
 }
 .icon.no-img::after{content:"❖";font-size:13px;color:#3d3526}
 .icon img{width:32px;height:32px;image-rendering:pixelated;display:block}
-.eq-slot .icon{margin-right:0}
 .item{display:inline-flex;align-items:center;cursor:help;outline:none;border-radius:6px;max-width:100%}
 .item:hover .icon,.item:focus-visible .icon{
   border-color:var(--gold-hi);
@@ -374,9 +387,6 @@ button:active{transform:translateY(1px)}
   font-size:13.5px;color:var(--mut);border:1px solid var(--line);background:rgba(15,19,28,.7);
 }
 .btn-ghost:hover{color:var(--fg-hi);border-color:var(--bronze);text-decoration:none}
-
-/* 裝備格：圖示與名稱間距 */
-.eq-slot .item{gap:10px}
 
 /* 角色頁跳轉列 */
 .jump{

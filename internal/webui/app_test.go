@@ -3,6 +3,7 @@ package webui
 import (
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 )
 
@@ -91,6 +92,38 @@ func TestSlotOpen(t *testing.T) {
 	for slot, want := range map[int16]bool{1: true, 14: true, 15: true, 16: false, 17: false, 20: false} {
 		if got := slotOpen(slot, done); got != want {
 			t.Errorf("slotOpen(%d)=%v want=%v", slot, got, want)
+		}
+	}
+}
+
+// 裝備視窗要照遊戲排成 3×5 格：頭盔在第一列中間、武器在最後一列中間，
+// 戒指 3/4 任務沒做完是鎖定格，盾牌與褲子放在底下那一排。
+func TestBuildDoll(t *testing.T) {
+	worn := []itemView{
+		{Slot: "頭盔", Name: "H", slotID: 1},
+		{Slot: "武器", Name: "W", slotID: 11},
+		{Slot: "耳環 2", Name: "E2", slotID: 19},
+	}
+	grid, strip := buildDoll(worn, map[int32]bool{79: true})
+	if grid[1].Item == nil || grid[1].Item.Name != "H" || grid[13].Item == nil || grid[13].Item.Name != "W" {
+		t.Fatalf("頭盔／武器位置不對 %+v", grid)
+	}
+	if grid[12].Locked || !grid[14].Locked {
+		t.Fatalf("戒指 3 已完成任務不該鎖，戒指 4 該鎖：%v %v", grid[12].Locked, grid[14].Locked)
+	}
+	if grid[0].Slot != "耳環" || grid[0].Item != nil {
+		t.Fatalf("第一格要是沒裝備的耳環：%+v", grid[0])
+	}
+	names := make([]string, 0, len(strip))
+	for _, c := range strip {
+		names = append(names, c.Slot)
+	}
+	if want := "符石,符石 2,盾牌,褲子,耳環 2"; strings.Join(names, ",") != want {
+		t.Fatalf("底部一排=%v want=%s", names, want)
+	}
+	for _, c := range strip[:4] {
+		if c.Locked {
+			t.Fatalf("底部固定格不該鎖定：%+v", c)
 		}
 	}
 }
