@@ -105,6 +105,9 @@ type GameplayConfig struct {
 	MailSendCost  int `toml:"mail_send_cost"`   // adena cost to send mail
 	MailMaxPerBox int `toml:"mail_max_per_box"` // max messages per mailbox type
 
+	// 血盟
+	ClanAlliance bool `toml:"clan_alliance"` // 允許血盟君主之間聯合血盟（Java Config.CLAN_ALLIANCE，預設開）
+
 	// Warehouse
 	WarehousePersonalFee int `toml:"warehouse_personal_fee"` // adena per withdrawal
 	WarehouseElfFee      int `toml:"warehouse_elf_fee"`      // mithril count per withdrawal
@@ -229,6 +232,7 @@ func defaults() *Config {
 			BoardPageSize:           8,
 			MailSendCost:            50,
 			MailMaxPerBox:           40,
+			ClanAlliance:            true,
 			WarehousePersonalFee:    30,
 			WarehouseElfFee:         2,
 			RepairCostPerDurability: 200,

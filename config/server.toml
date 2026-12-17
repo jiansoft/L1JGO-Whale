@@ -65,6 +65,7 @@ board_post_cost = 300              # 佈告欄發文費用（金幣）
 board_page_size = 8                # 佈告欄每頁顯示數
 mail_send_cost = 50                # 寄信費用（金幣）
 mail_max_per_box = 40              # 每類信箱上限
+clan_alliance = true               # 允許血盟君主聯合血盟（Java ClanAlliance）
 warehouse_personal_fee = 30        # 個人倉庫提領費（金幣）
 warehouse_elf_fee = 2              # 精靈倉庫提領費（秘銀數量）
 repair_cost_per_durability = 200   # 修理費用（每點耐久金幣）

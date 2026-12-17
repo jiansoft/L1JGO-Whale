@@ -144,3 +144,56 @@ func sendAddBookmark(sess *net.Session, bm *world.Bookmark) {
 	w.WriteH(uint16(bm.Y))
 	sess.Send(w.Bytes())
 }
+
+// handleBookmarkSort 處理 C_Windows type 0x22：玩家在記憶座標視窗拖曳排序。
+// 封包剩下的位元組是順序表：第 k 格放的是原本第 order[k] 筆書籤，只看前 count 格。
+// 書籤清單本身就是存檔順序，所以直接照順序表重排；下次登入時送出的順序表是 0..n-1，
+// 顯示出來就是玩家排好的順序。順序表不合法（長度不夠、重複、超出範圍）就整個忽略。
+func handleBookmarkSort(player *world.PlayerInfo, r *packet.Reader) {
+	count := len(player.Bookmarks)
+	if count < 2 || r.Remaining() < count {
+		return
+	}
+	order := r.ReadBytes(count)
+	seen := make([]bool, count)
+	sorted := make([]world.Bookmark, count)
+	for k, idx := range order {
+		if int(idx) >= count || seen[idx] {
+			return
+		}
+		seen[idx] = true
+		sorted[k] = player.Bookmarks[idx]
+	}
+	player.Bookmarks = sorted
+	player.Dirty = true
+}
+
+// maxBookmarkNameLen 書籤名稱最長位元組數（Big5，與客戶端輸入框一致）。
+const maxBookmarkNameLen = 24
+
+// handleBookmarkRename 處理 C_Windows type 0x27：變更書籤名稱。
+// 封包：[D 筆數] 之後每筆 [D 書籤編號][S 新名稱]。
+// 找不到編號、名稱空白或過長、與其他書籤重名的略過，其餘照改。
+func handleBookmarkRename(player *world.PlayerInfo, r *packet.Reader) {
+	n := int(r.ReadD())
+	for ; n > 0 && r.Remaining() > 0; n-- {
+		id := r.ReadD()
+		name := r.ReadS()
+		if name == "" || len(name) > maxBookmarkNameLen {
+			continue
+		}
+		idx := -1
+		taken := false
+		for i := range player.Bookmarks {
+			if player.Bookmarks[i].ID == id {
+				idx = i
+			} else if player.Bookmarks[i].Name == name {
+				taken = true
+			}
+		}
+		if idx >= 0 && !taken {
+			player.Bookmarks[idx].Name = name
+			player.Dirty = true
+		}
+	}
+}

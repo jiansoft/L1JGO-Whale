@@ -193,6 +193,12 @@ func (s *PolymorphSystem) UndoPoly(player *world.PlayerInfo) {
 // UsePolyScroll 處理變身卷軸使用（業務邏輯從 handler/polymorph.go 搬入）。
 // monsterName="" 表示取消目前變身。
 func (s *PolymorphSystem) UsePolyScroll(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem, monsterName string) {
+	// 龍騎士覺醒中不能變身（Java: usePolyScroll awakeSkillId）
+	if isDragonKnightAwakened(player) {
+		handler.SendServerMessage(sess, 1384) // 目前狀態中無法變身。
+		return
+	}
+
 	// 空字串 = 取消變身（Java: s.equals("")）
 	if monsterName == "" {
 		if player.TempCharGfx != 0 {
@@ -268,7 +274,10 @@ func (s *PolymorphSystem) UseDirectPolyScroll(sess *net.Session, player *world.P
 		return
 	}
 
-	// TODO: PlayerInfo 尚未暴露龍騎士覺醒狀態；待覺醒狀態資料化後需對齊 Java 185/190/195 變身限制。
+	if isDragonKnightAwakened(player) {
+		handler.SendServerMessage(sess, 1384) // 目前狀態中無法變身。
+		return
+	}
 	s.applyPoly(player, poly, directPolyScrollDurationSec)
 	consumePolyScroll(sess, player, invItem)
 }
@@ -436,4 +445,10 @@ func (s *PolymorphSystem) forceUnequipIncompat(player *world.PlayerInfo, poly *d
 			}
 		}
 	}
+}
+
+// isDragonKnightAwakened 是否處於龍騎士覺醒狀態（安塔瑞斯 185、法利昂 190、瓦拉卡斯 195），
+// 覺醒中不能用卷軸或魔杖變身（Java: pc.getAwakeSkillId()）。
+func isDragonKnightAwakened(player *world.PlayerInfo) bool {
+	return player.HasBuff(185) || player.HasBuff(190) || player.HasBuff(195)
 }

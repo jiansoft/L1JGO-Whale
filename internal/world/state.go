@@ -94,6 +94,7 @@ type PlayerInfo struct {
 	CookingID                 int32 // 當前料理 buff 的 skill ID（0=無）；同時只能有一個
 	AccessLevel               int16 // GM 等級（0=一般玩家, ≥200=GM）
 	PKCount                   int32 // PK kill count
+	MonsKill                  int32 // 狩獵數量（狀態視窗顯示，只放記憶體，重新登入歸零；Java: monsKill）
 	HighLevel                 int16 // 曾經達到的最高等級
 	ExpRes                    int16 // 1 = 死亡扣過經驗，可找回一次（Java: ExpRes）
 	Novice                    bool  // 目前顯示新手保護圖示（Java: STATUS_NOVICE）

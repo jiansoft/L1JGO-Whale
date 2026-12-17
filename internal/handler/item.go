@@ -294,6 +294,9 @@ func buildViewName(item *world.InvItem, itemInfo *data.ItemInfo) string {
 			name += " ($117)" // 裝備中 (Worn)
 		}
 	}
+	if item.Lit {
+		name += " ($10)" // 照明中
+	}
 	return name
 }
 
@@ -350,6 +353,12 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 	// Java: DragonKey.execute() — 獨立的 ItemExecutor 處理
 	if invItem.ItemID == 47010 {
 		HandleDragonKeyUse(sess, player, invItem, deps)
+		return
+	}
+
+	// 照明道具：點一下點亮，再點一下熄滅（Java: C_ItemUSe type 2）
+	if itemInfo.Type == "light" {
+		toggleLightItem(sess, player, invItem, itemInfo, deps)
 		return
 	}
 

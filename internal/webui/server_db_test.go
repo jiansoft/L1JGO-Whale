@@ -125,12 +125,15 @@ func fakeClient(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	tbt := []byte{0, 0, 1, 1, 1, 0, 1, 0x00, 0x7c}
-	idx := binary.LittleEndian.AppendUint32(nil, 1)
-	idx = binary.LittleEndian.AppendUint32(idx, 0)
-	name := [20]byte{}
-	copy(name[:], "7.tbt")
-	idx = append(idx, name[:]...)
-	idx = binary.LittleEndian.AppendUint32(idx, uint32(len(tbt)))
+	// 兩筆：道具圖示 7.tbt 和怪物圖 5-0.spr（怪物圖鑑啟動時至少要找到一筆怪物圖）
+	idx := binary.LittleEndian.AppendUint32(nil, 2)
+	for _, file := range []string{"7.tbt", "5-0.spr"} {
+		idx = binary.LittleEndian.AppendUint32(idx, 0)
+		name := [20]byte{}
+		copy(name[:], file)
+		idx = append(idx, name[:]...)
+		idx = binary.LittleEndian.AppendUint32(idx, uint32(len(tbt)))
+	}
 	for file, data := range map[string][]byte{"Sprite.idx": idx, "Sprite.pak": tbt} {
 		if err := os.WriteFile(filepath.Join(dir, file), data, 0o600); err != nil {
 			t.Fatal(err)

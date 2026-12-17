@@ -81,3 +81,17 @@ func TestExpDrivesLevel(t *testing.T) {
 	}
 	w.drain()
 }
+
+// 擊殺一般怪物後狩獵數量加 1，狀態封包跟著重送。
+func TestMonsterKillCount(t *testing.T) {
+	w := newFullWorld(t)
+	p := w.player(t, 1, "甲")
+	w.inField(t, p)
+	w.drain()
+	n := w.npc(t, 45005, p.X+1, p.Y)
+	n.Exp = 10
+	w.combat.HandleNpcDeath(n, p, []*world.PlayerInfo{p})
+	if p.MonsKill != 1 {
+		t.Fatalf("狩獵數量=%d", p.MonsKill)
+	}
+}

@@ -336,6 +336,9 @@ func (s *mailSpy) ReadMail(*l1net.Session, *world.PlayerInfo, int32, int16) {
 func (s *mailSpy) SendMail(_ *l1net.Session, _ *world.PlayerInfo, to string, _ []byte) {
 	s.add("send:" + to)
 }
+func (s *mailSpy) SendClanMail(_ *l1net.Session, _ *world.PlayerInfo, name string, _ []byte) {
+	s.add("clan:" + name)
+}
 func (s *mailSpy) DeleteMail(*l1net.Session, *world.PlayerInfo, int32, byte)    { s.add("delete") }
 func (s *mailSpy) MoveToStorage(*l1net.Session, *world.PlayerInfo, int32, byte) { s.add("store") }
 func (s *mailSpy) BulkDelete(_ *l1net.Session, _ *world.PlayerInfo, _ byte, ids []int32) {
@@ -351,12 +354,12 @@ func TestMailAndAuctionPackets(t *testing.T) {
 
 	for _, req := range [][]any{
 		{byte(0x00)}, {byte(0x01)}, {byte(0x10), int32(1)}, {byte(0x11)},
-		{byte(0x20), uint16(0), "乙", byte(1), byte(0)}, {byte(0x21)},
+		{byte(0x20), uint16(0), "乙", byte(1), byte(0)}, {byte(0x21), uint16(0), "月光", byte(1), byte(0)},
 		{byte(0x30), int32(1)}, {byte(0x40), int32(1)}, {byte(0x60), int32(2), int32(1), int32(2)},
 	} {
 		handler.HandleMail(sess, request(req...), deps)
 	}
-	if got := strings.Join(mail.calls, ","); got != "open,read,send:乙,delete,store,bulk:.." {
+	if got := strings.Join(mail.calls, ","); got != "open,open,read,read,send:乙,clan:月光,delete,store,bulk:.." {
 		t.Fatalf("信件呼叫=%s", got)
 	}
 

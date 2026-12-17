@@ -91,7 +91,7 @@ func newPlayer(t *testing.T, deps *handler.Deps, id int32, name string) (*world.
 	sess := newSession(t, uint64(id))
 	sess.AccountName = name
 	p := &world.PlayerInfo{
-		SessionID: uint64(id), Session: sess, CharID: id, Name: name,
+		SessionID: uint64(id), Session: sess, CharID: id, Name: name, Cha: 10,
 		X: 33000 + id, Y: 33000, MapID: 4, Known: world.NewKnownEntities(), Inv: world.NewInventory(),
 	}
 	deps.World.AddPlayer(p)

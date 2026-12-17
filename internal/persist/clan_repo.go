@@ -328,3 +328,49 @@ func (r *ClanRepo) UpdateHasHouse(ctx context.Context, clanID int32, houseID int
 		houseID, clanID)
 	return err
 }
+
+// MergeClans 把舊血盟的全部成員併進新血盟，成員階級改成 memberRank，
+// 邀請者（新血盟的君主或守護騎士）階級改成 inviterRank，最後刪除舊血盟與它的血盟倉庫。
+// Java: C_Attr.changeClan（聯合血盟）。整段在同一個交易裡，失敗不會留下半合併的狀態。
+func (r *ClanRepo) MergeClans(ctx context.Context, oldClanID, newClanID int32, newClanName string,
+	memberRank int16, inviterCharID int32, inviterRank int16,
+) error {
+	tx, err := r.db.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	// 先改角色欄位（要靠舊血盟的成員名單找人）
+	if _, err = tx.Exec(ctx,
+		`UPDATE characters SET clan_id = $1, clan_name = $2, clan_rank = $3
+		 WHERE id IN (SELECT char_id FROM clan_members WHERE clan_id = $4)`,
+		newClanID, newClanName, memberRank, oldClanID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx,
+		`UPDATE clan_members SET clan_id = $1, rank = $2, notes = ''::BYTEA WHERE clan_id = $3`,
+		newClanID, memberRank, oldClanID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx,
+		`UPDATE clan_members SET rank = $1 WHERE clan_id = $2 AND char_id = $3`,
+		inviterRank, newClanID, inviterCharID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx,
+		`UPDATE characters SET clan_rank = $1 WHERE id = $2`, inviterRank, inviterCharID); err != nil {
+		return err
+	}
+	// 血盟倉庫以血盟名稱為鍵，舊血盟的倉庫跟著刪除（與 DissolveClan 一致）
+	if _, err = tx.Exec(ctx,
+		`DELETE FROM warehouse_items
+		 WHERE wh_type = 5 AND account_name = (SELECT clan_name FROM clans WHERE clan_id = $1)`,
+		oldClanID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM clans WHERE clan_id = $1`, oldClanID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

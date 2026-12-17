@@ -41,9 +41,11 @@ var dragonDoorNpcMap = [3]int32{
 // 由 handleUseEtcItem 中的物品路由觸發。
 // Java: DragonKey.execute() — 驗證地圖 + 攻城戰 → 計算可用門衛數 → 發送 S_DragonDoor。
 func HandleDragonKeyUse(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem, deps *Deps) {
-	// 攻城戰區域檢查（Java: L1CastleLocation.getCastleIdByArea + isNowWar）
-	// TODO: 城堡戰爭系統實裝後補上
-	// if castleID > 0 && isWarActive(castleID) { sendServerMessage(sess, uint16(msgCannotUseHere)); return }
+	// 攻城戰區域內不能用（Java C_ItemUSe 47010: checkInAllWarArea → 79 沒有任何事情發生）
+	if deps.Castles != nil && deps.Castles.GetCastleIDByArea(player.X, player.Y, player.MapID) != 0 {
+		SendServerMessage(sess, 79)
+		return
+	}
 
 	// 地圖白名單檢查（Java: ConfigOtherSet2.DRAGON_KEY_MAP_LIST）
 	if !isDragonKeyMap(player.MapID) {

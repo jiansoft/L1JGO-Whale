@@ -235,6 +235,8 @@ type MailManager interface {
 	ReadMail(sess *net.Session, player *world.PlayerInfo, mailID int32, mailType int16)
 	// SendMail 寄出一封一般信件。
 	SendMail(sess *net.Session, player *world.PlayerInfo, receiverName string, rawText []byte)
+	// SendClanMail 寄出血盟信件給全體盟員。
+	SendClanMail(sess *net.Session, player *world.PlayerInfo, clanName string, rawText []byte)
 	// DeleteMail 刪除單封信件。
 	DeleteMail(sess *net.Session, player *world.PlayerInfo, mailID int32, subtype byte)
 	// MoveToStorage 搬移信件至保管箱。
@@ -1319,6 +1321,20 @@ func RegisterAll(reg *packet.Registry, deps *Deps) {
 	reg.Register(packet.C_OPCODE_NPC_ITEM_CONTROL, inWorldStates,
 		func(sess any, r *packet.Reader) {
 			HandleUsePetItem(sess.(*net.Session), r, deps)
+		},
+	)
+
+	// 寵物「攻擊指定」選好目標後的回覆（Java: C_SelectTarget）
+	reg.Register(packet.C_OPCODE_SLAVE_CONTROL, inWorldStates,
+		func(sess any, r *packet.Reader) {
+			HandleSelectTarget(sess.(*net.Session), r, deps)
+		},
+	)
+
+	// GM 傳送到指定玩家身邊（Java: C_CallPlayer）
+	reg.Register(packet.C_OPCODE_SUMMON, inWorldStates,
+		func(sess any, r *packet.Reader) {
+			HandleCallPlayer(sess.(*net.Session), r, deps)
 		},
 	)
 

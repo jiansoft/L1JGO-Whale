@@ -314,3 +314,60 @@ func parseMailText(raw []byte) (subject, content []byte) {
 
 	return subject, content
 }
+
+// clanMailMaxPerBox 是每位盟員血盟信箱的上限（Java C_Mail：血盟信 50 封、一般信 40 封）。
+const clanMailMaxPerBox = 50
+
+// SendClanMail 寄出血盟信件給全體盟員（含離線）。
+// Java: C_Mail type 0x21 — 沒有血盟回覆 1262；收件箱滿 50 封的盟員略過；線上盟員收到新的信箱列表與音效。
+// 寄信費與一般信件相同，伺服器端故障或沒有任何人收到時不收費。
+func (s *MailSystem) SendClanMail(sess *net.Session, player *world.PlayerInfo, clanName string, rawText []byte) {
+	if player.ClanID == 0 {
+		handler.SendServerMessage(sess, 1262) // 沒有加入血盟
+		return
+	}
+	clan := s.deps.World.Clans.GetClan(player.ClanID)
+	// Java 直接拿客戶端給的血盟名稱查血盟；這裡只允許寄給自己的血盟。
+	if clan == nil || clan.ClanName != clanName {
+		return
+	}
+	cost := int32(s.deps.Config.Gameplay.MailSendCost)
+	if player.Inv.GetAdena() < cost {
+		handler.SendServerMessage(sess, 189) // 金幣不足
+		return
+	}
+
+	subject, content := parseMailText(rawText)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	now := time.Now()
+	sent := 0
+	for _, m := range clan.Members {
+		count, err := s.deps.MailRepo.CountByInbox(ctx, m.CharID, handler.MailTypeClan)
+		if err != nil {
+			s.deps.Log.Error("查詢血盟信箱數量失敗", zap.Error(err))
+			continue
+		}
+		if count >= clanMailMaxPerBox {
+			continue
+		}
+		_, err = s.deps.MailRepo.Write(ctx, &persist.MailRow{
+			Type: handler.MailTypeClan, Sender: player.Name, Receiver: m.CharName,
+			Date: now, InboxID: m.CharID, Subject: subject, Content: content,
+		})
+		if err != nil {
+			s.deps.Log.Error("寫入血盟信件失敗", zap.Error(err))
+			continue
+		}
+		sent++
+		if online := s.deps.World.GetByCharID(m.CharID); online != nil {
+			s.OpenMailbox(online.Session, online, handler.MailTypeClan)
+			handler.SendMailSound(online.Session, online.CharID)
+		}
+	}
+	if sent > 0 {
+		chargeMailFee(sess, player, cost)
+	}
+	s.deps.Log.Info(fmt.Sprintf("血盟信件寄出  寄件=%s  血盟=%s  收件人數=%d", player.Name, clanName, sent))
+}

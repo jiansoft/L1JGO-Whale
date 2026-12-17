@@ -2093,6 +2093,10 @@ func (s *ItemUseSystem) usePolyMorphWand(sess *net.Session, player *world.Player
 			handler.SendServerMessage(sess, 79)
 			return
 		}
+		if isDragonKnightAwakened(player) {
+			handler.SendServerMessage(sess, 1384) // 目前狀態中無法變身。
+			return
+		}
 
 		// 使用變身系統
 		if s.deps.Polymorph != nil {

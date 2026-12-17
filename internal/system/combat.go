@@ -719,6 +719,7 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 				share := int32(int64(baseExp) * int64(hate) / int64(totalHate))
 				if share > 0 {
 					addExp(p, share, deps)
+					countMonsterKill(p)
 				}
 			}
 			expGain = baseExp
@@ -728,6 +729,7 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 			if expGain > 0 {
 				addExp(killer, expGain, deps)
 			}
+			countMonsterKill(killer)
 		}
 
 		// 給予 killer 的寵物經驗（同地圖）
@@ -1206,4 +1208,11 @@ func applyWeaponDrain(player *world.PlayerInfo, npc *world.NpcInfo) {
 			handler.SendMpUpdate(player.Session, player)
 		}
 	}
+}
+
+// countMonsterKill 狩獵數量加 1 並重送狀態封包，狀態視窗才會跟著更新（Java: CalcExp → pc.addMonsKill）。
+// 數量只放記憶體，重新登入歸零，與 Java 一致。
+func countMonsterKill(p *world.PlayerInfo) {
+	p.MonsKill++
+	handler.SendPlayerStatus(p.Session, p)
 }

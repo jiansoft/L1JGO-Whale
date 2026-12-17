@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sync/atomic"
 
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -196,14 +197,21 @@ func BuildLight(objID int32, lightSize byte) []byte {
 }
 
 // CalcPlayerLight 計算玩家光源大小（Java turnOnOffLight 邏輯）。
-// 優先級：日光術(14) > 道具光源(未實作) > 0
+// 取日光術(14) 與點亮中的照明道具裡最大的光源半徑，都沒有就是 0。
 func CalcPlayerLight(p *world.PlayerInfo) byte {
+	var size byte
 	// 技能 2（日光術）= lightSize 14
 	if p.HasBuff(2) {
-		return 14
+		size = 14
 	}
-	// TODO: 道具光源（type2=0, type=2, isLighting 的物品 lightRange）
-	return 0
+	if p.Inv != nil {
+		for _, it := range p.Inv.Items {
+			if it.Lit {
+				size = max(size, lightItemRange(it.ItemID))
+			}
+		}
+	}
+	return size
 }
 
 // UpdatePlayerLight 重新計算並廣播玩家光源。
@@ -536,7 +544,7 @@ func sendPlayerStatus(sess *net.Session, p *world.PlayerInfo) {
 	w.WriteH(uint16(p.WaterRes))
 	w.WriteH(uint16(p.WindRes))
 	w.WriteH(uint16(p.EarthRes))
-	w.WriteD(0) // monster kills (TODO: load from DB)
+	w.WriteD(p.MonsKill) // 狩獵數量
 	sess.Send(w.Bytes())
 }
 
@@ -1199,4 +1207,28 @@ func BroadcastToGMs(ws *world.State, info string) {
 			p.Session.Send(data)
 		}
 	})
+}
+
+// lightItemRange 照明道具的光源半徑（Java L1Item.getLightRange）：燈 11、燈籠與魔法燈籠 14、蠟燭 8，其他 0。
+func lightItemRange(itemID int32) byte {
+	switch itemID {
+	case 40001:
+		return 11
+	case 40002, 40004:
+		return 14
+	case 40005:
+		return 8
+	}
+	return 0
+}
+
+// toggleLightItem 點亮或熄滅照明道具，重算光源並更新物品名稱的「照明中」標記。
+// Java: C_ItemUSe type 2（燃料耗盡的限制 Go 沒有燃料系統，不處理）。
+func toggleLightItem(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, info *data.ItemInfo, deps *Deps) {
+	if lightItemRange(item.ItemID) == 0 {
+		return
+	}
+	item.Lit = !item.Lit
+	UpdatePlayerLight(player, deps.World)
+	sendItemNameUpdate(sess, item, info)
 }

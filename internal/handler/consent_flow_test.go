@@ -28,7 +28,7 @@ func clanFixture(t *testing.T) (deps *handler.Deps, leader, member, outsider *wo
 	}
 	leader, member, outsider = saved("盟主"), saved("盟員"), saved("路人")
 	give(t, deps, leader, world.AdenaItemID, 1_000_000)
-	leader.ClassType = 0
+	leader.ClassType, member.ClassType, outsider.ClassType = 0, 1, 1 // 申請者是王族時，收人的一方要完成 45 級試煉，所以盟員用騎士
 	deps.Clan.Create(leader.Session, leader, "王國")
 	if leader.ClanID == 0 {
 		t.Fatal("建立血盟失敗")

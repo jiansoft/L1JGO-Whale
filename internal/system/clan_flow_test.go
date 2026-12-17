@@ -31,7 +31,7 @@ func (f *clanFlow) member(t *testing.T, name string, classType int16) (*world.Pl
 	t.Helper()
 	row := offlineChar(t, f.deps, f.db, name)
 	p, sess := newFlowPlayer(t, f.deps, row.ID, name)
-	p.ClassType, p.Level = classType, 50
+	p.ClassType, p.Level, p.Cha = classType, 50, 10
 	p.X, p.Y = 33000, 33000
 	f.deps.World.UpdatePosition(p.SessionID, 33000, 33000, 4, 0)
 	return p, sess
@@ -239,5 +239,76 @@ func TestClanCreateClearsLeftoverWarehouse(t *testing.T) {
 	}
 	if len(rows) != 0 {
 		t.Fatalf("新血盟接收了 %d 筆舊道具", len(rows))
+	}
+}
+
+// 聯合血盟：另一個血盟的君主申請，同意者的血盟吃下整個舊血盟（含離線成員）。
+func TestClanMerge(t *testing.T) {
+	f := newClanFlow(t)
+	king, sk := f.member(t, "大王", 0)
+	prince, sp := f.member(t, "小王", 0)
+	a, sa := f.member(t, "甲", 1)
+	f.found(t, king, sk, "大國")
+	small := f.found(t, prince, sp, "小國")
+	f.s.JoinRequest(sa, a)
+	f.s.JoinResponse(sp, prince, a.CharID, true)
+	off := offlineChar(t, f.deps, f.db, "離線丁")
+	if err := f.deps.ClanRepo.AddMember(context.Background(), small.ClanID, small.ClanName, off.ID, off.Name, world.ClanRankPublic); err != nil {
+		t.Fatal(err)
+	}
+	f.deps.World.Clans.AddMember(small.ClanID, &world.ClanMember{CharID: off.ID, CharName: off.Name, Rank: world.ClanRankPublic})
+
+	// 一般成員、沒完成 45 級試煉的人都不能併盟；小王有城堡也不行
+	f.s.JoinRequest(sa, a)
+	if a.PendingYesNoType == 97 {
+		t.Fatal("一般成員不能發起聯合血盟")
+	}
+	f.s.JoinRequest(sp, prince)
+	f.s.JoinResponse(sk, king, prince.CharID, true)
+	if prince.ClanID == king.ClanID {
+		t.Fatal("大王沒完成 45 級試煉不能收聯合血盟")
+	}
+	king.SetQuestStep(questLevel45, 255)
+	f.deps.Config.Gameplay.ClanAlliance = false
+	f.s.JoinResponse(sk, king, prince.CharID, true)
+	if prince.ClanID == king.ClanID {
+		t.Fatal("伺服器關閉聯合血盟時不能併盟")
+	}
+	f.deps.Config.Gameplay.ClanAlliance = true
+	small.HasHouse = 1
+	f.s.JoinResponse(sk, king, prince.CharID, true)
+	if prince.ClanID == king.ClanID {
+		t.Fatal("有血盟小屋的血盟不能被併")
+	}
+	small.HasHouse = 0
+
+	f.s.JoinResponse(sk, king, prince.CharID, true)
+	big := f.deps.World.Clans.GetClan(king.ClanID)
+	if f.deps.World.Clans.GetClan(small.ClanID) != nil || len(big.Members) != 4 {
+		t.Fatalf("舊血盟應消失、新血盟 4 人：%d", len(big.Members))
+	}
+	for _, p := range []*world.PlayerInfo{prince, a} {
+		if p.ClanID != big.ClanID || p.ClanName != "大國" || p.ClanRank != world.ClanRankLeaguePublic {
+			t.Fatalf("%s 血盟=%d/%s 階級=%d", p.Name, p.ClanID, p.ClanName, p.ClanRank)
+		}
+	}
+	if king.ClanRank != world.ClanRankLeaguePrince {
+		t.Fatalf("邀請者應升為聯盟君主：%d", king.ClanRank)
+	}
+	got := f.saved(t)
+	if _, ok := got["小國"]; ok {
+		t.Fatal("資料庫舊血盟沒刪")
+	}
+	if g := got["大國"]; len(g) != 4 || g[king.CharID] != world.ClanRankLeaguePrince || g[off.ID] != world.ClanRankLeaguePublic || g[a.CharID] != world.ClanRankLeaguePublic {
+		t.Fatalf("資料庫=%v", got["大國"])
+	}
+	row, err := f.deps.CharRepo.LoadByName(context.Background(), "離線丁")
+	if err != nil || row.ClanID != big.ClanID || row.ClanRank != world.ClanRankLeaguePublic {
+		t.Fatalf("離線角色=%+v err=%v", row, err)
+	}
+
+	// 聯盟君主、聯盟副君主能受理入盟
+	if !canAcceptClanJoin(world.ClanRankLeaguePrince) || canAcceptClanJoin(world.ClanRankPublic) {
+		t.Fatal("受理入盟的階級判斷錯誤")
 	}
 }

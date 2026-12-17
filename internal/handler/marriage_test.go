@@ -266,6 +266,13 @@ func TestMarriageRefusalsAndDivorce(t *testing.T) {
 		}
 	}
 	b.PartnerID, b.X, b.Y = a.CharID, 32800, 32800
+	b.MapID = 15 // 不在 0、4、304 的地圖去不了
+	sent(a.Session)
+	HandleRingTeleport(a.Session, a, ring, deps)
+	if a.X != startX || a.Y != startY || len(sent(a.Session)) == 0 {
+		t.Fatal("配偶在別的地圖不該傳送")
+	}
+	b.MapID = a.MapID
 	HandleRingTeleport(a.Session, a, ring, deps)
 	if a.X == startX && a.Y == startY {
 		t.Fatal("配偶在線應傳送到身邊")

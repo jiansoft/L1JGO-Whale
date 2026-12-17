@@ -126,9 +126,8 @@ func (s *ClanSystem) Create(sess *net.Session, player *world.PlayerInfo, clanNam
 
 // JoinRequest 發送加入血盟請求（面對面機制）。
 func (s *ClanSystem) JoinRequest(sess *net.Session, player *world.PlayerInfo) {
-	// 不可已在血盟中
-	if player.ClanID != 0 {
-		handler.SendServerMessage(sess, 89) // "已加入血盟"
+	// 已在血盟中：只有另一個血盟的君主能發起聯合血盟，其他人不行（Java C_JoinClan）
+	if player.ClanID != 0 && !s.canRequestMerge(sess, player) {
 		return
 	}
 
@@ -148,7 +147,7 @@ func (s *ClanSystem) JoinRequest(sess *net.Session, player *world.PlayerInfo) {
 		if member == nil {
 			continue
 		}
-		if member.Rank != world.ClanRankPrince && member.Rank != world.ClanRankGuardian {
+		if !canAcceptClanJoin(member.Rank) {
 			continue
 		}
 
@@ -172,6 +171,10 @@ func (s *ClanSystem) JoinRequest(sess *net.Session, player *world.PlayerInfo) {
 
 	if target == nil {
 		handler.SendServerMessage(sess, 90) // "對方沒有創設血盟"
+		return
+	}
+	if player.ClanID != 0 && player.ClanID == target.ClanID {
+		handler.SendServerMessage(sess, 1199) // 已經是同一血盟
 		return
 	}
 
@@ -200,12 +203,6 @@ func (s *ClanSystem) JoinResponse(sess *net.Session, responder *world.PlayerInfo
 		return
 	}
 
-	// 申請者必須仍未加入血盟
-	if applicant.ClanID != 0 {
-		handler.SendServerMessage(sess, 89)
-		return
-	}
-
 	if responder.ClanID == 0 {
 		return
 	}
@@ -217,7 +214,22 @@ func (s *ClanSystem) JoinResponse(sess *net.Session, responder *world.PlayerInfo
 
 	// 只有君主與守護騎士能同意入盟（與 JoinRequest 找對象的條件一致）
 	member := clan.Members[responder.CharID]
-	if member == nil || (member.Rank != world.ClanRankPrince && member.Rank != world.ClanRankGuardian) {
+	if member == nil || !canAcceptClanJoin(member.Rank) {
+		return
+	}
+
+	// 人數上限：魅力 × 3 × (2 + 等級 / 50)，沒完成 45 級試煉只有三分之一（Java C_Attr case 97）
+	maxMember := maxClanMembers(responder)
+	if applicant.ClanID != 0 { // 對方已有血盟：聯合血盟
+		s.mergeClans(sess, responder, applicant, clan, maxMember)
+		return
+	}
+	if maxMember <= len(clan.Members) {
+		handler.SendServerMessageArgs(applicant.Session, 188, responder.Name) // 無法接受你成為該血盟成員
+		return
+	}
+	// 君主要加入別人的血盟，收人的一方必須完成 45 級試煉
+	if applicant.ClassType == 0 && !responder.IsQuestDone(questLevel45) {
 		return
 	}
 
@@ -1024,4 +1036,124 @@ func (s *ClanSystem) HealMember(sess *net.Session, player *world.PlayerInfo, add
 		player.HP = player.MaxHP
 	}
 	handler.SendHpUpdate(sess, player)
+}
+
+// ==================== 血盟人數上限與聯合血盟 ====================
+
+// questLevel45 是 45 級試煉的任務編號（Java L1Quest.QUEST_LEVEL45）。
+const questLevel45 int32 = 3
+
+// maxClanMembers 計算血盟人數上限（Java C_Attr case 97）：魅力 × 3 × (2 + 等級 / 50)，
+// 盟主沒完成 45 級試煉時只有三分之一。
+func maxClanMembers(leader *world.PlayerInfo) int {
+	max := int(leader.Cha) * 3 * (2 + int(leader.Level)/50)
+	if !leader.IsQuestDone(questLevel45) {
+		max /= 3
+	}
+	return max
+}
+
+// canRequestMerge 判斷已有血盟的玩家能不能發起「聯合血盟」：只有自己血盟的君主可以，
+// 而且血盟不能擁有城堡或血盟小屋（Java C_JoinClan）。不行時回覆原因並傳回 false。
+func (s *ClanSystem) canRequestMerge(sess *net.Session, player *world.PlayerInfo) bool {
+	if player.ClassType != 0 { // 只有王族
+		handler.SendServerMessage(sess, 89)
+		return false
+	}
+	own := s.deps.World.Clans.GetClan(player.ClanID)
+	if own == nil {
+		return false
+	}
+	if own.LeaderID != player.CharID {
+		handler.SendServerMessage(sess, 89)
+		return false
+	}
+	if own.HasCastle != 0 || own.HasHouse != 0 {
+		handler.SendServerMessage(sess, 665)
+		return false
+	}
+	return true
+}
+
+// mergeClans 把申請者（另一個血盟的君主）的血盟整個併進同意者的血盟。
+// Java: C_Attr.changeClan — 同意者升為聯盟君主，舊血盟所有成員（含離線）變成聯盟一般成員，舊血盟刪除。
+func (s *ClanSystem) mergeClans(sess *net.Session, responder, applicant *world.PlayerInfo, clan *world.ClanInfo, maxMember int) {
+	if s.deps.Config != nil && !s.deps.Config.Gameplay.ClanAlliance || !responder.IsQuestDone(questLevel45) {
+		handler.SendServerMessage(applicant.Session, 89) // 你已經有血盟了
+		return
+	}
+	old := s.deps.World.Clans.GetClan(applicant.ClanID)
+	if old == nil || old.ClanID == clan.ClanID || applicant.ClassType != 0 || old.LeaderID != applicant.CharID {
+		return
+	}
+	if old.HasCastle != 0 || old.HasHouse != 0 {
+		handler.SendServerMessage(applicant.Session, 665)
+		return
+	}
+	if maxMember < len(clan.Members)+len(old.Members) {
+		handler.SendServerMessageArgs(applicant.Session, 188, responder.Name) // 無法接受你成為該血盟成員
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := s.deps.ClanRepo.MergeClans(ctx, old.ClanID, clan.ClanID, clan.ClanName,
+		world.ClanRankLeaguePublic, responder.CharID, world.ClanRankLeaguePrince); err != nil {
+		s.deps.Log.Error(fmt.Sprintf("聯合血盟失敗  old=%s  new=%s  err=%v", old.ClanName, clan.ClanName, err))
+		return
+	}
+
+	for _, m := range clan.Members {
+		if online := s.deps.World.GetByCharID(m.CharID); online != nil {
+			handler.SendServerMessageArgs(online.Session, 94, applicant.Name) // 你接受%0當你的血盟成員
+		}
+	}
+
+	// 同意者升為聯盟君主
+	if m := clan.Members[responder.CharID]; m != nil {
+		m.Rank = world.ClanRankLeaguePrince
+	}
+	responder.ClanRank = world.ClanRankLeaguePrince
+	responder.Dirty = true
+	sendRankChanged(responder.Session, byte(world.ClanRankLeaguePrince), responder.Name)
+
+	// 記憶體：舊血盟成員改掛新血盟
+	oldMembers := make([]*world.ClanMember, 0, len(old.Members))
+	for _, m := range old.Members {
+		oldMembers = append(oldMembers, m)
+	}
+	oldName := old.ClanName
+	s.deps.World.Clans.RemoveClan(old.ClanID)
+	for _, m := range oldMembers {
+		s.deps.World.Clans.AddMember(clan.ClanID, &world.ClanMember{
+			CharID: m.CharID, CharName: m.CharName, Rank: world.ClanRankLeaguePublic,
+		})
+		member := s.deps.World.GetByCharID(m.CharID)
+		if member == nil {
+			continue
+		}
+		member.ClanID, member.ClanName, member.ClanRank = clan.ClanID, clan.ClanName, world.ClanRankLeaguePublic
+		member.Dirty = true
+		sendRankChanged(member.Session, byte(world.ClanRankLeaguePublic), member.Name)
+		handler.SendServerMessageArgs(member.Session, 95, clan.ClanName) // 加入%0血盟
+		handler.SendClanName(member.Session, member.CharID, clan.ClanName, clan.ClanID, true)
+		sendCharResetEmblem(member.Session, member.CharID, clan.ClanID)
+		handler.SendPledgeEmblemStatus(member.Session, int(clan.EmblemStatus))
+		handler.SendClanAttention(member.Session)
+		for _, other := range s.clanVisiblePlayers(member, member.SessionID) {
+			handler.SendClanName(other.Session, member.CharID, clan.ClanName, clan.ClanID, true)
+		}
+	}
+	s.deps.Log.Info(fmt.Sprintf("聯合血盟  舊血盟=%s  併入=%s  人數=%d", oldName, clan.ClanName, len(oldMembers)))
+}
+
+// canAcceptClanJoin 判斷這個階級的盟員能不能受理入盟申請：
+// 君主、守護騎士，以及聯合血盟後的聯盟君主、聯盟副君主、聯盟守護騎士（Java C_JoinClan）。
+func canAcceptClanJoin(rank int16) bool {
+	switch rank {
+	case world.ClanRankPrince, world.ClanRankGuardian,
+		world.ClanRankLeaguePrince, world.ClanRankLeagueVicePrince, world.ClanRankLeagueGuardian:
+		return true
+	}
+	return false
 }

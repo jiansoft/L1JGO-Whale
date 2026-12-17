@@ -166,7 +166,12 @@ func HandleRingTeleport(sess *net.Session, player *world.PlayerInfo, item *world
 		return
 	}
 
-	// TODO: 寶石類戒指充電檢查（40903-40908）— 需要 InvItem 新增 ChargeCount 欄位
+	// Java C_ItemUSe：配偶必須在地圖 0、4、304，且不在任何攻城戰區域內，否則去不了（547）。
+	// Java 沒有寶石戒指充能次數的檢查，這裡也不加。
+	if !ringTeleportAllowed(partner, deps) {
+		SendServerMessage(sess, 547)
+		return
+	}
 
 	// 傳送到配偶位置
 	TeleportPlayer(sess, player, partner.X, partner.Y, partner.MapID, 5, deps)
@@ -222,4 +227,13 @@ func HeadingOffset(heading int16) (int32, int32) {
 	return headingDX[heading], headingDY[heading]
 }
 
-// TODO: sendMarriageChargeUpdate — 需要 InvItem 新增 ChargeCount 欄位後實作
+
+// ringTeleportAllowed 結婚戒指只能傳到地圖 0、4、304 上不在攻城戰區域內的配偶身邊。
+func ringTeleportAllowed(partner *world.PlayerInfo, deps *Deps) bool {
+	switch partner.MapID {
+	case 0, 4, 304:
+	default:
+		return false
+	}
+	return deps.Castles == nil || deps.Castles.GetCastleIDByArea(partner.X, partner.Y, partner.MapID) == 0
+}

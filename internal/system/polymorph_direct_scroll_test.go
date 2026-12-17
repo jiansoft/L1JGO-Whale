@@ -60,3 +60,25 @@ func TestUseDirectPolyScrollTransformsSharnaByClassAndSex(t *testing.T) {
 		t.Fatal("夏納直接變身成功後應消耗卷軸")
 	}
 }
+
+// 龍騎士覺醒中不能用變形卷軸變身，卷軸也不消耗。
+func TestPolyScrollsRefusedWhileAwakened(t *testing.T) {
+	for _, skillID := range []int32{185, 190, 195} {
+		ws := world.NewState()
+		sess := &l1net.Session{ID: 1}
+		player := addPolymorphTestPlayer(ws, &world.PlayerInfo{
+			SessionID: sess.ID, Session: sess, CharID: 1001, Name: "dk",
+			Level: 50, ClassType: 5, ClassID: 6658,
+		})
+		player.AddBuff(&world.ActiveBuff{SkillID: skillID})
+		orc := player.Inv.AddItemWithID(7001, 49220, 1, "妖魔密使變形卷軸", 472, 1000, true, 1)
+		normal := player.Inv.AddItemWithID(7002, 40088, 1, "變形卷軸", 472, 1000, true, 1)
+		poly := NewPolymorphSystem(&handler.Deps{World: ws, Log: zap.NewNop()})
+
+		poly.UseDirectPolyScroll(sess, player, orc)
+		poly.UsePolyScroll(sess, player, normal, "orc")
+		if player.TempCharGfx != 0 || player.Inv.FindByItemID(49220) == nil || player.Inv.FindByItemID(40088) == nil {
+			t.Fatalf("覺醒 %d 中不該變身或消耗卷軸：gfx=%d", skillID, player.TempCharGfx)
+		}
+	}
+}

@@ -24,14 +24,12 @@ func HandleWindows(sess *net.Session, r *packet.Reader, deps *Deps) {
 		SendMapTimerOut(sess, player)
 
 	case 0x22:
-		// 書籤排序（記憶場所順序配置）
-		// Java: readBytes() → CharBookConfigReading.storeCharBookConfig
-		// TODO: 實作書籤排序持久化
+		// 書籤排序（記憶場所順序配置）：照順序表重排書籤清單，下次存檔時一起寫入
+		handleBookmarkSort(player, r)
 
 	case 0x27:
-		// 變更書籤名稱
-		// Java: readD(changeCount) → loop { readD(bookId), readS(newName) }
-		// TODO: 實作書籤名稱修改
+		// 變更書籤名稱：readD(changeCount) → loop { readD(bookId), readS(newName) }
+		handleBookmarkRename(player, r)
 
 	case 6:
 		// 龍門（副本傳送門）
