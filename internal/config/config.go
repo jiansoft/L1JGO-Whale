@@ -51,6 +51,7 @@ type AntiCheatConfig struct {
 type EnchantConfig struct {
 	WeaponChance float64 `toml:"weapon_chance"` // success rate above safe enchant (0.0-1.0)
 	ArmorChance  float64 `toml:"armor_chance"`  // success rate above safe enchant (0.0-1.0)
+	AttrChance   float64 `toml:"attr_chance"`   // 武器屬性強化卷軸成功率（Java AttrEnchantChance，0.0-1.0）
 }
 
 type ServerConfig struct {
@@ -218,6 +219,7 @@ func defaults() *Config {
 		Enchant: EnchantConfig{
 			WeaponChance: 0.10, // Java 公式 (100+3C)/3；Java 程式預設 68 會讓 +8 以下必定成功
 			ArmorChance:  0.10, // 與武器同一份 rates 設定（EnchantChanceArmor）
+			AttrChance:   0.10, // Java rates.properties AttrEnchantChance = 10
 		},
 		World: WorldConfig{
 			WeatherEnabled:   true,

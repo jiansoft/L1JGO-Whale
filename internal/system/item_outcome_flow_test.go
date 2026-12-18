@@ -13,7 +13,7 @@ func TestEnchantOutcomesKeepInventoryConsistent(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
 	kinds := []struct{ target, scroll, slotItem int32 }{
-		{35, 40087, 0}, {35, 140087, 0}, {35, 240087, 0},
+		{itemDagger, 40087, 0}, {itemDagger, 140087, 0}, {itemDagger, 240087, 0}, // 象牙塔武器（35 等）不能用一般卷軸
 		{20016, 40074, 0}, {20016, 140074, 0}, {20016, 240074, 0},
 	}
 	seen := map[string]bool{}

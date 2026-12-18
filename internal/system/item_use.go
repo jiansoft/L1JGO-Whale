@@ -528,6 +528,11 @@ func (s *ItemUseSystem) EnchantItem(sess *net.Session, r *packet.Reader, player 
 		return
 	}
 
+	// 屬性卷軸、象牙塔卷軸各有流程；象牙塔裝備不能用一般卷軸
+	if s.specialEnchant(sess, player, scroll, target, targetInfo) {
+		return
+	}
+
 	// 驗證卷軸對應正確類別
 	if scrollInfo.UseType == "dai" && targetInfo.Category != data.CategoryWeapon {
 		return
