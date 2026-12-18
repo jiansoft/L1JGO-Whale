@@ -355,6 +355,9 @@ func processKiringku(player *world.PlayerInfo, npc *world.NpcInfo, weaponItemID 
 
 // processLightningEdge 雷雨之劍（item 264）：4% 觸發，INT/SP 係數傷害，風屬性。
 func processLightningEdge(player *world.PlayerInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo, deps *handler.Deps) int32 {
+	if player == nil || npc == nil {
+		return 0
+	}
 	if world.RandInt(100)+1 > 4 {
 		return 0
 	}

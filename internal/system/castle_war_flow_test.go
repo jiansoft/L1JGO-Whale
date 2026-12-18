@@ -223,8 +223,8 @@ func TestSiegeScheduleCrownAndTransfer(t *testing.T) {
 		t.Fatal("應查得到新城主")
 	}
 
-	// 時間到：禮物給新城主，下次攻城戰排到七天後
-	next := s.info.WarTime.Add(7 * 24 * time.Hour)
+	// 時間到：禮物給新城主，下次攻城戰排到一個間隔（預設 4 天）後
+	next := s.info.WarTime.Add(s.castle.warInterval())
 	s.castle.warEnd[1] = time.Now().Add(-time.Second)
 	before := len(s.attacker.Inv.Items)
 	ticker.Update(time.Second)
