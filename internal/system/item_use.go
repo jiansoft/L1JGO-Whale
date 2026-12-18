@@ -205,8 +205,8 @@ func (s *ItemUseSystem) UseConsumable(sess *net.Session, player *world.PlayerInf
 			}
 
 		case "cure_poison":
-			// 移除中毒 debuff。
-			handler.RemoveBuffAndRevert(player, 35, s.deps) // skill 35 = POISON
+			// Java C_ItemUSe：pc.curePoison()。毒由 PoisonType 計時管理；原本誤移除技能 35（高級治癒術）。
+			CurePoison(player, s.deps)
 			consumed = true
 			gfx := int32(pot.GfxID)
 			if gfx == 0 {
@@ -1224,10 +1224,11 @@ func (s *ItemUseSystem) BroadcastEffect(sess *net.Session, player *world.PlayerI
 func (s *ItemUseSystem) applyBrave(sess *net.Session, player *world.PlayerInfo, durationSec int, braveType byte, gfxID int32) {
 	for _, conflictID := range []int32{
 		handler.SkillStatusBrave, handler.SkillStatusElfBrave,
-		42,  // HOLY_WALK
-		150, // MOVING_ACCELERATION
-		101, // WIND_WALK
-		52,  // BLOODLUST
+		52,   // HOLY_WALK 神聖疾走
+		101,  // MOVING_ACCELERATION 行走加速
+		150,  // WIND_WALK 風之疾走
+		186,  // BLOODLUST 血之渴望
+		1026, // STATUS_BRAVE2 超級加速
 	} {
 		handler.RemoveBuffAndRevert(player, conflictID, s.deps)
 	}
