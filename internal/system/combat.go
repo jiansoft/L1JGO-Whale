@@ -709,48 +709,9 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 	// 守衛：無經驗、無善惡、無掉落（Java: L1GuardInstance 無獎勵邏輯）
 	expGain := int32(0)
 	if npc.Impl != "L1Guard" {
-		// 計算基礎經驗（套用伺服器經驗倍率）
-		baseExp := scaledExp(npc.Exp, deps.Config.Rates.ExpRate)
-
-		// 按仇恨比例分配經驗（Java: CalcExp.calcExp）
-		totalHate := GetTotalHate(npc)
-		if totalHate > 0 && len(npc.HateList) > 1 && baseExp > 0 {
-			// 多人打怪：按傷害比例分配
-			for sid, hate := range npc.HateList {
-				p := deps.World.GetBySession(sid)
-				if p == nil || p.Dead {
-					continue
-				}
-				// 經驗值乘傷害量會超過 int32
-				share := int32(int64(baseExp) * int64(hate) / int64(totalHate))
-				if share > 0 {
-					addExp(p, share, deps)
-					countMonsterKill(p)
-				}
-			}
-			expGain = baseExp
-		} else {
-			// 單人或無仇恨列表：全部給 killer（向下相容）
-			expGain = baseExp
-			if expGain > 0 {
-				addExp(killer, expGain, deps)
-			}
-			countMonsterKill(killer)
-		}
-
-		// 給予 killer 的寵物經驗（同地圖）
-		for _, pet := range deps.World.GetPetsByOwner(killer.CharID) {
-			if !pet.Dead && pet.MapID == killer.MapID {
-				petExp := scaledExp(npc.Exp, deps.Config.Rates.PetExpRate)
-				if petExp > 0 && deps.PetLife != nil {
-					deps.PetLife.AddPetExp(pet, petExp)
-					handler.SendPetHpMeter(killer.Session, pet.ID, pet.HP, pet.MaxHP)
-				}
-			}
-		}
-
-		// 善惡值只給 killer（最高仇恨者）
-		deps.PvP.AddLawfulFromNpc(killer, npc.Lawful)
+		// 經驗、善惡依仇恨分給所有攻擊者與寵物，隊伍有加成（Java CalcExp）
+		expGain = scaledExp(npc.Exp, deps.Config.Rates.ExpRate)
+		distributeNpcExp(npc, killer, deps)
 
 		// 掉落物品（支援自動分配隊伍）
 		handler.GiveDrops(killer, npc, deps)

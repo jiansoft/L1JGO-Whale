@@ -258,7 +258,7 @@ func (s *CompanionAISystem) summonAttackTarget(sum *world.SummonInfo) {
 	// 傷害歸屬主人（仇恨累加到主人 SessionID）
 	master := ws.GetByCharID(sum.OwnerCharID)
 	if master != nil && dmg > 0 {
-		AddHate(targetNpc, master.SessionID, dmg)
+		addCompanionHate(targetNpc, master, sum.ID, dmg)
 		sendCompanionHpMeter(master.Session, sum.ID, sum.HP, sum.MaxHP)
 	}
 
@@ -753,7 +753,7 @@ func (s *CompanionAISystem) petAttackTarget(pet *world.PetInfo) {
 	// 傷害歸屬主人（仇恨累加到主人 SessionID）
 	master := ws.GetByCharID(pet.OwnerCharID)
 	if master != nil && dmg > 0 {
-		AddHate(targetNpc, master.SessionID, dmg)
+		addCompanionHate(targetNpc, master, pet.ID, dmg)
 	}
 
 	// NPC 反擊 — 簡化傷害計算
@@ -818,14 +818,7 @@ func (s *CompanionAISystem) petAttackTarget(pet *world.PetInfo) {
 			}
 		}
 
-		// 寵物自身經驗（獨立於玩家經驗分配）
-		petExp := scaledExp(targetNpc.Exp, s.deps.Config.Rates.PetExpRate)
-		if petExp > 0 && s.deps.PetLife != nil {
-			s.deps.PetLife.AddPetExp(pet, petExp)
-			if master != nil {
-				sendCompanionHpMeter(master.Session, pet.ID, pet.HP, pet.MaxHP)
-			}
-		}
+		// 寵物經驗由 handleNpcDeath 依寵物自己的仇恨份額發放（Java CalcExp.AddExpPet）
 	}
 }
 

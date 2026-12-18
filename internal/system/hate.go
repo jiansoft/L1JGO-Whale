@@ -119,6 +119,19 @@ func RemoveHateTarget(npc *world.NpcInfo, sessionID uint64) {
 // ClearHateList 清空仇恨列表（NPC 死亡或重生時呼叫）。
 func ClearHateList(npc *world.NpcInfo) {
 	npc.HateList = nil
+	npc.CompanionHate = nil
+}
+
+// addCompanionHate 寵物、召喚獸的傷害：仇恨算給主人，同時記下是誰打的，分經驗時用。
+func addCompanionHate(npc *world.NpcInfo, master *world.PlayerInfo, companionID, damage int32) {
+	if master == nil || damage <= 0 {
+		return
+	}
+	AddHate(npc, master.SessionID, damage)
+	if npc.CompanionHate == nil {
+		npc.CompanionHate = make(map[int32]int32)
+	}
+	npc.CompanionHate[companionID] += damage
 }
 
 // GetTotalHate 回傳所有仇恨的累計總值（經驗分配用）。

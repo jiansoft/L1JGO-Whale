@@ -132,11 +132,12 @@ type NpcInfo struct {
 	KirtasBarrierTicks int  // Java KIRTAS_Timer _barrierTime，以 200ms tick 計數。
 
 	// AI state — 仇恨系統
-	AggroTarget uint64           // SessionID of hate target (0 = no target)，由仇恨列表驅動
-	HateList    map[uint64]int32 // 仇恨列表 — key=SessionID, value=累積傷害仇恨值
-	AttackTimer int              // ticks until next attack (cooldown)
-	MoveTimer   int              // ticks until next move towards target
-	StuckTicks  int              // consecutive ticks blocked by another entity (for stuck detection)
+	AggroTarget   uint64           // SessionID of hate target (0 = no target)，由仇恨列表驅動
+	HateList      map[uint64]int32 // 仇恨列表 — key=SessionID, value=累積傷害仇恨值
+	CompanionHate map[int32]int32  // 寵物、召喚獸造成的仇恨（key=寵物或召喚獸 ID），已同時算進主人的 HateList；分經驗時從主人扣出（Java CalcExp）
+	AttackTimer   int              // ticks until next attack (cooldown)
+	MoveTimer     int              // ticks until next move towards target
+	StuckTicks    int              // consecutive ticks blocked by another entity (for stuck detection)
 
 	MobSkillUseCounts      map[int]int // mobskill act_no -> successful uses (Java: _skillUseCount)
 	MobSkillDelayTicks     map[int]int // mobskill act_no -> remaining reuseDelay ticks
