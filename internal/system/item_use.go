@@ -958,6 +958,13 @@ func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) 
 
 	dropRate := s.deps.Config.Rates.DropRate
 	goldRate := s.deps.Config.Rates.GoldRate
+	// 地圖掉落倍率（Java MapsTable.getDropRate，舊版訓練村為 0）
+	mapRate := 1.0
+	if s.deps.MapData != nil {
+		if info := s.deps.MapData.GetInfo(npc.MapID); info != nil {
+			mapRate = info.DropRate
+		}
+	}
 
 	for _, drop := range dropList {
 		chance := drop.Chance
@@ -970,6 +977,7 @@ func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) 
 				chance = int(float64(chance) * dropRate)
 			}
 		}
+		chance = int(float64(chance) * mapRate)
 		if chance > 1000000 {
 			chance = 1000000
 		}
