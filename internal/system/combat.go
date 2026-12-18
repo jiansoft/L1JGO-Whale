@@ -2,6 +2,7 @@ package system
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/l1jgo/server/internal/core/event"
@@ -709,10 +710,7 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 	expGain := int32(0)
 	if npc.Impl != "L1Guard" {
 		// 計算基礎經驗（套用伺服器經驗倍率）
-		baseExp := npc.Exp
-		if deps.Config.Rates.ExpRate > 0 {
-			baseExp = int32(float64(baseExp) * deps.Config.Rates.ExpRate)
-		}
+		baseExp := scaledExp(npc.Exp, deps.Config.Rates.ExpRate)
 
 		// 按仇恨比例分配經驗（Java: CalcExp.calcExp）
 		totalHate := GetTotalHate(npc)
@@ -743,10 +741,7 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 		// 給予 killer 的寵物經驗（同地圖）
 		for _, pet := range deps.World.GetPetsByOwner(killer.CharID) {
 			if !pet.Dead && pet.MapID == killer.MapID {
-				petExp := npc.Exp
-				if deps.Config.Rates.PetExpRate > 0 {
-					petExp = int32(float64(petExp) * deps.Config.Rates.PetExpRate)
-				}
+				petExp := scaledExp(npc.Exp, deps.Config.Rates.PetExpRate)
 				if petExp > 0 && deps.PetLife != nil {
 					deps.PetLife.AddPetExp(pet, petExp)
 					handler.SendPetHpMeter(killer.Session, pet.ID, pet.HP, pet.MaxHP)
@@ -1262,4 +1257,18 @@ func (s *CombatSystem) swingAtEmptyTarget(req handler.AttackRequest) bool {
 	player.Session.Send(data)
 	handler.BroadcastToPlayers(ws.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, player.SessionID, player.ShowID), data)
 	return true
+}
+
+// scaledExp 把 NPC 經驗乘上伺服器倍率（Java Config.RATE_XP 直接相乘，0 倍就是沒有經驗），
+// 結果限制在 0～int32 上限。原本直接 int32(float64)，高倍率時溢位成負數或亂數；
+// 倍率設 0 時又被當成「不套用倍率」照給原始經驗。
+func scaledExp(exp int32, rate float64) int32 {
+	v := float64(exp) * rate
+	if v <= 0 || math.IsNaN(v) {
+		return 0
+	}
+	if v >= math.MaxInt32 {
+		return math.MaxInt32
+	}
+	return int32(v)
 }

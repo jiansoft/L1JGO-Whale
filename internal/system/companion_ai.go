@@ -819,10 +819,7 @@ func (s *CompanionAISystem) petAttackTarget(pet *world.PetInfo) {
 		}
 
 		// 寵物自身經驗（獨立於玩家經驗分配）
-		petExp := targetNpc.Exp
-		if s.deps.Config.Rates.PetExpRate > 0 {
-			petExp = int32(float64(petExp) * s.deps.Config.Rates.PetExpRate)
-		}
+		petExp := scaledExp(targetNpc.Exp, s.deps.Config.Rates.PetExpRate)
 		if petExp > 0 && s.deps.PetLife != nil {
 			s.deps.PetLife.AddPetExp(pet, petExp)
 			if master != nil {
