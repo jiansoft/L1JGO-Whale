@@ -43,37 +43,31 @@ func FindArrow(player *world.PlayerInfo, deps *Deps) *world.InvItem {
 // Thin handler: parse packet → queue to CombatSystem (Phase 2).
 // Format: [D targetID][H x][H y]
 func HandleAttack(sess *net.Session, r *packet.Reader, deps *Deps) {
-	player := deps.World.GetBySession(sess.ID)
-	if player == nil || player.Paralyzed || player.Sleeped {
-		return
-	}
-
-	targetID := r.ReadD()
-	_ = r.ReadH() // target x (unused, we use server position)
-	_ = r.ReadH() // target y (unused)
-
-	if deps.Combat == nil {
-		return
-	}
-	deps.Combat.QueueAttack(AttackRequest{
-		AttackerSessionID: sess.ID,
-		TargetID:          targetID,
-		IsMelee:           true,
-	})
+	queueClientAttack(sess, r, deps, true)
 }
 
 // HandleFarAttack processes C_FAR_ATTACK (opcode 123) — bow/ranged attacks.
 // Thin handler: parse packet → queue to CombatSystem (Phase 2).
 // Format: [D targetID][H x][H y]
 func HandleFarAttack(sess *net.Session, r *packet.Reader, deps *Deps) {
+	queueClientAttack(sess, r, deps, false)
+}
+
+// queueClientAttack 解析 [D 目標][H x][H y] 並排入戰鬥系統。
+// 目標座標要保留：Java C_Attack 在目標不存在或已死亡時，會朝封包座標播放空揮動作。
+func queueClientAttack(sess *net.Session, r *packet.Reader, deps *Deps, melee bool) {
+	// 截短的封包會讀成 target=0，不可當成一次攻擊。
+	if r.Remaining() < 8 {
+		return
+	}
 	player := deps.World.GetBySession(sess.ID)
-	if player == nil || player.Paralyzed || player.Sleeped {
+	if player == nil || player.Dead || player.Paralyzed || player.Sleeped {
 		return
 	}
 
 	targetID := r.ReadD()
-	_ = r.ReadH()
-	_ = r.ReadH()
+	x := int32(r.ReadH())
+	y := int32(r.ReadH())
 
 	if deps.Combat == nil {
 		return
@@ -81,6 +75,9 @@ func HandleFarAttack(sess *net.Session, r *packet.Reader, deps *Deps) {
 	deps.Combat.QueueAttack(AttackRequest{
 		AttackerSessionID: sess.ID,
 		TargetID:          targetID,
-		IsMelee:           false,
+		IsMelee:           melee,
+		TargetX:           x,
+		TargetY:           y,
+		FromClient:        true,
 	})
 }

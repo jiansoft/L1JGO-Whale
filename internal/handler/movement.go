@@ -37,27 +37,20 @@ func applyDungeonTeleportEffect(player *world.PlayerInfo) {
 	})
 }
 
-// HandleMove processes C_MOVE (opcode 29).
-// Java C_MoveChar 依語系處理 heading：
-//
-//	language=3 (Taiwan): heading ^= 0x49，且忽略客戶端 X/Y，使用伺服器座標
-//	language=5 (China) 等其他語系: heading 不做 XOR，使用客戶端傳來的 X/Y
-//
-// 我們統一使用伺服器座標（安全性考量），但 heading 解碼必須依語系區分。
+// HandleMove processes C_MOVE (opcode 29): [H x][H y][C heading]。
+// Java C_MoveChar 在台版語系（3）把 heading XOR 0x49，但登入器也可能送明文。
+// 明文（0～7）與 XOR 後（0x48～0x4F）的值域不重疊，所以直接依數值判斷，
+// 不依設定的語系強制 XOR，其餘數值一律拒絕。
+// 座標一律使用伺服器端狀態（安全性考量），不採用客戶端 X/Y。
 func HandleMove(sess *net.Session, r *packet.Reader, deps *Deps) {
+	// 截短的封包 ReadC 會回 0，會被當成「向北走」；長度不足直接丟棄。
+	if r.Remaining() < 5 {
+		return
+	}
 	_ = r.ReadH() // client X（安全考量統一忽略，使用伺服器端座標）
 	_ = r.ReadH() // client Y（同上）
-	rawHeading := r.ReadC()
-
-	// heading 解碼：台版客戶端 XOR 0x49，其他語系（簡體等）直接使用原始值
-	var heading int16
-	if deps.Config.Server.Language == 3 {
-		heading = int16(rawHeading ^ 0x49)
-	} else {
-		heading = int16(rawHeading)
-	}
-
-	if heading < 0 || heading > 7 {
+	heading, ok := decodeMoveHeading(r.ReadC())
+	if !ok {
 		return
 	}
 
@@ -72,18 +65,10 @@ func HandleMove(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	// --- 移動速度驗證（反加速外掛） ---
-	// 一般走路 ~200ms，加速 ~133ms。套用 50% 容許值（避免 tick 批次處理導致誤判）。
-	// 誤判時靜默丟棄（不觸發 rejectMove），避免全畫面彈回造成卡頓。
-	now := time.Now().UnixNano()
-	minInterval := int64(100_000_000) // 200ms * 50% = 100ms
-	if player.MoveSpeed == 1 {
-		minInterval = 66_000_000 // 133ms * 50% = 66ms
-	}
-	if player.LastMoveTime > 0 && (now-player.LastMoveTime) < minInterval {
-		return // 靜默丟棄：不發封包、不更新座標、不更新 LastMoveTime
-	}
-	player.LastMoveTime = now
+	// 不以「伺服器處理間隔」丟棄步伐：InputSystem 一次輪詢會批次處理同一連線的多個封包，
+	// 處理間隔不等於客戶端送包間隔，丟棄合法步伐會讓伺服器座標落後、角色被拉回。
+	// Java C_MoveChar 的加速檢查只在判定要斷線（R_DISPOSED）時才中止；送包頻率由網路層 PPS 上限把關。
+	player.LastMoveTime = time.Now().UnixNano()
 
 	// 永遠使用伺服器端座標（安全性考量，所有語系統一）
 	curX := player.X
@@ -329,4 +314,16 @@ func HandleChangeDirection(sess *net.Session, r *packet.Reader, deps *Deps) {
 	nearby := deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, sess.ID, player.ShowID)
 	chData := BuildChangeHeading(player.CharID, heading)
 	BroadcastToPlayers(nearby, chData)
+}
+
+// decodeMoveHeading 把 C_MOVE 的 heading 位元組轉成 0～7：明文直接使用，
+// 台版 XOR 0x49 的值還原；兩者都不是時回 false。
+func decodeMoveHeading(raw byte) (int16, bool) {
+	if raw <= 7 {
+		return int16(raw), true
+	}
+	if h := raw ^ 0x49; h <= 7 {
+		return int16(h), true
+	}
+	return 0, false
 }

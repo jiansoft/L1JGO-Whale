@@ -43,6 +43,9 @@ func (s *CombatSystem) AddExp(player *world.PlayerInfo, expGain int32) {
 
 func (s *CombatSystem) Update(_ time.Duration) {
 	for _, req := range s.requests {
+		if req.FromClient && s.swingAtEmptyTarget(req) {
+			continue
+		}
 		if req.IsMelee {
 			s.processMeleeAttack(req.AttackerSessionID, req.TargetID)
 		} else {
@@ -1215,4 +1218,40 @@ func applyWeaponDrain(player *world.PlayerInfo, npc *world.NpcInfo) {
 func countMonsterKill(p *world.PlayerInfo) {
 	p.MonsKill++
 	handler.SendPlayerStatus(p.Session, p)
+}
+
+// swingAtEmptyTarget 處理玩家攻擊封包的目標不存在或已死亡的情況：
+// Java C_Attack 以封包座標建立暫時目標並呼叫 L1Attack.actionPc，朝該座標播放空揮動作。
+// 原本 Go 直接忽略，客戶端看不到動作。回傳 true 表示已處理，不再進入一般攻擊流程。
+func (s *CombatSystem) swingAtEmptyTarget(req handler.AttackRequest) bool {
+	ws := s.deps.World
+	player := ws.GetBySession(req.AttackerSessionID)
+	if player == nil || player.Dead || player.Paralyzed || player.Sleeped {
+		return false // 交給一般流程拒絕
+	}
+	if npc := ws.GetNpc(req.TargetID); npc != nil && !npc.Dead {
+		return false
+	}
+	if target := ws.GetByCharID(req.TargetID); target != nil && !target.Dead {
+		return false
+	}
+	if pet := ws.GetPet(req.TargetID); pet != nil && !pet.Dead {
+		return false
+	}
+	if sum := ws.GetSummon(req.TargetID); sum != nil && !sum.Dead {
+		return false
+	}
+
+	// Java：攻擊前先解除絕對屏障與隱身。
+	if player.AbsoluteBarrier && s.deps.Skill != nil {
+		s.deps.Skill.CancelAbsoluteBarrier(player)
+	}
+	if player.Invisible && s.deps.Skill != nil {
+		s.deps.Skill.CancelInvisibility(player)
+	}
+	player.Heading = CalcHeading(player.X, player.Y, req.TargetX, req.TargetY)
+	data := handler.BuildAttackPacket(player.CharID, req.TargetID, 0, player.Heading)
+	player.Session.Send(data)
+	handler.BroadcastToPlayers(ws.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, player.SessionID, player.ShowID), data)
+	return true
 }
