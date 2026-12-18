@@ -154,6 +154,11 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 		}
 	}
 
+	// 妖精屬性 — "fire" / "water" / "air" / "earth" / "init"
+	if handleElfAttrAction(sess, player, objID, lowerAction, deps) {
+		return
+	}
+
 	// 旅館 NPC — "room" / "hall" / "return" / "enter" 動作
 	if handleInnAction(sess, player, objID, npc.NpcID, lowerAction, deps) {
 		return

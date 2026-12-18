@@ -124,6 +124,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		PartnerID:    ch.PartnerID,
 		HighLevel:    ch.HighLevel,
 		ExpRes:       ch.ExpRes,
+		ElfAttr:      ch.ElfAttr,
 		Karma:        ch.Karma,
 		AttackView:   true, // Java: is_attack_view 預設啟用浮動傷害數字
 		Inv:          world.NewInventory(),

@@ -47,6 +47,7 @@ type CharacterRow struct {
 	Food        int16
 	HighLevel   int16
 	ExpRes      int16 // 1 = 死亡扣過經驗，可找回一次
+	ElfAttr     int16 // 妖精屬性：0=無、1=地、2=火、4=水、8=風
 	AccessLevel int16
 	Birthday    int32
 	DeletedAt   *time.Time
@@ -68,7 +69,7 @@ func (r *CharacterRepo) LoadByAccount(ctx context.Context, accountName string) (
 		        x, y, map_id, heading,
 		        lawful, title, clan_id, clan_name, clan_rank,
 		        pk_count, karma, bonus_stats, elixir_stats, partner_id,
-		        food, high_level, access_level, birthday, deleted_at, exp_res
+		        food, high_level, access_level, birthday, deleted_at, exp_res, elf_attr
 		 FROM characters
 		 WHERE account_name = $1 AND deleted_at IS NULL
 		 ORDER BY id`, accountName,
@@ -88,7 +89,7 @@ func (r *CharacterRepo) LoadByAccount(ctx context.Context, accountName string) (
 			&c.X, &c.Y, &c.MapID, &c.Heading,
 			&c.Lawful, &c.Title, &c.ClanID, &c.ClanName, &c.ClanRank,
 			&c.PKCount, &c.Karma, &c.BonusStats, &c.ElixirStats, &c.PartnerID,
-			&c.Food, &c.HighLevel, &c.AccessLevel, &c.Birthday, &c.DeletedAt, &c.ExpRes,
+			&c.Food, &c.HighLevel, &c.AccessLevel, &c.Birthday, &c.DeletedAt, &c.ExpRes, &c.ElfAttr,
 		); err != nil {
 			return nil, err
 		}
@@ -184,15 +185,15 @@ func (r *CharacterRepo) SaveCharacter(ctx context.Context, c *CharacterRow) erro
 			bonus_stats = $18, elixir_stats = $19,
 			clan_id = $20, clan_name = $21, clan_rank = $22,
 			title = $23, karma = $24, pk_count = $25, food = $26,
-			high_level = $27, exp_res = $28, partner_id = $29
-		WHERE name = $30`,
+			high_level = $27, exp_res = $28, partner_id = $29, elf_attr = $30
+		WHERE name = $31`,
 		c.Level, c.Exp, c.HP, c.MP, c.MaxHP, c.MaxMP,
 		c.X, c.Y, c.MapID, c.Heading,
 		c.Lawful, c.Str, c.Dex, c.Con, c.Wis, c.Cha, c.Intel,
 		c.BonusStats, c.ElixirStats,
 		c.ClanID, c.ClanName, c.ClanRank,
 		c.Title, c.Karma, c.PKCount, c.Food,
-		c.HighLevel, c.ExpRes, c.PartnerID,
+		c.HighLevel, c.ExpRes, c.PartnerID, c.ElfAttr,
 		c.Name,
 	)
 	return err
@@ -371,7 +372,7 @@ func (r *CharacterRepo) LoadByName(ctx context.Context, name string) (*Character
 		        x, y, map_id, heading,
 		        lawful, title, clan_id, clan_name, clan_rank,
 		        pk_count, karma, bonus_stats, elixir_stats, partner_id,
-		        food, high_level, access_level, birthday, deleted_at, exp_res
+		        food, high_level, access_level, birthday, deleted_at, exp_res, elf_attr
 		 FROM characters WHERE name = $1 AND deleted_at IS NULL`, name,
 	).Scan(
 		&c.ID, &c.AccountName, &c.Name, &c.ClassType, &c.Sex, &c.ClassID,
@@ -380,7 +381,7 @@ func (r *CharacterRepo) LoadByName(ctx context.Context, name string) (*Character
 		&c.X, &c.Y, &c.MapID, &c.Heading,
 		&c.Lawful, &c.Title, &c.ClanID, &c.ClanName, &c.ClanRank,
 		&c.PKCount, &c.Karma, &c.BonusStats, &c.ElixirStats, &c.PartnerID,
-		&c.Food, &c.HighLevel, &c.AccessLevel, &c.Birthday, &c.DeletedAt, &c.ExpRes,
+		&c.Food, &c.HighLevel, &c.AccessLevel, &c.Birthday, &c.DeletedAt, &c.ExpRes, &c.ElfAttr,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

@@ -62,6 +62,7 @@ func CharacterSaveRow(p *world.PlayerInfo) *persist.CharacterRow {
 		HighLevel:   max(p.HighLevel, level),
 		Exp:         int64(p.Exp),
 		ExpRes:      p.ExpRes,
+		ElfAttr:     p.ElfAttr,
 		HP:          hp,
 		MP:          mp,
 		MaxHP:       base.MaxHP,
