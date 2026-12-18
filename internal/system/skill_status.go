@@ -905,7 +905,7 @@ var playerDebuffSkills = map[int32]bool{
 //	clamp(prob, 10, 90)
 //	success = rand(100) < prob
 func (s *SkillSystem) checkPlayerMRResist(caster, target *world.PlayerInfo) bool {
-	prob := 50 + (int(caster.Level)-int(target.Level))*3 + int(caster.Intel) - int(target.MR)
+	prob := 50 + (int(caster.Level)-int(target.Level))*3 + int(caster.Intel) - int(handler.TotalMR(target))
 	if prob < 10 {
 		prob = 10
 	}

@@ -378,8 +378,10 @@ func (s *EquipSystem) RecalcEquipStats(sess *net.Session, player *world.PlayerIn
 //  3. 計算裝備屬性加成
 func (s *EquipSystem) InitEquipStats(player *world.PlayerInfo) {
 	player.AC = int16(s.deps.Config.Gameplay.BaseAC)
+	player.BaseACAdj = 0
 	detectActiveArmorSet(player, s.deps.ArmorSets)
 	applyEquipStats(player, s.deps.Items, s.deps.ArmorSets, s.deps.ItemPowers)
+	handler.SyncBaseACMR(player) // 等級與敏捷的 AC、職業與精神的抗魔（Java resetBaseAc/resetBaseMr）
 	s.restoreHasteItemStateOnInit(player)
 }
 

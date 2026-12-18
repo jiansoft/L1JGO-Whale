@@ -940,7 +940,7 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 					AttackerDEX:     int(npc.DEX),
 					TargetAC:        int(p.AC),
 					TargetLevel:     int(p.Level),
-					TargetMR:        int(p.MR),
+					TargetMR:        int(handler.TotalMR(p)),
 				}
 				res := s.deps.Scripting.CalcSkillDamage(sctx)
 				dmg := int32(res.Damage)
@@ -975,7 +975,7 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 				AttackerDEX:     int(npc.DEX),
 				TargetAC:        int(target.AC),
 				TargetLevel:     int(target.Level),
-				TargetMR:        int(target.MR),
+				TargetMR:        int(handler.TotalMR(target)),
 			}
 			res := s.deps.Scripting.CalcSkillDamage(sctx)
 			damage := int32(res.Damage)

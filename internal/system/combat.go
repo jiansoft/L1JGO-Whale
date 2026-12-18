@@ -910,6 +910,7 @@ func afterLevelChange(player *world.PlayerInfo, gap int16, deps *handler.Deps) {
 		return
 	}
 	player.Dirty = true
+	handler.SyncBaseACMR(player)
 	// 發送完整狀態更新（客戶端偵測等級變化後自動播放升級特效）
 	handler.SendPlayerStatus(player.Session, player)
 	defer handler.ApplyLevelRules(player, gap > 0, deps)

@@ -63,7 +63,9 @@ type PlayerInfo struct {
 	WisdomTicks               int   // remaining ticks for wisdom buff (0 = expired)
 	WisdomSP                  int16 // SP bonus from wisdom potion (removed when buff expires)
 	AC                        int16 // current AC (base 10 - equipment bonus; lower = better)
-	MR                        int16 // magic resistance
+	MR                        int16 // 裝備、魔法等加成的抗魔（S_SPMR 送的值）；判定時要加上 BaseMR
+	BaseACAdj                 int16 // 等級與基礎敏捷帶來的 AC 調整（Java resetBaseAc 的 calcAc - 10，已算進 AC）
+	BaseMR                    int16 // 職業、精神、等級/2 的基礎抗魔（Java resetBaseMr，不算進 MR）
 	HitMod                    int16 // melee hit bonus from buffs
 	DmgMod                    int16 // melee damage bonus from buffs
 	BowHitMod                 int16 // bow hit bonus from buffs

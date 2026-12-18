@@ -234,7 +234,7 @@ func (s *SkillSystem) buildPlayerSkillDamageContext(player, target *world.Player
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
 		TargetAC:                 int(target.AC),
 		TargetLevel:              int(target.Level),
-		TargetMR:                 int(target.MR),
+		TargetMR:                 int(handler.TotalMR(target)),
 		TargetFireRes:            int(target.FireRes),
 		TargetWaterRes:           int(target.WaterRes),
 		TargetWindRes:            int(target.WindRes),

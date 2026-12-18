@@ -33,7 +33,7 @@ func (s *SkillSystem) executeShapeChangePlayer(sess *net.Session, caster, target
 		handler.SendShowPolyList(target.Session, target.CharID)
 		return
 	}
-	if !sameClan(caster, target) && !shapeChangeProbability(caster, target.Level, target.MR) {
+	if !sameClan(caster, target) && !shapeChangeProbability(caster, target.Level, handler.TotalMR(target)) {
 		s.sendCastFail(sess)
 		return
 	}
