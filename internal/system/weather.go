@@ -11,16 +11,22 @@ import (
 // WeatherSystem checks for game-hour changes and randomizes weather on each
 // new hour. Broadcasts S_WEATHER to all online players. Phase 3 (PostUpdate).
 type WeatherSystem struct {
-	world *world.State
+	world   *world.State
+	enabled bool
 }
 
-func NewWeatherSystem(ws *world.State) *WeatherSystem {
-	return &WeatherSystem{world: ws}
+// NewWeatherSystem 建立天氣系統。enabled 對應設定檔 weather_enabled：關閉時不自動變天，
+// 維持晴天或 GM 設定的天氣（Java 預設不自動變天）。
+func NewWeatherSystem(ws *world.State, enabled bool) *WeatherSystem {
+	return &WeatherSystem{world: ws, enabled: enabled}
 }
 
 func (s *WeatherSystem) Phase() coresys.Phase { return coresys.PhasePostUpdate }
 
 func (s *WeatherSystem) Update(_ time.Duration) {
+	if !s.enabled {
+		return
+	}
 	gt := world.GameTimeNow()
 	curHour := gt.Hour()
 	if s.world.LastHour < 0 {

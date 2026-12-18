@@ -873,8 +873,11 @@ func addExp(player *world.PlayerInfo, expGain int32, deps *handler.Deps) {
 	player.Exp = clampPlayerExp(player.Exp, expGain)
 	gap := syncLevelWithExp(player, deps)
 
-	// 發送經驗值更新
-	handler.SendExpUpdate(player.Session, player.Level, player.Exp)
+	// 等級沒變才送 S_Exp。升降級時由 afterLevelChange 的 S_OwnCharStatus 首次帶出新等級與經驗（Java levelUp），
+	// 先送 S_Exp 會讓客戶端提早更新等級，看不出升級（不播升級特效）。
+	if gap == 0 {
+		handler.SendExpUpdate(player.Session, player.Level, player.Exp)
+	}
 	if expGain > 0 {
 		handler.SendShowDrop(player.Session, handler.ShowDropExp, expGain)
 	}

@@ -23,7 +23,7 @@ func TestWeatherAndStreetLights(t *testing.T) {
 	p := w.player(t, 1, "甲")
 	ws := w.deps.World
 
-	weather := NewWeatherSystem(ws)
+	weather := NewWeatherSystem(ws, true)
 	weather.Phase()
 	setGameHour(t, 10)
 	ws.LastHour = -1
