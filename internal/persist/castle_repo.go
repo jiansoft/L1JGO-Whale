@@ -2,6 +2,7 @@ package persist
 
 import (
 	"context"
+	"fmt"
 	"time"
 )
 
@@ -75,4 +76,25 @@ func (r *CastleRepo) ResetForWar(ctx context.Context, castleID int32) error {
 		`UPDATE castles SET tax_rate = 10, public_money = 0 WHERE castle_id = $1`,
 		castleID)
 	return err
+}
+
+// UpdatePublicMoneyWithInventory 更新城堡寶庫金額，並在同一個交易內寫入存提款後的背包，
+// 當機時金幣不會同時留在寶庫與背包。
+func (r *CastleRepo) UpdatePublicMoneyWithInventory(ctx context.Context, castleID int32, money int64, snap InventorySnapshot) error {
+	tx, err := r.db.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(context.Background())
+	tag, err := tx.Exec(ctx, `UPDATE castles SET public_money = $1 WHERE castle_id = $2`, money, castleID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("城堡 %d 不存在", castleID)
+	}
+	if err := saveInventoryTx(ctx, tx, snap.CharID, snap.Inv, snap.Equip); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

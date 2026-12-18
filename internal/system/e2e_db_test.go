@@ -116,3 +116,21 @@ func dwords(values ...int32) *packet.Reader {
 	}
 	return packet.NewReader(w.RawBytes())
 }
+
+// seedFlowChars 在測試 schema 建立指定 ID 的角色資料列，讓需要寫入整份背包
+// （character_items 有外鍵）的流程可以成功提交。
+func seedFlowChars(t *testing.T, db *persist.DB, ids ...int32) {
+	t.Helper()
+	ctx := context.Background()
+	if _, err := db.Pool.Exec(ctx, `INSERT INTO accounts (name, password_hash) VALUES ('flowseed', '') ON CONFLICT DO NOTHING`); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if _, err := db.Pool.Exec(ctx, `INSERT INTO characters
+			(id, account_name, name, class_type, sex, class_id, str, dex, con, wis, cha, intel, hp, mp, max_hp, max_mp)
+			VALUES ($1::int, 'flowseed', 'flowseed' || $1::int::text, 0, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10)
+			ON CONFLICT (id) DO NOTHING`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

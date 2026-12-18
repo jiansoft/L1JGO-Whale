@@ -52,7 +52,8 @@ func TestCastleWarGiftUsesItemCreate(t *testing.T) {
 	}
 }
 
-func TestCastleWithdrawUsesItemCreateForAdena(t *testing.T) {
+// 沒有資料庫時提款直接放進背包（併入既有金幣），不經 ItemCreate；背包滿且沒有金幣時回 263。
+func TestCastleWithdrawAddsAdenaToInventory(t *testing.T) {
 	client, server := stdnet.Pipe()
 	defer client.Close()
 	defer server.Close()
@@ -81,17 +82,31 @@ func TestCastleWithdrawUsesItemCreateForAdena(t *testing.T) {
 
 	sys.Withdraw(sess, player, 1, 120)
 
-	if itemCreate.calls != 1 {
-		t.Fatalf("ItemCreate 呼叫次數錯誤：got %d want 1", itemCreate.calls)
+	if itemCreate.calls != 0 {
+		t.Fatalf("提款不應經 ItemCreate：got %d", itemCreate.calls)
 	}
-	if itemCreate.itemID != world.AdenaItemID || itemCreate.count != 120 {
-		t.Fatalf("ItemCreate 參數錯誤：got item=%d count=%d want item=%d count=120", itemCreate.itemID, itemCreate.count, world.AdenaItemID)
+	if a := player.Inv.FindByItemID(world.AdenaItemID); a == nil || a.Count != 120 || a.Bless != 1 {
+		t.Fatalf("背包金幣錯誤：%+v", a)
 	}
 	if sys.castles[1].PublicMoney != 380 {
 		t.Fatalf("城堡資金扣除錯誤：got %d want 380", sys.castles[1].PublicMoney)
 	}
 	if !player.Dirty {
 		t.Fatal("領出金幣成功後應標記玩家 Dirty")
+	}
+
+	sys.Withdraw(sess, player, 1, 80)
+	if a := player.Inv.FindByItemID(world.AdenaItemID); a.Count != 200 || sys.castles[1].PublicMoney != 300 {
+		t.Fatalf("第二次提款要併入既有金幣：%d 公庫=%d", a.Count, sys.castles[1].PublicMoney)
+	}
+
+	full := &world.PlayerInfo{SessionID: 1, CharID: 2, ClanID: 7, ClanRank: world.ClanRankPrince, Session: sess, Inv: world.NewInventory()}
+	for range world.MaxInventorySize {
+		full.Inv.AddItem(1, 1, "劍", 0, 0, false, 1)
+	}
+	sys.Withdraw(sess, full, 1, 50)
+	if full.Inv.FindByItemID(world.AdenaItemID) != nil || sys.castles[1].PublicMoney != 300 {
+		t.Fatal("背包滿時不可提款")
 	}
 }
 

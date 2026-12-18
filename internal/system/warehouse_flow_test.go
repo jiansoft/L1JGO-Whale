@@ -23,6 +23,7 @@ const (
 func newWarehouseFlow(t *testing.T) (*WarehouseSystem, *handler.Deps) {
 	t.Helper()
 	db := newFlowDB(t)
+	seedFlowChars(t, db, 1, 2, 3)
 	deps := newFlowDeps(t)
 	deps.WarehouseRepo = persist.NewWarehouseRepo(db)
 	deps.Config.Gameplay.WarehousePersonalFee = 30

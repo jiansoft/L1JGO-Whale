@@ -19,7 +19,9 @@ func TestCastleEdges(t *testing.T) {
 	if s.GetCastle(1) != nil || s.GetTaxRate(1) != 0 || s.IsAnyWarNow() {
 		t.Fatal("載入失敗時不應有城堡狀態")
 	}
-	d.CastleRepo = persist.NewCastleRepo(newFlowDB(t))
+	castleDB := newFlowDB(t)
+	seedFlowChars(t, castleDB, 1, 2)
+	d.CastleRepo = persist.NewCastleRepo(castleDB)
 	d.ClanRepo = persist.NewClanRepo(closedDB(t))
 	d.World.Clans.AddClan(&world.ClanInfo{ClanID: 9, ClanName: "守城", HasCastle: 1, LeaderID: 1, Members: map[int32]*world.ClanMember{}})
 	s = NewCastleSystem(d)

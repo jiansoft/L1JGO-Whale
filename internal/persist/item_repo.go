@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -117,7 +118,15 @@ func (r *ItemRepo) SaveInventory(ctx context.Context, charID int32, inv *world.I
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if err := saveInventoryTx(ctx, tx, charID, inv, equip); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
 
+// saveInventoryTx 在既有交易內以「刪除後整份重寫」保存背包，供需要和其他資料列
+// 一起原子提交的流程使用（例如倉庫存取）。
+func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.Inventory, equip *world.Equipment) error {
 	// Delete all existing items for this character
 	if _, err := tx.Exec(ctx, `DELETE FROM character_items WHERE char_id = $1`, charID); err != nil {
 		return err
@@ -157,5 +166,5 @@ func (r *ItemRepo) SaveInventory(ctx context.Context, charID int32, inv *world.I
 		}
 	}
 
-	return tx.Commit(ctx)
+	return nil
 }

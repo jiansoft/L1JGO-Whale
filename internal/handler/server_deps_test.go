@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
@@ -16,6 +17,7 @@ func newServerDeps(t *testing.T) *handler.Deps {
 	const dir = "../../data/yaml/"
 	db := newFlowDB(t)
 	deps := newItemDeps(t)
+	seedCharRows(t, db)
 
 	deps.AccountRepo = persist.NewAccountRepo(db)
 	deps.CharRepo = persist.NewCharacterRepo(db)
@@ -84,4 +86,23 @@ func newServerDeps(t *testing.T) *handler.Deps {
 	deps.PetRepo = persist.NewPetRepo(db)
 	deps.WorldLeaver = system.NewInputSystem(nil, nil, nil, 0, deps.AccountRepo, deps.CharRepo, deps.ItemRepo, deps.BuffRepo, deps.World, deps.MapData, deps.PetRepo, deps.Log)
 	return deps
+}
+
+// seedCharRows 建立 ID 1～9 的角色資料列（測試玩家用的 CharID），讓需要整份背包
+// 寫入的流程（倉庫、城堡寶庫，character_items 有外鍵）可以提交；角色序號跳到 1000 之後，
+// 測試自己建立的角色不會撞號。
+func seedCharRows(t *testing.T, db *persist.DB) {
+	t.Helper()
+	ctx := context.Background()
+	for _, sql := range []string{
+		`INSERT INTO accounts (name, password_hash) VALUES ('flowseed', '') ON CONFLICT DO NOTHING`,
+		`INSERT INTO characters (id, account_name, name, class_type, sex, class_id, str, dex, con, wis, cha, intel, hp, mp, max_hp, max_mp)
+		 SELECT g, 'flowseed', 'flowseed' || g, 0, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10 FROM generate_series(1, 9) g
+		 ON CONFLICT (id) DO NOTHING`,
+		`SELECT setval(pg_get_serial_sequence('characters', 'id'), GREATEST(1000, (SELECT max(id) FROM characters)))`,
+	} {
+		if _, err := db.Pool.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
 }

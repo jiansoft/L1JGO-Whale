@@ -11,6 +11,7 @@ import (
 
 func TestCastleTreasuryAndTax(t *testing.T) {
 	db := newFlowDB(t)
+	seedFlowChars(t, db, 1, 2)
 	deps := newFlowDeps(t)
 	deps.ItemCreate = NewItemCreateSystem(deps)
 	deps.CastleRepo = persist.NewCastleRepo(db)

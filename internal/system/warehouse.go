@@ -391,22 +391,17 @@ nextOrder:
 
 		// 檢查倉庫中是否已有同種可堆疊物品
 		if stackable {
-			found := false
-			for _, wc := range player.WarehouseItems {
-				if wc.ItemID == invItem.ItemID {
-					err := s.deps.WarehouseRepo.AddToStack(ctx, wc.DbID, qty)
-					if err != nil {
-						s.deps.Log.Error("倉庫堆疊新增失敗", zap.Error(err))
-						// 不可退回新增一列，否則同一道具分成兩疊
-						continue nextOrder
-					}
-					wc.Count += qty
-					found = true
-					break
+			if i := slices.IndexFunc(player.WarehouseItems, func(wc *world.WarehouseCache) bool { return wc.ItemID == invItem.ItemID }); i >= 0 {
+				wc := player.WarehouseItems[i]
+				// 先扣記憶體背包，交易內寫入的就是存入後的背包；失敗時還原。
+				removed, undo := takeFromInventory(player.Inv, invItem, qty)
+				if err := s.deps.WarehouseRepo.AddToStackWithInventory(ctx, wc.DbID, qty, inventorySnapshot(player)); err != nil {
+					undo()
+					s.deps.Log.Error("倉庫堆疊新增失敗", zap.Error(err))
+					// 不可退回新增一列，否則同一道具分成兩疊
+					continue nextOrder
 				}
-			}
-			if found {
-				removed := player.Inv.RemoveItem(o.objectID, qty)
+				wc.Count += qty
 				if removed {
 					handler.SendRemoveInventoryItem(sess, o.objectID)
 				} else {
@@ -423,14 +418,14 @@ nextOrder:
 		// 新增倉庫物品
 		whItem := warehouseItemFromInvItem(dbAccountName, player.Name, whType, invItem, qty)
 
-		dbID, err := s.deps.WarehouseRepo.Deposit(ctx, whItem)
+		removed, undo := takeFromInventory(player.Inv, invItem, qty)
+		dbID, err := s.deps.WarehouseRepo.DepositWithInventory(ctx, whItem, inventorySnapshot(player))
 		if err != nil {
+			undo()
 			s.deps.Log.Error("倉庫存入失敗", zap.Error(err))
 			continue
 		}
 
-		// 從背包移除
-		removed := player.Inv.RemoveItem(o.objectID, qty)
 		if removed {
 			handler.SendRemoveInventoryItem(sess, o.objectID)
 		} else {
@@ -513,6 +508,14 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 	ctx := context.Background()
 	var transferred int
 
+	// 手續費每次操作收一次：在第一筆成功取出的同一個交易內一起寫入，失敗就還原、留給下一筆。
+	feeItemID, fee := int32(world.AdenaItemID), personalFee
+	if whType == handler.WhTypeElf {
+		feeItemID, fee = mithrilItemID, elfFee
+	}
+	var feeItem *world.InvItem
+	feeRemoved, feePaid := false, false
+
 	for _, o := range orders {
 		var wc *world.WarehouseCache
 		var wcIndex int
@@ -542,36 +545,29 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 			continue
 		}
 
-		fullyRemoved, err := s.deps.WarehouseRepo.Withdraw(ctx, wc.DbID, qty)
+		// 先改記憶體背包（收費、放入道具），交易內寫入的就是取出後的背包；失敗時全部還原。
+		undoFee := func() {}
+		if !feePaid && fee > 0 {
+			if feeItem = player.Inv.FindByItemID(feeItemID); feeItem != nil {
+				feeRemoved, undoFee = takeFromInventory(player.Inv, feeItem, fee)
+			}
+		}
+		item, wasExisting, undoAdd := putIntoInventory(player.Inv, wc, qty)
+
+		fullyRemoved, err := s.deps.WarehouseRepo.WithdrawWithInventory(ctx, wc.DbID, qty, inventorySnapshot(player))
 		if err != nil {
+			undoAdd()
+			undoFee()
 			s.deps.Log.Error("倉庫取出失敗", zap.Error(err))
 			continue
 		}
+		feePaid = true
 
 		if fullyRemoved || qty >= wc.Count {
 			player.WarehouseItems = append(player.WarehouseItems[:wcIndex], player.WarehouseItems[wcIndex+1:]...)
 		} else {
 			wc.Count -= qty
 		}
-
-		existing := player.Inv.FindByItemID(wc.ItemID)
-		wasExisting := existing != nil && wc.Stackable
-
-		objID := int32(0)
-		if !wc.Stackable {
-			objID = wc.TempObjID
-		}
-		item := player.Inv.AddItemWithID(
-			objID,
-			wc.ItemID,
-			qty,
-			wc.Name,
-			wc.InvGfx,
-			wc.Weight,
-			wc.Stackable,
-			byte(wc.Bless),
-		)
-		copyWarehouseCacheState(item, wc)
 
 		if wasExisting {
 			handler.SendItemCountUpdate(sess, item)
@@ -587,29 +583,11 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		transferred++
 	}
 
-	// 每次操作扣一次費用（非每物品）
-	if transferred > 0 {
-		if whType == handler.WhTypeElf {
-			mithril := player.Inv.FindByItemID(mithrilItemID)
-			if mithril != nil {
-				removed := player.Inv.RemoveItem(mithril.ObjectID, elfFee)
-				if removed {
-					handler.SendRemoveInventoryItem(sess, mithril.ObjectID)
-				} else {
-					handler.SendItemCountUpdate(sess, mithril)
-				}
-			}
+	if feePaid && feeItem != nil {
+		if feeRemoved {
+			handler.SendRemoveInventoryItem(sess, feeItem.ObjectID)
 		} else {
-			adena := player.Inv.FindByItemID(world.AdenaItemID)
-			if adena != nil {
-				adena.Count -= personalFee
-				if adena.Count <= 0 {
-					player.Inv.RemoveItem(adena.ObjectID, 0)
-					handler.SendRemoveInventoryItem(sess, adena.ObjectID)
-				} else {
-					handler.SendItemCountUpdate(sess, adena)
-				}
-			}
+			handler.SendItemCountUpdate(sess, feeItem)
 		}
 	}
 	handler.SendWeightUpdate(sess, player)
@@ -629,5 +607,50 @@ func (s *WarehouseSystem) releaseClanWarehouseLock(player *world.PlayerInfo) {
 	clan := s.deps.World.Clans.GetClan(player.ClanID)
 	if clan != nil && clan.WarehouseUsingCharID == player.CharID {
 		clan.WarehouseUsingCharID = 0
+	}
+}
+
+// inventorySnapshot 回傳要和倉庫異動一起寫入的整份背包。
+func inventorySnapshot(p *world.PlayerInfo) persist.InventorySnapshot {
+	return persist.InventorySnapshot{CharID: p.CharID, Inv: p.Inv, Equip: &p.Equip}
+}
+
+// takeFromInventory 從記憶體背包扣除 qty 個（數量不足或不可堆疊時整格移除），
+// 回傳是否整格移除與還原函式。
+func takeFromInventory(inv *world.Inventory, item *world.InvItem, qty int32) (removed bool, undo func()) {
+	before := item.Count
+	idx := slices.Index(inv.Items, item)
+	removed = inv.RemoveItem(item.ObjectID, qty)
+	return removed, func() {
+		item.Count = before
+		if removed && idx >= 0 {
+			inv.Items = slices.Insert(inv.Items, min(idx, len(inv.Items)), item)
+		}
+	}
+}
+
+// putIntoInventory 把倉庫道具放進記憶體背包（可堆疊時併入既有堆疊），
+// 回傳背包中的道具、是否併入既有堆疊與還原函式。
+func putIntoInventory(inv *world.Inventory, wc *world.WarehouseCache, qty int32) (item *world.InvItem, merged bool, undo func()) {
+	existing := inv.FindByItemID(wc.ItemID)
+	merged = existing != nil && wc.Stackable
+	var before world.InvItem
+	if merged {
+		before = *existing
+	}
+	objID := int32(0)
+	if !wc.Stackable {
+		objID = wc.TempObjID
+	}
+	item = inv.AddItemWithID(objID, wc.ItemID, qty, wc.Name, wc.InvGfx, wc.Weight, wc.Stackable, byte(wc.Bless))
+	copyWarehouseCacheState(item, wc)
+	return item, merged, func() {
+		if merged {
+			*item = before
+			return
+		}
+		if i := slices.Index(inv.Items, item); i >= 0 {
+			inv.Items = slices.Delete(inv.Items, i, i+1)
+		}
 	}
 }

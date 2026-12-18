@@ -3,6 +3,7 @@ package system
 import (
 	"context"
 	"math/rand"
+	"slices"
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
@@ -143,22 +144,20 @@ func (s *CastleSystem) Deposit(sess *net.Session, player *world.PlayerInfo, cast
 		return
 	}
 
-	// 扣金幣
-	adena.Count -= amount
+	// 先改記憶體（扣金幣、加寶庫），再把寶庫與背包在同一個交易內寫入；失敗時全部還原。
+	removed, undo := takeFromInventory(player.Inv, adena, amount)
+	ci.PublicMoney += int64(amount)
+	if err := s.saveTreasury(player, castleID, ci.PublicMoney); err != nil {
+		undo()
+		ci.PublicMoney -= int64(amount)
+		s.deps.Log.Error("城堡寶庫存入失敗", zap.Int32("castle", castleID), zap.Error(err))
+		return
+	}
 	player.Dirty = true
-	if adena.Count <= 0 {
-		player.Inv.RemoveItem(adena.ObjectID, 0)
+	if removed {
 		handler.SendRemoveInventoryItem(sess, adena.ObjectID)
 	} else {
 		handler.SendItemCountUpdate(sess, adena)
-	}
-
-	// 加寶庫
-	ci.PublicMoney += int64(amount)
-	if s.deps.CastleRepo != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		_ = s.deps.CastleRepo.UpdatePublicMoney(ctx, castleID, ci.PublicMoney)
 	}
 
 	handler.SendServerMessageArgs(sess, 143, handler.Itoa(amount))
@@ -183,33 +182,39 @@ func (s *CastleSystem) Withdraw(sess *net.Session, player *world.PlayerInfo, cas
 		return
 	}
 
-	// 扣寶庫
-	ci.PublicMoney -= int64(amount)
-	if s.deps.CastleRepo != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		_ = s.deps.CastleRepo.UpdatePublicMoney(ctx, castleID, ci.PublicMoney)
-	}
-
-	// 加金幣
-	if s.deps.ItemCreate != nil {
-		if _, ok := s.deps.ItemCreate.GiveItem(sess, player, world.AdenaItemID, amount); ok {
-			player.Dirty = true
-			handler.SendServerMessageArgs(sess, 142, handler.Itoa(amount))
-			return
-		}
-	}
+	// 先改記憶體（扣寶庫、放金幣），再把寶庫與背包在同一個交易內寫入；失敗時全部還原。
 	itemInfo := s.deps.Items.Get(world.AdenaItemID)
-	destItem := player.Inv.AddItem(world.AdenaItemID, amount, "金幣", 0, 0, true, 0)
-	if itemInfo != nil {
-		destItem.InvGfx = itemInfo.InvGfx
-		destItem.Weight = itemInfo.Weight
-		destItem.Name = itemInfo.Name
+	if player.Inv.FindByItemID(world.AdenaItemID) == nil && player.Inv.IsFull() {
+		handler.SendServerMessage(sess, 263)
+		return
+	}
+	destItem, merged, undo := addAdena(player.Inv, amount, itemInfo)
+	ci.PublicMoney -= int64(amount)
+	if err := s.saveTreasury(player, castleID, ci.PublicMoney); err != nil {
+		undo()
+		ci.PublicMoney += int64(amount)
+		s.deps.Log.Error("城堡寶庫領出失敗", zap.Int32("castle", castleID), zap.Error(err))
+		return
 	}
 	player.Dirty = true
-	handler.SendAddItem(sess, destItem, itemInfo)
+	if merged {
+		handler.SendItemCountUpdate(sess, destItem)
+	} else {
+		handler.SendAddItem(sess, destItem, itemInfo)
+	}
+	handler.SendWeightUpdate(sess, player)
 
 	handler.SendServerMessageArgs(sess, 142, handler.Itoa(amount))
+}
+
+// saveTreasury 把城堡寶庫金額與玩家背包一起寫入；沒有資料庫（測試）時視為成功。
+func (s *CastleSystem) saveTreasury(player *world.PlayerInfo, castleID int32, money int64) error {
+	if s.deps.CastleRepo == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	return s.deps.CastleRepo.UpdatePublicMoneyWithInventory(ctx, castleID, money, inventorySnapshot(player))
 }
 
 // GetTaxRate 取得城堡當前稅率。
@@ -1101,4 +1106,23 @@ func buildEffectLocation(x, y, gfxID int32) []byte {
 	w.WriteH(uint16(y))
 	w.WriteH(uint16(gfxID))
 	return w.Bytes()
+}
+
+// addAdena 把金幣放進記憶體背包（有金幣就併入），回傳背包中的金幣、是否併入與還原函式。
+func addAdena(inv *world.Inventory, amount int32, info *data.ItemInfo) (item *world.InvItem, merged bool, undo func()) {
+	if existing := inv.FindByItemID(world.AdenaItemID); existing != nil {
+		before := existing.Count
+		existing.Count = world.AddCount(existing.Count, amount)
+		return existing, true, func() { existing.Count = before }
+	}
+	name, gfx, weight, bless := "金幣", int32(0), int32(0), byte(1)
+	if info != nil {
+		name, gfx, weight, bless = info.Name, info.InvGfx, info.Weight, byte(info.Bless)
+	}
+	item = inv.AddItem(world.AdenaItemID, amount, name, gfx, weight, true, bless)
+	return item, false, func() {
+		if i := slices.Index(inv.Items, item); i >= 0 {
+			inv.Items = slices.Delete(inv.Items, i, i+1)
+		}
+	}
 }

@@ -11,6 +11,7 @@ import (
 // 倉庫寫入失敗時，道具留在原處、手續費不收。
 func TestWarehouseKeepsItemsWhenDatabaseFails(t *testing.T) {
 	db := newFlowDB(t)
+	seedFlowChars(t, db, 1)
 	deps := newFlowDeps(t)
 	deps.WarehouseRepo = persist.NewWarehouseRepo(db)
 	deps.Config.Gameplay.WarehousePersonalFee = 30
