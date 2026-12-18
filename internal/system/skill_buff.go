@@ -527,6 +527,9 @@ func (s *SkillSystem) removeBuffAndRevert(target *world.PlayerInfo, skillID int3
 		if skillID == 190 {
 			s.removeBuffAndRevert(target, 169)
 		}
+		if isAwakenSkill(skillID) {
+			s.undoAwakenPoly(target)
+		}
 
 		if s.deps.Skills != nil {
 			if sk := s.deps.Skills.Get(skillID); sk != nil && sk.SysMsgStop > 0 {
@@ -818,6 +821,9 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 		}
 		buff.TicksLeft--
 		if buff.TicksLeft <= 0 {
+			if isAwakenSkill(skillID) && s.tickAwakenDrain(p, buff) {
+				continue // 覺醒沒有時限，每 4 秒扣 MP 維持
+			}
 			s.revertBuffStats(p, buff)
 			delete(p.ActiveBuffs, skillID)
 
@@ -894,6 +900,9 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 			// 法利昂覺醒（190）到期時連帶清除 Physical Power（169）
 			if skillID == 190 {
 				s.removeBuffAndRevert(p, 169)
+			}
+			if isAwakenSkill(skillID) {
+				s.undoAwakenPoly(p)
 			}
 
 			if s.deps.Skills != nil {

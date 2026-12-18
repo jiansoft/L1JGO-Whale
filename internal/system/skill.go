@@ -436,6 +436,12 @@ func (s *SkillSystem) processSkill(req handler.SkillRequest) {
 		return
 	}
 
+	// 覺醒中只能施放同一個覺醒（瓦拉卡斯另可用龍息與震擊之膚），Java L1SkillUse.checkUseSkill 訊息 1385
+	if awakenBlocksSkill(player, skillID) {
+		handler.SendServerMessage(sess, msgAwakenBlocked)
+		return
+	}
+
 	// 全域施法冷卻
 	now := time.Now()
 	if now.Before(player.SkillDelayUntil) {
@@ -632,6 +638,9 @@ func (s *SkillSystem) processSkill(req handler.SkillRequest) {
 		return
 	case 100: // BRING_STONE（提煉魔石）— 魔石升級鏈
 		s.executeBringStone(sess, player, skill, targetID)
+		return
+	case awakenAntharas, awakenFafurion, awakenValakas: // 龍騎士覺醒（Java L1Awake）
+		s.castAwaken(sess, player, skill)
 		return
 	}
 

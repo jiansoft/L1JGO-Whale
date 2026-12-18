@@ -68,6 +68,9 @@ func expireBuffs(w *fullWorld, p *world.PlayerInfo) {
 		for _, b := range p.ActiveBuffs {
 			b.TicksLeft = 1
 		}
+		if awakeSkillID(p) != 0 {
+			p.MP = 0 // 覺醒沒有時限，MP 不足才解除
+		}
 		w.deps.Skill.TickPlayerBuffs(p)
 	}
 }
