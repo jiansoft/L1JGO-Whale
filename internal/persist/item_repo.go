@@ -127,12 +127,10 @@ func (r *ItemRepo) SaveInventory(ctx context.Context, charID int32, inv *world.I
 // saveInventoryTx 在既有交易內以「刪除後整份重寫」保存背包，供需要和其他資料列
 // 一起原子提交的流程使用（例如倉庫存取）。
 func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.Inventory, equip *world.Equipment) error {
-	// Delete all existing items for this character
-	if _, err := tx.Exec(ctx, `DELETE FROM character_items WHERE char_id = $1`, charID); err != nil {
-		return err
-	}
-
-	// Insert current inventory with persisted ObjectID
+	// 先刪掉舊資料再寫入目前背包；全部語句用 pgx.Batch 在同一個交易連線上一次送出，
+	// 省掉每件道具一次網路往返。任何一筆失敗都會讓整個交易回滾。
+	batch := &pgx.Batch{}
+	batch.Queue(`DELETE FROM character_items WHERE char_id = $1`, charID)
 	for _, item := range inv.Items {
 		equipSlot := int16(0)
 		if item.Equipped {
@@ -153,7 +151,7 @@ func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.In
 		if item.LastUsedAt != 0 {
 			lastUsedAt = time.Unix(item.LastUsedAt, 0)
 		}
-		if _, err := tx.Exec(ctx,
+		batch.Queue(
 			`INSERT INTO character_items (char_id, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability, attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time, charge_count, last_used_at)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
 			charID, item.ItemID, item.Count, int16(item.EnchantLvl), int16(item.Bless),
@@ -161,10 +159,7 @@ func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.In
 			int16(item.AttrEnchantKind), int16(item.AttrEnchantLevel),
 			item.InnKeyID, item.InnNpcID, item.InnHall, innDueTime,
 			item.ChargeCount, lastUsedAt,
-		); err != nil {
-			return err
-		}
+		)
 	}
-
-	return nil
+	return tx.SendBatch(ctx, batch).Close()
 }
