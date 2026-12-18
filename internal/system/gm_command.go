@@ -241,7 +241,7 @@ func (s *GMCommandSystem) AdjustLawful(sess *net.Session, player *world.PlayerIn
 
 	data := handler.BuildLawful(player.CharID, player.Lawful)
 	if s.deps != nil && s.deps.World != nil {
-		nearby := s.deps.World.GetNearbyPlayersAt(player.X, player.Y, player.MapID)
+		nearby := s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID)
 		if len(nearby) > 0 {
 			handler.BroadcastToPlayers(nearby, data)
 			return

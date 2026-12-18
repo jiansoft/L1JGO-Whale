@@ -737,12 +737,13 @@ func gmSpawn(sess *net.Session, player *world.PlayerInfo, args []string, deps *D
 			SpawnX:            x,
 			SpawnY:            y,
 			SpawnMapID:        player.MapID,
+			ShowID:            player.ShowID, // 召喚在 GM 所在的副本
 			RespawnDelay:      0, // GM-spawned: no respawn
 		}
 		deps.World.AddNpc(npc)
 
 		// Broadcast to nearby players
-		nearby := deps.World.GetNearbyPlayersAt(npc.X, npc.Y, npc.MapID)
+		nearby := deps.World.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 		for _, viewer := range nearby {
 			SendNpcPack(viewer.Session, npc)
 		}
@@ -753,7 +754,7 @@ func gmSpawn(sess *net.Session, player *world.PlayerInfo, args []string, deps *D
 
 func gmKill(sess *net.Session, player *world.PlayerInfo, args []string, deps *Deps) {
 	// Kill nearby NPCs within 3 tiles
-	nearby := deps.World.GetNearbyNpcs(player.X, player.Y, player.MapID)
+	nearby := deps.World.GetNearbyNpcsInShow(player.X, player.Y, player.MapID, player.ShowID)
 	killed := 0
 	for _, npc := range nearby {
 		if npc.Dead {
@@ -775,7 +776,7 @@ func gmKill(sess *net.Session, player *world.PlayerInfo, args []string, deps *De
 			npc.HP = 0
 			npc.Dead = true
 			deps.World.NpcDied(npc)
-			viewers := deps.World.GetNearbyPlayersAt(npc.X, npc.Y, npc.MapID)
+			viewers := deps.World.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 			for _, v := range viewers {
 				sendActionGfx(v.Session, npc.ID, 8)
 				SendNpcDeadPack(v.Session, npc)
@@ -791,7 +792,7 @@ func gmKill(sess *net.Session, player *world.PlayerInfo, args []string, deps *De
 }
 
 func gmKillAll(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
-	nearby := deps.World.GetNearbyNpcs(player.X, player.Y, player.MapID)
+	nearby := deps.World.GetNearbyNpcsInShow(player.X, player.Y, player.MapID, player.ShowID)
 	killed := 0
 	for _, npc := range nearby {
 		if npc.Dead {
@@ -800,7 +801,7 @@ func gmKillAll(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 		npc.HP = 0
 		npc.Dead = true
 		deps.World.NpcDied(npc)
-		viewers := deps.World.GetNearbyPlayersAt(npc.X, npc.Y, npc.MapID)
+		viewers := deps.World.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 		for _, v := range viewers {
 			sendActionGfx(v.Session, npc.ID, 8)
 			SendNpcDeadPack(v.Session, npc)
@@ -871,7 +872,7 @@ func gmSpeed(sess *net.Session, player *world.PlayerInfo, args []string, deps *D
 	}
 
 	// 廣播給附近玩家
-	nearby := deps.World.GetNearbyPlayers(player.X, player.Y, player.MapID, sess.ID)
+	nearby := deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, sess.ID, player.ShowID)
 	for _, other := range nearby {
 		sendSpeedPacket(other.Session, player.CharID, player.MoveSpeed, 0)
 		if player.BraveSpeed > 0 {
@@ -1063,7 +1064,7 @@ func gmRez(sess *net.Session, player *world.PlayerInfo, args []string, deps *Dep
 	// Refresh position
 	SendPutObject(target.Session, target)
 
-	nearby := deps.World.GetNearbyPlayersAt(target.X, target.Y, target.MapID)
+	nearby := deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
 	for _, viewer := range nearby {
 		if viewer.SessionID != target.SessionID {
 			SendPutObject(viewer.Session, target)
@@ -1176,7 +1177,7 @@ func gmPolyGfx(sess *net.Session, player *world.PlayerInfo, args []string, deps 
 	target.PolyID = 0 // no equip restrictions for raw GFX change
 
 	// Broadcast S_ChangeShape to self + nearby
-	nearby := deps.World.GetNearbyPlayersAt(target.X, target.Y, target.MapID)
+	nearby := deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
 	for _, viewer := range nearby {
 		sendChangeShape(viewer.Session, target.CharID, int32(gfxID), target.CurrentWeapon)
 	}
@@ -1919,7 +1920,7 @@ func gmInvisible(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	SendInvisible(sess, player.CharID, player.Invisible)
 
 	ws := deps.World
-	nearby := ws.GetNearbyPlayers(player.X, player.Y, player.MapID, sess.ID)
+	nearby := ws.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, sess.ID, player.ShowID)
 
 	if player.Invisible {
 		// 隱身：周圍玩家移除我的角色顯示
