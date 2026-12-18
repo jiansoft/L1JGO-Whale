@@ -89,16 +89,22 @@ func HandleMove(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// 1. 固定傳送門（DungeonTable）
 	if deps.Portals != nil {
 		if portal := deps.Portals.Get(destX, destY, player.MapID); portal != nil {
-			// 船舶碼頭需額外驗證航線時間和船票
-			isDock, allowed := CheckShipDock(destX, destY, player.MapID, player)
-			if !isDock || allowed {
-				// 一般傳送門或碼頭驗證通過 → 傳送（不移動到 destX/destY）
+			// 旅館門：有有效鑰匙才傳送到房間或會議室，沒有就當一般走路（Java Dungeon.checkInnKey）；
+			// 船舶碼頭需額外驗證航線時間和船票；驗證失敗都繼續正常移動（Java: dg() returns false）
+			x, y, m, heading := portal.DstX, portal.DstY, portal.DstMapID, portal.DstHeading
+			allowed := true
+			if ix, iy, im, isInn, ok := innDoorDestination(player, portal.DstMapID, deps); isInn {
+				x, y, m, heading, allowed = ix, iy, im, 6, ok
+			} else if isDock, dockOK := CheckShipDock(destX, destY, player.MapID, player); isDock {
+				allowed = dockOK
+			}
+			if allowed {
+				// 傳送（不移動到 destX/destY）
 				cancelTradeIfActive(player, deps)
 				applyDungeonTeleportEffect(player)
-				teleportPlayer(sess, player, portal.DstX, portal.DstY, portal.DstMapID, portal.DstHeading, deps)
+				teleportPlayer(sess, player, x, y, m, heading, deps)
 				return
 			}
-			// 碼頭驗證失敗 → 繼續正常移動（Java: dg() returns false）
 		}
 	}
 

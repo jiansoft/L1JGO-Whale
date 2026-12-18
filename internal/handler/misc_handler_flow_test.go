@@ -65,7 +65,8 @@ func TestPortalAndExcludeList(t *testing.T) {
 	for x := int32(32600); x < 33000 && portal == nil; x++ {
 		for y := int32(32700); y < 33000 && portal == nil; y++ {
 			if e := deps.Portals.Get(x, y, 4); e != nil {
-				if dock, _ := handler.CheckShipDock(x, y, 4, p); !dock {
+				// 旅館門（目的地是 16384 起的旅館地圖）要有鑰匙，另有測試
+				if dock, _ := handler.CheckShipDock(x, y, 4, p); !dock && e.DstMapID < 16384 {
 					portal, src = e, [2]int32{x, y}
 				}
 			}

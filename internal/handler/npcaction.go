@@ -103,7 +103,7 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 	dx := int32(math.Abs(float64(player.X - npc.X)))
 	dy := int32(math.Abs(float64(player.Y - npc.Y)))
-	if dx > 5 || dy > 5 {
+	if dx > 5 || dy > 5 || npc.MapID != player.MapID || npc.ShowID != player.ShowID { // 不同地圖、副本的 NPC 不能互動
 		return
 	}
 
@@ -1055,7 +1055,7 @@ func HandleCraftAmount(sess *net.Session, r *packet.Reader, player *world.Player
 	// Distance check
 	dx := int32(math.Abs(float64(player.X - npc.X)))
 	dy := int32(math.Abs(float64(player.Y - npc.Y)))
-	if dx > 5 || dy > 5 {
+	if dx > 5 || dy > 5 || npc.MapID != player.MapID || npc.ShowID != player.ShowID { // 不同地圖、副本的 NPC 不能互動
 		return
 	}
 

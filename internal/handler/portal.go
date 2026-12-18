@@ -52,6 +52,15 @@ func HandleEnterPortal(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	// 旅館門：有有效鑰匙才傳送到房間或會議室（Java Dungeon.checkInnKey）
+	if x, y, m, isInn, ok := innDoorDestination(player, portal.DstMapID, deps); isInn {
+		if ok {
+			cancelTradeIfActive(player, deps)
+			teleportPlayer(sess, player, x, y, m, 6, deps)
+		}
+		return
+	}
+
 	// 船舶碼頭驗證（Java: DungeonTable.dg() 船舶判定）
 	// 碼頭傳送門需要航線時間窗口 + 持有船票才允許通過
 	isDock, allowed := CheckShipDock(srcX, srcY, player.MapID, player)

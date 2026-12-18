@@ -212,34 +212,61 @@ func handleInnEnter(sess *net.Session, player *world.PlayerInfo, npcID int32, de
 		return
 	}
 
-	rooms := deps.InnRooms[npcID]
-	now := time.Now()
+	switch innKeyType(player, npcID, deps) {
+	case innKeyRoom:
+		teleportPlayer(sess, player, coords[0], coords[1], int16(coords[2]), 6, deps)
+	case innKeyHall:
+		teleportPlayer(sess, player, coords[3], coords[4], int16(coords[5]), 6, deps)
+	}
+}
 
+// 玩家身上旅館鑰匙的種類（Java Dungeon.checkInnKey 的回傳值）。
+const (
+	innKeyNone = iota
+	innKeyRoom
+	innKeyHall
+)
+
+// innKeyType 找玩家身上對該旅館、仍在租約內且對應到現有房間的鑰匙：房間或會議室；沒有回傳 innKeyNone。
+func innKeyType(player *world.PlayerInfo, npcID int32, deps *Deps) int {
+	rooms := deps.InnRooms[npcID]
+	if rooms == nil {
+		return innKeyNone
+	}
+	now := time.Now()
 	for _, item := range player.Inv.Items {
-		if item.InnNpcID != npcID {
+		if item.InnNpcID != npcID || !now.Before(time.Unix(item.InnDueTime, 0)) {
 			continue
 		}
-		// 找到對應房間
-		if rooms != nil {
-			for i := int32(0); i < 16; i++ {
-				room := rooms[i]
-				if room == nil || room.KeyID != item.InnKeyID {
-					continue
+		for i := int32(0); i < 16; i++ {
+			if room := rooms[i]; room != nil && room.KeyID == item.InnKeyID {
+				if item.InnHall {
+					return innKeyHall
 				}
-				// 檢查租約是否到期
-				dueTime := time.Unix(item.InnDueTime, 0)
-				if now.Before(dueTime) {
-					// 傳送到房間
-					if !item.InnHall {
-						teleportPlayer(sess, player, coords[0], coords[1], int16(coords[2]), 6, deps)
-					} else {
-						teleportPlayer(sess, player, coords[3], coords[4], int16(coords[5]), 6, deps)
-					}
-					return
-				}
+				return innKeyRoom
 			}
 		}
 	}
+	return innKeyNone
+}
+
+// innDoorDestination 處理走進旅館門格的傳送門（目的地是旅館房間或會議室地圖）。
+// Java Dungeon.dg：旅館門要有有效鑰匙才傳送，依鑰匙種類決定房間或會議室；沒有鑰匙就當一般走路。
+// isInn=false 表示這不是旅館門，照一般傳送門處理。
+func innDoorDestination(player *world.PlayerInfo, dstMapID int16, deps *Deps) (x, y int32, mapID int16, isInn, ok bool) {
+	for npcID, c := range innRoomCoords {
+		if int32(dstMapID) != c[2] && int32(dstMapID) != c[5] {
+			continue
+		}
+		switch innKeyType(player, npcID, deps) {
+		case innKeyRoom:
+			return c[0], c[1], int16(c[2]), true, true
+		case innKeyHall:
+			return c[3], c[4], int16(c[5]), true, true
+		}
+		return 0, 0, 0, true, false
+	}
+	return 0, 0, 0, false, false
 }
 
 // HandleInnRental 處理 C_Amount (opcode 11) 中旅館租房回應。
