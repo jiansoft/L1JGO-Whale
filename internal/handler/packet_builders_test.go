@@ -65,7 +65,7 @@ func TestPacketBuilders(t *testing.T) {
 		{"召喚獸血量", 0, d32(7005), func() { sendSummonHpMeter(sess, 7005, 40, 50); sendSummonHpMeter(sess, 7005, 1, 0) }},
 		{"寵物裝備", 0, nil, func() { sendPetEquipUpdate(sess, pet, 1, 1) }},
 		{"項圈清單", 0, d32(amulet.ObjectID), func() { sendPetList(sess, []*world.InvItem{amulet}) }},
-		{"選擇目標", 0, d32(pet.ID), func() { sendSelectTarget(sess, pet.ID) }},
+		{"選擇目標", 54, d32(pet.ID), func() { sendSelectTarget(sess, pet.ID) }},
 		{"同伴移動", 0, d32(pet.ID), func() { sendCompanionMove(sess, pet.ID, 1, 2, 3) }},
 		{"攻城時間", 0, nil, func() { SendWarTime(sess, time.Date(2026, 12, 20, 20, 0, 0, 0, time.Local)) }},
 		{"無時限圖示", 0, nil, func() { SendNoneTimeIcon(sess, true, 3); SendNoneTimeIcon(sess, false, 3) }},
@@ -194,5 +194,20 @@ func TestBroadcastToGMs(t *testing.T) {
 	BroadcastToGMs(ws, "異常")
 	if len(sent(gm)) == 0 || len(sent(player)) != 0 {
 		t.Error("只有 GM 應收到通知")
+	}
+}
+
+// S_SelectTarget 對齊 Java：opcode 54，D(objId) 後接三個 0。
+func TestSendSelectTargetLayout(t *testing.T) {
+	sess := builderSession(t, 1)
+	sent(sess)
+	sendSelectTarget(sess, 0x01020304)
+	pk := sent(sess)
+	if len(pk) != 1 {
+		t.Fatalf("封包數=%d，預期 1", len(pk))
+	}
+	want := []byte{54, 0x04, 0x03, 0x02, 0x01, 0, 0, 0}
+	if !bytes.Equal(pk[0], want) {
+		t.Errorf("封包=% x，預期 % x", pk[0], want)
 	}
 }

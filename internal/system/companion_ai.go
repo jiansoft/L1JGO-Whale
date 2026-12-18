@@ -569,8 +569,8 @@ func (s *CompanionAISystem) tickPets() {
 			pet.MoveTimer--
 		}
 
-		// Check if on same map as master
-		if pet.MapID != master.MapID {
+		// 主人換地圖或進出副本（ShowID）時，寵物瞬移過去並放棄原本的目標。
+		if pet.MapID != master.MapID || pet.ShowID != master.ShowID {
 			s.petTeleportToMaster(pet, master)
 			return
 		}
@@ -1192,8 +1192,9 @@ func (s *CompanionAISystem) petTeleportToMaster(pet *world.PetInfo, master *worl
 		sendCompanionRemove(viewer.Session, pet.ID)
 	}
 	newX, newY := tileNear(master)
+	pet.ShowID = master.ShowID
 	s.world.TeleportPet(pet.ID, newX, newY, master.MapID, master.Heading)
-	pet.AggroTarget, pet.AggroPlayerID = 0, 0
+	pet.AggroTarget, pet.AggroPlayerID, pet.AggroPetID = 0, 0, 0
 	for _, viewer := range companionViewersAt(s.world, pet.X, pet.Y, pet.MapID, pet.ShowID) {
 		handler.SendPetPack(viewer.Session, pet, viewer.CharID == master.CharID, master.Name)
 	}

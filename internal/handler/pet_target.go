@@ -16,16 +16,20 @@ const msgPickRightTarget uint16 = 328
 // Go 的寵物 AI 只會攻擊怪物，所以目標是玩家、別人的寵物或召喚獸時一律回覆
 // 「請選擇正確的對象」；怪物目標要寵物是攻擊或警戒態勢才採用（Java setMasterTarget 的條件）。
 func HandleSelectTarget(sess *net.Session, r *packet.Reader, deps *Deps) {
+	if r.Remaining() < 9 {
+		return // 封包不完整
+	}
 	petID := r.ReadD()
 	_ = r.ReadC()
 	targetID := r.ReadD()
 
 	player := deps.World.GetBySession(sess.ID)
-	if player == nil {
+	if player == nil || player.Dead || player.HasTeleport {
 		return
 	}
 	pet := deps.World.GetPet(petID)
-	if pet == nil || pet.OwnerCharID != player.CharID || pet.Dead {
+	if pet == nil || pet.OwnerCharID != player.CharID || pet.Dead ||
+		pet.MapID != player.MapID || pet.ShowID != player.ShowID {
 		return
 	}
 

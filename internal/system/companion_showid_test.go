@@ -479,3 +479,32 @@ func TestCompanionPetDeathBroadcastsOnlySameShowLikeJava(t *testing.T) {
 		t.Fatalf("不同 ShowID 玩家不應收到寵物死亡動作")
 	}
 }
+
+// 主人進出副本（同地圖不同 ShowID）時，寵物要跟過去並放棄原本的目標。
+func TestCompanionPetFollowsMasterAcrossShowAndDropsTargets(t *testing.T) {
+	ws := world.NewState()
+	maps := newSkillLOSTestMap(t)
+	master := addSkillTestPlayer(ws, &world.PlayerInfo{
+		CharID: 1001, Name: "master", X: 103, Y: 100, MapID: 900, ShowID: 77,
+		SessionID: 1, Session: newSkillTestSession(t, 1),
+	})
+	pet := &world.PetInfo{
+		ID: 3001, OwnerCharID: master.CharID, NpcID: 45000, Name: "pet",
+		X: 100, Y: 100, MapID: 900, ShowID: 0, HP: 10, MaxHP: 10,
+		Status: world.PetStatusAggressive, AggroTarget: 9, AggroPlayerID: 8, AggroPetID: 7,
+	}
+	ws.AddPet(pet)
+
+	ai := NewCompanionAISystem(ws, &handler.Deps{MapData: maps})
+	ai.tickPets()
+
+	if pet.ShowID != master.ShowID {
+		t.Fatalf("寵物 ShowID=%d，預期跟主人 %d", pet.ShowID, master.ShowID)
+	}
+	if pet.AggroTarget != 0 || pet.AggroPlayerID != 0 || pet.AggroPetID != 0 {
+		t.Fatalf("跨副本後要清除目標，got %d/%d/%d", pet.AggroTarget, pet.AggroPlayerID, pet.AggroPetID)
+	}
+	if d := chebyshev32(pet.X, pet.Y, master.X, master.Y); d > 1 {
+		t.Fatalf("寵物要瞬移到主人身邊，距離=%d", d)
+	}
+}

@@ -54,3 +54,46 @@ func TestHandleSelectTarget(t *testing.T) {
 		t.Fatal("不能指揮別人的寵物")
 	}
 }
+
+// 封包不完整、主人死亡或傳送中、寵物不在主人的地圖或副本時都不採用目標。
+func TestHandleSelectTargetRejects(t *testing.T) {
+	deps := newFlowDeps(t)
+	p, sess := newPlayer(t, deps, 1, "甲")
+	mob := &world.NpcInfo{ID: world.NextNpcID(), Impl: "L1Monster", MapID: p.MapID, X: p.X + 1, Y: p.Y, HP: 10, MaxHP: 10}
+	deps.World.AddNpc(mob)
+	pet := &world.PetInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, X: p.X, Y: p.Y, MapID: p.MapID,
+		HP: 10, MaxHP: 10, Status: world.PetStatusAggressive}
+	deps.World.AddPet(pet)
+	pick := func() {
+		handler.HandleSelectTarget(sess, request(pet.ID, byte(0), mob.ID), deps)
+	}
+
+	handler.HandleSelectTarget(sess, request(pet.ID, byte(0)), deps)
+	if pet.AggroTarget != 0 {
+		t.Fatal("封包不完整不可採用目標")
+	}
+
+	cases := []struct {
+		name  string
+		setup func()
+		reset func()
+	}{
+		{"主人死亡", func() { p.Dead = true }, func() { p.Dead = false }},
+		{"主人傳送中", func() { p.HasTeleport = true }, func() { p.HasTeleport = false }},
+		{"不同副本", func() { pet.ShowID = p.ShowID + 1 }, func() { pet.ShowID = p.ShowID }},
+		{"不同地圖", func() { pet.MapID = p.MapID + 1 }, func() { pet.MapID = p.MapID }},
+	}
+	for _, c := range cases {
+		c.setup()
+		pick()
+		c.reset()
+		if pet.AggroTarget != 0 {
+			t.Fatalf("%s：不可採用目標", c.name)
+		}
+	}
+
+	pick()
+	if pet.AggroTarget != mob.ID {
+		t.Fatal("條件都符合時要採用目標")
+	}
+}
