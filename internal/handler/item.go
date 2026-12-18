@@ -96,8 +96,9 @@ func checkLevelRestriction(sess *net.Session, playerLevel int16, info *data.Item
 		return false
 	}
 	if info.MaxLevel > 0 && int(playerLevel) > info.MaxLevel {
-		// "等級 %0以下才可使用此道具。" — use same message pattern
-		sendServerMessageArgs(sess, msgLevelTooLow, strconv.Itoa(info.MaxLevel))
+		// Java：S_PacketBox(MSG_LEVEL_OVER, max)「等級 %d 以下才能使用此道具」。
+		// 原本誤用「等級不足」的 318，提示變成「等級 N 以上」。
+		sendLevelOver(sess, info.MaxLevel)
 		return false
 	}
 	return true
@@ -1073,4 +1074,22 @@ func checkClassBitmask(class int32, mask int) bool {
 // useVIPItem 啟用 VIP 物品。委派給 ItemUseSystem。
 func useVIPItem(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem, vip *data.ItemVIP, deps *Deps) {
 	deps.ItemUse.ActivateVIP(sess, player, invItem, vip)
+}
+
+// packetBoxLevelOver 是 S_PacketBox 的 MSG_LEVEL_OVER 子類型（等級 %d 以下才能使用此道具）。
+const packetBoxLevelOver byte = 12
+
+// sendLevelOver 送出 S_PacketBox(MSG_LEVEL_OVER)：[C 12][C 0][C 等級]。
+// 客戶端只顯示 0～49 的等級（Java 註解），超出時照送不顯示。
+func sendLevelOver(sess *net.Session, maxLevel int) {
+	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
+	w.WriteC(packetBoxLevelOver)
+	w.WriteC(0)
+	w.WriteC(byte(maxLevel))
+	sess.Send(w.Bytes())
+}
+
+// SendLevelOver 匯出 sendLevelOver，供 system 套件（裝備）使用。
+func SendLevelOver(sess *net.Session, maxLevel int) {
+	sendLevelOver(sess, maxLevel)
 }

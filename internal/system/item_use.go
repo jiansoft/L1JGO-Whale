@@ -1346,7 +1346,12 @@ func (s *ItemUseSystem) applyThirdSpeed(sess *net.Session, player *world.PlayerI
 // applyBlindPotion 套用自我施加的致盲詛咒。
 // Java ref: Potion.useBlindPotion → CURSE_BLIND。
 func (s *ItemUseSystem) applyBlindPotion(sess *net.Session, player *world.PlayerInfo, durationSec int) {
-	handler.RemoveBuffAndRevert(player, handler.SkillCurseBlind, s.deps)
+	// Java Potion.useBlindPotion：已有闇盲咒術就重設，否則解除黑闇之影（40）。
+	if player.HasBuff(handler.SkillCurseBlind) {
+		handler.RemoveBuffAndRevert(player, handler.SkillCurseBlind, s.deps)
+	} else if player.HasBuff(skillDarkness) {
+		handler.RemoveBuffAndRevert(player, skillDarkness, s.deps)
+	}
 
 	buff := &world.ActiveBuff{
 		SkillID:   handler.SkillCurseBlind,
@@ -1354,8 +1359,16 @@ func (s *ItemUseSystem) applyBlindPotion(sess *net.Session, player *world.Player
 	}
 	player.AddBuff(buff)
 
-	sendCurseBlindPacket(sess, 1)
+	// 致盲遮罩是專用封包 S_CurseBlind（opcode 47），不是多功能封包的子類型；有漂浮之眼時是 2。
+	blindType := uint16(1)
+	if player.HasBuff(skillStatusFloatingEye) {
+		blindType = 2
+	}
+	handler.SendCurseBlind(sess, blindType)
 }
+
+// skillDarkness 是黑闇之影（Java L1SkillId.DARKNESS）。
+const skillDarkness int32 = 40
 
 // ---------- 內部輔助函式 ----------
 
@@ -1509,14 +1522,6 @@ func sendEvaBreathIcon(sess *net.Session, charID int32, timeSec uint16) {
 func sendLiquorPacket(sess *net.Session, liquorType byte) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_DRUNKEN)
 	w.WriteC(liquorType)
-	sess.Send(w.Bytes())
-}
-
-// sendCurseBlindPacket sends S_CurseBlind (S_PacketBox sub 45)。
-func sendCurseBlindPacket(sess *net.Session, blindType byte) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
-	w.WriteC(45)
-	w.WriteC(blindType)
 	sess.Send(w.Bytes())
 }
 

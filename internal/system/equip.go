@@ -710,7 +710,8 @@ func checkLevelRestriction(sess *net.Session, playerLevel int16, info *data.Item
 		return false
 	}
 	if info.MaxLevel > 0 && int(playerLevel) > info.MaxLevel {
-		handler.SendServerMessageArgs(sess, 318, fmt.Sprintf("%d", info.MaxLevel))
+		// Java：S_PacketBox(MSG_LEVEL_OVER, max)。
+		handler.SendLevelOver(sess, info.MaxLevel)
 		return false
 	}
 	return true

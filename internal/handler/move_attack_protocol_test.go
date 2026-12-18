@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/config"
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
@@ -108,4 +109,18 @@ func TestQueueClientAttack(t *testing.T) {
 	if len(combat.requests) != 1 {
 		t.Fatal("死亡時不可攻擊；沒有戰鬥系統時不排入")
 	}
+}
+
+// 道具超過等級上限：送 S_PacketBox(MSG_LEVEL_OVER)。
+func TestHandlerLevelOverPacket(t *testing.T) {
+	sess := newHandlerTestSession(t, 1)
+	if checkLevelRestriction(sess, 30, &data.ItemInfo{MaxLevel: 20}) {
+		t.Fatal("超過上限不可使用")
+	}
+	sess.FlushOutput()
+	got := <-sess.OutQueue
+	if len(got) < 4 || got[0] != packet.S_OPCODE_EVENT || got[1] != 12 || got[2] != 0 || got[3] != 20 {
+		t.Fatalf("封包=% x", got)
+	}
+	SendLevelOver(sess, 5)
 }
