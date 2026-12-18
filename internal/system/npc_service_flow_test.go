@@ -188,6 +188,15 @@ func TestNpcServicesCostAndEffects(t *testing.T) {
 		t.Fatalf("附魔值 武器=%d 防具=%d", weapon.DmgByMagic, armor.AcByMagic)
 	}
 
+	// 覺醒中不能變身，也不收費（Java C_NPCAction.poly 1384）
+	p.AddBuff(&world.ActiveBuff{SkillID: 185})
+	awakeGold := gold()
+	svc.NpcPoly(p.Session, p, 29)
+	if p.PolyID != 0 || gold() != awakeGold {
+		t.Fatal("覺醒中不可變身")
+	}
+	p.RemoveBuff(185)
+
 	// 變身收費
 	before := gold()
 	svc.NpcPoly(p.Session, p, 29)

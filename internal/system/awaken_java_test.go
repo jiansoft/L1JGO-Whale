@@ -62,8 +62,14 @@ func TestDragonKnightAwakenLikeJava(t *testing.T) {
 
 	// 瓦拉卡斯覺醒：六項 +5，可以施放岩漿噴吐；再次施放解除
 	p.MP = 500
+	// 已經變身時，覺醒會先清掉變形術計時器
+	p.AddBuff(&world.ActiveBuff{SkillID: handler.SkillShapeChange, TicksLeft: 1000})
+	p.TempCharGfx, p.PolyID = 29, 29
 	str := p.Str
 	cast(awakenValakas)
+	if p.HasBuff(handler.SkillShapeChange) || p.TempCharGfx != awakenPolyID {
+		t.Fatalf("覺醒要取代原本的變身 gfx=%d", p.TempCharGfx)
+	}
 	if p.Str != str+5 || p.Wis != 23 || awakeSkillID(p) != awakenValakas {
 		t.Fatalf("瓦拉卡斯覺醒 STR=%d", p.Str)
 	}

@@ -127,6 +127,10 @@ func (s *NpcServiceSystem) NpcArmorEnchant(sess *net.Session, player *world.Play
 
 // NpcPoly 處理 NPC 變身服務（扣費 + 委派 PolymorphSystem）。
 func (s *NpcServiceSystem) NpcPoly(sess *net.Session, player *world.PlayerInfo, polyID int32) {
+	if isDragonKnightAwakened(player) {
+		handler.SendServerMessage(sess, 1384) // 目前狀態中無法變身（Java C_NPCAction.poly），不收費
+		return
+	}
 	poly := s.deps.NpcServices.Polymorph()
 	if !s.consumeAdena(sess, player, poly.Cost) {
 		handler.SendServerMessageArgs(sess, 337, "$4") // "金幣不足"
