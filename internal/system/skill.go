@@ -425,9 +425,10 @@ func (s *SkillSystem) processSkill(req handler.SkillRequest) {
 		return
 	}
 
-	// 隱身：施法時自動解除（Java: L1BuffUtil.cancelInvisibility 在 C_UseSkill）
-	if player.Invisible {
-		s.cancelInvisibility(player)
+	// 隱身術、暗隱術生效時只能施放 Java CAST_WITH_INVIS 名單內的技能，其餘直接中止
+	// （Java L1SkillUse.checkUseSkill）。原本 Go 會自動解除隱身再施法。
+	if handler.IsSkillInvisible(player) && !castWithInvisLikeJava[skillID] {
+		return
 	}
 
 	// 檢查是否已學會此法術
@@ -776,3 +777,19 @@ func chebyshevDist(x1, y1, x2, y2 int32) int32 {
 	}
 	return dx
 }
+
+// castWithInvisLikeJava 是隱身中仍可施放的技能（Java L1SkillUse.CAST_WITH_INVIS）。
+var castWithInvisLikeJava = func() map[int32]bool {
+	ids := []int32{
+		1, 2, 3, 5, 8, 9, 12, 13, 14, 19, 21, 26, 31, 32, 35, 37, 42, 43, 44, 48, 49, 52, 54, 55, 57, 60, 61, 63, 67, 68, 69, 72, 73, 75, 78, 79,
+		88, 89, 90, 91, 97, 98, 99, 100, 101, 102, 104, 105, 106, 107, 109, 110, 111, 113, 114,
+		115, 116, 117, 118, 129, 130, 131, 133, 134, 137, 138, 146, 147, 148, 149, 150, 151, 155, 156, 158, 159, 163, 164, 165, 166, 168, 169,
+		170, 171, 175, 176, 181, 185, 190, 195, 201, 204,
+		209, 211, 214, 216, 219,
+	}
+	m := make(map[int32]bool, len(ids))
+	for _, id := range ids {
+		m[id] = true
+	}
+	return m
+}()

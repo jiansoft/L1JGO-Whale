@@ -64,6 +64,10 @@ func queueClientAttack(sess *net.Session, r *packet.Reader, deps *Deps, melee bo
 	if player == nil || player.Dead || player.Paralyzed || player.Sleeped {
 		return
 	}
+	// 隱身術、暗隱術生效時不能攻擊（Java C_Attack：isInvisble() 直接中止，不解除隱身）。
+	if isSkillInvisible(player) {
+		return
+	}
 	// 負重過重無法戰鬥（Java C_Attack：getWeight242() >= 197 回 110 後中止）。
 	if isOverweightForCombat(player) {
 		sendServerMessage(sess, msgTooHeavyToFight)
@@ -101,4 +105,20 @@ func isOverweightForCombat(p *world.PlayerInfo) bool {
 // IsOverweightForCombat 匯出 isOverweightForCombat，供戰鬥系統在處理排隊的攻擊時重新檢查。
 func IsOverweightForCombat(p *world.PlayerInfo) bool {
 	return isOverweightForCombat(p)
+}
+
+// skillInvisibility、skillBlindHiding 是隱身術與暗隱術（Java INVISIBILITY、BLIND_HIDING）。
+const (
+	skillInvisibility int32 = 60
+	skillBlindHiding  int32 = 97
+)
+
+// isSkillInvisible 回報玩家是否處於技能隱身（Java L1Character.isInvisble）。GM 隱身不算。
+func isSkillInvisible(p *world.PlayerInfo) bool {
+	return p != nil && (p.HasBuff(skillInvisibility) || p.HasBuff(skillBlindHiding))
+}
+
+// IsSkillInvisible 匯出 isSkillInvisible，供 system 套件使用。
+func IsSkillInvisible(p *world.PlayerInfo) bool {
+	return isSkillInvisible(p)
 }

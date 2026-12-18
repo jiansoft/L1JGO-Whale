@@ -150,3 +150,22 @@ func TestAttackBlockedWhenOverweight(t *testing.T) {
 		t.Fatal("負重正常時要排入")
 	}
 }
+
+// 隱身術、暗隱術生效時攻擊封包不排入（Java C_Attack）。
+func TestAttackBlockedWhileSkillInvisible(t *testing.T) {
+	for _, skill := range []int32{60, 97} {
+		ws := world.NewState()
+		sess := newHandlerTestSession(t, 1)
+		p := &world.PlayerInfo{SessionID: sess.ID, Session: sess, CharID: 1, Name: "隱", Inv: world.NewInventory()}
+		ws.AddPlayer(p)
+		p.AddBuff(&world.ActiveBuff{SkillID: skill, TicksLeft: 100})
+		combat := &captureCombatQueue{}
+		HandleAttack(sess, attackReader(5), &Deps{World: ws, Combat: combat, Log: zap.NewNop()})
+		if len(combat.requests) != 0 || !IsSkillInvisible(p) {
+			t.Fatalf("技能 %d 隱身中不可攻擊", skill)
+		}
+	}
+	if isSkillInvisible(nil) {
+		t.Fatal("nil 不是隱身")
+	}
+}
