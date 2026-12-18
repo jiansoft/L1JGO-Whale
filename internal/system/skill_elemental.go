@@ -115,7 +115,8 @@ func (s *SkillSystem) applyElfWaterHealingModifiers(target *world.PlayerInfo, he
 }
 
 func applyPlayerHealDeltaLikeJava(deps *handler.Deps, target *world.PlayerInfo, heal int32) bool {
-	if target == nil || heal == 0 {
+	// 死亡的角色不受治療：原本治癒術會把屍體的 HP 補回、卻不解除死亡狀態。
+	if target == nil || target.Dead || heal == 0 {
 		return false
 	}
 	if heal > 0 {

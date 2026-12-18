@@ -124,3 +124,29 @@ func TestHandlerLevelOverPacket(t *testing.T) {
 	}
 	SendLevelOver(sess, 5)
 }
+
+// 負重條 >= 197 時攻擊封包不排入，回 110。
+func TestAttackBlockedWhenOverweight(t *testing.T) {
+	ws := world.NewState()
+	sess := newHandlerTestSession(t, 1)
+	p := &world.PlayerInfo{SessionID: sess.ID, Session: sess, CharID: 1, Name: "重", Str: 10, Con: 10, Inv: world.NewInventory()}
+	ws.AddPlayer(p)
+	combat := &captureCombatQueue{}
+	deps := &Deps{World: ws, Combat: combat, Log: zap.NewNop()}
+	heavy := p.Inv.AddItem(1, 1, "鐵塊", 0, 0, false, 1)
+	heavy.Weight = world.PlayerMaxWeight(p) * 1000
+
+	HandleAttack(sess, attackReader(5), deps)
+	if len(combat.requests) != 0 || !isOverweightForCombat(p) || !IsOverweightForCombat(p) {
+		t.Fatal("超重時不可攻擊")
+	}
+	sess.FlushOutput()
+	if got := <-sess.OutQueue; got[0] != packet.S_OPCODE_MESSAGE_CODE || got[1] != byte(msgTooHeavyToFight) {
+		t.Fatalf("要回 110：% x", got)
+	}
+	heavy.Weight = 0
+	HandleAttack(sess, attackReader(5), deps)
+	if len(combat.requests) != 1 || isOverweightForCombat(nil) {
+		t.Fatal("負重正常時要排入")
+	}
+}

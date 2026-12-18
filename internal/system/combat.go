@@ -43,6 +43,11 @@ func (s *CombatSystem) AddExp(player *world.PlayerInfo, expGain int32) {
 
 func (s *CombatSystem) Update(_ time.Duration) {
 	for _, req := range s.requests {
+		// 排隊後背包或力量、體質可能改變：處理時再檢查一次負重。
+		if p := s.deps.World.GetBySession(req.AttackerSessionID); req.FromClient && handler.IsOverweightForCombat(p) {
+			handler.SendServerMessage(p.Session, 110)
+			continue
+		}
 		if req.FromClient && s.swingAtEmptyTarget(req) {
 			continue
 		}

@@ -70,3 +70,35 @@ func TestCombatSwingAtEmptyTarget(t *testing.T) {
 		t.Fatalf("Update 要處理玩家封包的空揮（朝北），heading=%d", attacker.Heading)
 	}
 }
+
+// 排隊後才變超重：處理時拒絕並回 110，不揮空、不攻擊。
+func TestCombatRejectsQueuedAttackWhenOverweight(t *testing.T) {
+	ws := world.NewState()
+	attacker := addSkillTestPlayer(ws, &world.PlayerInfo{CharID: 1, Name: "a", X: 100, Y: 100, MapID: 900, Str: 10, Con: 10,
+		SessionID: 1, Session: newSkillTestSession(t, 1), Heading: 0})
+	s := NewCombatSystem(&handler.Deps{World: ws, MapData: newSkillLOSTestMap(t)})
+	heavy := attacker.Inv.AddItem(1, 1, "鐵塊", 0, 0, false, 1)
+	heavy.Weight = world.PlayerMaxWeight(attacker) * 1000
+	drainSkillTestPackets(attacker.Session)
+	s.QueueAttack(handler.AttackRequest{AttackerSessionID: 1, TargetID: 999999, TargetX: 101, TargetY: 100, IsMelee: true, FromClient: true})
+	s.Update(0)
+	pk := drainSkillTestPackets(attacker.Session)
+	if hasOpcodePacket(pk, packet.S_OPCODE_ATTACK) || !hasPacket(pk, []byte{packet.S_OPCODE_MESSAGE_CODE, 110, 0}) {
+		t.Fatalf("超重要回 110 且不揮動：% x", pk)
+	}
+}
+
+// 治療不作用在已死亡的角色上（原本會把屍體的 HP 補回）。
+func TestHealDoesNotAffectDeadPlayer(t *testing.T) {
+	ws := world.NewState()
+	p := addSkillTestPlayer(ws, &world.PlayerInfo{CharID: 1, Name: "屍", MapID: 900, HP: 0, MaxHP: 100, Dead: true,
+		SessionID: 1, Session: newSkillTestSession(t, 1)})
+	p.HP, p.Dead = 0, true
+	if applyPlayerHealDeltaLikeJava(&handler.Deps{World: ws}, p, 50) || p.HP != 0 {
+		t.Fatalf("死亡的角色不可被治療 HP=%d", p.HP)
+	}
+	p.Dead, p.HP = false, 10
+	if !applyPlayerHealDeltaLikeJava(&handler.Deps{World: ws}, p, 50) || p.HP != 60 {
+		t.Fatalf("活著的角色要被治療 HP=%d", p.HP)
+	}
+}

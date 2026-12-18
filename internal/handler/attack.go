@@ -64,6 +64,11 @@ func queueClientAttack(sess *net.Session, r *packet.Reader, deps *Deps, melee bo
 	if player == nil || player.Dead || player.Paralyzed || player.Sleeped {
 		return
 	}
+	// 負重過重無法戰鬥（Java C_Attack：getWeight242() >= 197 回 110 後中止）。
+	if isOverweightForCombat(player) {
+		sendServerMessage(sess, msgTooHeavyToFight)
+		return
+	}
 
 	targetID := r.ReadD()
 	x := int32(r.ReadH())
@@ -80,4 +85,20 @@ func queueClientAttack(sess *net.Session, r *packet.Reader, deps *Deps, melee bo
 		TargetY:           y,
 		FromClient:        true,
 	})
+}
+
+// msgTooHeavyToFight 是「道具太重，無法戰鬥」。
+const msgTooHeavyToFight uint16 = 110
+
+// overweightCombatLimit 是 Java C_Attack 的負重條門檻（Weight242 >= 197 不能攻擊）。
+const overweightCombatLimit byte = 197
+
+// isOverweightForCombat 回報玩家負重是否過重而不能攻擊。
+func isOverweightForCombat(p *world.PlayerInfo) bool {
+	return p != nil && p.Inv != nil && p.Inv.Weight242(world.PlayerMaxWeight(p)) >= overweightCombatLimit
+}
+
+// IsOverweightForCombat 匯出 isOverweightForCombat，供戰鬥系統在處理排隊的攻擊時重新檢查。
+func IsOverweightForCombat(p *world.PlayerInfo) bool {
+	return isOverweightForCombat(p)
 }
