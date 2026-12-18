@@ -58,10 +58,10 @@ func (s *State) ReturnPetItems(owner *PlayerInfo, pet *PetInfo) []*InvItem {
 	return returned
 }
 
-// InventoryForSave 回傳存檔用的背包內容：把寵物身上的道具一併算入主人背包，
-// 伺服器重啟或異常中止後才不會遺失。
+// InventoryForSave 回傳存檔用的背包內容：把寵物身上的道具與放上交易視窗（已從背包扣除）的道具
+// 一併算入主人背包，伺服器重啟或異常中止後才不會遺失。
 func (s *State) InventoryForSave(p *PlayerInfo) *Inventory {
-	var held []*InvItem
+	held := slices.Clone(p.TradeItems)
 	for _, pet := range s.GetPetsByOwner(p.CharID) {
 		for _, it := range pet.Items {
 			held = append(held, it.InvItem())

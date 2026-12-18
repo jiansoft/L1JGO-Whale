@@ -8,6 +8,7 @@ import (
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
+	"go.uber.org/zap"
 )
 
 // PvPSystem 負責 PvP 戰鬥邏輯（攻擊、粉紅名、善惡值、PK 擊殺與掉落）。
@@ -583,9 +584,14 @@ func (s *PvPSystem) dropOneItem(victim *world.PlayerInfo) {
 		TTL:        5 * 60 * 5, // 5 分鐘（200ms tick）
 		NoExpire:   inHouse,
 	}
-	s.deps.World.AddGroundItem(gndItem)
-
+	// 先扣背包並存檔，再讓道具出現在地上；存檔失敗就不掉落（崩潰後以舊存檔重放會變成兩份）
 	victim.Inv.RemoveItem(item.ObjectID, dropCount)
+	if err := saveInventoriesNow(s.deps, victim); err != nil {
+		victim.Inv.Items = append(victim.Inv.Items, item)
+		s.deps.Log.Error("PvP 掉落前存檔失敗，取消掉落", zap.String("角色", victim.Name), zap.Error(err))
+		return
+	}
+	s.deps.World.AddGroundItem(gndItem)
 	victim.Dirty = true
 	handler.SendRemoveInventoryItem(victim.Session, item.ObjectID)
 	handler.SendWeightUpdate(victim.Session, victim)

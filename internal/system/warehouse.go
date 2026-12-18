@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -395,7 +396,7 @@ nextOrder:
 				wc := player.WarehouseItems[i]
 				// 先扣記憶體背包，交易內寫入的就是存入後的背包；失敗時還原。
 				removed, undo := takeFromInventory(player.Inv, invItem, qty)
-				if err := s.deps.WarehouseRepo.AddToStackWithInventory(ctx, wc.DbID, qty, inventorySnapshot(player)); err != nil {
+				if err := s.deps.WarehouseRepo.AddToStackWithInventory(ctx, wc.DbID, qty, inventorySnapshot(s.deps.World, player)); err != nil {
 					undo()
 					s.deps.Log.Error("倉庫堆疊新增失敗", zap.Error(err))
 					// 不可退回新增一列，否則同一道具分成兩疊
@@ -419,7 +420,7 @@ nextOrder:
 		whItem := warehouseItemFromInvItem(dbAccountName, player.Name, whType, invItem, qty)
 
 		removed, undo := takeFromInventory(player.Inv, invItem, qty)
-		dbID, err := s.deps.WarehouseRepo.DepositWithInventory(ctx, whItem, inventorySnapshot(player))
+		dbID, err := s.deps.WarehouseRepo.DepositWithInventory(ctx, whItem, inventorySnapshot(s.deps.World, player))
 		if err != nil {
 			undo()
 			s.deps.Log.Error("倉庫存入失敗", zap.Error(err))
@@ -554,7 +555,7 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		}
 		item, wasExisting, undoAdd := putIntoInventory(player.Inv, wc, qty)
 
-		fullyRemoved, err := s.deps.WarehouseRepo.WithdrawWithInventory(ctx, wc.DbID, qty, inventorySnapshot(player))
+		fullyRemoved, err := s.deps.WarehouseRepo.WithdrawWithInventory(ctx, wc.DbID, qty, inventorySnapshot(s.deps.World, player))
 		if err != nil {
 			undoAdd()
 			undoFee()
@@ -610,9 +611,25 @@ func (s *WarehouseSystem) releaseClanWarehouseLock(player *world.PlayerInfo) {
 	}
 }
 
-// inventorySnapshot 回傳要和倉庫異動一起寫入的整份背包。
-func inventorySnapshot(p *world.PlayerInfo) persist.InventorySnapshot {
-	return persist.InventorySnapshot{CharID: p.CharID, Inv: p.Inv, Equip: &p.Equip}
+// inventorySnapshot 回傳要和倉庫等異動一起寫入的整份背包（含寵物身上與交易中的道具，
+// 否則整份重寫會把它們從資料庫刪掉）。
+func inventorySnapshot(ws *world.State, p *world.PlayerInfo) persist.InventorySnapshot {
+	return persist.InventorySnapshot{CharID: p.CharID, Inv: ws.InventoryForSave(p), Equip: &p.Equip}
+}
+
+// saveInventoriesNow 立即把這些角色的背包寫進資料庫（同一個交易）。道具離開背包、別人可能拿到之前呼叫，
+// 存檔失敗就取消動作，避免當機後用舊存檔重放造成複製。
+func saveInventoriesNow(deps *handler.Deps, players ...*world.PlayerInfo) error {
+	if deps.ItemRepo == nil {
+		return nil
+	}
+	snaps := make([]persist.InventorySnapshot, 0, len(players))
+	for _, p := range players {
+		snaps = append(snaps, inventorySnapshot(deps.World, p))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	return deps.ItemRepo.SaveInventories(ctx, snaps...)
 }
 
 // takeFromInventory 從記憶體背包扣除 qty 個（數量不足或不可堆疊時整格移除），

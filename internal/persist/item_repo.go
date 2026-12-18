@@ -124,6 +124,21 @@ func (r *ItemRepo) SaveInventory(ctx context.Context, charID int32, inv *world.I
 	return tx.Commit(ctx)
 }
 
+// SaveInventories 在同一個交易裡寫入多個角色的背包（例如私人商店買賣雙方），全部成功才提交。
+func (r *ItemRepo) SaveInventories(ctx context.Context, snaps ...InventorySnapshot) error {
+	tx, err := r.db.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	for _, s := range snaps {
+		if err := saveInventoryTx(ctx, tx, s.CharID, s.Inv, s.Equip); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
 // saveInventoryTx 在既有交易內以「刪除後整份重寫」保存背包，供需要和其他資料列
 // 一起原子提交的流程使用（例如倉庫存取）。
 func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.Inventory, equip *world.Equipment) error {

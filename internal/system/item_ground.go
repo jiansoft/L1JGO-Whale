@@ -130,6 +130,16 @@ func (s *ItemGroundSystem) DropItem(sess *net.Session, player *world.PlayerInfo,
 	itemSnapshot := cloneInventoryItemForGround(item, count)
 
 	removed := player.Inv.RemoveItem(objectID, count)
+	// 道具落地、別人撿得到之前先存背包；存檔失敗就放回去（崩潰後以舊存檔重放會變成兩份）
+	if err := saveInventoriesNow(s.deps, player); err != nil {
+		if removed {
+			player.Inv.Items = append(player.Inv.Items, item)
+		} else {
+			item.Count += count
+		}
+		s.deps.Log.Error("丟棄道具前存檔失敗，取消丟棄", zap.String("角色", player.Name), zap.Error(err))
+		return
+	}
 	if removed {
 		handler.SendRemoveInventoryItem(sess, objectID)
 	} else {

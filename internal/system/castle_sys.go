@@ -214,7 +214,7 @@ func (s *CastleSystem) saveTreasury(player *world.PlayerInfo, castleID int32, mo
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	return s.deps.CastleRepo.UpdatePublicMoneyWithInventory(ctx, castleID, money, inventorySnapshot(player))
+	return s.deps.CastleRepo.UpdatePublicMoneyWithInventory(ctx, castleID, money, inventorySnapshot(s.deps.World, player))
 }
 
 // GetTaxRate 取得城堡當前稅率。

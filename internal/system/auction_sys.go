@@ -137,13 +137,13 @@ func (s *AuctionSystem) PlaceBid(sess *net.Session, player *world.PlayerInfo, ho
 		refund = &persist.BidRefund{CharID: entry.BidderID, Amount: entry.Price}
 		if prev = s.ws.GetByCharID(entry.BidderID); prev != nil {
 			refundItem, refundMerged, undoRefund = addAdena(prev.Inv, int32(entry.Price), info)
-			snap := inventorySnapshot(prev)
+			snap := inventorySnapshot(s.deps.World, prev)
 			refund.Online = &snap
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := s.repo.PlaceBidWithInventory(ctx, houseID, amount, player.Name, player.CharID, entry.BidderID, inventorySnapshot(player), refund); err != nil {
+	if err := s.repo.PlaceBidWithInventory(ctx, houseID, amount, player.Name, player.CharID, entry.BidderID, inventorySnapshot(s.deps.World, player), refund); err != nil {
 		undoRefund()
 		undoCharge()
 		s.log.Error("更新拍賣出價失敗", zap.Int32("house", houseID), zap.Error(err))
