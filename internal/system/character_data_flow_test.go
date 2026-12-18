@@ -100,9 +100,10 @@ func TestAutoSaveWritesDirtyPlayersOnly(t *testing.T) {
 		}
 		return row.Level
 	}
+	// 一輪 2 ticks、2 位玩家：每 tick 依 CharID 輪到一位
 	sys.Update(0)
-	if level("甲") != 1 {
-		t.Fatal("未到間隔不存檔")
+	if level("甲") != 55 || dirty.Dirty {
+		t.Fatal("第一個 tick 應輪到 CharID 較小的甲")
 	}
 	sys.Update(0)
 	if level("甲") != 55 || level("乙") != 1 || dirty.Dirty {

@@ -75,7 +75,25 @@ func (r *WALRepo) MarkProcessed(ctx context.Context) error {
 	return err
 }
 
-// RecoverWAL reads all unprocessed WAL entries and replays them.
+// LatestUnprocessedID 回傳尚未處理的 WAL 最大 id（沒有時為 0）。分散自動存檔在一輪開始時記下它，
+// 整輪存完才能確定這之前的異動都已落在角色存檔裡。
+func (r *WALRepo) LatestUnprocessedID(ctx context.Context) (int64, error) {
+	var id int64
+	err := r.db.Pool.QueryRow(ctx,
+		`SELECT COALESCE(MAX(id), 0) FROM economic_wal WHERE processed = FALSE`,
+	).Scan(&id)
+	return id, err
+}
+
+// MarkProcessedThrough 只把 id 不大於 upTo 的 WAL 標成已處理；之後才寫入的留給下一輪。
+func (r *WALRepo) MarkProcessedThrough(ctx context.Context, upTo int64) error {
+	_, err := r.db.Pool.Exec(ctx,
+		`UPDATE economic_wal SET processed = TRUE WHERE processed = FALSE AND id <= $1`, upTo,
+	)
+	return err
+}
+
+// RecoverWAL reads) all unprocessed WAL entries and replays them.
 // Called once at server startup before the game loop begins.
 // Each entry is replayed idempotently:
 //   - gold_amount > 0: deduct from from_char, add to to_char
