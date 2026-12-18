@@ -12,7 +12,7 @@ import (
 
 // consentDialogs 回應前必須比對詢問類型的 Yes/No 對話框。
 var consentDialogs = map[uint16]bool{
-	97: true, 252: true, 512: true, 630: true, 653: true, 654: true,
+	97: true, 217: true, 221: true, 222: true, 252: true, 512: true, 630: true, 653: true, 654: true,
 	729: true, 748: true, 951: true, 953: true, 954: true,
 }
 
@@ -128,6 +128,11 @@ func HandleAttr(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	case 321, 322: // 返生術(61) / 終極返生術(75) 復活同意
 		handleResurrectionResponse(sess, player, accepted, deps)
+
+	case 217, 221, 222: // 模擬戰宣戰、投降、休戰的同意（Java C_Attr）
+		if deps.War != nil {
+			deps.War.AnswerSimWar(player, mode, data, accepted)
+		}
 	}
 }
 

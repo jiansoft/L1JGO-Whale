@@ -66,3 +66,14 @@ func TestClanCannotRecruitWithoutRequest(t *testing.T) {
 		t.Fatal("盟主核准申請後應加入")
 	}
 }
+
+// 模擬戰的同意（217）只接受當初詢問的對話框，且提出者要是對方盟主。
+func TestSimWarAnswerGoesThroughAttr(t *testing.T) {
+	deps, leader, _, outsider := clanFixture(t)
+	handler.HandleAttr(leader.Session, request(uint16(217), byte(1)), deps)
+	leader.PendingYesNoType, leader.PendingYesNoData = 217, outsider.CharID
+	handler.HandleAttr(leader.Session, request(uint16(217), byte(1)), deps)
+	if leader.PendingYesNoType != 0 || len(deps.War.GetActiveWars()) != 0 {
+		t.Fatal("沒有血盟的提出者不可開戰")
+	}
+}

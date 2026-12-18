@@ -724,8 +724,10 @@ func run() error {
 			castleSys.SpawnCatapults(c.ID)
 		}
 	}
-	// 戰爭系統（直接呼叫，非 Phase 系統）
-	deps.War = system.NewWarSystem(deps)
+	// 戰爭系統：宣戰等由封包直接呼叫；每 tick 檢查模擬戰 240 分鐘到期
+	warSys := system.NewWarSystem(deps)
+	deps.War = warSys
+	runner.Register(warSys)
 
 	// Phase 2: Game logic
 	combatSys := system.NewCombatSystem(deps)

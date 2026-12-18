@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
@@ -126,25 +127,131 @@ func (s *WarSystem) declareCastleWar(sess *net.Session, player *world.PlayerInfo
 	handler.BroadcastWarPacket(s.deps.World, 1, attackClan.ClanName, defenceClan.ClanName)
 }
 
-// declareSimWar 宣布模擬戰（血盟戰）。
+// 模擬戰（Java C_War + C_Attr 217／221／222 + L1War.SimWarTimer）：
+// 宣戰、投降、休戰都要對方盟主按同意；開打 240 分鐘後自動休戰。
+const (
+	msgSimWarDeclare   uint16 = 217 // %0 血盟的 %1 要與你的血盟開戰，是否接受？
+	msgSimWarSurrender uint16 = 221 // %0 血盟要向你投降，是否接受？
+	msgSimWarCease     uint16 = 222 // %0 血盟要結束戰爭，是否接受？
+	simWarDuration            = 240 * time.Minute
+)
+
+// declareSimWar 向對方盟主提出模擬戰。
 func (s *WarSystem) declareSimWar(sess *net.Session, player *world.PlayerInfo, attackClan, defenceClan *world.ClanInfo) {
-	// 檢查是否已在戰爭中
-	if s.IsWar(attackClan.ClanName, defenceClan.ClanName) {
-		handler.SendServerMessage(sess, 235) // 已在戰爭中
+	if s.IsClanInWar(attackClan.ClanName) {
+		handler.SendServerMessage(sess, 234) // 你的血盟已經在戰爭中
 		return
 	}
-
-	w := &handler.ActiveWar{
-		WarType:     2,
-		DefenceClan: defenceClan.ClanName,
-		AttackClans: map[string]bool{attackClan.ClanName: true},
-		CastleID:    0,
-		StartTime:   time.Now(),
+	if player.Level <= 15 {
+		handler.SendServerMessage(sess, 232) // 等級 15 以下的君主不能宣戰
+		return
 	}
-	s.wars = append(s.wars, w)
+	if s.IsClanInWar(defenceClan.ClanName) {
+		handler.SendServerMessageArgs(sess, 236, defenceClan.ClanName) // 對方拒絕
+		return
+	}
+	s.askEnemyLeader(sess, player, attackClan, defenceClan.ClanName, msgSimWarDeclare)
+}
 
-	// 廣播宣戰訊息
-	handler.BroadcastWarPacket(s.deps.World, 1, attackClan.ClanName, defenceClan.ClanName)
+// askEnemyLeader 把請求送給對方盟主，並記下提出的人；對方盟主不在線上回 218。
+func (s *WarSystem) askEnemyLeader(sess *net.Session, player *world.PlayerInfo, clan *world.ClanInfo, enemyName string, msg uint16) {
+	enemy := s.deps.World.Clans.GetClanByName(enemyName)
+	var leader *world.PlayerInfo
+	if enemy != nil {
+		leader = s.deps.World.GetByCharID(enemy.LeaderID)
+	}
+	if leader == nil {
+		handler.SendServerMessageArgs(sess, 218, enemyName) // 對方君主不在線上
+		return
+	}
+	leader.PendingYesNoType = int16(msg)
+	leader.PendingYesNoData = player.CharID
+	if msg == msgSimWarDeclare {
+		handler.SendYesNoDialog(leader.Session, msg, clan.ClanName, player.Name)
+		return
+	}
+	handler.SendYesNoDialog(leader.Session, msg, clan.ClanName)
+}
+
+// simWarIndex 回傳兩個血盟之間的模擬戰位置（沒有時為 -1）。
+func (s *WarSystem) simWarIndex(clan1, clan2 string) int {
+	for i, w := range s.wars {
+		if w.WarType != 2 {
+			continue
+		}
+		in1 := w.AttackClans[clan1] || strings.EqualFold(w.DefenceClan, clan1)
+		in2 := w.AttackClans[clan2] || strings.EqualFold(w.DefenceClan, clan2)
+		if in1 && in2 {
+			return i
+		}
+	}
+	return -1
+}
+
+// AnswerSimWar 對方盟主回覆宣戰、投降、休戰（Java C_Attr 217／221／222）。
+func (s *WarSystem) AnswerSimWar(player *world.PlayerInfo, msg uint16, requesterID int32, accepted bool) {
+	requester := s.deps.World.GetByCharID(requesterID)
+	if requester == nil || player.ClanID == 0 || requester.ClanID == 0 {
+		return
+	}
+	clan := s.deps.World.Clans.GetClan(player.ClanID)
+	enemy := s.deps.World.Clans.GetClan(requester.ClanID)
+	if clan == nil || enemy == nil || clan.LeaderID != player.CharID || enemy.LeaderID != requester.CharID {
+		return
+	}
+	if !accepted {
+		if msg == msgSimWarDeclare {
+			handler.SendServerMessageArgs(requester.Session, 236, clan.ClanName) // 拒絕你的宣戰
+		} else {
+			handler.SendServerMessageArgs(requester.Session, 237, clan.ClanName) // 拒絕你的提案
+		}
+		return
+	}
+	switch msg {
+	case msgSimWarDeclare:
+		if s.IsClanInWar(clan.ClanName) || s.IsClanInWar(enemy.ClanName) {
+			return
+		}
+		s.wars = append(s.wars, &handler.ActiveWar{
+			WarType:     2,
+			DefenceClan: clan.ClanName,
+			AttackClans: map[string]bool{enemy.ClanName: true},
+			StartTime:   time.Now(),
+		})
+		handler.BroadcastWarPacket(s.deps.World, 1, enemy.ClanName, clan.ClanName)
+	case msgSimWarSurrender, msgSimWarCease:
+		i := s.simWarIndex(clan.ClanName, enemy.ClanName)
+		if i < 0 {
+			return
+		}
+		s.wars = append(s.wars[:i], s.wars[i+1:]...)
+		warType := byte(3)
+		if msg == msgSimWarSurrender {
+			warType = 2
+		}
+		handler.BroadcastWarPacket(s.deps.World, warType, enemy.ClanName, clan.ClanName)
+	}
+}
+
+// Phase 戰爭計時屬於一般更新階段。
+func (s *WarSystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
+
+// Update 模擬戰開打 240 分鐘後自動休戰（Java L1War.SimWarTimer）。
+func (s *WarSystem) Update(_ time.Duration) {
+	s.expireSimWars(time.Now())
+}
+
+func (s *WarSystem) expireSimWars(now time.Time) {
+	for i := len(s.wars) - 1; i >= 0; i-- {
+		w := s.wars[i]
+		if w.WarType != 2 || now.Sub(w.StartTime) < simWarDuration {
+			continue
+		}
+		s.wars = append(s.wars[:i], s.wars[i+1:]...)
+		for attacker := range w.AttackClans {
+			handler.BroadcastWarPacket(s.deps.World, 3, attacker, w.DefenceClan)
+		}
+	}
 }
 
 // SurrenderWar 投降（Java: C_War type=2）。
@@ -154,6 +261,10 @@ func (s *WarSystem) SurrenderWar(sess *net.Session, player *world.PlayerInfo, ta
 	}
 	attackClan := s.deps.World.Clans.GetClan(player.ClanID)
 	if attackClan == nil || attackClan.LeaderID != player.CharID {
+		return
+	}
+	if s.simWarIndex(attackClan.ClanName, targetClanName) >= 0 {
+		s.askEnemyLeader(sess, player, attackClan, targetClanName, msgSimWarSurrender) // 模擬戰投降要對方同意
 		return
 	}
 
@@ -192,6 +303,10 @@ func (s *WarSystem) CeaseWar(sess *net.Session, player *world.PlayerInfo, target
 			// 攻城戰不可休戰
 			if w.WarType == 1 {
 				handler.SendServerMessage(sess, 182)
+				return
+			}
+			if w.WarType == 2 {
+				s.askEnemyLeader(sess, player, clan, targetClanName, msgSimWarCease) // 模擬戰休戰要對方同意
 				return
 			}
 

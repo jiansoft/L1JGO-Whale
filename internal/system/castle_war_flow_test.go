@@ -130,11 +130,13 @@ func TestSimulationWarCeaseAndCastleCease(t *testing.T) {
 	s := newSiege(t)
 	s.blue.HasCastle, s.info.OwnerClanID = 0, 0
 	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
+	s.war.AnswerSimWar(s.keeper, msgSimWarDeclare, s.attacker.CharID, true)
 	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
 	if len(s.war.GetActiveWars()) != 1 {
 		t.Fatalf("血盟戰應只有一場，實際 %d", len(s.war.GetActiveWars()))
 	}
 	s.war.CeaseWar(s.keeper.Session, s.keeper, s.red.ClanName)
+	s.war.AnswerSimWar(s.attacker, msgSimWarCease, s.keeper.CharID, true)
 	if s.war.IsWar(s.red.ClanName, s.blue.ClanName) {
 		t.Fatal("休戰後不應再交戰")
 	}

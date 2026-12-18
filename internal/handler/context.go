@@ -722,6 +722,8 @@ type WarManager interface {
 	GetActiveWars() []*ActiveWar
 	// CheckCastleWar 登入時通知攻城戰狀態。
 	CheckCastleWar(sess *net.Session)
+	// AnswerSimWar 對方盟主回覆模擬戰的宣戰、投降、休戰（C_Attr 217／221／222）。
+	AnswerSimWar(player *world.PlayerInfo, msg uint16, requesterID int32, accepted bool)
 }
 
 // ActiveWar 進行中的戰爭狀態。
