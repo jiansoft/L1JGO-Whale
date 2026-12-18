@@ -615,6 +615,19 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("net server: %w", err)
 	}
+	// 綁定監聽埠後、開始接受連線前，取得在線狀態租約並清除上次當機殘留的「在線」旗標。
+	// 先綁埠：同一台機器重複啟動時第二個行程會在綁埠失敗，不會動到資料庫。
+	onlineCtx, stopOnline := context.WithTimeout(context.Background(), 10*time.Second)
+	onlineLease, staleOnline, err := accountRepo.BeginOnlineState(onlineCtx)
+	stopOnline()
+	if err != nil {
+		netServer.Shutdown()
+		return fmt.Errorf("initialize account online state: %w", err)
+	}
+	defer func() { _ = onlineLease.Close(context.Background()) }()
+	if staleOnline > 0 {
+		log.Info("已清除上次未正常離線的帳號在線狀態", zap.Int64("帳號數", staleOnline))
+	}
 	go netServer.AcceptLoop()
 
 	// 8. Create event bus, session store, and systems
