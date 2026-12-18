@@ -644,6 +644,8 @@ type State struct {
 
 	doors    map[int32]*DoorInfo // door object ID → DoorInfo
 	doorList []*DoorInfo         // all doors (for tick iteration)
+	doorAoi  *NpcAOIGrid         // 門的空間格網（門不會移動，只在新增／移除時更新）
+	doorBuf  []int32
 
 	pets      map[int32]*PetInfo      // pet object ID → PetInfo
 	summons   map[int32]*SummonInfo   // summon object ID → SummonInfo
@@ -699,6 +701,7 @@ func NewState() *State {
 		Clans:         NewClanManager(),
 		npcs:          make(map[int32]*NpcInfo),
 		doors:         make(map[int32]*DoorInfo),
+		doorAoi:       NewNpcAOIGrid(),
 		pets:          make(map[int32]*PetInfo),
 		summons:       make(map[int32]*SummonInfo),
 		dolls:         make(map[int32]*DollInfo),
@@ -1234,8 +1237,12 @@ func (s *State) OccupyEntity(mapID int16, x, y int32, entityID int32) {
 
 // AddDoor registers a door in the world.
 func (s *State) AddDoor(door *DoorInfo) {
+	if old := s.doors[door.ID]; old != nil {
+		s.RemoveDoor(old.ID)
+	}
 	s.doors[door.ID] = door
 	s.doorList = append(s.doorList, door)
+	s.doorAoi.Add(door.ID, door.X, door.Y, door.MapID)
 }
 
 // GetDoor returns a door by its object ID.
@@ -1245,9 +1252,14 @@ func (s *State) GetDoor(id int32) *DoorInfo {
 
 // GetNearbyDoors returns all doors visible from the given position (Chebyshev <= 20).
 func (s *State) GetNearbyDoors(x, y int32, mapID int16) []*DoorInfo {
+	if len(s.doors) == 0 {
+		return nil
+	}
 	var result []*DoorInfo
-	for _, door := range s.doors {
-		if door.MapID != mapID {
+	s.doorBuf = s.doorAoi.GetNearbyInto(x, y, mapID, s.doorBuf)
+	for _, id := range s.doorBuf {
+		door := s.doors[id]
+		if door == nil || door.MapID != mapID {
 			continue
 		}
 		dx := door.X - x
@@ -1282,9 +1294,11 @@ func (s *State) GetDoorsByMap(mapID int16) []*DoorInfo {
 
 // RemoveDoor removes a door by its object ID.
 func (s *State) RemoveDoor(id int32) {
-	if _, ok := s.doors[id]; !ok {
+	door, ok := s.doors[id]
+	if !ok {
 		return
 	}
+	s.doorAoi.Remove(id, door.X, door.Y, door.MapID)
 	delete(s.doors, id)
 	for i, d := range s.doorList {
 		if d.ID == id {
@@ -1301,6 +1315,9 @@ func (s *State) DoorCount() int {
 
 // GetNearbyPets returns all alive pets visible from the given position (Chebyshev <= 20).
 func (s *State) GetNearbyPets(x, y int32, mapID int16) []*PetInfo {
+	if len(s.pets) == 0 {
+		return nil
+	}
 	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
 	nearbyIDs := s.npcAoiBuf
 	var result []*PetInfo
@@ -1329,6 +1346,9 @@ func (s *State) GetNearbyPets(x, y int32, mapID int16) []*PetInfo {
 }
 
 func (s *State) GetNearbyPetsInShow(x, y int32, mapID int16, showID int32) []*PetInfo {
+	if len(s.pets) == 0 {
+		return nil
+	}
 	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
 	nearbyIDs := s.npcAoiBuf
 	var result []*PetInfo

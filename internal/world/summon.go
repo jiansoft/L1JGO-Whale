@@ -153,7 +153,11 @@ func (s *State) SummonCount() int {
 
 // GetNearbySummons returns all alive summons visible from the given position (Chebyshev <= 20).
 func (s *State) GetNearbySummons(x, y int32, mapID int16) []*SummonInfo {
-	nearbyIDs := s.npcAoi.GetNearby(x, y, mapID)
+	if len(s.summons) == 0 {
+		return nil
+	}
+	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	nearbyIDs := s.npcAoiBuf
 	var result []*SummonInfo
 	for _, nid := range nearbyIDs {
 		sum := s.summons[nid]
@@ -180,7 +184,11 @@ func (s *State) GetNearbySummons(x, y int32, mapID int16) []*SummonInfo {
 }
 
 func (s *State) GetNearbySummonsInShow(x, y int32, mapID int16, showID int32) []*SummonInfo {
-	nearbyIDs := s.npcAoi.GetNearby(x, y, mapID)
+	if len(s.summons) == 0 {
+		return nil
+	}
+	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	nearbyIDs := s.npcAoiBuf
 	var result []*SummonInfo
 	for _, nid := range nearbyIDs {
 		sum := s.summons[nid]
