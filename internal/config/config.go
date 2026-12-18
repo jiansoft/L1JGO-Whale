@@ -216,8 +216,8 @@ func defaults() *Config {
 			PetExpRate: 1.0,
 		},
 		Enchant: EnchantConfig{
-			WeaponChance: 0.68, // Java default ENCHANT_CHANCE_WEAPON = 68
-			ArmorChance:  0.52, // Java default ENCHANT_CHANCE_ARMOR = 52
+			WeaponChance: 0.10, // Java 公式 (100+3C)/3；Java 程式預設 68 會讓 +8 以下必定成功
+			ArmorChance:  0.10, // 與武器同一份 rates 設定（EnchantChanceArmor）
 		},
 		World: WorldConfig{
 			WeatherEnabled:   true,

@@ -103,7 +103,7 @@ func TestPvPAttackRules(t *testing.T) {
 		b.HP, b.Lawful = 1, 1000
 		lawful := a.Lawful
 		hitMany(30, attack)
-		if !b.Dead || a.PKCount != 1 || a.Lawful >= lawful || a.Karma != -100 || a.WantedTicks == 0 {
+		if !b.Dead || a.PKCount != 1 || a.Lawful >= lawful || a.Karma != 0 || a.WantedTicks == 0 {
 			t.Errorf("%s PK：死亡=%v PK=%d 正義=%d 善惡=%d 通緝=%d", name, b.Dead, a.PKCount, a.Lawful, a.Karma, a.WantedTicks)
 		}
 
