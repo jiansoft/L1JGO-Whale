@@ -66,9 +66,9 @@ func (s *CastleSystem) loadFromDB() {
 	// 從公會資料反查城主
 	s.refreshOwnerClans()
 
-	// 計算攻城戰結束時間（開始時間 + 2 小時）
+	// 計算攻城戰結束時間（開始時間 + 單場時間）
 	for id, ci := range s.castles {
-		s.warEnd[id] = ci.WarTime.Add(2 * time.Hour)
+		s.warEnd[id] = ci.WarTime.Add(s.warDuration())
 	}
 }
 
@@ -326,6 +326,9 @@ func (s *CastleSystem) TickWar() {
 			}
 		} else if warEnd.Before(now) && ci.IsWar {
 			s.endWar(i, ci)
+		} else if warEnd.Before(now) {
+			// 攻城時間已過但沒有開打（例如伺服器停機錯過）：照 Java 從現在起排下一場，不再永遠卡住。
+			s.rescheduleExpiredWar(i, ci, now)
 		}
 	}
 }
@@ -370,9 +373,9 @@ func (s *CastleSystem) endWar(castleID int32, ci *handler.CastleInfo) {
 	// 廣播攻城戰結束訊息（Java: MSG_WAR_END = 1）
 	handler.BroadcastPacketBoxWar(s.deps.World, 1, castleID)
 
-	// 更新下次攻城戰時間（+7 天）
-	ci.WarTime = ci.WarTime.Add(7 * 24 * time.Hour)
-	s.warEnd[castleID] = ci.WarTime.Add(2 * time.Hour)
+	// 更新下次攻城戰時間（Java WarTimeController.WarUpdate：+WarInterval）
+	ci.WarTime = ci.WarTime.Add(s.warInterval())
+	s.warEnd[castleID] = ci.WarTime.Add(s.warDuration())
 
 	if s.deps.CastleRepo != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -685,12 +688,17 @@ func (s *CastleSystem) CanDamageTower(player *world.PlayerInfo, npc *world.NpcIn
 		}
 	}
 
-	// 亞丁城主塔（81189）：必須先破壞 4 座子塔
+	// 亞丁城主塔（81189）：4 座子塔（81190～81193）至少倒下 3 座才可攻擊
+	// （Java L1TowerInstance.receiveDamage：subTowerDeadCount < 3 時不受傷害）。
 	if npc.NpcID == 81189 {
+		alive := 0
 		for _, n := range s.deps.World.NpcList() {
 			if n.NpcID >= 81190 && n.NpcID <= 81193 && !n.Dead {
-				return false // 還有子塔存活
+				alive++
 			}
+		}
+		if alive > 1 {
+			return false
 		}
 	}
 
@@ -1123,6 +1131,36 @@ func addAdena(inv *world.Inventory, amount int32, info *data.ItemInfo) (item *wo
 	return item, false, func() {
 		if i := slices.Index(inv.Items, item); i >= 0 {
 			inv.Items = slices.Delete(inv.Items, i, i+1)
+		}
+	}
+}
+
+// warDuration 回傳單場攻城戰持續時間（設定 war_time，預設 2 小時）。
+func (s *CastleSystem) warDuration() time.Duration {
+	if s.deps.Config != nil && s.deps.Config.Gameplay.WarTime > 0 {
+		return s.deps.Config.Gameplay.WarTime
+	}
+	return 2 * time.Hour
+}
+
+// warInterval 回傳攻城戰間隔（設定 war_interval，預設 4 天，Java WarInterval = 4d）。
+func (s *CastleSystem) warInterval() time.Duration {
+	if s.deps.Config != nil && s.deps.Config.Gameplay.WarInterval > 0 {
+		return s.deps.Config.Gameplay.WarInterval
+	}
+	return 4 * 24 * time.Hour
+}
+
+// rescheduleExpiredWar 把已經錯過（結束時間已過且沒有開打）的攻城戰排到現在起一個間隔之後。
+// Java WarTimeController：「更新過期的攻城時間」。
+func (s *CastleSystem) rescheduleExpiredWar(castleID int32, ci *handler.CastleInfo, now time.Time) {
+	ci.WarTime = now.Add(s.warInterval())
+	s.warEnd[castleID] = ci.WarTime.Add(s.warDuration())
+	if s.deps.CastleRepo != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := s.deps.CastleRepo.UpdateWarTime(ctx, castleID, ci.WarTime); err != nil && s.deps.Log != nil {
+			s.deps.Log.Error("更新過期的攻城時間失敗", zap.Int32("castle_id", castleID), zap.Error(err))
 		}
 	}
 }

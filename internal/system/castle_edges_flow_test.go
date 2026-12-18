@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -96,7 +97,7 @@ func TestCastleEdges(t *testing.T) {
 	}
 
 	s.endWar(1, ci)
-	if ci.IsWar || ci.WarTime.Sub(war) != 7*24*time.Hour {
+	if ci.IsWar || ci.WarTime.Sub(war) != 4*24*time.Hour {
 		t.Fatalf("結束後 IsWar=%v 下次=%v", ci.IsWar, ci.WarTime.Sub(war))
 	}
 	if s.CanDamageCatapult(outsider, catapult) {
@@ -114,4 +115,38 @@ func TestCastleEdges(t *testing.T) {
 		t.Fatal("撤銷主權失敗")
 	}
 	s.distributeWarGifts(1, ci)
+}
+
+// 攻城時間與間隔照設定；錯過的攻城戰從現在起重排，不會永遠卡住。
+func TestCastleWarScheduleConfigAndExpired(t *testing.T) {
+	w := newFullWorld(t)
+	d := w.deps
+	d.CastleRepo = nil
+	s := NewCastleSystem(d)
+	if s.warDuration() != 2*time.Hour || s.warInterval() != 4*24*time.Hour {
+		t.Fatalf("預設 %v / %v", s.warDuration(), s.warInterval())
+	}
+	d.Config.Gameplay.WarTime, d.Config.Gameplay.WarInterval = 30*time.Minute, 48*time.Hour
+	if s.warDuration() != 30*time.Minute || s.warInterval() != 48*time.Hour {
+		t.Fatal("要使用設定值")
+	}
+	ci := &handler.CastleInfo{CastleID: 1, WarTime: time.Now().Add(-10 * 24 * time.Hour)}
+	s.castles = map[int32]*handler.CastleInfo{1: ci}
+	s.warEnd = map[int32]time.Time{1: ci.WarTime.Add(time.Hour)}
+	s.TickWar()
+	if ci.IsWar || time.Until(ci.WarTime) < 47*time.Hour || s.warEnd[1].Sub(ci.WarTime) != 30*time.Minute {
+		t.Fatalf("錯過的攻城戰要重排：下次=%v 結束=%v", ci.WarTime, s.warEnd[1])
+	}
+
+	d.CastleRepo = persist.NewCastleRepo(closedDB(t))
+	ci.WarTime = time.Now().Add(-10 * 24 * time.Hour)
+	s.warEnd[1] = ci.WarTime.Add(time.Hour)
+	s.TickWar() // 寫入失敗只記錄
+	if time.Until(ci.WarTime) < 47*time.Hour {
+		t.Fatal("寫入失敗仍要更新記憶體排程")
+	}
+	d.Config = nil
+	if s.warDuration() != 2*time.Hour || s.warInterval() != 4*24*time.Hour {
+		t.Fatal("沒有設定時用預設")
+	}
 }

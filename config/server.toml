@@ -79,6 +79,8 @@ max_food_satiety = 225             # 飽食度上限
 house_hpr_bonus = 10               # 血盟小屋 HP 回復加成（Java: HOMEHPR）
 house_mpr_bonus = 10               # 血盟小屋 MP 回復加成（Java: HOMEMPR）
 enable_tomb_effect = false         # 3.80C 原生客戶端沒有墓碑圖檔；安裝 yiwei 額外圖檔後才可開啟
+war_time = "2h"                    # 單場攻城戰持續時間（Java: WarTime）
+war_interval = "96h"               # 攻城戰間隔（Java: WarInterval = 4d；以小時表示）
 novice_protection = false         # 新手保護（Java 預設關閉）：低等角色被高等玩家打死不扣經驗、不噴裝
 novice_max_level = 20              # 新手保護適用的最高等級
 novice_level_range = 10            # 兇手比受害者高出超過這麼多級才保護

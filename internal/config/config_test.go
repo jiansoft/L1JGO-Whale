@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestLoad(t *testing.T) {
@@ -31,7 +32,11 @@ func TestLoad(t *testing.T) {
 }
 
 func TestLoadRepoConfig(t *testing.T) {
-	if _, err := Load("../../config/server.toml"); err != nil {
+	cfg, err := Load("../../config/server.toml")
+	if err != nil {
 		t.Fatal(err)
+	}
+	if cfg.Gameplay.WarTime != 2*time.Hour || cfg.Gameplay.WarInterval != 96*time.Hour {
+		t.Fatalf("攻城時間設定 %v / %v", cfg.Gameplay.WarTime, cfg.Gameplay.WarInterval)
 	}
 }

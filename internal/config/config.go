@@ -136,6 +136,11 @@ type GameplayConfig struct {
 	// 3.80C 原生客戶端沒有墓碑圖檔，只有安裝額外圖檔時才能開啟。
 	EnableTombEffect bool `toml:"enable_tomb_effect"`
 
+	// WarTime 對應 Java altsettings WarTime：單場攻城戰持續時間（預設 2h）。
+	WarTime time.Duration `toml:"war_time"`
+	// WarInterval 對應 Java altsettings WarInterval：下一場攻城戰距離上一場的間隔（預設 4d = 96h）。
+	WarInterval time.Duration `toml:"war_interval"`
+
 	// 新手保護（Java fights.properties: NoviceProtectionIsActive / NoviceMaxLevel / ProtectionLevelRange）：
 	// 等級不超過 NoviceMaxLevel 的角色，被高出 NoviceLevelRange 級以上的玩家打死時不扣經驗、不噴裝。
 	NoviceProtection bool `toml:"novice_protection"`
@@ -244,6 +249,8 @@ func defaults() *Config {
 			MaxFoodSatiety:          225,
 			HouseHPRBonus:           10,
 			HouseMPRBonus:           10,
+			WarTime:                 2 * time.Hour,      // Java WarTime = 2h
+			WarInterval:             4 * 24 * time.Hour, // Java WarInterval = 4d
 			NoviceMaxLevel:          20,
 			NoviceLevelRange:        10,
 		},

@@ -332,7 +332,7 @@ func TestTowerDamageRules(t *testing.T) {
 	}
 	s.attacker.ClanID = s.red.ClanID
 
-	// 亞丁城：主塔要等子塔全倒
+	// 亞丁城：4 座子塔至少倒 3 座（只剩 1 座以下存活）才可攻擊主塔（Java L1TowerInstance）
 	aden := s.deps.Castles.Get(7)
 	if aden == nil {
 		t.Skip("沒有亞丁城設定")
@@ -340,13 +340,18 @@ func TestTowerDamageRules(t *testing.T) {
 	s.castle.castles[7] = &handler.CastleInfo{CastleID: 7, Name: aden.Name, OwnerClanID: s.blue.ClanID, IsWar: true}
 	main := s.npc(t, 81189, aden.Tower.X, aden.Tower.Y)
 	main.MapID = aden.Tower.Map
-	sub := s.npc(t, 81190, aden.Tower.X+2, aden.Tower.Y)
-	sub.MapID = aden.Tower.Map
-	if s.castle.CanDamageTower(s.attacker, main) {
-		t.Fatal("子塔存活時不可攻擊亞丁主塔")
+	var subs []*world.NpcInfo
+	for i, id := range []int32{81190, 81191, 81192, 81193} {
+		sub := s.npc(t, id, aden.Tower.X+2+int32(i), aden.Tower.Y)
+		sub.MapID = aden.Tower.Map
+		subs = append(subs, sub)
 	}
-	sub.Dead = true
+	subs[0].Dead, subs[1].Dead = true, true
+	if s.castle.CanDamageTower(s.attacker, main) {
+		t.Fatal("只倒 2 座子塔時不可攻擊亞丁主塔")
+	}
+	subs[2].Dead = true
 	if !s.castle.CanDamageTower(s.attacker, main) {
-		t.Fatal("子塔倒下後應可攻擊主塔")
+		t.Fatal("倒下 3 座子塔後應可攻擊主塔")
 	}
 }
