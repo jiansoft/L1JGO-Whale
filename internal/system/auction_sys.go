@@ -5,6 +5,7 @@ import (
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/persist"
@@ -108,35 +109,63 @@ func (s *AuctionSystem) PlaceBid(sess *net.Session, player *world.PlayerInfo, ho
 		amount = 2000000000
 	}
 
+	// 已截止、尚未結算的拍賣不再接受出價
+	if !time.Now().Before(entry.Deadline) {
+		return false
+	}
+
 	// 驗證金幣（adena 為 int32，拍賣金額上限 2B 在 int32 範圍內）
 	bidAmount := int32(amount)
-	currentGold := player.Inv.GetAdena()
-	if currentGold < bidAmount {
+	adena := player.Inv.FindByItemID(world.AdenaItemID)
+	if adena == nil || adena.Count < bidAmount {
 		handler.SendServerMessage(sess, 189) // "金幣不足"
 		return false
 	}
 
-	// WAL 保護：先寫 DB 再改記憶體
+	// 先改記憶體再把「出價＋扣款後背包＋退款」寫進同一個交易；寫入失敗就還原記憶體。
+	removed, undoCharge := takeFromInventory(player.Inv, adena, bidAmount)
+	var refund *persist.BidRefund
+	var prev *world.PlayerInfo
+	undoRefund := func() {}
+	var refundItem *world.InvItem
+	var refundMerged bool
+	var info *data.ItemInfo
+	if s.deps != nil && s.deps.Items != nil {
+		info = s.deps.Items.Get(world.AdenaItemID)
+	}
+	if entry.BidderID != 0 {
+		refund = &persist.BidRefund{CharID: entry.BidderID, Amount: entry.Price}
+		if prev = s.ws.GetByCharID(entry.BidderID); prev != nil {
+			refundItem, refundMerged, undoRefund = addAdena(prev.Inv, int32(entry.Price), info)
+			snap := inventorySnapshot(prev)
+			refund.Online = &snap
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-
-	// 更新 DB。必須在退款之前：寫入失敗時前一位競標者仍在紀錄上，先退款會重複退
-	if err := s.repo.UpdateBid(ctx, houseID, amount, player.Name, player.CharID); err != nil {
-		s.log.Error("更新拍賣出價失敗", zap.Error(err))
+	if err := s.repo.PlaceBidWithInventory(ctx, houseID, amount, player.Name, player.CharID, entry.BidderID, inventorySnapshot(player), refund); err != nil {
+		undoRefund()
+		undoCharge()
+		s.log.Error("更新拍賣出價失敗", zap.Int32("house", houseID), zap.Error(err))
 		return false
 	}
 
-	// 退還前一位競標者的金幣
-	if entry.BidderID != 0 {
-		s.payOwner(ctx, entry.BidderID, entry.Bidder, entry.Price)
-		if prev := s.ws.GetByName(entry.Bidder); prev != nil {
-			handler.SendServerMsgWithParam(prev.Session, 525, player.Name) // "{0} 出了更高的價錢"
-		}
+	player.Dirty = true
+	if removed {
+		handler.SendRemoveInventoryItem(sess, adena.ObjectID)
+	} else {
+		handler.SendItemCountUpdate(sess, adena)
 	}
-
-	// 扣金幣（直接在 system 層操作，不再反向呼叫 handler）
-	deductAdena(player, bidAmount)
-	handler.SendAdenaUpdate(sess, player)
+	if prev != nil {
+		prev.Dirty = true
+		if refundMerged {
+			handler.SendItemCountUpdate(prev.Session, refundItem)
+		} else {
+			handler.SendAddItem(prev.Session, refundItem, info)
+			handler.SendWeightUpdate(prev.Session, prev)
+		}
+		handler.SendServerMsgWithParam(prev.Session, 525, player.Name) // "{0} 出了更高的價錢"
+	}
 
 	// 更新記憶體快取
 	entry.Price = amount
@@ -341,14 +370,4 @@ func (s *AuctionSystem) addAdena(player *world.PlayerInfo, amount int32) {
 	adena := player.Inv.AddItem(world.AdenaItemID, amount, name, gfx, weight, true, 1)
 	handler.SendAddItem(player.Session, adena, info)
 	handler.SendWeightUpdate(player.Session, player)
-}
-
-// deductAdena 扣除玩家金幣。
-func deductAdena(player *world.PlayerInfo, amount int32) {
-	adena := player.Inv.FindByItemID(world.AdenaItemID)
-	if adena == nil || adena.Count < amount {
-		return
-	}
-	adena.Count -= amount
-	player.Dirty = true
 }

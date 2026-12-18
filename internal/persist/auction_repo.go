@@ -2,6 +2,7 @@ package persist
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/l1jgo/server/internal/world"
@@ -91,17 +92,63 @@ func (r *AuctionRepo) InsertAuction(ctx context.Context, e *AuctionEntry) error 
 	return err
 }
 
-// RefundOfflineGold 把金幣放回離線角色的背包。
-// characters 沒有金幣欄位，金幣是 character_items 裡的一疊道具。
-func (r *AuctionRepo) RefundOfflineGold(ctx context.Context, charID int32, amount int64) error {
-	_, err := r.db.Pool.Exec(ctx,
-		`WITH stack AS (
+// refundOfflineGoldSQL 把金幣加到角色背包的第一疊金幣上（以堆疊上限為頂），沒有金幣就新增一疊。
+const refundOfflineGoldSQL = `WITH stack AS (
 			UPDATE character_items SET count = LEAST(count::bigint + $2::bigint, $4::bigint)
 			WHERE id = (SELECT id FROM character_items WHERE char_id = $1::int AND item_id = $3::int ORDER BY id LIMIT 1)
 			RETURNING id
 		)
 		INSERT INTO character_items (char_id, item_id, count, bless)
-		SELECT $1::int, $3::int, $2::int, 1 WHERE NOT EXISTS (SELECT 1 FROM stack)`,
-		charID, amount, world.AdenaItemID, world.MaxStackCount)
+		SELECT $1::int, $3::int, $2::int, 1 WHERE NOT EXISTS (SELECT 1 FROM stack)`
+
+// RefundOfflineGold 把金幣放回離線角色的背包。
+// characters 沒有金幣欄位，金幣是 character_items 裡的一疊道具。
+func (r *AuctionRepo) RefundOfflineGold(ctx context.Context, charID int32, amount int64) error {
+	_, err := r.db.Pool.Exec(ctx, refundOfflineGoldSQL, charID, amount, world.AdenaItemID, world.MaxStackCount)
 	return err
+}
+
+// ErrBidRejected 表示出價時拍賣已截止，或目前出價者已不是呼叫端看到的那一位。
+var ErrBidRejected = errors.New("拍賣已截止或出價已變動")
+
+// BidRefund 是退給前一位出價者的金幣。Online 非 nil 表示對方在線，寫入其（已加回金幣的）背包快照；
+// 否則直接加到離線角色的背包。
+type BidRefund struct {
+	CharID int32
+	Amount int64
+	Online *InventorySnapshot
+}
+
+// PlaceBidWithInventory 在同一個交易內：更新出價（限未截止、且目前出價者仍是 prevBidderID）、
+// 寫入出價者扣款後的背包，並退款給前一位出價者。任一步失敗整筆回滾，不會少退或多扣。
+func (r *AuctionRepo) PlaceBidWithInventory(ctx context.Context, houseID int32, price int64, bidder string, bidderID, prevBidderID int32, snap InventorySnapshot, refund *BidRefund) error {
+	tx, err := r.db.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(context.Background())
+	tag, err := tx.Exec(ctx,
+		`UPDATE auction_board SET price=$1, bidder=$2, bidder_id=$3
+		 WHERE house_id=$4 AND bidder_id=$5 AND deadline > NOW()`,
+		price, bidder, bidderID, houseID, prevBidderID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return ErrBidRejected
+	}
+	if err := saveInventoryTx(ctx, tx, snap.CharID, snap.Inv, snap.Equip); err != nil {
+		return err
+	}
+	if refund != nil {
+		if refund.Online != nil {
+			err = saveInventoryTx(ctx, tx, refund.Online.CharID, refund.Online.Inv, refund.Online.Equip)
+		} else {
+			_, err = tx.Exec(ctx, refundOfflineGoldSQL, refund.CharID, refund.Amount, world.AdenaItemID, world.MaxStackCount)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }

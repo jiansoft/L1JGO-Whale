@@ -24,6 +24,11 @@ func newAuctionFlowDB(t *testing.T) (*handler.Deps, *persist.AuctionRepo, *persi
 	if _, err := db.Pool.Exec(context.Background(), `DELETE FROM auction_board`); err != nil {
 		t.Fatal(err)
 	}
+	// 出價會把背包和出價寫在同一個交易，玩家要有角色資料列
+	seedFlowChars(t, db, 1, 2, 1001)
+	if _, err := db.Pool.Exec(context.Background(), `SELECT setval(pg_get_serial_sequence('characters', 'id'), 2000)`); err != nil {
+		t.Fatal(err)
+	}
 	deps := newFlowDeps(t)
 	deps.ClanRepo = persist.NewClanRepo(db)
 	deps.CharRepo = persist.NewCharacterRepo(db)
@@ -222,6 +227,9 @@ func TestAuctionRefundsOfflineBidder(t *testing.T) {
 	// 沒有金幣時新增一堆，之後併入同一堆
 	for i, price := range []int64{1000, 2500} {
 		entry.Price, entry.Bidder, entry.BidderID = price, gone.Name, gone.ID
+		if err := repo.UpdateBid(context.Background(), flowHouse, price, gone.Name, gone.ID); err != nil {
+			t.Fatal(err)
+		}
 		if !s.PlaceBid(rich.Session, rich, flowHouse, price+1) {
 			t.Fatal("出價失敗")
 		}
