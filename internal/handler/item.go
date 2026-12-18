@@ -485,9 +485,14 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 		}
 	}
 
-	// 料理書（41255-41259）
+	// 料理書（41255-41259）：後接 C cookStatus、C cookNo
 	if IsCookingBook(invItem.ItemID) {
-		HandleCookingBook(sess, player, invItem, deps)
+		HandleCookingBook(sess, r, player, invItem, deps)
+		return
+	}
+	// 薪（41260）：在面前生成營火
+	if invItem.ItemID == campfireItemID {
+		UseCampfire(sess, player, invItem, deps)
 		return
 	}
 

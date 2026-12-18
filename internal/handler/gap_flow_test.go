@@ -110,17 +110,13 @@ func TestSummonRingAndCookingGuards(t *testing.T) {
 	deps.Skills = &data.SkillTable{}
 	handler.HandleSummonRingSelection(sess, p, "7", deps)
 
-	// 料理：沒有材料或系統未啟用時不動背包
+	// 料理：沒有營火、系統未啟用時不動背包
 	deps.NpcSvc, deps.ItemCreate = nil, nil
-	handler.HandleCookingSelect(sess, p, -1, deps)
-	handler.HandleCookingSelect(sess, p, 9999, deps)
-	bag := p.Inv
-	p.Inv = nil
-	handler.HandleCookingSelect(sess, p, 0, deps)
-	p.Inv = bag
-	handler.HandleCookingSelect(sess, p, 0, deps)
+	book := give(t, deps, p, 41255, 1)
 	bread := give(t, deps, p, 40057, 2)
-	handler.HandleCookingSelect(sess, p, 0, deps)
+	for _, no := range []byte{0, 99} {
+		handler.HandleCookingBook(sess, request(byte(1), no), p, book, deps)
+	}
 	if bread.Count != 2 {
 		t.Fatalf("系統未啟用不可扣材料：%d", bread.Count)
 	}
