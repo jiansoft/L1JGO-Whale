@@ -7,11 +7,7 @@ import (
 )
 
 func TestRunNpcAINoTargetCanReturnJavaPauseDirection(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	seenPause := false
 	for i := 0; i < 80; i++ {

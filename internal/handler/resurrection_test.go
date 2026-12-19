@@ -72,10 +72,7 @@ func TestResurrectionResponseSendsResurrectionPacket(t *testing.T) {
 	}
 	ws.AddPlayer(caster)
 	ws.AddPlayer(target)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 
 	handleResurrectionResponse(targetSess, target, true, &Deps{
 		World:     ws,
@@ -154,10 +151,7 @@ func TestResurrectionResponseBroadcastsOnlySameShowLikeJava(t *testing.T) {
 	ws.AddPlayer(target)
 	ws.AddPlayer(sameShow)
 	ws.AddPlayer(otherShow)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 
 	handleResurrectionResponse(targetSess, target, true, &Deps{
 		World:     ws,

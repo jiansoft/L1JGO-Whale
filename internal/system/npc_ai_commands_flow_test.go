@@ -41,10 +41,7 @@ func allCommands(mobai.AIContext) []mobai.AICommand {
 
 // 無論 NPC 能不能施法、目標是否還在，AI 回傳的任何指令都不可造成錯誤。
 func TestNpcAIExecutesEveryCommandSafely(t *testing.T) {
-	engine, err := scripting.NewEngine("", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	engine.SetNpcAI(allCommands)
 	w := newFullWorld(t)
 	w.deps.Scripting = engine

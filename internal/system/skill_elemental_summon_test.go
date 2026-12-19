@@ -20,10 +20,7 @@ func newElementalSummonTestSystem(t *testing.T, ws *world.State) *SkillSystem {
 	if err != nil {
 		t.Fatalf("讀取 NPC 資料失敗: %v", err)
 	}
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	deps := &handler.Deps{
 		World:     ws,
 		Skills:    skills,

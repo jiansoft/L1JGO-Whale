@@ -9,11 +9,7 @@ import (
 
 func newRepoEngine(t *testing.T) *Engine {
 	t.Helper()
-	e, err := NewEngine("", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(e.Close)
+	e := NewEngine(zap.NewNop())
 	return e
 }
 

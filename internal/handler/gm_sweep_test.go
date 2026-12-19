@@ -40,11 +40,7 @@ func newGMSweep(t *testing.T) (*handler.Deps, *world.PlayerInfo, *l1net.Session,
 	if err != nil {
 		t.Fatal(err)
 	}
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	deps.Skills, deps.Npcs, deps.Polys, deps.SprTable = tables.Skills, tables.Npcs, tables.Polys, tables.SprTable
 	deps.Skill = system.NewSkillSystem(deps)

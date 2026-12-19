@@ -18,7 +18,6 @@ type Config struct {
 	World       WorldConfig       `toml:"world"`
 	Character   CharacterConfig   `toml:"character"`
 	Gameplay    GameplayConfig    `toml:"gameplay"`
-	Lua         LuaConfig         `toml:"lua"`
 	AntiCheat   AntiCheatConfig   `toml:"anti_cheat"`
 	Debug       DebugConfig       `toml:"debug"`
 	Logging     LoggingConfig     `toml:"logging"`
@@ -34,12 +33,6 @@ type WorldConfig struct {
 	WeatherEnabled   bool `toml:"weather_enabled"`
 	WeatherInterval  int  `toml:"weather_interval_ticks"` // ticks between weather changes
 	GroundItemExpiry int  `toml:"ground_item_expiry"`     // ticks before ground items expire
-}
-
-type LuaConfig struct {
-	TickBudgetPct float64       `toml:"tick_budget_pct"` // max % of tick time for Lua (0.0-1.0)
-	Timeout       time.Duration `toml:"timeout"`         // per-call Lua timeout
-	MemoryLimitMB int           `toml:"memory_limit_mb"` // Lua VM memory limit
 }
 
 type AntiCheatConfig struct {
@@ -255,11 +248,6 @@ func defaults() *Config {
 			WarInterval:             4 * 24 * time.Hour, // Java WarInterval = 4d
 			NoviceMaxLevel:          20,
 			NoviceLevelRange:        10,
-		},
-		Lua: LuaConfig{
-			TickBudgetPct: 0.50,                   // warn if Lua uses > 50% of tick
-			Timeout:       100 * time.Millisecond, // per-call timeout
-			MemoryLimitMB: 64,                     // 64 MB VM memory
 		},
 		AntiCheat: AntiCheatConfig{
 			SpeedThreshold:     15.0, // tiles/second (normal walk ~5, haste ~8)

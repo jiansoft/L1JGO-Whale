@@ -20,10 +20,7 @@ func newEnchantWeaponTestSystem(t *testing.T, ws *world.State) *SkillSystem {
 	if err != nil {
 		t.Fatalf("載入技能表失敗: %v", err)
 	}
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	return &SkillSystem{deps: &handler.Deps{
 		World:     ws,
 		Items:     items,

@@ -15,11 +15,7 @@ func TestReturnDestinationsAreWalkable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer e.Close()
+	e := scripting.NewEngine(zap.NewNop())
 
 	reported := map[scripting.RespawnLocation]bool{}
 	check := func(from string, loc *scripting.RespawnLocation) {
@@ -75,11 +71,7 @@ func TestHomeScrollLandsNearWarehouse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer e.Close()
+	e := scripting.NewEngine(zap.NewNop())
 
 	const maxDist = 4
 	near := func(loc *scripting.RespawnLocation) bool {

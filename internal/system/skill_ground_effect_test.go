@@ -238,10 +238,7 @@ func TestSkillGroundEffectLifeStreamAddsHPRegenBonus(t *testing.T) {
 		Y:       100,
 		MapID:   4,
 	})
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	regen := NewRegenSystem(ws, engine, nil, nil)
 
 	if bonus := regen.lifeStreamHPBonus(player); bonus != 3 {

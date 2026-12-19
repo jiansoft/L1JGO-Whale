@@ -23,10 +23,7 @@ func newMagicScrollTestSystem(t *testing.T, ws *world.State) *ItemUseSystem {
 	if err != nil {
 		t.Fatalf("載入技能表失敗: %v", err)
 	}
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	deps := &handler.Deps{
 		World:     ws,
 		Items:     items,

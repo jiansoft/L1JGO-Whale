@@ -18,11 +18,7 @@ import (
 
 func TestEnterWorldRestoresEverything(t *testing.T) {
 	deps := newServerDeps(t)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	db := newFlowDB(t)
 	deps.QuestRepo = persist.NewQuestRepo(db)

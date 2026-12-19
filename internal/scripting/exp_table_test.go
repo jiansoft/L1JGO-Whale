@@ -8,11 +8,7 @@ import (
 
 // 對齊 Java ExpTable：等級上限 99，51 級以上不可卡在 50。
 func TestExpTableSupportsLevelAbove50LikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	t.Cleanup(engine.Close)
+	engine := NewEngine(zap.NewNop())
 
 	cases := []struct {
 		level int

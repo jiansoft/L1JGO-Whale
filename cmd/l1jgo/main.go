@@ -489,11 +489,7 @@ func run() error {
 	printStat("陷阱實例", trapMgr.Count())
 
 	// 5b. 遊戲規則計算入口（戰鬥、升級、道具、怪物 AI 等，全部是 Go 實作）
-	rulesEngine, err := scripting.NewEngine("", log)
-	if err != nil {
-		return fmt.Errorf("rules engine: %w", err)
-	}
-	defer rulesEngine.Close()
+	rulesEngine := scripting.NewEngine(log)
 	printOK("遊戲規則載入完成")
 
 	// 5d. Load clans from DB

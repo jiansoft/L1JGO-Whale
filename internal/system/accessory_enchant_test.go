@@ -192,11 +192,7 @@ func TestAccessoryEnchantWhileEquipped(t *testing.T) {
 func TestSpecialEnchantRecalcsEquippedItems(t *testing.T) {
 	deps := newFlowDeps(t)
 	deps.Equip = NewEquipSystem(deps)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	deps.Config.Enchant.AttrChance = 1
 	s := &ItemUseSystem{deps: deps}

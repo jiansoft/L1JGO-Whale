@@ -8,11 +8,7 @@ import (
 )
 
 func TestCalcSkillDamageDisintegrateCanMagicCriticalLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	ctx := SkillDamageContext{
 		SkillID:     77,

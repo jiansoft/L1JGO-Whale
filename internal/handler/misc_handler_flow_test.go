@@ -17,11 +17,7 @@ import (
 
 func TestVersionAndCharacterList(t *testing.T) {
 	deps := newServerDeps(t)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	deps.Config.Character.DefaultSlots = 4
 	deps.BeginnerItems = must[*data.BeginnerItemTable](t)(data.LoadBeginnerItemTable("../../data/yaml/beginner_items.yaml", deps.Items))

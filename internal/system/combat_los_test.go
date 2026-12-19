@@ -30,10 +30,7 @@ func (m *fakePvPManager) AddLawfulFromNpc(_ *world.PlayerInfo, _ int32) {}
 
 func newCombatLOSTestSystem(t *testing.T, ws *world.State, pvp *fakePvPManager) *CombatSystem {
 	t.Helper()
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	items, err := data.LoadItemTable(
 		"../../data/yaml/weapon_list.yaml",
 		"../../data/yaml/armor_list.yaml",

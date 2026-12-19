@@ -29,11 +29,7 @@ func newItemDeps(t *testing.T) *handler.Deps {
 	t.Helper()
 	const dir = "../../data/yaml/"
 	deps := newFlowDeps(t)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	deps.Skills = must[*data.SkillTable](t)(data.LoadSkillTable(dir + "skill_list.yaml"))
 	deps.Npcs = must[*data.NpcTable](t)(data.LoadNpcTable(dir + "npc_list.yaml"))

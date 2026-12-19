@@ -9,11 +9,7 @@ import (
 
 func newStatCombatTestEngine(t *testing.T) *Engine {
 	t.Helper()
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	t.Cleanup(engine.Close)
+	engine := NewEngine(zap.NewNop())
 	return engine
 }
 

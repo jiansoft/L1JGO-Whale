@@ -23,14 +23,10 @@ type Engine struct {
 	ai  func(AIContext) []AICommand
 }
 
-// NewEngine 建立規則引擎。scriptsDir 已不再使用（Lua 腳本全部移到 Go），保留參數只是為了
-// 相容既有的呼叫端；回傳的 error 永遠是 nil。
-func NewEngine(_ string, log *zap.Logger) (*Engine, error) {
-	return &Engine{log: log, ai: mobai.Run}, nil
+// NewEngine 建立規則引擎。
+func NewEngine(log *zap.Logger) *Engine {
+	return &Engine{log: log, ai: mobai.Run}
 }
-
-// Close 釋放資源；目前沒有東西要釋放，保留是為了相容既有的呼叫端。
-func (e *Engine) Close() {}
 
 // SetNpcAI 換掉怪物 AI 的決策函式，給測試注入固定的指令用；傳 nil 還原成 mobai.Run。
 func (e *Engine) SetNpcAI(fn func(AIContext) []AICommand) {

@@ -11,11 +11,7 @@ import (
 // 武器屬性強化卷軸、象牙塔卷軸照 Java 各自的流程；一般卷軸不能強化象牙塔裝備。
 func TestSpecialEnchantScrolls(t *testing.T) {
 	deps := newFlowDeps(t)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	s := &ItemUseSystem{deps: deps}
 	p, _ := newFlowPlayer(t, deps, 1, "甲")

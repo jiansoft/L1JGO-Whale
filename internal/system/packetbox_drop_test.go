@@ -54,10 +54,7 @@ func TestGiveDropToPlayerSendsItemBoardForNormalItem(t *testing.T) {
 }
 
 func TestAddExpSendsShowDropForExpGain(t *testing.T) {
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	player := &world.PlayerInfo{
 		SessionID: 1,
 		Session:   newSkillTestSession(t, 1),

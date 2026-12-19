@@ -124,11 +124,7 @@ func newFullWorld(t *testing.T) *fullWorld {
 	if d.Config, err = config.Load("../../config/server.toml"); err != nil {
 		t.Fatal(err)
 	}
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	d.Scripting = engine
 	trapData, err := data.LoadTrapData("../../data/yaml")
 	if err != nil {

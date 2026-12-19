@@ -80,11 +80,6 @@ base_ac = 10                       # 基礎防禦等級
 max_food_satiety = 225             # 飽食度上限
 
 # ── Lua 腳本引擎設定 ──────────────────────────────────────
-[lua]
-tick_budget_pct = 0.50         # Lua 執行時間上限（佔 tick 時間百分比）
-timeout = "100ms"              # 單次 Lua 呼叫逾時
-memory_limit_mb = 64           # Lua VM 記憶體限制（MB）
-
 # ── 反作弊設定 ────────────────────────────────────────────
 [anti_cheat]
 speed_threshold = 15.0         # 最大移動速度（格/秒，正常約5，加速約8）
