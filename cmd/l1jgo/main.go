@@ -488,13 +488,13 @@ func run() error {
 	trapMgr := world.NewTrapManager(trapData, mapDataTable)
 	printStat("陷阱實例", trapMgr.Count())
 
-	// 5b. Initialize Lua scripting engine
-	luaEngine, err := scripting.NewEngine("scripts", log)
+	// 5b. 遊戲規則計算入口（戰鬥、升級、道具、怪物 AI 等，全部是 Go 實作）
+	rulesEngine, err := scripting.NewEngine("", log)
 	if err != nil {
-		return fmt.Errorf("lua engine: %w", err)
+		return fmt.Errorf("rules engine: %w", err)
 	}
-	defer luaEngine.Close()
-	printOK("Lua 腳本載入完成")
+	defer rulesEngine.Close()
+	printOK("遊戲規則載入完成")
 
 	// 5d. Load clans from DB
 	clanCount, err := loadClans(ctx, worldState, clanRepo)
@@ -534,7 +534,7 @@ func run() error {
 		Config:           cfg,
 		Log:              log,
 		World:            worldState,
-		Scripting:        luaEngine,
+		Scripting:        rulesEngine,
 		NpcActions:       npcActionTable,
 		Items:            itemTable,
 		Shops:            shopTable,
@@ -774,7 +774,7 @@ func run() error {
 	runner.Register(system.NewNpcAISystem(worldState, deps))
 	runner.Register(system.NewCompanionAISystem(worldState, deps))
 	// Phase 3: Post-update
-	regenSys := system.NewRegenSystem(worldState, luaEngine, houseTable, cfg)
+	regenSys := system.NewRegenSystem(worldState, rulesEngine, houseTable, cfg)
 	// 水下、魔族神殿、古代空間每次回血判定會扣 HP（Java HpRegeneration）
 	regenSys.SetEnvDrain(func(mapID int16) bool {
 		info := mapDataTable.GetInfo(mapID)

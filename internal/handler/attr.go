@@ -158,7 +158,7 @@ func handleResurrectionResponse(sess *net.Session, player *world.PlayerInfo, acc
 		deps.Death.ClearPlayerTomb(player)
 	}
 
-	// 從 Lua 取得復活效果（hp_ratio / mp_ratio）
+	// 取得復活效果（hp_ratio / mp_ratio）
 	eff := deps.Scripting.GetResurrectEffect(int(skillID))
 	player.Dead = false
 	if eff != nil {

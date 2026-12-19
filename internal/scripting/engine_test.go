@@ -1,8 +1,7 @@
 package scripting
 
 import (
-	"os"
-	"path/filepath"
+	"reflect"
 	"testing"
 
 	"go.uber.org/zap"
@@ -10,7 +9,7 @@ import (
 
 func newRepoEngine(t *testing.T) *Engine {
 	t.Helper()
-	e, err := NewEngine("../../scripts", zap.NewNop())
+	e, err := NewEngine("", zap.NewNop())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -18,41 +17,8 @@ func newRepoEngine(t *testing.T) *Engine {
 	return e
 }
 
-// scriptEngine 用一份臨時腳本建立 engine，用來模擬函式缺漏、出錯、回傳型別錯誤。
-func scriptEngine(t *testing.T, lua string) *Engine {
-	t.Helper()
-	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "core"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "core", "x.lua"), []byte(lua), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	e, err := NewEngine(dir, zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(e.Close)
-	return e
-}
-
-func TestNewEngineErrors(t *testing.T) {
-	for _, sub := range []string{"core", "item"} {
-		dir := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(dir, sub), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, sub, "bad.lua"), []byte("function ("), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := NewEngine(dir, zap.NewNop()); err == nil {
-			t.Errorf("%s 語法錯誤應回報", sub)
-		}
-	}
-}
-
-// 以正式腳本呼叫每個橋接函式，確認欄位名稱兩邊對得上。
-func TestRepoScripts(t *testing.T) {
+// 呼叫每個橋接函式，確認 Engine 確實轉到各計算套件。
+func TestEngineBridges(t *testing.T) {
 	e := newRepoEngine(t)
 
 	melee := CombatContext{AttackerLevel: 50, AttackerSTR: 18, AttackerBaseSTR: 18, AttackerDEX: 12, AttackerWeapon: 20, AttackerHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
@@ -180,53 +146,17 @@ func TestRepoScripts(t *testing.T) {
 	}
 }
 
-// snapshot 呼叫所有橋接函式，回傳各自的結果。
-func snapshot(e *Engine) map[string]any {
-	out := map[string]any{
-		"melee":      e.CalcMeleeAttack(CombatContext{}),
-		"ranged":     e.CalcRangedAttack(RangedCombatContext{}),
-		"npcMelee":   e.CalcNpcMelee(CombatContext{}),
-		"npcRanged":  e.CalcNpcRanged(CombatContext{}),
-		"skill":      e.CalcSkillDamage(SkillDamageContext{AttackerTrueSP: 1, AttackerFullSP: 2}),
-		"nonCancel":  e.IsNonCancellable(1),
-		"heal":       e.CalcHeal(1, 1, 1, 1, 1, 1),
-		"pkLawful":   e.CalcPKLawfulPenalty(1, 5000),
-		"pkDrop":     e.CalcPKItemDrop(0),
-		"pkTimers":   e.GetPKTimers(),
-		"thresholds": e.GetPKThresholds(),
+// 換掉 AI 決策函式讓測試能注入固定指令；傳 nil 還原成內建 AI。
+func TestSetNpcAI(t *testing.T) {
+	e := newRepoEngine(t)
+	ctx := AIContext{TargetID: 1, TargetDist: 1, Ranged: 1, CanAttack: true, AtkSpeed: 1000}
+	want := []AICommand{{Type: "skill", SkillID: 9}}
+	e.SetNpcAI(func(AIContext) []AICommand { return want })
+	if got := e.RunNpcAI(ctx); !reflect.DeepEqual(got, want) {
+		t.Errorf("注入的 AI 沒被呼叫：%+v", got)
 	}
-	for name, isNil := range map[string]bool{
-		"buff": e.GetBuffEffect(1, 1) == nil,
-		"ai":   e.RunNpcAI(AIContext{Skills: []MobSkillEntry{{}}}) == nil,
-	} {
-		out[name+"Nil"] = isNil
-	}
-	return out
-}
-
-// 腳本缺函式、執行錯誤或回傳型別不對時，一律退回安全預設值，不可 panic。
-func TestBrokenScriptsFallBack(t *testing.T) {
-	names := []string{"npc_ai"}
-	define := func(body string) string {
-		src := ""
-		for _, n := range names {
-			src += "function " + n + "() " + body + " end\n"
-		}
-		return src
-	}
-	for mode, src := range map[string]string{
-		"缺函式":    "",
-		"執行錯誤":   define(`error("boom")`),
-		"回傳字串":   define(`return "oops"`),
-		"回傳 nil": define(`return nil`),
-	} {
-		t.Run(mode, func(t *testing.T) {
-			got := snapshot(scriptEngine(t, src))
-			for _, k := range []string{"aiNil"} {
-				if got[k] != true {
-					t.Errorf("%s 應為 nil", k)
-				}
-			}
-		})
+	e.SetNpcAI(nil)
+	if got := e.RunNpcAI(ctx); len(got) != 1 || got[0].Type != "attack" {
+		t.Errorf("還原後應為內建 AI：%+v", got)
 	}
 }

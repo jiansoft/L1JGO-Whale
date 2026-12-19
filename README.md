@@ -2,7 +2,7 @@
 
 天堂 (Lineage 1) 3.80C 遊戲伺服器 — 使用 Go 語言從零重寫。
 
-以 L1J 3.80C Java 伺服器為行為參考，但採用全新的 Go 架構：ECS 實體系統、Lua 腳本驅動遊戲邏輯、YAML 靜態資料、PostgreSQL 持久化。
+以 L1J 3.80C Java 伺服器為行為參考，但採用全新的 Go 架構：ECS 實體系統、YAML 靜態資料、PostgreSQL 持久化。
 
 > **開發階段**：目前已完成至 Phase 5（技能 / Buff / NPC AI），功能持續開發中。
 
@@ -14,9 +14,9 @@
 | **角色系統** | 建立 / 刪除 / 切換角色、配點、角色列表 |
 | **世界系統** | 進入世界、AOI 視野管理、地圖傳送門 |
 | **移動系統** | 8 方向移動、地圖碰撞檢測、速度驗證 |
-| **戰鬥系統** | 近戰 / 遠程攻擊、Lua 傷害公式、PK 系統 |
+| **戰鬥系統** | 近戰 / 遠程攻擊、傷害公式、PK 系統 |
 | **NPC 系統** | NPC 生成 / 重生、對話系統、商店 NPC |
-| **NPC AI** | 仇恨目標偵測、追擊 / 攻擊 / 遊走（Lua 驅動） |
+| **NPC AI** | 仇恨目標偵測、追擊 / 攻擊 / 遊走（Go 實作） |
 | **道具系統** | 背包管理、裝備穿脫、消耗品、地面物品 |
 | **商店系統** | 購買 / 販賣、多層稅率計算 |
 | **倉庫系統** | 存入 / 取出、堆疊道具 |
@@ -36,7 +36,7 @@
 
 ```
 Go Engine（網路層、ECS 實體系統、世界管理、持久化、戰鬥公式）
-  + Lua Scripts（AI、升級、道具、重生等遊戲邏輯）
+  + 純 Go 的規則套件（戰鬥、升級、道具、重生、怪物 AI 等遊戲邏輯，各自有單元測試）
   + YAML（靜態遊戲資料：道具、NPC、技能、地圖、商店）
   + TOML（運行時設定：倍率、伺服器參數）
   + PostgreSQL（資料持久化、WAL 經濟安全機制）
@@ -45,7 +45,7 @@ Go Engine（網路層、ECS 實體系統、世界管理、持久化、戰鬥公�
 | 技術 | 用途 |
 |------|------|
 | Go 1.23+ | 伺服器核心 |
-| [gopher-lua](https://github.com/yuin/gopher-lua) | Lua 腳本引擎 |
+| [gopher-lua](https://github.com/yuin/gopher-lua) | 僅測試用：把舊 Lua 公式當對照組，驗證 Go 版結果一致 |
 | [pgx](https://github.com/jackc/pgx) | PostgreSQL 驅動 |
 | [goose](https://github.com/pressly/goose) | 資料庫遷移 |
 | [zap](https://go.uber.org/zap) | 結構化日誌 |
@@ -137,7 +137,7 @@ go run ./cmd/l1jgo-web
   地圖資料 ······························ 599
   NPC 生成 ···························· 29407
   ...
-  ✓ Lua 腳本載入完成
+  ✓ 遊戲規則載入完成
 
   ── 伺服器就緒 ───────────────────────────────
   ▶ 監聽位址 0.0.0.0:7001
@@ -152,13 +152,6 @@ L1JGO-Whale/
 │   ├── cmd/l1jgo/main.go          # 程式進入點
 │   ├── config/server.toml         # 伺服器設定檔
 │   ├── data/yaml/                 # 靜態遊戲資料（YAML）
-│   ├── scripts/                   # Lua 遊戲邏輯腳本
-│   │   ├── ai/                    #   NPC AI
-│   │   ├── core/                  #   升級 HP/MP
-│   │   ├── character/             #   角色相關
-│   │   ├── item/                  #   道具使用
-│   │   ├── skill/                 #   技能處理
-│   │   └── world/                 #   世界事件
 │   ├── internal/
 │   │   ├── config/                # TOML 設定載入
 │   │   ├── core/ecs/              # ECS 實體組件系統
@@ -169,7 +162,13 @@ L1JGO-Whale/
 │   │   ├── world/                 # 世界狀態、AOI
 │   │   ├── combat/                # 戰鬥公式（命中、傷害、魔法、治療、Buff、PK）
 │   │   ├── expcalc/               # 經驗值表、死亡扣經驗、找回經驗
-│   │   ├── scripting/             # Lua 引擎封裝
+│   │   ├── charcalc/              # 升級 HP/MP、建立角色資料、HP/MP 回復
+│   │   ├── itemcalc/              # 強化卷軸、藥水表、武器耐久
+│   │   ├── skillcalc/             # 復活術效果、魔法商店分段
+│   │   ├── worldcalc/             # 死亡重生點、回家卷軸目的地
+│   │   ├── mobai/                 # 怪物 AI 決策
+│   │   ├── luaparity/             # 測試輔助：跑舊 Lua 對照組
+│   │   ├── scripting/             # 規則計算入口（轉呼叫上面各套件）
 │   │   ├── persist/               # PostgreSQL 持久化
 │   │   └── data/                  # YAML 資料載入器
 │   ├── seed/                      # 開發測試資料
@@ -216,8 +215,8 @@ L1JGO-Whale/
 ## 開發備註
 
 - **協議層**：完全遵循 3.80C 客戶端的封包格式、操作碼、欄位順序，不可更改
-- **架構層**：使用 Go 的 ECS + Lua + Event Bus 架構，與 Java 原始碼架構完全不同
-- **Lua 腳本**：AI 決策、升級、道具、重生等數值邏輯在 Lua 中實現，方便熱更新
+- **架構層**：使用 Go 的 ECS + Event Bus 架構，與 Java 原始碼架構完全不同
+- **規則套件**：AI 決策、升級、道具、重生等數值邏輯都在 Go 的 `internal/*calc`、`internal/mobai`；原本的 Lua 版保留在各套件的 `testdata/legacy_lua`，由 parity 測試用同一個亂數種子逐筆比對，確保結果一致
 - **戰鬥公式**：命中、傷害、魔法、治療、Buff 表與 PK 懲罰在 `internal/combat`（Go），與原本的 Lua 版逐筆比對過結果一致
 - **WAL 安全機制**：交易、商店等經濟操作使用 Write-Ahead Log，先寫 DB 再改記憶體，防止當機造成的經濟漏洞
 

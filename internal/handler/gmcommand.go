@@ -1091,9 +1091,9 @@ func gmShowInfo(sess *net.Session, player *world.PlayerInfo) {
 	gmMsgf(sess, "背包物品: %d/%d", player.Inv.Size(), world.MaxInventorySize)
 }
 
-// calcBaseHPMP estimates HP/MP for a given level using Lua formulas.
+// calcBaseHPMP estimates HP/MP for a given level using the Go formulas.
 func calcBaseHPMP(classType, level, con, wis int16, deps *Deps) (int32, int32) {
-	// Get starting HP/MP from Lua character creation data
+	// 取得建立角色時的初始 HP/MP
 	initHP := int32(deps.Scripting.CalcInitHP(int(classType), int(con)))
 	initMP := int32(deps.Scripting.CalcInitMP(int(classType), int(wis)))
 

@@ -1,6 +1,7 @@
 package scripting
 
 import (
+	"math/rand"
 	"testing"
 
 	"go.uber.org/zap"
@@ -65,18 +66,14 @@ func TestMeleeDamageUsesStrengthLikeYiwei(t *testing.T) {
 		TargetAC:       10,
 	}
 
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	lowStr := engine.CalcMeleeAttack(ctx)
 	if !lowStr.IsHit {
 		t.Fatal("高命中測試前提失敗：低 STR 近戰應命中")
 	}
 
 	ctx.AttackerSTR = 20
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	highStr := engine.CalcMeleeAttack(ctx)
 	if !highStr.IsHit {
 		t.Fatal("高命中測試前提失敗：高 STR 近戰應命中")
@@ -97,18 +94,14 @@ func TestMeleeDamageUsesBaseStrengthBonusLikeYiwei(t *testing.T) {
 		TargetAC:        10,
 	}
 
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	base24 := engine.CalcMeleeAttack(ctx)
 	if !base24.IsHit {
 		t.Fatal("測試前提錯誤：Base STR 24 近戰應命中")
 	}
 
 	ctx.AttackerBaseSTR = 25
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	base25 := engine.CalcMeleeAttack(ctx)
 	if !base25.IsHit {
 		t.Fatal("測試前提錯誤：Base STR 25 近戰應命中")
@@ -133,9 +126,7 @@ func TestMagicDamageDoesNotRollTrueSPDiceLikeYiwei(t *testing.T) {
 		TargetMR:          0,
 	}
 
-	if err := engine.vm.DoString("math.randomseed(17)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(17)
 	got := engine.CalcSkillDamage(ctx)
 
 	// yiwei L1MagicPc.calcMagicDiceDamage() 只擲 damageDiceCount 次；
@@ -206,18 +197,14 @@ func TestRangedDamageUsesDexButNotStrengthLikeYiwei(t *testing.T) {
 		TargetAC:          10,
 	}
 
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	lowStr := engine.CalcRangedAttack(ctx)
 	if !lowStr.IsHit {
 		t.Fatal("測試前提錯誤：低 STR 遠攻應命中")
 	}
 
 	ctx.AttackerSTR = 50
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	highStr := engine.CalcRangedAttack(ctx)
 	if !highStr.IsHit {
 		t.Fatal("測試前提錯誤：高 STR 遠攻應命中")
@@ -241,9 +228,7 @@ func TestRangedAttackUsesTargetErEvasionLikeYiwei(t *testing.T) {
 		TargetDodge:       3000,
 	}
 
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	got := engine.CalcRangedAttack(ctx)
 	if got.IsHit {
 		t.Fatalf("yiwei 遠距離攻擊命中後會再跑 calcErEvasion，ER=3000 應必定閃避：got hit damage=%d", got.Damage)
@@ -264,9 +249,7 @@ func TestNpcRangedAttackUsesTargetErEvasionLikeYiwei(t *testing.T) {
 		TargetDodge:     3000,
 	}
 
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	got := engine.CalcNpcRanged(ctx)
 	if got.IsHit {
 		t.Fatalf("yiwei NPC 遠距離攻擊命中後會再跑 calcErEvasion，ER=3000 應必定閃避：got hit damage=%d", got.Damage)
@@ -284,18 +267,14 @@ func TestRangedDamageUsesBaseDexBonusLikeYiwei(t *testing.T) {
 		TargetAC:          10,
 	}
 
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	base24 := engine.CalcRangedAttack(ctx)
 	if !base24.IsHit {
 		t.Fatal("測試前提錯誤：Base DEX 24 遠攻應命中")
 	}
 
 	ctx.AttackerBaseDEX = 25
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(23)
 	base25 := engine.CalcRangedAttack(ctx)
 	if !base25.IsHit {
 		t.Fatal("測試前提錯誤：Base DEX 25 遠攻應命中")

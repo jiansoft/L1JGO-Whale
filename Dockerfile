@@ -21,7 +21,6 @@ COPY --from=builder /build/l1jgo .
 COPY config/ ./config/
 COPY data/yaml/ ./data/yaml/
 COPY map/ ./map/
-COPY scripts/ ./scripts/
 
 # 建立血盟紋章目錄
 RUN mkdir -p emblem

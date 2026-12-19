@@ -1,6 +1,7 @@
 package scripting
 
 import (
+	"math/rand"
 	"testing"
 
 	"go.uber.org/zap"
@@ -12,9 +13,6 @@ func TestRunNpcAIMobSkillTypeFiveReturnsAreaShockStun(t *testing.T) {
 		t.Fatalf("建立 Lua engine 失敗: %v", err)
 	}
 	defer engine.Close()
-	if err := engine.vm.DoString("math.random = function(n) return n end"); err != nil {
-		t.Fatalf("設定 Lua deterministic random 失敗: %v", err)
-	}
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -50,9 +48,6 @@ func TestRunNpcAIMobSkillTypeFiveIgnoresMpConsumeLikeJava(t *testing.T) {
 		t.Fatalf("建立 Lua engine 失敗: %v", err)
 	}
 	defer engine.Close()
-	if err := engine.vm.DoString("math.random = function(n) return n end"); err != nil {
-		t.Fatalf("設定 Lua deterministic random 失敗: %v", err)
-	}
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -154,9 +149,6 @@ func TestRunNpcAIMobSkillPositiveTriggerRangeRequiresFarDistanceLikeJava(t *test
 		t.Fatalf("建立 Lua engine 失敗: %v", err)
 	}
 	defer engine.Close()
-	if err := engine.vm.DoString("math.random = function(n) return n end"); err != nil {
-		t.Fatalf("設定 Lua deterministic random 失敗: %v", err)
-	}
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -216,9 +208,6 @@ func TestRunNpcAIMobSkillSelfTargetStillUsesTriggerRangeLikeJava(t *testing.T) {
 		t.Fatalf("建立 Lua engine 失敗: %v", err)
 	}
 	defer engine.Close()
-	if err := engine.vm.DoString("math.random = function(n) return n end"); err != nil {
-		t.Fatalf("設定 Lua deterministic random 失敗: %v", err)
-	}
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -279,9 +268,7 @@ func TestRunNpcAIRandomlySelectsAmongUsableMobSkillsLikeJava(t *testing.T) {
 		t.Fatalf("建立 Lua engine 失敗: %v", err)
 	}
 	defer engine.Close()
-	if err := engine.vm.DoString("math.randomseed(7)"); err != nil {
-		t.Fatalf("設定 Lua randomseed 失敗: %v", err)
-	}
+	rand.Seed(7)
 
 	seen := map[string]bool{}
 	for i := 0; i < 40; i++ {
@@ -327,9 +314,7 @@ func TestRunNpcAITriggerRandomIsCheckedAfterCandidateSelectionLikeJava(t *testin
 		t.Fatalf("建立 Lua engine 失敗: %v", err)
 	}
 	defer engine.Close()
-	if err := engine.vm.DoString("math.randomseed(11)"); err != nil {
-		t.Fatalf("設定 Lua randomseed 失敗: %v", err)
-	}
+	rand.Seed(11)
 
 	seen := map[string]bool{}
 	for i := 0; i < 40; i++ {

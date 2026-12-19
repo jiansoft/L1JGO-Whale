@@ -103,7 +103,7 @@ func HandleBuyableSpell(sess *net.Session, r *packet.Reader, deps *Deps) {
 }
 
 // getAvailableSpells returns spells the player can learn but doesn't know yet.
-// Spell tier data is defined in Lua (scripts/skill/spellshop.lua).
+// Spell tier data is defined in Go (internal/skillcalc).
 func getAvailableSpells(player *world.PlayerInfo, deps *Deps) []*data.SkillInfo {
 	tiers := deps.Scripting.GetSpellTiers(int(player.ClassType))
 	if len(tiers) == 0 {
