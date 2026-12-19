@@ -4,6 +4,7 @@ package webui
 // 需要資料庫：設定 L1JGO_TEST_DSN 才執行。
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,7 +26,10 @@ import (
 	"go.uber.org/zap"
 )
 
-const e2eSchema = "webui_e2e_test"
+// e2eSchemaName 每個測試用自己的 schema：固定名稱會讓同時執行的測試程序（例如兩個 go test）互相刪除對方的資料表。
+func e2eSchemaName() string {
+	return fmt.Sprintf("webui_e2e_%d_%d", os.Getpid(), time.Now().UnixNano())
+}
 
 // testSchemaDSN 建立全新的 schema、跑正式 migrations，回傳指向它的 DSN。
 func testSchemaDSN(t *testing.T) (string, *persist.DB) {
@@ -33,6 +38,7 @@ func testSchemaDSN(t *testing.T) (string, *persist.DB) {
 	if dsn == "" {
 		t.Skip("未設定 L1JGO_TEST_DSN")
 	}
+	e2eSchema := e2eSchemaName()
 	switch {
 	case !strings.Contains(dsn, "://"):
 		dsn += " search_path=" + e2eSchema
@@ -157,11 +163,17 @@ func TestRunEndToEnd(t *testing.T) {
 	t.Setenv("L1JGO_WEB_PASSWORD", "")
 	t.Setenv("L1JGO_WEB_ADMIN_PASSWORD", "e2e-admin")
 
+	logs := &syncBuffer{}
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Logf("伺服器日誌：\n%s", logs.String())
+		}
+	})
 	addr := freeAddr(t)
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() {
-		done <- Run(ctx, slog.New(slog.DiscardHandler), []string{"-addr", addr, "-game-dir", "../..",
+		done <- Run(ctx, slog.New(slog.NewTextHandler(logs, nil)), []string{"-addr", addr, "-game-dir", "../..",
 			"-icons-dir", filepath.Join(t.TempDir(), "none"), "-client-dir", fakeClient(t)})
 	}()
 	base := "http://" + addr
@@ -409,4 +421,22 @@ func TestRunStartupErrors(t *testing.T) {
 	if err := serve(t.Context(), &http.Server{Addr: busy.Addr().String(), ReadHeaderTimeout: time.Second}); err == nil {
 		t.Error("占用的位址應回報錯誤")
 	}
+}
+
+// syncBuffer 讓測試可以在失敗時看到伺服器日誌，伺服器 goroutine 與測試 goroutine 同時存取。
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
