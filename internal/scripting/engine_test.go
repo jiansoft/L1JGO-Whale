@@ -190,7 +190,6 @@ func snapshot(e *Engine) map[string]any {
 		"skill":      e.CalcSkillDamage(SkillDamageContext{AttackerTrueSP: 1, AttackerFullSP: 2}),
 		"nonCancel":  e.IsNonCancellable(1),
 		"heal":       e.CalcHeal(1, 1, 1, 1, 1, 1),
-		"enchant":    e.CalcEnchant(EnchantContext{}),
 		"pkLawful":   e.CalcPKLawfulPenalty(1, 5000),
 		"pkDrop":     e.CalcPKItemDrop(0),
 		"pkTimers":   e.GetPKTimers(),
@@ -198,9 +197,6 @@ func snapshot(e *Engine) map[string]any {
 	}
 	for name, isNil := range map[string]bool{
 		"buff":    e.GetBuffEffect(1, 1) == nil,
-		"potion":  e.GetPotionEffect(1) == nil,
-		"revive":  e.GetResurrectEffect(1) == nil,
-		"tiers":   e.GetSpellTiers(1) == nil,
 		"respawn": e.GetRespawnLocation(1) == nil,
 		"home":    e.GetHomeScrollLocation(1, 1, 1) == nil,
 		"ai":      e.RunNpcAI(AIContext{Skills: []MobSkillEntry{{}}}) == nil,
@@ -212,9 +208,7 @@ func snapshot(e *Engine) map[string]any {
 
 // 腳本缺函式、執行錯誤或回傳型別不對時，一律退回安全預設值，不可 panic。
 func TestBrokenScriptsFallBack(t *testing.T) {
-	names := []string{"get_potion_effect", "get_resurrect_effect",
-		"get_spell_tiers", "get_respawn_location", "get_home_scroll_location",
-		"calc_enchant", "npc_ai"}
+	names := []string{"get_respawn_location", "get_home_scroll_location", "npc_ai"}
 	define := func(body string) string {
 		src := ""
 		for _, n := range names {
@@ -230,10 +224,7 @@ func TestBrokenScriptsFallBack(t *testing.T) {
 	} {
 		t.Run(mode, func(t *testing.T) {
 			got := snapshot(scriptEngine(t, src))
-			if got["enchant"] != (EnchantResult{Result: "fail"}) {
-				t.Errorf("enchant=%+v", got["enchant"])
-			}
-			for _, k := range []string{"potionNil", "reviveNil", "tiersNil", "respawnNil", "homeNil", "aiNil"} {
+			for _, k := range []string{"respawnNil", "homeNil", "aiNil"} {
 				if got[k] != true {
 					t.Errorf("%s 應為 nil", k)
 				}

@@ -7,6 +7,7 @@ import (
 	"github.com/l1jgo/server/internal/combat"
 	"github.com/l1jgo/server/internal/expcalc"
 	"github.com/l1jgo/server/internal/itemcalc"
+	"github.com/l1jgo/server/internal/skillcalc"
 	"os"
 	"path/filepath"
 
@@ -130,57 +131,11 @@ func (e *Engine) CalcLevelUp(classType, con, wis int) LevelUpResult {
 
 // --- Potion Bridge ---
 
-// PotionEffect holds potion data returned by Lua.
-type PotionEffect struct {
-	Type          string // "heal", "mana", "haste", "brave", "wisdom", "blue_potion", "cure_poison", "eva_breath", "third_speed", "blind"
-	Amount        int    // heal/mana base amount
-	Range         int    // mana: if > 0, actual = amount + rand(range)
-	Duration      int    // buff duration in seconds
-	BraveType     int    // brave sub-type (1=brave, 3=elf brave, 5=ribrave)
-	GfxID         int    // visual effect GFX
-	SP            int    // wisdom potion: SP bonus to add
-	ClassRestrict string // brave class restriction: "knight","elf","crown","notDKIL","DKIL",""
-}
+// PotionEffect 已搬到 itemcalc 套件。
+type PotionEffect = itemcalc.PotionEffect
 
-// GetPotionEffect calls Lua get_potion_effect(item_id).
-func (e *Engine) GetPotionEffect(itemID int) *PotionEffect {
-	fn := e.vm.GetGlobal("get_potion_effect")
-	if fn == lua.LNil {
-		return nil
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, lua.LNumber(itemID)); err != nil {
-		e.log.Error("lua get_potion_effect error", zap.Error(err))
-		return nil
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	if result == lua.LNil {
-		return nil
-	}
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return nil
-	}
-
-	return &PotionEffect{
-		Type:          lStr(rt, "type"),
-		Amount:        lInt(rt, "amount"),
-		Range:         lInt(rt, "range"),
-		Duration:      lInt(rt, "duration"),
-		BraveType:     lInt(rt, "brave_type"),
-		GfxID:         lInt(rt, "gfx"),
-		SP:            lInt(rt, "sp"),
-		ClassRestrict: lStr(rt, "class_restrict"),
-	}
-}
+// GetPotionEffect 回傳藥水效果；不是藥水回傳 nil（見 itemcalc.PotionFor）。
+func (e *Engine) GetPotionEffect(itemID int) *PotionEffect { return itemcalc.PotionFor(itemID) }
 
 // --- Heal Formula Bridge ---
 
@@ -207,99 +162,19 @@ func (e *Engine) CalcInitMP(classType, wis int) int { return charcalc.InitMP(cla
 
 // --- Resurrection Bridge ---
 
-// ResurrectResult holds resurrection effect data.
-type ResurrectResult struct {
-	HPRatio float64 // 0.0-1.0 ratio of MaxHP to restore, or 0 for fixed amount
-	MPRatio float64
-	FixedHP int // fixed HP amount (for skill 18: caster's level)
-}
+// ResurrectResult 已搬到 skillcalc 套件。
+type ResurrectResult = skillcalc.ResurrectResult
 
-// GetResurrectEffect calls Lua get_resurrect_effect(skill_id).
+// GetResurrectEffect 回傳復活術的效果；不是復活技能回傳 nil（見 skillcalc.ResurrectEffect）。
 func (e *Engine) GetResurrectEffect(skillID int) *ResurrectResult {
-	fn := e.vm.GetGlobal("get_resurrect_effect")
-	if fn == lua.LNil {
-		return nil
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, lua.LNumber(skillID)); err != nil {
-		e.log.Error("lua get_resurrect_effect error", zap.Error(err))
-		return nil
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	if result == lua.LNil {
-		return nil
-	}
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return nil
-	}
-
-	return &ResurrectResult{
-		HPRatio: float64(lua.LVAsNumber(rt.RawGetString("hp_ratio"))),
-		MPRatio: float64(lua.LVAsNumber(rt.RawGetString("mp_ratio"))),
-		FixedHP: lInt(rt, "fixed_hp"),
-	}
+	return skillcalc.ResurrectEffect(skillID)
 }
 
-// --- Spell Shop Bridge ---
+// SpellTierInfo 已搬到 skillcalc 套件。
+type SpellTierInfo = skillcalc.SpellTier
 
-// SpellTierInfo holds one tier of spell shop data.
-type SpellTierInfo struct {
-	MinSkillLevel int
-	MaxSkillLevel int
-	MinCharLevel  int
-	Cost          int
-}
-
-// GetSpellTiers calls Lua get_spell_tiers(class_type).
-func (e *Engine) GetSpellTiers(classType int) []SpellTierInfo {
-	fn := e.vm.GetGlobal("get_spell_tiers")
-	if fn == lua.LNil {
-		return nil
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, lua.LNumber(classType)); err != nil {
-		e.log.Error("lua get_spell_tiers error", zap.Error(err))
-		return nil
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	if result == lua.LNil {
-		return nil
-	}
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return nil
-	}
-
-	var tiers []SpellTierInfo
-	rt.ForEach(func(_, v lua.LValue) {
-		if row, ok := v.(*lua.LTable); ok {
-			tiers = append(tiers, SpellTierInfo{
-				MinSkillLevel: lInt(row, "min_skill_level"),
-				MaxSkillLevel: lInt(row, "max_skill_level"),
-				MinCharLevel:  lInt(row, "min_char_level"),
-				Cost:          lInt(row, "cost"),
-			})
-		}
-	})
-	return tiers
-}
+// GetSpellTiers 回傳職業的魔法商店分段；沒有這個職業回傳 nil（見 skillcalc.SpellTiers）。
+func (e *Engine) GetSpellTiers(classType int) []SpellTierInfo { return skillcalc.SpellTiers(classType) }
 
 // --- Death/Respawn Bridge ---
 
@@ -397,61 +272,14 @@ func (e *Engine) CalcResExpCost(level, lawful int) int {
 
 // --- Enchant Bridge ---
 
-// EnchantContext holds data for enchant scroll calculation.
-type EnchantContext struct {
-	ScrollBless  int     // 0=blessed, 1=normal, 2=cursed (對齊 Java/DB 慣例)
-	EnchantLvl   int     // current enchant level
-	SafeEnchant  int     // safe enchant threshold
-	Category     int     // 1=weapon, 2=armor
-	WeaponChance float64 // config success rate for weapons
-	ArmorChance  float64 // config success rate for armor
-}
+// 強化型別已搬到 itemcalc 套件。
+type (
+	EnchantContext = itemcalc.EnchantContext
+	EnchantResult  = itemcalc.EnchantResult
+)
 
-// EnchantResult is returned by the Lua enchant function.
-type EnchantResult struct {
-	Result string // "success", "fail", "break", "minus"
-	Amount int    // enchant delta
-}
-
-// CalcEnchant calls Lua calc_enchant(ctx).
-func (e *Engine) CalcEnchant(ctx EnchantContext) EnchantResult {
-	fn := e.vm.GetGlobal("calc_enchant")
-	if fn == lua.LNil {
-		e.log.Error("lua function calc_enchant not found")
-		return EnchantResult{Result: "fail"}
-	}
-
-	t := e.vm.NewTable()
-	t.RawSetString("scroll_bless", lua.LNumber(ctx.ScrollBless))
-	t.RawSetString("enchant_lvl", lua.LNumber(ctx.EnchantLvl))
-	t.RawSetString("safe_enchant", lua.LNumber(ctx.SafeEnchant))
-	t.RawSetString("category", lua.LNumber(ctx.Category))
-	t.RawSetString("weapon_chance", lua.LNumber(ctx.WeaponChance))
-	t.RawSetString("armor_chance", lua.LNumber(ctx.ArmorChance))
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_enchant error", zap.Error(err))
-		return EnchantResult{Result: "fail"}
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		e.log.Error("lua calc_enchant returned non-table")
-		return EnchantResult{Result: "fail"}
-	}
-
-	return EnchantResult{
-		Result: lStr(rt, "result"),
-		Amount: lInt(rt, "amount"),
-	}
-}
+// CalcEnchant 判定一次強化（Go 實作，見 itemcalc.Enchant）。
+func (e *Engine) CalcEnchant(ctx EnchantContext) EnchantResult { return itemcalc.Enchant(ctx) }
 
 // --- NPC AI Bridge ---
 
