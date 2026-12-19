@@ -44,7 +44,7 @@ Go Engine（網路層、ECS 實體系統、世界管理、持久化、戰鬥公�
 
 | 技術 | 用途 |
 |------|------|
-| Go 1.23+ | 伺服器核心 |
+| Go 1.28rc1+ | 伺服器核心 |
 | [gopher-lua](https://github.com/yuin/gopher-lua) | 僅測試用：把舊 Lua 公式當對照組，驗證 Go 版結果一致 |
 | [pgx](https://github.com/jackc/pgx) | PostgreSQL 驅動 |
 | [goose](https://github.com/pressly/goose) | 資料庫遷移 |

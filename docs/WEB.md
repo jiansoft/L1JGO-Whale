@@ -13,7 +13,7 @@
 
 ## 執行
 
-需要 Go 1.27 以上與遊戲用的 PostgreSQL。在 repo 根目錄執行，Windows 也可用 `start-web.cmd`：
+需要 Go 1.28rc1 以上與遊戲用的 PostgreSQL。在 repo 根目錄執行，Windows 也可用 `start-web.cmd`：
 
 ```powershell
 go run ./cmd/l1jgo-web -client-dir "D:\你的\天堂客戶端目錄"

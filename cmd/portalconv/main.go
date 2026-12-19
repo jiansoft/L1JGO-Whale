@@ -72,6 +72,10 @@ func main() {
 			DstHeading: heading, Note: note,
 		})
 	}
+	if err := scanner.Err(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 
 	// Sort by src_map_id, src_x, src_y
 	sort.Slice(portals, func(i, j int) bool {
