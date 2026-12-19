@@ -40,7 +40,6 @@ func copyGameFiles(t *testing.T) string {
 		}
 	}
 	copyTree(filepath.Join("data", "yaml"))
-	copyTree(filepath.Join("scripts", "core"))
 	if _, err := os.Stat(filepath.Join("..", "..", "data", "text")); err == nil {
 		copyTree(filepath.Join("data", "text"))
 	}

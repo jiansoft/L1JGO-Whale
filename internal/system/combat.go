@@ -809,7 +809,7 @@ func clampPlayerExp(cur, gain int32) int32 {
 }
 
 // addExp 增加經驗值並檢查升級。
-// 升級 HP/MP 公式在 Lua（scripts/core/levelup.lua）。
+// 升級 HP/MP 公式在 internal/charcalc。
 // 經驗值表在 internal/expcalc。
 func addExp(player *world.PlayerInfo, expGain int32, deps *handler.Deps) {
 	repairLegacyExp(player, deps)

@@ -39,7 +39,7 @@ func validCharName(name string) bool {
 }
 
 // HandleCreateChar processes C_CreateChar (opcode 84).
-// Class stat tables and initial HP/MP formulas are in Lua (scripts/character/creation.lua).
+// Class stat tables and initial HP/MP formulas are in Go (internal/charcalc).
 func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 	name := r.ReadS()
 	classType := int16(r.ReadC())

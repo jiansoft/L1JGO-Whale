@@ -195,15 +195,10 @@ func snapshot(e *Engine) map[string]any {
 		"pkDrop":     e.CalcPKItemDrop(0),
 		"pkTimers":   e.GetPKTimers(),
 		"thresholds": e.GetPKThresholds(),
-		"durability": e.CalcDurabilityDamage(DurabilityContext{EnchantLvl: 2}),
-		"hpInterval": e.GetHPRegenInterval(1, 1),
-		"hpRegen":    e.CalcHPRegenAmount(HPRegenContext{}),
-		"mpRegen":    e.CalcMPRegenAmount(MPRegenContext{}),
 	}
 	for name, isNil := range map[string]bool{
 		"buff":    e.GetBuffEffect(1, 1) == nil,
 		"potion":  e.GetPotionEffect(1) == nil,
-		"create":  e.GetCharCreateData(1) == nil,
 		"revive":  e.GetResurrectEffect(1) == nil,
 		"tiers":   e.GetSpellTiers(1) == nil,
 		"respawn": e.GetRespawnLocation(1) == nil,
@@ -217,10 +212,9 @@ func snapshot(e *Engine) map[string]any {
 
 // 腳本缺函式、執行錯誤或回傳型別不對時，一律退回安全預設值，不可 panic。
 func TestBrokenScriptsFallBack(t *testing.T) {
-	names := []string{"calc_level_up_hp", "calc_level_up_mp",
-		"get_potion_effect", "get_char_create_data", "calc_init_hp", "calc_init_mp", "get_resurrect_effect",
+	names := []string{"get_potion_effect", "get_resurrect_effect",
 		"get_spell_tiers", "get_respawn_location", "get_home_scroll_location",
-		"calc_enchant", "npc_ai", "calc_durability_damage", "get_hp_regen_interval", "calc_hp_regen_amount", "calc_mp_regen_amount"}
+		"calc_enchant", "npc_ai"}
 	define := func(body string) string {
 		src := ""
 		for _, n := range names {
@@ -239,10 +233,7 @@ func TestBrokenScriptsFallBack(t *testing.T) {
 			if got["enchant"] != (EnchantResult{Result: "fail"}) {
 				t.Errorf("enchant=%+v", got["enchant"])
 			}
-			if got["durability"] != (DurabilityResult{MaxDurability: 7}) {
-				t.Errorf("durability=%+v", got["durability"])
-			}
-			for _, k := range []string{"potionNil", "createNil", "reviveNil", "tiersNil", "respawnNil", "homeNil", "aiNil"} {
+			for _, k := range []string{"potionNil", "reviveNil", "tiersNil", "respawnNil", "homeNil", "aiNil"} {
 				if got[k] != true {
 					t.Errorf("%s 應為 nil", k)
 				}

@@ -3,8 +3,10 @@ package scripting
 import (
 	"fmt"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/combat"
 	"github.com/l1jgo/server/internal/expcalc"
+	"github.com/l1jgo/server/internal/itemcalc"
 	"os"
 	"path/filepath"
 
@@ -118,18 +120,12 @@ func (e *Engine) IsNonCancellable(skillID int) bool { return combat.IsNonCancell
 
 // --- Level Up Bridge ---
 
-// LevelUpResult holds HP/MP gains from Lua.
-type LevelUpResult struct {
-	HP int
-	MP int
-}
+// LevelUpResult 已搬到 charcalc 套件。
+type LevelUpResult = charcalc.LevelUpResult
 
-// CalcLevelUp calls Lua calc_level_up_hp and calc_level_up_mp.
+// CalcLevelUp 計算一次升級的 HP/MP 增量（Go 實作，見 charcalc.LevelUp）。
 func (e *Engine) CalcLevelUp(classType, con, wis int) LevelUpResult {
-	return LevelUpResult{
-		HP: e.callIntFunc("calc_level_up_hp", classType, con),
-		MP: e.callIntFunc("calc_level_up_mp", classType, wis),
-	}
+	return charcalc.LevelUp(classType, con, wis)
 }
 
 // --- Potion Bridge ---
@@ -195,76 +191,19 @@ func (e *Engine) CalcHeal(damageValue, damageDice, damageDiceCount, intel, lawfu
 
 // --- Character Creation Bridge ---
 
-// CharCreateData holds class creation data from Lua.
-type CharCreateData struct {
-	BaseSTR, BaseDEX, BaseCON, BaseWIS, BaseCHA, BaseINT int
-	BonusAmount                                          int
-	BaseHP, BaseMP                                       int
-	MaleGFX, FemaleGFX                                   int
-	InitialSpells                                        []int
-}
+// CharCreateData 已搬到 charcalc 套件。
+type CharCreateData = charcalc.CharCreateData
 
-// GetCharCreateData calls Lua get_char_create_data(class_type).
+// GetCharCreateData 回傳職業的建立資料；沒有這個職業回傳 nil（見 charcalc.CreateData）。
 func (e *Engine) GetCharCreateData(classType int) *CharCreateData {
-	fn := e.vm.GetGlobal("get_char_create_data")
-	if fn == lua.LNil {
-		return nil
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, lua.LNumber(classType)); err != nil {
-		e.log.Error("lua get_char_create_data error", zap.Error(err))
-		return nil
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	if result == lua.LNil {
-		return nil
-	}
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return nil
-	}
-
-	data := &CharCreateData{
-		BaseSTR:     lInt(rt, "str"),
-		BaseDEX:     lInt(rt, "dex"),
-		BaseCON:     lInt(rt, "con"),
-		BaseWIS:     lInt(rt, "wis"),
-		BaseCHA:     lInt(rt, "cha"),
-		BaseINT:     lInt(rt, "intel"),
-		BonusAmount: lInt(rt, "bonus"),
-		BaseHP:      lInt(rt, "base_hp"),
-		BaseMP:      lInt(rt, "base_mp"),
-		MaleGFX:     lInt(rt, "male_gfx"),
-		FemaleGFX:   lInt(rt, "female_gfx"),
-	}
-
-	spellsVal := rt.RawGetString("initial_spells")
-	if spellsTbl, ok := spellsVal.(*lua.LTable); ok {
-		spellsTbl.ForEach(func(_, v lua.LValue) {
-			data.InitialSpells = append(data.InitialSpells, int(lua.LVAsNumber(v)))
-		})
-	}
-
-	return data
+	return charcalc.CreateData(classType)
 }
 
-// CalcInitHP calls Lua calc_init_hp(class_type, con).
-func (e *Engine) CalcInitHP(classType, con int) int {
-	return e.callIntFunc("calc_init_hp", classType, con)
-}
+// CalcInitHP 是建立角色的初始 HP。
+func (e *Engine) CalcInitHP(classType, con int) int { return charcalc.InitHP(classType, con) }
 
-// CalcInitMP calls Lua calc_init_mp(class_type, wis).
-func (e *Engine) CalcInitMP(classType, wis int) int {
-	return e.callIntFunc("calc_init_mp", classType, wis)
-}
+// CalcInitMP 是建立角色的初始 MP。
+func (e *Engine) CalcInitMP(classType, wis int) int { return charcalc.InitMP(classType, wis) }
 
 // --- Resurrection Bridge ---
 
@@ -761,175 +700,35 @@ func (e *Engine) GetPKThresholds() PKThresholds { return combat.PKThresholdsValu
 
 // --- Durability Bridge ---
 
-// DurabilityContext holds data for weapon durability damage calculation.
-type DurabilityContext struct {
-	EnchantLvl        int
-	Bless             int
-	CurrentDurability int
-}
+// 武器耐久型別已搬到 itemcalc 套件。
+type (
+	DurabilityContext = itemcalc.DurabilityContext
+	DurabilityResult  = itemcalc.DurabilityResult
+)
 
-// DurabilityResult holds the result of durability damage calculation.
-type DurabilityResult struct {
-	ShouldDamage  bool
-	MaxDurability int
-}
-
-// CalcDurabilityDamage calls Lua calc_durability_damage(ctx).
+// CalcDurabilityDamage 判定武器這次是否損壞（Go 實作，見 itemcalc.DurabilityDamage）。
 func (e *Engine) CalcDurabilityDamage(ctx DurabilityContext) DurabilityResult {
-	fn := e.vm.GetGlobal("calc_durability_damage")
-	if fn == lua.LNil {
-		return DurabilityResult{ShouldDamage: false, MaxDurability: ctx.EnchantLvl + 5}
-	}
-
-	t := e.vm.NewTable()
-	t.RawSetString("enchant_lvl", lua.LNumber(ctx.EnchantLvl))
-	t.RawSetString("bless", lua.LNumber(ctx.Bless))
-	t.RawSetString("current_durability", lua.LNumber(ctx.CurrentDurability))
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_durability_damage error", zap.Error(err))
-		return DurabilityResult{ShouldDamage: false, MaxDurability: ctx.EnchantLvl + 5}
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return DurabilityResult{ShouldDamage: false, MaxDurability: ctx.EnchantLvl + 5}
-	}
-
-	return DurabilityResult{
-		ShouldDamage:  rt.RawGetString("should_damage") == lua.LTrue,
-		MaxDurability: lInt(rt, "max_durability"),
-	}
+	return itemcalc.DurabilityDamage(ctx)
 }
 
 // --- Regen Bridge ---
 
-// GetHPRegenInterval calls Lua get_hp_regen_interval(level, class_type).
-// Returns seconds between HP regen events.
+// GetHPRegenInterval 回傳 HP 回復事件的間隔秒數（見 charcalc.HPRegenInterval）。
 func (e *Engine) GetHPRegenInterval(level, classType int) int {
-	return e.callIntFunc("get_hp_regen_interval", level, classType)
+	return charcalc.HPRegenInterval(level, classType)
 }
 
-// HPRegenContext holds data for HP regen calculation.
-type HPRegenContext struct {
-	Level             int
-	Con               int
-	HPR               int
-	Food              int
-	WeightPct         int
-	HasExoticVitalize bool
-	HasAdditionalFire bool
-}
+// 回復量的型別已搬到 charcalc 套件。
+type (
+	HPRegenContext = charcalc.HPRegenContext
+	MPRegenContext = charcalc.MPRegenContext
+)
 
-// CalcHPRegenAmount calls Lua calc_hp_regen_amount(ctx).
-func (e *Engine) CalcHPRegenAmount(ctx HPRegenContext) int {
-	fn := e.vm.GetGlobal("calc_hp_regen_amount")
-	if fn == lua.LNil {
-		return 1
-	}
+// CalcHPRegenAmount 是一次 HP 回復量（見 charcalc.HPRegenAmount）。
+func (e *Engine) CalcHPRegenAmount(ctx HPRegenContext) int { return charcalc.HPRegenAmount(ctx) }
 
-	t := e.vm.NewTable()
-	t.RawSetString("level", lua.LNumber(ctx.Level))
-	t.RawSetString("con", lua.LNumber(ctx.Con))
-	t.RawSetString("hpr", lua.LNumber(ctx.HPR))
-	t.RawSetString("food", lua.LNumber(ctx.Food))
-	t.RawSetString("weight_pct", lua.LNumber(ctx.WeightPct))
-	if ctx.HasExoticVitalize {
-		t.RawSetString("has_exotic_vitalize", lua.LTrue)
-	} else {
-		t.RawSetString("has_exotic_vitalize", lua.LFalse)
-	}
-	if ctx.HasAdditionalFire {
-		t.RawSetString("has_additional_fire", lua.LTrue)
-	} else {
-		t.RawSetString("has_additional_fire", lua.LFalse)
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_hp_regen_amount error", zap.Error(err))
-		return 1
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return 1
-	}
-
-	return lInt(rt, "amount")
-}
-
-// MPRegenContext holds data for MP regen calculation.
-type MPRegenContext struct {
-	Wis               int
-	MPR               int
-	Food              int
-	WeightPct         int
-	HasExoticVitalize bool
-	HasAdditionalFire bool
-	HasBluePotion     bool
-}
-
-// CalcMPRegenAmount calls Lua calc_mp_regen_amount(ctx).
-func (e *Engine) CalcMPRegenAmount(ctx MPRegenContext) int {
-	fn := e.vm.GetGlobal("calc_mp_regen_amount")
-	if fn == lua.LNil {
-		return 1
-	}
-
-	t := e.vm.NewTable()
-	t.RawSetString("wis", lua.LNumber(ctx.Wis))
-	t.RawSetString("mpr", lua.LNumber(ctx.MPR))
-	t.RawSetString("food", lua.LNumber(ctx.Food))
-	t.RawSetString("weight_pct", lua.LNumber(ctx.WeightPct))
-	if ctx.HasExoticVitalize {
-		t.RawSetString("has_exotic_vitalize", lua.LTrue)
-	} else {
-		t.RawSetString("has_exotic_vitalize", lua.LFalse)
-	}
-	if ctx.HasAdditionalFire {
-		t.RawSetString("has_additional_fire", lua.LTrue)
-	} else {
-		t.RawSetString("has_additional_fire", lua.LFalse)
-	}
-	if ctx.HasBluePotion {
-		t.RawSetString("has_blue_potion", lua.LTrue)
-	} else {
-		t.RawSetString("has_blue_potion", lua.LFalse)
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_mp_regen_amount error", zap.Error(err))
-		return 1
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return 1
-	}
-
-	return lInt(rt, "amount")
-}
+// CalcMPRegenAmount 是一次 MP 回復量（見 charcalc.MPRegenAmount）。
+func (e *Engine) CalcMPRegenAmount(ctx MPRegenContext) int { return charcalc.MPRegenAmount(ctx) }
 
 // --- Lua helpers ---
 
