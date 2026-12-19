@@ -35,8 +35,8 @@
 ## 技術架構
 
 ```
-Go Engine（網路層、ECS 實體系統、世界管理、持久化）
-  + Lua Scripts（所有遊戲邏輯：戰鬥公式、AI、技能）
+Go Engine（網路層、ECS 實體系統、世界管理、持久化、戰鬥公式）
+  + Lua Scripts（AI、升級、道具、重生等遊戲邏輯）
   + YAML（靜態遊戲資料：道具、NPC、技能、地圖、商店）
   + TOML（運行時設定：倍率、伺服器參數）
   + PostgreSQL（資料持久化、WAL 經濟安全機制）
@@ -154,8 +154,7 @@ L1JGO-Whale/
 │   ├── data/yaml/                 # 靜態遊戲資料（YAML）
 │   ├── scripts/                   # Lua 遊戲邏輯腳本
 │   │   ├── ai/                    #   NPC AI
-│   │   ├── combat/                #   戰鬥公式
-│   │   ├── core/                  #   核心查表（STR/DEX/經驗）
+│   │   ├── core/                  #   經驗值表
 │   │   ├── character/             #   角色相關
 │   │   ├── item/                  #   道具使用
 │   │   ├── skill/                 #   技能處理
@@ -168,6 +167,7 @@ L1JGO-Whale/
 │   │   ├── net/                   # 網路層（TCP、加密、封包）
 │   │   ├── handler/               # 封包處理器
 │   │   ├── world/                 # 世界狀態、AOI
+│   │   ├── combat/                # 戰鬥公式（命中、傷害、魔法、治療、Buff、PK）
 │   │   ├── scripting/             # Lua 引擎封裝
 │   │   ├── persist/               # PostgreSQL 持久化
 │   │   └── data/                  # YAML 資料載入器
@@ -216,7 +216,8 @@ L1JGO-Whale/
 
 - **協議層**：完全遵循 3.80C 客戶端的封包格式、操作碼、欄位順序，不可更改
 - **架構層**：使用 Go 的 ECS + Lua + Event Bus 架構，與 Java 原始碼架構完全不同
-- **Lua 腳本**：所有遊戲數值邏輯（傷害公式、AI 決策、技能效果）都在 Lua 中實現，方便熱更新
+- **Lua 腳本**：AI 決策、升級、道具、重生等數值邏輯在 Lua 中實現，方便熱更新
+- **戰鬥公式**：命中、傷害、魔法、治療、Buff 表與 PK 懲罰在 `internal/combat`（Go），與原本的 Lua 版逐筆比對過結果一致
 - **WAL 安全機制**：交易、商店等經濟操作使用 Write-Ahead Log，先寫 DB 再改記憶體，防止當機造成的經濟漏洞
 
 ## License

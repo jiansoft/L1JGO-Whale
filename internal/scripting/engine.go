@@ -36,12 +36,6 @@ func NewEngine(scriptsDir string, log *zap.Logger) (*Engine, error) {
 		return nil, fmt.Errorf("load core scripts: %w", err)
 	}
 
-	combatPath := filepath.Join(scriptsDir, "combat")
-	if err := e.loadDir(combatPath); err != nil {
-		vm.Close()
-		return nil, fmt.Errorf("load combat scripts: %w", err)
-	}
-
 	// Load optional feature script directories
 	for _, sub := range []string{"item", "character", "skill", "world", "ai"} {
 		p := filepath.Join(scriptsDir, sub)
@@ -114,126 +108,16 @@ func (e *Engine) ExpForLevel(level int) int {
 
 // --- Buff System Bridge ---
 
-// BuffEffect holds stat deltas and flags returned by Lua get_buff_effect().
-type BuffEffect struct {
-	AC, Str, Dex, Con, Wis, Intel, Cha   int
-	MaxHP, MaxMP                         int
-	HitMod, DmgMod                       int
-	SP, MR                               int
-	HPR, MPR                             int
-	BowHit, BowDmg                       int
-	WeightPct                            int
-	Dodge                                int
-	FireRes, WaterRes, WindRes, EarthRes int
-	RegistSustain, RegistFreeze          int
-	RegistStun, RegistStone              int
-	RegistBlind, RegistSleep             int
-	MagicCritical                        int
-	Exclusions                           []int
-	MoveSpeed                            int // 1=haste, 2=slow
-	BraveSpeed                           int // 4=brave/holy walk
-	Invisible                            bool
-	Paralyzed                            bool
-	Sleeped                              bool
-}
+// BuffEffect 已搬到 combat 套件。
+type BuffEffect = combat.BuffEffect
 
-// GetBuffEffect calls Lua get_buff_effect(skill_id, target_level).
-// Returns nil if no definition exists (generic timer buff).
+// GetBuffEffect 回傳技能的 buff 效果；沒有定義回傳 nil（一般計時 buff）。見 combat.BuffEffectFor。
 func (e *Engine) GetBuffEffect(skillID, targetLevel int) *BuffEffect {
-	fn := e.vm.GetGlobal("get_buff_effect")
-	if fn == lua.LNil {
-		return nil
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, lua.LNumber(skillID), lua.LNumber(targetLevel)); err != nil {
-		e.log.Error("lua get_buff_effect error", zap.Error(err), zap.Int("skill_id", skillID))
-		return nil
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	if result == lua.LNil {
-		return nil
-	}
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return nil
-	}
-
-	eff := &BuffEffect{
-		AC:            lInt(rt, "ac"),
-		Str:           lInt(rt, "str"),
-		Dex:           lInt(rt, "dex"),
-		Con:           lInt(rt, "con"),
-		Wis:           lInt(rt, "wis"),
-		Intel:         lInt(rt, "intel"),
-		Cha:           lInt(rt, "cha"),
-		MaxHP:         lInt(rt, "max_hp"),
-		MaxMP:         lInt(rt, "max_mp"),
-		HitMod:        lInt(rt, "hit_mod"),
-		DmgMod:        lInt(rt, "dmg_mod"),
-		SP:            lInt(rt, "sp"),
-		MR:            lInt(rt, "mr"),
-		HPR:           lInt(rt, "hpr"),
-		MPR:           lInt(rt, "mpr"),
-		BowHit:        lInt(rt, "bow_hit"),
-		BowDmg:        lInt(rt, "bow_dmg"),
-		WeightPct:     lInt(rt, "weight_pct"),
-		Dodge:         lInt(rt, "dodge"),
-		RegistSustain: lInt(rt, "regist_sustain"),
-		RegistFreeze:  lInt(rt, "regist_freeze"),
-		RegistStun:    lInt(rt, "regist_stun"),
-		RegistStone:   lInt(rt, "regist_stone"),
-		RegistBlind:   lInt(rt, "regist_blind"),
-		RegistSleep:   lInt(rt, "regist_sleep"),
-		MagicCritical: lInt(rt, "magic_critical"),
-		FireRes:       lInt(rt, "fire_res"),
-		WaterRes:      lInt(rt, "water_res"),
-		WindRes:       lInt(rt, "wind_res"),
-		EarthRes:      lInt(rt, "earth_res"),
-		MoveSpeed:     lInt(rt, "move_speed"),
-		BraveSpeed:    lInt(rt, "brave_speed"),
-		Invisible:     rt.RawGetString("invisible") == lua.LTrue,
-		Paralyzed:     rt.RawGetString("paralyzed") == lua.LTrue,
-		Sleeped:       rt.RawGetString("sleeped") == lua.LTrue,
-	}
-
-	// Parse exclusions array
-	excVal := rt.RawGetString("exclusions")
-	if excTbl, ok := excVal.(*lua.LTable); ok {
-		excTbl.ForEach(func(_, v lua.LValue) {
-			eff.Exclusions = append(eff.Exclusions, int(lua.LVAsNumber(v)))
-		})
-	}
-
-	return eff
+	return combat.BuffEffectFor(skillID, targetLevel)
 }
 
-// IsNonCancellable calls Lua is_non_cancellable(skill_id).
-func (e *Engine) IsNonCancellable(skillID int) bool {
-	fn := e.vm.GetGlobal("is_non_cancellable")
-	if fn == lua.LNil {
-		return false
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, lua.LNumber(skillID)); err != nil {
-		return false
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-	return result == lua.LTrue
-}
+// IsNonCancellable 回報技能效果是否不可被相消術解除。見 combat.IsNonCancellable。
+func (e *Engine) IsNonCancellable(skillID int) bool { return combat.IsNonCancellable(skillID) }
 
 // --- Level Up Bridge ---
 
@@ -852,157 +736,31 @@ func (e *Engine) CalcNpcMelee(ctx CombatContext) CombatResult { return combat.Np
 // CalcNpcRanged 是怪物遠程判定（Go 實作，見 combat.NpcRanged）。
 func (e *Engine) CalcNpcRanged(ctx CombatContext) CombatResult { return combat.NpcRanged(ctx) }
 
-// --- PK System Bridge ---
+// --- PK ---
 
-// PKLawfulResult holds the calculated new lawful value after a PK kill.
-type PKLawfulResult struct {
-	NewLawful int32
-}
+// PK 型別已搬到 combat 套件。
+type (
+	PKLawfulResult   = combat.PKLawfulResult
+	PKItemDropResult = combat.PKItemDropResult
+	PKTimers         = combat.PKTimers
+	PKThresholds     = combat.PKThresholds
+)
 
-// CalcPKLawfulPenalty calls Lua calc_pk_lawful_penalty(ctx).
+// CalcPKLawfulPenalty 回傳 PK 後的新正義值。見 combat.PKLawfulPenalty。
 func (e *Engine) CalcPKLawfulPenalty(killerLevel int, killerLawful int32) PKLawfulResult {
-	fn := e.vm.GetGlobal("calc_pk_lawful_penalty")
-	if fn == lua.LNil {
-		e.log.Error("lua function calc_pk_lawful_penalty not found")
-		return PKLawfulResult{NewLawful: killerLawful - 1000}
-	}
-
-	t := e.vm.NewTable()
-	t.RawSetString("killer_level", lua.LNumber(killerLevel))
-	t.RawSetString("killer_lawful", lua.LNumber(killerLawful))
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_pk_lawful_penalty error", zap.Error(err))
-		return PKLawfulResult{NewLawful: killerLawful - 1000}
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return PKLawfulResult{NewLawful: killerLawful - 1000}
-	}
-
-	return PKLawfulResult{
-		NewLawful: int32(lua.LVAsNumber(rt.RawGetString("new_lawful"))),
-	}
+	return combat.PKLawfulPenalty(killerLevel, killerLawful)
 }
 
-// PKItemDropResult holds the item drop decision from Lua.
-type PKItemDropResult struct {
-	ShouldDrop bool
-	Count      int
-}
-
-// CalcPKItemDrop calls Lua calc_pk_item_drop(ctx).
+// CalcPKItemDrop 決定被 PK 死亡是否掉寶。見 combat.PKItemDrop。
 func (e *Engine) CalcPKItemDrop(victimLawful int32) PKItemDropResult {
-	fn := e.vm.GetGlobal("calc_pk_item_drop")
-	if fn == lua.LNil {
-		return PKItemDropResult{}
-	}
-
-	t := e.vm.NewTable()
-	t.RawSetString("victim_lawful", lua.LNumber(victimLawful))
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_pk_item_drop error", zap.Error(err))
-		return PKItemDropResult{}
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return PKItemDropResult{}
-	}
-
-	return PKItemDropResult{
-		ShouldDrop: rt.RawGetString("should_drop") == lua.LTrue,
-		Count:      lInt(rt, "count"),
-	}
+	return combat.PKItemDrop(victimLawful)
 }
 
-// PKTimers holds PK-related timer durations from Lua.
-type PKTimers struct {
-	PinkNameTicks int
-	WantedTicks   int
-}
+// GetPKTimers 回傳 PK 計時。
+func (e *Engine) GetPKTimers() PKTimers { return combat.PKTimersValue() }
 
-// GetPKTimers calls Lua get_pk_timers().
-func (e *Engine) GetPKTimers() PKTimers {
-	fn := e.vm.GetGlobal("get_pk_timers")
-	if fn == lua.LNil {
-		return PKTimers{PinkNameTicks: 900, WantedTicks: 432000}
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}); err != nil {
-		e.log.Error("lua get_pk_timers error", zap.Error(err))
-		return PKTimers{PinkNameTicks: 900, WantedTicks: 432000}
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return PKTimers{PinkNameTicks: 900, WantedTicks: 432000}
-	}
-
-	return PKTimers{
-		PinkNameTicks: int(lua.LVAsNumber(rt.RawGetString("pink_name_ticks"))),
-		WantedTicks:   int(lua.LVAsNumber(rt.RawGetString("wanted_ticks"))),
-	}
-}
-
-// PKThresholds holds PK count thresholds from Lua.
-type PKThresholds struct {
-	Warning int32 // matches PKCount type (int32)
-	Punish  int32
-}
-
-// GetPKThresholds calls Lua get_pk_thresholds().
-func (e *Engine) GetPKThresholds() PKThresholds {
-	fn := e.vm.GetGlobal("get_pk_thresholds")
-	if fn == lua.LNil {
-		return PKThresholds{Warning: 5, Punish: 10}
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}); err != nil {
-		e.log.Error("lua get_pk_thresholds error", zap.Error(err))
-		return PKThresholds{Warning: 5, Punish: 10}
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return PKThresholds{Warning: 5, Punish: 10}
-	}
-
-	return PKThresholds{
-		Warning: int32(lua.LVAsNumber(rt.RawGetString("warning"))),
-		Punish:  int32(lua.LVAsNumber(rt.RawGetString("punish"))),
-	}
-}
+// GetPKThresholds 回傳 PK 次數門檻。
+func (e *Engine) GetPKThresholds() PKThresholds { return combat.PKThresholdsValue() }
 
 // --- Durability Bridge ---
 

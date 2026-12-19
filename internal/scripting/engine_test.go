@@ -37,7 +37,7 @@ func scriptEngine(t *testing.T, lua string) *Engine {
 }
 
 func TestNewEngineErrors(t *testing.T) {
-	for _, sub := range []string{"core", "combat", "item"} {
+	for _, sub := range []string{"core", "item"} {
 		dir := t.TempDir()
 		if err := os.MkdirAll(filepath.Join(dir, sub), 0o700); err != nil {
 			t.Fatal(err)
@@ -222,11 +222,10 @@ func snapshot(e *Engine) map[string]any {
 
 // 腳本缺函式、執行錯誤或回傳型別不對時，一律退回安全預設值，不可 panic。
 func TestBrokenScriptsFallBack(t *testing.T) {
-	names := []string{"level_from_exp", "exp_for_level", "get_buff_effect", "is_non_cancellable", "calc_level_up_hp", "calc_level_up_mp",
+	names := []string{"level_from_exp", "exp_for_level", "calc_level_up_hp", "calc_level_up_mp",
 		"get_potion_effect", "get_char_create_data", "calc_init_hp", "calc_init_mp", "get_resurrect_effect",
 		"get_spell_tiers", "get_respawn_location", "get_home_scroll_location", "calc_death_exp_penalty", "calc_res_exp",
-		"calc_res_exp_cost", "calc_enchant", "npc_ai", "calc_pk_lawful_penalty", "calc_pk_item_drop", "get_pk_timers",
-		"get_pk_thresholds", "calc_durability_damage", "get_hp_regen_interval", "calc_hp_regen_amount", "calc_mp_regen_amount"}
+		"calc_res_exp_cost", "calc_enchant", "npc_ai", "calc_durability_damage", "get_hp_regen_interval", "calc_hp_regen_amount", "calc_mp_regen_amount"}
 	define := func(body string) string {
 		src := ""
 		for _, n := range names {
@@ -245,16 +244,10 @@ func TestBrokenScriptsFallBack(t *testing.T) {
 			if got["enchant"] != (EnchantResult{Result: "fail"}) {
 				t.Errorf("enchant=%+v", got["enchant"])
 			}
-			if got["pkLawful"] != (PKLawfulResult{NewLawful: 4000}) {
-				t.Errorf("pkLawful=%+v", got["pkLawful"])
-			}
-			if got["thresholds"] != (PKThresholds{Warning: 5, Punish: 10}) || got["pkTimers"] != (PKTimers{PinkNameTicks: 900, WantedTicks: 432000}) {
-				t.Errorf("PK 預設值錯誤 %+v %+v", got["thresholds"], got["pkTimers"])
-			}
-			if got["durability"] != (DurabilityResult{MaxDurability: 7}) || got["levelFrom"] != 0 || got["nonCancel"] != false {
+			if got["durability"] != (DurabilityResult{MaxDurability: 7}) || got["levelFrom"] != 0 {
 				t.Errorf("durability=%+v level=%v", got["durability"], got["levelFrom"])
 			}
-			for _, k := range []string{"buffNil", "potionNil", "createNil", "reviveNil", "tiersNil", "respawnNil", "homeNil", "aiNil"} {
+			for _, k := range []string{"potionNil", "createNil", "reviveNil", "tiersNil", "respawnNil", "homeNil", "aiNil"} {
 				if got[k] != true {
 					t.Errorf("%s 應為 nil", k)
 				}

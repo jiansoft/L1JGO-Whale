@@ -1274,7 +1274,7 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 	}
 
 	// 覺醒系統（185/190/195）：對齊 Java skillmode AWAKEN_ANTHARAS/FAFURION/VALAKAS
-	// - 首次施放：套用屬性 buff（exclusions 由 buffs.lua 處理）+ 廣播音效 + 同步狀態
+	// - 首次施放：套用屬性 buff（exclusions 由 combat/buffs.go 處理）+ 廣播音效 + 同步狀態
 	// - 再施放（已有效）：僅廣播音效，不刷新計時器（Java skillmode 的 `if (!hasSkillEffect(N))` 守衛跳過 setSkillEffect/stat 修改，但 sendPacketsX8 仍執行）
 	// Java 並無「再施放解除」行為（_awakeSkillId 從未被 setAwakeSkillId 設定，L1SkillUse2:1678 條件永遠為 false）
 	if skill.SkillID == 185 || skill.SkillID == 190 || skill.SkillID == 195 {

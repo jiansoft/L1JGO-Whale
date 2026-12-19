@@ -192,7 +192,7 @@ func TestSkillClanAuraBraveAuraIsProcFlagNotFlatDamage(t *testing.T) {
 
 // TestSkillClanAuraRoyalAurasStackLikeJava 驗證 114/115/117 三王族光環可同時掛在同一玩家身上，
 // Java `L1SkillUse.java:2421-2438` 三技能 if/else 分支獨立、REPEATEDSKILLS 10 群均不含此三者、無 skillmode mutex，
-// Java 端三光環同時作用。本步移除原 Go `buffs.lua` 不對稱三向 exclusions 後，Go 應同樣支援三向疊加。
+// Java 端三光環同時作用。本步移除原 Go buff 表（當時在 buffs.lua）不對稱三向 exclusions 後，Go 應同樣支援三向疊加。
 func TestSkillClanAuraRoyalAurasStackLikeJava(t *testing.T) {
 	ws := world.NewState()
 	player := addSkillTestPlayer(ws, &world.PlayerInfo{
