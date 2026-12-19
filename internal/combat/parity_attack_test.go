@@ -115,8 +115,7 @@ func TestParityRangedAttack(t *testing.T) {
 			AttackerSTR:       in.between(-3, 135),
 			AttackerDEX:       in.between(-3, 135),
 			AttackerBaseDEX:   in.between(-3, 60),
-			AttackerBowDmg:    in.between(1, 30), // 0 以下的行為已刻意修正，見 TestRangedWithoutBowDamageCountsAsOne
-			AttackerArrowDmg:  in.between(0, 20),
+			AttackerArrowDmg:  in.between(1, 30), // 0 以下沒有骰子，見 TestRangedArrowDamageLikeJava
 			AttackerBowHitMod: in.between(-20, 40),
 			AttackerBowDmgMod: in.between(-30, 40),
 			TargetAC:          in.between(-120, 15),
@@ -129,8 +128,10 @@ func TestParityRangedAttack(t *testing.T) {
 			tbl := L.NewTable()
 			tbl.RawSetString("attacker", luaFields(L, map[string]int{
 				"level": ctx.AttackerLevel, "str": ctx.AttackerSTR, "dex": ctx.AttackerDEX,
-				"base_dex": ctx.AttackerBaseDEX, "bow_dmg": ctx.AttackerBowDmg,
-				"arrow_dmg": ctx.AttackerArrowDmg, "bow_hit_mod": ctx.AttackerBowHitMod,
+				"base_dex": ctx.AttackerBaseDEX,
+				// 舊 Lua 把弓傷害當骰子上限、箭傷害另外相加；新規則（對齊 Java）只有箭矢骰，
+				// 等價於舊公式的 bow_dmg = 箭傷害、arrow_dmg = 0，其餘（命中、暴擊、屬性、AC 防禦）逐筆一致。
+				"bow_dmg": ctx.AttackerArrowDmg, "arrow_dmg": 0, "bow_hit_mod": ctx.AttackerBowHitMod,
 				"bow_dmg_mod": ctx.AttackerBowDmgMod,
 			}))
 			tbl.RawSetString("target", luaFields(L, map[string]int{

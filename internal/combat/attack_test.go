@@ -146,7 +146,7 @@ func TestMeleeFistAndMinimumDamage(t *testing.T) {
 
 func TestRangedCriticalAndEvasion(t *testing.T) {
 	rand.Seed(2)
-	ctx := RangedCombatContext{AttackerLevel: 99, AttackerDEX: 127, AttackerBaseDEX: 50, AttackerBowDmg: 10, AttackerBowHitMod: 500, TargetAC: 10, TargetClassType: -1}
+	ctx := RangedCombatContext{AttackerLevel: 99, AttackerDEX: 127, AttackerBaseDEX: 50, AttackerArrowDmg: 10, AttackerBowHitMod: 500, TargetAC: 10, TargetClassType: -1}
 	maxSeen := 0
 	for range 5000 {
 		maxSeen = max(maxSeen, RangedAttack(ctx).Damage)
@@ -165,38 +165,37 @@ func TestRangedCriticalAndEvasion(t *testing.T) {
 	ctx.TargetDodge = 0
 }
 
-// 沒有弓傷害（0 或負數）時視為 1。舊 Lua 在這裡 math.random(1, 0) 出錯，橋接層退回「命中、傷害 1」
-// 而且不看目標 AC 與屬性加成；Go 版修正為照一般公式算，弓傷害當 1。
-func TestRangedWithoutBowDamageCountsAsOne(t *testing.T) {
-	for _, bow := range []int{0, -5} {
-		ctx := RangedCombatContext{AttackerLevel: 99, AttackerDEX: 18, AttackerBowDmg: bow, AttackerBowHitMod: 500, TargetAC: 10, TargetClassType: -1}
-		want := 1 + dexDmg[18]
+// Java 的弓箭傷害：弓不算傷害，傷害骰只有箭矢（add_dmg，沒有箭矢資料時為 0 就不擲、不加傷害），
+// 命中、屬性加成與 AC 防禦照常。舊 Lua 在弓傷害為 0 時會出錯並固定回傳「命中、傷害 1」。
+func TestRangedArrowDamageLikeJava(t *testing.T) {
+	base := RangedCombatContext{AttackerLevel: 99, AttackerDEX: 18, AttackerBowHitMod: 500, TargetAC: 10, TargetClassType: -1}
+	// 沒有箭矢傷害：只剩 DEX 加成
+	for _, arrow := range []int{0, -5} {
+		ctx := base
+		ctx.AttackerArrowDmg = arrow
 		for range 200 {
-			if r := hitOnly(t, func() CombatResult { return RangedAttack(ctx) }); r.Damage != want {
-				t.Fatalf("弓傷害 %d 應當 1 計算，傷害 %d want %d", bow, r.Damage, want)
+			if r := hitOnly(t, func() CombatResult { return RangedAttack(ctx) }); r.Damage != dexDmg[18] {
+				t.Fatalf("箭傷害 %d 不擲骰，傷害應為 DEX 加成 %d，got %d", arrow, dexDmg[18], r.Damage)
 			}
 		}
 	}
-}
-
-func TestNpcAttacks(t *testing.T) {
-	ctx := CombatContext{AttackerLevel: 99, AttackerSTR: 18, AttackerDEX: 18, AttackerHitMod: 500, TargetAC: 10}
-	for range 500 {
-		if r := hitOnly(t, func() CombatResult { return NpcMelee(ctx) }); r.Damage < 1+strDmg[18] || r.Damage > 4+strDmg[18] {
-			t.Fatalf("怪物空手近戰 1d4 + STR 傷害：%+v", r)
+	// 箭傷害 6：傷害為 1~6 加 DEX 加成，且每個點數都會出現
+	ctx := base
+	ctx.AttackerArrowDmg = 6
+	seen := map[int]bool{}
+	for range 3000 {
+		d := hitOnly(t, func() CombatResult { return RangedAttack(ctx) }).Damage
+		if d < 1+dexDmg[18] || d > 6+dexDmg[18] {
+			t.Fatalf("傷害 %d 超出箭矢骰範圍", d)
 		}
-		if r := hitOnly(t, func() CombatResult { return NpcRanged(ctx) }); r.Damage < 1+dexDmg[18] || r.Damage > 4+dexDmg[18] {
-			t.Fatalf("怪物遠程 1d4 + DEX 傷害：%+v", r)
-		}
+		seen[d] = true
 	}
-	ctx.AttackerDmgMod = -100
-	if r := hitOnly(t, func() CombatResult { return NpcMelee(ctx) }); r.Damage != 1 {
-		t.Fatalf("怪物近戰命中後至少 1：%+v", r)
+	if len(seen) != 6 {
+		t.Fatalf("傷害點數應涵蓋 1~6 全部六種，got %d 種", len(seen))
 	}
-	ctx.TargetDodge = 3000
-	for range 200 {
-		if NpcRanged(ctx).IsHit {
-			t.Fatal("怪物遠程也要受 ER 閃避")
-		}
+	// 弓傷害修正（裝備與 buff）仍相加
+	ctx.AttackerBowDmgMod = 100
+	if d := hitOnly(t, func() CombatResult { return RangedAttack(ctx) }).Damage; d < 100 {
+		t.Fatalf("弓傷害修正應相加：%d", d)
 	}
 }

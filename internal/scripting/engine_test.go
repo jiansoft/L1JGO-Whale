@@ -56,7 +56,7 @@ func TestRepoScripts(t *testing.T) {
 	e := newRepoEngine(t)
 
 	melee := CombatContext{AttackerLevel: 50, AttackerSTR: 18, AttackerBaseSTR: 18, AttackerDEX: 12, AttackerWeapon: 20, AttackerHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
-	ranged := RangedCombatContext{AttackerLevel: 50, AttackerSTR: 12, AttackerDEX: 18, AttackerBaseDEX: 18, AttackerBowDmg: 20, AttackerArrowDmg: 2, AttackerBowHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
+	ranged := RangedCombatContext{AttackerLevel: 50, AttackerSTR: 12, AttackerDEX: 18, AttackerBaseDEX: 18, AttackerArrowDmg: 20, AttackerBowHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
 	for name, calc := range map[string]func() CombatResult{
 		"近戰":   func() CombatResult { return e.CalcMeleeAttack(melee) },
 		"遠程":   func() CombatResult { return e.CalcRangedAttack(ranged) },

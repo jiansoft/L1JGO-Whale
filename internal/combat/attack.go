@@ -61,7 +61,7 @@ func RangedAttack(ctx RangedCombatContext) CombatResult {
 	if baseDex <= 0 {
 		baseDex = dex
 	}
-	bowDmg := max(1, ctx.AttackerBowDmg) // 沒有弓傷害（0 或負數）時視為 1，不再讓骰子範圍為空
+	arrowDmg := ctx.AttackerArrowDmg
 
 	pureDex := pureStatBonus(baseDex)
 	hitRate := ctx.AttackerLevel + lookup(&dexHit, dex) + pureDex + ctx.AttackerBowHitMod
@@ -71,15 +71,19 @@ func RangedAttack(ctx RangedCombatContext) CombatResult {
 
 	damage := 0
 	if isHit {
-		base := random(1, bowDmg)
+		// Java：弓的傷害骰歸零，傷害骰只有箭矢（add_dmg > 0 才擲）。
+		base := 0
+		if arrowDmg > 0 {
+			base = random(1, arrowDmg)
+		}
 		critChance := lookup(&dexCrit, dex)
 		if baseDex >= 45 {
 			critChance++
 		}
 		if critChance > 0 && random(0, 99) < critChance {
-			base = bowDmg
+			base = max(0, arrowDmg)
 		}
-		damage = base + lookup(&dexDmg, dex) + pureDex + ctx.AttackerArrowDmg + ctx.AttackerBowDmgMod
+		damage = base + lookup(&dexDmg, dex) + pureDex + ctx.AttackerBowDmgMod
 		if ctx.TargetClassType >= 0 {
 			damage -= ACDefense(ctx.TargetClassType, ctx.TargetAC)
 		}

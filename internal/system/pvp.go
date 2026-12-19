@@ -38,13 +38,12 @@ func buildPvPMeleeCombatContext(attacker, target *world.PlayerInfo, weaponDmg in
 	}
 }
 
-func buildPvPRangedCombatContext(attacker, target *world.PlayerInfo, bowDmg, arrowDmg int) scripting.RangedCombatContext {
+func buildPvPRangedCombatContext(attacker, target *world.PlayerInfo, arrowDmg int) scripting.RangedCombatContext {
 	return scripting.RangedCombatContext{
 		AttackerLevel:     int(attacker.Level),
 		AttackerSTR:       int(attacker.Str),
 		AttackerDEX:       int(attacker.Dex),
 		AttackerBaseDEX:   calcPlayerBaseDexLikeJava(attacker),
-		AttackerBowDmg:    bowDmg,
 		AttackerArrowDmg:  arrowDmg,
 		AttackerBowHitMod: int(attacker.BowHitMod),
 		AttackerBowDmgMod: int(attacker.BowDmgMod),
@@ -301,21 +300,9 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 		handler.SendItemCountUpdate(attacker.Session, arrow)
 	}
 
-	arrowDmg := 0
-	if arrowInfo := s.deps.Items.Get(arrow.ItemID); arrowInfo != nil {
-		arrowDmg = arrowInfo.DmgSmall
-	}
+	arrowDmg := arrowDamageLikeJava(s.deps, arrow, 0, nil)
 
-	bowDmg := 1
-	if wpn := attacker.Equip.Weapon(); wpn != nil {
-		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
-			if info.DmgSmall > 0 {
-				bowDmg = info.DmgSmall
-			}
-		}
-	}
-
-	ctx := buildPvPRangedCombatContext(attacker, target, bowDmg, arrowDmg)
+	ctx := buildPvPRangedCombatContext(attacker, target, arrowDmg)
 	result := s.deps.Scripting.CalcRangedAttack(ctx)
 
 	damage := int32(result.Damage)

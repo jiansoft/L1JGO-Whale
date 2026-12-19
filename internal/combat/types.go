@@ -28,8 +28,7 @@ type RangedCombatContext struct {
 	AttackerSTR       int
 	AttackerDEX       int
 	AttackerBaseDEX   int
-	AttackerBowDmg    int // 弓傷害
-	AttackerArrowDmg  int // 箭傷害加成
+	AttackerArrowDmg  int // 箭矢傷害上限（Java calLongRageDamage 的 add_dmg）：箭的小型或大型傷害，堅硬怪減半；沙哈之弓無箭 15；弓本身不算傷害
 	AttackerBowHitMod int // 弓命中修正（裝備＋buff）
 	AttackerBowDmgMod int // 弓傷害修正（裝備＋buff）
 	TargetAC          int

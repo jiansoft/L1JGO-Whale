@@ -38,7 +38,7 @@ func TestPvPRangedContextUsesTargetClassACDefenseLikeYiwei(t *testing.T) {
 		AC:        -60,
 	}
 
-	ctx := buildPvPRangedCombatContext(attacker, target, 8, 1)
+	ctx := buildPvPRangedCombatContext(attacker, target, 1)
 	if ctx.TargetClassType != int(target.ClassType) {
 		t.Fatalf("Yiwei PvP 遠攻傷害應依目標職業套用 AC 防禦，TargetClassType=%d want=%d", ctx.TargetClassType, target.ClassType)
 	}
