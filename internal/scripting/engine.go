@@ -8,6 +8,7 @@ import (
 	"github.com/l1jgo/server/internal/expcalc"
 	"github.com/l1jgo/server/internal/itemcalc"
 	"github.com/l1jgo/server/internal/skillcalc"
+	"github.com/l1jgo/server/internal/worldcalc"
 	"os"
 	"path/filepath"
 
@@ -178,81 +179,19 @@ func (e *Engine) GetSpellTiers(classType int) []SpellTierInfo { return skillcalc
 
 // --- Death/Respawn Bridge ---
 
-// RespawnLocation holds a respawn coordinate.
-type RespawnLocation struct {
-	X, Y int
-	Map  int
-}
+// RespawnLocation 已搬到 worldcalc 套件。
+type RespawnLocation = worldcalc.Location
 
-// GetRespawnLocation calls Lua get_respawn_location(map_id).
+// GetRespawnLocation 回傳死亡後的重生點（見 worldcalc.RespawnLocation）。
 func (e *Engine) GetRespawnLocation(mapID int) *RespawnLocation {
-	fn := e.vm.GetGlobal("get_respawn_location")
-	if fn == lua.LNil {
-		return nil
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, lua.LNumber(mapID)); err != nil {
-		e.log.Error("lua get_respawn_location error", zap.Error(err))
-		return nil
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	if result == lua.LNil {
-		return nil
-	}
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return nil
-	}
-
-	return &RespawnLocation{
-		X:   lInt(rt, "x"),
-		Y:   lInt(rt, "y"),
-		Map: lInt(rt, "map"),
-	}
+	loc := worldcalc.RespawnLocation(mapID)
+	return &loc
 }
 
-// GetHomeScrollLocation 呼叫 Lua get_home_scroll_location(map_id, x, y)。
-// 回家卷軸依地圖和座標找最近城鎮（非主大陸查映射表，主大陸找最近城鎮）。
+// GetHomeScrollLocation 回家卷軸依地圖和座標找最近城鎮（見 worldcalc.HomeScrollLocation）。
 func (e *Engine) GetHomeScrollLocation(mapID, x, y int) *RespawnLocation {
-	fn := e.vm.GetGlobal("get_home_scroll_location")
-	if fn == lua.LNil {
-		return nil
-	}
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, lua.LNumber(mapID), lua.LNumber(x), lua.LNumber(y)); err != nil {
-		e.log.Error("lua get_home_scroll_location error", zap.Error(err))
-		return nil
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	if result == lua.LNil {
-		return nil
-	}
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		return nil
-	}
-
-	return &RespawnLocation{
-		X:   lInt(rt, "x"),
-		Y:   lInt(rt, "y"),
-		Map: lInt(rt, "map"),
-	}
+	loc := worldcalc.HomeScrollLocation(mapID, x, y)
+	return &loc
 }
 
 // CalcDeathExpPenalty 是死亡扣除的經驗（Go 實作，見 expcalc.DeathPenalty）。

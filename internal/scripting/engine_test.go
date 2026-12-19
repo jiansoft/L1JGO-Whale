@@ -196,10 +196,8 @@ func snapshot(e *Engine) map[string]any {
 		"thresholds": e.GetPKThresholds(),
 	}
 	for name, isNil := range map[string]bool{
-		"buff":    e.GetBuffEffect(1, 1) == nil,
-		"respawn": e.GetRespawnLocation(1) == nil,
-		"home":    e.GetHomeScrollLocation(1, 1, 1) == nil,
-		"ai":      e.RunNpcAI(AIContext{Skills: []MobSkillEntry{{}}}) == nil,
+		"buff": e.GetBuffEffect(1, 1) == nil,
+		"ai":   e.RunNpcAI(AIContext{Skills: []MobSkillEntry{{}}}) == nil,
 	} {
 		out[name+"Nil"] = isNil
 	}
@@ -208,7 +206,7 @@ func snapshot(e *Engine) map[string]any {
 
 // 腳本缺函式、執行錯誤或回傳型別不對時，一律退回安全預設值，不可 panic。
 func TestBrokenScriptsFallBack(t *testing.T) {
-	names := []string{"get_respawn_location", "get_home_scroll_location", "npc_ai"}
+	names := []string{"npc_ai"}
 	define := func(body string) string {
 		src := ""
 		for _, n := range names {
@@ -224,7 +222,7 @@ func TestBrokenScriptsFallBack(t *testing.T) {
 	} {
 		t.Run(mode, func(t *testing.T) {
 			got := snapshot(scriptEngine(t, src))
-			for _, k := range []string{"respawnNil", "homeNil", "aiNil"} {
+			for _, k := range []string{"aiNil"} {
 				if got[k] != true {
 					t.Errorf("%s 應為 nil", k)
 				}
