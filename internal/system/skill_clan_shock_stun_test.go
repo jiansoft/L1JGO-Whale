@@ -5264,7 +5264,7 @@ func TestSkillClanShockStunMobAreaShockStunMap93DoesNotCooldownLikeJava(t *testi
       - act_no: 1
         type: 5
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_range: -2
         skill_id: 0
@@ -5339,7 +5339,7 @@ func TestSkillClanShockStunMobAreaShockStunUsesSubMagicSpeedCooldownLikeJava(t *
       - act_no: 1
         type: 5
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_range: -2
         skill_id: 0

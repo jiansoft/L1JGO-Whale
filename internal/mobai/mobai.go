@@ -235,10 +235,10 @@ func tryUseSkill(ctx AIContext) (AICommand, bool) {
 	if len(candidates) == 0 {
 		return AICommand{}, false
 	}
-	// 注意：這裡沿用舊 Lua 的判斷「TriggerRandom > 擲骰（1~100）就放棄」。Java（L1MobSkillUse.isSkillUseble）
-	// 是「擲骰 > TriggerRandom 才放棄」，兩者機率互補；為了與舊版行為完全一致先照舊，修正與否由設計者決定。
+	// TriggerRandom 是百分比（Java L1MobSkillUse.isSkillUseble：擲 1~100，大於 TriggerRandom 就放棄；0 永遠放棄）。
+	// 舊 Lua 的比較方向相反（門檻 25 會有 76% 施放），這裡改成與 Java 一致；選出候選後才判定的結構照舊。
 	selected := candidates[rand.Intn(len(candidates))]
-	if selected.triggerRandom <= 0 || selected.triggerRandom > rand.Intn(100)+1 {
+	if selected.triggerRandom < rand.Intn(100)+1 {
 		return AICommand{}, false
 	}
 	return selected.command, true

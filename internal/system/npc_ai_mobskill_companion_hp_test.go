@@ -148,7 +148,7 @@ func withNpcCompanionHealMobSkill(t *testing.T, s *NpcAISystem) {
         name: companion-heal
         type: 2
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 70
         trigger_range: -14
@@ -219,7 +219,7 @@ func withNpcCompanionHpMixedTriggerAttackMobSkill(t *testing.T, s *NpcAISystem) 
         name: mixed-companion-range-magic
         type: 2
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 70
         trigger_range: -14

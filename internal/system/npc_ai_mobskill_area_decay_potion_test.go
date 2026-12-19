@@ -95,7 +95,7 @@ func withNpcAreaDecayPotionMobSkill(t *testing.T, s *NpcAISystem, reuseDelay int
         name: area-decay-potion
         type: 12
         mp_consume: 25
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14

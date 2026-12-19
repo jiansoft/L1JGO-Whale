@@ -22,7 +22,7 @@ func TestRunNpcAIMobSkillTypeFourteenIgnoresMpAndReturnsAreaDebuffLikeJava(t *te
 		Skills: []MobSkillEntry{
 			{
 				Type:          14,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -14,
 				MpConsume:     25,
 				Leverage:      5,

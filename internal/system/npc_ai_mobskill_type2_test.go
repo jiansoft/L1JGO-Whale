@@ -668,7 +668,7 @@ func withNpcTypeTwoMobSkill(t *testing.T, s *NpcAISystem, skillID, changeTarget 
         name: type-two-magic
         type: 2
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14
@@ -764,7 +764,7 @@ func withNpcTypeTwoFixedDamageFullMobSkill(t *testing.T, s *NpcAISystem, skillID
         name: leveraged-type-two-magic
         type: 2
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: %d

@@ -83,7 +83,7 @@ func withNpcSpawnEffectMobSkill(t *testing.T, s *NpcAISystem, reuseDelay int) {
         name: spawn-effect
         type: 16
         mp_consume: 25
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 80
         trigger_companion_hp: 0
         trigger_range: -14

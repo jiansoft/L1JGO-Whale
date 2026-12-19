@@ -23,7 +23,7 @@ func TestRunNpcAIMobSkillTypeFiveReturnsAreaShockStun(t *testing.T) {
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 			},
@@ -54,7 +54,7 @@ func TestRunNpcAIMobSkillTypeFiveIgnoresMpConsumeLikeJava(t *testing.T) {
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 			},
@@ -69,7 +69,7 @@ func TestRunNpcAIMobSkillTypeFiveIgnoresMpConsumeLikeJava(t *testing.T) {
 	}
 }
 
-func TestRunNpcAIMobSkillTypeFiveTriggerRandomOneAlwaysPassesLikeJava(t *testing.T) {
+func TestRunNpcAIMobSkillTypeFiveHundredAlwaysPassesLikeJava(t *testing.T) {
 	engine := NewEngine(zap.NewNop())
 
 	for i := 0; i < 20; i++ {
@@ -86,14 +86,14 @@ func TestRunNpcAIMobSkillTypeFiveTriggerRandomOneAlwaysPassesLikeJava(t *testing
 			Skills: []MobSkillEntry{
 				{
 					Type:          5,
-					TriggerRandom: 1,
+					TriggerRandom: 100,
 					TriggerRange:  -2,
 				},
 			},
 		})
 
 		if len(cmds) != 1 || cmds[0].Type != "area_shock_stun" {
-			t.Fatalf("Java L1MobSkillUse 以 trigger_random=1 必定通過，round=%d cmds=%+v", i, cmds)
+			t.Fatalf("Java L1MobSkillUse 以 trigger_random=100 必定通過，round=%d cmds=%+v", i, cmds)
 		}
 	}
 }
@@ -114,7 +114,7 @@ func TestRunNpcAIMobSkillWithoutTriggerConditionIsNotUsableLikeJava(t *testing.T
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 			},
 		},
 	})
@@ -143,7 +143,7 @@ func TestRunNpcAIMobSkillPositiveTriggerRangeRequiresFarDistanceLikeJava(t *test
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  6,
 				TargetDist:    3,
 			},
@@ -170,7 +170,7 @@ func TestRunNpcAIMobSkillPositiveTriggerRangeRequiresFarDistanceLikeJava(t *test
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  6,
 				TargetDist:    6,
 			},
@@ -199,7 +199,7 @@ func TestRunNpcAIMobSkillSelfTargetStillUsesTriggerRangeLikeJava(t *testing.T) {
 			{
 				Type:          2,
 				SkillID:       1,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  6,
 				TargetDist:    3,
 				ChangeTarget:  2,
@@ -225,7 +225,7 @@ func TestRunNpcAIMobSkillSelfTargetStillUsesTriggerRangeLikeJava(t *testing.T) {
 			{
 				Type:          2,
 				SkillID:       1,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  6,
 				TargetDist:    6,
 				ChangeTarget:  2,
@@ -258,13 +258,13 @@ func TestRunNpcAIRandomlySelectsAmongUsableMobSkillsLikeJava(t *testing.T) {
 				{
 					ActNo:         1,
 					Type:          5,
-					TriggerRandom: 1,
+					TriggerRandom: 100,
 					TriggerRange:  -2,
 				},
 				{
 					ActNo:         2,
 					Type:          6,
-					TriggerRandom: 1,
+					TriggerRandom: 100,
 					TriggerRange:  -2,
 				},
 			},
@@ -306,7 +306,7 @@ func TestRunNpcAITriggerRandomIsCheckedAfterCandidateSelectionLikeJava(t *testin
 				{
 					ActNo:         2,
 					Type:          6,
-					TriggerRandom: 1,
+					TriggerRandom: 100,
 					TriggerRange:  -2,
 				},
 			},
@@ -338,7 +338,7 @@ func TestRunNpcAIMobSkillTypeElevenIgnoresMpAndReturnsAreaSilenceLikeJava(t *tes
 		Skills: []MobSkillEntry{
 			{
 				Type:          11,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         51,
@@ -373,7 +373,7 @@ func TestRunNpcAIMobSkillTypeSixIgnoresMpAndReturnsAreaCancellationLikeJava(t *t
 		Skills: []MobSkillEntry{
 			{
 				Type:          6,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         47,
@@ -408,7 +408,7 @@ func TestRunNpcAIMobSkillTypeSevenIgnoresMpAndReturnsAreaWeaponBreakLikeJava(t *
 		Skills: []MobSkillEntry{
 			{
 				Type:          7,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         47,
@@ -447,7 +447,7 @@ func TestRunNpcAIMobSkillTypeEightIgnoresMpAndReturnsAreaPotionTurnToDamageLikeJ
 		Skills: []MobSkillEntry{
 			{
 				Type:          8,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         47,
@@ -496,7 +496,7 @@ func TestRunNpcAIMobSkillTypeNineAndTenIgnoreMpAndReturnSpecialAreaStatusLikeJav
 				Skills: []MobSkillEntry{
 					{
 						Type:          tc.typ,
-						TriggerRandom: 1,
+						TriggerRandom: 100,
 						TriggerRange:  -2,
 						MpConsume:     25,
 						ActID:         tc.act,
@@ -537,7 +537,7 @@ func TestRunNpcAIMobSkillTypeThirteenIgnoresMpAndReturnsAreaWindShackleLikeJava(
 		Skills: []MobSkillEntry{
 			{
 				Type:          13,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         47,
@@ -576,7 +576,7 @@ func TestRunNpcAIMobSkillTypeTwelveIgnoresMpAndReturnsAreaDecayPotionLikeJava(t 
 		Skills: []MobSkillEntry{
 			{
 				Type:          12,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         19,
@@ -611,7 +611,7 @@ func TestRunNpcAIMobSkillTypeSeventeenIgnoresMpAndReturnsAreaCurseParalyzeLikeJa
 		Skills: []MobSkillEntry{
 			{
 				Type:          17,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         19,
@@ -650,7 +650,7 @@ func TestRunNpcAIMobSkillTypeSixteenIgnoresMpAndReturnsSpawnEffectLikeJava(t *te
 		Skills: []MobSkillEntry{
 			{
 				Type:          16,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerHP:     80,
 				TriggerRange:  -2,
 				MpConsume:     25,

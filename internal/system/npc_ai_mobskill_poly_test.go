@@ -70,7 +70,7 @@ func withNpcPolyMobSkill(t *testing.T, s *NpcAISystem, polyID int32) {
         name: group-poly
         type: 4
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14

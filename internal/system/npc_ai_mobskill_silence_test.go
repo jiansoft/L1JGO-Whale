@@ -42,7 +42,7 @@ func TestNpcMobSkillSelfBuffConsumesSilenceWithoutUseLikeJava(t *testing.T) {
 	npc.AddDebuff(64, 80)
 	ws.AddNpc(npc)
 	s := newNpcAILOSTestSystem(t, ws)
-	withNpcSelfHealMobSkillOptions(t, s, 1, 1)
+	withNpcSelfHealMobSkillOptions(t, s, 100, 1)
 
 	s.tickMonsterAI(npc)
 

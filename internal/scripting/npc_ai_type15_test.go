@@ -22,7 +22,7 @@ func TestRunNpcAIMobSkillTypeFifteenIgnoresMpAndReturnsAreaPoisonLikeJava(t *tes
 		Skills: []MobSkillEntry{
 			{
 				Type:          15,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         19,

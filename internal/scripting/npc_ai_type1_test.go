@@ -23,7 +23,7 @@ func TestRunNpcAIMobSkillTypeOnePreservesPhysicalRangeLikeJava(t *testing.T) {
 			{
 				ActNo:         1,
 				Type:          1,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -14,
 				Range:         1,
 				AreaWidth:     3,

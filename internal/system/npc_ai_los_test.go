@@ -26,7 +26,7 @@ func newNpcAILOSTestSystem(t *testing.T, ws *world.State) *NpcAISystem {
 
 func withNpcSelfHealMobSkill(t *testing.T, s *NpcAISystem) {
 	t.Helper()
-	withNpcSelfHealMobSkillOptions(t, s, 1, 0)
+	withNpcSelfHealMobSkillOptions(t, s, 100, 0)
 }
 
 func withNpcSelfHealMobSkillOptions(t *testing.T, s *NpcAISystem, triggerRandom, triggerCount int) {

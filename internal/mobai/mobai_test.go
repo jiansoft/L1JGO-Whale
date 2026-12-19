@@ -71,11 +71,10 @@ func TestMeleeAndRanged(t *testing.T) {
 	only(t, Run(c), "move_toward")
 }
 
-// 單一技能、必定觸發的情境。舊 Lua 的 trigger_random 判斷是「門檻 > 擲骰 就不用」，
-// 所以 TriggerRandom 為 1 時一定通過（見 TestSkillTriggerRandom）。
+// 單一技能、必定觸發的情境：TriggerRandom 是百分比，100 一定通過。
 func withSkill(sk MobSkillEntry) AIContext {
 	c := fighter()
-	sk.TriggerRandom = 1
+	sk.TriggerRandom = 100
 	c.Skills = []MobSkillEntry{sk}
 	return c
 }
@@ -141,12 +140,12 @@ func TestSkillTriggerRandom(t *testing.T) {
 			hit++
 		}
 	}
-	// 沿用舊 Lua：擲 1~100，門檻 > 擲骰就放棄，所以 TriggerRandom 25 實際觸發 76%（與 Java 相反，Java 是 25%）
-	if r := float64(hit) / n; r < 0.73 || r > 0.79 {
-		t.Errorf("TriggerRandom 25 的觸發率 %.3f，舊 Lua 為 76%%", r)
+	// Java：擲 1~100，大於 TriggerRandom 就放棄，所以 TriggerRandom 25 約 25%
+	if r := float64(hit) / n; r < 0.22 || r > 0.28 {
+		t.Errorf("TriggerRandom 25 的觸發率 %.3f，應約 25%%", r)
 	}
 	// 兩個技能時隨機挑一個
-	c.Skills = []MobSkillEntry{{TriggerCount: 1, Type: 2, SkillID: 1, TriggerRandom: 1}, {TriggerCount: 1, Type: 2, SkillID: 2, TriggerRandom: 1}}
+	c.Skills = []MobSkillEntry{{TriggerCount: 1, Type: 2, SkillID: 1, TriggerRandom: 100}, {TriggerCount: 1, Type: 2, SkillID: 2, TriggerRandom: 100}}
 	seen := map[int]bool{}
 	for range 200 {
 		seen[Run(c)[0].SkillID] = true

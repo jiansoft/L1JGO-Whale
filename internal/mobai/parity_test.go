@@ -1,7 +1,10 @@
 package mobai
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	lua "github.com/yuin/gopher-lua"
@@ -97,8 +100,28 @@ func randomContext(in luaparity.Inputs) AIContext {
 	return c
 }
 
+// fixedTriggerRandom 回傳一份把舊 Lua 的 trigger_random 比較方向改成 Java 做法的腳本目錄。
+// 這是與舊 Lua 唯一刻意不同的地方，其餘邏輯與亂數順序都要完全一致。
+func fixedTriggerRandom(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("testdata", "legacy_lua", "default.lua"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := "selected.trigger_random <= 0 or selected.trigger_random > math.random(100)"
+	src := string(raw)
+	if strings.Count(src, old) != 1 {
+		t.Fatal("舊 Lua 找不到 trigger_random 判斷")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "default.lua"), []byte(strings.Replace(src, old, "selected.trigger_random < math.random(100)", 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
 func TestParityRun(t *testing.T) {
-	L := luaparity.Load(t, "testdata/legacy_lua", "default.lua")
+	L := luaparity.Load(t, fixedTriggerRandom(t), "default.lua")
 	in := luaparity.NewInputs()
 	kinds := map[string]int{}
 	for i := range 60000 {

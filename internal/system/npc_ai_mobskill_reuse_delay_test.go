@@ -187,7 +187,7 @@ func withNpcSelfHealReuseDelayMobSkill(t *testing.T, s *NpcAISystem, reuseDelay 
         name: reuse-delay-self-heal
         type: 2
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14
@@ -262,7 +262,7 @@ func withNpcTwoSummonReuseDelayMobSkills(t *testing.T, s *NpcAISystem) {
         name: reuse-delay-summon-one
         type: 3
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14
@@ -285,7 +285,7 @@ func withNpcTwoSummonReuseDelayMobSkills(t *testing.T, s *NpcAISystem) {
         name: reuse-delay-summon-two
         type: 3
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14
