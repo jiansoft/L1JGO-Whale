@@ -222,9 +222,8 @@ func snapshot(e *Engine) map[string]any {
 
 // 腳本缺函式、執行錯誤或回傳型別不對時，一律退回安全預設值，不可 panic。
 func TestBrokenScriptsFallBack(t *testing.T) {
-	names := []string{"calc_skill_damage",
-		"level_from_exp", "exp_for_level", "get_buff_effect", "is_non_cancellable", "calc_level_up_hp", "calc_level_up_mp",
-		"get_potion_effect", "calc_heal_amount", "get_char_create_data", "calc_init_hp", "calc_init_mp", "get_resurrect_effect",
+	names := []string{"level_from_exp", "exp_for_level", "get_buff_effect", "is_non_cancellable", "calc_level_up_hp", "calc_level_up_mp",
+		"get_potion_effect", "get_char_create_data", "calc_init_hp", "calc_init_mp", "get_resurrect_effect",
 		"get_spell_tiers", "get_respawn_location", "get_home_scroll_location", "calc_death_exp_penalty", "calc_res_exp",
 		"calc_res_exp_cost", "calc_enchant", "npc_ai", "calc_pk_lawful_penalty", "calc_pk_item_drop", "get_pk_timers",
 		"get_pk_thresholds", "calc_durability_damage", "get_hp_regen_interval", "calc_hp_regen_amount", "calc_mp_regen_amount"}

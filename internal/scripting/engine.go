@@ -91,143 +91,15 @@ func (e *Engine) CalcRangedAttack(ctx RangedCombatContext) CombatResult {
 	return combat.RangedAttack(ctx)
 }
 
-// SkillDamageContext holds pre-packed data for skill damage calculation.
-type SkillDamageContext struct {
-	// Skill
-	SkillID         int
-	DamageValue     int
-	DamageDice      int
-	DamageDiceCount int
-	SkillLevel      int
-	Attr            int // element: 0=none, 1=earth, 2=fire, 4=water, 8=wind, 16=light
+// SkillDamageContext／SkillDamageResult 已搬到 combat 套件。
+type (
+	SkillDamageContext = combat.SkillDamageContext
+	SkillDamageResult  = combat.SkillDamageResult
+)
 
-	// Attacker
-	AttackerLevel            int
-	AttackerSTR              int
-	AttackerBaseSTR          int
-	AttackerDEX              int
-	AttackerBaseDEX          int
-	AttackerINT              int
-	AttackerBaseINT          int
-	AttackerWIS              int
-	AttackerSP               int
-	AttackerTrueSP           int
-	AttackerFullSP           int
-	AttackerDmgMod           int
-	AttackerHitMod           int
-	AttackerWeapon           int // weapon max damage (0 = fist)
-	AttackerHP               int
-	AttackerMaxHP            int
-	AttackerMagicLevel       int // 相容欄位；新路徑使用 AttackerTrueSP
-	AttackerMagicCrit        int
-	AttackerOriginalMagicHit int
-
-	// Target
-	TargetAC       int
-	TargetLevel    int
-	TargetMR       int
-	TargetFireRes  int
-	TargetWaterRes int
-	TargetWindRes  int
-	TargetEarthRes int
-	TargetMP       int
-}
-
-// SkillDamageResult is returned by the Lua skill damage function.
-type SkillDamageResult struct {
-	Damage   int
-	DrainMP  int // MP drained from target (Mind Break)
-	HitCount int // number of hits (Triple Arrow = 3, default = 1)
-}
-
-// CalcSkillDamage calls the Lua calc_skill_damage function.
+// CalcSkillDamage 是技能傷害計算（Go 實作，見 combat.SkillDamage）。
 func (e *Engine) CalcSkillDamage(ctx SkillDamageContext) SkillDamageResult {
-	fn := e.vm.GetGlobal("calc_skill_damage")
-	if fn == lua.LNil {
-		e.log.Error("lua function calc_skill_damage not found")
-		return SkillDamageResult{Damage: 1, HitCount: 1}
-	}
-
-	t := e.vm.NewTable()
-
-	sk := e.vm.NewTable()
-	sk.RawSetString("id", lua.LNumber(ctx.SkillID))
-	sk.RawSetString("damage_value", lua.LNumber(ctx.DamageValue))
-	sk.RawSetString("damage_dice", lua.LNumber(ctx.DamageDice))
-	sk.RawSetString("damage_dice_count", lua.LNumber(ctx.DamageDiceCount))
-	sk.RawSetString("skill_level", lua.LNumber(ctx.SkillLevel))
-	sk.RawSetString("attr", lua.LNumber(ctx.Attr))
-	t.RawSetString("skill", sk)
-
-	atk := e.vm.NewTable()
-	atk.RawSetString("level", lua.LNumber(ctx.AttackerLevel))
-	atk.RawSetString("str", lua.LNumber(ctx.AttackerSTR))
-	atk.RawSetString("base_str", lua.LNumber(ctx.AttackerBaseSTR))
-	atk.RawSetString("dex", lua.LNumber(ctx.AttackerDEX))
-	atk.RawSetString("base_dex", lua.LNumber(ctx.AttackerBaseDEX))
-	atk.RawSetString("intel", lua.LNumber(ctx.AttackerINT))
-	atk.RawSetString("base_int", lua.LNumber(ctx.AttackerBaseINT))
-	atk.RawSetString("wis", lua.LNumber(ctx.AttackerWIS))
-	atk.RawSetString("sp", lua.LNumber(ctx.AttackerSP))
-	trueSP := ctx.AttackerTrueSP
-	if trueSP == 0 && ctx.AttackerMagicLevel != 0 {
-		trueSP = ctx.AttackerMagicLevel
-	}
-	fullSP := ctx.AttackerFullSP
-	if fullSP == 0 {
-		fullSP = trueSP + ctx.AttackerSP
-	}
-	atk.RawSetString("true_sp", lua.LNumber(trueSP))
-	atk.RawSetString("full_sp", lua.LNumber(fullSP))
-	atk.RawSetString("dmg_mod", lua.LNumber(ctx.AttackerDmgMod))
-	atk.RawSetString("hit_mod", lua.LNumber(ctx.AttackerHitMod))
-	atk.RawSetString("weapon_dmg", lua.LNumber(ctx.AttackerWeapon))
-	atk.RawSetString("hp", lua.LNumber(ctx.AttackerHP))
-	atk.RawSetString("max_hp", lua.LNumber(ctx.AttackerMaxHP))
-	atk.RawSetString("magic_level", lua.LNumber(ctx.AttackerMagicLevel))
-	atk.RawSetString("magic_critical", lua.LNumber(ctx.AttackerMagicCrit))
-	atk.RawSetString("original_magic_hit", lua.LNumber(ctx.AttackerOriginalMagicHit))
-	t.RawSetString("attacker", atk)
-
-	tgt := e.vm.NewTable()
-	tgt.RawSetString("ac", lua.LNumber(ctx.TargetAC))
-	tgt.RawSetString("level", lua.LNumber(ctx.TargetLevel))
-	tgt.RawSetString("mr", lua.LNumber(ctx.TargetMR))
-	tgt.RawSetString("fire_res", lua.LNumber(ctx.TargetFireRes))
-	tgt.RawSetString("water_res", lua.LNumber(ctx.TargetWaterRes))
-	tgt.RawSetString("wind_res", lua.LNumber(ctx.TargetWindRes))
-	tgt.RawSetString("earth_res", lua.LNumber(ctx.TargetEarthRes))
-	tgt.RawSetString("mp", lua.LNumber(ctx.TargetMP))
-	t.RawSetString("target", tgt)
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_skill_damage error", zap.Error(err))
-		return SkillDamageResult{Damage: 1, HitCount: 1}
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		e.log.Error("lua calc_skill_damage returned non-table")
-		return SkillDamageResult{Damage: 1, HitCount: 1}
-	}
-
-	hitCount := int(lua.LVAsNumber(rt.RawGetString("hit_count")))
-	if hitCount < 1 {
-		hitCount = 1
-	}
-
-	return SkillDamageResult{
-		Damage:   int(lua.LVAsNumber(rt.RawGetString("damage"))),
-		DrainMP:  int(lua.LVAsNumber(rt.RawGetString("drain_mp"))),
-		HitCount: hitCount,
-	}
+	return combat.SkillDamage(ctx)
 }
 
 // LevelFromExp calls Lua level_from_exp(exp).
@@ -435,9 +307,9 @@ func (e *Engine) GetPotionEffect(itemID int) *PotionEffect {
 
 // --- Heal Formula Bridge ---
 
-// CalcHeal calls Lua calc_heal_amount(skill_data, caster_data).
+// CalcHeal 是治療量計算（Go 實作，見 combat.HealAmount）。
 func (e *Engine) CalcHeal(damageValue, damageDice, damageDiceCount, intel, lawful, leverage int) int {
-	return e.callIntFunc("calc_heal_amount", damageValue, damageDice, damageDiceCount, intel, lawful, leverage)
+	return combat.HealAmount(damageValue, damageDice, damageDiceCount, intel, lawful, leverage)
 }
 
 // --- Character Creation Bridge ---

@@ -52,3 +52,11 @@ func random(min, max int) int {
 	return rand.Intn(max+1-min) + min
 }
 
+// floorDiv 等同 Lua 的 math.floor(a / b)（b > 0）：負數向下取整。
+func floorDiv(a, b int) int {
+	q := a / b
+	if a%b != 0 && a < 0 {
+		q--
+	}
+	return q
+}

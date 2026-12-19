@@ -1,0 +1,249 @@
+package combat
+
+import "math"
+
+// SkillDamageContext 是技能傷害計算所需的已打包資料。
+type SkillDamageContext struct {
+	// 技能
+	SkillID         int
+	DamageValue     int
+	DamageDice      int
+	DamageDiceCount int
+	SkillLevel      int
+	Attr            int // 屬性：0=無, 1=地, 2=火, 4=水, 8=風, 16=光
+
+	// 攻擊者
+	AttackerLevel            int
+	AttackerSTR              int
+	AttackerBaseSTR          int
+	AttackerDEX              int
+	AttackerBaseDEX          int
+	AttackerINT              int
+	AttackerBaseINT          int
+	AttackerWIS              int
+	AttackerSP               int
+	AttackerTrueSP           int
+	AttackerFullSP           int
+	AttackerDmgMod           int
+	AttackerHitMod           int
+	AttackerWeapon           int // 武器最大傷害（0 = 空手）
+	AttackerHP               int
+	AttackerMaxHP            int
+	AttackerMagicLevel       int // 相容欄位；新路徑使用 AttackerTrueSP
+	AttackerMagicCrit        int
+	AttackerOriginalMagicHit int
+
+	// 目標
+	TargetAC       int
+	TargetLevel    int
+	TargetMR       int
+	TargetFireRes  int
+	TargetWaterRes int
+	TargetWindRes  int
+	TargetEarthRes int
+	TargetMP       int
+}
+
+// SkillDamageResult 是技能傷害計算結果。
+type SkillDamageResult struct {
+	Damage   int
+	DrainMP  int // 從目標吸走的 MP（心靈破壞）
+	HitCount int // 打擊次數（預設 1）
+}
+
+const (
+	attrEarth = 1
+	attrFire  = 2
+	attrWater = 4
+	attrWind  = 8
+
+	skillMindBreak     = 207
+	skillJoyOfPain     = 218
+	skillCriticalBlow  = 108
+	skillBoneBreak     = 208
+	skillDisintegrate  = 77
+	healLawfulDivisor  = 32768.0
+	mindBreakSPFactor  = 3.8
+	mindBreakDrainMP   = 5
+	magicCritMultipler = 1.5
+)
+
+// SkillDamage 依技能分派傷害公式（原 calc_skill_damage）。
+func SkillDamage(ctx SkillDamageContext) SkillDamageResult {
+	switch {
+	case ctx.SkillID == skillMindBreak:
+		return mindBreak(ctx)
+	case ctx.SkillID == skillJoyOfPain: // 施法者狀態由 Go 處理，公式只回 0
+		return SkillDamageResult{HitCount: 1}
+	case ctx.DamageValue == 0 && ctx.DamageDice == 0:
+		return physicalSkill(ctx)
+	default:
+		return MagicDamage(ctx)
+	}
+}
+
+// MagicDamage 是魔法傷害（原 calc_magic_damage，對應 Java L1Magic.calcMagicDiceDamage）。
+func MagicDamage(ctx SkillDamageContext) SkillDamageResult {
+	// 一、基礎傷害與骰子
+	damage := ctx.DamageValue
+	if ctx.DamageDice > 0 && ctx.DamageDiceCount > 0 {
+		for range ctx.DamageDiceCount {
+			damage += random(1, ctx.DamageDice)
+		}
+	}
+
+	// 二、INT + SP 係數
+	baseInt := ctx.AttackerBaseINT
+	if baseInt <= 0 {
+		baseInt = ctx.AttackerINT
+	}
+	charIntel := max(1, ctx.AttackerINT+ctx.AttackerSP-12)
+
+	// 三、四：屬性抗性與係數 (1.0 - 屬性防禦 + INT*3/32)
+	coefficient := 1.0 - AttrResistance(ctx.Attr, ctx) + float64(charIntel)*3.0/32.0
+	if coefficient < 0 {
+		coefficient = 0
+	}
+	damage = int(math.Floor(float64(damage) * coefficient))
+
+	// 五、魔法暴擊（1~6 級魔法或 DISINTEGRATE）
+	if (ctx.SkillLevel >= 1 && ctx.SkillLevel <= 6) || ctx.SkillID == skillDisintegrate {
+		critChance := lookup(&intCrit, ctx.AttackerINT) + ctx.AttackerMagicCrit
+		if baseInt >= 45 {
+			critChance++
+		}
+		if critChance > 0 && random(1, 100) < critChance {
+			damage = int(math.Floor(float64(damage) * magicCritMultipler))
+		}
+	}
+
+	pureInt := pureStatBonus(baseInt)
+	if pureInt > 0 {
+		damage += pureInt * 2
+	}
+
+	// 六、MR 減傷
+	magicHit := lookup(&intMagicHit, ctx.AttackerINT) + ctx.AttackerOriginalMagicHit + pureInt
+	damage = ApplyMRDefense(damage, ctx.TargetMR, magicHit)
+
+	return SkillDamageResult{Damage: max(1, damage), HitCount: 1}
+}
+
+// physicalSkill 是物理技能傷害（原 calc_physical_skill；108、208 等）。
+func physicalSkill(ctx SkillDamageContext) SkillDamageResult {
+	str := ctx.AttackerSTR
+	baseStr := ctx.AttackerBaseSTR
+	if baseStr <= 0 {
+		baseStr = str
+	}
+	weaponDmg := ctx.AttackerWeapon
+	if weaponDmg <= 0 {
+		weaponDmg = 4
+	}
+
+	pureStr := pureStatBonus(baseStr)
+	hitRate := ctx.AttackerLevel + lookup(&strHit, str) + pureStr + ctx.AttackerHitMod
+	if !rollHit(hitRate, ctx.TargetAC) {
+		return SkillDamageResult{HitCount: 1}
+	}
+
+	damage := random(1, weaponDmg) + lookup(&strDmg, str) + pureStr + ctx.AttackerDmgMod
+	switch ctx.SkillID {
+	case skillCriticalBlow: // 必定追加等級與 STR/3
+		damage += ctx.AttackerLevel + floorDiv(str, 3)
+	case skillBoneBreak:
+		damage += floorDiv(ctx.AttackerLevel, 3)
+	}
+	return SkillDamageResult{Damage: max(1, damage), HitCount: 1}
+}
+
+// mindBreak 是心靈破壞（207）：吸目標 5 MP，傷害 = 總 SP × 3.8。
+func mindBreak(ctx SkillDamageContext) SkillDamageResult {
+	trueSP := ctx.AttackerTrueSP
+	if trueSP == 0 && ctx.AttackerMagicLevel != 0 {
+		trueSP = ctx.AttackerMagicLevel
+	}
+	fullSP := ctx.AttackerFullSP
+	if fullSP == 0 {
+		fullSP = trueSP + ctx.AttackerSP
+	}
+	damage := max(0, int(math.Floor(float64(fullSP)*mindBreakSPFactor)))
+	return SkillDamageResult{Damage: damage, DrainMP: mindBreakDrainMP, HitCount: 1}
+}
+
+// AttrResistance 是魔法屬性減傷比例：|抗性| / 10（Java L1MagicMode.calcAttrResistance）。
+// 正負抗性都算減傷；無屬性或光屬性回傳 0。
+func AttrResistance(attr int, ctx SkillDamageContext) float64 {
+	var resist int
+	switch attr {
+	case attrEarth:
+		resist = ctx.TargetEarthRes
+	case attrFire:
+		resist = ctx.TargetFireRes
+	case attrWater:
+		resist = ctx.TargetWaterRes
+	case attrWind:
+		resist = ctx.TargetWindRes
+	default:
+		return 0
+	}
+	return math.Abs(float64(resist)) / 10.0
+}
+
+// ApplyMRDefense 套用目標 MR 減傷（Java L1MagicPc.calcMrDefense，玩家施法公式）。
+func ApplyMRDefense(damage, mr, magicHit int) int {
+	if mr <= 0 {
+		return damage
+	}
+	var coef float64
+	if mr < 100 {
+		coef = 1 - 0.01*float64(floorDiv(mr-magicHit, 2))
+	} else {
+		coef = 0.6 - 0.01*float64(floorDiv(mr-magicHit, 10))
+	}
+	if coef < 0 {
+		coef = 0
+	}
+	return int(math.Floor(float64(damage) * coef))
+}
+
+// HealAmount 是治療量（原 calc_heal_amount）。
+func HealAmount(damageValue, damageDice, damageDiceCount, intel, lawful, leverage int) int {
+	_ = damageDiceCount // 舊公式只用 damage_value 加魔法加成當骰數
+	if leverage <= 0 {
+		leverage = 10
+	}
+
+	var magicBonus int
+	switch {
+	case intel <= 5:
+		magicBonus = -2
+	case intel <= 8:
+		magicBonus = -1
+	case intel <= 11:
+		magicBonus = 0
+	case intel <= 14:
+		magicBonus = 1
+	case intel <= 17:
+		magicBonus = 2
+	case intel <= 24:
+		magicBonus = intel - 15
+	default:
+		magicBonus = 10 // 25 以上原表 10~13，一律封頂 10
+	}
+	magicBonus = min(magicBonus, 10)
+
+	heal := 0
+	diceCount := damageValue + magicBonus
+	if damageDice > 0 && diceCount > 0 {
+		for range diceCount {
+			heal += random(1, damageDice)
+		}
+	}
+	h := float64(heal)
+	if lawful > 0 {
+		h = math.Floor(h * (1.0 + float64(lawful)/healLawfulDivisor))
+	}
+	h = math.Floor(h * (float64(leverage) / 10.0))
+	return max(0, int(h))
+}

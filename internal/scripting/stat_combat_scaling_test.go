@@ -1,10 +1,8 @@
 package scripting
 
 import (
-	"fmt"
 	"testing"
 
-	lua "github.com/yuin/gopher-lua"
 	"go.uber.org/zap"
 )
 
@@ -16,58 +14,6 @@ func newStatCombatTestEngine(t *testing.T) *Engine {
 	}
 	t.Cleanup(engine.Close)
 	return engine
-}
-
-func luaStatLookup(t *testing.T, engine *Engine, tableName string, stat int) int {
-	t.Helper()
-	code := fmt.Sprintf("__test_value = table_lookup(%s, %d)", tableName, stat)
-	if err := engine.vm.DoString(code); err != nil {
-		t.Fatalf("執行 Lua 查表失敗: %v", err)
-	}
-	value := engine.vm.GetGlobal("__test_value")
-	n, ok := value.(lua.LNumber)
-	if !ok {
-		t.Fatalf("Lua 查表 %s[%d] 回傳型別錯誤: %T", tableName, stat, value)
-	}
-	return int(n)
-}
-
-func TestCombatStatTablesMatchYiweiJava(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-
-	cases := []struct {
-		table string
-		stat  int
-		want  int
-	}{
-		{"STR_HIT", 7, 4},
-		{"STR_HIT", 8, 5},
-		{"STR_HIT", 10, 6},
-		{"STR_DMG", 9, 2},
-		{"STR_DMG", 10, 3},
-		{"STR_DMG", 12, 4},
-		{"DEX_HIT", 7, -3},
-		{"DEX_HIT", 8, -2},
-		{"DEX_HIT", 20, 10},
-		{"DEX_DMG", 8, 2},
-		{"DEX_DMG", 9, 3},
-		{"DEX_DMG", 12, 4},
-		{"INT_DMG", 14, 0},
-		{"INT_DMG", 15, 1},
-		{"INT_DMG", 20, 2},
-		{"INT_CRIT", 34, 0},
-		{"INT_CRIT", 35, 1},
-		{"INT_CRIT", 40, 2},
-		{"INT_MAGIC_HIT", 22, 0},
-		{"INT_MAGIC_HIT", 23, 1},
-		{"INT_MAGIC_HIT", 26, 2},
-	}
-
-	for _, tc := range cases {
-		if got := luaStatLookup(t, engine, tc.table, tc.stat); got != tc.want {
-			t.Fatalf("%s[%d] 應對齊 yiwei Java L1AttackList=%d，實際 %d", tc.table, tc.stat, tc.want, got)
-		}
-	}
 }
 
 func TestMagicDamageMrDefenseUsesIntMagicHitLikeYiwei(t *testing.T) {
@@ -279,29 +225,6 @@ func TestRangedDamageUsesDexButNotStrengthLikeYiwei(t *testing.T) {
 	}
 	if highStr.Damage != lowStr.Damage {
 		t.Fatalf("yiwei 遠距離傷害只吃 DEX_DMG/弓傷/箭傷，不應因 STR 變動；low=%d high=%d", lowStr.Damage, highStr.Damage)
-	}
-}
-
-func TestCombatCriticalTablesMatchYiweiJava(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-
-	cases := []struct {
-		table string
-		stat  int
-		want  int
-	}{
-		{"STR_CRIT", 39, 0},
-		{"STR_CRIT", 40, 1},
-		{"STR_CRIT", 50, 2},
-		{"DEX_CRIT", 39, 0},
-		{"DEX_CRIT", 40, 1},
-		{"DEX_CRIT", 50, 2},
-	}
-
-	for _, tc := range cases {
-		if got := luaStatLookup(t, engine, tc.table, tc.stat); got != tc.want {
-			t.Fatalf("%s[%d] 應對齊 yiwei Java L1AttackList=%d，got=%d", tc.table, tc.stat, tc.want, got)
-		}
 	}
 }
 

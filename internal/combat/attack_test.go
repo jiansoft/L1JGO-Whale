@@ -17,6 +17,11 @@ func TestStatTablesMatchYiweiAttackList(t *testing.T) {
 		{"STR_CRIT", &strCrit, 39, 0}, {"STR_CRIT", &strCrit, 40, 1}, {"STR_CRIT", &strCrit, 127, 9},
 		{"DEX_HIT", &dexHit, 7, -3}, {"DEX_HIT", &dexHit, 18, 8},
 		{"DEX_DMG", &dexDmg, 8, 2}, {"DEX_DMG", &dexDmg, 18, 6},
+		{"STR_HIT", &strHit, 10, 6}, {"STR_DMG", &strDmg, 10, 3}, {"STR_DMG", &strDmg, 12, 4},
+		{"DEX_HIT", &dexHit, 8, -2}, {"DEX_HIT", &dexHit, 20, 10}, {"DEX_DMG", &dexDmg, 9, 3}, {"DEX_DMG", &dexDmg, 12, 4},
+		{"STR_CRIT", &strCrit, 50, 2}, {"DEX_CRIT", &dexCrit, 39, 0}, {"DEX_CRIT", &dexCrit, 40, 1}, {"DEX_CRIT", &dexCrit, 50, 2},
+		{"INT_CRIT", &intCrit, 34, 0}, {"INT_CRIT", &intCrit, 35, 1}, {"INT_CRIT", &intCrit, 40, 2},
+		{"INT_MAGIC_HIT", &intMagicHit, 22, 0}, {"INT_MAGIC_HIT", &intMagicHit, 23, 1}, {"INT_MAGIC_HIT", &intMagicHit, 26, 2},
 	}
 	for _, c := range cases {
 		if got := c.tbl[c.stat]; got != c.want {
