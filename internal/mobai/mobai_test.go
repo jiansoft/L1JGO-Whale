@@ -140,9 +140,21 @@ func TestSkillTriggerRandom(t *testing.T) {
 			hit++
 		}
 	}
-	// Java：擲 1~100，大於 TriggerRandom 就放棄，所以 TriggerRandom 25 約 25%
+	// Java：每個技能先擲 1~100，大於 TriggerRandom 就放棄。範圍內要先過 isSkillTrigger 再過 skillUse，
+	// 兩次各約 25%，所以約 6%
+	if r := float64(hit) / n; r < 0.04 || r > 0.085 {
+		t.Errorf("範圍內 TriggerRandom 25 的觸發率 %.3f，應約 6%%", r)
+	}
+	// 範圍外只有 skillUse 一段，約 25%
+	c.TargetDist = 5
+	hit = 0
+	for range n {
+		if Run(c)[0].Type == "skill" {
+			hit++
+		}
+	}
 	if r := float64(hit) / n; r < 0.22 || r > 0.28 {
-		t.Errorf("TriggerRandom 25 的觸發率 %.3f，應約 25%%", r)
+		t.Errorf("範圍外 TriggerRandom 25 的觸發率 %.3f，應約 25%%", r)
 	}
 	// 兩個技能時隨機挑一個
 	c.Skills = []MobSkillEntry{{TriggerCount: 1, Type: 2, SkillID: 1, TriggerRandom: 100}, {TriggerCount: 1, Type: 2, SkillID: 2, TriggerRandom: 100}}
@@ -216,5 +228,34 @@ func TestFloorDiv(t *testing.T) {
 	}
 	if triggerDistanceLikeJava(0, 5) {
 		t.Fatal("0 不觸發")
+	}
+}
+
+// Java：召喚與群體變形不需要任何觸發條件就算可用；其他技能沒有條件不可用。
+func TestSummonAndPolyNeedNoTriggerCondition(t *testing.T) {
+	for _, sk := range []MobSkillEntry{{Type: 3, SummonID: 5}, {Type: 4, PolyID: 5}} {
+		if got := Run(withSkill(sk))[0].Type; got == "attack" {
+			t.Errorf("type %d 應直接可用，實際 %s", sk.Type, got)
+		}
+	}
+	if got := Run(withSkill(MobSkillEntry{Type: 2}))[0].Type; got != "attack" {
+		t.Errorf("沒有觸發條件的一般技能不可用：%s", got)
+	}
+}
+
+// 範圍內先過 isSkillTrigger（任一技能通過）才進 skillUse；沒有技能時直接普通攻擊。
+func TestInRangeTwoPhase(t *testing.T) {
+	rand.Seed(5)
+	c := withSkill(MobSkillEntry{TriggerCount: 1, Type: 2})
+	if !anySkillTrigger(c) {
+		t.Error("TriggerRandom 100 的可用技能應通過 isSkillTrigger")
+	}
+	c.Skills[0].TriggerRandom = 0
+	if anySkillTrigger(c) {
+		t.Error("TriggerRandom 0 永遠放棄")
+	}
+	only(t, Run(c), "attack")
+	if anySkillTrigger(AIContext{}) {
+		t.Error("沒有技能")
 	}
 }

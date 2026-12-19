@@ -136,8 +136,10 @@ func withTarget(ctx AIContext) []AICommand {
 		if !ctx.CanAttack {
 			return single("idle")
 		}
-		if cmd, ok := tryUseSkill(ctx); ok {
-			return []AICommand{cmd}
+		if !inRangeTriggerCheck || anySkillTrigger(ctx) {
+			if cmd, ok := tryUseSkill(ctx); ok {
+				return []AICommand{cmd}
+			}
 		}
 		// 遠程怪物且目標比近戰距離遠：遠程攻擊
 		if ctx.Ranged > 1 && ctx.TargetDist > 1 {
@@ -170,78 +172,88 @@ func floorDiv(a, b int) int {
 // areaSkill 是 Java 的範圍特殊技能（type 5~17），不檢查也不消耗 MP。
 func areaSkill(t int) bool { return t >= 5 && t <= 17 }
 
-// tryUseSkill 試著使用怪物技能。
-func tryUseSkill(ctx AIContext) (AICommand, bool) {
-	if len(ctx.Skills) == 0 {
-		return AICommand{}, false
+// inRangeTriggerCheck 為 true 時，攻擊範圍內先確認「有技能通過觸發條件」才選技能，
+// 對應 Java L1NpcInstance 的 isSkillTrigger() → skillUse() 兩段。
+// 只有 parity 測試會關掉它，用來對照舊 Lua 單段的流程。
+var inRangeTriggerCheck = true
+
+// skillUsable 對應 Java L1MobSkillUse.isSkillUseble()：先擲 1~100，大於 TriggerRandom 就放棄
+// （0 永遠放棄，100 一定通過）；召喚與群體變形一定算可用；其餘要至少符合 HP、同伴 HP、距離、
+// 次數其中一個觸發條件，而且有設定的條件都必須通過。
+func skillUsable(ctx AIContext, sk MobSkillEntry, hpPct int) bool {
+	if rand.Intn(100)+1 > sk.TriggerRandom {
+		return false
+	}
+	usable := sk.Type == 3 || sk.Type == 4
+
+	// HP 門檻（0 = 無門檻，否則只在 HP% <= TriggerHP 時使用）
+	if sk.TriggerHP > 0 {
+		if hpPct > sk.TriggerHP {
+			return false
+		}
+		usable = true
 	}
 
-	hpPct := 100
+	// 同伴 HP 觸發：Go 端已先確認有有效目標才會帶進來
+	if sk.TriggerCompanionHP > 0 {
+		usable = true
+	}
+
+	// 距離檢查，對應 L1MobSkill.isTriggerDistance()
+	if sk.TriggerRange != 0 {
+		dist := sk.TargetDist
+		if sk.CompanionTargetID == 0 && dist == 0 && ctx.TargetDist > 0 {
+			dist = ctx.TargetDist
+		}
+		if !triggerDistanceLikeJava(sk.TriggerRange, dist) {
+			return false
+		}
+		usable = true
+	}
+
+	// 觸發次數已由 Go 端先過濾；還有剩就可用
+	if sk.TriggerCount > 0 {
+		usable = true
+	}
+	return usable
+}
+
+func hpPercent(ctx AIContext) int {
 	if ctx.MaxHP > 0 {
-		hpPct = floorDiv(ctx.HP*100, ctx.MaxHP)
+		return floorDiv(ctx.HP*100, ctx.MaxHP)
 	}
+	return 100
+}
 
-	type candidate struct {
-		command       AICommand
-		triggerRandom int
-	}
-	var candidates []candidate
+// anySkillTrigger 對應 Java isSkillTrigger()：有任何一個技能通過觸發條件（不看 MP），找到就停。
+func anySkillTrigger(ctx AIContext) bool {
+	hpPct := hpPercent(ctx)
 	for _, sk := range ctx.Skills {
-		usable := false
-
-		// HP 門檻（0 = 無門檻，否則只在 HP% <= TriggerHP 時使用）
-		if sk.TriggerHP > 0 {
-			if hpPct > sk.TriggerHP {
-				continue
-			}
-			usable = true
+		if skillUsable(ctx, sk, hpPct) {
+			return true
 		}
+	}
+	return false
+}
 
-		// 同伴 HP 觸發：Go 端已先確認有有效目標才會帶進來
-		if sk.TriggerCompanionHP > 0 {
-			usable = true
-		}
-
-		// 距離檢查，對應 Yiwei L1MobSkill.isTriggerDistance()
-		if sk.TriggerRange != 0 {
-			usable = true
-			dist := sk.TargetDist
-			if sk.CompanionTargetID == 0 && dist == 0 && ctx.TargetDist > 0 {
-				dist = ctx.TargetDist
-			}
-			if !triggerDistanceLikeJava(sk.TriggerRange, dist) {
-				continue
-			}
-		}
-
-		// 觸發次數已由 Go 端先過濾；還有剩就可用
-		if sk.TriggerCount > 0 {
-			usable = true
-		}
-
-		if !usable {
+// tryUseSkill 對應 Java skillUse()：在可用技能中均勻隨機挑一個。
+func tryUseSkill(ctx AIContext) (AICommand, bool) {
+	hpPct := hpPercent(ctx)
+	var candidates []AICommand
+	for _, sk := range ctx.Skills {
+		if !skillUsable(ctx, sk, hpPct) {
 			continue
 		}
-
 		// MP 檢查（Java 的範圍特殊技能不檢查也不消耗 MP）
 		if !areaSkill(sk.Type) && sk.MpConsume > 0 && sk.MpConsume > ctx.MP {
 			continue
 		}
-
-		// Java 在選出一個候選後才套用 trigger_random
-		candidates = append(candidates, candidate{buildCommand(sk), sk.TriggerRandom})
+		candidates = append(candidates, buildCommand(sk))
 	}
-
 	if len(candidates) == 0 {
 		return AICommand{}, false
 	}
-	// TriggerRandom 是百分比（Java L1MobSkillUse.isSkillUseble：擲 1~100，大於 TriggerRandom 就放棄；0 永遠放棄）。
-	// 舊 Lua 的比較方向相反（門檻 25 會有 76% 施放），這裡改成與 Java 一致；選出候選後才判定的結構照舊。
-	selected := candidates[rand.Intn(len(candidates))]
-	if selected.triggerRandom < rand.Intn(100)+1 {
-		return AICommand{}, false
-	}
-	return selected.command, true
+	return candidates[rand.Intn(len(candidates))], true
 }
 
 // triggerDistanceLikeJava 對應 Java isTriggerDistance：負值 = 距離不超過 |值|；正值 = 距離至少 值。

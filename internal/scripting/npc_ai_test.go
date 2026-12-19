@@ -280,7 +280,7 @@ func TestRunNpcAIRandomlySelectsAmongUsableMobSkillsLikeJava(t *testing.T) {
 	}
 }
 
-func TestRunNpcAITriggerRandomIsCheckedAfterCandidateSelectionLikeJava(t *testing.T) {
+func TestRunNpcAITriggerRandomZeroSkillIsNeverUsableLikeJava(t *testing.T) {
 	engine := NewEngine(zap.NewNop())
 	rand.Seed(11)
 
@@ -312,13 +312,13 @@ func TestRunNpcAITriggerRandomIsCheckedAfterCandidateSelectionLikeJava(t *testin
 			},
 		})
 		if len(cmds) != 1 {
-			t.Fatalf("yiwei 選中機率失敗技能時應退回一般攻擊決策，round=%d got=%d", i, len(cmds))
+			t.Fatalf("Java 機率失敗的技能不進候選，只剩可用技能，round=%d got=%d", i, len(cmds))
 		}
 		seen[cmds[0].Type] = true
 	}
 
-	if !seen["attack"] || !seen["area_cancellation"] {
-		t.Fatalf("yiwei trigger_random 在候選隨機選中後才判定，機率失敗時不應 fallback 到其他技能，seen=%v", seen)
+	if seen["attack"] || seen["area_shock_stun"] || !seen["area_cancellation"] {
+		t.Fatalf("Java isSkillUseble 先擲 trigger_random，0 永遠放棄，只剩 100 的技能一定被選，seen=%v", seen)
 	}
 }
 

@@ -100,28 +100,37 @@ func randomContext(in luaparity.Inputs) AIContext {
 	return c
 }
 
-// fixedTriggerRandom 回傳一份把舊 Lua 的 trigger_random 比較方向改成 Java 做法的腳本目錄。
-// 這是與舊 Lua 唯一刻意不同的地方，其餘邏輯與亂數順序都要完全一致。
-func fixedTriggerRandom(t *testing.T) string {
+// javaSkillTrigger 回傳一份把舊 Lua 的技能觸發改成 Java 做法的腳本目錄（l1j-tw L1MobSkillUse.isSkillUseble）：
+// 每個技能一開始先擲 1~100（大於 trigger_random 就放棄），召喚與群體變形一定算可用，
+// 選出候選後不再擲第二次。這是與舊 Lua 唯一刻意不同的地方，其餘邏輯與亂數順序都要完全一致。
+func javaSkillTrigger(t *testing.T) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "legacy_lua", "default.lua"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	old := "selected.trigger_random <= 0 or selected.trigger_random > math.random(100)"
-	src := string(raw)
-	if strings.Count(src, old) != 1 {
-		t.Fatal("舊 Lua 找不到 trigger_random 判斷")
+	src := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	for _, r := range [][2]string{
+		{"        local ok = true\n        local usable = false\n", "        local ok = math.random(100) <= (sk.trigger_random or 0)\n        local usable = (sk.type == 3 or sk.type == 4)\n"},
+		{"    local selected = candidates[math.random(#candidates)]\n    if selected.trigger_random <= 0 or selected.trigger_random > math.random(100) then\n        return nil\n    end\n    return selected.command\n", "    return candidates[math.random(#candidates)].command\n"},
+	} {
+		if strings.Count(src, r[0]) != 1 {
+			t.Fatalf("舊 Lua 找不到要改的段落：%q", r[0])
+		}
+		src = strings.Replace(src, r[0], r[1], 1)
 	}
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "default.lua"), []byte(strings.Replace(src, old, "selected.trigger_random < math.random(100)", 1)), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "default.lua"), []byte(src), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return dir
 }
 
 func TestParityRun(t *testing.T) {
-	L := luaparity.Load(t, fixedTriggerRandom(t), "default.lua")
+	// 舊 Lua 在攻擊範圍內只有單段（直接選技能）；Java 的兩段檢查另外在 mobai_test 驗證
+	inRangeTriggerCheck = false
+	defer func() { inRangeTriggerCheck = true }()
+	L := luaparity.Load(t, javaSkillTrigger(t), "default.lua")
 	in := luaparity.NewInputs()
 	kinds := map[string]int{}
 	for i := range 60000 {
