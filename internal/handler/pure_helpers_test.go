@@ -1,6 +1,11 @@
 package handler
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/world"
+)
 
 func TestChebyshevDistAllQuadrants(t *testing.T) {
 	for _, c := range []struct{ x1, y1, x2, y2, want int32 }{
@@ -29,4 +34,14 @@ func TestSceneLinesWithoutPrefixAndPoisonTypes(t *testing.T) {
 	}
 	SetShowNpcID(true)
 	SetShowNpcID(false)
+}
+
+// 飾品強化累積的 HP／MP 要出現在道具狀態封包，客戶端才看得到。
+func TestStatusBytesIncludeAccessoryBonus(t *testing.T) {
+	info := &data.ItemInfo{Category: data.CategoryArmor, Type: "amulet"}
+	plain := buildStatusBytes(&world.InvItem{Identified: true, Count: 1}, info)
+	boosted := buildStatusBytes(&world.InvItem{Identified: true, Count: 1, Acc: world.AccessoryBonus{HP: 4, MP: 1, SP: 1, MDef: 2, HPR: 1, MPR: 1}}, info)
+	if len(boosted) <= len(plain) {
+		t.Fatalf("有加成時封包要更長：%d vs %d", len(boosted), len(plain))
+	}
 }

@@ -370,6 +370,7 @@ type WarehouseCache struct {
 	Durability       int8
 	AttrEnchantKind  int8
 	AttrEnchantLevel int8
+	Acc              AccessoryBonus
 	InnKeyID         int32
 	InnNpcID         int32
 	InnHall          bool

@@ -49,3 +49,21 @@ func TestUnknownEquippedWeaponIsRejected(t *testing.T) {
 		t.Errorf("道具表沒有的武器反擊傷害 %d，要 0", got)
 	}
 }
+
+func TestCatapultSilenceExpiry(t *testing.T) {
+	p := &world.PlayerInfo{Silenced: true, CatapultSilenceEnd: 1}
+	TickCatapultSilence(p)
+	if p.Silenced || p.CatapultSilenceEnd != 0 {
+		t.Fatalf("到期要解除沉默：%v/%d", p.Silenced, p.CatapultSilenceEnd)
+	}
+	poisoned := &world.PlayerInfo{Silenced: true, CatapultSilenceEnd: 1, PoisonType: 2}
+	TickCatapultSilence(poisoned)
+	if !poisoned.Silenced {
+		t.Fatal("沉默毒中不可因砲彈到期而解除沉默")
+	}
+	pending := &world.PlayerInfo{Silenced: true, CatapultSilenceEnd: 1 << 60}
+	TickCatapultSilence(pending)
+	if !pending.Silenced {
+		t.Fatal("尚未到期不解除")
+	}
+}

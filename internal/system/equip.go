@@ -633,6 +633,18 @@ func calcEquipStats(player *world.PlayerInfo, items *data.ItemTable, armorSets *
 		stats.DefWind += info.DefWind
 		stats.DefEarth += info.DefEarth
 
+		// 飾品強化卷軸累積的個別加成
+		stats.DefEarth += int(invItem.Acc.EarthMR)
+		stats.DefFire += int(invItem.Acc.FireMR)
+		stats.DefWater += int(invItem.Acc.WaterMR)
+		stats.DefWind += int(invItem.Acc.WindMR)
+		stats.AddHPR += int(invItem.Acc.HPR)
+		stats.AddMPR += int(invItem.Acc.MPR)
+		stats.AddHP += int(invItem.Acc.HP)
+		stats.AddMP += int(invItem.Acc.MP)
+		stats.MDef += int(invItem.Acc.MDef)
+		stats.AddSP += int(invItem.Acc.SP)
+
 		// 狀態抗性
 		stats.RegistStun += info.RegistStun
 		stats.RegistStone += info.RegistStone

@@ -186,6 +186,8 @@ type ItemInfo struct {
 
 	// Meta
 	SafeEnchant  int
+	Graded       bool // 可用飾品強化卷軸（Java armor.grade != -1）
+	Grade        int  // 飾品等級：0=上等 1=中等 2=初等（Graded 為真時有意義）
 	CanBeDamaged bool
 	Bless        int
 	Tradeable    bool
@@ -440,6 +442,7 @@ type armorEntry struct {
 	ItemDescID      int    `yaml:"itemdesc_id"`
 	AC              int    `yaml:"ac"`
 	SafeEnchant     int    `yaml:"safe_enchant"`
+	Grade           *int   `yaml:"grade"`
 	UseRoyal        bool   `yaml:"use_royal"`
 	UseKnight       bool   `yaml:"use_knight"`
 	UseMage         bool   `yaml:"use_mage"`
@@ -515,6 +518,8 @@ func loadArmors(t *ItemTable, path string) error {
 			BowHitMod:       a.BowHitModifier,
 			BowDmgMod:       a.BowDmgModifier,
 			SafeEnchant:     a.SafeEnchant,
+			Graded:          a.Grade != nil,
+			Grade:           derefInt(a.Grade),
 			Bless:           a.Bless,
 			Tradeable:       a.Tradeable,
 			MinLevel:        a.MinLevel,
@@ -632,4 +637,11 @@ func loadEtcItems(t *ItemTable, path string) error {
 		}
 	}
 	return nil
+}
+
+func derefInt(p *int) int {
+	if p == nil {
+		return 0
+	}
+	return *p
 }

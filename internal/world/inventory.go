@@ -75,6 +75,9 @@ type InvItem struct {
 	AttrEnchantKind  int8
 	AttrEnchantLevel int8
 
+	// 飾品強化卷軸累積的個別加成（Java: L1ItemInstance.earthMr/addHp/... 等欄位）
+	Acc AccessoryBonus
+
 	// 旅館鑰匙額外欄位（Java: L1ItemInstance.keyId / innNpcId / isHall / dueTime）
 	InnKeyID   int32 // 鑰匙 ID（= 物品 ObjectID，用於匹配房間）
 	InnNpcID   int32 // 旅館 NPC 模板 ID

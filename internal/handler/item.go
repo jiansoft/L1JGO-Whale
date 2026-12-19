@@ -391,8 +391,8 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 		return
 	}
 
-	// Enchant scrolls: use_type "dai" (weapon) or "zel" (armor)
-	if itemInfo.UseType == "dai" || itemInfo.UseType == "zel" {
+	// Enchant scrolls: use_type "dai" (weapon)、"zel" (armor)、"del" (飾品強化卷軸 49148)
+	if itemInfo.UseType == "dai" || itemInfo.UseType == "zel" || itemInfo.UseType == "del" {
 		if deps.ItemUse != nil {
 			deps.ItemUse.EnchantItem(sess, r, player, invItem, itemInfo)
 		}
@@ -771,26 +771,26 @@ func appendEquipSuffix(buf []byte, item *world.InvItem, info *data.ItemInfo) []b
 	if info.AddCha != 0 {
 		buf = append(buf, 13, byte(int8(info.AddCha)))
 	}
-	if info.AddHP != 0 {
+	if hp := info.AddHP + int(item.Acc.HP); hp != 0 {
 		buf = append(buf, 14)
-		buf = appendUint16LE(buf, uint16(int16(info.AddHP)))
+		buf = appendUint16LE(buf, uint16(int16(hp)))
 	}
-	if info.AddMP != 0 {
-		buf = append(buf, 32, byte(int8(info.AddMP)))
+	if mp := info.AddMP + int(item.Acc.MP); mp != 0 {
+		buf = append(buf, 32, byte(int8(mp)))
 	}
-	if info.AddSP != 0 {
-		buf = append(buf, 17, byte(int8(info.AddSP)))
+	if sp := info.AddSP + int(item.Acc.SP); sp != 0 {
+		buf = append(buf, 17, byte(int8(sp)))
 	}
-	if info.MDef != 0 {
+	if md := info.MDef + int(item.Acc.MDef); md != 0 {
 		buf = append(buf, 15)
-		buf = appendUint16LE(buf, uint16(int16(info.MDef)))
+		buf = appendUint16LE(buf, uint16(int16(md)))
 	}
-	if info.AddHPR != 0 {
-		buf = append(buf, 37, byte(int8(info.AddHPR)))
+	if hpr := info.AddHPR + int(item.Acc.HPR); hpr != 0 {
+		buf = append(buf, 37, byte(int8(hpr)))
 	}
 	// MPR：Java weapon() 和 armor() 皆用 tag 38（非 tag 26）
-	if info.AddMPR != 0 {
-		buf = append(buf, 38, byte(int8(info.AddMPR)))
+	if mpr := info.AddMPR + int(item.Acc.MPR); mpr != 0 {
+		buf = append(buf, 38, byte(int8(mpr)))
 	}
 	return buf
 }

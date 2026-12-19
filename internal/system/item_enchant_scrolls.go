@@ -12,6 +12,8 @@ import (
 
 // 特殊強化卷軸（Java Enchant.scrollOfEnchantWeaponAttr / scrollOfEnchantWeaponIvoryTower / scrollOfEnchantArmorIvoryTower）。
 
+const accessoryEnchantScroll int32 = 49148
+
 const (
 	ivoryTowerArmorScroll  int32 = 49311
 	ivoryTowerWeaponScroll int32 = 49312
@@ -44,6 +46,10 @@ var ivoryTowerArmors = map[int32]bool{
 func (s *ItemUseSystem) specialEnchant(sess *net.Session, player *world.PlayerInfo, scroll, target *world.InvItem, targetInfo *data.ItemInfo) bool {
 	if kind, ok := attrScrollKind[scroll.ItemID]; ok {
 		s.attrEnchant(sess, player, scroll, target, targetInfo, kind)
+		return true
+	}
+	if scroll.ItemID == accessoryEnchantScroll {
+		s.accessoryEnchant(sess, player, scroll, target, targetInfo)
 		return true
 	}
 	switch scroll.ItemID {
@@ -131,4 +137,83 @@ func (s *ItemUseSystem) consumeScroll(sess *net.Session, player *world.PlayerInf
 		handler.SendItemCountUpdate(sess, scroll)
 	}
 	handler.SendWeightUpdate(sess, player)
+}
+
+const accessoryEnchantMaxLevel = 10
+
+// accessoryRoll 擲 1~100 的骰子；測試可替換成固定值。
+var accessoryRoll = func() int { return world.RandInt(100) + 1 }
+
+var accessoryTypes = map[string]bool{"amulet": true, "ring": true, "belt": true, "earring": true, "earring2": true}
+
+// accessoryEnchantChance 飾品強化成功率（百分比，Java: (50 + lv) / (lv + 1) + 35，整數除法）：+0 為 85%，+9 為 40%。
+func accessoryEnchantChance(level int) int { return (50+level)/(level+1) + 35 }
+
+// accessoryEnchant 飾品強化卷軸（Java Enchant.scrollOfEnchantAccessory）。
+// 只能用在有等級的飾品、上限 +10；成功依飾品等級累積個別加成（+5 升 +6 時再給額外獎勵），失敗則飾品消失。
+func (s *ItemUseSystem) accessoryEnchant(sess *net.Session, player *world.PlayerInfo, scroll, target *world.InvItem, info *data.ItemInfo) {
+	if info.Category != data.CategoryArmor || !accessoryTypes[info.Type] || !info.Graded {
+		handler.SendServerMessage(sess, msgNothingHappened)
+		return
+	}
+	level := int(target.EnchantLvl)
+	if level < 0 || level >= accessoryEnchantMaxLevel {
+		handler.SendServerMessage(sess, msgNothingHappened)
+		return
+	}
+	if info.Grade < 0 || info.Grade > 3 {
+		handler.SendServerMessage(sess, msgNothingHappened)
+		return
+	}
+	name := handler.BuildViewName(target, info)
+	// Java: rnd(1..100) < chance
+	if accessoryRoll() >= accessoryEnchantChance(level) {
+		handler.SendServerMessageArgs(sess, 164, name, "$252") // 強烈的發出光芒就消失了
+		if target.Equipped && s.deps.Equip != nil {
+			if slot := s.deps.Equip.FindEquippedSlot(player, target); slot != world.SlotNone {
+				s.deps.Equip.UnequipSlot(sess, player, slot)
+			}
+		}
+		player.Inv.RemoveItem(target.ObjectID, target.Count)
+		handler.SendRemoveInventoryItem(sess, target.ObjectID)
+		s.consumeScroll(sess, player, scroll)
+		player.Dirty = true
+		s.deps.Log.Info(fmt.Sprintf("飾品強化失敗  角色=%s  道具=%s  等級=%d", player.Name, info.Name, level))
+		return
+	}
+
+	bonus := &target.Acc
+	award := level == 5 // 由 +5 升到 +6 的額外獎勵
+	switch info.Grade {
+	case 0: // 上等：四屬性防禦各 +1，獎勵 HPR/MPR +1
+		bonus.EarthMR++
+		bonus.FireMR++
+		bonus.WaterMR++
+		bonus.WindMR++
+		if award {
+			bonus.HPR++
+			bonus.MPR++
+		}
+	case 1: // 中等：HP +2，獎勵魔防 +1
+		bonus.HP += 2
+		if award {
+			bonus.MDef++
+		}
+	case 2: // 初等：MP +1，獎勵魔攻 +1
+		bonus.MP++
+		if award {
+			bonus.SP++
+		}
+	}
+	target.EnchantLvl++
+	player.Dirty = true
+	s.consumeScroll(sess, player, scroll)
+	handler.SendServerMessageArgs(sess, 161, name, "$252", "$247")
+	handler.SendItemStatusUpdate(sess, target, info)
+	handler.SendItemNameUpdate(sess, target, info)
+	sendEffectOnPlayer(sess, player.CharID, 2583)
+	if target.Equipped && s.deps.Equip != nil {
+		s.deps.Equip.RecalcEquipStats(sess, player)
+	}
+	s.deps.Log.Info(fmt.Sprintf("飾品強化成功  角色=%s  道具=%s  等級=%d", player.Name, info.Name, target.EnchantLvl))
 }

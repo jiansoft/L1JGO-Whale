@@ -26,6 +26,7 @@ type WarehouseItem struct {
 	Durability       int16
 	AttrEnchantKind  int16
 	AttrEnchantLevel int16
+	AccBonus         []int16
 	InnKeyID         int32
 	InnNpcID         int32
 	InnHall          bool
@@ -46,7 +47,7 @@ func (r *WarehouseRepo) Load(ctx context.Context, accountName string, whType int
 	rows, err := r.db.Pool.Query(ctx,
 		`SELECT id, account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified,
 			item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
-			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at
+			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, COALESCE(acc_bonus, '{}')
 		 FROM warehouse_items WHERE account_name = $1 AND wh_type = $2`, accountName, whType,
 	)
 	if err != nil {
@@ -61,7 +62,7 @@ func (r *WarehouseRepo) Load(ctx context.Context, accountName string, whType int
 			&it.ID, &it.AccountName, &it.CharName, &it.WhType,
 			&it.ItemID, &it.Count, &it.EnchantLvl, &it.Bless, &it.Identified,
 			&it.ItemObjID, &it.ChargeCount, &it.Durability, &it.AttrEnchantKind, &it.AttrEnchantLevel,
-			&it.InnKeyID, &it.InnNpcID, &it.InnHall, &it.InnDueTime, &it.LastUsedAt,
+			&it.InnKeyID, &it.InnNpcID, &it.InnHall, &it.InnDueTime, &it.LastUsedAt, &it.AccBonus,
 		); err != nil {
 			return nil, err
 		}
@@ -158,13 +159,13 @@ func depositWarehouse(ctx context.Context, q querier, item WarehouseItem) (int32
 		`INSERT INTO warehouse_items (
 			account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified,
 			item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
-			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at
+			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, acc_bonus
 		)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING id`,
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING id`,
 		item.AccountName, item.CharName, item.WhType, item.ItemID, item.Count,
 		item.EnchantLvl, item.Bless, item.Identified,
 		item.ItemObjID, item.ChargeCount, item.Durability, item.AttrEnchantKind, item.AttrEnchantLevel,
-		item.InnKeyID, item.InnNpcID, item.InnHall, item.InnDueTime, item.LastUsedAt,
+		item.InnKeyID, item.InnNpcID, item.InnHall, item.InnDueTime, item.LastUsedAt, nonNilBonus(item.AccBonus),
 	).Scan(&id)
 	return id, err
 }
@@ -204,7 +205,7 @@ func (r *WarehouseRepo) LoadByCharName(ctx context.Context, charName string, whT
 	rows, err := r.db.Pool.Query(ctx,
 		`SELECT id, account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified,
 			item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
-			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at
+			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, COALESCE(acc_bonus, '{}')
 		 FROM warehouse_items WHERE char_name = $1 AND wh_type = $2`, charName, whType,
 	)
 	if err != nil {
@@ -219,7 +220,7 @@ func (r *WarehouseRepo) LoadByCharName(ctx context.Context, charName string, whT
 			&it.ID, &it.AccountName, &it.CharName, &it.WhType,
 			&it.ItemID, &it.Count, &it.EnchantLvl, &it.Bless, &it.Identified,
 			&it.ItemObjID, &it.ChargeCount, &it.Durability, &it.AttrEnchantKind, &it.AttrEnchantLevel,
-			&it.InnKeyID, &it.InnNpcID, &it.InnHall, &it.InnDueTime, &it.LastUsedAt,
+			&it.InnKeyID, &it.InnNpcID, &it.InnHall, &it.InnDueTime, &it.LastUsedAt, &it.AccBonus,
 		); err != nil {
 			return nil, err
 		}
@@ -281,4 +282,12 @@ func (r *WarehouseRepo) LoadClanWarehouseHistory(ctx context.Context, clanID int
 		result = append(result, e)
 	}
 	return result, rows.Err()
+}
+
+// nonNilBonus 保證寫入的飾品加成不是 NULL（欄位為 NOT NULL）。
+func nonNilBonus(s []int16) []int16 {
+	if s == nil {
+		return []int16{}
+	}
+	return s
 }

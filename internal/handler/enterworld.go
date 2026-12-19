@@ -439,6 +439,7 @@ func loadInventoryFromDB(player *world.PlayerInfo, deps *Deps) error {
 				invItem.Durability = int8(row.Durability)
 				invItem.AttrEnchantKind = int8(row.AttrEnchantKind)
 				invItem.AttrEnchantLevel = int8(row.AttrEnchantLevel)
+				invItem.Acc = world.AccessoryBonusFrom(row.AccBonus)
 				invItem.InnKeyID = row.InnKeyID
 				invItem.InnNpcID = row.InnNpcID
 				invItem.InnHall = row.InnHall
