@@ -1,0 +1,54 @@
+// Package combat 是戰鬥數值公式的純 Go 實作（原本寫在 scripts/combat/*.lua）。
+//
+// 亂數一律走 math/rand 的全域函式，且呼叫順序與參數都和舊 Lua 版（gopher-lua 的
+// math.random）相同，所以在同一個種子下結果逐位元一致；parity_test 以舊 Lua 為對照。
+package combat
+
+import "math/rand"
+
+// CombatContext 是近戰／怪物攻擊所需的已打包資料。
+type CombatContext struct {
+	AttackerLevel   int
+	AttackerSTR     int
+	AttackerBaseSTR int
+	AttackerDEX     int
+	AttackerWeapon  int // 武器最大傷害（0 = 空手 = 4）
+	AttackerHitMod  int // 裝備命中修正
+	AttackerDmgMod  int // 裝備傷害修正
+	TargetAC        int
+	TargetLevel     int
+	TargetMR        int
+	TargetClassType int // 目標職業（-1=NPC, 0-7=玩家職業）— AC 防禦加成用
+	TargetDodge     int // ER / 遠程閃避
+}
+
+// RangedCombatContext 是弓箭攻擊所需的已打包資料。
+type RangedCombatContext struct {
+	AttackerLevel     int
+	AttackerSTR       int
+	AttackerDEX       int
+	AttackerBaseDEX   int
+	AttackerBowDmg    int // 弓傷害
+	AttackerArrowDmg  int // 箭傷害加成
+	AttackerBowHitMod int // 弓命中修正（裝備＋buff）
+	AttackerBowDmgMod int // 弓傷害修正（裝備＋buff）
+	TargetAC          int
+	TargetLevel       int
+	TargetMR          int
+	TargetClassType   int // 目標職業（-1=NPC, 0-7=玩家職業）
+	TargetDodge       int // ER / 遠程閃避
+}
+
+// CombatResult 是一次攻擊判定的結果。
+type CombatResult struct {
+	IsHit  bool
+	Damage int
+}
+
+// random 等同 Lua 的 math.random(min, max)：回傳 [min, max] 的整數。
+// 刻意與 gopher-lua 的實作使用同一個全域亂數與同樣的呼叫形式（rand.Intn(max+1-min)+min），
+// 在同一個種子下產生相同序列。
+func random(min, max int) int {
+	return rand.Intn(max+1-min) + min
+}
+

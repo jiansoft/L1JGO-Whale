@@ -305,67 +305,6 @@ func TestCombatCriticalTablesMatchYiweiJava(t *testing.T) {
 	}
 }
 
-func TestMeleeDamageUsesStrCriticalLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := CombatContext{
-		AttackerLevel:  50,
-		AttackerSTR:    10,
-		AttackerWeapon: 10,
-		AttackerHitMod: 80,
-		TargetAC:       10,
-	}
-
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
-	normal := engine.CalcMeleeAttack(ctx)
-	if !normal.IsHit {
-		t.Fatal("測試前提錯誤：一般近戰應命中")
-	}
-
-	if err := engine.vm.DoString("STR_CRIT = { _max_index = 127 }; for i = 0, 127 do STR_CRIT[i] = 100 end; math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 STR_CRIT 測試表失敗: %v", err)
-	}
-	critical := engine.CalcMeleeAttack(ctx)
-	if !critical.IsHit {
-		t.Fatal("測試前提錯誤：爆擊近戰應命中")
-	}
-	if critical.Damage <= normal.Damage {
-		t.Fatalf("yiwei 近戰爆擊應將武器傷害提升到最大值兩倍，normal=%d critical=%d", normal.Damage, critical.Damage)
-	}
-}
-
-func TestRangedDamageUsesDexCriticalLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := RangedCombatContext{
-		AttackerLevel:     50,
-		AttackerDEX:       10,
-		AttackerBowDmg:    10,
-		AttackerArrowDmg:  0,
-		AttackerBowHitMod: 80,
-		TargetAC:          10,
-	}
-
-	if err := engine.vm.DoString("math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
-	normal := engine.CalcRangedAttack(ctx)
-	if !normal.IsHit {
-		t.Fatal("測試前提錯誤：一般遠攻應命中")
-	}
-
-	if err := engine.vm.DoString("DEX_CRIT = { _max_index = 127 }; for i = 0, 127 do DEX_CRIT[i] = 100 end; math.randomseed(23)"); err != nil {
-		t.Fatalf("設定 DEX_CRIT 測試表失敗: %v", err)
-	}
-	critical := engine.CalcRangedAttack(ctx)
-	if !critical.IsHit {
-		t.Fatal("測試前提錯誤：爆擊遠攻應命中")
-	}
-	if critical.Damage <= normal.Damage {
-		t.Fatalf("yiwei 遠攻爆擊應將武器傷害提升到最大值，normal=%d critical=%d", normal.Damage, critical.Damage)
-	}
-}
-
 func TestRangedAttackUsesTargetErEvasionLikeYiwei(t *testing.T) {
 	engine := newStatCombatTestEngine(t)
 

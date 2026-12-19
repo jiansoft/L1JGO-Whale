@@ -2,6 +2,8 @@ package scripting
 
 import (
 	"fmt"
+
+	"github.com/l1jgo/server/internal/combat"
 	"os"
 	"path/filepath"
 
@@ -74,149 +76,19 @@ func (e *Engine) loadDir(dir string) error {
 	return nil
 }
 
-// CombatContext holds pre-packed data for a melee attack calculation.
-type CombatContext struct {
-	AttackerLevel   int
-	AttackerSTR     int
-	AttackerBaseSTR int
-	AttackerDEX     int
-	AttackerWeapon  int // max weapon damage (0 = fist = 4)
-	AttackerHitMod  int // equipment hit modifier
-	AttackerDmgMod  int // equipment damage modifier
-	TargetAC        int
-	TargetLevel     int
-	TargetMR        int
-	TargetClassType int // 目標職業（-1=NPC, 0-7=玩家職業）— AC 防禦加成用
-	TargetDodge     int // ER / ranged evasion
-}
+// CombatContext 等型別已搬到 combat 套件；保留別名讓呼叫端不用改。
+type (
+	CombatContext       = combat.CombatContext
+	RangedCombatContext = combat.RangedCombatContext
+	CombatResult        = combat.CombatResult
+)
 
-// RangedCombatContext holds pre-packed data for a ranged (bow) attack.
-type RangedCombatContext struct {
-	AttackerLevel     int
-	AttackerSTR       int
-	AttackerDEX       int
-	AttackerBaseDEX   int
-	AttackerBowDmg    int // bow weapon damage
-	AttackerArrowDmg  int // arrow damage bonus
-	AttackerBowHitMod int // bow hit modifier (equipment + buffs)
-	AttackerBowDmgMod int // bow damage modifier (equipment + buffs)
-	TargetAC          int
-	TargetLevel       int
-	TargetMR          int
-	TargetClassType   int // 目標職業（-1=NPC, 0-7=玩家職業）
-	TargetDodge       int // ER / ranged evasion
-}
+// CalcMeleeAttack 是玩家近戰判定（Go 實作，見 combat.MeleeAttack）。
+func (e *Engine) CalcMeleeAttack(ctx CombatContext) CombatResult { return combat.MeleeAttack(ctx) }
 
-// CombatResult is returned by the Lua combat function.
-type CombatResult struct {
-	IsHit  bool
-	Damage int
-}
-
-// CalcMeleeAttack calls the Lua calc_melee_attack function.
-func (e *Engine) CalcMeleeAttack(ctx CombatContext) CombatResult {
-	fn := e.vm.GetGlobal("calc_melee_attack")
-	if fn == lua.LNil {
-		e.log.Error("lua function calc_melee_attack not found")
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	// Build context table
-	t := e.vm.NewTable()
-
-	atk := e.vm.NewTable()
-	atk.RawSetString("level", lua.LNumber(ctx.AttackerLevel))
-	atk.RawSetString("str", lua.LNumber(ctx.AttackerSTR))
-	atk.RawSetString("base_str", lua.LNumber(ctx.AttackerBaseSTR))
-	atk.RawSetString("dex", lua.LNumber(ctx.AttackerDEX))
-	atk.RawSetString("weapon_dmg", lua.LNumber(ctx.AttackerWeapon))
-	atk.RawSetString("hit_mod", lua.LNumber(ctx.AttackerHitMod))
-	atk.RawSetString("dmg_mod", lua.LNumber(ctx.AttackerDmgMod))
-	t.RawSetString("attacker", atk)
-
-	tgt := e.vm.NewTable()
-	tgt.RawSetString("ac", lua.LNumber(ctx.TargetAC))
-	tgt.RawSetString("level", lua.LNumber(ctx.TargetLevel))
-	tgt.RawSetString("mr", lua.LNumber(ctx.TargetMR))
-	tgt.RawSetString("class_type", lua.LNumber(ctx.TargetClassType))
-	tgt.RawSetString("dodge", lua.LNumber(ctx.TargetDodge))
-	t.RawSetString("target", tgt)
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_melee_attack error", zap.Error(err))
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		e.log.Error("lua calc_melee_attack returned non-table")
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	return CombatResult{
-		IsHit:  rt.RawGetString("is_hit") == lua.LTrue,
-		Damage: int(lua.LVAsNumber(rt.RawGetString("damage"))),
-	}
-}
-
-// CalcRangedAttack calls the Lua calc_ranged_attack function.
+// CalcRangedAttack 是玩家弓箭判定（Go 實作，見 combat.RangedAttack）。
 func (e *Engine) CalcRangedAttack(ctx RangedCombatContext) CombatResult {
-	fn := e.vm.GetGlobal("calc_ranged_attack")
-	if fn == lua.LNil {
-		e.log.Error("lua function calc_ranged_attack not found")
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	t := e.vm.NewTable()
-
-	atk := e.vm.NewTable()
-	atk.RawSetString("level", lua.LNumber(ctx.AttackerLevel))
-	atk.RawSetString("str", lua.LNumber(ctx.AttackerSTR))
-	atk.RawSetString("dex", lua.LNumber(ctx.AttackerDEX))
-	atk.RawSetString("base_dex", lua.LNumber(ctx.AttackerBaseDEX))
-	atk.RawSetString("bow_dmg", lua.LNumber(ctx.AttackerBowDmg))
-	atk.RawSetString("arrow_dmg", lua.LNumber(ctx.AttackerArrowDmg))
-	atk.RawSetString("bow_hit_mod", lua.LNumber(ctx.AttackerBowHitMod))
-	atk.RawSetString("bow_dmg_mod", lua.LNumber(ctx.AttackerBowDmgMod))
-	t.RawSetString("attacker", atk)
-
-	tgt := e.vm.NewTable()
-	tgt.RawSetString("ac", lua.LNumber(ctx.TargetAC))
-	tgt.RawSetString("level", lua.LNumber(ctx.TargetLevel))
-	tgt.RawSetString("mr", lua.LNumber(ctx.TargetMR))
-	tgt.RawSetString("class_type", lua.LNumber(ctx.TargetClassType))
-	tgt.RawSetString("dodge", lua.LNumber(ctx.TargetDodge))
-	t.RawSetString("target", tgt)
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_ranged_attack error", zap.Error(err))
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	result := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt, ok := result.(*lua.LTable)
-	if !ok {
-		e.log.Error("lua calc_ranged_attack returned non-table")
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	return CombatResult{
-		IsHit:  rt.RawGetString("is_hit") == lua.LTrue,
-		Damage: int(lua.LVAsNumber(rt.RawGetString("damage"))),
-	}
+	return combat.RangedAttack(ctx)
 }
 
 // SkillDamageContext holds pre-packed data for skill damage calculation.
@@ -1102,101 +974,11 @@ func (e *Engine) RunNpcAI(ctx AIContext) []AICommand {
 	return cmds
 }
 
-// CalcNpcMelee calls Lua calc_npc_melee(ctx) for NPC melee attack damage.
-func (e *Engine) CalcNpcMelee(ctx CombatContext) CombatResult {
-	fn := e.vm.GetGlobal("calc_npc_melee")
-	if fn == lua.LNil {
-		return CombatResult{IsHit: true, Damage: 1}
-	}
+// CalcNpcMelee 是怪物近戰判定（Go 實作，見 combat.NpcMelee）。
+func (e *Engine) CalcNpcMelee(ctx CombatContext) CombatResult { return combat.NpcMelee(ctx) }
 
-	t := e.vm.NewTable()
-
-	atk := e.vm.NewTable()
-	atk.RawSetString("level", lua.LNumber(ctx.AttackerLevel))
-	atk.RawSetString("str", lua.LNumber(ctx.AttackerSTR))
-	atk.RawSetString("dex", lua.LNumber(ctx.AttackerDEX))
-	atk.RawSetString("weapon_dmg", lua.LNumber(ctx.AttackerWeapon))
-	atk.RawSetString("hit_mod", lua.LNumber(ctx.AttackerHitMod))
-	atk.RawSetString("dmg_mod", lua.LNumber(ctx.AttackerDmgMod))
-	t.RawSetString("attacker", atk)
-
-	tgt := e.vm.NewTable()
-	tgt.RawSetString("ac", lua.LNumber(ctx.TargetAC))
-	tgt.RawSetString("level", lua.LNumber(ctx.TargetLevel))
-	tgt.RawSetString("mr", lua.LNumber(ctx.TargetMR))
-	tgt.RawSetString("dodge", lua.LNumber(ctx.TargetDodge))
-	t.RawSetString("target", tgt)
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_npc_melee error", zap.Error(err))
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	res := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt2, ok := res.(*lua.LTable)
-	if !ok {
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	return CombatResult{
-		IsHit:  rt2.RawGetString("is_hit") == lua.LTrue,
-		Damage: int(lua.LVAsNumber(rt2.RawGetString("damage"))),
-	}
-}
-
-// CalcNpcRanged calls Lua calc_npc_ranged(ctx) for NPC ranged attack damage.
-func (e *Engine) CalcNpcRanged(ctx CombatContext) CombatResult {
-	fn := e.vm.GetGlobal("calc_npc_ranged")
-	if fn == lua.LNil {
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	t := e.vm.NewTable()
-
-	atk := e.vm.NewTable()
-	atk.RawSetString("level", lua.LNumber(ctx.AttackerLevel))
-	atk.RawSetString("str", lua.LNumber(ctx.AttackerSTR))
-	atk.RawSetString("dex", lua.LNumber(ctx.AttackerDEX))
-	atk.RawSetString("weapon_dmg", lua.LNumber(ctx.AttackerWeapon))
-	atk.RawSetString("hit_mod", lua.LNumber(ctx.AttackerHitMod))
-	atk.RawSetString("dmg_mod", lua.LNumber(ctx.AttackerDmgMod))
-	t.RawSetString("attacker", atk)
-
-	tgt := e.vm.NewTable()
-	tgt.RawSetString("ac", lua.LNumber(ctx.TargetAC))
-	tgt.RawSetString("level", lua.LNumber(ctx.TargetLevel))
-	tgt.RawSetString("mr", lua.LNumber(ctx.TargetMR))
-	tgt.RawSetString("dodge", lua.LNumber(ctx.TargetDodge))
-	t.RawSetString("target", tgt)
-
-	if err := e.vm.CallByParam(lua.P{
-		Fn:      fn,
-		NRet:    1,
-		Protect: true,
-	}, t); err != nil {
-		e.log.Error("lua calc_npc_ranged error", zap.Error(err))
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	res := e.vm.Get(-1)
-	e.vm.Pop(1)
-
-	rt2, ok := res.(*lua.LTable)
-	if !ok {
-		return CombatResult{IsHit: true, Damage: 1}
-	}
-
-	return CombatResult{
-		IsHit:  rt2.RawGetString("is_hit") == lua.LTrue,
-		Damage: int(lua.LVAsNumber(rt2.RawGetString("damage"))),
-	}
-}
+// CalcNpcRanged 是怪物遠程判定（Go 實作，見 combat.NpcRanged）。
+func (e *Engine) CalcNpcRanged(ctx CombatContext) CombatResult { return combat.NpcRanged(ctx) }
 
 // --- PK System Bridge ---
 

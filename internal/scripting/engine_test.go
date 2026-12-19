@@ -222,7 +222,7 @@ func snapshot(e *Engine) map[string]any {
 
 // 腳本缺函式、執行錯誤或回傳型別不對時，一律退回安全預設值，不可 panic。
 func TestBrokenScriptsFallBack(t *testing.T) {
-	names := []string{"calc_melee_attack", "calc_ranged_attack", "calc_npc_melee", "calc_npc_ranged", "calc_skill_damage",
+	names := []string{"calc_skill_damage",
 		"level_from_exp", "exp_for_level", "get_buff_effect", "is_non_cancellable", "calc_level_up_hp", "calc_level_up_mp",
 		"get_potion_effect", "calc_heal_amount", "get_char_create_data", "calc_init_hp", "calc_init_mp", "get_resurrect_effect",
 		"get_spell_tiers", "get_respawn_location", "get_home_scroll_location", "calc_death_exp_penalty", "calc_res_exp",
@@ -243,9 +243,6 @@ func TestBrokenScriptsFallBack(t *testing.T) {
 	} {
 		t.Run(mode, func(t *testing.T) {
 			got := snapshot(scriptEngine(t, src))
-			if got["melee"] != (CombatResult{IsHit: true, Damage: 1}) && mode != "回傳 nil" {
-				t.Errorf("melee=%+v", got["melee"])
-			}
 			if got["enchant"] != (EnchantResult{Result: "fail"}) {
 				t.Errorf("enchant=%+v", got["enchant"])
 			}
