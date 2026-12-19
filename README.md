@@ -154,7 +154,7 @@ L1JGO-Whale/
 │   ├── data/yaml/                 # 靜態遊戲資料（YAML）
 │   ├── scripts/                   # Lua 遊戲邏輯腳本
 │   │   ├── ai/                    #   NPC AI
-│   │   ├── core/                  #   經驗值表
+│   │   ├── core/                  #   升級 HP/MP
 │   │   ├── character/             #   角色相關
 │   │   ├── item/                  #   道具使用
 │   │   ├── skill/                 #   技能處理
@@ -168,6 +168,7 @@ L1JGO-Whale/
 │   │   ├── handler/               # 封包處理器
 │   │   ├── world/                 # 世界狀態、AOI
 │   │   ├── combat/                # 戰鬥公式（命中、傷害、魔法、治療、Buff、PK）
+│   │   ├── expcalc/               # 經驗值表、死亡扣經驗、找回經驗
 │   │   ├── scripting/             # Lua 引擎封裝
 │   │   ├── persist/               # PostgreSQL 持久化
 │   │   └── data/                  # YAML 資料載入器

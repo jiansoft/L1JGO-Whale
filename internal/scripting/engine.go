@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/l1jgo/server/internal/combat"
+	"github.com/l1jgo/server/internal/expcalc"
 	"os"
 	"path/filepath"
 
@@ -96,15 +97,11 @@ func (e *Engine) CalcSkillDamage(ctx SkillDamageContext) SkillDamageResult {
 	return combat.SkillDamage(ctx)
 }
 
-// LevelFromExp calls Lua level_from_exp(exp).
-func (e *Engine) LevelFromExp(exp int) int {
-	return e.callIntFunc("level_from_exp", exp)
-}
+// LevelFromExp 由累積經驗反查等級（Go 實作，見 expcalc.LevelFromExp）。
+func (e *Engine) LevelFromExp(exp int) int { return expcalc.LevelFromExp(exp) }
 
-// ExpForLevel calls Lua exp_for_level(level).
-func (e *Engine) ExpForLevel(level int) int {
-	return e.callIntFunc("exp_for_level", level)
-}
+// ExpForLevel 回傳升到指定等級所需的累積經驗（見 expcalc.ForLevel）。
+func (e *Engine) ExpForLevel(level int) int { return expcalc.ForLevel(level) }
 
 // --- Buff System Bridge ---
 
@@ -444,19 +441,19 @@ func (e *Engine) GetHomeScrollLocation(mapID, x, y int) *RespawnLocation {
 	}
 }
 
-// CalcDeathExpPenalty calls Lua calc_death_exp_penalty(level, exp).
+// CalcDeathExpPenalty 是死亡扣除的經驗（Go 實作，見 expcalc.DeathPenalty）。
 func (e *Engine) CalcDeathExpPenalty(level, exp int) int {
-	return e.callIntFunc("calc_death_exp_penalty", level, exp)
+	return expcalc.DeathPenalty(level, exp)
 }
 
-// CalcResExp 回傳找回死亡經驗時加回的經驗（Lua calc_res_exp）。
+// CalcResExp 回傳找回死亡經驗時加回的經驗（見 expcalc.ResExp）。
 func (e *Engine) CalcResExp(level int) int {
-	return e.callIntFunc("calc_res_exp", level)
+	return expcalc.ResExp(level)
 }
 
-// CalcResExpCost 回傳向 NPC 找回經驗的金幣費用（Lua calc_res_exp_cost）。
+// CalcResExpCost 回傳向 NPC 找回經驗的金幣費用（見 expcalc.ResExpCost）。
 func (e *Engine) CalcResExpCost(level, lawful int) int {
-	return e.callIntFunc("calc_res_exp_cost", level, lawful)
+	return expcalc.ResExpCost(level, lawful)
 }
 
 // --- Enchant Bridge ---

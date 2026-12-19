@@ -808,7 +808,7 @@ func handleMobGroupDeath(npc *world.NpcInfo) {
 
 const (
 
-	// 對齊 Java ExpTable.MAX_LEVEL / MAX_EXP（Lua tables.lua 同步定義）
+	// 對齊 Java ExpTable.MAX_LEVEL / MAX_EXP（與 expcalc.MaxLevel / MaxExp 相同）
 	playerMaxLevel int16 = 99
 	playerMaxExp   int32 = 1859065562 // 0x6ecf16da
 )
@@ -828,7 +828,7 @@ func clampPlayerExp(cur, gain int32) int32 {
 
 // addExp 增加經驗值並檢查升級。
 // 升級 HP/MP 公式在 Lua（scripts/core/levelup.lua）。
-// 經驗值表在 Lua（scripts/core/tables.lua）。
+// 經驗值表在 internal/expcalc。
 func addExp(player *world.PlayerInfo, expGain int32, deps *handler.Deps) {
 	repairLegacyExp(player, deps)
 	player.Exp = clampPlayerExp(player.Exp, expGain)

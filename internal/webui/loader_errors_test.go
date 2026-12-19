@@ -78,10 +78,4 @@ func TestLoadGameDataFailsOnBrokenFiles(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// 經驗表（Lua）不見
-	lua := filepath.Join(base, "scripts", "core", "tables.lua")
-	os.Remove(lua)
-	if _, err := loadGameData(base); err == nil {
-		t.Error("經驗表不見時載入應回錯誤")
-	}
 }

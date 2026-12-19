@@ -79,7 +79,7 @@ prod 的遊戲目錄需要有：
 
 - 編譯出的 `l1jgo-web` 執行檔（樣板與 JavaScript 已內嵌）
 - `config/server.toml`（讀資料庫連線）
-- `data/yaml/`、`scripts/core/tables.lua`（名稱與經驗表）
+- `data/yaml/`（名稱）；經驗表內建於伺服器（`internal/expcalc`）
 - `data/icons/`（匯出的圖示）
 
 在遊戲目錄直接執行即可。預設只能從本機瀏覽；要讓別台電腦連線需設 `L1JGO_WEB_PASSWORD` 並加 `-addr 0.0.0.0:8080`。
@@ -128,7 +128,7 @@ go run ./cmd/l1jgo-web
 - 只寫入有改動的欄位。能力值與上限是基礎值，不含裝備與 Buff 加成。
 - 改等級會把經驗值設為該級起點；勾選「一併增減 HP/MP 上限」時，依遊戲的升級公式逐級加減。
 - 上限增減多少，目前的 HP/MP 就跟著增減。
-- 升級公式需要完整的 `scripts/` 目錄；只有 `tables.lua` 時，這個選項不會出現。
+- 升級公式需要完整的 `scripts/` 目錄（`scripts/core/levelup.lua`），沒有時這個選項不會出現。
 - 伺服器異常終止後帳號可能殘留「在線」狀態，此時網頁也會拒絕修改。
 
 ## 編輯 Buff

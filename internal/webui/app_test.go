@@ -7,13 +7,6 @@ import (
 	"testing"
 )
 
-func TestParseExpTableOnlyReadsExpBlock(t *testing.T) {
-	got := parseExpTable("X = { [1] = 9 }\nEXP_TABLE = {\n  [1] = 0,\n  [2] = 125, -- c\n}\nY = { [3] = 7 }")
-	if len(got) != 2 || got[2] != 125 {
-		t.Fatalf("got=%v", got)
-	}
-}
-
 func TestLoopbackDetection(t *testing.T) {
 	for addr, want := range map[string]bool{
 		"127.0.0.1:8080": true, "localhost:8080": true, "[::1]:8080": true,

@@ -188,13 +188,8 @@ func snapshot(e *Engine) map[string]any {
 		"npcMelee":   e.CalcNpcMelee(CombatContext{}),
 		"npcRanged":  e.CalcNpcRanged(CombatContext{}),
 		"skill":      e.CalcSkillDamage(SkillDamageContext{AttackerTrueSP: 1, AttackerFullSP: 2}),
-		"levelFrom":  e.LevelFromExp(1),
-		"expFor":     e.ExpForLevel(1),
 		"nonCancel":  e.IsNonCancellable(1),
 		"heal":       e.CalcHeal(1, 1, 1, 1, 1, 1),
-		"deathExp":   e.CalcDeathExpPenalty(1, 1),
-		"resExp":     e.CalcResExp(1),
-		"resCost":    e.CalcResExpCost(1, 1),
 		"enchant":    e.CalcEnchant(EnchantContext{}),
 		"pkLawful":   e.CalcPKLawfulPenalty(1, 5000),
 		"pkDrop":     e.CalcPKItemDrop(0),
@@ -222,10 +217,10 @@ func snapshot(e *Engine) map[string]any {
 
 // 腳本缺函式、執行錯誤或回傳型別不對時，一律退回安全預設值，不可 panic。
 func TestBrokenScriptsFallBack(t *testing.T) {
-	names := []string{"level_from_exp", "exp_for_level", "calc_level_up_hp", "calc_level_up_mp",
+	names := []string{"calc_level_up_hp", "calc_level_up_mp",
 		"get_potion_effect", "get_char_create_data", "calc_init_hp", "calc_init_mp", "get_resurrect_effect",
-		"get_spell_tiers", "get_respawn_location", "get_home_scroll_location", "calc_death_exp_penalty", "calc_res_exp",
-		"calc_res_exp_cost", "calc_enchant", "npc_ai", "calc_durability_damage", "get_hp_regen_interval", "calc_hp_regen_amount", "calc_mp_regen_amount"}
+		"get_spell_tiers", "get_respawn_location", "get_home_scroll_location",
+		"calc_enchant", "npc_ai", "calc_durability_damage", "get_hp_regen_interval", "calc_hp_regen_amount", "calc_mp_regen_amount"}
 	define := func(body string) string {
 		src := ""
 		for _, n := range names {
@@ -244,8 +239,8 @@ func TestBrokenScriptsFallBack(t *testing.T) {
 			if got["enchant"] != (EnchantResult{Result: "fail"}) {
 				t.Errorf("enchant=%+v", got["enchant"])
 			}
-			if got["durability"] != (DurabilityResult{MaxDurability: 7}) || got["levelFrom"] != 0 {
-				t.Errorf("durability=%+v level=%v", got["durability"], got["levelFrom"])
+			if got["durability"] != (DurabilityResult{MaxDurability: 7}) {
+				t.Errorf("durability=%+v", got["durability"])
 			}
 			for _, k := range []string{"potionNil", "createNil", "reviveNil", "tiersNil", "respawnNil", "homeNil", "aiNil"} {
 				if got[k] != true {
