@@ -162,9 +162,20 @@ func TestRangedCriticalAndEvasion(t *testing.T) {
 		}
 	}
 
-	ctx.TargetDodge, ctx.AttackerBowDmg = 0, 0
-	if r := hitOnly(t, func() CombatResult { return RangedAttack(ctx) }); r != (CombatResult{IsHit: true, Damage: 1}) {
-		t.Fatalf("弓傷害 0 照舊回退 {true,1}：%+v", r)
+	ctx.TargetDodge = 0
+}
+
+// 沒有弓傷害（0 或負數）時視為 1。舊 Lua 在這裡 math.random(1, 0) 出錯，橋接層退回「命中、傷害 1」
+// 而且不看目標 AC 與屬性加成；Go 版修正為照一般公式算，弓傷害當 1。
+func TestRangedWithoutBowDamageCountsAsOne(t *testing.T) {
+	for _, bow := range []int{0, -5} {
+		ctx := RangedCombatContext{AttackerLevel: 99, AttackerDEX: 18, AttackerBowDmg: bow, AttackerBowHitMod: 500, TargetAC: 10, TargetClassType: -1}
+		want := 1 + dexDmg[18]
+		for range 200 {
+			if r := hitOnly(t, func() CombatResult { return RangedAttack(ctx) }); r.Damage != want {
+				t.Fatalf("弓傷害 %d 應當 1 計算，傷害 %d want %d", bow, r.Damage, want)
+			}
+		}
 	}
 }
 

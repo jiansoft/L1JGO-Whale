@@ -195,16 +195,17 @@ func ApplyMRDefense(damage, mr, magicHit int) int {
 	if mr <= 0 {
 		return damage
 	}
-	var coef float64
+	// 係數以百分比整數計算（舊 Lua 用浮點，0.6 - 0.15 會得 0.4499…，100 點傷害少 1 點）。
+	var pct int
 	if mr < 100 {
-		coef = 1 - 0.01*float64(floorDiv(mr-magicHit, 2))
+		pct = 100 - floorDiv(mr-magicHit, 2)
 	} else {
-		coef = 0.6 - 0.01*float64(floorDiv(mr-magicHit, 10))
+		pct = 60 - floorDiv(mr-magicHit, 10)
 	}
-	if coef < 0 {
-		coef = 0
+	if pct < 0 {
+		pct = 0
 	}
-	return int(math.Floor(float64(damage) * coef))
+	return floorDiv(damage*pct, 100)
 }
 
 // HealAmount 是治療量（原 calc_heal_amount）。

@@ -61,7 +61,7 @@ func RangedAttack(ctx RangedCombatContext) CombatResult {
 	if baseDex <= 0 {
 		baseDex = dex
 	}
-	bowDmg := ctx.AttackerBowDmg // 原 Lua：nil 才補 1，Go 端一律有值
+	bowDmg := max(1, ctx.AttackerBowDmg) // 沒有弓傷害（0 或負數）時視為 1，不再讓骰子範圍為空
 
 	pureDex := pureStatBonus(baseDex)
 	hitRate := ctx.AttackerLevel + lookup(&dexHit, dex) + pureDex + ctx.AttackerBowHitMod
@@ -71,10 +71,6 @@ func RangedAttack(ctx RangedCombatContext) CombatResult {
 
 	damage := 0
 	if isHit {
-		if bowDmg < 1 {
-			// 舊 Lua 的 math.random(1, 0) 會丟錯，橋接層退回固定結果；照舊保留。
-			return CombatResult{IsHit: true, Damage: 1}
-		}
 		base := random(1, bowDmg)
 		critChance := lookup(&dexCrit, dex)
 		if baseDex >= 45 {

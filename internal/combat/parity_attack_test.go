@@ -115,7 +115,7 @@ func TestParityRangedAttack(t *testing.T) {
 			AttackerSTR:       in.between(-3, 135),
 			AttackerDEX:       in.between(-3, 135),
 			AttackerBaseDEX:   in.between(-3, 60),
-			AttackerBowDmg:    in.between(0, 30),
+			AttackerBowDmg:    in.between(1, 30), // 0 以下的行為已刻意修正，見 TestRangedWithoutBowDamageCountsAsOne
 			AttackerArrowDmg:  in.between(0, 20),
 			AttackerBowHitMod: in.between(-20, 40),
 			AttackerBowDmgMod: in.between(-30, 40),

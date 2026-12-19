@@ -64,6 +64,7 @@ func TestParityIntTables(t *testing.T) {
 
 func TestParitySkillDamage(t *testing.T) {
 	L := legacyLua(t)
+	mrFixed := 0
 	in := newInputs()
 	skillIDs := []int{1, 4, 10, 17, 22, 25, 34, 38, 45, 46, 53, 58, 62, 74, 77, 108, 132, 184, 187, 192, 203, 207, 208, 218}
 	for i := range parityCases * 2 {
@@ -112,14 +113,24 @@ func TestParitySkillDamage(t *testing.T) {
 		l, g, ln, gn := sameRandomPath(int64(i),
 			func() SkillDamageResult { return legacySkillDamage(L, ctx) },
 			func() SkillDamageResult { return SkillDamage(ctx) })
+		// MR 減傷：Go 改用整數百分比，只會比 Lua 的浮點結果多 0 或 1 點（見 TestApplyMRDefense）。
+		diff := g.Damage - l.Damage
+		if ctx.TargetMR > 0 && diff == 1 {
+			l.Damage = g.Damage
+			mrFixed++
+		}
 		if l != g || ln != gn {
 			t.Fatalf("第 %d 筆 %+v：Go=%+v Lua=%+v 亂數序列相同=%v", i, ctx, g, l, ln == gn)
 		}
+	}
+	if mrFixed == 0 {
+		t.Fatal("測試輸入沒有涵蓋到浮點誤差的情況")
 	}
 }
 
 func TestParityHealAndMRDefense(t *testing.T) {
 	L := legacyLua(t)
+	floatErrors := 0
 	in := newInputs()
 	for i := range parityCases {
 		dv, dice, cnt := in.between(-5, 30), in.between(-2, 12), in.between(-1, 6)
@@ -136,8 +147,16 @@ func TestParityHealAndMRDefense(t *testing.T) {
 
 		dmg, mr, hit := in.between(-50, 3000), in.between(-20, 250), in.between(-20, 40)
 		want := int(lua.LVAsNumber(callLegacy(L, "apply_mr_defense", lua.LNumber(dmg), lua.LNumber(mr), lua.LNumber(hit))))
-		if got := ApplyMRDefense(dmg, mr, hit); got != want {
-			t.Fatalf("apply_mr_defense(%d,%d,%d)：Go=%d Lua=%d", dmg, mr, hit, got, want)
+		got := ApplyMRDefense(dmg, mr, hit)
+		if got != want {
+			// 只允許 Lua 的浮點誤差少算 1 點（精確值是整數時被浮點誤差往下取整）。
+			if got-want != 1 || mr <= 0 {
+				t.Fatalf("apply_mr_defense(%d,%d,%d)：Go=%d Lua=%d", dmg, mr, hit, got, want)
+			}
+			floatErrors++
 		}
+	}
+	if floatErrors == 0 {
+		t.Fatal("測試輸入沒有涵蓋到浮點誤差的情況")
 	}
 }
