@@ -103,4 +103,33 @@ func TestOpenDoors(t *testing.T) {
 	if keeper.OpenStatus != world.DoorActionClose || door.OpenStatus != world.DoorActionClose {
 		t.Fatal("有看門人或已毀壞的門不能開")
 	}
+
+	// 找一間真實存在於 house_list 的住宅與管家，驗證無血盟/非屋主/屋主開門權限。
+	var keeperID, houseID int32
+	for id := int32(50600); id <= 50700; id++ {
+		if loc := deps.Houses.GetByKeeper(id); loc != nil {
+			keeperID = id
+			houseID = loc.HouseID
+			break
+		}
+	}
+	if keeperID != 0 {
+		hdoor := &world.DoorInfo{ID: 9_200_001, X: p.X + 3, Y: p.Y, MapID: p.MapID, OpenStatus: world.DoorActionClose, KeeperID: keeperID}
+		deps.World.AddDoor(hdoor)
+		open(hdoor.ID)
+		if hdoor.OpenStatus != world.DoorActionClose {
+			t.Fatal("無血盟不應開啟小屋門")
+		}
+		deps.World.Clans.AddClan(&world.ClanInfo{ClanID: 77, ClanName: "H", LeaderID: p.CharID, HasHouse: houseID + 1})
+		p.ClanID = 77
+		open(hdoor.ID)
+		if hdoor.OpenStatus != world.DoorActionClose {
+			t.Fatal("非屋主血盟不應開啟小屋門")
+		}
+		deps.World.Clans.GetClan(77).HasHouse = houseID
+		open(hdoor.ID)
+		if hdoor.OpenStatus != world.DoorActionOpen {
+			t.Fatal("屋主血盟應可開啟小屋門")
+		}
+	}
 }
