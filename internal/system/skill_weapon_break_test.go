@@ -47,7 +47,9 @@ func TestApplyWeaponBreakDurabilityIgnoresMissingWeapon(t *testing.T) {
 	}
 }
 
-func TestSkillWeaponBreakPlayerWeaponCapsAtJavaEnchantPlusFive(t *testing.T) {
+// castWeaponBreakOnPlayer 在全新世界對 +0 武器耐久已達上限的玩家施放一次壞物術，回傳武器與目標收到的封包。
+func castWeaponBreakOnPlayer(t *testing.T) (*world.InvItem, [][]byte) {
+	t.Helper()
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:   1,
@@ -86,11 +88,23 @@ func TestSkillWeaponBreakPlayerWeaponCapsAtJavaEnchantPlusFive(t *testing.T) {
 		SkillID:   27,
 		TargetID:  target.CharID,
 	})
+	return weapon, drainSkillTestPackets(target.Session)
+}
+
+func TestSkillWeaponBreakPlayerWeaponCapsAtJavaEnchantPlusFive(t *testing.T) {
+	// 對玩家的 debuff 要先過魔法抗性判定，成功率上限 90%，所以重試到成功為止；
+	// 連續 100 次都沒有訊息 268 的機率是 1e-100，可視為功能本身壞掉。
+	weapon, packets := castWeaponBreakOnPlayer(t)
+	for range 99 {
+		if hasServerMessage(packets, 268) {
+			break
+		}
+		weapon, packets = castWeaponBreakOnPlayer(t)
+	}
 
 	if weapon.Durability != 5 {
 		t.Fatalf("Java receiveDamage 應將 +0 武器損壞封頂在 enchant+5=5，got=%d", weapon.Durability)
 	}
-	packets := drainSkillTestPackets(target.Session)
 	if !hasServerMessage(packets, 268) {
 		t.Fatal("壞物術對玩家目標即使武器已達損壞上限仍應送 Java 訊息 268")
 	}
