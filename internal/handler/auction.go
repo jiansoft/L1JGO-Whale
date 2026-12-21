@@ -118,9 +118,9 @@ func HandleAuctionBid(sess *net.Session, r *packet.Reader, player *world.PlayerI
 	pendingID := player.PendingAuctionHouseID
 	player.PendingAuctionHouseID = 0
 
-	_ = r.ReadD()        // npcObjID
-	amount := r.ReadD()  // 出價金額
-	_ = r.ReadC()        // unknown
+	_ = r.ReadD()          // npcObjID
+	amount := r.ReadD()    // 出價金額
+	_ = r.ReadC()          // unknown
 	actionStr := r.ReadS() // "agapply {houseNumber}"
 
 	deps.Log.Debug("拍賣出價",
@@ -181,16 +181,16 @@ func sendAuctionBoardRead(sess *net.Session, npcObjID int32, e *persist.AuctionE
 	w.WriteS("agsel")
 	w.WriteS(fmt.Sprintf("%d", e.HouseID)) // house_number
 
-	w.WriteH(9) // 後續字串數量
-	w.WriteS(e.HouseName)                            // 0: 小屋名稱
-	w.WriteS(e.Location + "$1195")                   // 1: 位置
-	w.WriteS(fmt.Sprintf("%d", e.HouseArea))         // 2: 大小
-	w.WriteS(e.OldOwner)                             // 3: 舊所有人
-	w.WriteS(e.Bidder)                               // 4: 目前競標者
-	w.WriteS(fmt.Sprintf("%d", e.Price))             // 5: 目前售價
+	w.WriteH(9)                                          // 後續字串數量
+	w.WriteS(e.HouseName)                                // 0: 小屋名稱
+	w.WriteS(e.Location + "$1195")                       // 1: 位置
+	w.WriteS(fmt.Sprintf("%d", e.HouseArea))             // 2: 大小
+	w.WriteS(e.OldOwner)                                 // 3: 舊所有人
+	w.WriteS(e.Bidder)                                   // 4: 目前競標者
+	w.WriteS(fmt.Sprintf("%d", e.Price))                 // 5: 目前售價
 	w.WriteS(fmt.Sprintf("%d", int(e.Deadline.Month()))) // 6: 月份
-	w.WriteS(fmt.Sprintf("%d", e.Deadline.Day()))    // 7: 日
-	w.WriteS(fmt.Sprintf("%d", e.Deadline.Hour()))   // 8: 時
+	w.WriteS(fmt.Sprintf("%d", e.Deadline.Day()))        // 7: 日
+	w.WriteS(fmt.Sprintf("%d", e.Deadline.Hour()))       // 8: 時
 
 	sess.Send(w.Bytes())
 }
@@ -212,10 +212,10 @@ func sendApplyAuction(sess *net.Session, npcObjID int32, e *persist.AuctionEntry
 		w.WriteD(int32(e.Price + 1))
 	}
 
-	w.WriteD(0x77359400)                              // 最高出價值 = 2,000,000,000
-	w.WriteH(0)                                       // unknown
-	w.WriteS("agapply")                               // HTML ID
-	w.WriteS(fmt.Sprintf("agapply %d", e.HouseID))   // NPC 動作命令
+	w.WriteD(0x77359400)                           // 最高出價值 = 2,000,000,000
+	w.WriteH(0)                                    // unknown
+	w.WriteS("agapply")                            // HTML ID
+	w.WriteS(fmt.Sprintf("agapply %d", e.HouseID)) // NPC 動作命令
 
 	sess.Send(w.Bytes())
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
@@ -12,18 +13,15 @@ import (
 
 func newElementalSummonTestSystem(t *testing.T, ws *world.State) *SkillSystem {
 	t.Helper()
-	skills, err := data.LoadSkillTable("../../data/yaml/skill_list.yaml")
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
-	npcs, err := data.LoadNpcTable("../../data/yaml/npc_list.yaml")
+	npcs, err := datatest.Npcs()
 	if err != nil {
 		t.Fatalf("讀取 NPC 資料失敗: %v", err)
 	}
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	deps := &handler.Deps{
 		World:     ws,
 		Skills:    skills,

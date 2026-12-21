@@ -476,7 +476,7 @@ func withNpcHealFormulaMobSkill(t *testing.T, s *NpcAISystem, skillID, changeTar
         name: npc-heal-formula
         type: 2
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: %d
         trigger_range: -14

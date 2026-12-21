@@ -18,7 +18,7 @@ type ShopItem struct {
 
 // Shop holds the sell/buy item lists for one NPC.
 type Shop struct {
-	NpcID      int32
+	NpcID           int32
 	SellingItems    []*ShopItem // items NPC sells to player (selling_price >= 0)
 	PurchasingItems []*ShopItem // items NPC buys from player (purchasing_price >= 0)
 }

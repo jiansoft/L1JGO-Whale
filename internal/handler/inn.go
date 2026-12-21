@@ -326,7 +326,7 @@ func sendInnKeyDialog(sess *net.Session, npcObjID, price, min, max int32, htmlID
 	if npc != nil {
 		npcName = npc.Name
 	}
-	w.WriteS(npcName)                    // NPC 名稱
+	w.WriteS(npcName)                  // NPC 名稱
 	w.WriteS(fmt.Sprintf("%d", price)) // 價格字串
 
 	sess.Send(w.Bytes())

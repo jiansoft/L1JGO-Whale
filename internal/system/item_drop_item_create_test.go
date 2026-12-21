@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
@@ -104,7 +105,7 @@ func TestGiveDropToPlayerUsesItemCreateOptionsForEquipment(t *testing.T) {
 
 func loadDropItemCreateItems(t *testing.T) *data.ItemTable {
 	t.Helper()
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品資料失敗: %v", err)
 	}

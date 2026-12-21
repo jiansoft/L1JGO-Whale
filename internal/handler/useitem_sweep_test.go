@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/system"
@@ -29,16 +30,12 @@ func newItemDeps(t *testing.T) *handler.Deps {
 	t.Helper()
 	const dir = "../../data/yaml/"
 	deps := newFlowDeps(t)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
-	deps.Skills = must[*data.SkillTable](t)(data.LoadSkillTable(dir + "skill_list.yaml"))
-	deps.Npcs = must[*data.NpcTable](t)(data.LoadNpcTable(dir + "npc_list.yaml"))
-	deps.Polys = must[*data.PolymorphTable](t)(data.LoadPolymorphTable(dir + "polymorph_list.yaml"))
-	deps.SprTable = must[*data.SprTable](t)(data.LoadSprTable(dir + "spr_action.yaml"))
+	deps.Skills = must[*data.SkillTable](t)(datatest.Skills())
+	deps.Npcs = must[*data.NpcTable](t)(datatest.Npcs())
+	deps.Polys = must[*data.PolymorphTable](t)(datatest.Polymorphs())
+	deps.SprTable = must[*data.SprTable](t)(datatest.Sprs())
 	deps.ArmorSets = must[*data.ArmorSetTable](t)(data.LoadArmorSetTable(dir + "armor_set_list.yaml"))
 	deps.ItemPowers = must[*data.ItemPowerTable](t)(data.LoadItemPowerTable(dir + "item_power.yaml"))
 	deps.Resolvents = must[*data.ResolventTable](t)(data.LoadResolventTable(dir + "resolvent_list.yaml"))

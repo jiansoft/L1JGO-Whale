@@ -42,7 +42,7 @@ type RegenSystem struct {
 
 // 環境扣血的常數，對齊 Java HpRegeneration.java。
 const (
-	buffUnderwaterBreath int32 = 1003 // 伊娃的祝福（水中呼吸）
+	buffUnderwaterBreath int32 = 1003  // 伊娃的祝福（水中呼吸）
 	itemDeepWaterBoots   int32 = 20207 // 深水長靴
 	itemFixedRing        int32 = 21048 // 修好的戒指
 	itemFixedEarring     int32 = 21049 // 修好的耳環

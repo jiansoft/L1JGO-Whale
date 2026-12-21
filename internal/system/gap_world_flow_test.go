@@ -30,6 +30,8 @@ func TestPetDiesFromRetaliation(t *testing.T) {
 	// 復活卷軸：活著的寵物不消耗，死亡的消耗一張
 	iu := f.deps.ItemUse.(*ItemUseSystem)
 	scroll := give(t, f.deps, f.owner, 40089, 3)
+	// 寵物召喚在主人周圍隨機一格，有 1/25 會重疊；與玩家同格時復活會被拒絕（訊息 592），所以固定放到旁邊。
+	pet.X, pet.Y = f.owner.X+1, f.owner.Y
 	if !iu.UseResurrectionScroll(f.owner.Session, f.owner, scroll, pet.ID) || total(f.owner, 40089) != 2 {
 		t.Fatalf("復活寵物：卷軸=%d", total(f.owner, 40089))
 	}

@@ -1,20 +1,14 @@
 package scripting
 
 import (
+	"math/rand"
 	"testing"
 
 	"go.uber.org/zap"
 )
 
 func TestRunNpcAIMobSkillTypeFiveReturnsAreaShockStun(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
-	if err := engine.vm.DoString("math.random = function(n) return n end"); err != nil {
-		t.Fatalf("設定 Lua deterministic random 失敗: %v", err)
-	}
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -29,7 +23,7 @@ func TestRunNpcAIMobSkillTypeFiveReturnsAreaShockStun(t *testing.T) {
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 			},
@@ -45,14 +39,7 @@ func TestRunNpcAIMobSkillTypeFiveReturnsAreaShockStun(t *testing.T) {
 }
 
 func TestRunNpcAIMobSkillTypeFiveIgnoresMpConsumeLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
-	if err := engine.vm.DoString("math.random = function(n) return n end"); err != nil {
-		t.Fatalf("設定 Lua deterministic random 失敗: %v", err)
-	}
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -67,7 +54,7 @@ func TestRunNpcAIMobSkillTypeFiveIgnoresMpConsumeLikeJava(t *testing.T) {
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 			},
@@ -82,12 +69,8 @@ func TestRunNpcAIMobSkillTypeFiveIgnoresMpConsumeLikeJava(t *testing.T) {
 	}
 }
 
-func TestRunNpcAIMobSkillTypeFiveTriggerRandomOneAlwaysPassesLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+func TestRunNpcAIMobSkillTypeFiveHundredAlwaysPassesLikeJava(t *testing.T) {
+	engine := NewEngine(zap.NewNop())
 
 	for i := 0; i < 20; i++ {
 		cmds := engine.RunNpcAI(AIContext{
@@ -103,24 +86,20 @@ func TestRunNpcAIMobSkillTypeFiveTriggerRandomOneAlwaysPassesLikeJava(t *testing
 			Skills: []MobSkillEntry{
 				{
 					Type:          5,
-					TriggerRandom: 1,
+					TriggerRandom: 100,
 					TriggerRange:  -2,
 				},
 			},
 		})
 
 		if len(cmds) != 1 || cmds[0].Type != "area_shock_stun" {
-			t.Fatalf("Java L1MobSkillUse 以 trigger_random=1 必定通過，round=%d cmds=%+v", i, cmds)
+			t.Fatalf("Java L1MobSkillUse 以 trigger_random=100 必定通過，round=%d cmds=%+v", i, cmds)
 		}
 	}
 }
 
 func TestRunNpcAIMobSkillWithoutTriggerConditionIsNotUsableLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -135,7 +114,7 @@ func TestRunNpcAIMobSkillWithoutTriggerConditionIsNotUsableLikeJava(t *testing.T
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 			},
 		},
 	})
@@ -149,14 +128,7 @@ func TestRunNpcAIMobSkillWithoutTriggerConditionIsNotUsableLikeJava(t *testing.T
 }
 
 func TestRunNpcAIMobSkillPositiveTriggerRangeRequiresFarDistanceLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
-	if err := engine.vm.DoString("math.random = function(n) return n end"); err != nil {
-		t.Fatalf("設定 Lua deterministic random 失敗: %v", err)
-	}
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -171,7 +143,7 @@ func TestRunNpcAIMobSkillPositiveTriggerRangeRequiresFarDistanceLikeJava(t *test
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  6,
 				TargetDist:    3,
 			},
@@ -198,7 +170,7 @@ func TestRunNpcAIMobSkillPositiveTriggerRangeRequiresFarDistanceLikeJava(t *test
 		Skills: []MobSkillEntry{
 			{
 				Type:          5,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  6,
 				TargetDist:    6,
 			},
@@ -211,14 +183,7 @@ func TestRunNpcAIMobSkillPositiveTriggerRangeRequiresFarDistanceLikeJava(t *test
 }
 
 func TestRunNpcAIMobSkillSelfTargetStillUsesTriggerRangeLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
-	if err := engine.vm.DoString("math.random = function(n) return n end"); err != nil {
-		t.Fatalf("設定 Lua deterministic random 失敗: %v", err)
-	}
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -234,7 +199,7 @@ func TestRunNpcAIMobSkillSelfTargetStillUsesTriggerRangeLikeJava(t *testing.T) {
 			{
 				Type:          2,
 				SkillID:       1,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  6,
 				TargetDist:    3,
 				ChangeTarget:  2,
@@ -260,7 +225,7 @@ func TestRunNpcAIMobSkillSelfTargetStillUsesTriggerRangeLikeJava(t *testing.T) {
 			{
 				Type:          2,
 				SkillID:       1,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  6,
 				TargetDist:    6,
 				ChangeTarget:  2,
@@ -274,14 +239,8 @@ func TestRunNpcAIMobSkillSelfTargetStillUsesTriggerRangeLikeJava(t *testing.T) {
 }
 
 func TestRunNpcAIRandomlySelectsAmongUsableMobSkillsLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
-	if err := engine.vm.DoString("math.randomseed(7)"); err != nil {
-		t.Fatalf("設定 Lua randomseed 失敗: %v", err)
-	}
+	engine := NewEngine(zap.NewNop())
+	rand.Seed(7)
 
 	seen := map[string]bool{}
 	for i := 0; i < 40; i++ {
@@ -299,13 +258,13 @@ func TestRunNpcAIRandomlySelectsAmongUsableMobSkillsLikeJava(t *testing.T) {
 				{
 					ActNo:         1,
 					Type:          5,
-					TriggerRandom: 1,
+					TriggerRandom: 100,
 					TriggerRange:  -2,
 				},
 				{
 					ActNo:         2,
 					Type:          6,
-					TriggerRandom: 1,
+					TriggerRandom: 100,
 					TriggerRange:  -2,
 				},
 			},
@@ -321,15 +280,9 @@ func TestRunNpcAIRandomlySelectsAmongUsableMobSkillsLikeJava(t *testing.T) {
 	}
 }
 
-func TestRunNpcAITriggerRandomIsCheckedAfterCandidateSelectionLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
-	if err := engine.vm.DoString("math.randomseed(11)"); err != nil {
-		t.Fatalf("設定 Lua randomseed 失敗: %v", err)
-	}
+func TestRunNpcAITriggerRandomZeroSkillIsNeverUsableLikeJava(t *testing.T) {
+	engine := NewEngine(zap.NewNop())
+	rand.Seed(11)
 
 	seen := map[string]bool{}
 	for i := 0; i < 40; i++ {
@@ -353,28 +306,24 @@ func TestRunNpcAITriggerRandomIsCheckedAfterCandidateSelectionLikeJava(t *testin
 				{
 					ActNo:         2,
 					Type:          6,
-					TriggerRandom: 1,
+					TriggerRandom: 100,
 					TriggerRange:  -2,
 				},
 			},
 		})
 		if len(cmds) != 1 {
-			t.Fatalf("yiwei 選中機率失敗技能時應退回一般攻擊決策，round=%d got=%d", i, len(cmds))
+			t.Fatalf("Java 機率失敗的技能不進候選，只剩可用技能，round=%d got=%d", i, len(cmds))
 		}
 		seen[cmds[0].Type] = true
 	}
 
-	if !seen["attack"] || !seen["area_cancellation"] {
-		t.Fatalf("yiwei trigger_random 在候選隨機選中後才判定，機率失敗時不應 fallback 到其他技能，seen=%v", seen)
+	if seen["attack"] || seen["area_shock_stun"] || !seen["area_cancellation"] {
+		t.Fatalf("Java isSkillUseble 先擲 trigger_random，0 永遠放棄，只剩 100 的技能一定被選，seen=%v", seen)
 	}
 }
 
 func TestRunNpcAIMobSkillTypeElevenIgnoresMpAndReturnsAreaSilenceLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -389,7 +338,7 @@ func TestRunNpcAIMobSkillTypeElevenIgnoresMpAndReturnsAreaSilenceLikeJava(t *tes
 		Skills: []MobSkillEntry{
 			{
 				Type:          11,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         51,
@@ -409,11 +358,7 @@ func TestRunNpcAIMobSkillTypeElevenIgnoresMpAndReturnsAreaSilenceLikeJava(t *tes
 }
 
 func TestRunNpcAIMobSkillTypeSixIgnoresMpAndReturnsAreaCancellationLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -428,7 +373,7 @@ func TestRunNpcAIMobSkillTypeSixIgnoresMpAndReturnsAreaCancellationLikeJava(t *t
 		Skills: []MobSkillEntry{
 			{
 				Type:          6,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         47,
@@ -448,11 +393,7 @@ func TestRunNpcAIMobSkillTypeSixIgnoresMpAndReturnsAreaCancellationLikeJava(t *t
 }
 
 func TestRunNpcAIMobSkillTypeSevenIgnoresMpAndReturnsAreaWeaponBreakLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      45670,
@@ -467,7 +408,7 @@ func TestRunNpcAIMobSkillTypeSevenIgnoresMpAndReturnsAreaWeaponBreakLikeJava(t *
 		Skills: []MobSkillEntry{
 			{
 				Type:          7,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         47,
@@ -491,11 +432,7 @@ func TestRunNpcAIMobSkillTypeSevenIgnoresMpAndReturnsAreaWeaponBreakLikeJava(t *
 }
 
 func TestRunNpcAIMobSkillTypeEightIgnoresMpAndReturnsAreaPotionTurnToDamageLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      45600,
@@ -510,7 +447,7 @@ func TestRunNpcAIMobSkillTypeEightIgnoresMpAndReturnsAreaPotionTurnToDamageLikeJ
 		Skills: []MobSkillEntry{
 			{
 				Type:          8,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         47,
@@ -544,11 +481,7 @@ func TestRunNpcAIMobSkillTypeNineAndTenIgnoreMpAndReturnSpecialAreaStatusLikeJav
 		{name: "heal-turn-to-damage", typ: 10, want: "area_heal_turn_to_damage", act: 49},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			engine, err := NewEngine("../../scripts", zap.NewNop())
-			if err != nil {
-				t.Fatalf("建立 Lua engine 失敗: %v", err)
-			}
-			defer engine.Close()
+			engine := NewEngine(zap.NewNop())
 
 			cmds := engine.RunNpcAI(AIContext{
 				NpcID:      45600,
@@ -563,7 +496,7 @@ func TestRunNpcAIMobSkillTypeNineAndTenIgnoreMpAndReturnSpecialAreaStatusLikeJav
 				Skills: []MobSkillEntry{
 					{
 						Type:          tc.typ,
-						TriggerRandom: 1,
+						TriggerRandom: 100,
 						TriggerRange:  -2,
 						MpConsume:     25,
 						ActID:         tc.act,
@@ -589,11 +522,7 @@ func TestRunNpcAIMobSkillTypeNineAndTenIgnoreMpAndReturnSpecialAreaStatusLikeJav
 }
 
 func TestRunNpcAIMobSkillTypeThirteenIgnoresMpAndReturnsAreaWindShackleLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      231008,
@@ -608,7 +537,7 @@ func TestRunNpcAIMobSkillTypeThirteenIgnoresMpAndReturnsAreaWindShackleLikeJava(
 		Skills: []MobSkillEntry{
 			{
 				Type:          13,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         47,
@@ -632,11 +561,7 @@ func TestRunNpcAIMobSkillTypeThirteenIgnoresMpAndReturnsAreaWindShackleLikeJava(
 }
 
 func TestRunNpcAIMobSkillTypeTwelveIgnoresMpAndReturnsAreaDecayPotionLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      81163,
@@ -651,7 +576,7 @@ func TestRunNpcAIMobSkillTypeTwelveIgnoresMpAndReturnsAreaDecayPotionLikeJava(t 
 		Skills: []MobSkillEntry{
 			{
 				Type:          12,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         19,
@@ -671,11 +596,7 @@ func TestRunNpcAIMobSkillTypeTwelveIgnoresMpAndReturnsAreaDecayPotionLikeJava(t 
 }
 
 func TestRunNpcAIMobSkillTypeSeventeenIgnoresMpAndReturnsAreaCurseParalyzeLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      55408,
@@ -690,7 +611,7 @@ func TestRunNpcAIMobSkillTypeSeventeenIgnoresMpAndReturnsAreaCurseParalyzeLikeJa
 		Skills: []MobSkillEntry{
 			{
 				Type:          17,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         19,
@@ -714,11 +635,7 @@ func TestRunNpcAIMobSkillTypeSeventeenIgnoresMpAndReturnsAreaCurseParalyzeLikeJa
 }
 
 func TestRunNpcAIMobSkillTypeSixteenIgnoresMpAndReturnsSpawnEffectLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      230262,
@@ -733,7 +650,7 @@ func TestRunNpcAIMobSkillTypeSixteenIgnoresMpAndReturnsSpawnEffectLikeJava(t *te
 		Skills: []MobSkillEntry{
 			{
 				Type:          16,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerHP:     80,
 				TriggerRange:  -2,
 				MpConsume:     25,

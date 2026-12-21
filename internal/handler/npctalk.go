@@ -133,9 +133,9 @@ func HandleNpcTalk(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	// Send S_HYPERTEXT (opcode 39) — NPC dialog
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_HYPERTEXT)
-	w.WriteD(objID)    // NPC object ID
-	w.WriteS(htmlID)   // HTML identifier (client looks up built-in HTML)
-	w.WriteH(0x00)     // no arguments marker
-	w.WriteH(0)        // argument count = 0
+	w.WriteD(objID)  // NPC object ID
+	w.WriteS(htmlID) // HTML identifier (client looks up built-in HTML)
+	w.WriteH(0x00)   // no arguments marker
+	w.WriteH(0)      // argument count = 0
 	sess.Send(w.Bytes())
 }

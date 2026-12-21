@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/persist"
@@ -18,16 +18,16 @@ import (
 var flowTables = sync.OnceValues(func() (*handler.Deps, error) {
 	d := &handler.Deps{}
 	var err error
-	if d.Skills, err = data.LoadSkillTable("../../data/yaml/skill_list.yaml"); err != nil {
+	if d.Skills, err = datatest.Skills(); err != nil {
 		return nil, err
 	}
-	if d.Npcs, err = data.LoadNpcTable("../../data/yaml/npc_list.yaml"); err != nil {
+	if d.Npcs, err = datatest.Npcs(); err != nil {
 		return nil, err
 	}
-	if d.Polys, err = data.LoadPolymorphTable("../../data/yaml/polymorph_list.yaml"); err != nil {
+	if d.Polys, err = datatest.Polymorphs(); err != nil {
 		return nil, err
 	}
-	d.SprTable, err = data.LoadSprTable("../../data/yaml/spr_action.yaml")
+	d.SprTable, err = datatest.Sprs()
 	return d, err
 })
 
@@ -40,11 +40,7 @@ func newGMSweep(t *testing.T) (*handler.Deps, *world.PlayerInfo, *l1net.Session,
 	if err != nil {
 		t.Fatal(err)
 	}
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	deps.Skills, deps.Npcs, deps.Polys, deps.SprTable = tables.Skills, tables.Npcs, tables.Polys, tables.SprTable
 	deps.Skill = system.NewSkillSystem(deps)

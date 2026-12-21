@@ -143,9 +143,9 @@ func HandleSellHouseAmount(sess *net.Session, r *packet.Reader, player *world.Pl
 	pendingID := player.PendingSellHouseID
 	player.PendingSellHouseID = 0
 
-	_ = r.ReadD()         // npcObjID
-	amount := r.ReadD()   // 售價
-	_ = r.ReadC()         // unknown
+	_ = r.ReadD()       // npcObjID
+	amount := r.ReadD() // 售價
+	_ = r.ReadC()       // unknown
 	actionStr := r.ReadS()
 
 	var houseID int32
@@ -271,9 +271,9 @@ func houseArea(h *data.HouseLocation) int32 {
 func sendSellHouse(sess *net.Session, npcObjID int32, houseID int32) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_INPUTAMOUNT)
 	w.WriteD(npcObjID)
-	w.WriteD(0)          // unknown（Java 寫 0）
-	w.WriteD(100_000)    // 預設值 / 最低出價
-	w.WriteD(100_000)    // 當前顯示值
+	w.WriteD(0)             // unknown（Java 寫 0）
+	w.WriteD(100_000)       // 預設值 / 最低出價
+	w.WriteD(100_000)       // 當前顯示值
 	w.WriteD(2_000_000_000) // 最高值
 	w.WriteH(0)
 	w.WriteS("agsell")
@@ -563,4 +563,3 @@ func getHouseName(houseID int32, deps *Deps) string {
 	}
 	return "血盟小屋"
 }
-

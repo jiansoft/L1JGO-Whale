@@ -1,10 +1,9 @@
 package system
 
 import (
-	"path/filepath"
 	"testing"
 
-	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -65,7 +64,7 @@ func TestNpcLindviorSkySpikedSendsDirectionalEffectLocationLikeJava(t *testing.T
 			}
 			ws.AddNpc(npc)
 			s := newNpcAILOSTestSystem(t, ws)
-			skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+			skills, err := datatest.Skills()
 			if err != nil {
 				t.Fatalf("載入技能資料失敗: %v", err)
 			}

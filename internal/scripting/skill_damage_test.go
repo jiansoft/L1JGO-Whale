@@ -1,17 +1,14 @@
 package scripting
 
 import (
+	"math/rand"
 	"testing"
 
 	"go.uber.org/zap"
 )
 
 func TestCalcSkillDamageDisintegrateCanMagicCriticalLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	ctx := SkillDamageContext{
 		SkillID:     77,
@@ -20,15 +17,11 @@ func TestCalcSkillDamageDisintegrateCanMagicCriticalLikeJava(t *testing.T) {
 		AttackerINT: 12,
 		TargetMR:    0,
 	}
-	if err := engine.vm.DoString("math.randomseed(1)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(1)
 	normal := engine.CalcSkillDamage(ctx)
 
 	ctx.AttackerMagicCrit = 100
-	if err := engine.vm.DoString("math.randomseed(1)"); err != nil {
-		t.Fatalf("設定 Lua random seed 失敗: %v", err)
-	}
+	rand.Seed(1)
 	critical := engine.CalcSkillDamage(ctx)
 
 	if critical.Damage <= normal.Damage {

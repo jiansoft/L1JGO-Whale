@@ -17,8 +17,8 @@ const ChatAlliance = 15
 
 // AllianceInfo 聯盟記憶體結構。
 type AllianceInfo struct {
-	OrderID  int32   // character_alliance.order_id
-	ClanIDs  [4]int32 // 最多 4 個血盟 ID（0 表示空位）
+	OrderID int32    // character_alliance.order_id
+	ClanIDs [4]int32 // 最多 4 個血盟 ID（0 表示空位）
 }
 
 // ClanCount 回傳聯盟中的血盟數量。

@@ -270,18 +270,18 @@ func SendNpcPack(viewer *net.Session, npc *world.NpcInfo) {
 	} else {
 		w.WriteS(npc.NameID)
 	}
-	w.WriteS("")                      // title
-	w.WriteC(npcPoisonStatusBit(npc)) // ext status: poison flag only
-	w.WriteD(0)                       // reserved
-	w.WriteS("")                      // no clan
-	w.WriteS("")                      // no master
+	w.WriteS("")                       // title
+	w.WriteC(npcPoisonStatusBit(npc))  // ext status: poison flag only
+	w.WriteD(0)                        // reserved
+	w.WriteS("")                       // no clan
+	w.WriteS("")                       // no master
 	w.WriteC(world.NpcFlyingByte(npc)) // 飛行旗標
-	w.WriteC(0xFF)                    // HP% (0xFF = full for initial)
-	w.WriteC(0x00)                    // reserved
-	w.WriteC(byte(npc.Level))         // level
-	w.WriteC(0xFF)                    // reserved
-	w.WriteC(0xFF)                    // reserved
-	w.WriteC(0x00)                    // reserved
+	w.WriteC(0xFF)                     // HP% (0xFF = full for initial)
+	w.WriteC(0x00)                     // reserved
+	w.WriteC(byte(npc.Level))          // level
+	w.WriteC(0xFF)                     // reserved
+	w.WriteC(0xFF)                     // reserved
+	w.WriteC(0x00)                     // reserved
 	viewer.Send(w.Bytes())
 }
 

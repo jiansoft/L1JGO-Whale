@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -69,7 +70,7 @@ func TestNpcMobSkillChangeTargetRandomUsesHateCandidateLikeJava(t *testing.T) {
 
 func withNpcRandomTargetMagicMobSkill(t *testing.T, s *NpcAISystem) {
 	t.Helper()
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("載入技能資料失敗: %v", err)
 	}
@@ -83,7 +84,7 @@ func withNpcRandomTargetMagicMobSkill(t *testing.T, s *NpcAISystem) {
         name: random-target-magic
         type: 2
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14

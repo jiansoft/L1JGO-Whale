@@ -259,7 +259,7 @@ func (tc *TestClient) TestLogin(account, password string) error {
 		return fmt.Errorf("版本交換失敗: %w", err)
 	}
 	vr := vp.NewReader()
-	authOK := vr.ReadC()           // auth ok marker
+	authOK := vr.ReadC()            // auth ok marker
 	_ = vr.ReadC()                  // server ID
 	serverVer := uint32(vr.ReadD()) // server version 3.80C（ReadD 回傳 int32，轉 uint32 比對）
 	_ = vr.ReadD()                  // cache version
@@ -445,8 +445,9 @@ func (tc *TestClient) TestChat() error {
 
 // TestGMItem 測試 .item — 給予物品並驗證 S_AddItem 欄位值。
 // S_AddItem (opcode 15) 格式:
-//   ReadD(objectID) + ReadH(descID) + ReadC(useType) + ReadC(chargeCount)
-//   + ReadH(invGfx) + ReadC(bless) + ReadD(count) + ReadC(statusX) + ReadS(name)
+//
+//	ReadD(objectID) + ReadH(descID) + ReadC(useType) + ReadC(chargeCount)
+//	+ ReadH(invGfx) + ReadC(bless) + ReadD(count) + ReadC(statusX) + ReadS(name)
 func (tc *TestClient) TestGMItem() error {
 	pkts, err := tc.sendGMCommand(".item 40001 1", 3*time.Second)
 	if err != nil {
@@ -458,15 +459,15 @@ func (tc *TestClient) TestGMItem() error {
 
 	// 解析 S_AddItem 欄位值
 	r := getFirstPacket(pkts, packet.S_OPCODE_ADD_ITEM)
-	objectID := r.ReadD()  // item object ID（應為正數）
-	_ = r.ReadH()          // descId
-	_ = r.ReadC()          // useType
-	_ = r.ReadC()          // chargeCount
-	invGfx := r.ReadH()    // inventory graphic ID（應非零）
-	_ = r.ReadC()          // bless
-	count := r.ReadD()     // stack count
-	_ = r.ReadC()          // itemStatusX
-	name := r.ReadS()      // display name
+	objectID := r.ReadD() // item object ID（應為正數）
+	_ = r.ReadH()         // descId
+	_ = r.ReadC()         // useType
+	_ = r.ReadC()         // chargeCount
+	invGfx := r.ReadH()   // inventory graphic ID（應非零）
+	_ = r.ReadC()         // bless
+	count := r.ReadD()    // stack count
+	_ = r.ReadC()         // itemStatusX
+	name := r.ReadS()     // display name
 
 	if objectID <= 0 {
 		return fmt.Errorf("S_AddItem objectID=%d (應為正數)", objectID)

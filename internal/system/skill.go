@@ -3,6 +3,7 @@ package system
 import (
 	"time"
 
+	"github.com/l1jgo/server/internal/combat"
 	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -18,31 +19,8 @@ const (
 	skillMsgCastFail    uint16 = 280 // "施展魔法失敗。"
 )
 
-// calcMagicLevel 計算職業魔法等級（Go 側鏡像，與 Lua class_feature.lua 一致）。
-// 用於建構 SkillDamageContext，避免每次技能傷害計算都跨 Lua 呼叫。
-func calcMagicLevel(classType, level int) int {
-	if level <= 0 {
-		return 0
-	}
-	switch classType {
-	case 0: // 王族
-		return min(2, level/10)
-	case 1: // 騎士
-		return level / 50
-	case 2: // 精靈
-		return min(6, level/8)
-	case 3: // 法師
-		return min(13, level/4)
-	case 4: // 黑暗精靈
-		return min(2, level/12)
-	case 5: // 龍騎士
-		return min(4, level/9)
-	case 6: // 幻術師
-		return min(10, level/6)
-	default:
-		return 0
-	}
-}
+// calcMagicLevel 計算職業魔法等級（見 combat.MagicLevel）。
+func calcMagicLevel(classType, level int) int { return combat.MagicLevel(classType, level) }
 
 // calcMagicBonusLikeJava 對齊 Java L1Character.getMagicBonus()。
 func calcMagicBonusLikeJava(intel int) int {

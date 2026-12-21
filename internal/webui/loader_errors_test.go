@@ -40,7 +40,6 @@ func copyGameFiles(t *testing.T) string {
 		}
 	}
 	copyTree(filepath.Join("data", "yaml"))
-	copyTree(filepath.Join("scripts", "core"))
 	if _, err := os.Stat(filepath.Join("..", "..", "data", "text")); err == nil {
 		copyTree(filepath.Join("data", "text"))
 	}
@@ -77,11 +76,5 @@ func TestLoadGameDataFailsOnBrokenFiles(t *testing.T) {
 		if err := os.WriteFile(path, orig, 0o644); err != nil {
 			t.Fatal(err)
 		}
-	}
-	// 經驗表（Lua）不見
-	lua := filepath.Join(base, "scripts", "core", "tables.lua")
-	os.Remove(lua)
-	if _, err := loadGameData(base); err == nil {
-		t.Error("經驗表不見時載入應回錯誤")
 	}
 }

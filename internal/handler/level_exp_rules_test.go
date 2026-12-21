@@ -18,10 +18,7 @@ func (f *fakeExpCombat) AddExp(_ *world.PlayerInfo, exp int32) { f.gained += exp
 
 func newLevelRuleDeps(t *testing.T) *Deps {
 	t.Helper()
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	return &Deps{Scripting: engine, Config: &config.Config{}, Log: zap.NewNop()}
 }
 

@@ -10,11 +10,10 @@ import (
 	"log/slog"
 	"net/http"
 	"path/filepath"
-	"sync"
 	"time"
 
-	"github.com/l1jgo/server/internal/scripting"
-	"go.uber.org/zap"
+	"github.com/l1jgo/server/internal/charcalc"
+	"github.com/l1jgo/server/internal/combat"
 )
 
 // Run 啟動狀態網頁，阻塞到 ctx 取消或伺服器出錯。
@@ -59,24 +58,13 @@ func Run(ctx context.Context, logger *slog.Logger, args []string) error {
 		a.writer = writer
 		logger.Info("已啟用管理功能（新增倉庫道具、修改角色）")
 
-		// 升級的 HP/MP 增加量沿用遊戲的 Lua 公式；載入失敗只停用這個選項
-		engine, err := scripting.NewEngine(filepath.Join(cfg.GameDir, "scripts"), zap.NewNop())
-		if err != nil {
-			logger.Warn("載入腳本失敗，停用依等級增減 HP/MP 與 Buff 編輯", "err", err)
-		} else {
-			defer engine.Close()
-			var mu sync.Mutex // Lua VM 不可併發使用
-			a.buffEffect = func(skillID, level int) *scripting.BuffEffect {
-				mu.Lock()
-				defer mu.Unlock()
-				return engine.GetBuffEffect(skillID, level)
-			}
-			a.levelUp = func(classType, con, wis int16) (int, int) {
-				mu.Lock()
-				defer mu.Unlock()
-				r := engine.CalcLevelUp(int(classType), int(con), int(wis))
-				return r.HP, r.MP
-			}
+		// Buff 加成是 Go 內建的表（與遊戲伺服器相同），不需要腳本
+		a.buffEffect = combat.BuffEffectFor
+
+		// 升級的 HP/MP 增加量與遊戲伺服器共用同一份公式
+		a.levelUp = func(classType, con, wis int16) (int, int) {
+			r := charcalc.LevelUp(int(classType), int(con), int(wis))
+			return r.HP, r.MP
 		}
 	}
 

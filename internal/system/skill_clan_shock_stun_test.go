@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -17,11 +18,7 @@ import (
 
 func attachShockStunItemTable(t *testing.T, s *SkillSystem) {
 	t.Helper()
-	items, err := data.LoadItemTable(
-		filepath.Join("..", "..", "data", "yaml", "weapon_list.yaml"),
-		filepath.Join("..", "..", "data", "yaml", "armor_list.yaml"),
-		filepath.Join("..", "..", "data", "yaml", "etcitem_list.yaml"),
-	)
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("讀取物品資料失敗: %v", err)
 	}
@@ -30,7 +27,7 @@ func attachShockStunItemTable(t *testing.T, s *SkillSystem) {
 
 func attachShockStunNpcTable(t *testing.T, s *SkillSystem) {
 	t.Helper()
-	npcs, err := data.LoadNpcTable(filepath.Join("..", "..", "data", "yaml", "npc_list.yaml"))
+	npcs, err := datatest.Npcs()
 	if err != nil {
 		t.Fatalf("讀取 NPC 資料失敗: %v", err)
 	}
@@ -1166,7 +1163,7 @@ func TestSkillClanShockStunPolymorphBlockTakesPriorityOverInvisibilityLikeJava(t
 		Level:     50,
 	})
 	s := newSkillBuffTestSystem(t, ws)
-	polys, err := data.LoadPolymorphTable(filepath.Join("..", "..", "data", "yaml", "polymorph_list.yaml"))
+	polys, err := datatest.Polymorphs()
 	if err != nil {
 		t.Fatalf("載入變形資料失敗: %v", err)
 	}
@@ -1662,7 +1659,7 @@ func TestSkillClanShockStunPlayerTargetBehindWallDoesNotConsumeMpLikeJava(t *tes
 	attachShockStunItemTable(t, s)
 	attachShockStunNpcTable(t, s)
 	s.deps.MapData = newSkillLOSTestMap(t)
-	s.deps.Skills.Get(87).Ranged = 5
+	setSharedSkillRanged(t, s, 87, 5)
 
 	s.processSkill(handler.SkillRequest{
 		SessionID: caster.SessionID,
@@ -1721,7 +1718,7 @@ func TestSkillClanShockStunNpcTargetBehindWallDoesNotConsumeMpLikeJava(t *testin
 	attachShockStunItemTable(t, s)
 	attachShockStunNpcTable(t, s)
 	s.deps.MapData = newSkillLOSTestMap(t)
-	s.deps.Skills.Get(87).Ranged = 5
+	setSharedSkillRanged(t, s, 87, 5)
 
 	s.processSkill(handler.SkillRequest{
 		SessionID: caster.SessionID,
@@ -3558,7 +3555,7 @@ func TestSkillClanShockStunNpcCasterUsesJavaDurationAndEffectNpc(t *testing.T) {
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
@@ -3614,7 +3611,7 @@ func TestSkillClanShockStunNpcCasterBroadcastsJavaActionGfx(t *testing.T) {
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
@@ -3659,7 +3656,7 @@ func TestSkillClanShockStunNpcCasterExistingBuffSendsJavaPacketsOnly(t *testing.
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
@@ -3724,7 +3721,7 @@ func TestSkillClanShockStunNpcCasterExistingBuffStillUsesJavaProbability(t *test
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
@@ -3925,7 +3922,7 @@ func TestSkillClanShockStunNpcCasterLeverageAffectsJavaProbability(t *testing.T)
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
@@ -4022,7 +4019,7 @@ func TestSkillClanShockStunNpcCasterMissClearsSleepLikeJava(t *testing.T) {
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -4121,7 +4118,7 @@ func TestSkillClanShockStunNpcCasterSkipsGmInvisibleTargetLikeJava(t *testing.T)
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -4180,7 +4177,7 @@ func TestSkillClanShockStunNpcCasterGmInvisibleTargetDoesNotConsumeMpLikeJava(t 
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -4282,7 +4279,7 @@ func TestSkillClanShockStunNpcCasterAbsoluteBarrierTargetKeepsAggroLikeJava(t *t
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -4475,7 +4472,7 @@ func TestSkillClanShockStunNpcCasterDifferentMapTargetDoesNotConsumeMpLikeJava(t
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -4522,7 +4519,7 @@ func TestSkillClanShockStunNpcCasterDifferentShowIDTargetDoesNotConsumeMpLikeJav
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -4569,7 +4566,7 @@ func TestSkillClanShockStunNpcCasterOutOfRangeTargetDoesNotConsumeMpLikeJava(t *
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -4614,7 +4611,7 @@ func TestSkillClanShockStunNpcCasterDeadTargetDoesNotConsumeMpLikeJava(t *testin
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -4709,7 +4706,7 @@ func TestSkillClanShockStunNpcCasterMissSendsOnlyJavaActionGfx(t *testing.T) {
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
@@ -4762,7 +4759,7 @@ func TestSkillClanShockStunNpcCasterUsesMobSkillActIDOverride(t *testing.T) {
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
@@ -4809,7 +4806,7 @@ func TestSkillClanShockStunNpcCasterUsesMobSkillGfxIDOverride(t *testing.T) {
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -4874,7 +4871,7 @@ func TestSkillClanShockStunNpcCasterBroadcastsFromCasterLikeJava(t *testing.T) {
 
 	s := newSkillTestSystem(t, ws)
 	attachShockStunNpcTable(t, s)
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -5264,7 +5261,7 @@ func TestSkillClanShockStunMobAreaShockStunMap93DoesNotCooldownLikeJava(t *testi
       - act_no: 1
         type: 5
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_range: -2
         skill_id: 0
@@ -5339,7 +5336,7 @@ func TestSkillClanShockStunMobAreaShockStunUsesSubMagicSpeedCooldownLikeJava(t *
       - act_no: 1
         type: 5
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_range: -2
         skill_id: 0
@@ -5760,4 +5757,13 @@ func TestSkillClanShockStunBounceAttackAddsHitOnlyOnce(t *testing.T) {
 	if !player.HasBuff(89) || player.HitMod != 8 {
 		t.Fatalf("尖刺盔甲應依 Java 給 Hit +6 且重放不疊加，buff=%v HitMod=%d", player.GetBuff(89), player.HitMod)
 	}
+}
+
+// setSharedSkillRanged 暫時改寫技能射程；技能表是全套測試共用的，結束時要還原。
+func setSharedSkillRanged(t *testing.T, s *SkillSystem, skillID int32, ranged int) {
+	t.Helper()
+	skill := s.deps.Skills.Get(skillID)
+	original := skill.Ranged
+	skill.Ranged = ranged
+	t.Cleanup(func() { skill.Ranged = original })
 }

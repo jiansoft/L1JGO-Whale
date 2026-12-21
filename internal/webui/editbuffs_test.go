@@ -24,11 +24,7 @@ func TestBuffCatalogMatchesGameData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer engine.Close()
+	engine := scripting.NewEngine(zap.NewNop())
 	a := &app{data: gd, buffEffect: engine.GetBuffEffect}
 	seen := map[int32]bool{}
 	for _, g := range buffCatalog {

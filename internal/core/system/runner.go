@@ -1,6 +1,7 @@
 package system
 
 import (
+	"fmt"
 	"sort"
 	"time"
 )
@@ -9,6 +10,24 @@ import (
 type Runner struct {
 	systems []System
 	sorted  bool
+
+	slowThreshold time.Duration
+	onSlowTick    func(SlowTick)
+}
+
+// SlowTick 描述一次超時的完整 tick，附上最花時間的 System 方便直接定位瓶頸。
+type SlowTick struct {
+	Total        time.Duration // 整個 tick 的耗時
+	Slowest      string        // 最慢 System 的型別名稱
+	SlowestPhase Phase         // 最慢 System 所在階段
+	SlowestSpent time.Duration // 最慢 System 的耗時
+}
+
+// OnSlowTick 設定超時回呼：完整 tick 耗時超過 threshold 時呼叫 fn。
+// fn 在遊戲迴圈的 goroutine 上同步執行，不可做耗時工作。
+func (r *Runner) OnSlowTick(threshold time.Duration, fn func(SlowTick)) {
+	r.slowThreshold = threshold
+	r.onSlowTick = fn
 }
 
 func NewRunner() *Runner {
@@ -24,9 +43,24 @@ func (r *Runner) Register(s System) {
 
 func (r *Runner) Tick(dt time.Duration) {
 	r.ensureSorted()
+	var slowest System
+	var slowestSpent time.Duration
+	start := time.Now()
+	last := start
 	for _, s := range r.systems {
 		s.Update(dt)
+		now := time.Now()
+		if spent := now.Sub(last); slowest == nil || spent > slowestSpent {
+			slowest, slowestSpent = s, spent
+		}
+		last = now
 	}
+	total := last.Sub(start)
+	if r.onSlowTick == nil || slowest == nil || total <= r.slowThreshold {
+		return
+	}
+	// 型別名稱只在超時時才組字串，正常 tick 不配置記憶體
+	r.onSlowTick(SlowTick{Total: total, Slowest: fmt.Sprintf("%T", slowest), SlowestPhase: slowest.Phase(), SlowestSpent: slowestSpent})
 }
 
 // TickPhase 只執行指定 Phase 的 System。

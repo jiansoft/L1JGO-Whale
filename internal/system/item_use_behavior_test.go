@@ -12,11 +12,7 @@ import (
 func newConsumableSystem(t *testing.T) (*ItemUseSystem, *handler.Deps, *world.PlayerInfo) {
 	t.Helper()
 	deps := newFlowDeps(t)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	deps.Config.Gameplay.MaxFoodSatiety = 225
 	p, _ := newFlowPlayer(t, deps, 1, "甲")

@@ -122,7 +122,7 @@ func newSweepWorld(t *testing.T, seed uint64) *sweepWorld {
 	return s
 }
 
-func (s *sweepWorld) pick() int32   { return s.ids[s.rng.IntN(len(s.ids))] }
+func (s *sweepWorld) pick() int32  { return s.ids[s.rng.IntN(len(s.ids))] }
 func (s *sweepWorld) word() string { return s.strings[s.rng.IntN(len(s.strings))] }
 
 // payload 用常見的欄位排列組封包，提高進到處理器深處的機率。

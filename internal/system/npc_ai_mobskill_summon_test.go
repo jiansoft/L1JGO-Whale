@@ -219,7 +219,7 @@ func withNpcSingleSummonTriggerCountMobSkill(t *testing.T, s *NpcAISystem) {
         name: summon-once
         type: 3
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14

@@ -3,7 +3,7 @@
 # ============================================================
 
 # Stage 1: 編譯 Go 二進位
-FROM golang:1.27-alpine AS builder
+FROM golang:1.28rc1-alpine AS builder
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
@@ -21,7 +21,6 @@ COPY --from=builder /build/l1jgo .
 COPY config/ ./config/
 COPY data/yaml/ ./data/yaml/
 COPY map/ ./map/
-COPY scripts/ ./scripts/
 
 # 建立血盟紋章目錄
 RUN mkdir -p emblem

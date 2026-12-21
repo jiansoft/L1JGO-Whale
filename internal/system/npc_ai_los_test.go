@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
@@ -15,10 +16,7 @@ import (
 
 func newNpcAILOSTestSystem(t *testing.T, ws *world.State) *NpcAISystem {
 	t.Helper()
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	return NewNpcAISystem(ws, &handler.Deps{
 		World:     ws,
 		Scripting: engine,
@@ -29,12 +27,12 @@ func newNpcAILOSTestSystem(t *testing.T, ws *world.State) *NpcAISystem {
 
 func withNpcSelfHealMobSkill(t *testing.T, s *NpcAISystem) {
 	t.Helper()
-	withNpcSelfHealMobSkillOptions(t, s, 1, 0)
+	withNpcSelfHealMobSkillOptions(t, s, 100, 0)
 }
 
 func withNpcSelfHealMobSkillOptions(t *testing.T, s *NpcAISystem, triggerRandom, triggerCount int) {
 	t.Helper()
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("載入技能表失敗: %v", err)
 	}

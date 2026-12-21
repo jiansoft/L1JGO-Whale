@@ -1,8 +1,7 @@
 package scripting
 
 import (
-	"os"
-	"path/filepath"
+	"reflect"
 	"testing"
 
 	"go.uber.org/zap"
@@ -10,53 +9,16 @@ import (
 
 func newRepoEngine(t *testing.T) *Engine {
 	t.Helper()
-	e, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(e.Close)
+	e := NewEngine(zap.NewNop())
 	return e
 }
 
-// scriptEngine 用一份臨時腳本建立 engine，用來模擬函式缺漏、出錯、回傳型別錯誤。
-func scriptEngine(t *testing.T, lua string) *Engine {
-	t.Helper()
-	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "core"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "core", "x.lua"), []byte(lua), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	e, err := NewEngine(dir, zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(e.Close)
-	return e
-}
-
-func TestNewEngineErrors(t *testing.T) {
-	for _, sub := range []string{"core", "combat", "item"} {
-		dir := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(dir, sub), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, sub, "bad.lua"), []byte("function ("), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := NewEngine(dir, zap.NewNop()); err == nil {
-			t.Errorf("%s 語法錯誤應回報", sub)
-		}
-	}
-}
-
-// 以正式腳本呼叫每個橋接函式，確認欄位名稱兩邊對得上。
-func TestRepoScripts(t *testing.T) {
+// 呼叫每個橋接函式，確認 Engine 確實轉到各計算套件。
+func TestEngineBridges(t *testing.T) {
 	e := newRepoEngine(t)
 
 	melee := CombatContext{AttackerLevel: 50, AttackerSTR: 18, AttackerBaseSTR: 18, AttackerDEX: 12, AttackerWeapon: 20, AttackerHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
-	ranged := RangedCombatContext{AttackerLevel: 50, AttackerSTR: 12, AttackerDEX: 18, AttackerBaseDEX: 18, AttackerBowDmg: 20, AttackerArrowDmg: 2, AttackerBowHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
+	ranged := RangedCombatContext{AttackerLevel: 50, AttackerSTR: 12, AttackerDEX: 18, AttackerBaseDEX: 18, AttackerArrowDmg: 20, AttackerBowHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
 	for name, calc := range map[string]func() CombatResult{
 		"近戰":   func() CombatResult { return e.CalcMeleeAttack(melee) },
 		"遠程":   func() CombatResult { return e.CalcRangedAttack(ranged) },
@@ -180,89 +142,17 @@ func TestRepoScripts(t *testing.T) {
 	}
 }
 
-// snapshot 呼叫所有橋接函式，回傳各自的結果。
-func snapshot(e *Engine) map[string]any {
-	out := map[string]any{
-		"melee":      e.CalcMeleeAttack(CombatContext{}),
-		"ranged":     e.CalcRangedAttack(RangedCombatContext{}),
-		"npcMelee":   e.CalcNpcMelee(CombatContext{}),
-		"npcRanged":  e.CalcNpcRanged(CombatContext{}),
-		"skill":      e.CalcSkillDamage(SkillDamageContext{AttackerTrueSP: 1, AttackerFullSP: 2}),
-		"levelFrom":  e.LevelFromExp(1),
-		"expFor":     e.ExpForLevel(1),
-		"nonCancel":  e.IsNonCancellable(1),
-		"heal":       e.CalcHeal(1, 1, 1, 1, 1, 1),
-		"deathExp":   e.CalcDeathExpPenalty(1, 1),
-		"resExp":     e.CalcResExp(1),
-		"resCost":    e.CalcResExpCost(1, 1),
-		"enchant":    e.CalcEnchant(EnchantContext{}),
-		"pkLawful":   e.CalcPKLawfulPenalty(1, 5000),
-		"pkDrop":     e.CalcPKItemDrop(0),
-		"pkTimers":   e.GetPKTimers(),
-		"thresholds": e.GetPKThresholds(),
-		"durability": e.CalcDurabilityDamage(DurabilityContext{EnchantLvl: 2}),
-		"hpInterval": e.GetHPRegenInterval(1, 1),
-		"hpRegen":    e.CalcHPRegenAmount(HPRegenContext{}),
-		"mpRegen":    e.CalcMPRegenAmount(MPRegenContext{}),
+// 換掉 AI 決策函式讓測試能注入固定指令；傳 nil 還原成內建 AI。
+func TestSetNpcAI(t *testing.T) {
+	e := newRepoEngine(t)
+	ctx := AIContext{TargetID: 1, TargetDist: 1, Ranged: 1, CanAttack: true, AtkSpeed: 1000}
+	want := []AICommand{{Type: "skill", SkillID: 9}}
+	e.SetNpcAI(func(AIContext) []AICommand { return want })
+	if got := e.RunNpcAI(ctx); !reflect.DeepEqual(got, want) {
+		t.Errorf("注入的 AI 沒被呼叫：%+v", got)
 	}
-	for name, isNil := range map[string]bool{
-		"buff":    e.GetBuffEffect(1, 1) == nil,
-		"potion":  e.GetPotionEffect(1) == nil,
-		"create":  e.GetCharCreateData(1) == nil,
-		"revive":  e.GetResurrectEffect(1) == nil,
-		"tiers":   e.GetSpellTiers(1) == nil,
-		"respawn": e.GetRespawnLocation(1) == nil,
-		"home":    e.GetHomeScrollLocation(1, 1, 1) == nil,
-		"ai":      e.RunNpcAI(AIContext{Skills: []MobSkillEntry{{}}}) == nil,
-	} {
-		out[name+"Nil"] = isNil
-	}
-	return out
-}
-
-// 腳本缺函式、執行錯誤或回傳型別不對時，一律退回安全預設值，不可 panic。
-func TestBrokenScriptsFallBack(t *testing.T) {
-	names := []string{"calc_melee_attack", "calc_ranged_attack", "calc_npc_melee", "calc_npc_ranged", "calc_skill_damage",
-		"level_from_exp", "exp_for_level", "get_buff_effect", "is_non_cancellable", "calc_level_up_hp", "calc_level_up_mp",
-		"get_potion_effect", "calc_heal_amount", "get_char_create_data", "calc_init_hp", "calc_init_mp", "get_resurrect_effect",
-		"get_spell_tiers", "get_respawn_location", "get_home_scroll_location", "calc_death_exp_penalty", "calc_res_exp",
-		"calc_res_exp_cost", "calc_enchant", "npc_ai", "calc_pk_lawful_penalty", "calc_pk_item_drop", "get_pk_timers",
-		"get_pk_thresholds", "calc_durability_damage", "get_hp_regen_interval", "calc_hp_regen_amount", "calc_mp_regen_amount"}
-	define := func(body string) string {
-		src := ""
-		for _, n := range names {
-			src += "function " + n + "() " + body + " end\n"
-		}
-		return src
-	}
-	for mode, src := range map[string]string{
-		"缺函式":    "",
-		"執行錯誤":   define(`error("boom")`),
-		"回傳字串":   define(`return "oops"`),
-		"回傳 nil": define(`return nil`),
-	} {
-		t.Run(mode, func(t *testing.T) {
-			got := snapshot(scriptEngine(t, src))
-			if got["melee"] != (CombatResult{IsHit: true, Damage: 1}) && mode != "回傳 nil" {
-				t.Errorf("melee=%+v", got["melee"])
-			}
-			if got["enchant"] != (EnchantResult{Result: "fail"}) {
-				t.Errorf("enchant=%+v", got["enchant"])
-			}
-			if got["pkLawful"] != (PKLawfulResult{NewLawful: 4000}) {
-				t.Errorf("pkLawful=%+v", got["pkLawful"])
-			}
-			if got["thresholds"] != (PKThresholds{Warning: 5, Punish: 10}) || got["pkTimers"] != (PKTimers{PinkNameTicks: 900, WantedTicks: 432000}) {
-				t.Errorf("PK 預設值錯誤 %+v %+v", got["thresholds"], got["pkTimers"])
-			}
-			if got["durability"] != (DurabilityResult{MaxDurability: 7}) || got["levelFrom"] != 0 || got["nonCancel"] != false {
-				t.Errorf("durability=%+v level=%v", got["durability"], got["levelFrom"])
-			}
-			for _, k := range []string{"buffNil", "potionNil", "createNil", "reviveNil", "tiersNil", "respawnNil", "homeNil", "aiNil"} {
-				if got[k] != true {
-					t.Errorf("%s 應為 nil", k)
-				}
-			}
-		})
+	e.SetNpcAI(nil)
+	if got := e.RunNpcAI(ctx); len(got) != 1 || got[0].Type != "attack" {
+		t.Errorf("還原後應為內建 AI：%+v", got)
 	}
 }

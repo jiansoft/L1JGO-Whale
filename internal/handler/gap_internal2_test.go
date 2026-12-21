@@ -257,11 +257,7 @@ func TestRestoreHelpersGuards(t *testing.T) {
 	if len(sent(p.Session)) != 0 {
 		t.Fatal("沒有腳本時不送配點資訊")
 	}
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	sendCharResetInfo(p.Session, &persist.CharacterRow{ClassType: 99}, p, &Deps{Log: zap.NewNop(), Scripting: engine})
 	sendCharResetInfo(p.Session, &persist.CharacterRow{ClassType: 1, Str: 60, Dex: 1, Con: 12, Wis: 12, Intel: 12, Cha: 12}, p, &Deps{Log: zap.NewNop(), Scripting: engine})
 	if n := len(sent(p.Session)); n != 1 {

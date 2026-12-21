@@ -21,20 +21,20 @@ func SendSummonPack(viewer *net.Session, sum *world.SummonInfo, viewerIsOwner bo
 	w.WriteH(uint16(sum.Y))
 	w.WriteD(sum.ID)
 	w.WriteH(uint16(sum.GfxID))
-	w.WriteC(0)                   // status (action sprite)
+	w.WriteC(0) // status (action sprite)
 	w.WriteC(byte(sum.Heading))
-	w.WriteC(0)                   // light size
-	w.WriteC(0)                   // move speed (0=normal)
-	w.WriteD(0)                   // exp (always 0)
-	w.WriteH(0)                   // lawful (always 0)
-	w.WriteS(sum.NameID)          // name string key
-	w.WriteS("")                  // title (empty for summons)
+	w.WriteC(0)          // light size
+	w.WriteC(0)          // move speed (0=normal)
+	w.WriteD(0)          // exp (always 0)
+	w.WriteH(0)          // lawful (always 0)
+	w.WriteS(sum.NameID) // name string key
+	w.WriteS("")         // title (empty for summons)
 
 	// Status flags — 1 if poisoned (not implemented yet, always 0)
 	w.WriteC(0x00)
 
-	w.WriteD(0)    // reserved
-	w.WriteS("")   // reserved string
+	w.WriteD(0)  // reserved
+	w.WriteS("") // reserved string
 
 	// Master name — shown under the summon's name
 	w.WriteS(masterName)
@@ -126,20 +126,20 @@ func SendDollPack(viewer *net.Session, doll *world.DollInfo, masterName string) 
 	w.WriteH(uint16(doll.Y))
 	w.WriteD(doll.ID)
 	w.WriteH(uint16(doll.GfxID))
-	w.WriteC(0)                   // status
+	w.WriteC(0) // status
 	w.WriteC(byte(doll.Heading))
-	w.WriteC(0)                   // light size (always 0 for dolls)
-	w.WriteC(0)                   // move speed
-	w.WriteD(0)                   // exp (always 0)
-	w.WriteH(0)                   // lawful (always 0)
-	w.WriteS(doll.NameID)         // name
-	w.WriteS("")                  // title
-	w.WriteC(0x00)                // status flags (always 0 for dolls)
-	w.WriteD(0)                   // reserved
-	w.WriteS("")                  // reserved string
-	w.WriteS(masterName)          // master name
-	w.WriteC(0x00)                // object classification
-	w.WriteC(0xFF)                // HP (always unknown)
+	w.WriteC(0)           // light size (always 0 for dolls)
+	w.WriteC(0)           // move speed
+	w.WriteD(0)           // exp (always 0)
+	w.WriteH(0)           // lawful (always 0)
+	w.WriteS(doll.NameID) // name
+	w.WriteS("")          // title
+	w.WriteC(0x00)        // status flags (always 0 for dolls)
+	w.WriteD(0)           // reserved
+	w.WriteS("")          // reserved string
+	w.WriteS(masterName)  // master name
+	w.WriteC(0x00)        // object classification
+	w.WriteC(0xFF)        // HP (always unknown)
 	w.WriteC(0x00)
 	w.WriteC(0x00)
 	w.WriteC(0x00)
@@ -153,8 +153,8 @@ func SendDollPack(viewer *net.Session, doll *world.DollInfo, masterName string) 
 // Java: S_PacketBox(56, remaining_seconds). Send 0 to clear.
 func sendDollTimer(sess *net.Session, seconds int32) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
-	w.WriteH(56)       // subtype 56 = doll timer
-	w.WriteD(seconds)  // remaining seconds (0 = clear)
+	w.WriteH(56)      // subtype 56 = doll timer
+	w.WriteD(seconds) // remaining seconds (0 = clear)
 	sess.Send(w.Bytes())
 }
 
@@ -170,20 +170,20 @@ func SendHierarchPack(viewer *net.Session, h *world.HierarchInfo, masterName str
 	w.WriteH(uint16(h.Y))
 	w.WriteD(h.ID)
 	w.WriteH(uint16(h.GfxID))
-	w.WriteC(0)                   // status
+	w.WriteC(0) // status
 	w.WriteC(byte(h.Heading))
-	w.WriteC(0)                   // light size
-	w.WriteC(0)                   // move speed
-	w.WriteD(0)                   // exp
-	w.WriteH(0)                   // lawful
-	w.WriteS(h.NameID)            // name
-	w.WriteS("")                  // title
-	w.WriteC(0x00)                // status flags
-	w.WriteD(0)                   // reserved
-	w.WriteS("")                  // reserved string
-	w.WriteS(masterName)          // master name
-	w.WriteC(0x00)                // object classification
-	w.WriteC(0xFF)                // HP (always unknown)
+	w.WriteC(0)          // light size
+	w.WriteC(0)          // move speed
+	w.WriteD(0)          // exp
+	w.WriteH(0)          // lawful
+	w.WriteS(h.NameID)   // name
+	w.WriteS("")         // title
+	w.WriteC(0x00)       // status flags
+	w.WriteD(0)          // reserved
+	w.WriteS("")         // reserved string
+	w.WriteS(masterName) // master name
+	w.WriteC(0x00)       // object classification
+	w.WriteC(0xFF)       // HP (always unknown)
 	w.WriteC(0x00)
 	w.WriteC(0x00)
 	w.WriteC(0x00)
@@ -206,20 +206,20 @@ func SendFollowerPack(viewer *net.Session, f *world.FollowerInfo) {
 	w.WriteH(uint16(f.Y))
 	w.WriteD(f.ID)
 	w.WriteH(uint16(f.GfxID))
-	w.WriteC(0)                   // status
+	w.WriteC(0) // status
 	w.WriteC(byte(f.Heading))
-	w.WriteC(0)                   // light size
-	w.WriteC(0)                   // move speed
-	w.WriteD(0)                   // exp (always 0)
-	w.WriteH(0)                   // lawful (always 0)
-	w.WriteS(f.NameID)            // name
-	w.WriteS("")                  // title
-	w.WriteC(0x00)                // status flags
-	w.WriteD(0)                   // reserved
-	w.WriteS("")                  // reserved string 1
-	w.WriteS("")                  // reserved string 2 (no master name for followers)
-	w.WriteC(0x00)                // object classification
-	w.WriteC(0xFF)                // HP (always unknown)
+	w.WriteC(0)        // light size
+	w.WriteC(0)        // move speed
+	w.WriteD(0)        // exp (always 0)
+	w.WriteH(0)        // lawful (always 0)
+	w.WriteS(f.NameID) // name
+	w.WriteS("")       // title
+	w.WriteC(0x00)     // status flags
+	w.WriteD(0)        // reserved
+	w.WriteS("")       // reserved string 1
+	w.WriteS("")       // reserved string 2 (no master name for followers)
+	w.WriteC(0x00)     // object classification
+	w.WriteC(0xFF)     // HP (always unknown)
 	w.WriteC(0x00)
 	w.WriteC(0x00)
 	w.WriteC(0x00)
@@ -249,18 +249,18 @@ func SendPetPack(viewer *net.Session, pet *world.PetInfo, viewerIsOwner bool, ma
 	if pet.Dead {
 		status = 8
 	}
-	w.WriteC(status)                  // action status
+	w.WriteC(status) // action status
 	w.WriteC(byte(pet.Heading))
-	w.WriteC(0)                       // light size
-	w.WriteC(byte(pet.MoveSpeed))     // move speed
-	w.WriteD(pet.Exp)                 // experience (pet-specific)
-	w.WriteH(uint16(pet.Lawful))      // lawful (pet-specific)
-	w.WriteS(pet.Name)                // pet name (custom)
-	w.WriteS("")                      // title (empty)
-	w.WriteC(0x00)                    // status flags (poison etc.)
-	w.WriteD(0)                       // reserved
-	w.WriteS("")                      // reserved string
-	w.WriteS(masterName)              // master display name
+	w.WriteC(0)                   // light size
+	w.WriteC(byte(pet.MoveSpeed)) // move speed
+	w.WriteD(pet.Exp)             // experience (pet-specific)
+	w.WriteH(uint16(pet.Lawful))  // lawful (pet-specific)
+	w.WriteS(pet.Name)            // pet name (custom)
+	w.WriteS("")                  // title (empty)
+	w.WriteC(0x00)                // status flags (poison etc.)
+	w.WriteD(0)                   // reserved
+	w.WriteS("")                  // reserved string
+	w.WriteS(masterName)          // master display name
 
 	w.WriteC(0x00) // object classification
 
@@ -353,21 +353,21 @@ func sendPetHpMeter(sess *net.Session, petID int32, hp, maxHP int32) {
 // Java: S_PetCtrlMenu uses S_OPCODE_CHARRESET.
 func sendPetCtrlMenu(sess *net.Session, pet *world.PetInfo, open bool) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHARSYNACK) // opcode 64
-	w.WriteC(0x0c) // sub-opcode for pet control
+	w.WriteC(0x0c)                                              // sub-opcode for pet control
 
 	if open {
-		w.WriteH(0x03)                // control mode (open)
-		w.WriteD(0)                   // reserved
-		w.WriteD(pet.ID)              // pet object ID
-		w.WriteD(0)                   // reserved
+		w.WriteH(0x03)   // control mode (open)
+		w.WriteD(0)      // reserved
+		w.WriteD(pet.ID) // pet object ID
+		w.WriteD(0)      // reserved
 		w.WriteH(uint16(pet.X))
 		w.WriteH(uint16(pet.Y))
 		w.WriteS(pet.Name)
 	} else {
-		w.WriteH(0x00)                // control mode (close)
-		w.WriteD(1)                   // close indicator
+		w.WriteH(0x00) // control mode (close)
+		w.WriteD(1)    // close indicator
 		w.WriteD(pet.ID)
-		w.WriteS("")                  // empty name
+		w.WriteS("") // empty name
 	}
 
 	sess.Send(w.Bytes())
@@ -383,11 +383,11 @@ func sendPetInventory(sess *net.Session, pet *world.PetInfo) {
 	w.WriteC(0x0b) // pet item type indicator
 
 	for _, item := range pet.Items {
-		w.WriteD(item.ObjectID)        // unique item object ID
-		w.WriteC(0x16)                 // type marker (always 0x16 for pet items — Java hardcoded)
-		w.WriteH(uint16(item.GfxID))   // graphics ID
-		w.WriteC(item.Bless)           // bless level
-		w.WriteD(item.Count)           // item count
+		w.WriteD(item.ObjectID)      // unique item object ID
+		w.WriteC(0x16)               // type marker (always 0x16 for pet items — Java hardcoded)
+		w.WriteH(uint16(item.GfxID)) // graphics ID
+		w.WriteC(item.Bless)         // bless level
+		w.WriteD(item.Count)         // item count
 		if item.Equipped {
 			w.WriteC(3) // equipped + identified
 		} else {
@@ -404,9 +404,9 @@ func sendPetInventory(sess *net.Session, pet *world.PetInfo) {
 // Java: S_PetEquipment via S_OPCODE_PACKETBOX.
 func sendPetEquipUpdate(sess *net.Session, pet *world.PetInfo, equipMode byte, equipStatus byte) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
-	w.WriteC(0x25)       // subtype: pet equipment
-	w.WriteC(equipMode)  // equipment type/mode
-	w.WriteD(pet.ID)     // pet object ID
+	w.WriteC(0x25)      // subtype: pet equipment
+	w.WriteC(equipMode) // equipment type/mode
+	w.WriteD(pet.ID)    // pet object ID
 	w.WriteC(equipStatus)
 	w.WriteC(byte(-pet.AC)) // pet AC
 	sess.Send(w.Bytes())

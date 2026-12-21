@@ -1,6 +1,6 @@
 module github.com/l1jgo/server
 
-go 1.27
+go 1.28rc1
 
 require (
 	github.com/BurntSushi/toml v1.6.0
@@ -8,7 +8,7 @@ require (
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/yuin/gopher-lua v1.1.2
 	go.uber.org/zap v1.28.0
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/text v0.45.0
 	gopkg.in/yaml.v3 v3.0.1
 )

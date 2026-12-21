@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -81,7 +82,7 @@ func TestNpcMobSkillAreaDecayPotionAppliesVisiblePlayersLikeJava(t *testing.T) {
 
 func withNpcAreaDecayPotionMobSkill(t *testing.T, s *NpcAISystem, reuseDelay int) {
 	t.Helper()
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("載入技能資料失敗: %v", err)
 	}
@@ -95,7 +96,7 @@ func withNpcAreaDecayPotionMobSkill(t *testing.T, s *NpcAISystem, reuseDelay int
         name: area-decay-potion
         type: 12
         mp_consume: 25
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14

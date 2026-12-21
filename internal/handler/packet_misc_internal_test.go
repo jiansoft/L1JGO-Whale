@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -44,7 +45,7 @@ func TestSmallNoticePackets(t *testing.T) {
 
 // 背包裡有結婚戒指與箭矢時要找得到，沒有時回零值。
 func TestFindRingAndArrow(t *testing.T) {
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatal(err)
 	}

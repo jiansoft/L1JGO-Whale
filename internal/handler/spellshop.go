@@ -103,7 +103,7 @@ func HandleBuyableSpell(sess *net.Session, r *packet.Reader, deps *Deps) {
 }
 
 // getAvailableSpells returns spells the player can learn but doesn't know yet.
-// Spell tier data is defined in Lua (scripts/skill/spellshop.lua).
+// Spell tier data is defined in Go (internal/skillcalc).
 func getAvailableSpells(player *world.PlayerInfo, deps *Deps) []*data.SkillInfo {
 	tiers := deps.Scripting.GetSpellTiers(int(player.ClassType))
 	if len(tiers) == 0 {
@@ -146,7 +146,7 @@ func getSpellCost(skill *data.SkillInfo, tiers []scripting.SpellTierInfo, charLe
 // sendSkillBuy sends S_SkillBuy (opcode 23) — lists available spells for purchase.
 func sendSkillBuy(sess *net.Session, skills []*data.SkillInfo) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_SKILL_BUY)
-	w.WriteD(100)                     // flag (matches Java)
+	w.WriteD(100) // flag (matches Java)
 	w.WriteH(uint16(len(skills)))
 	for _, sk := range skills {
 		w.WriteD(sk.SkillID)

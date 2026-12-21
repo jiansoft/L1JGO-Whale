@@ -54,19 +54,19 @@ type QuestStepEntry struct {
 
 // QuestAction 任務 NPC 動作處理定義。
 type QuestAction struct {
-	Cmd          string              `yaml:"cmd"`                     // 客戶端送來的動作字串
-	RequiresStep int32               `yaml:"requires_step,omitempty"` // 需要的任務步驟（0=不檢查）
-	MinLevel     int32               `yaml:"min_level,omitempty"`     // 最低等級（0=不檢查）
-	ClassMask    int32               `yaml:"class_mask,omitempty"`    // 職業限制（0=不限）
-	RequireItems []QuestItemRef      `yaml:"require_items,omitempty"` // 需持有的物品
-	ConsumeItems []QuestItemRef      `yaml:"consume_items,omitempty"` // 扣除的物品
-	GiveItems    []QuestItemRef      `yaml:"give_items,omitempty"`    // 給予的物品
-	GiveExp      int32               `yaml:"give_exp,omitempty"`      // 給予經驗值
-	GiveGold     int32               `yaml:"give_gold,omitempty"`     // 給予金幣
-	SetStep      int32               `yaml:"set_step,omitempty"`      // 設定新步驟（0=不變）
-	SuccessHtml  string              `yaml:"success_html,omitempty"`  // 成功後顯示的 htmlid
-	FailHtml     string              `yaml:"fail_html,omitempty"`     // 失敗時顯示的 htmlid
-	TeleportTo   *QuestTeleportDest  `yaml:"teleport_to,omitempty"`   // 傳送目的地
+	Cmd          string             `yaml:"cmd"`                     // 客戶端送來的動作字串
+	RequiresStep int32              `yaml:"requires_step,omitempty"` // 需要的任務步驟（0=不檢查）
+	MinLevel     int32              `yaml:"min_level,omitempty"`     // 最低等級（0=不檢查）
+	ClassMask    int32              `yaml:"class_mask,omitempty"`    // 職業限制（0=不限）
+	RequireItems []QuestItemRef     `yaml:"require_items,omitempty"` // 需持有的物品
+	ConsumeItems []QuestItemRef     `yaml:"consume_items,omitempty"` // 扣除的物品
+	GiveItems    []QuestItemRef     `yaml:"give_items,omitempty"`    // 給予的物品
+	GiveExp      int32              `yaml:"give_exp,omitempty"`      // 給予經驗值
+	GiveGold     int32              `yaml:"give_gold,omitempty"`     // 給予金幣
+	SetStep      int32              `yaml:"set_step,omitempty"`      // 設定新步驟（0=不變）
+	SuccessHtml  string             `yaml:"success_html,omitempty"`  // 成功後顯示的 htmlid
+	FailHtml     string             `yaml:"fail_html,omitempty"`     // 失敗時顯示的 htmlid
+	TeleportTo   *QuestTeleportDest `yaml:"teleport_to,omitempty"`   // 傳送目的地
 }
 
 // QuestItemRef 任務物品引用。
@@ -90,10 +90,10 @@ type questFile struct {
 
 // QuestTable 任務資料索引表。
 type QuestTable struct {
-	templates map[int32]*QuestTemplate            // quest_id → template
-	byNpc     map[int32][]*QuestNpcDialog          // npc_id → 該 NPC 關聯的任務對話列表
-	byQuest   map[int32][]*QuestNpcDialog          // quest_id → 關聯的 NPC 對話列表
-	npcAction map[questActionKey]*QuestAction       // (npc_id, cmd) → action
+	templates map[int32]*QuestTemplate        // quest_id → template
+	byNpc     map[int32][]*QuestNpcDialog     // npc_id → 該 NPC 關聯的任務對話列表
+	byQuest   map[int32][]*QuestNpcDialog     // quest_id → 關聯的 NPC 對話列表
+	npcAction map[questActionKey]*QuestAction // (npc_id, cmd) → action
 }
 
 // questActionKey 是 NPC 動作查詢鍵。

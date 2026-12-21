@@ -13,7 +13,7 @@
 
 ## 執行
 
-需要 Go 1.27 以上與遊戲用的 PostgreSQL。在 repo 根目錄執行，Windows 也可用 `start-web.cmd`：
+需要 Go 1.28rc1 以上與遊戲用的 PostgreSQL。在 repo 根目錄執行，Windows 也可用 `start-web.cmd`：
 
 ```powershell
 go run ./cmd/l1jgo-web -client-dir "D:\你的\天堂客戶端目錄"
@@ -79,7 +79,7 @@ prod 的遊戲目錄需要有：
 
 - 編譯出的 `l1jgo-web` 執行檔（樣板與 JavaScript 已內嵌）
 - `config/server.toml`（讀資料庫連線）
-- `data/yaml/`、`scripts/core/tables.lua`（名稱與經驗表）
+- `data/yaml/`（名稱）；經驗表內建於伺服器（`internal/expcalc`）
 - `data/icons/`（匯出的圖示）
 
 在遊戲目錄直接執行即可。預設只能從本機瀏覽；要讓別台電腦連線需設 `L1JGO_WEB_PASSWORD` 並加 `-addr 0.0.0.0:8080`。
@@ -128,7 +128,7 @@ go run ./cmd/l1jgo-web
 - 只寫入有改動的欄位。能力值與上限是基礎值，不含裝備與 Buff 加成。
 - 改等級會把經驗值設為該級起點；勾選「一併增減 HP/MP 上限」時，依遊戲的升級公式逐級加減。
 - 上限增減多少，目前的 HP/MP 就跟著增減。
-- 升級公式需要完整的 `scripts/` 目錄；只有 `tables.lua` 時，這個選項不會出現。
+- 依等級增減 HP/MP 使用與遊戲伺服器相同的升級公式（`internal/charcalc`），不需要 `scripts/` 目錄。
 - 伺服器異常終止後帳號可能殘留「在線」狀態，此時網頁也會拒絕修改。
 
 ## 編輯 Buff
@@ -136,7 +136,7 @@ go run ./cmd/l1jgo-web
 角色頁 Buff 區塊按「✎ 編輯 Buff」。勾選是加上、取消勾選是移除，持續分鐘數套用在新加的 Buff（可勾選讓原有的一起改）。
 
 - 同樣需要管理密碼，帳號在線時不能修改；下次進入遊戲生效。
-- 加成數值取自 `scripts/combat/buffs.lua`，需要完整的 `scripts/` 目錄，否則按鈕不會出現。
+- 加成數值取自伺服器內建的 Buff 表（`internal/combat/buffs.go`），與遊戲伺服器相同，不再需要 `scripts/` 目錄。
 - 互斥的 Buff 會由新的取代舊的；一次勾選兩個互斥項目會被拒絕。
 - 只列出重新登入後效果仍在的 Buff。抗性類（龍之眼的昏迷、凍結抗性等）不存入資料庫，所以不提供新增。
 - 目前身上其他的狀態（例如變身）只能移除。

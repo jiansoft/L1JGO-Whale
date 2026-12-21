@@ -4,10 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
-	"strconv"
-	"strings"
 
+	"github.com/l1jgo/server/internal/expcalc"
 	"gopkg.in/yaml.v3"
 )
 
@@ -101,6 +99,7 @@ func loadGameData(dir string) (*gameData, error) {
 		maps:   map[int32]string{},
 		npcs:   map[int32]string{},
 		quests: map[int32]string{},
+		exp:    map[int]int64{},
 	}
 
 	var itemFile struct {
@@ -172,32 +171,11 @@ func loadGameData(dir string) (*gameData, error) {
 		gd.quests[v.ID] = v.Name
 	}
 
-	lua, err := os.ReadFile(filepath.Join(dir, "scripts", "core", "tables.lua"))
-	if err != nil {
-		return nil, fmt.Errorf("讀取經驗表: %w", err)
+	// 經驗表是伺服器內建的（expcalc），網頁與遊戲共用同一份
+	for lv := 1; lv <= expcalc.MaxLevel+1; lv++ {
+		gd.exp[lv] = int64(expcalc.ForLevel(lv))
 	}
-	gd.exp = parseExpTable(string(lua))
 	return gd, nil
-}
-
-var expEntry = regexp.MustCompile(`\[(\d+)\]\s*=\s*(\d+)`)
-
-// parseExpTable 取出 tables.lua 的 EXP_TABLE 區塊，避免在這裡複製一份經驗表。
-func parseExpTable(lua string) map[int]int64 {
-	table := map[int]int64{}
-	_, body, ok := strings.Cut(lua, "EXP_TABLE = {")
-	if !ok {
-		return table
-	}
-	body, _, _ = strings.Cut(body, "}")
-	for _, m := range expEntry.FindAllStringSubmatch(body, -1) {
-		lv, err1 := strconv.Atoi(m[1])
-		exp, err2 := strconv.ParseInt(m[2], 10, 64)
-		if err1 == nil && err2 == nil {
-			table[lv] = exp
-		}
-	}
-	return table
 }
 
 // expPercent 回傳目前等級內的經驗百分比；查不到經驗表時回傳 false。

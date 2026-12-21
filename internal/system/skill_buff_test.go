@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -13,7 +14,7 @@ func newSkillBuffTestSystem(t *testing.T, ws *world.State) *SkillSystem {
 	t.Helper()
 	s := newSkillTestSystem(t, ws)
 
-	skills, err := data.LoadSkillTable("../../data/yaml/skill_list.yaml")
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("載入技能資料失敗: %v", err)
 	}

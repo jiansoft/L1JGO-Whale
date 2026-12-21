@@ -2,57 +2,47 @@ package system
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"testing"
 
+	"github.com/l1jgo/server/internal/mobai"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
 
-// allCommands 讓 AI 腳本一次回傳所有指令類型，參數故意指向不存在的資料。
-const allCommands = `
-function npc_ai(ctx)
-  local out = {}
-  local function add(t, extra)
-    local c = {type = t, act_no = 1, skill_id = 0, summon_id = 0, poly_id = 0, gfx_id = 0, act_id = 1, leverage = 0}
-    for k, v in pairs(extra or {}) do c[k] = v end
-    out[#out + 1] = c
-  end
-  for _, t in ipairs({"skill", "summon", "poly", "area_shock_stun", "area_silence", "area_cancellation",
-    "area_weapon_break", "area_potion_turn_to_damage", "area_pollute_water_wave", "area_heal_turn_to_damage",
-    "area_wind_shackle", "area_debuff", "area_decay_potion", "area_poison", "spawn_effect", "area_curse_paralyze"}) do
-    add(t)
-  end
-  add("skill", {companion_target_id = 999999})
-  add("skill", {change_target = 2, skill_id = 999999})
-  add("skill", {change_target = 3, skill_type = 1, trigger_range = 5})
-  add("skill", {skill_id = 999999, skill_type = 2})
-  add("summon", {summon_id = 999999, summon_min = 1, summon_max = 1})
-  add("area_poison", {summon_id = 999999})
-  add("spawn_effect", {summon_id = 999999})
-  add("area_debuff", {skill_id = 999999})
-  for _, t in ipairs({"attack", "ranged_attack", "flee", "move_toward", "wander", "lose_aggro", "idle"}) do
-    add(t, {dir = -1})
-  end
-  return out
-end
-`
+// allCommands 讓 AI 一次回傳所有指令類型，參數故意指向不存在的資料。
+func allCommands(mobai.AIContext) []mobai.AICommand {
+	var out []mobai.AICommand
+	add := func(typ string, edit ...func(*mobai.AICommand)) {
+		c := mobai.AICommand{Type: typ, ActNo: 1, ActID: 1}
+		for _, e := range edit {
+			e(&c)
+		}
+		out = append(out, c)
+	}
+	for _, typ := range []string{"skill", "summon", "poly", "area_shock_stun", "area_silence", "area_cancellation",
+		"area_weapon_break", "area_potion_turn_to_damage", "area_pollute_water_wave", "area_heal_turn_to_damage",
+		"area_wind_shackle", "area_debuff", "area_decay_potion", "area_poison", "spawn_effect", "area_curse_paralyze"} {
+		add(typ)
+	}
+	add("skill", func(c *mobai.AICommand) { c.CompanionTargetID = 999999 })
+	add("skill", func(c *mobai.AICommand) { c.ChangeTarget, c.SkillID = 2, 999999 })
+	add("skill", func(c *mobai.AICommand) { c.ChangeTarget, c.SkillType, c.TriggerRange = 3, 1, 5 })
+	add("skill", func(c *mobai.AICommand) { c.SkillID, c.SkillType = 999999, 2 })
+	add("summon", func(c *mobai.AICommand) { c.SummonID, c.SummonMin, c.SummonMax = 999999, 1, 1 })
+	add("area_poison", func(c *mobai.AICommand) { c.SummonID = 999999 })
+	add("spawn_effect", func(c *mobai.AICommand) { c.SummonID = 999999 })
+	add("area_debuff", func(c *mobai.AICommand) { c.SkillID = 999999 })
+	for _, typ := range []string{"attack", "ranged_attack", "flee", "move_toward", "wander", "lose_aggro", "idle"} {
+		add(typ, func(c *mobai.AICommand) { c.Dir = -1 })
+	}
+	return out
+}
 
 // 無論 NPC 能不能施法、目標是否還在，AI 回傳的任何指令都不可造成錯誤。
 func TestNpcAIExecutesEveryCommandSafely(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, "core"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "core", "ai.lua"), []byte(allCommands), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	engine, err := scripting.NewEngine(dir, zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
+	engine.SetNpcAI(allCommands)
 	w := newFullWorld(t)
 	w.deps.Scripting = engine
 	p := w.player(t, 1, "誘餌")
@@ -123,7 +113,7 @@ func TestNpcAIExecutesEveryCommandSafely(t *testing.T) {
 		"poison": w.npcAI.executeNpcAreaPoisonLikeJava(mob, 45008, 1, 1), "curse": w.npcAI.executeNpcAreaCurseParalyzeLikeJava(mob, 1),
 		"debuff": w.npcAI.executeNpcAreaDebuffLikeJava(mob, 66, 1, 1, 0), "decay": w.npcAI.executeNpcAreaDecayPotionLikeJava(mob, 1),
 		"shackle": w.npcAI.executeNpcAreaWindShackleLikeJava(mob, 1, 1), "stun": w.npcAI.executeNpcAreaShockStun(mob, 1),
-		"spawn": w.npcAI.executeNpcSpawnEffectLikeJava(mob, 45008, 1, 1),
+		"spawn":  w.npcAI.executeNpcSpawnEffectLikeJava(mob, 45008, 1, 1),
 		"status": w.npcAI.executeNpcSpecialAreaStatusLikeJava(mob, 1, 1, 1, false),
 	} {
 		if used {

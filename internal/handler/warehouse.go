@@ -111,8 +111,8 @@ func SendWarehouseList(sess *net.Session, npcObjID int32, whType int16, items []
 			w.WriteC(it.UseType) // personal/clan: actual useType
 		}
 		w.WriteH(uint16(it.InvGfx)) // inventory graphic
-		w.WriteC(byte(it.Bless))     // bless state
-		w.WriteD(it.Count)           // stack count
+		w.WriteC(byte(it.Bless))    // bless state
+		w.WriteD(it.Count)          // stack count
 		if it.Identified {
 			w.WriteC(1)
 		} else {

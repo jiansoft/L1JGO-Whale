@@ -67,16 +67,6 @@ func TestDecodeTBTRejectsTruncatedData(t *testing.T) {
 	}
 }
 
-func TestParseExpTableHandlesMissingBlock(t *testing.T) {
-	if got := parseExpTable("沒有經驗表"); len(got) != 0 {
-		t.Fatalf("%v", got)
-	}
-	got := parseExpTable("EXP_TABLE = {\n [1] = 0, [2] = 125,\n [3]=300 }\nOTHER = { [9] = 99 }")
-	if len(got) != 3 || got[2] != 125 || got[3] != 300 {
-		t.Fatalf("%v", got)
-	}
-}
-
 func TestConflictGroupLabels(t *testing.T) {
 	defs := map[int32]scripting.BuffEffect{
 		1: {AC: -1}, 2: {Str: 1}, 3: {Dex: 1}, 4: {DmgMod: 1}, 5: {Cha: 1}, 6: {AC: -2},

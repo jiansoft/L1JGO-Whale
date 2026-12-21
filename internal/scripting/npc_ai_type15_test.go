@@ -7,11 +7,7 @@ import (
 )
 
 func TestRunNpcAIMobSkillTypeFifteenIgnoresMpAndReturnsAreaPoisonLikeJava(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	defer engine.Close()
+	engine := NewEngine(zap.NewNop())
 
 	cmds := engine.RunNpcAI(AIContext{
 		NpcID:      45625,
@@ -26,7 +22,7 @@ func TestRunNpcAIMobSkillTypeFifteenIgnoresMpAndReturnsAreaPoisonLikeJava(t *tes
 		Skills: []MobSkillEntry{
 			{
 				Type:          15,
-				TriggerRandom: 1,
+				TriggerRandom: 100,
 				TriggerRange:  -2,
 				MpConsume:     25,
 				ActID:         19,

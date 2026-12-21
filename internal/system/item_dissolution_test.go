@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
@@ -14,7 +15,7 @@ import (
 
 func newDissolutionTestSystem(t *testing.T, ws *world.State) *ItemUseSystem {
 	t.Helper()
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品表失敗: %v", err)
 	}
@@ -150,7 +151,7 @@ func TestItemDissolutionRejectsEquippedArmor(t *testing.T) {
 
 func mustLoadDissolutionTestItems(t *testing.T) *data.ItemTable {
 	t.Helper()
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品表失敗: %v", err)
 	}

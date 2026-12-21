@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
@@ -14,7 +15,7 @@ import (
 // 妖精屬性：只有妖精能選、選過不能再選、立即存檔；init 去除屬性並忘記有屬性的妖精魔法。
 func TestElfAttributeSelection(t *testing.T) {
 	deps := newServerDeps(t)
-	deps.Skills = must[*data.SkillTable](t)(data.LoadSkillTable("../../data/yaml/skill_list.yaml"))
+	deps.Skills = must[*data.SkillTable](t)(datatest.Skills())
 	ctx := t.Context()
 	if _, err := deps.AccountRepo.Create(ctx, "elf", "pw-123456", "", ""); err != nil {
 		t.Fatal(err)

@@ -20,12 +20,12 @@ import (
 
 // 龍門常數
 const (
-	dragonKeyItemID  int32 = 47010 // 龍之鑰匙物品 ID
-	keeperAntharas   int32 = 70932 // 安塔瑞斯門衛 NPC ID
-	keeperFafurion   int32 = 70937 // 法利昂門衛 NPC ID
-	keeperLindvior   int32 = 70934 // 林德拜爾門衛 NPC ID
-	keeperMaxPerType       = 6     // 每種門衛最大數量
-	keeperLifetimeSec      = 7200  // 門衛存活時間（秒）
+	dragonKeyItemID   int32 = 47010 // 龍之鑰匙物品 ID
+	keeperAntharas    int32 = 70932 // 安塔瑞斯門衛 NPC ID
+	keeperFafurion    int32 = 70937 // 法利昂門衛 NPC ID
+	keeperLindvior    int32 = 70934 // 林德拜爾門衛 NPC ID
+	keeperMaxPerType        = 6     // 每種門衛最大數量
+	keeperLifetimeSec       = 7200  // 門衛存活時間（秒）
 
 	msgCannotUseHere int = 1892 // 此處無法使用
 )

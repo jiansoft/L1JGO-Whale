@@ -488,13 +488,9 @@ func run() error {
 	trapMgr := world.NewTrapManager(trapData, mapDataTable)
 	printStat("陷阱實例", trapMgr.Count())
 
-	// 5b. Initialize Lua scripting engine
-	luaEngine, err := scripting.NewEngine("scripts", log)
-	if err != nil {
-		return fmt.Errorf("lua engine: %w", err)
-	}
-	defer luaEngine.Close()
-	printOK("Lua 腳本載入完成")
+	// 5b. 遊戲規則計算入口（戰鬥、升級、道具、怪物 AI 等，全部是 Go 實作）
+	rulesEngine := scripting.NewEngine(log)
+	printOK("遊戲規則載入完成")
 
 	// 5d. Load clans from DB
 	clanCount, err := loadClans(ctx, worldState, clanRepo)
@@ -534,7 +530,7 @@ func run() error {
 		Config:           cfg,
 		Log:              log,
 		World:            worldState,
-		Scripting:        luaEngine,
+		Scripting:        rulesEngine,
 		NpcActions:       npcActionTable,
 		Items:            itemTable,
 		Shops:            shopTable,
@@ -774,7 +770,7 @@ func run() error {
 	runner.Register(system.NewNpcAISystem(worldState, deps))
 	runner.Register(system.NewCompanionAISystem(worldState, deps))
 	// Phase 3: Post-update
-	regenSys := system.NewRegenSystem(worldState, luaEngine, houseTable, cfg)
+	regenSys := system.NewRegenSystem(worldState, rulesEngine, houseTable, cfg)
 	// 水下、魔族神殿、古代空間每次回血判定會扣 HP（Java HpRegeneration）
 	regenSys.SetEnvDrain(func(mapID int16) bool {
 		info := mapDataTable.GetInfo(mapID)
@@ -829,6 +825,14 @@ func run() error {
 	// - inputPoll (2ms)：runner.TickPhase(PhaseInput) 只執行 Phase 0
 	// Phase 0 高頻運行讓封包處理延遲從 0~200ms 降至 0~2ms（超越 Java 的 ~10ms）。
 	// Phase 1-6 維持 200ms 頻率，所有 tick 計數邏輯（Buff、回血、AI）不受影響。
+	// tick 超過週期代表遊戲迴圈跟不上，記錄最慢的 System 作為效能優化的依據
+	runner.OnSlowTick(cfg.Network.TickRate, func(t coresys.SlowTick) {
+		log.Warn("遊戲迴圈超時",
+			zap.Duration("total", t.Total),
+			zap.String("slowest", t.Slowest),
+			zap.Int("phase", int(t.SlowestPhase)),
+			zap.Duration("spent", t.SlowestSpent))
+	})
 	systemTicker := time.NewTicker(cfg.Network.TickRate)
 	inputPoll := time.NewTicker(2 * time.Millisecond)
 	defer systemTicker.Stop()

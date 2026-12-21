@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
@@ -54,10 +55,7 @@ func TestGiveDropToPlayerSendsItemBoardForNormalItem(t *testing.T) {
 }
 
 func TestAddExpSendsShowDropForExpGain(t *testing.T) {
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	player := &world.PlayerInfo{
 		SessionID: 1,
 		Session:   newSkillTestSession(t, 1),
@@ -83,7 +81,7 @@ func TestAddExpSendsShowDropForExpGain(t *testing.T) {
 
 func newPacketBoxDropItemUseSystem(t *testing.T, ws *world.State) *ItemUseSystem {
 	t.Helper()
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入道具資料失敗: %v", err)
 	}

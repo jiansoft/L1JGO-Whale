@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -70,7 +71,7 @@ func withNpcPolyMobSkill(t *testing.T, s *NpcAISystem, polyID int32) {
         name: group-poly
         type: 4
         mp_consume: 0
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14
@@ -97,11 +98,11 @@ func withNpcPolyMobSkill(t *testing.T, s *NpcAISystem, polyID int32) {
 	if err != nil {
 		t.Fatalf("載入 mob skill 測試資料失敗: %v", err)
 	}
-	polys, err := data.LoadPolymorphTable("../../data/yaml/polymorph_list.yaml")
+	polys, err := datatest.Polymorphs()
 	if err != nil {
 		t.Fatalf("載入 polymorph 測試資料失敗: %v", err)
 	}
-	skills, err := data.LoadSkillTable("../../data/yaml/skill_list.yaml")
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("載入 skill 測試資料失敗: %v", err)
 	}

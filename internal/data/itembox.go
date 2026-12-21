@@ -54,9 +54,9 @@ type itemBoxFile struct {
 
 // ItemBoxTable 寶箱物品資料表。
 type ItemBoxTable struct {
-	boxMap    map[int32][]BoxItem    // box_item_id → 隨機抽取列表
-	allMap    map[int32][]BoxAllItem // box_item_id → 全給列表
-	keyMap    map[int32][]BoxKeyItem // key_item_id → 鑰匙開啟列表
+	boxMap map[int32][]BoxItem    // box_item_id → 隨機抽取列表
+	allMap map[int32][]BoxAllItem // box_item_id → 全給列表
+	keyMap map[int32][]BoxKeyItem // key_item_id → 鑰匙開啟列表
 }
 
 // GetBox 取得隨機寶箱的可掉落物品列表。

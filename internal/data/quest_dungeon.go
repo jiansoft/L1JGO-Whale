@@ -19,10 +19,10 @@ import (
 type RoundTrigger string
 
 const (
-	RoundTriggerOnEnter       RoundTrigger = "on_enter"        // 進場即出生（保留給 id != -1 的後續輪）
-	RoundTriggerOnRoundClear  RoundTrigger = "on_round_clear"  // 上一輪 NPC 全清
-	RoundTriggerOnTimer       RoundTrigger = "on_timer"        // 進場 N 秒後
-	RoundTriggerOnLua         RoundTrigger = "on_lua"          // Lua hook 主動觸發
+	RoundTriggerOnEnter      RoundTrigger = "on_enter"       // 進場即出生（保留給 id != -1 的後續輪）
+	RoundTriggerOnRoundClear RoundTrigger = "on_round_clear" // 上一輪 NPC 全清
+	RoundTriggerOnTimer      RoundTrigger = "on_timer"       // 進場 N 秒後
+	RoundTriggerOnLua        RoundTrigger = "on_lua"         // Lua hook 主動觸發
 )
 
 // DungeonDef 副本定義（單一副本的完整宣告）。
@@ -63,17 +63,17 @@ const (
 //   - 每條 Line 有獨立 delay（從 trigger 時間零點起算）
 //   - 文字以浮空（type=0）廣播，不進入聊天歷史
 type DungeonScene struct {
-	ID         string         `yaml:"id"`                    // 識別字串（除錯用，可空）
-	Trigger    SceneTrigger   `yaml:"trigger"`
-	Round      int32          `yaml:"round,omitempty"`       // trigger=on_round_clear 時對應的 round id
-	Timer      int32          `yaml:"timer,omitempty"`       // trigger=on_timer 時觸發秒數
-	AnchorNpc  int32          `yaml:"anchor_npc,omitempty"`  // NPC 對白定位（找該副本內第一個此 NpcID 的 NPC）
-	Lines      []DungeonSceneLine `yaml:"lines"`
+	ID        string             `yaml:"id"` // 識別字串（除錯用，可空）
+	Trigger   SceneTrigger       `yaml:"trigger"`
+	Round     int32              `yaml:"round,omitempty"`      // trigger=on_round_clear 時對應的 round id
+	Timer     int32              `yaml:"timer,omitempty"`      // trigger=on_timer 時觸發秒數
+	AnchorNpc int32              `yaml:"anchor_npc,omitempty"` // NPC 對白定位（找該副本內第一個此 NpcID 的 NPC）
+	Lines     []DungeonSceneLine `yaml:"lines"`
 }
 
 // DungeonSceneLine 單一行對白。
 type DungeonSceneLine struct {
-	Delay   int32        `yaml:"delay"`         // ms（從 trigger 起算）
+	Delay   int32        `yaml:"delay"` // ms（從 trigger 起算）
 	Speaker SceneSpeaker `yaml:"speaker"`
 	Text    string       `yaml:"text"`
 }
@@ -81,14 +81,14 @@ type DungeonSceneLine struct {
 // DungeonEntrySpec 進場條件（資料驅動 DSL）。
 // 全部欄位皆為可選；空值代表不檢查。
 type DungeonEntrySpec struct {
-	MinLevel          int32                       `yaml:"min_level,omitempty"`
-	MaxLevel          int32                       `yaml:"max_level,omitempty"`           // 0=不限
-	ClassMask         int32                       `yaml:"class_mask,omitempty"`          // 0=不限；位元和上限 127（3.80C 無戰士）
-	RequiredItems     []DungeonRequiredItem       `yaml:"required_items,omitempty"`      // 全部必須持有
-	RequiredQuestStep []DungeonRequiredQuestStep  `yaml:"required_quest_step,omitempty"` // 全部必須符合
-	ForbiddenBuffs    []int32                     `yaml:"forbidden_buffs,omitempty"`     // 持有任一即拒絕
-	TeleportTo        *DungeonEntryDest           `yaml:"teleport_to,omitempty"`         // 進場座標（map_id 隱含為副本 map_id）
-	RejectMessage     int32                       `yaml:"reject_message,omitempty"`      // 拒絕時送 S_ServerMessage(N)
+	MinLevel          int32                      `yaml:"min_level,omitempty"`
+	MaxLevel          int32                      `yaml:"max_level,omitempty"`           // 0=不限
+	ClassMask         int32                      `yaml:"class_mask,omitempty"`          // 0=不限；位元和上限 127（3.80C 無戰士）
+	RequiredItems     []DungeonRequiredItem      `yaml:"required_items,omitempty"`      // 全部必須持有
+	RequiredQuestStep []DungeonRequiredQuestStep `yaml:"required_quest_step,omitempty"` // 全部必須符合
+	ForbiddenBuffs    []int32                    `yaml:"forbidden_buffs,omitempty"`     // 持有任一即拒絕
+	TeleportTo        *DungeonEntryDest          `yaml:"teleport_to,omitempty"`         // 進場座標（map_id 隱含為副本 map_id）
+	RejectMessage     int32                      `yaml:"reject_message,omitempty"`      // 拒絕時送 S_ServerMessage(N)
 }
 
 // DungeonRequiredItem 進場需持有的物品。
@@ -113,9 +113,9 @@ type DungeonEntryDest struct {
 
 // DungeonExitSpec 結束規則。
 type DungeonExitSpec struct {
-	TeleportTo    *DungeonExitDest   `yaml:"teleport_to,omitempty"`     // 倖存者傳送目的地
-	CleanupItems  []int32            `yaml:"cleanup_items,omitempty"`   // 離場刪除的物品 ID
-	RewardOnClear []DungeonReward    `yaml:"reward_on_clear,omitempty"` // 通關獎勵（最後一隻怪死亡觸發）
+	TeleportTo    *DungeonExitDest `yaml:"teleport_to,omitempty"`     // 倖存者傳送目的地
+	CleanupItems  []int32          `yaml:"cleanup_items,omitempty"`   // 離場刪除的物品 ID
+	RewardOnClear []DungeonReward  `yaml:"reward_on_clear,omitempty"` // 通關獎勵（最後一隻怪死亡觸發）
 }
 
 // DungeonExitDest 結束傳送目的地（含 map_id）。
@@ -136,10 +136,10 @@ type DungeonReward struct {
 
 // DungeonRound 單一輪次的出生規則。
 type DungeonRound struct {
-	ID      int32           `yaml:"id"`                // -1=入場、>=0=後續
-	Trigger RoundTrigger    `yaml:"trigger,omitempty"` // 預設：id=-1 時 on_enter，其他需明確指定
-	Timer   int32           `yaml:"timer,omitempty"`   // trigger=on_timer 時的秒數
-	Spawns  []DungeonSpawn  `yaml:"spawns"`
+	ID      int32          `yaml:"id"`                // -1=入場、>=0=後續
+	Trigger RoundTrigger   `yaml:"trigger,omitempty"` // 預設：id=-1 時 on_enter，其他需明確指定
+	Timer   int32          `yaml:"timer,omitempty"`   // trigger=on_timer 時的秒數
+	Spawns  []DungeonSpawn `yaml:"spawns"`
 
 	// RandomPick 若為 true，spawns 不全部執行；改為從中**隨機選擇 1 條** spawn 執行（用於 Boss 三選一）。
 	// 對應火龍窟「最終 Boss 隨機出現一種」需求。其他 round 不應啟用此旗標。
@@ -153,8 +153,8 @@ type DungeonRound struct {
 type DungeonSpawn struct {
 	NpcID   int32   `yaml:"npc_id"`
 	Count   int32   `yaml:"count"`
-	Area    []int32 `yaml:"area,omitempty"`    // [x1, y1, x2, y2]
-	Fixed   []int32 `yaml:"fixed,omitempty"`   // [x, y]
+	Area    []int32 `yaml:"area,omitempty"`  // [x1, y1, x2, y2]
+	Fixed   []int32 `yaml:"fixed,omitempty"` // [x, y]
 	Heading int16   `yaml:"heading,omitempty"`
 	GroupID int32   `yaml:"group_id,omitempty"` // 0=無隊伍
 
@@ -166,12 +166,12 @@ type DungeonSpawn struct {
 
 // DungeonHookSpec Lua hook 路徑（格式 "scripts/dungeons/xxx.lua#func_name"）。
 type DungeonHookSpec struct {
-	OnEnter         string `yaml:"on_enter,omitempty"`
-	OnNpcDeath      string `yaml:"on_npc_death,omitempty"`
-	OnLastMobDeath  string `yaml:"on_last_mob_death,omitempty"`
-	OnPlayerDeath   string `yaml:"on_player_death,omitempty"`
-	OnTimeOut       string `yaml:"on_time_out,omitempty"`
-	OnExit          string `yaml:"on_exit,omitempty"`
+	OnEnter        string `yaml:"on_enter,omitempty"`
+	OnNpcDeath     string `yaml:"on_npc_death,omitempty"`
+	OnLastMobDeath string `yaml:"on_last_mob_death,omitempty"`
+	OnPlayerDeath  string `yaml:"on_player_death,omitempty"`
+	OnTimeOut      string `yaml:"on_time_out,omitempty"`
+	OnExit         string `yaml:"on_exit,omitempty"`
 }
 
 // dungeonFile YAML 根結構。

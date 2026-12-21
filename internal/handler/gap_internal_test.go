@@ -68,11 +68,7 @@ func TestCharConfigAndMailListPackets(t *testing.T) {
 }
 
 func TestBaseHPMPGrowsWithLevel(t *testing.T) {
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer engine.Close()
+	engine := scripting.NewEngine(zap.NewNop())
 	deps := &Deps{Scripting: engine}
 	for class := int16(0); class < 7; class++ {
 		lowHP, lowMP := calcBaseHPMP(class, 1, 18, 18, deps)

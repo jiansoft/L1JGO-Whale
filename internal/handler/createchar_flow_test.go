@@ -27,12 +27,9 @@ func newCreateFlow(t *testing.T) createFlow {
 	deps.AccountRepo = persist.NewAccountRepo(db)
 	deps.ItemRepo = persist.NewItemRepo(db)
 	deps.Config.Character.DefaultSlots = 2
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
+	var err error
 	deps.BeginnerItems, err = data.LoadBeginnerItemTable("../../data/yaml/beginner_items.yaml", deps.Items)
 	if err != nil {
 		t.Fatal(err)

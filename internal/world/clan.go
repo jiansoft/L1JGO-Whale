@@ -47,7 +47,7 @@ type ClanInfo struct {
 	ClanName     string
 	LeaderID     int32
 	LeaderName   string
-	FoundDate    int32  // Unix timestamp in seconds
+	FoundDate    int32 // Unix timestamp in seconds
 	HasCastle    int32
 	HasHouse     int32
 	Announcement []byte // up to 478 bytes Big5 encoded

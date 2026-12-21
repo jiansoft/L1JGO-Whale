@@ -19,20 +19,20 @@ func HandleVersion(sess *net.Session, r *packet.Reader, deps *Deps) {
 	uptime := int32(now.Unix() - cfg.Server.StartTime)
 
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_VERSION_CHECK)
-	w.WriteC(0x00)                    // auth ok marker
-	w.WriteC(byte(cfg.Server.ID))     // server ID
-	w.WriteDU(0x07cbf4dd)             // server version 3.80C Taiwan
-	w.WriteDU(0x07cbf4dd)             // cache version
-	w.WriteDU(0x77fc692d)             // auth version
-	w.WriteDU(0x07cbf4d9)             // npc version
+	w.WriteC(0x00)                        // auth ok marker
+	w.WriteC(byte(cfg.Server.ID))         // server ID
+	w.WriteDU(0x07cbf4dd)                 // server version 3.80C Taiwan
+	w.WriteDU(0x07cbf4dd)                 // cache version
+	w.WriteDU(0x77fc692d)                 // auth version
+	w.WriteDU(0x07cbf4d9)                 // npc version
 	w.WriteD(int32(cfg.Server.StartTime)) // server start time (unix seconds)
-	w.WriteC(0x00)                    // unknown
-	w.WriteC(0x00)                    // unknown
-	w.WriteC(byte(cfg.Server.Language)) // country code
-	w.WriteDU(0x77d82)                // server type（啟用客戶端地形碰撞，匹配 Java yiwei）
-	w.WriteD(uptime)                  // uptime seconds
-	w.WriteH(0x01)                    // unknown
-	w.WriteC(0x00)                    // unknown（Java S_ServerVersion 尾部額外位元組）
+	w.WriteC(0x00)                        // unknown
+	w.WriteC(0x00)                        // unknown
+	w.WriteC(byte(cfg.Server.Language))   // country code
+	w.WriteDU(0x77d82)                    // server type（啟用客戶端地形碰撞，匹配 Java yiwei）
+	w.WriteD(uptime)                      // uptime seconds
+	w.WriteH(0x01)                        // unknown
+	w.WriteC(0x00)                        // unknown（Java S_ServerVersion 尾部額外位元組）
 
 	sess.Send(w.Bytes())
 	sess.SetState(packet.StateVersionOK)

@@ -39,7 +39,7 @@ func validCharName(name string) bool {
 }
 
 // HandleCreateChar processes C_CreateChar (opcode 84).
-// Class stat tables and initial HP/MP formulas are in Lua (scripts/character/creation.lua).
+// Class stat tables and initial HP/MP formulas are in Go (internal/charcalc).
 func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 	name := r.ReadS()
 	classType := int16(r.ReadC())
@@ -69,7 +69,7 @@ func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	// Get class data from Lua
+	// 取得職業建立資料
 	classData := deps.Scripting.GetCharCreateData(int(classType))
 	if classData == nil {
 		sendCharCreateStatus(sess, charCreateWrongAmount)
@@ -135,7 +135,7 @@ func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	// Assign GFX from Lua data
+	// 指定外觀 GFX
 	var classID int32
 	if sex == 0 {
 		classID = int32(classData.MaleGFX)
@@ -143,7 +143,7 @@ func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 		classID = int32(classData.FemaleGFX)
 	}
 
-	// Calculate init HP/MP via Lua
+	// 計算初始 HP/MP
 	initHP := int32(deps.Scripting.CalcInitHP(int(classType), int(con)))
 	initMP := int32(deps.Scripting.CalcInitMP(int(classType), int(wis)))
 
@@ -194,7 +194,7 @@ func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 		}
 	}
 
-	// Grant initial spells from Lua data
+	// 給予初始魔法
 	if len(classData.InitialSpells) > 0 {
 		spells := make([]int32, len(classData.InitialSpells))
 		for i, s := range classData.InitialSpells {

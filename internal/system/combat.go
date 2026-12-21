@@ -526,29 +526,12 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		}
 	}
 
-	// 箭矢傷害加成（沙哈魔法箭無額外傷害）
-	arrowDmg := 0
-	if arrow != nil {
-		if arrowInfo := s.deps.Items.Get(arrow.ItemID); arrowInfo != nil {
-			arrowDmg = arrowInfo.DmgSmall
-		}
-	}
-
-	// 從裝備弓取得傷害
-	bowDmg := 1
-	targetSize := npc.Size
-	if targetSize == "" {
-		targetSize = "small"
-	}
+	// 弓不算傷害，傷害骰只有箭矢（Java calLongRageDamage 的 add_dmg）
+	var weaponID int32
 	if wpn := player.Equip.Weapon(); wpn != nil {
-		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
-			if targetSize == "large" && info.DmgLarge > 0 {
-				bowDmg = info.DmgLarge
-			} else if info.DmgSmall > 0 {
-				bowDmg = info.DmgSmall
-			}
-		}
+		weaponID = wpn.ItemID
 	}
+	arrowDmg := arrowDamageLikeJava(s.deps, arrow, weaponID, npc)
 
 	// 裝備屬性已套用至 player 欄位
 	ctx := scripting.RangedCombatContext{
@@ -556,7 +539,6 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		AttackerSTR:       int(player.Str),
 		AttackerDEX:       int(player.Dex),
 		AttackerBaseDEX:   calcPlayerBaseDexLikeJava(player),
-		AttackerBowDmg:    bowDmg,
 		AttackerArrowDmg:  arrowDmg,
 		AttackerBowHitMod: int(player.BowHitMod),
 		AttackerBowDmgMod: int(player.BowDmgMod),
@@ -808,7 +790,7 @@ func handleMobGroupDeath(npc *world.NpcInfo) {
 
 const (
 
-	// 對齊 Java ExpTable.MAX_LEVEL / MAX_EXP（Lua tables.lua 同步定義）
+	// 對齊 Java ExpTable.MAX_LEVEL / MAX_EXP（與 expcalc.MaxLevel / MaxExp 相同）
 	playerMaxLevel int16 = 99
 	playerMaxExp   int32 = 1859065562 // 0x6ecf16da
 )
@@ -827,8 +809,8 @@ func clampPlayerExp(cur, gain int32) int32 {
 }
 
 // addExp 增加經驗值並檢查升級。
-// 升級 HP/MP 公式在 Lua（scripts/core/levelup.lua）。
-// 經驗值表在 Lua（scripts/core/tables.lua）。
+// 升級 HP/MP 公式在 internal/charcalc。
+// 經驗值表在 internal/expcalc。
 func addExp(player *world.PlayerInfo, expGain int32, deps *handler.Deps) {
 	repairLegacyExp(player, deps)
 	player.Exp = clampPlayerExp(player.Exp, expGain)
@@ -1233,4 +1215,30 @@ func scaledExp(exp int32, rate float64) int32 {
 		return math.MaxInt32
 	}
 	return int32(v)
+}
+
+// arrowDamageLikeJava 是遠程攻擊的箭矢傷害骰上限，對齊 Java L1Attack.calLongRageDamage 的 add_dmg：
+// 預設 1；有箭就用箭的小型傷害，打大型怪用大型傷害，堅硬怪再減半；沒箭的沙哈之弓（190）固定 15。
+// 弓本身的傷害不算。npc 為 nil 代表玩家對玩家，只用小型傷害。
+func arrowDamageLikeJava(deps *handler.Deps, arrow *world.InvItem, weaponItemID int32, npc *world.NpcInfo) int {
+	if arrow == nil {
+		if weaponItemID == 190 {
+			return 15
+		}
+		return 1
+	}
+	info := deps.Items.Get(arrow.ItemID)
+	if info == nil {
+		return 0
+	}
+	dmg := info.DmgSmall
+	if npc != nil {
+		if npc.Size == "large" {
+			dmg = info.DmgLarge
+		}
+		if npc.Hard {
+			dmg /= 2
+		}
+	}
+	return dmg
 }

@@ -27,7 +27,7 @@ type ShopCnTable struct {
 }
 
 type shopCnYAML struct {
-	NpcID int32        `yaml:"npc_id"`
+	NpcID int32         `yaml:"npc_id"`
 	Items []*ShopCnItem `yaml:"items"`
 }
 

@@ -113,10 +113,7 @@ func newDeathTombPlayer(t *testing.T, sessionID uint64) *world.PlayerInfo {
 
 func newDeathTombDeps(t *testing.T, ws *world.State, enableTombEffect bool) *handler.Deps {
 	t.Helper()
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
+	engine := scripting.NewEngine(zap.NewNop())
 	return &handler.Deps{
 		World:     ws,
 		Scripting: engine,

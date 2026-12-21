@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -359,7 +360,7 @@ func TestSkillCounterMagicEffectBroadcastsOnlySameShowLikeJava(t *testing.T) {
 	target.AddBuff(&world.ActiveBuff{SkillID: 31, TicksLeft: 100})
 
 	skill := newSkillTestSystem(t, ws)
-	skills, err := data.LoadSkillTable("../../data/yaml/skill_list.yaml")
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("載入技能表失敗: %v", err)
 	}

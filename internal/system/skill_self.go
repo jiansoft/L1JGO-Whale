@@ -101,7 +101,7 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 	case 97: // 暗隱術 — 黑妖隱形（與 60 同分支），duration 由 yaml buff_duration 決定
 		// Java `L1SkillUse2.java:2511-2514` 把 INVISIBILITY 與 BLIND_HIDING 放在同一個 if：
 		// `pc.sendPackets(new S_Invis(pc.getId(), 1))` + `pc.broadcastPacketAll(new S_RemoveObject(pc))`。
-		// Go buff 屬性走 applyBuffEffect（buffs.lua `[97] = { invisible = true }` + yaml 32s），
+		// Go buff 屬性走 applyBuffEffect（combat/buffs.go 的 97: Invisible + yaml 32s），
 		// 此處只需補 self-packet 與 RemoveObject 廣播；否則施法者 UI 不切換、附近玩家畫面不移除。
 		handler.SendInvisible(sess, player.CharID, true)
 		removeData97 := handler.BuildRemoveObject(player.CharID)
@@ -177,7 +177,7 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 		}
 
 	case 186: // 血之渴望 — 自身 buff + 勇敢速度（Java: BLOODLUST.java）
-		// 與暴風疾走/聖潔之行等互斥（由 buffs.lua 無 exclusions，brave_speed 會覆蓋）
+		// 與暴風疾走/聖潔之行等互斥（combat/buffs.go 無 exclusions，brave_speed 會覆蓋）
 		s.applyBuffEffect(player, skill)
 		if skill.CastGfx > 0 {
 			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(player.CharID, skill.CastGfx))

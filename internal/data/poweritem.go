@@ -10,12 +10,12 @@ import (
 
 // PowerShopItem 代表強化物品商店中的一個商品（預設強化/附魔的物品）。
 type PowerShopItem struct {
-	ItemID       int32 `yaml:"item_id"`
-	Price        int32 `yaml:"price"`         // 金幣售價
-	EnchantLvl   int16 `yaml:"enchant_level"` // 強化等級
-	Bless        int8  `yaml:"bless"`         // 祝福度
-	AttrKind     int16 `yaml:"attr_kind"`     // 屬性強化種類
-	AttrLevel    int16 `yaml:"attr_level"`    // 屬性強化等級
+	ItemID     int32 `yaml:"item_id"`
+	Price      int32 `yaml:"price"`         // 金幣售價
+	EnchantLvl int16 `yaml:"enchant_level"` // 強化等級
+	Bless      int8  `yaml:"bless"`         // 祝福度
+	AttrKind   int16 `yaml:"attr_kind"`     // 屬性強化種類
+	AttrLevel  int16 `yaml:"attr_level"`    // 屬性強化等級
 }
 
 // PowerItemTable 儲存所有 NPC 的強化物品商店資料。

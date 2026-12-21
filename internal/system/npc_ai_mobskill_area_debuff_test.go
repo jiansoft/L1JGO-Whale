@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -81,7 +82,7 @@ func TestNpcMobSkillAreaDebuffAppliesLeverageDurationLikeJava(t *testing.T) {
 
 func withNpcAreaDebuffMobSkill(t *testing.T, s *NpcAISystem, reuseDelay int) {
 	t.Helper()
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能表失敗: %v", err)
 	}
@@ -95,7 +96,7 @@ func withNpcAreaDebuffMobSkill(t *testing.T, s *NpcAISystem, reuseDelay int) {
         name: area-debuff-decay-potion
         type: 14
         mp_consume: 25
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14

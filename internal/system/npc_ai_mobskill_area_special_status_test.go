@@ -122,7 +122,7 @@ func withNpcAreaSpecialStatusMobSkill(t *testing.T, s *NpcAISystem, typ, actNo, 
         name: area-special-status
         type: %d
         mp_consume: 25
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14

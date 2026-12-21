@@ -11,7 +11,6 @@ import (
 	"go.uber.org/zap"
 )
 
-
 // boardNpcIDs is the set of NPC template IDs that are bulletin boards.
 var boardNpcIDs = map[int32]bool{
 	80006: true,

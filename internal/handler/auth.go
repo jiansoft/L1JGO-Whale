@@ -18,12 +18,12 @@ const (
 )
 
 const (
-	loginOK              byte = 0x00
-	loginAlreadyExists   byte = 0x07
-	loginWrongPass       byte = 0x08 // REASON_ACCESS_FAILED — 一般登入失敗
-	loginAccountInUse    byte = 0x16
-	loginAutoNoAccount   byte = 155  // EVENT_ERROR_USER — BeanFun 自動登入帳號不存在
-	loginAutoWrongPass   byte = 149  // EVENT_ERROR_PASS — BeanFun 自動登入密碼錯誤
+	loginOK            byte = 0x00
+	loginAlreadyExists byte = 0x07
+	loginWrongPass     byte = 0x08 // REASON_ACCESS_FAILED — 一般登入失敗
+	loginAccountInUse  byte = 0x16
+	loginAutoNoAccount byte = 155 // EVENT_ERROR_USER — BeanFun 自動登入帳號不存在
+	loginAutoWrongPass byte = 149 // EVENT_ERROR_PASS — BeanFun 自動登入密碼錯誤
 )
 
 // HandleAuthBeanFun processes C_BeanFunLogin (opcode 210).

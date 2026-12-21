@@ -10,12 +10,12 @@ import (
 )
 
 type AccountRow struct {
-	Name          string
-	PasswordHash  string
-	AccessLevel   int16
-	CharacterSlot int16
-	IP            string
-	Host          string
+	Name              string
+	PasswordHash      string
+	AccessLevel       int16
+	CharacterSlot     int16
+	IP                string
+	Host              string
 	Banned            bool
 	Online            bool
 	WarehousePassword int32

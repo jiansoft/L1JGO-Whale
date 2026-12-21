@@ -59,11 +59,7 @@ func TestInnRentAndReturn(t *testing.T) {
 func newResetFlow(t *testing.T) (*CharResetSystem, *handler.Deps, *world.PlayerInfo, world.StatBlock) {
 	t.Helper()
 	deps := newFlowDeps(t)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	d := engine.GetCharCreateData(1)
 	base := world.StatBlock{

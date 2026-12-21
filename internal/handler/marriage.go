@@ -227,7 +227,6 @@ func HeadingOffset(heading int16) (int32, int32) {
 	return headingDX[heading], headingDY[heading]
 }
 
-
 // ringTeleportAllowed 結婚戒指只能傳到地圖 0、4、304 上不在攻城戰區域內的配偶身邊。
 func ringTeleportAllowed(partner *world.PlayerInfo, deps *Deps) bool {
 	switch partner.MapID {

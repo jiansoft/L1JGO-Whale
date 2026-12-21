@@ -15,11 +15,7 @@ const (
 
 func TestEnchantScrollOutcomes(t *testing.T) {
 	deps := newFlowDeps(t)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	// 機率設為負值，讓超過安定值的衝裝必定碎裂，結果可預期
 	deps.Config.Enchant.WeaponChance, deps.Config.Enchant.ArmorChance = -1, -1

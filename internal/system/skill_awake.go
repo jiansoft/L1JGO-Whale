@@ -9,7 +9,7 @@ import (
 
 // 龍騎士覺醒（Java L1Awake）：安塔瑞斯 185、法利昂 190、瓦拉卡斯 195。
 // 沒有時間限制，直到再次施放同一個覺醒或 MP 不足才解除；期間固定變身 6894，每 4 秒扣 8 MP。
-// 能力值加成在 scripts/combat/buffs.lua（安塔瑞斯 MaxHP+127／AC-12、法利昂 MR 與四屬性 +30、瓦拉卡斯六項能力值 +5）。
+// 能力值加成在 internal/combat/buffs.go（安塔瑞斯 MaxHP+127／AC-12、法利昂 MR 與四屬性 +30、瓦拉卡斯六項能力值 +5）。
 
 const (
 	awakenAntharas int32 = 185

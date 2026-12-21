@@ -41,20 +41,20 @@ type SubTower struct {
 
 // CastleConfig 單座城堡的靜態地理配置。
 type CastleConfig struct {
-	ID           int32           `yaml:"id"`
-	Name         string          `yaml:"name"`
-	WarArea      CastleArea      `yaml:"war_area"`
-	Tower        CastlePoint     `yaml:"tower"`
-	InnerMap     int16           `yaml:"inner_map"`
-	GetbackTown  int32           `yaml:"getback_town"`
-	Catapults    []CatapultSpawn `yaml:"catapults"`
-	SubTowers    []SubTower      `yaml:"sub_towers"`
-	GateNpcs     []int32         `yaml:"gate_npcs"`
+	ID          int32           `yaml:"id"`
+	Name        string          `yaml:"name"`
+	WarArea     CastleArea      `yaml:"war_area"`
+	Tower       CastlePoint     `yaml:"tower"`
+	InnerMap    int16           `yaml:"inner_map"`
+	GetbackTown int32           `yaml:"getback_town"`
+	Catapults   []CatapultSpawn `yaml:"catapults"`
+	SubTowers   []SubTower      `yaml:"sub_towers"`
+	GateNpcs    []int32         `yaml:"gate_npcs"`
 }
 
 // CastleTable 城堡靜態資料索引表。
 type CastleTable struct {
-	byID         map[int32]*CastleConfig
+	byID          map[int32]*CastleConfig
 	townCastleMap map[int32]int32 // town_id → castle_id
 }
 
@@ -66,8 +66,8 @@ func LoadCastleTable(path string) (*CastleTable, error) {
 	}
 
 	var file struct {
-		Castles        []CastleConfig   `yaml:"castles"`
-		TownCastleMap  map[int32]int32  `yaml:"town_castle_map"`
+		Castles       []CastleConfig  `yaml:"castles"`
+		TownCastleMap map[int32]int32 `yaml:"town_castle_map"`
 	}
 	if err := yaml.Unmarshal(raw, &file); err != nil {
 		return nil, fmt.Errorf("解析城堡資料: %w", err)

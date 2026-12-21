@@ -11,17 +11,17 @@ import (
 type HouseLocation struct {
 	HouseID       int32 `yaml:"house_id"`
 	KeeperID      int32 `yaml:"keeper_id"`       // 管家 NPC 模板 ID
-	MapID         int16 `yaml:"map_id"`           // 所在地圖
-	BasementMapID int16 `yaml:"basement_map_id"`  // 地下盟屋地圖（0=無）
-	HomeX         int32 `yaml:"home_x"`           // 進入點 X
-	HomeY         int32 `yaml:"home_y"`           // 進入點 Y
-	X1            int32 `yaml:"x1"`               // 主範圍左上
+	MapID         int16 `yaml:"map_id"`          // 所在地圖
+	BasementMapID int16 `yaml:"basement_map_id"` // 地下盟屋地圖（0=無）
+	HomeX         int32 `yaml:"home_x"`          // 進入點 X
+	HomeY         int32 `yaml:"home_y"`          // 進入點 Y
+	X1            int32 `yaml:"x1"`              // 主範圍左上
 	Y1            int32 `yaml:"y1"`
-	X2            int32 `yaml:"x2"`               // 主範圍右下
+	X2            int32 `yaml:"x2"` // 主範圍右下
 	Y2            int32 `yaml:"y2"`
-	X3            int32 `yaml:"x3"`               // 副範圍左上（不規則形狀用，0=無）
+	X3            int32 `yaml:"x3"` // 副範圍左上（不規則形狀用，0=無）
 	Y3            int32 `yaml:"y3"`
-	X4            int32 `yaml:"x4"`               // 副範圍右下
+	X4            int32 `yaml:"x4"` // 副範圍右下
 	Y4            int32 `yaml:"y4"`
 }
 

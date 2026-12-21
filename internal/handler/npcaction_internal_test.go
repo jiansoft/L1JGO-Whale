@@ -4,13 +4,14 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
 // 製作說明視窗：每個有配方的 NPC 翻遍所有配方都要能組出封包。
 func TestCraftItemBlendCoversEveryRecipe(t *testing.T) {
 	const dir = "../../data/yaml/"
-	items, err := data.LoadItemTable(dir+"weapon_list.yaml", dir+"armor_list.yaml", dir+"etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +70,7 @@ func TestCraftItemBlendCoversEveryRecipe(t *testing.T) {
 // 火神熔煉估價：祝福與詛咒版本按原版道具估價，裝備中與非裝備道具不列入。
 func TestFireSmithSellListUsesBaseItem(t *testing.T) {
 	const dir = "../../data/yaml/"
-	items, err := data.LoadItemTable(dir+"weapon_list.yaml", dir+"armor_list.yaml", dir+"etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatal(err)
 	}

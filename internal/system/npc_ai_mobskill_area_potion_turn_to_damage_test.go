@@ -108,7 +108,7 @@ func withNpcAreaPotionTurnToDamageMobSkill(t *testing.T, s *NpcAISystem, reuseDe
         name: area-potion-turn-to-damage
         type: 8
         mp_consume: 25
-        trigger_random: 1
+        trigger_random: 100
         trigger_hp: 0
         trigger_companion_hp: 0
         trigger_range: -14

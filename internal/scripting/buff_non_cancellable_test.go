@@ -7,11 +7,7 @@ import (
 )
 
 func TestBuffNonCancellableExcludesRemovedWarriorSkillsFor380C(t *testing.T) {
-	engine, err := NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatalf("建立 Lua engine 失敗: %v", err)
-	}
-	t.Cleanup(engine.Close)
+	engine := NewEngine(zap.NewNop())
 
 	for _, skillID := range []int{226, 228, 230} {
 		if engine.IsNonCancellable(skillID) {

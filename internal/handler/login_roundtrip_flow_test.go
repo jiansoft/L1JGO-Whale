@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
@@ -18,11 +19,7 @@ import (
 
 func TestEnterWorldRestoresEverything(t *testing.T) {
 	deps := newServerDeps(t)
-	engine, err := scripting.NewEngine("../../scripts", zap.NewNop())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(engine.Close)
+	engine := scripting.NewEngine(zap.NewNop())
 	deps.Scripting = engine
 	db := newFlowDB(t)
 	deps.QuestRepo = persist.NewQuestRepo(db)
@@ -32,8 +29,8 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	deps.AccountRepo, deps.ClanRepo = persist.NewAccountRepo(db), persist.NewClanRepo(db)
 	deps.ItemCreate = system.NewItemCreateSystem(deps)
 	deps.Skill = system.NewSkillSystem(deps)
-	deps.Skills = must[*data.SkillTable](t)(data.LoadSkillTable("../../data/yaml/skill_list.yaml"))
-	deps.Polys = must[*data.PolymorphTable](t)(data.LoadPolymorphTable("../../data/yaml/polymorph_list.yaml"))
+	deps.Skills = must[*data.SkillTable](t)(datatest.Skills())
+	deps.Polys = must[*data.PolymorphTable](t)(datatest.Polymorphs())
 	deps.Polymorph = system.NewPolymorphSystem(deps)
 	deps.ArmorSets = must[*data.ArmorSetTable](t)(data.LoadArmorSetTable("../../data/yaml/armor_set_list.yaml"))
 	deps.MapData = must[*data.MapDataTable](t)(data.LoadMapData("../../data/yaml/map_list.yaml", "../../map"))
@@ -211,7 +208,9 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	ghost := newRow("幽魂", func(r *persist.CharacterRow) { r.HP, r.Level, r.HighLevel, r.MapID = 0, 0, 0, 30000 })
 	// 有城的血盟成員；身邊有門與地面魔法
 	ws.Clans.AddClan(&world.ClanInfo{ClanID: 777, ClanName: "城主盟", LeaderID: 1, HasCastle: 4, Members: map[int32]*world.ClanMember{}})
-	lord := newRow("城主", func(r *persist.CharacterRow) { r.ClanID, r.ClanName, r.ClanRank, r.X, r.Y = 777, "城主盟", 10, 33500, 32800 })
+	lord := newRow("城主", func(r *persist.CharacterRow) {
+		r.ClanID, r.ClanName, r.ClanRank, r.X, r.Y = 777, "城主盟", 10, 33500, 32800
+	})
 	ws.AddDoor(&world.DoorInfo{ID: 9_200_001, X: 33501, Y: 32800, MapID: 4, OpenStatus: world.DoorActionClose})
 	ws.AddGroundEffect(&world.GroundEffect{ID: 9_200_002, X: 33502, Y: 32800, MapID: 4})
 	for i, c := range []*persist.CharacterRow{boat, ghost, lord} {
