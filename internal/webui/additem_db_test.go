@@ -3,7 +3,6 @@ package webui
 import (
 	"context"
 	"errors"
-	"os"
 	"slices"
 	"testing"
 
@@ -12,32 +11,19 @@ import (
 	"github.com/l1jgo/server/internal/scripting"
 )
 
-// 需要資料庫：設定 L1JGO_TEST_DSN 才執行。在獨立 schema 建一張倉庫表，不碰正式資料。
+// testPool 回傳指向全新獨立 schema 的連線池，schema 內已跑過正式 migrations。
+// 不從 public 複製表結構：CI 的資料庫是全新的，public 裡沒有任何表。
+// 需要資料庫：設定 L1JGO_TEST_DSN 才執行，否則略過測試。
+func testPool(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	_, db := testSchemaDSN(t)
+	return db.Pool
+}
+
+// 倉庫新增：堆疊規則、超量拒絕、不可堆疊逐件成列、容量不設限。
 func TestPGWarehouseAdd(t *testing.T) {
-	dsn := os.Getenv("L1JGO_TEST_DSN")
-	if dsn == "" {
-		t.Skip("未設定 L1JGO_TEST_DSN")
-	}
 	ctx := t.Context()
-	cfg, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = "webui_test,public"
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
-	exec := func(sql string) {
-		if _, err := pool.Exec(context.Background(), sql); err != nil {
-			t.Fatal(err)
-		}
-	}
-	exec(`DROP SCHEMA IF EXISTS webui_test CASCADE`)
-	exec(`CREATE SCHEMA webui_test`)
-	defer exec(`DROP SCHEMA webui_test CASCADE`)
-	exec(`CREATE TABLE webui_test.warehouse_items (LIKE public.warehouse_items INCLUDING DEFAULTS)`)
+	pool := testPool(t)
 
 	w := &pgWriter{pool: pool}
 	type row struct{ count, enchant, bless, charge int }
@@ -103,31 +89,13 @@ func TestPGWarehouseAdd(t *testing.T) {
 
 // 在獨立 schema 驗證能力值寫入：只動指定欄位，帳號在線時拒絕。
 func TestPGSetStats(t *testing.T) {
-	dsn := os.Getenv("L1JGO_TEST_DSN")
-	if dsn == "" {
-		t.Skip("未設定 L1JGO_TEST_DSN")
-	}
 	ctx := t.Context()
-	cfg, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = "webui_stats_test,public"
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
+	pool := testPool(t)
 	exec := func(sql string) {
 		if _, err := pool.Exec(context.Background(), sql); err != nil {
 			t.Fatal(err)
 		}
 	}
-	exec(`DROP SCHEMA IF EXISTS webui_stats_test CASCADE`)
-	exec(`CREATE SCHEMA webui_stats_test`)
-	defer exec(`DROP SCHEMA webui_stats_test CASCADE`)
-	exec(`CREATE TABLE webui_stats_test.accounts (LIKE public.accounts INCLUDING DEFAULTS)`)
-	exec(`CREATE TABLE webui_stats_test.characters (LIKE public.characters INCLUDING DEFAULTS)`)
 	exec(`INSERT INTO accounts (name, password_hash, online) VALUES ('acc', '', TRUE)`)
 	exec(`INSERT INTO characters (id, account_name, name, level, class_type, sex, class_id, str, dex, con, wis, cha, intel, hp, mp, max_hp, max_mp)
 		VALUES (1, 'acc', 'x', 5, 1, 0, 61, 10, 11, 12, 13, 14, 15, 20, 5, 20, 5)`)
@@ -158,39 +126,20 @@ func TestPGSetStats(t *testing.T) {
 
 // 在獨立 schema 驗證 Buff 寫入：取代同類加速、移除、重設時間。
 func TestPGSetBuffs(t *testing.T) {
-	dsn := os.Getenv("L1JGO_TEST_DSN")
-	if dsn == "" {
-		t.Skip("未設定 L1JGO_TEST_DSN")
-	}
 	ctx := t.Context()
-	cfg, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = "webui_buff_test,public"
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
+	pool := testPool(t)
 	exec := func(sql string) {
 		if _, err := pool.Exec(context.Background(), sql); err != nil {
 			t.Fatal(err)
 		}
 	}
-	exec(`DROP SCHEMA IF EXISTS webui_buff_test CASCADE`)
-	exec(`CREATE SCHEMA webui_buff_test`)
-	defer exec(`DROP SCHEMA webui_buff_test CASCADE`)
-	exec(`CREATE TABLE webui_buff_test.accounts (LIKE public.accounts INCLUDING DEFAULTS)`)
-	exec(`CREATE TABLE webui_buff_test.characters (LIKE public.characters INCLUDING DEFAULTS)`)
-	exec(`CREATE TABLE webui_buff_test.character_buffs (LIKE public.character_buffs INCLUDING ALL)`)
 	exec(`INSERT INTO accounts (name, password_hash, online) VALUES ('acc', '', FALSE)`)
 	exec(`INSERT INTO characters (id, account_name, name, level, class_type, sex, class_id, str, dex, con, wis, cha, intel, hp, mp, max_hp, max_mp)
 		VALUES (1, 'acc', 'x', 5, 1, 0, 61, 10, 11, 12, 13, 14, 15, 20, 5, 20, 5)`)
 	exec(`INSERT INTO character_buffs (char_id, skill_id, remaining_time, set_move_speed) VALUES (1, 1001, 100, 1), (1, 3, 100, 0), (1, 21, 100, 0)`)
 
 	w := &pgWriter{pool: pool}
-	err = w.setBuffs(ctx, 1, buffChange{
+	err := w.setBuffs(ctx, 1, buffChange{
 		Add:    []buffInsert{{SkillID: 54, Effect: scripting.BuffEffect{MoveSpeed: 1}}, {SkillID: 4009, Effect: scripting.BuffEffect{MaxHP: 100, HitMod: 5}}},
 		Remove: []int32{21}, Retime: []int32{3}, Seconds: 600, DropHaste: true,
 	})
@@ -217,30 +166,13 @@ func TestPGSetBuffs(t *testing.T) {
 
 // 批次新增整批同一個交易；刪除只動該帳號的個人／精靈倉庫。
 func TestPGWarehouseBatchAndRemove(t *testing.T) {
-	dsn := os.Getenv("L1JGO_TEST_DSN")
-	if dsn == "" {
-		t.Skip("未設定 L1JGO_TEST_DSN")
-	}
 	ctx := t.Context()
-	cfg, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = "webui_batch_test,public"
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
+	pool := testPool(t)
 	exec := func(sql string, args ...any) {
 		if _, err := pool.Exec(context.Background(), sql, args...); err != nil {
 			t.Fatal(err)
 		}
 	}
-	exec(`DROP SCHEMA IF EXISTS webui_batch_test CASCADE`)
-	exec(`CREATE SCHEMA webui_batch_test`)
-	defer exec(`DROP SCHEMA webui_batch_test CASCADE`)
-	exec(`CREATE TABLE webui_batch_test.warehouse_items (LIKE public.warehouse_items INCLUDING DEFAULTS)`)
 
 	w := &pgWriter{pool: pool}
 	count := func(account string) (n int) {
@@ -300,33 +232,13 @@ func TestPGWarehouseBatchAndRemove(t *testing.T) {
 
 // 背包刪除：角色在線不能刪、不碰裝備中與別人的道具、寵物項圈連同寵物資料一起刪。
 func TestPGRemoveBag(t *testing.T) {
-	dsn := os.Getenv("L1JGO_TEST_DSN")
-	if dsn == "" {
-		t.Skip("未設定 L1JGO_TEST_DSN")
-	}
 	ctx := t.Context()
-	cfg, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = "webui_bag_del_test,public"
-	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
+	pool := testPool(t)
 	exec := func(sql string) {
 		if _, err := pool.Exec(context.Background(), sql); err != nil {
 			t.Fatal(err)
 		}
 	}
-	exec(`DROP SCHEMA IF EXISTS webui_bag_del_test CASCADE`)
-	exec(`CREATE SCHEMA webui_bag_del_test`)
-	defer exec(`DROP SCHEMA webui_bag_del_test CASCADE`)
-	exec(`CREATE TABLE webui_bag_del_test.accounts (LIKE public.accounts INCLUDING DEFAULTS)`)
-	exec(`CREATE TABLE webui_bag_del_test.characters (LIKE public.characters INCLUDING DEFAULTS)`)
-	exec(`CREATE TABLE webui_bag_del_test.character_items (LIKE public.character_items INCLUDING DEFAULTS)`)
-	exec(`CREATE TABLE webui_bag_del_test.character_pets (LIKE public.character_pets INCLUDING DEFAULTS)`)
 	exec(`INSERT INTO accounts (name, password_hash, online) VALUES ('acc', '', TRUE)`)
 	exec(`INSERT INTO characters (id, account_name, name, level, class_type, sex, class_id, str, dex, con, wis, cha, intel, hp, mp, max_hp, max_mp)
 		VALUES (1, 'acc', 'x', 5, 1, 0, 61, 10, 11, 12, 13, 14, 15, 20, 5, 20, 5),
