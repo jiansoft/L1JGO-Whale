@@ -539,7 +539,6 @@ func (s *CompanionAISystem) respawnOriginalNpc(f *world.FollowerInfo) {
 	}
 }
 
-
 // ========================================================================
 //  Shared companion movement
 // ========================================================================

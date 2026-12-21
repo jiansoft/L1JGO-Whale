@@ -805,4 +805,3 @@ func (s *SkillSystem) clearHasteItemMoveSpeedForCancellation(target *world.Playe
 		s.sendSpeedToAll(target, 0, 0)
 	}
 }
-

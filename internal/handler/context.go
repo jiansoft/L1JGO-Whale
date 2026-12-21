@@ -12,6 +12,7 @@ import (
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
+
 // Deps holds shared dependencies injected into all packet handlers.
 type Deps struct {
 	AccountRepo      *persist.AccountRepo

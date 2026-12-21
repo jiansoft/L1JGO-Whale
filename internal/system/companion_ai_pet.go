@@ -8,6 +8,7 @@ import (
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 )
+
 // ========================================================================
 //  Pet AI
 // ========================================================================
@@ -382,4 +383,3 @@ func (s *CompanionAISystem) savePetToDB(pet *world.PetInfo) {
 		Lawful:    pet.Lawful,
 	})
 }
-

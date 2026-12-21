@@ -4,6 +4,7 @@ import (
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 )
+
 // ========================================================================
 //  Hierarch AI（隨身祭司）
 // ========================================================================
@@ -159,4 +160,3 @@ func (s *CompanionAISystem) hierarchAutoBuff(h *world.HierarchInfo, master *worl
 		}
 	}
 }
-

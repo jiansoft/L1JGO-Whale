@@ -736,4 +736,3 @@ type TrapTriggerer interface {
 	// DetectTraps 處理 DETECTION / COUNTER_DETECTION 的畫面內陷阱偵測。
 	DetectTraps(sess *net.Session, player *world.PlayerInfo)
 }
-
