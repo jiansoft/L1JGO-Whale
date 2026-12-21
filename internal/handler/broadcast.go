@@ -1020,13 +1020,100 @@ func lightItemRange(itemID int32) byte {
 	return 0
 }
 
+// DefaultLightFuel 回傳照明道具的預設燃料秒數（魔法燈籠 40004 為無限燃料，回傳 0）。
+func DefaultLightFuel(itemID int32) int32 {
+	switch itemID {
+	case 40001: // 燈：30 分鐘
+		return 1800
+	case 40002: // 燈籠：60 分鐘（可用 40003 燈油補充）
+		return 3600
+	case 40005: // 蠟燭：10 分鐘
+		return 600
+	}
+	return 0
+}
+
 // toggleLightItem 點亮或熄滅照明道具，重算光源並更新物品名稱的「照明中」標記。
-// Java: C_ItemUSe type 2（燃料耗盡的限制 Go 沒有燃料系統，不處理）。
+// 對齊 Java C_ItemUSe type 2：燃料耗盡後不可再點亮，魔法燈籠（40004）無限燃料。
 func toggleLightItem(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, info *data.ItemInfo, deps *Deps) {
 	if lightItemRange(item.ItemID) == 0 {
 		return
 	}
+	if !item.Lit && item.ItemID != 40004 {
+		if item.LightFuel < 0 {
+			return // 燃料已耗盡
+		}
+		if item.LightFuel == 0 {
+			item.LightFuel = DefaultLightFuel(item.ItemID)
+		}
+	}
 	item.Lit = !item.Lit
 	UpdatePlayerLight(player, deps.World)
 	sendItemNameUpdate(sess, item, info)
+}
+
+// RefuelLantern 使用燈油（40003）補充背包中第一個燈籠（40002）的燃料。
+// 對齊 Java C_ItemUSe itemId == 40003：補滿燃料、更新名稱、送訊息 230、消耗 1 瓶燈油。
+func RefuelLantern(sess *net.Session, player *world.PlayerInfo, oilItem *world.InvItem, deps *Deps) bool {
+	if player == nil || player.Inv == nil || oilItem == nil {
+		return false
+	}
+	for _, it := range player.Inv.Items {
+		if it != nil && it.ItemID == 40002 {
+			it.LightFuel = DefaultLightFuel(40002)
+			var lightInfo *data.ItemInfo
+			if deps != nil && deps.Items != nil {
+				lightInfo = deps.Items.Get(40002)
+			}
+			if sess != nil {
+				sendItemNameUpdate(sess, it, lightInfo)
+				SendServerMessage(sess, 230) // "已為燈籠添加燃料"
+			}
+			break
+		}
+	}
+	if player.Inv.RemoveItem(oilItem.ObjectID, 1) {
+		if sess != nil {
+			SendRemoveInventoryItem(sess, oilItem.ObjectID)
+		}
+	} else if sess != nil {
+		SendItemCountUpdate(sess, oilItem)
+	}
+	if sess != nil {
+		SendWeightUpdate(sess, player)
+	}
+	player.Dirty = true
+	return true
+}
+
+// TickPlayerLightFuel 每秒扣除玩家點亮中照明道具的燃料；耗盡時自動熄滅並重算光源。
+func TickPlayerLightFuel(p *world.PlayerInfo, deps *Deps) {
+	if p == nil || p.Inv == nil {
+		return
+	}
+	extinguished := false
+	for _, it := range p.Inv.Items {
+		if it == nil || !it.Lit || it.ItemID == 40004 || lightItemRange(it.ItemID) == 0 {
+			continue
+		}
+		if it.LightFuel == 0 {
+			it.LightFuel = DefaultLightFuel(it.ItemID)
+		}
+		it.LightFuel--
+		if it.LightFuel <= 0 {
+			it.LightFuel = -1
+			it.Lit = false
+			extinguished = true
+			if p.Session != nil {
+				var info *data.ItemInfo
+				if deps != nil && deps.Items != nil {
+					info = deps.Items.Get(it.ItemID)
+				}
+				sendItemNameUpdate(p.Session, it, info)
+			}
+		}
+	}
+	if extinguished && deps != nil && deps.World != nil {
+		UpdatePlayerLight(p, deps.World)
+	}
 }

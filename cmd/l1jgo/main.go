@@ -138,6 +138,7 @@ func run() error {
 	warehouseRepo := persist.NewWarehouseRepo(db)
 	walRepo := persist.NewWALRepo(db)
 	clanRepo := persist.NewClanRepo(db)
+	allianceRepo := persist.NewAllianceRepo(db)
 	buffRepo := persist.NewBuffRepo(db)
 	questRepo := persist.NewQuestRepo(db)
 	houseRepo := persist.NewHouseRepo(db)
@@ -520,6 +521,12 @@ func run() error {
 
 	// 6. Create packet handler registry and register handlers
 	pktReg := packet.NewRegistry(log)
+	allianceMgr := handler.NewAllianceManager()
+	if allianceCount, err := loadAlliances(ctx, allianceMgr, allianceRepo); err != nil {
+		return fmt.Errorf("load alliances: %w", err)
+	} else {
+		printStat("血盟聯盟", allianceCount)
+	}
 	deps := &handler.Deps{
 		AccountRepo:      accountRepo,
 		CharRepo:         charRepo,
@@ -547,6 +554,7 @@ func run() error {
 		WarehouseRepo:    warehouseRepo,
 		WALRepo:          walRepo,
 		ClanRepo:         clanRepo,
+		AllianceRepo:     allianceRepo,
 		BuffRepo:         buffRepo,
 		Doors:            doorTable,
 		ItemMaking:       itemMakingTable,
@@ -579,7 +587,7 @@ func run() error {
 		InnRooms:         innRooms,
 		QuestData:        questData,
 		ClanMatching:     handler.NewClanMatchingManager(),
-		Alliances:        handler.NewAllianceManager(),
+		Alliances:        allianceMgr,
 		TrapMgr:          trapMgr,
 		Castles:          castleTable,
 		LoginRelocations: loginRelocations,

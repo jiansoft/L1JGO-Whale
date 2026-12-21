@@ -1,11 +1,14 @@
 package handler
 
 import (
+	"context"
 	"fmt"
+	"time"
 
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
+	"go.uber.org/zap"
 )
 
 // --- 聯盟系統（Alliance） ---
@@ -280,17 +283,57 @@ func handleAllianceInviteResponse(sess *net.Session, player *world.PlayerInfo, i
 	}
 
 	alliance := deps.Alliances.GetAllianceByClan(inviterClanID)
-	if alliance == nil {
-		alliance = &AllianceInfo{
-			OrderID: deps.Alliances.NextOrderID(),
+	isNew := alliance == nil
+	if isNew {
+		var clanIDs [4]int32
+		clanIDs[0] = inviterClanID
+		clanIDs[1] = player.ClanID
+		orderID := deps.Alliances.NextOrderID()
+		if deps.AllianceRepo != nil {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			dbID, err := deps.AllianceRepo.Create(ctx, clanIDs)
+			cancel()
+			if err != nil {
+				if deps.Log != nil {
+					deps.Log.Error("建立聯盟寫入資料庫失敗", zap.Error(err))
+				}
+				return
+			}
+			orderID = dbID
 		}
-		alliance.AddClan(inviterClanID)
+		alliance = &AllianceInfo{
+			OrderID: orderID,
+			ClanIDs: clanIDs,
+		}
 		deps.Alliances.AddAlliance(alliance)
+		SendServerMessage(sess, 1200) // 成功加入聯盟
+		return
 	}
-	if !alliance.AddClan(player.ClanID) {
+	nextIDs := alliance.ClanIDs
+	added := false
+	for i, id := range nextIDs {
+		if id == 0 {
+			nextIDs[i] = player.ClanID
+			added = true
+			break
+		}
+	}
+	if !added {
 		SendServerMessage(sess, 1202)
 		return
 	}
+	if deps.AllianceRepo != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err := deps.AllianceRepo.Update(ctx, alliance.OrderID, nextIDs)
+		cancel()
+		if err != nil {
+			if deps.Log != nil {
+				deps.Log.Error("加入聯盟更新資料庫失敗", zap.Int32("order_id", alliance.OrderID), zap.Error(err))
+			}
+			return
+		}
+	}
+	alliance.ClanIDs = nextIDs
 	SendServerMessage(sess, 1200) // 成功加入聯盟
 }
 
@@ -335,8 +378,33 @@ func handleAllianceLeaveResponse(sess *net.Session, player *world.PlayerInfo, _ 
 	if alliance == nil {
 		return
 	}
-	alliance.RemoveClan(player.ClanID)
-	if alliance.ClanCount() <= 1 {
+	nextIDs := alliance.ClanIDs
+	count := 0
+	for i, id := range nextIDs {
+		if id == player.ClanID {
+			nextIDs[i] = 0
+		} else if id != 0 {
+			count++
+		}
+	}
+	if deps.AllianceRepo != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		var err error
+		if count <= 1 {
+			err = deps.AllianceRepo.Delete(ctx, alliance.OrderID)
+		} else {
+			err = deps.AllianceRepo.Update(ctx, alliance.OrderID, nextIDs)
+		}
+		cancel()
+		if err != nil {
+			if deps.Log != nil {
+				deps.Log.Error("退出聯盟更新資料庫失敗", zap.Int32("order_id", alliance.OrderID), zap.Error(err))
+			}
+			return
+		}
+	}
+	alliance.ClanIDs = nextIDs
+	if count <= 1 {
 		deps.Alliances.RemoveAlliance(alliance.OrderID)
 	}
 	SendServerMessage(sess, 1204) // 已退出聯盟

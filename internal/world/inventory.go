@@ -55,6 +55,7 @@ type InvItem struct {
 	Equipped    bool  // true if currently worn/wielded
 	LastUsedAt  int64 // delay_effect 專用上次使用時間（Unix 秒，0=未使用）
 	Lit         bool  // 照明道具（燈、燈籠、蠟燭）是否點亮中，只存在記憶體，不存檔（Java: isNowLighting）
+	LightFuel   int32 // 照明道具剩餘燃料秒數：0=尚未初始化（首次點亮自動填滿）、>0=剩餘秒數、<0=已耗盡（魔法燈籠 40004 無限燃料）
 
 	// Weapon durability: 0 = perfect, higher = more damaged (range 0-127).
 	// Effective enchant = EnchantLvl - Durability (Java: L1Attack line 328).

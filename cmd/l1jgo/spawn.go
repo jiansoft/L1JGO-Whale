@@ -6,12 +6,27 @@ import (
 
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/system"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
+
+func loadAlliances(ctx context.Context, mgr *handler.AllianceManager, repo *persist.AllianceRepo) (int, error) {
+	rows, err := repo.LoadAll(ctx)
+	if err != nil {
+		return 0, err
+	}
+	for _, r := range rows {
+		mgr.AddAlliance(&handler.AllianceInfo{
+			OrderID: r.OrderID,
+			ClanIDs: r.ClanIDs,
+		})
+	}
+	return len(rows), nil
+}
 
 func loadClans(ctx context.Context, ws *world.State, clanRepo *persist.ClanRepo) (int, error) {
 	clans, members, err := clanRepo.LoadAll(ctx)

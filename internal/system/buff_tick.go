@@ -11,8 +11,9 @@ import (
 // BuffTickSystem decrements spell buff durations and item magic enchant timers
 // for all online players every tick. Phase 2 (Update).
 type BuffTickSystem struct {
-	world *world.State
-	deps  *handler.Deps
+	world     *world.State
+	deps      *handler.Deps
+	lightTick int
 }
 
 func NewBuffTickSystem(ws *world.State, deps *handler.Deps) *BuffTickSystem {
@@ -22,6 +23,11 @@ func NewBuffTickSystem(ws *world.State, deps *handler.Deps) *BuffTickSystem {
 func (s *BuffTickSystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
 
 func (s *BuffTickSystem) Update(_ time.Duration) {
+	s.lightTick++
+	tickLight := s.lightTick >= 5 // 每 5 ticks（約 1 秒）扣一次照明燃料
+	if tickLight {
+		s.lightTick = 0
+	}
 	s.world.AllPlayers(func(p *world.PlayerInfo) {
 		// Track buff count to detect expirations (dirty flag for persistence).
 		prevBuffCount := len(p.ActiveBuffs)
@@ -30,6 +36,9 @@ func (s *BuffTickSystem) Update(_ time.Duration) {
 		TickPlayerPoison(p, s.deps)
 		TickPlayerCurse(p, s.deps)
 		TickCatapultSilence(p)
+		if tickLight {
+			handler.TickPlayerLightFuel(p, s.deps)
+		}
 		// 升級、加點、萬能藥、裝備、buff 改到等級、敏捷、精神時重算基礎 AC 與抗魔
 		if handler.SyncBaseACMR(p) {
 			handler.SendPlayerStatus(p.Session, p)

@@ -6,6 +6,8 @@
 
 ### 遊戲伺服器（Server）
 
+- **聯盟資料庫持久化**：新增 `internal/persist/alliance_repo.go`（復用既有 `character_alliance` 表，`LoadAll` / `Create` / `Update` / `Delete`），啟動時載入聯盟資料（`loadAlliances`），接受邀請與確認退出時同步寫入資料庫，寫入失敗則保留原狀態。
+- **照明道具燃料系統**：對齊 Java `C_ItemUSe`，`InvItem` 新增記憶體欄位 `LightFuel`（`40001` 燈 30 分鐘、`40002` 燈籠 60 分鐘、`40005` 蠟燭 10 分鐘、`40004` 魔法燈籠無限燃料）；`BuffTickSystem` 每 5 ticks（約 1 秒）扣燃料，耗盡自動熄滅並不可再點亮；使用燈油（`40003`）可補滿背包第一個燈籠（訊息 `230`）並消耗 1 瓶燈油。
 - **修正 Boss 技能特效超出客戶端上限導致閃退**：`data/yaml/skill_list.yaml` 中共有 45 筆技能（含本次觸發崩潰的 `14020` BOSS-底比斯 賀洛斯-火焰放射 `cast_gfx: 13836`）超出 13081901 客戶端 Sprite 上限 `12339`；已全數改為屬性與效果最接近的經典合法特效（`≤ 12339`），技能名稱、傷害、屬性、範圍與冷卻皆不變。
 - **效能：AOIGrid 快速跳過無人地圖查詢**：`AOIGrid` 新增 `mapCount` 追蹤每張地圖上的玩家數，`GetNearby*` 與 `State.GetNearbyPlayers*` 遇到無人地圖直接提早返回（零配置、省去 9 格 `cellKey` 查詢）。基準測試（3 萬隻 NPC、50 張地圖、AMD Ryzen 9 5950X，各跑 3 次取中位數）：0 人 `3.99ms → 1.00ms`（快 **4.0×**）、5 人 `7.99ms → 3.67ms`（快 **2.18×**）、50 人 `8.83ms → 3.71ms`（快 **2.38×**）。
 - **效能：封包加密向量化**：`internal/net/cipher.go` 的 `Encrypt` / `EncryptTo` 改為 64-bit SWAR prefix-XOR（長度 ≥ 8 時每次平行處理 8 bytes），並新增逐位元組對照參考實作測試 `TestCipherEncryptMatchesReference`（涵蓋長度 `0..520` 與連續滾動金鑰）。基準測試：`Encrypt_0_16B` 快 **14%**、`Encrypt_0_64B` 快 **2.03×**、`Encrypt_5_512B` 快 **2.53×**，`WriteBatch`（1 / 50 / 2048 幀）快 **26%～33%**。

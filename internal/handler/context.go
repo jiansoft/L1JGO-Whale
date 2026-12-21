@@ -41,6 +41,7 @@ type Deps struct {
 	WarehouseRepo    *persist.WarehouseRepo
 	WALRepo          *persist.WALRepo
 	ClanRepo         *persist.ClanRepo
+	AllianceRepo     *persist.AllianceRepo
 	BuffRepo         *persist.BuffRepo
 	Doors            *data.DoorTable
 	ItemMaking       *data.ItemMakingTable

@@ -357,6 +357,12 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 		return
 	}
 
+	// 燈油（40003）：為燈籠（40002）補充燃料（Java: C_ItemUSe itemId == 40003）
+	if invItem.ItemID == 40003 {
+		RefuelLantern(sess, player, invItem, deps)
+		return
+	}
+
 	// 照明道具：點一下點亮，再點一下熄滅（Java: C_ItemUSe type 2）
 	if itemInfo.Type == "light" {
 		toggleLightItem(sess, player, invItem, itemInfo, deps)
