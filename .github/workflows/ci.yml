@@ -40,6 +40,30 @@ jobs:
           fi
       - name: 逐套件涵蓋率（每個套件至少 95%）
         run: bash tools/check_coverage.sh 95
+
+  # 併發檢查最花時間，獨立成 job 平行跑，其他檢查的結果不必等它。
+  race:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: l1jgo_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      L1JGO_TEST_DSN: postgres://postgres:ci-only@localhost:5432/l1jgo_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          # go.mod 是 RC 版（1.28rc1）；用 go-version-file 會被當成尚未發布的 1.28。正式版發布後改回 go-version-file: go.mod。
+          go-version: '1.28.0-rc.1'
       # handler、system 在 -race 下本機就要約 9 分鐘，超過預設 10 分鐘逾時的風險高，放寬到 30 分鐘。
       - name: 併發檢查（-race）
         run: go test -race -count=1 -timeout 30m ./...
