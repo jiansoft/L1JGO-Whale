@@ -22,13 +22,20 @@ func toCellCoord(v int32) int32 {
 
 // AOIGrid tracks which sessions are in which cells.
 type AOIGrid struct {
-	cells map[cellKey]map[uint64]struct{} // cellKey → set of sessionIDs
+	cells    map[cellKey]map[uint64]struct{} // cellKey → set of sessionIDs
+	mapCount map[int16]int                   // mapID → 該地圖上的玩家數（快速跳過無人地圖的 9 格查詢）
 }
 
 func NewAOIGrid() *AOIGrid {
 	return &AOIGrid{
-		cells: make(map[cellKey]map[uint64]struct{}),
+		cells:    make(map[cellKey]map[uint64]struct{}),
+		mapCount: make(map[int16]int),
 	}
+}
+
+// CountOnMap 回傳指定地圖上目前的玩家數量。
+func (g *AOIGrid) CountOnMap(mapID int16) int {
+	return g.mapCount[mapID]
 }
 
 func (g *AOIGrid) key(x, y int32, mapID int16) cellKey {
@@ -43,7 +50,10 @@ func (g *AOIGrid) Add(sessionID uint64, x, y int32, mapID int16) {
 		cell = make(map[uint64]struct{})
 		g.cells[k] = cell
 	}
-	cell[sessionID] = struct{}{}
+	if _, exists := cell[sessionID]; !exists {
+		cell[sessionID] = struct{}{}
+		g.mapCount[mapID]++
+	}
 }
 
 // Remove takes a session out of the grid.
@@ -51,7 +61,14 @@ func (g *AOIGrid) Remove(sessionID uint64, x, y int32, mapID int16) {
 	k := g.key(x, y, mapID)
 	cell := g.cells[k]
 	if cell != nil {
-		delete(cell, sessionID)
+		if _, exists := cell[sessionID]; exists {
+			delete(cell, sessionID)
+			if g.mapCount[mapID] <= 1 {
+				delete(g.mapCount, mapID)
+			} else {
+				g.mapCount[mapID]--
+			}
+		}
 		if len(cell) == 0 {
 			delete(g.cells, k)
 		}
@@ -72,6 +89,9 @@ func (g *AOIGrid) Move(sessionID uint64, oldX, oldY int32, oldMap int16, newX, n
 // GetNearby returns all session IDs in a 3x3 neighbourhood of cells
 // around the given position. Caller does fine-grained distance filtering.
 func (g *AOIGrid) GetNearby(x, y int32, mapID int16) []uint64 {
+	if g.mapCount[mapID] == 0 {
+		return nil
+	}
 	cx := toCellCoord(x)
 	cy := toCellCoord(y)
 	var result []uint64
@@ -90,6 +110,9 @@ func (g *AOIGrid) GetNearby(x, y int32, mapID int16) []uint64 {
 // 遊戲迴圈為單線程，可安全重用 buffer。
 func (g *AOIGrid) GetNearbyInto(x, y int32, mapID int16, buf []uint64) []uint64 {
 	buf = buf[:0]
+	if g.mapCount[mapID] == 0 {
+		return buf
+	}
 	cx := toCellCoord(x)
 	cy := toCellCoord(y)
 	for dx := int32(-1); dx <= 1; dx++ {
@@ -107,6 +130,9 @@ func (g *AOIGrid) GetNearbyInto(x, y int32, mapID int16, buf []uint64) []uint64 
 // Caller still performs exact distance filtering.
 func (g *AOIGrid) GetNearbyIntoRange(x, y int32, mapID int16, radius int32, buf []uint64) []uint64 {
 	buf = buf[:0]
+	if g.mapCount[mapID] == 0 {
+		return buf
+	}
 	if radius < 0 {
 		radius = 0
 	}

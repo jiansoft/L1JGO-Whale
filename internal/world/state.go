@@ -772,8 +772,14 @@ func (s *State) UpdatePosition(sessionID uint64, newX, newY int32, newMapID int1
 // GetNearbyPlayers returns all players visible to the given position.
 // Uses Chebyshev distance <= 20 (matching Java PC_RECOGNIZE_RANGE).
 func (s *State) GetNearbyPlayers(x, y int32, mapID int16, excludeSession uint64) []*PlayerInfo {
+	if len(s.bySession) == 0 || s.aoi.CountOnMap(mapID) == 0 {
+		return nil
+	}
 	s.aoiBuf = s.aoi.GetNearbyInto(x, y, mapID, s.aoiBuf)
 	nearbyIDs := s.aoiBuf
+	if len(nearbyIDs) == 0 {
+		return nil
+	}
 	result := make([]*PlayerInfo, 0, len(nearbyIDs))
 	for _, sid := range nearbyIDs {
 		if sid == excludeSession {
@@ -807,8 +813,14 @@ func (s *State) GetNearbyPlayers(x, y int32, mapID int16, excludeSession uint64)
 // 用於副本系統（MISS-P0-003）：相同 ShowID 才互相可見。
 // viewerShowID=0 代表主世界視角，只看得到 ShowID=0 的玩家；副本內視角同理只看自己副本。
 func (s *State) GetNearbyPlayersInShow(x, y int32, mapID int16, excludeSession uint64, viewerShowID int32) []*PlayerInfo {
+	if len(s.bySession) == 0 || s.aoi.CountOnMap(mapID) == 0 {
+		return nil
+	}
 	s.aoiBuf = s.aoi.GetNearbyInto(x, y, mapID, s.aoiBuf)
 	nearbyIDs := s.aoiBuf
+	if len(nearbyIDs) == 0 {
+		return nil
+	}
 	result := make([]*PlayerInfo, 0, len(nearbyIDs))
 	for _, sid := range nearbyIDs {
 		if sid == excludeSession {
@@ -842,11 +854,17 @@ func (s *State) GetNearbyPlayersInShow(x, y int32, mapID int16, excludeSession u
 
 // GetNearbyPlayersInShowRange 同 GetNearbyPlayersInShow，但使用指定 Chebyshev 半徑。
 func (s *State) GetNearbyPlayersInShowRange(x, y int32, mapID int16, excludeSession uint64, viewerShowID int32, radius int32) []*PlayerInfo {
+	if len(s.bySession) == 0 || s.aoi.CountOnMap(mapID) == 0 {
+		return nil
+	}
 	if radius < 0 {
 		radius = 0
 	}
 	s.aoiBuf = s.aoi.GetNearbyIntoRange(x, y, mapID, radius, s.aoiBuf)
 	nearbyIDs := s.aoiBuf
+	if len(nearbyIDs) == 0 {
+		return nil
+	}
 	result := make([]*PlayerInfo, 0, len(nearbyIDs))
 	for _, sid := range nearbyIDs {
 		if sid == excludeSession {
