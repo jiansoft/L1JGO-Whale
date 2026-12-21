@@ -32,37 +32,17 @@ func NewCipher(seed int32) *Cipher {
 }
 
 // Encrypt 原地加密 data 並回傳（長度小於 4 bytes 時依協定規則不加密）。
-// 透過區域陣列 eb 與暫存變數 prev 消除指標別名（aliasing）重載與記憶體讀寫停頓。
+// 透過 64-bit SWAR prefix-XOR 一次計算 8 bytes 的正向滾動 XOR 鏈，與逐位元組實作位元完全一致。
 func (c *Cipher) Encrypt(data []byte) []byte {
-	if len(data) < 4 {
-		return data
-	}
-	// 先取前 4 bytes 明文供後續滾動金鑰使用
-	ref := binary.LittleEndian.Uint32(data[:4])
-	eb := c.eb
-
-	// 正向滾動 XOR 鏈
-	p0 := data[0] ^ eb[0]
-	data[0] = p0
-	prev := p0
-	for i := 1; i < len(data); i++ {
-		prev ^= data[i] ^ eb[i&7]
-		data[i] = prev
-	}
-
-	// 前 4 bytes 反向混淆
-	d3 := data[3] ^ eb[2]
-	d2 := data[2] ^ eb[3] ^ d3
-	d1 := data[1] ^ eb[4] ^ d2
-	d0 := p0 ^ eb[5] ^ d1
-	data[3], data[2], data[1], data[0] = d3, d2, d1, d0
-
-	updateKey(&c.eb, ref)
+	c.EncryptTo(data, data)
 	return data
 }
 
-// EncryptTo 將 src 單趟加密寫入 dst（呼叫端須確保 len(dst) >= len(src)），且完全不修改 src。
+// EncryptTo 將 src 單趟加密寫入 dst（呼叫端須確保 len(dst) >= len(src)），且完全不修改 src
+// （亦支援 dst 與 src 指向同一切片的原地加密）。
 // 用於 Session.appendFrame：廣播封包會被多條連線共用，單趟寫入可省去「先 copy 再原地加密」的額外記憶體讀寫。
+// 長度 >= 8 時以 64-bit SWAR prefix-XOR 每次加密 8 bytes：
+// 區塊內每個 byte 的累加 XOR 可平行算出，再與前一區塊尾端 byte（prev * 0x0101010101010101）做 XOR。
 func (c *Cipher) EncryptTo(dst, src []byte) {
 	n := len(src)
 	if n < 4 {
@@ -73,20 +53,41 @@ func (c *Cipher) EncryptTo(dst, src []byte) {
 	ref := binary.LittleEndian.Uint32(src[:4])
 	eb := c.eb
 
-	// 正向滾動 XOR 鏈（直接由 src 讀入、寫往 dst）
-	p0 := src[0] ^ eb[0]
-	dst[0] = p0
-	prev := p0
-	for i := 1; i < n; i++ {
-		prev ^= src[i] ^ eb[i&7]
-		dst[i] = prev
+	if n >= 8 {
+		const broadcast = uint64(0x0101010101010101)
+		key := binary.LittleEndian.Uint64(eb[:])
+		aligned := n &^ 7
+		var prev uint64
+		for i := 0; i < aligned; i += 8 {
+			x := binary.LittleEndian.Uint64(src[i:]) ^ key
+			x ^= x << 8
+			x ^= x << 16
+			x ^= x << 32
+			x ^= prev * broadcast
+			binary.LittleEndian.PutUint64(dst[i:], x)
+			prev = x >> 56
+		}
+		if aligned < n {
+			p := byte(prev)
+			for i := aligned; i < n; i++ {
+				p ^= src[i] ^ eb[i&7]
+				dst[i] = p
+			}
+		}
+	} else {
+		p := src[0] ^ eb[0]
+		dst[0] = p
+		for i := 1; i < n; i++ {
+			p ^= src[i] ^ eb[i&7]
+			dst[i] = p
+		}
 	}
 
-	// 前 4 bytes 反向混淆
+	// 前 4 bytes 反向混淆（此時 dst[0] 即為原始的 p0）
 	d3 := dst[3] ^ eb[2]
 	d2 := dst[2] ^ eb[3] ^ d3
 	d1 := dst[1] ^ eb[4] ^ d2
-	d0 := p0 ^ eb[5] ^ d1
+	d0 := dst[0] ^ eb[5] ^ d1
 	dst[3], dst[2], dst[1], dst[0] = d3, d2, d1, d0
 
 	updateKey(&c.eb, ref)

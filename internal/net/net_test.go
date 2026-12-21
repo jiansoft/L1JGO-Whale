@@ -266,6 +266,57 @@ func TestCipherDeterministicVectorAndLengths(t *testing.T) {
 	}
 }
 
+func TestCipherEncryptMatchesReference(t *testing.T) {
+	// 逐位元組對照參考實作（等同 Java Cipher.encrypt）。
+	refEncrypt := func(eb *[8]byte, data []byte) {
+		if len(data) < 4 {
+			return
+		}
+		ref := binary.LittleEndian.Uint32(data[:4])
+		data[0] ^= eb[0]
+		for i := 1; i < len(data); i++ {
+			data[i] ^= data[i-1] ^ eb[i&7]
+		}
+		data[3] ^= eb[2]
+		data[2] ^= eb[3] ^ data[3]
+		data[1] ^= eb[4] ^ data[2]
+		data[0] ^= eb[5] ^ data[1]
+		updateKey(eb, ref)
+	}
+
+	for _, seed := range []int32{1, 42, 0x12345678, 0x7ffffffe} {
+		cIn := NewCipher(seed)
+		cTo := NewCipher(seed)
+		cDec := NewCipher(seed)
+		refKey := NewCipher(seed).eb
+
+		for n := 0; n <= 520; n++ {
+			orig := make([]byte, n)
+			for i := range orig {
+				orig[i] = byte(seed>>uint(i&15)) ^ byte(i*37+13)
+			}
+			want := append([]byte(nil), orig...)
+			gotIn := append([]byte(nil), orig...)
+			gotTo := make([]byte, n)
+
+			refEncrypt(&refKey, want)
+			cIn.Encrypt(gotIn)
+			cTo.EncryptTo(gotTo, orig)
+
+			if !bytes.Equal(gotIn, want) {
+				t.Fatalf("seed=%d len=%d Encrypt 與參考實作不一致", seed, n)
+			}
+			if !bytes.Equal(gotTo, want) {
+				t.Fatalf("seed=%d len=%d EncryptTo 與參考實作不一致", seed, n)
+			}
+			cDec.Decrypt(gotTo)
+			if !bytes.Equal(gotTo, orig) {
+				t.Fatalf("seed=%d len=%d Decrypt(EncryptTo) 未還原明文", seed, n)
+			}
+		}
+	}
+}
+
 func TestSessionEmptyAndClosedFlush(t *testing.T) {
 	conn, peer := net.Pipe()
 	defer peer.Close()
