@@ -13,24 +13,25 @@ import (
 // QuestInstance 單一執行中副本的 runtime 狀態。
 //
 // 對應 Java L1QuestUser 的欄位映射：
-//   _id          → ID
-//   _questid     → QuestID
-//   _mapid       → MapID
-//   _userList    → players (內部欄位，由 Add/Remove 方法操作)
-//   _npcList     → npcs    (內部欄位，由 AddNpc/RemoveNpc 方法操作)
-//   _time        → TimeLimit + StartTick
-//   _outStop     → OutStop
-//   _info        → Info
-//   _score       → Score
-//   _ResetProcess → ResetProcess
-//   _SpawnedDragon → SpawnedDragon
+//
+//	_id          → ID
+//	_questid     → QuestID
+//	_mapid       → MapID
+//	_userList    → players (內部欄位，由 Add/Remove 方法操作)
+//	_npcList     → npcs    (內部欄位，由 AddNpc/RemoveNpc 方法操作)
+//	_time        → TimeLimit + StartTick
+//	_outStop     → OutStop
+//	_info        → Info
+//	_score       → Score
+//	_ResetProcess → ResetProcess
+//	_SpawnedDragon → SpawnedDragon
 //
 // 並發策略：副本實例由 QuestWorldSystem（單線程遊戲迴圈）統一操作，
 // 但 Lua hook 可能間接讀取，因此基本讀寫仍透過 mu 保護。
 type QuestInstance struct {
-	ID        int32 // 副本流水號（WorldQuest.nextId）
-	QuestID   int32 // 副本任務 ID（DungeonDef.ID）
-	MapID     int16 // 副本地圖 ID
+	ID      int32 // 副本流水號（WorldQuest.nextId）
+	QuestID int32 // 副本任務 ID（DungeonDef.ID）
+	MapID   int16 // 副本地圖 ID
 
 	StartTick int64 // 入場 tick（時間限制計算基準）
 	TimeLimit int32 // 時間限制（秒，-1=不限）
@@ -51,13 +52,13 @@ type QuestInstance struct {
 	vars map[string]interface{}
 
 	// 內部狀態（受 mu 保護）
-	mu             sync.RWMutex
-	players        []int32         // CharID 列表
-	npcs           []int32         // NPC InstanceID 列表（戰鬥怪，計入 round clear）
-	auxNpcs        []int32         // 輔助 NPC InstanceID 列表（商人/對話，不計入 round clear，副本結束時統一回收）
-	spawnedRounds  map[int32]bool  // 已觸發過出生的 round ID 集合
-	playedScenes   map[string]bool // 已播放過的 scene 識別字串（同一 trigger 只播一次）
-	sceneJobs      []SceneJob      // 在飛劇本台詞 job（DungeonSceneSystem 每 tick 推進）
+	mu            sync.RWMutex
+	players       []int32         // CharID 列表
+	npcs          []int32         // NPC InstanceID 列表（戰鬥怪，計入 round clear）
+	auxNpcs       []int32         // 輔助 NPC InstanceID 列表（商人/對話，不計入 round clear，副本結束時統一回收）
+	spawnedRounds map[int32]bool  // 已觸發過出生的 round ID 集合
+	playedScenes  map[string]bool // 已播放過的 scene 識別字串（同一 trigger 只播一次）
+	sceneJobs     []SceneJob      // 在飛劇本台詞 job（DungeonSceneSystem 每 tick 推進）
 }
 
 // SceneJob 一筆待播放的劇本台詞（dungeon scene 系統使用）。

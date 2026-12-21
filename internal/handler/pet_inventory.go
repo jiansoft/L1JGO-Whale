@@ -26,7 +26,7 @@ func HandlePetMenu(sess *net.Session, r *packet.Reader, deps *Deps) {
 // HandleUsePetItem processes C_USEPETITEM (opcode 104).
 // Java: C_UsePetItem — toggle equip/unequip pet weapon or armor.
 func HandleUsePetItem(sess *net.Session, r *packet.Reader, deps *Deps) {
-	_ = r.ReadC()      // data byte (always 0x00)
+	_ = r.ReadC()       // data byte (always 0x00)
 	petID := r.ReadD()  // pet object ID
 	listNo := r.ReadC() // item index in pet's inventory
 

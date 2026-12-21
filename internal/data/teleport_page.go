@@ -20,15 +20,15 @@ type TeleportPageDest struct {
 }
 
 type teleportPageFile struct {
-	NpcIDs     []int32                          `yaml:"npc_ids"`
-	Categories map[string][]TeleportPageDest     `yaml:"categories"`
+	NpcIDs     []int32                       `yaml:"npc_ids"`
+	Categories map[string][]TeleportPageDest `yaml:"categories"`
 }
 
 // TeleportPageTable holds paginated teleport data (Npc_Teleport system).
 type TeleportPageTable struct {
 	npcIDs     map[int32]bool
-	categories []string                        // sorted category names
-	dests      map[string][]TeleportPageDest   // category key → destinations
+	categories []string                      // sorted category names
+	dests      map[string][]TeleportPageDest // category key → destinations
 }
 
 // LoadTeleportPageTable loads paginated teleport data from a YAML file.

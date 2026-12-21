@@ -207,7 +207,9 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	ghost := newRow("幽魂", func(r *persist.CharacterRow) { r.HP, r.Level, r.HighLevel, r.MapID = 0, 0, 0, 30000 })
 	// 有城的血盟成員；身邊有門與地面魔法
 	ws.Clans.AddClan(&world.ClanInfo{ClanID: 777, ClanName: "城主盟", LeaderID: 1, HasCastle: 4, Members: map[int32]*world.ClanMember{}})
-	lord := newRow("城主", func(r *persist.CharacterRow) { r.ClanID, r.ClanName, r.ClanRank, r.X, r.Y = 777, "城主盟", 10, 33500, 32800 })
+	lord := newRow("城主", func(r *persist.CharacterRow) {
+		r.ClanID, r.ClanName, r.ClanRank, r.X, r.Y = 777, "城主盟", 10, 33500, 32800
+	})
 	ws.AddDoor(&world.DoorInfo{ID: 9_200_001, X: 33501, Y: 32800, MapID: 4, OpenStatus: world.DoorActionClose})
 	ws.AddGroundEffect(&world.GroundEffect{ID: 9_200_002, X: 33502, Y: 32800, MapID: 4})
 	for i, c := range []*persist.CharacterRow{boat, ghost, lord} {

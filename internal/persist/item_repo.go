@@ -19,17 +19,17 @@ type ItemRow struct {
 	Equipped         bool
 	Identified       bool
 	EquipSlot        int16
-	ObjID            int32 // persisted ObjectID for shortcut bar stability
-	Durability       int16 // weapon durability (0=perfect, higher=more damaged, range 0-127)
-	AttrEnchantKind  int16 // 元素屬性種類 (0=無, 1=地, 2=火, 4=水, 8=風)
-	AttrEnchantLevel int16 // 元素屬性強化階段 (0-5)
-	InnKeyID         int32 // 旅館鑰匙 ID（0=非鑰匙）
-	InnNpcID         int32 // 旅館 NPC 模板 ID
-	InnHall          bool  // 是否為會議室鑰匙
-	InnDueTime       int64 // 租約到期時間（Unix 秒）
-	ChargeCount      int16 // 魔杖充能次數
+	ObjID            int32   // persisted ObjectID for shortcut bar stability
+	Durability       int16   // weapon durability (0=perfect, higher=more damaged, range 0-127)
+	AttrEnchantKind  int16   // 元素屬性種類 (0=無, 1=地, 2=火, 4=水, 8=風)
+	AttrEnchantLevel int16   // 元素屬性強化階段 (0-5)
+	InnKeyID         int32   // 旅館鑰匙 ID（0=非鑰匙）
+	InnNpcID         int32   // 旅館 NPC 模板 ID
+	InnHall          bool    // 是否為會議室鑰匙
+	InnDueTime       int64   // 租約到期時間（Unix 秒）
+	ChargeCount      int16   // 魔杖充能次數
 	AccBonus         []int16 // 飾品強化卷軸加成（空=無）
-	LastUsedAt       int64 // delay_effect 上次使用時間（Unix 秒）
+	LastUsedAt       int64   // delay_effect 上次使用時間（Unix 秒）
 }
 
 type ItemRepo struct {

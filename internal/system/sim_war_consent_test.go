@@ -42,7 +42,7 @@ func TestSimWarNeedsEnemyLeaderConsent(t *testing.T) {
 		t.Fatal("對方同意後開戰")
 	}
 	s.war.AnswerSimWar(k, msgSimWarDeclare, a.CharID, true) // 已在戰爭中
-	declare()                                                // 自己已在戰爭中（234）
+	declare()                                               // 自己已在戰爭中（234）
 	if len(s.war.GetActiveWars()) != 1 {
 		t.Fatal("不可重複開戰")
 	}

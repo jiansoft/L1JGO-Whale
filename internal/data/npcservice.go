@@ -122,14 +122,14 @@ type hasteYAML struct {
 }
 
 type weaponEnchantYAML struct {
-	DmgBonus    int `yaml:"dmg_bonus"`
-	DurationSec int `yaml:"duration_sec"`
+	DmgBonus    int   `yaml:"dmg_bonus"`
+	DurationSec int   `yaml:"duration_sec"`
 	Gfx         int32 `yaml:"gfx"`
 }
 
 type armorEnchantYAML struct {
-	AcBonus     int `yaml:"ac_bonus"`
-	DurationSec int `yaml:"duration_sec"`
+	AcBonus     int   `yaml:"ac_bonus"`
+	DurationSec int   `yaml:"duration_sec"`
 	Gfx         int32 `yaml:"gfx"`
 }
 

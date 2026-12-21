@@ -146,7 +146,7 @@ func getSpellCost(skill *data.SkillInfo, tiers []scripting.SpellTierInfo, charLe
 // sendSkillBuy sends S_SkillBuy (opcode 23) — lists available spells for purchase.
 func sendSkillBuy(sess *net.Session, skills []*data.SkillInfo) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_SKILL_BUY)
-	w.WriteD(100)                     // flag (matches Java)
+	w.WriteD(100) // flag (matches Java)
 	w.WriteH(uint16(len(skills)))
 	for _, sk := range skills {
 		w.WriteD(sk.SkillID)

@@ -21,17 +21,17 @@ type PolymorphInfo struct {
 
 // Weapon equip bitmask constants (Java: L1PolyMorph.weaponFlgMap)
 const (
-	PolyWeaponDagger      = 1
-	PolyWeaponSword       = 2
+	PolyWeaponDagger       = 1
+	PolyWeaponSword        = 2
 	PolyWeaponTwoHandSword = 4
-	PolyWeaponAxe         = 8
-	PolyWeaponSpear       = 16
-	PolyWeaponStaff       = 32
-	PolyWeaponEdoryu      = 64
-	PolyWeaponClaw        = 128
-	PolyWeaponBow         = 256
-	PolyWeaponKiringku    = 512
-	PolyWeaponChainSword  = 1024
+	PolyWeaponAxe          = 8
+	PolyWeaponSpear        = 16
+	PolyWeaponStaff        = 32
+	PolyWeaponEdoryu       = 64
+	PolyWeaponClaw         = 128
+	PolyWeaponBow          = 256
+	PolyWeaponKiringku     = 512
+	PolyWeaponChainSword   = 1024
 )
 
 // weaponTypeToFlag maps item type string to weapon equip bitmask flag.

@@ -26,8 +26,8 @@ type RankingSystem struct {
 	elapsed int
 
 	// 英雄排名（等級）
-	heroNames map[string]bool       // 所有上榜的玩家名稱（快速查詢用）
-	heroAll   [RankingMax]handler.RankingEntry   // 全職業 TOP10
+	heroNames map[string]bool                          // 所有上榜的玩家名稱（快速查詢用）
+	heroAll   [RankingMax]handler.RankingEntry         // 全職業 TOP10
 	heroClass [8][RankingClassMax]handler.RankingEntry // 各職業 TOP3（0=王族..7=戰士）
 
 	// 血盟排名（線上人數）
@@ -113,12 +113,12 @@ func FormatEntries(entries []handler.RankingEntry) []string {
 // --- 內部排名計算 ---
 
 type rankedPlayer struct {
-	Name      string
-	Level     int16
-	ClassType int16
-	KillCount int32
+	Name       string
+	Level      int16
+	ClassType  int16
+	KillCount  int32
 	DeathCount int32
-	Gold      int32
+	Gold       int32
 }
 
 func (s *RankingSystem) recalculate() {

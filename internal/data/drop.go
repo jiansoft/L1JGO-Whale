@@ -12,7 +12,7 @@ type DropItem struct {
 	ItemID       int32 `yaml:"item_id"`
 	Min          int   `yaml:"min"`
 	Max          int   `yaml:"max"`
-	Chance       int   `yaml:"chance"`       // out of 1,000,000 (100% = 1000000)
+	Chance       int   `yaml:"chance"` // out of 1,000,000 (100% = 1000000)
 	EnchantLevel int   `yaml:"enchant_level"`
 }
 

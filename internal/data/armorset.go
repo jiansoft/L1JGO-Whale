@@ -12,31 +12,31 @@ import (
 //   - PolyID > 0: polymorph transform (visual) + stat bonuses applied
 //   - PolyID == 0: stat bonuses only
 type ArmorSet struct {
-	ID      int     `yaml:"id"`
-	Name    string  `yaml:"name"`
-	Items   []int32 `yaml:"items"`
-	PolyID  int32   `yaml:"poly_id"`
-	AC      int     `yaml:"ac"`
-	HP      int     `yaml:"hp"`
-	MP      int     `yaml:"mp"`
-	HPR     int     `yaml:"hpr"`
-	MPR     int     `yaml:"mpr"`
-	MR      int     `yaml:"mr"`
-	Str     int     `yaml:"str"`
-	Dex     int     `yaml:"dex"`
-	Con     int     `yaml:"con"`
-	Wis     int     `yaml:"wis"`
-	Cha     int     `yaml:"cha"`
-	Intl    int     `yaml:"intl"`
-	Hit     int     `yaml:"hit"`
-	Dmg     int     `yaml:"dmg"`
-	BowHit  int     `yaml:"bow_hit"`
-	BowDmg  int     `yaml:"bow_dmg"`
-	SP      int     `yaml:"sp"`
-	DefWater int    `yaml:"def_water"`
-	DefWind  int    `yaml:"def_wind"`
-	DefFire  int    `yaml:"def_fire"`
-	DefEarth int    `yaml:"def_earth"`
+	ID       int     `yaml:"id"`
+	Name     string  `yaml:"name"`
+	Items    []int32 `yaml:"items"`
+	PolyID   int32   `yaml:"poly_id"`
+	AC       int     `yaml:"ac"`
+	HP       int     `yaml:"hp"`
+	MP       int     `yaml:"mp"`
+	HPR      int     `yaml:"hpr"`
+	MPR      int     `yaml:"mpr"`
+	MR       int     `yaml:"mr"`
+	Str      int     `yaml:"str"`
+	Dex      int     `yaml:"dex"`
+	Con      int     `yaml:"con"`
+	Wis      int     `yaml:"wis"`
+	Cha      int     `yaml:"cha"`
+	Intl     int     `yaml:"intl"`
+	Hit      int     `yaml:"hit"`
+	Dmg      int     `yaml:"dmg"`
+	BowHit   int     `yaml:"bow_hit"`
+	BowDmg   int     `yaml:"bow_dmg"`
+	SP       int     `yaml:"sp"`
+	DefWater int     `yaml:"def_water"`
+	DefWind  int     `yaml:"def_wind"`
+	DefFire  int     `yaml:"def_fire"`
+	DefEarth int     `yaml:"def_earth"`
 }
 
 // HasStatBonus returns true if this set grants any stat bonuses beyond polymorph.

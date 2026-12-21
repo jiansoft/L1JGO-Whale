@@ -11,8 +11,8 @@ import (
 
 // MISS-P1-007: 對齊 Java `C_Ship`：消耗船票 → 送 S_OwnCharPack → L1Teleport.teleport(..., heading=0)。
 // 重點驗證兩個 Java 行為差異：
-//  1) 傳送前主動送一次 S_OwnCharPack（讓客戶端拿到 consumeItem 之後的狀態快照）。
-//  2) 傳送 heading 固定 0（不是先前 Go 硬寫的 5）。
+//  1. 傳送前主動送一次 S_OwnCharPack（讓客戶端拿到 consumeItem 之後的狀態快照）。
+//  2. 傳送 heading 固定 0（不是先前 Go 硬寫的 5）。
 func TestHandleEnterShipMatchesJava(t *testing.T) {
 	ws := world.NewState()
 	sess := newHandlerTestSession(t, 1)

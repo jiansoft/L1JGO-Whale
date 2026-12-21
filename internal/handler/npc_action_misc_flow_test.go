@@ -12,7 +12,10 @@ func TestNpcActionRouting(t *testing.T) {
 	deps := newServerDeps(t)
 	p, sess := newPlayer(t, deps, 1, "甲")
 	other, _ := newPlayer(t, deps, 2, "乙")
-	act := func(objID int32, action string) { handler.HandleNpcAction(sess, request(objID, action), deps); drain(sess) }
+	act := func(objID int32, action string) {
+		handler.HandleNpcAction(sess, request(objID, action), deps)
+		drain(sess)
+	}
 
 	p.LiveDialog = &world.LiveDialogState{RenderKey: "x"}
 	mine := &world.PetInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, X: p.X, Y: p.Y, MapID: p.MapID, HP: 10, MaxHP: 10}

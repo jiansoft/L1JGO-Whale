@@ -55,11 +55,17 @@ func TestBeginOnlineStateErrors(t *testing.T) {
 		t.Fatal("連線失敗要回錯誤")
 	}
 
-	ok(t, func() error { _, err := db.Pool.Exec(ctx, `ALTER TABLE characters RENAME COLUMN online_status TO online_status_x`); return err }())
+	ok(t, func() error {
+		_, err := db.Pool.Exec(ctx, `ALTER TABLE characters RENAME COLUMN online_status TO online_status_x`)
+		return err
+	}())
 	if _, _, err := repo.BeginOnlineState(ctx); err == nil {
 		t.Fatal("清除角色在線狀態失敗要回錯誤")
 	}
-	ok(t, func() error { _, err := db.Pool.Exec(ctx, `ALTER TABLE accounts RENAME COLUMN online TO online_x`); return err }())
+	ok(t, func() error {
+		_, err := db.Pool.Exec(ctx, `ALTER TABLE accounts RENAME COLUMN online TO online_x`)
+		return err
+	}())
 	if _, _, err := repo.BeginOnlineState(ctx); err == nil {
 		t.Fatal("清除帳號在線狀態失敗要回錯誤")
 	}

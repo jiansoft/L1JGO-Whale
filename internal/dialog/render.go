@@ -108,11 +108,11 @@ func zeroPad2(v int64) string {
 // 改用這個薄層 view 結構控制可見性。
 type RenderContext struct {
 	// 玩家基本資料
-	Level        int16
-	ClassID      int32
-	Gold         int64
-	Lawful       int32
-	Name         string
+	Level   int16
+	ClassID int32
+	Gold    int64
+	Lawful  int32
+	Name    string
 
 	// 任務/冷卻欄位（白名單，避免反射開放整個 PlayerInfo）
 	NextHansBagAt int64

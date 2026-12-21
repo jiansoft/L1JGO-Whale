@@ -18,8 +18,9 @@ func init() {
 
 // sendYesNoDialog 發送 S_Message_YN (opcode 219)。
 // Java 格式：
-//   交易（252）：[H 0x0000][D counter][H 0x00fc][S name]  — counter 非零
-//   其他類型：    [H 0x0000][D 0x00000000][H msgType][S args...] — D 固定為 0
+//
+//	交易（252）：[H 0x0000][D counter][H 0x00fc][S name]  — counter 非零
+//	其他類型：    [H 0x0000][D 0x00000000][H msgType][S args...] — D 固定為 0
 func sendYesNoDialog(sess *net.Session, msgType uint16, args ...string) {
 	var countVal int32
 	if msgType == 252 {

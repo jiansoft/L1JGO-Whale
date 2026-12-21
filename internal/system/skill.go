@@ -3,8 +3,8 @@ package system
 import (
 	"time"
 
-	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/combat"
+	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"

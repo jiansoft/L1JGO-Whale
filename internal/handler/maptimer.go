@@ -29,33 +29,33 @@ type MapTimerGroup struct {
 var mapTimerGroups = []MapTimerGroup{
 	{
 		OrderID: 1, Name: "龍之谷地監", MaxTimeSec: 7200,
-		MapIDs:  []int16{30, 31, 32, 33, 35, 36},
-		ExitX:   32628, ExitY: 32773, ExitMapID: 4, ExitHead: 5,
+		MapIDs: []int16{30, 31, 32, 33, 35, 36},
+		ExitX:  32628, ExitY: 32773, ExitMapID: 4, ExitHead: 5,
 	},
 	{
 		OrderID: 2, Name: "古魯丁地監", MaxTimeSec: 7200,
-		MapIDs:  []int16{7, 8, 9, 10, 11, 12, 13},
-		ExitX:   32611, ExitY: 32820, ExitMapID: 4, ExitHead: 5,
+		MapIDs: []int16{7, 8, 9, 10, 11, 12, 13},
+		ExitX:  32611, ExitY: 32820, ExitMapID: 4, ExitHead: 5,
 	},
 	{
 		OrderID: 3, Name: "奇岩地監", MaxTimeSec: 7200,
-		MapIDs:  []int16{53, 54, 55, 56},
-		ExitX:   33433, ExitY: 32812, ExitMapID: 4, ExitHead: 5,
+		MapIDs: []int16{53, 54, 55, 56},
+		ExitX:  33433, ExitY: 32812, ExitMapID: 4, ExitHead: 5,
 	},
 	{
 		OrderID: 4, Name: "象牙塔", MaxTimeSec: 7200,
-		MapIDs:  []int16{75, 76, 77, 78, 79, 80, 81, 82},
-		ExitX:   33443, ExitY: 32800, ExitMapID: 4, ExitHead: 5,
+		MapIDs: []int16{75, 76, 77, 78, 79, 80, 81, 82},
+		ExitX:  33443, ExitY: 32800, ExitMapID: 4, ExitHead: 5,
 	},
 	{
 		OrderID: 5, Name: "傲慢之塔", MaxTimeSec: 7200,
-		MapIDs:  generateMapRange(101, 200, 301),
-		ExitX:   33443, ExitY: 32800, ExitMapID: 4, ExitHead: 5,
+		MapIDs: generateMapRange(101, 200, 301),
+		ExitX:  33443, ExitY: 32800, ExitMapID: 4, ExitHead: 5,
 	},
 	{
 		OrderID: 6, Name: "拉斯塔巴德地監", MaxTimeSec: 7200,
-		MapIDs:  []int16{307, 308, 309, 450},
-		ExitX:   33443, ExitY: 32800, ExitMapID: 4, ExitHead: 5,
+		MapIDs: []int16{307, 308, 309, 450},
+		ExitX:  33443, ExitY: 32800, ExitMapID: 4, ExitHead: 5,
 	},
 }
 
@@ -103,7 +103,7 @@ func OnEnterTimedMap(sess *net.Session, player *world.PlayerInfo, mapID int16, d
 // Java: S_MapTimer — [C 250][C 153][H 剩餘秒數]
 func SendMapTimer(sess *net.Session, remainingSeconds int) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT) // 250
-	w.WriteC(153)                                           // MAP_TIMER
+	w.WriteC(153)                                          // MAP_TIMER
 	w.WriteH(uint16(remainingSeconds))
 	sess.Send(w.Bytes())
 }
@@ -114,7 +114,7 @@ func SendMapTimer(sess *net.Session, remainingSeconds int) {
 // Java: S_MapTimerOut / S_PacketBoxMapTimer — [C 250][C 159][D 組數]{[D orderID][S 名稱][D 剩餘分鐘]}...
 func SendMapTimerOut(sess *net.Session, player *world.PlayerInfo) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT) // 250
-	w.WriteC(159)                                           // DISPLAY_MAP_TIME
+	w.WriteC(159)                                          // DISPLAY_MAP_TIME
 	w.WriteD(int32(len(mapTimerGroups)))
 
 	for _, grp := range mapTimerGroups {

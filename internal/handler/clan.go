@@ -91,14 +91,16 @@ func HandleWhoPledge(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 // HandlePledgeWatch 處理 C_PLEDGE_WATCH (opcode 78) — 多用途封包。
 // Java: C_PledgeContent — dataType 決定用途：
-//   13 = 火神精煉（分解 → 結晶）
-//   14 = 火神合成（材料 → 裝備）
-//   15 = 寫入血盟公告
-//   16 = 寫入個人備註
+//
+//	13 = 火神精煉（分解 → 結晶）
+//	14 = 火神合成（材料 → 裝備）
+//	15 = 寫入血盟公告
+//	16 = 寫入個人備註
 //
 // 開窗封包格式（380 參考 S_EquipmentWindow.java type 48/49）：
-//   opcode S_OPCODE_CHARRESET (64) + writeC(type) + writeD(npcObjID)
-//   + writeC(0x95) + writeC(0x19)
+//
+//	opcode S_OPCODE_CHARRESET (64) + writeC(type) + writeD(npcObjID)
+//	+ writeC(0x95) + writeC(0x19)
 func HandlePledgeWatch(sess *net.Session, r *packet.Reader, deps *Deps) {
 	dataType := r.ReadC()
 

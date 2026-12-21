@@ -29,5 +29,13 @@ jobs:
           go-version-file: go.mod
       - run: go build ./...
       - run: go vet ./...
+      - name: gofmt 檢查
+        run: |
+          files=$(gofmt -l cmd internal)
+          if [ -n "$files" ]; then
+            echo "下列檔案未經 gofmt 格式化："
+            echo "$files"
+            exit 1
+          fi
       - name: 逐套件涵蓋率（每個套件至少 95%）
         run: bash tools/check_coverage.sh 95

@@ -738,7 +738,7 @@ func gmSpawn(sess *net.Session, player *world.PlayerInfo, args []string, deps *D
 			SpawnY:            y,
 			SpawnMapID:        player.MapID,
 			ShowID:            player.ShowID, // 召喚在 GM 所在的副本
-			RespawnDelay:      0, // GM-spawned: no respawn
+			RespawnDelay:      0,             // GM-spawned: no respawn
 		}
 		deps.World.AddNpc(npc)
 

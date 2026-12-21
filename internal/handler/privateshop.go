@@ -218,13 +218,13 @@ func sendPrivateShopSellList(sess *net.Session, viewer, shopPlayer *world.Player
 			continue
 		}
 
-		w.WriteC(byte(i))               // order index
-		w.WriteC(item.Bless)            // bless
-		w.WriteH(uint16(item.InvGfx))   // gfx
-		w.WriteD(remaining)             // 可購買數量
-		w.WriteD(pssl.SellPrice)        // 單價
+		w.WriteC(byte(i))                            // order index
+		w.WriteC(item.Bless)                         // bless
+		w.WriteH(uint16(item.InvGfx))                // gfx
+		w.WriteD(remaining)                          // 可購買數量
+		w.WriteD(pssl.SellPrice)                     // 單價
 		w.WriteS(buildShopItemName(item, remaining)) // 顯示名稱
-		w.WriteC(0)                     // 固定尾碼
+		w.WriteC(0)                                  // 固定尾碼
 	}
 
 	sess.Send(w.Bytes())
@@ -260,11 +260,11 @@ func sendPrivateShopBuyList(sess *net.Session, viewer, shopPlayer *world.PlayerI
 				if remaining <= 0 {
 					break
 				}
-				w.WriteC(byte(i))           // order index
-				w.WriteD(pcItem.ObjectID)   // 查詢者背包中的物品 ObjectID
-				w.WriteD(remaining)         // 收購數量
-				w.WriteD(psbl.BuyPrice)     // 收購單價
-				break // 每個收購條目只匹配第一個符合的物品
+				w.WriteC(byte(i))         // order index
+				w.WriteD(pcItem.ObjectID) // 查詢者背包中的物品 ObjectID
+				w.WriteD(remaining)       // 收購數量
+				w.WriteD(psbl.BuyPrice)   // 收購單價
+				break                     // 每個收購條目只匹配第一個符合的物品
 			}
 		}
 	}

@@ -35,7 +35,7 @@ func TestClanChangeRankRefusals(t *testing.T) {
 	try(7, prince, 50, 7, 11, mate.Name)         // 超出範圍
 	try(7, prince, 50, 7, 3, mate.Name)          // 聯盟階級未實作
 	try(7, 7, 50, 7, 8, mate.Name)               // 沒有授階權限
-	try(7, prince, 50, 7, 8, "不在線上")          // 目標不在
+	try(7, prince, 50, 7, 8, "不在線上")             // 目標不在
 	try(7, prince, 50, 7, 8, outsider.Name)      // 不同血盟
 	try(7, guardian, 50, guardian, 8, mate.Name) // 守護騎士不可改同級
 	try(7, prince, 50, 7, guardian, mate.Name)   // 目標未滿 40 級
