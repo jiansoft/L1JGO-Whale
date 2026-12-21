@@ -39,3 +39,6 @@ jobs:
           fi
       - name: 逐套件涵蓋率（每個套件至少 95%）
         run: bash tools/check_coverage.sh 95
+      # handler、system 在 -race 下本機就要約 9 分鐘，超過預設 10 分鐘逾時的風險高，放寬到 30 分鐘。
+      - name: 併發檢查（-race）
+        run: go test -race -count=1 -timeout 30m ./...
