@@ -825,6 +825,14 @@ func run() error {
 	// - inputPoll (2ms)：runner.TickPhase(PhaseInput) 只執行 Phase 0
 	// Phase 0 高頻運行讓封包處理延遲從 0~200ms 降至 0~2ms（超越 Java 的 ~10ms）。
 	// Phase 1-6 維持 200ms 頻率，所有 tick 計數邏輯（Buff、回血、AI）不受影響。
+	// tick 超過週期代表遊戲迴圈跟不上，記錄最慢的 System 作為效能優化的依據
+	runner.OnSlowTick(cfg.Network.TickRate, func(t coresys.SlowTick) {
+		log.Warn("遊戲迴圈超時",
+			zap.Duration("total", t.Total),
+			zap.String("slowest", t.Slowest),
+			zap.Int("phase", int(t.SlowestPhase)),
+			zap.Duration("spent", t.SlowestSpent))
+	})
 	systemTicker := time.NewTicker(cfg.Network.TickRate)
 	inputPoll := time.NewTicker(2 * time.Millisecond)
 	defer systemTicker.Stop()
