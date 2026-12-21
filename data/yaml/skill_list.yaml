@@ -13759,7 +13759,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 13846
+    cast_gfx: 1812
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -13790,7 +13790,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 13850
+    cast_gfx: 10
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -13821,7 +13821,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 13840
+    cast_gfx: 171
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -13852,7 +13852,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 13836
+    cast_gfx: 1819
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -15278,7 +15278,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 12583
+    cast_gfx: 171
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -18192,7 +18192,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 12471
+    cast_gfx: 1811
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -19215,7 +19215,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 13995
+    cast_gfx: 1815
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -19246,7 +19246,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 13266
+    cast_gfx: 1819
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -19401,7 +19401,7 @@ skills:
     id: 16
     name_id: ""
     action_id: 18
-    cast_gfx: 13322
+    cast_gfx: 167
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -20083,7 +20083,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 47
-    cast_gfx: 14562
+    cast_gfx: 1812
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -20145,7 +20145,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 13314
+    cast_gfx: 129
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -20176,7 +20176,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 13322
+    cast_gfx: 167
     cast_gfx2: 2510
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -20207,7 +20207,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 13324
+    cast_gfx: 236
     cast_gfx2: 2510
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -20238,7 +20238,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 14339
+    cast_gfx: 10
     cast_gfx2: 2510
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -20300,7 +20300,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 12471
+    cast_gfx: 1815
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -20424,7 +20424,7 @@ skills:
     id: 16
     name_id: ""
     action_id: 18
-    cast_gfx: 14249
+    cast_gfx: 171
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -20703,7 +20703,7 @@ skills:
     id: 16
     name_id: ""
     action_id: 18
-    cast_gfx: 13314
+    cast_gfx: 129
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -20734,7 +20734,7 @@ skills:
     id: 16
     name_id: ""
     action_id: 18
-    cast_gfx: 12851
+    cast_gfx: 129
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21385,7 +21385,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 30
-    cast_gfx: 15930
+    cast_gfx: 762
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21478,7 +21478,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 30
-    cast_gfx: 16910
+    cast_gfx: 1809
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21540,7 +21540,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 30
-    cast_gfx: 16920
+    cast_gfx: 1809
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21602,7 +21602,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 16637
+    cast_gfx: 760
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21633,7 +21633,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 31
-    cast_gfx: 16643
+    cast_gfx: 745
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21788,7 +21788,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 31
-    cast_gfx: 16678
+    cast_gfx: 171
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21819,7 +21819,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16666
+    cast_gfx: 745
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21912,7 +21912,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16869
+    cast_gfx: 10
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21943,7 +21943,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 17
-    cast_gfx: 16865
+    cast_gfx: 3924
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -21974,7 +21974,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16900
+    cast_gfx: 746
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22036,7 +22036,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16880
+    cast_gfx: 10
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22067,7 +22067,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16934
+    cast_gfx: 167
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22160,7 +22160,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16629
+    cast_gfx: 1799
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22222,7 +22222,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16651
+    cast_gfx: 762
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22284,7 +22284,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16876
+    cast_gfx: 170
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22346,7 +22346,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 30
-    cast_gfx: 16959
+    cast_gfx: 1811
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22563,7 +22563,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 17322
+    cast_gfx: 1583
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22594,7 +22594,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 17320
+    cast_gfx: 1797
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22625,7 +22625,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 17497
+    cast_gfx: 1797
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22656,7 +22656,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 16109
+    cast_gfx: 1799
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22749,7 +22749,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16943
+    cast_gfx: 1801
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22780,7 +22780,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 16947
+    cast_gfx: 1812
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22811,7 +22811,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16963
+    cast_gfx: 762
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22842,7 +22842,7 @@ skills:
     id: 32
     name_id: ""
     action_id: 18
-    cast_gfx: 16891
+    cast_gfx: 167
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22873,7 +22873,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 19
-    cast_gfx: 16894
+    cast_gfx: 758
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22904,7 +22904,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 16215
+    cast_gfx: 171
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
@@ -22935,7 +22935,7 @@ skills:
     id: 0
     name_id: ""
     action_id: 18
-    cast_gfx: 16246
+    cast_gfx: 1797
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
