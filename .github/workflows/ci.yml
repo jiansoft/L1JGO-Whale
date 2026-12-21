@@ -46,9 +46,13 @@ jobs:
       - name: 逐套件涵蓋率（每個套件至少 95%）
         run: bash tools/check_coverage.sh 95
 
-  # 併發檢查最花時間，獨立成 job 平行跑，其他檢查的結果不必等它。
+  # 併發檢查最花時間，用 matrix 把 handler、system 與其他套件拆開平行跑。
   race:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [handler, system, other]
     services:
       postgres:
         image: postgres:16
@@ -69,6 +73,18 @@ jobs:
         with:
           # go.mod 是 RC 版（1.28rc1）；用 go-version-file 會被當成尚未發布的 1.28。正式版發布後改回 go-version-file: go.mod。
           go-version: '1.28.0-rc.1'
-      # handler、system 在 -race 下本機就要約 9 分鐘，超過預設 10 分鐘逾時的風險高，放寬到 30 分鐘。
-      - name: 併發檢查（-race）
-        run: go test -race -count=1 -timeout 30m ./...
+      # 單一組在 -race 下仍可能超過預設 10 分鐘逾時，放寬到 20 分鐘。
+      - name: 併發檢查（-race / ${{ matrix.group }}）
+        run: |
+          case "${{ matrix.group }}" in
+            handler)
+              go test -race -count=1 -timeout 20m ./internal/handler
+              ;;
+            system)
+              go test -race -count=1 -timeout 20m ./internal/system
+              ;;
+            other)
+              pkgs=$(go list ./... | grep -vE '/internal/(handler|system)$')
+              go test -race -count=1 -timeout 20m $pkgs
+              ;;
+          esac

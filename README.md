@@ -57,7 +57,7 @@ Go Engine（網路層、ECS 實體系統、世界管理、持久化、戰鬥公�
 
 ### 環境需求
 
-- **Go** 1.23 以上
+- **Go** 1.28rc1 以上
 - **PostgreSQL** 14 以上
 - **天堂 3.80C 客戶端**（台版）
 - **地圖資料**（從客戶端 `.s32` 解析後的 `.txt` 檔，放置於 `map/` 目錄）
@@ -70,7 +70,7 @@ CREATE DATABASE l1jgo;
 
 ### 2. 修改設定檔
 
-複製並編輯設定檔 `server/config/server.toml`：
+複製並編輯設定檔 `config/server.toml`：
 
 ```toml
 [database]
@@ -85,12 +85,11 @@ drop_rate = 1     # 掉寶倍率
 gold_rate = 1     # 金幣倍率
 ```
 
-完整設定說明請參考 [server/config/server.toml](server/config/server.toml)，每個欄位都有中文註解。
+完整設定說明請參考 [config/server.toml](config/server.toml)，每個欄位都有中文註解。
 
 ### 3. 編譯並啟動
 
 ```bash
-cd server
 go build -o l1jgo ./cmd/l1jgo
 ./l1jgo
 ```
@@ -98,7 +97,6 @@ go build -o l1jgo ./cmd/l1jgo
 或使用 Makefile：
 
 ```bash
-cd server
 make run
 ```
 
@@ -148,39 +146,41 @@ go run ./cmd/l1jgo-web
 
 ```
 L1JGO-Whale/
-├── server/
-│   ├── cmd/l1jgo/main.go          # 程式進入點
-│   ├── config/server.toml         # 伺服器設定檔
-│   ├── data/yaml/                 # 靜態遊戲資料（YAML）
-│   ├── internal/
-│   │   ├── config/                # TOML 設定載入
-│   │   ├── core/ecs/              # ECS 實體組件系統
-│   │   ├── core/event/            # 事件匯流排
-│   │   ├── core/system/           # 系統執行器
-│   │   ├── net/                   # 網路層（TCP、加密、封包）
-│   │   ├── handler/               # 封包處理器
-│   │   ├── world/                 # 世界狀態、AOI
-│   │   ├── combat/                # 戰鬥公式（命中、傷害、魔法、治療、Buff、PK）
-│   │   ├── expcalc/               # 經驗值表、死亡扣經驗、找回經驗
-│   │   ├── charcalc/              # 升級 HP/MP、建立角色資料、HP/MP 回復
-│   │   ├── itemcalc/              # 強化卷軸、藥水表、武器耐久
-│   │   ├── skillcalc/             # 復活術效果、魔法商店分段
-│   │   ├── worldcalc/             # 死亡重生點、回家卷軸目的地
-│   │   ├── mobai/                 # 怪物 AI 決策
-│   │   ├── luaparity/             # 測試輔助：跑舊 Lua 對照組
-│   │   ├── scripting/             # 規則計算入口（轉呼叫上面各套件）
-│   │   ├── persist/               # PostgreSQL 持久化
-│   │   └── data/                  # YAML 資料載入器
-│   ├── seed/                      # 開發測試資料
-│   ├── Makefile
-│   └── go.mod
-├── map/                           # 地圖資料（從客戶端 .s32 解析後的 .txt）
-└── l1j_java/                      # Java 參考原始碼（僅供參考）
+├── cmd/
+│   ├── l1jgo/main.go          # 遊戲伺服器進入點
+│   ├── l1jgo-web/             # Web 狀態與管理介面進入點
+│   └── ...                    # 資料轉換與壓測工具（portalconv、sprconv、sqlconv、teleconv、testbot）
+├── config/server.toml         # 伺服器設定檔
+├── data/yaml/                 # 靜態遊戲資料（YAML）
+├── internal/
+│   ├── config/                # TOML 設定載入
+│   ├── core/ecs/              # ECS 實體組件系統
+│   ├── core/event/            # 事件匯流排
+│   ├── core/system/           # 系統執行器
+│   ├── net/                   # 網路層（TCP、加密、封包）
+│   ├── handler/               # 封包處理器
+│   ├── world/                 # 世界狀態、AOI
+│   ├── combat/                # 戰鬥公式（命中、傷害、魔法、治療、Buff、PK）
+│   ├── expcalc/               # 經驗值表、死亡扣經驗、找回經驗
+│   ├── charcalc/              # 升級 HP/MP、建立角色資料、HP/MP 回復
+│   ├── itemcalc/              # 強化卷軸、藥水表、武器耐久
+│   ├── skillcalc/             # 復活術效果、魔法商店分段
+│   ├── worldcalc/             # 死亡重生點、回家卷軸目的地
+│   ├── mobai/                 # 怪物 AI 決策
+│   ├── luaparity/             # 測試輔助：跑舊 Lua 對照組
+│   ├── scripting/             # 規則計算入口（轉呼叫上面各套件）
+│   ├── persist/               # PostgreSQL 持久化
+│   ├── webui/                 # Web 狀態與管理介面
+│   └── data/                  # YAML 資料載入器
+├── map/                       # 地圖資料（從客戶端 .s32 解析後的 .txt）
+├── tools/                     # 涵蓋率檢查等輔助腳本
+├── Makefile
+└── go.mod
 ```
 
 ## 設定檔說明
 
-設定檔位於 `server/config/server.toml`，主要區塊：
+設定檔位於 `config/server.toml`，主要區塊：
 
 | 區塊 | 說明 |
 |------|------|

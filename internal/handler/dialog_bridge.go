@@ -64,8 +64,11 @@ func (a *dialogEffectAdapter) SendSystemMessage(sess *net.Session, msg string) {
 }
 
 func (a *dialogEffectAdapter) Teleport(p *world.PlayerInfo, mapID int16, x, y int16, heading int8) {
-	// TODO: 接既有 teleport service 完整流程（含視覺特效、AOI 重算）
 	if p == nil {
+		return
+	}
+	if p.Session != nil && a.deps != nil && a.deps.World != nil {
+		TeleportPlayer(p.Session, p, int32(x), int32(y), mapID, int16(heading), a.deps)
 		return
 	}
 	p.X, p.Y, p.MapID, p.Heading = int32(x), int32(y), mapID, int16(heading)

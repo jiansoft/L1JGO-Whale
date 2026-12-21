@@ -29,11 +29,18 @@ func HandleOpen(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 
 	// Keeper check: if door has a keeper, only the clan owning that house can toggle.
-	// For now, keeper doors with non-zero KeeperID are restricted.
-	// TODO: Implement full clan house keeper lookup when house system is added.
 	if door.KeeperID != 0 {
-		// Block interaction — requires clan house ownership check
-		return
+		if deps.Houses == nil || player.ClanID == 0 {
+			return
+		}
+		houseLoc := deps.Houses.GetByKeeper(door.KeeperID)
+		if houseLoc == nil {
+			return
+		}
+		clan := deps.World.Clans.GetClan(player.ClanID)
+		if clan == nil || clan.HasHouse != houseLoc.HouseID {
+			return
+		}
 	}
 
 	// Toggle door state
