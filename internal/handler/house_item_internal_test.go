@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -67,7 +68,7 @@ func TestItemStatusBytesCoverAllBonuses(t *testing.T) {
 	}
 
 	const dir = "../../data/yaml/"
-	items, err := data.LoadItemTable(dir+"weapon_list.yaml", dir+"armor_list.yaml", dir+"etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatal(err)
 	}

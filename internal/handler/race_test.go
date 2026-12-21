@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 )
 
 type fakeRace struct {
@@ -45,7 +46,7 @@ func TestPurchasePriceRaceTicket(t *testing.T) {
 }
 
 func TestItemTableRaceTicketTemplate(t *testing.T) {
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatal(err)
 	}

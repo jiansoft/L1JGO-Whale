@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
@@ -53,7 +54,7 @@ func loadRaceMap(t *testing.T) *data.MapDataTable {
 
 func newRaceTestSystem(t *testing.T, store *fakeRaceStore) *BugBearRaceSystem {
 	t.Helper()
-	npcs, err := data.LoadNpcTable("../../data/yaml/npc_list.yaml")
+	npcs, err := datatest.Npcs()
 	if err != nil {
 		t.Fatal(err)
 	}

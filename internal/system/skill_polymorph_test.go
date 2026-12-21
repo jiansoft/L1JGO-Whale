@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
@@ -177,11 +177,11 @@ func TestSkillPolymorphShapeChangePolymorphsLowLevelNpcAndRestoresOnExpire(t *te
 
 func newPolymorphTestSystem(t *testing.T, ws *world.State) *SkillSystem {
 	t.Helper()
-	skills, err := data.LoadSkillTable("../../data/yaml/skill_list.yaml")
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
-	polys, err := data.LoadPolymorphTable("../../data/yaml/polymorph_list.yaml")
+	polys, err := datatest.Polymorphs()
 	if err != nil {
 		t.Fatalf("讀取變形資料失敗: %v", err)
 	}

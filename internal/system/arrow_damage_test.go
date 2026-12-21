@@ -4,17 +4,14 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 )
 
 // 遠程傷害骰只看箭矢（Java L1Attack.calLongRageDamage 的 add_dmg），弓本身不算。
 func TestArrowDamageLikeJava(t *testing.T) {
-	items, err := data.LoadItemTable(
-		"../../data/yaml/weapon_list.yaml",
-		"../../data/yaml/armor_list.yaml",
-		"../../data/yaml/etcitem_list.yaml",
-	)
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品表失敗: %v", err)
 	}

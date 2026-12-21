@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
@@ -31,7 +32,7 @@ func withNpcSelfHealMobSkill(t *testing.T, s *NpcAISystem) {
 
 func withNpcSelfHealMobSkillOptions(t *testing.T, s *NpcAISystem, triggerRandom, triggerCount int) {
 	t.Helper()
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("載入技能表失敗: %v", err)
 	}

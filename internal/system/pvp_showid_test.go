@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/config"
-	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/scripting"
@@ -15,11 +15,7 @@ import (
 func newPvPShowIDTestSystem(t *testing.T, ws *world.State) *PvPSystem {
 	t.Helper()
 	engine := scripting.NewEngine(zap.NewNop())
-	items, err := data.LoadItemTable(
-		"../../data/yaml/weapon_list.yaml",
-		"../../data/yaml/armor_list.yaml",
-		"../../data/yaml/etcitem_list.yaml",
-	)
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品表失敗: %v", err)
 	}

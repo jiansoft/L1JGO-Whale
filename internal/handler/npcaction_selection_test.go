@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -97,7 +98,7 @@ func TestHandleNpcActionRoutesSummonlistSelectionToSummonSkill(t *testing.T) {
 	}
 	player.Inv.AddItem(40318, 10, "魔法寶石", 0, 0, true, 0)
 	ws.AddPlayer(player)
-	skills, err := data.LoadSkillTable("../../data/yaml/skill_list.yaml")
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}

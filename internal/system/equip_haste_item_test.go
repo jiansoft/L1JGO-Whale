@@ -5,6 +5,7 @@ import (
 
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -12,7 +13,7 @@ import (
 )
 
 func TestEquipArmorHasteItemAppliesPermanentHasteAndClearsSpeedBuffsLikeJava(t *testing.T) {
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品 YAML 失敗: %v", err)
 	}
@@ -58,7 +59,7 @@ func TestEquipArmorHasteItemAppliesPermanentHasteAndClearsSpeedBuffsLikeJava(t *
 }
 
 func TestUnequipArmorHasteItemClearsPermanentHasteLikeJava(t *testing.T) {
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品 YAML 失敗: %v", err)
 	}
@@ -95,7 +96,7 @@ func TestUnequipArmorHasteItemClearsPermanentHasteLikeJava(t *testing.T) {
 }
 
 func TestInitEquipStatsRestoresHasteItemEquippedLikeJava(t *testing.T) {
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("讀取道具 YAML 失敗: %v", err)
 	}

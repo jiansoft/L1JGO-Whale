@@ -10,6 +10,7 @@ import (
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/core/event"
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/scripting"
@@ -29,11 +30,11 @@ var gameData = sync.OnceValues(func() (*handler.Deps, error) {
 		}
 	}
 	load(func() (e error) { d.Items, e = flowItems(); return })
-	load(func() (e error) { d.Npcs, e = data.LoadNpcTable(yamlDir + "npc_list.yaml"); return })
-	load(func() (e error) { d.Skills, e = data.LoadSkillTable(yamlDir + "skill_list.yaml"); return })
+	load(func() (e error) { d.Npcs, e = datatest.Npcs(); return })
+	load(func() (e error) { d.Skills, e = datatest.Skills(); return })
 	load(func() (e error) { d.MobSkills, e = data.LoadMobSkillTable(yamlDir + "mob_skill_list.yaml"); return })
-	load(func() (e error) { d.Polys, e = data.LoadPolymorphTable(yamlDir + "polymorph_list.yaml"); return })
-	load(func() (e error) { d.SprTable, e = data.LoadSprTable(yamlDir + "spr_action.yaml"); return })
+	load(func() (e error) { d.Polys, e = datatest.Polymorphs(); return })
+	load(func() (e error) { d.SprTable, e = datatest.Sprs(); return })
 	load(func() (e error) { d.MapData, e = data.LoadMapData(yamlDir+"map_list.yaml", "../../map"); return })
 	load(func() (e error) { d.MobGroups, e = data.LoadMobGroupTable(yamlDir + "mobgroup_list.yaml"); return })
 	load(func() (e error) { d.NpcActions, e = data.LoadNpcActionTable(yamlDir + "npc_action_list.yaml"); return })

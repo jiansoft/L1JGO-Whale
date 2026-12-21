@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -11,11 +12,7 @@ import (
 )
 
 func TestHandleUseItemRoutesDirectPolyScrollToPolymorphManager(t *testing.T) {
-	items, err := data.LoadItemTable(
-		"../../data/yaml/weapon_list.yaml",
-		"../../data/yaml/armor_list.yaml",
-		"../../data/yaml/etcitem_list.yaml",
-	)
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("讀取物品資料失敗: %v", err)
 	}
@@ -59,7 +56,7 @@ func (c *captureItemUse) EnchantItem(_ *l1net.Session, _ *packet.Reader, _ *worl
 
 // 飾品強化卷軸（use_type=del）要交給強化流程，而不是被當成沒有用途的道具。
 func TestHandleUseItemRoutesAccessoryEnchantScroll(t *testing.T) {
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatal(err)
 	}

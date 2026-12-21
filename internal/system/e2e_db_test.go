@@ -12,6 +12,7 @@ import (
 
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -58,7 +59,7 @@ func newFlowDB(t *testing.T) *persist.DB {
 }
 
 var flowItems = sync.OnceValues(func() (*data.ItemTable, error) {
-	return data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	return datatest.Items()
 })
 
 func newFlowDeps(t *testing.T) *handler.Deps {

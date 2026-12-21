@@ -3,7 +3,7 @@ package system
 import (
 	"testing"
 
-	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
@@ -153,7 +153,7 @@ func newGMCommandItemTestSystem(t *testing.T) *GMCommandSystem {
 
 func newGMCommandItemTestSystemWithItemCreate(t *testing.T, itemCreate handler.ItemCreateManager) *GMCommandSystem {
 	t.Helper()
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品表失敗: %v", err)
 	}

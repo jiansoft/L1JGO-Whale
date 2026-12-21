@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -173,7 +174,7 @@ func TestNpcMobSkillTypeDelayBlocksOtherSummonLikeJava(t *testing.T) {
 
 func withNpcSelfHealReuseDelayMobSkill(t *testing.T, s *NpcAISystem, reuseDelay int) {
 	t.Helper()
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("載入 skill_list.yaml 失敗: %v", err)
 	}

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -134,7 +135,7 @@ func TestNpcMobSkillAreaSilenceBroadcastsTargetEffectFromTargetLikeJava(t *testi
 
 func withNpcAreaSilenceMobSkill(t *testing.T, s *NpcAISystem, reuseDelay int) {
 	t.Helper()
-	skills, err := data.LoadSkillTable(filepath.Join("..", "..", "data", "yaml", "skill_list.yaml"))
+	skills, err := datatest.Skills()
 	if err != nil {
 		t.Fatalf("載入技能資料失敗: %v", err)
 	}

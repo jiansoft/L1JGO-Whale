@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
@@ -28,8 +29,8 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	deps.AccountRepo, deps.ClanRepo = persist.NewAccountRepo(db), persist.NewClanRepo(db)
 	deps.ItemCreate = system.NewItemCreateSystem(deps)
 	deps.Skill = system.NewSkillSystem(deps)
-	deps.Skills = must[*data.SkillTable](t)(data.LoadSkillTable("../../data/yaml/skill_list.yaml"))
-	deps.Polys = must[*data.PolymorphTable](t)(data.LoadPolymorphTable("../../data/yaml/polymorph_list.yaml"))
+	deps.Skills = must[*data.SkillTable](t)(datatest.Skills())
+	deps.Polys = must[*data.PolymorphTable](t)(datatest.Polymorphs())
 	deps.Polymorph = system.NewPolymorphSystem(deps)
 	deps.ArmorSets = must[*data.ArmorSetTable](t)(data.LoadArmorSetTable("../../data/yaml/armor_set_list.yaml"))
 	deps.MapData = must[*data.MapDataTable](t)(data.LoadMapData("../../data/yaml/map_list.yaml", "../../map"))

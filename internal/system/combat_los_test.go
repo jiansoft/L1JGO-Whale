@@ -3,7 +3,7 @@ package system
 import (
 	"testing"
 
-	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/scripting"
@@ -31,11 +31,7 @@ func (m *fakePvPManager) AddLawfulFromNpc(_ *world.PlayerInfo, _ int32) {}
 func newCombatLOSTestSystem(t *testing.T, ws *world.State, pvp *fakePvPManager) *CombatSystem {
 	t.Helper()
 	engine := scripting.NewEngine(zap.NewNop())
-	items, err := data.LoadItemTable(
-		"../../data/yaml/weapon_list.yaml",
-		"../../data/yaml/armor_list.yaml",
-		"../../data/yaml/etcitem_list.yaml",
-	)
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品表失敗: %v", err)
 	}

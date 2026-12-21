@@ -5,6 +5,7 @@ import (
 
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
@@ -118,7 +119,7 @@ func newGMItemCommandTestContext(t *testing.T, gm GMCommandManager) (*l1net.Sess
 
 func mustLoadGMItemCommandItems(t *testing.T) *data.ItemTable {
 	t.Helper()
-	items, err := data.LoadItemTable("../../data/yaml/weapon_list.yaml", "../../data/yaml/armor_list.yaml", "../../data/yaml/etcitem_list.yaml")
+	items, err := datatest.Items()
 	if err != nil {
 		t.Fatalf("載入物品表失敗: %v", err)
 	}

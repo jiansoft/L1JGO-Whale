@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -82,7 +83,7 @@ func TestShopResultGuards(t *testing.T) {
 
 func TestSummonRingAndCookingGuards(t *testing.T) {
 	deps := newServerDeps(t)
-	tables, err := data.LoadSkillTable("../../data/yaml/skill_list.yaml")
+	tables, err := datatest.Skills()
 	if err != nil {
 		t.Fatal(err)
 	}
