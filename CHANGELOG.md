@@ -2,6 +2,39 @@
 
 本檔案記錄 L1JGO-Whale 的功能新增、行為修正、資料調整與 Web 管理介面更新。
 
+## [2026-12-22]
+
+### 遊戲伺服器（Server）
+
+- **修正 Boss 技能特效超出客戶端上限導致閃退**：`data/yaml/skill_list.yaml` 中共有 45 筆技能（含本次觸發崩潰的 `14020` BOSS-底比斯 賀洛斯-火焰放射 `cast_gfx: 13836`）超出 13081901 客戶端 Sprite 上限 `12339`；已全數改為屬性與效果最接近的經典合法特效（`≤ 12339`），技能名稱、傷害、屬性、範圍與冷卻皆不變。
+- **效能：AOIGrid 快速跳過無人地圖查詢**：`AOIGrid` 新增 `mapCount` 追蹤每張地圖上的玩家數，`GetNearby*` 與 `State.GetNearbyPlayers*` 遇到無人地圖直接提早返回（零配置、省去 9 格 `cellKey` 查詢）。基準測試（3 萬隻 NPC、50 張地圖、AMD Ryzen 9 5950X，各跑 3 次取中位數）：0 人 `3.99ms → 1.00ms`（快 **4.0×**）、5 人 `7.99ms → 3.67ms`（快 **2.18×**）、50 人 `8.83ms → 3.71ms`（快 **2.38×**）。
+- **效能：封包加密向量化**：`internal/net/cipher.go` 的 `Encrypt` / `EncryptTo` 改為 64-bit SWAR prefix-XOR（長度 ≥ 8 時每次平行處理 8 bytes），並新增逐位元組對照參考實作測試 `TestCipherEncryptMatchesReference`（涵蓋長度 `0..520` 與連續滾動金鑰）。基準測試：`Encrypt_0_16B` 快 **14%**、`Encrypt_0_64B` 快 **2.03×**、`Encrypt_5_512B` 快 **2.53×**，`WriteBatch`（1 / 50 / 2048 幀）快 **26%～33%**。
+- **補齊 4 處 TODO 功能缺口**：
+  - 聯盟邀請與退出流程（`C_Rank data=3/4`、`C_Attr case 223/1210`）：面對面尋找對方盟主、送出確認視窗、建立/加入（上限 4 盟）或退出聯盟（僅剩 1 盟自動解散），並將 `223`、`1210` 納入 `consentDialogs` 防護。
+  - 小屋門管家權限檢查（`internal/handler/door.go`）：`KeeperID != 0` 的門改為檢查玩家血盟是否擁有該小屋。
+  - 對話系統傳送（`internal/handler/dialog_bridge.go`）：改接既有 `TeleportPlayer` 完整流程（含 AOI 重算與傳送封包）。
+  - 對話系統副本 ID 比對（`internal/dialog`）：新增 `EvalConditionWithDungeon` 與 `Manager.DungeonIDOf`，由 `QuestWorld.Get(showID)` 反查 `QuestID` 精確比對 `in_dungeon`。
+- **重構：拆分超大核心檔案（零行為變更）**：
+  - `internal/handler/npcaction.go` 拆出 `npcaction_teleport.go`、`npcaction_craft.go`。
+  - `internal/system/combat.go` 拆出 `combat_death.go`。
+  - `internal/world/state.go` 拆出 `state_npc.go`。
+  - `internal/handler/broadcast.go` 拆出 `broadcast_icons.go`。
+  - `internal/system/skill_buff.go` 拆出 `skill_buff_tick.go`。
+  - `internal/system/companion_ai.go` 拆出 `companion_ai_pet.go`、`companion_ai_hierarch.go`。
+  - `internal/handler/context.go` 拆出 `context_interfaces.go`。
+  - `cmd/l1jgo/main.go` 拆出 `spawn.go`。
+
+### 測試與 CI
+
+- **CI `-race` 改為 matrix 平行執行**：`.github/workflows/ci.yml` 將 `-race` job 拆成 `handler`、`system`、`other` 三組平行跑（`fail-fast: false`，單組 timeout 20 分鐘）。
+- **補齊涵蓋率與格式檢查**：補跑拆分後檔案的 `gofmt`，並新增聯盟邊界、對話 fallback 與小屋門權限測試，維持逐套件涵蓋率 ≥ 95%。
+- **新增基準測試**：`internal/system/npc_ai_bench_test.go`（模擬 3 萬隻 NPC、0 / 5 / 50 位玩家）。
+
+### 啟動腳本與文件
+
+- **新增 PowerShell 啟動腳本**：`start-local.ps1`、`start-web.ps1`（行為與 `.cmd` 相同，按 `Ctrl+C` 停止後不會出現 `Terminate batch job (Y/N)?` 提示）。
+- **更新 `README.md`**：Go 需求版本改為 `1.28rc1 以上`，移除過期的 `server/` 目錄前綴並對齊目前專案結構。
+
 ## [2026-12-19]
 
 ### 遊戲伺服器（Server）
