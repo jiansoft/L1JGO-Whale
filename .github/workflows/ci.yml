@@ -26,7 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          # go.mod 是 RC 版（1.28rc1）；用 go-version-file 會被當成尚未發布的 1.28。正式版發布後改回 go-version-file: go.mod。
+          go-version: '1.28.0-rc.1'
       - run: go build ./...
       - run: go vet ./...
       - name: gofmt 檢查
