@@ -12,8 +12,8 @@ import (
 
 // consentDialogs 回應前必須比對詢問類型的 Yes/No 對話框。
 var consentDialogs = map[uint16]bool{
-	97: true, 217: true, 221: true, 222: true, 252: true, 512: true, 630: true, 653: true, 654: true,
-	729: true, 748: true, 951: true, 953: true, 954: true,
+	97: true, 217: true, 221: true, 222: true, 223: true, 252: true, 512: true, 630: true, 653: true, 654: true,
+	729: true, 748: true, 951: true, 953: true, 954: true, 1210: true,
 }
 
 // HandleAttr processes C_ATTR (opcode 121) — 多用途封包。
@@ -120,8 +120,11 @@ func HandleAttr(sess *net.Session, r *packet.Reader, deps *Deps) {
 		}
 		player.TempID = 0
 
-	case 223: // 聯盟邀請回應（Java: C_Attr case 223）— 暫存 stub
-		// TODO: 處理聯盟邀請接受/拒絕
+	case 223: // 聯盟邀請回應（C_Attr case 223）
+		handleAllianceInviteResponse(sess, player, data, accepted, deps)
+
+	case 1210: // 退出聯盟確認（C_Attr case 1210）
+		handleAllianceLeaveResponse(sess, player, data, accepted, deps)
 
 	case msgExpRecoverConfirm: // 恢復經驗值需消耗%0金幣（Java: C_Attr case 738）
 		handleExpRecoveryYesNo(sess, player, accepted, deps)

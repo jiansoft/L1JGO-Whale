@@ -111,11 +111,34 @@ func RegisterDialogCallHandler(name string, fn callHandlerFunc) {
 
 // ─── Talk / Action 入口 ────────────────────────────────────────────────────
 
+type dungeonInstanceGetter interface {
+	Get(showID int32) *world.QuestInstance
+}
+
+// wireDialogDungeonLookup 把 QuestWorld 的 Get(showID) 接給 dialog.Manager，
+// 讓 in_dungeon 條件能精確比對副本 ID（介面為選用，不強制修改 QuestWorldManager）。
+func wireDialogDungeonLookup(deps *Deps) {
+	if deps == nil || deps.Dialogs == nil || deps.Dialogs.DungeonIDOf != nil || deps.QuestWorld == nil {
+		return
+	}
+	getter, ok := deps.QuestWorld.(dungeonInstanceGetter)
+	if !ok {
+		return
+	}
+	deps.Dialogs.DungeonIDOf = func(showID int32) int32 {
+		if inst := getter.Get(showID); inst != nil {
+			return inst.QuestID
+		}
+		return 0
+	}
+}
+
 // TryDispatchTalk 玩家點 NPC 時的入口。回 true → 已處理；false → 沒對話定義，caller fallback。
 func TryDispatchTalk(sess *net.Session, player *world.PlayerInfo, objID int32, deps *Deps) bool {
 	if deps == nil || deps.Dialogs == nil || sess == nil || player == nil {
 		return false
 	}
+	wireDialogDungeonLookup(deps)
 	npc := deps.World.GetNpc(objID)
 	if npc == nil {
 		return false
@@ -228,6 +251,7 @@ const yamlDialogRenderKey = "yaml_dialog"
 // SetDialogManagerForLive 由 main.go 注入 deps 後呼叫；註冊 live dialog 的 YAML renderer。
 // 拆出來而非用 init()，是因為 renderer 內部要存取 deps（global state）。
 func SetDialogManagerForLive(deps *Deps) {
+	wireDialogDungeonLookup(deps)
 	RegisterLiveDialogRenderer(yamlDialogRenderKey, func(p *world.PlayerInfo) string {
 		if p == nil || p.LiveDialog == nil || deps.Dialogs == nil {
 			return ""

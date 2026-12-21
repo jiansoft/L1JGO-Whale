@@ -10,6 +10,12 @@ import (
 // 同一個 Condition 物件實務上只會啟用一個欄位（YAML 鍵唯一）；若多欄位都填，
 // 全部 AND 起來。
 func EvalCondition(c *Condition, p *world.PlayerInfo) bool {
+	return EvalConditionWithDungeon(c, p, nil)
+}
+
+// EvalConditionWithDungeon 與 EvalCondition 相同，但可傳入 showID → dungeonID 的反查函式，
+// 用於精確比對 InDungeon 條件指定的副本 ID。
+func EvalConditionWithDungeon(c *Condition, p *world.PlayerInfo, dungeonOf func(showID int32) int32) bool {
 	if c == nil || p == nil {
 		return c == nil // nil condition = always true（default 分支）
 	}
@@ -56,12 +62,12 @@ func EvalCondition(c *Condition, p *world.PlayerInfo) bool {
 		}
 	}
 	if c.InDungeon != nil {
-		// 暫不檢查具體 dungeon ID 比對；只判 ShowID > 0（在副本內）
-		// TODO: 加 quest world 查 dungeon ID 對齊
 		if p.ShowID <= 0 {
 			return false
 		}
-		_ = *c.InDungeon
+		if dungeonOf != nil && *c.InDungeon != 0 && dungeonOf(p.ShowID) != *c.InDungeon {
+			return false
+		}
 	}
 	if c.NotInDungeon {
 		if p.ShowID > 0 {

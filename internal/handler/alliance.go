@@ -42,21 +42,61 @@ func (a *AllianceInfo) Contains(clanID int32) bool {
 	return false
 }
 
+// AddClan 將血盟加入聯盟（最多 4 個）。已存在回傳 true；已滿回傳 false。
+func (a *AllianceInfo) AddClan(clanID int32) bool {
+	if clanID == 0 {
+		return false
+	}
+	if a.Contains(clanID) {
+		return true
+	}
+	for i, id := range a.ClanIDs {
+		if id == 0 {
+			a.ClanIDs[i] = clanID
+			return true
+		}
+	}
+	return false
+}
+
+// RemoveClan 從聯盟移除指定血盟。
+func (a *AllianceInfo) RemoveClan(clanID int32) bool {
+	for i, id := range a.ClanIDs {
+		if id == clanID {
+			a.ClanIDs[i] = 0
+			return true
+		}
+	}
+	return false
+}
+
 // AllianceManager 管理所有聯盟的記憶體快取。
 type AllianceManager struct {
-	alliances map[int32]*AllianceInfo // orderID → alliance
+	alliances   map[int32]*AllianceInfo // orderID → alliance
+	nextOrderID int32
 }
 
 // NewAllianceManager 建構聯盟管理器。
 func NewAllianceManager() *AllianceManager {
 	return &AllianceManager{
-		alliances: make(map[int32]*AllianceInfo),
+		alliances:   make(map[int32]*AllianceInfo),
+		nextOrderID: 1,
 	}
 }
 
 // AddAlliance 加入聯盟到管理器。
 func (m *AllianceManager) AddAlliance(a *AllianceInfo) {
 	m.alliances[a.OrderID] = a
+	if a.OrderID >= m.nextOrderID {
+		m.nextOrderID = a.OrderID + 1
+	}
+}
+
+// NextOrderID 配置新的聯盟 orderID。
+func (m *AllianceManager) NextOrderID() int32 {
+	id := m.nextOrderID
+	m.nextOrderID++
+	return id
 }
 
 // GetAllianceByClan 查找血盟所屬的聯盟。
@@ -180,9 +220,9 @@ func handleAllianceQuery(sess *net.Session, player *world.PlayerInfo, deps *Deps
 }
 
 // handleAllianceInvite 處理聯盟邀請（C_Rank data=3）。
-// Java: C_Rank case 3 → FaceToFace → S_Message_YN(223)
+// 面對面找對方盟主，送出 S_Message_YN(223) 等待對方回應。
 func handleAllianceInvite(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
-	if player.ClanID == 0 {
+	if player.ClanID == 0 || deps.Alliances == nil {
 		return
 	}
 	clan := deps.World.Clans.GetClan(player.ClanID)
@@ -191,12 +231,71 @@ func handleAllianceInvite(sess *net.Session, player *world.PlayerInfo, deps *Dep
 		return
 	}
 
-	// 暫存 stub — 需要 FaceToFace 實作
-	SendServerMessage(sess, 673) // "此功能尚未開放"
+	target := findFaceToFace(player, deps)
+	if target == nil || target.Session == nil {
+		SendServerMessage(sess, 93) // "那裡沒有人"
+		return
+	}
+	if target.ClanID == 0 || target.ClanID == player.ClanID {
+		return
+	}
+	targetClan := deps.World.Clans.GetClan(target.ClanID)
+	if targetClan == nil || targetClan.LeaderID != target.CharID {
+		SendServerMessage(sess, 93)
+		return
+	}
+	if deps.Alliances.GetAllianceByClan(target.ClanID) != nil {
+		SendServerMessage(sess, 1201) // 對方已參加聯盟
+		return
+	}
+	if existing := deps.Alliances.GetAllianceByClan(player.ClanID); existing != nil && existing.ClanCount() >= 4 {
+		SendServerMessage(sess, 1202) // 聯盟血盟數已達上限
+		return
+	}
+	if target.PendingYesNoType != 0 {
+		return
+	}
+
+	target.PendingYesNoType = 223
+	target.PendingYesNoData = player.ClanID
+	sendYesNoDialog(target.Session, 223, clan.ClanName)
+}
+
+// handleAllianceInviteResponse 處理聯盟邀請的 Y/N 回應（C_Attr case 223）。
+func handleAllianceInviteResponse(sess *net.Session, player *world.PlayerInfo, inviterClanID int32, accepted bool, deps *Deps) {
+	if !accepted || inviterClanID == 0 || deps.Alliances == nil || player.ClanID == 0 {
+		return
+	}
+	if player.ClanID == inviterClanID {
+		return
+	}
+	inviterClan := deps.World.Clans.GetClan(inviterClanID)
+	targetClan := deps.World.Clans.GetClan(player.ClanID)
+	if inviterClan == nil || targetClan == nil || targetClan.LeaderID != player.CharID {
+		return
+	}
+	if deps.Alliances.GetAllianceByClan(player.ClanID) != nil {
+		SendServerMessage(sess, 1201)
+		return
+	}
+
+	alliance := deps.Alliances.GetAllianceByClan(inviterClanID)
+	if alliance == nil {
+		alliance = &AllianceInfo{
+			OrderID: deps.Alliances.NextOrderID(),
+		}
+		alliance.AddClan(inviterClanID)
+		deps.Alliances.AddAlliance(alliance)
+	}
+	if !alliance.AddClan(player.ClanID) {
+		SendServerMessage(sess, 1202)
+		return
+	}
+	SendServerMessage(sess, 1200) // 成功加入聯盟
 }
 
 // handleAllianceLeave 處理退出聯盟（C_Rank data=4）。
-// Java: C_Rank case 4 → S_Message_YN(1210) 確認
+// 送出 S_Message_YN(1210) 確認後由 handleAllianceLeaveResponse 移除。
 func handleAllianceLeave(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	if player.ClanID == 0 {
 		return
@@ -217,6 +316,28 @@ func handleAllianceLeave(sess *net.Session, player *world.PlayerInfo, deps *Deps
 		return
 	}
 
-	// 暫存 stub — 需要 Y/N 確認流程
-	SendServerMessage(sess, 673) // "此功能尚未開放"
+	player.PendingYesNoType = 1210
+	player.PendingYesNoData = alliance.OrderID
+	sendYesNoDialog(sess, 1210)
+}
+
+// handleAllianceLeaveResponse 處理退出聯盟的 Y/N 回應（C_Attr case 1210）。
+func handleAllianceLeaveResponse(sess *net.Session, player *world.PlayerInfo, _ int32, accepted bool, deps *Deps) {
+	if !accepted || deps.Alliances == nil || player.ClanID == 0 {
+		return
+	}
+	clan := deps.World.Clans.GetClan(player.ClanID)
+	if clan == nil || clan.LeaderID != player.CharID {
+		SendServerMessage(sess, 518)
+		return
+	}
+	alliance := deps.Alliances.GetAllianceByClan(player.ClanID)
+	if alliance == nil {
+		return
+	}
+	alliance.RemoveClan(player.ClanID)
+	if alliance.ClanCount() <= 1 {
+		deps.Alliances.RemoveAlliance(alliance.OrderID)
+	}
+	SendServerMessage(sess, 1204) // 已退出聯盟
 }

@@ -55,6 +55,18 @@ func TestEvalCondition(t *testing.T) {
 	if !EvalCondition(&Condition{InDungeon: ptr[int32](1)}, p) || EvalCondition(&Condition{NotInDungeon: true}, p) {
 		t.Error("副本中的判斷錯誤")
 	}
+	lookup := func(showID int32) int32 {
+		if showID == 2 {
+			return 42
+		}
+		return 0
+	}
+	if !EvalConditionWithDungeon(&Condition{InDungeon: ptr[int32](42)}, p, lookup) {
+		t.Error("符合副本 ID 應通過")
+	}
+	if EvalConditionWithDungeon(&Condition{InDungeon: ptr[int32](99)}, p, lookup) {
+		t.Error("不符合副本 ID 不應通過")
+	}
 	if !EvalCondition(nil, p) || EvalCondition(&Condition{}, nil) {
 		t.Error("nil 處理錯誤")
 	}

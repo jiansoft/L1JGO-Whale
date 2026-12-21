@@ -7,7 +7,8 @@ import (
 // Manager 全域對話註冊表，由 main.go 在啟動時建構並注入 handler/system 層。
 // 一個 NPC 最多對應一個 Registry。
 type Manager struct {
-	byNpcID map[int32]*Registry
+	byNpcID     map[int32]*Registry
+	DungeonIDOf func(showID int32) int32 // 選用：由 QuestWorld 提供 showID → dungeonID 反查
 }
 
 // NewManager 建構一個空 manager。
@@ -47,7 +48,7 @@ func (m *Manager) PickTalkBranch(reg *Registry, p *world.PlayerInfo) *TalkBranch
 	}
 	for i := range reg.OnTalk {
 		b := &reg.OnTalk[i]
-		if b.When == nil || EvalCondition(b.When, p) {
+		if b.When == nil || EvalConditionWithDungeon(b.When, p, m.DungeonIDOf) {
 			return b
 		}
 	}
