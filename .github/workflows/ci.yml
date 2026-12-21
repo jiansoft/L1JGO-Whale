@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
 
+# 同一分支或 PR 有新的 push 時取消舊的執行；master 保留每個 commit 的結果。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
