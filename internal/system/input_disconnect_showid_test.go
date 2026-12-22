@@ -96,81 +96,16 @@ func TestInputCleanupCompanionsBroadcastsOnlySameShowLikeJava(t *testing.T) {
 	}
 }
 
-func TestInputCleanupFollowerRespawnsOriginalNpcOnlySameShowLikeJava(t *testing.T) {
+func TestInputCleanupFollowerReleasesOriginalNpc(t *testing.T) {
 	ws := world.NewState()
-	owner := addSkillTestPlayer(ws, &world.PlayerInfo{
-		CharID:    9301,
-		Name:      "owner",
-		X:         100,
-		Y:         100,
-		MapID:     900,
-		ShowID:    77,
-		SessionID: 11,
-		Session:   newSkillTestSession(t, 11),
-	})
-	sameShow := addSkillTestPlayer(ws, &world.PlayerInfo{
-		CharID:    9302,
-		Name:      "same",
-		X:         101,
-		Y:         100,
-		MapID:     900,
-		ShowID:    77,
-		SessionID: 12,
-		Session:   newSkillTestSession(t, 12),
-	})
-	otherShow := addSkillTestPlayer(ws, &world.PlayerInfo{
-		CharID:    9303,
-		Name:      "other",
-		X:         102,
-		Y:         100,
-		MapID:     900,
-		ShowID:    88,
-		SessionID: 13,
-		Session:   newSkillTestSession(t, 13),
-	})
+	owner := addSkillTestPlayer(ws, &world.PlayerInfo{CharID: 9301, X: 100, Y: 100, MapID: 900, SessionID: 11, Session: newSkillTestSession(t, 11)})
+	orig := &world.NpcInfo{ID: 9400, Dead: true}
+	ws.AddFollower(&world.FollowerInfo{ID: 9401, OwnerCharID: owner.CharID, Orig: orig, X: 100, Y: 100, MapID: 900})
 
-	followerID := int32(9401)
-	ws.AddFollower(&world.FollowerInfo{
-		ID:          followerID,
-		OwnerCharID: owner.CharID,
-		OrigNpcID:   45001,
-		GfxID:       3906,
-		Name:        "follower",
-		NameID:      "$45001",
-		Level:       10,
-		MaxHP:       100,
-		X:           100,
-		Y:           100,
-		MapID:       900,
-		ShowID:      owner.ShowID,
-		SpawnX:      100,
-		SpawnY:      100,
-		SpawnMapID:  900,
-	})
+	(&InputSystem{worldState: ws}).cleanupCompanions(owner)
 
-	sys := &InputSystem{worldState: ws, mapData: newSkillLOSTestMap(t)}
-	sys.cleanupCompanions(owner)
-
-	samePackets := drainSkillTestPackets(sameShow.Session)
-	otherPackets := drainSkillTestPackets(otherShow.Session)
-	if !hasRemoveObjectPacket(samePackets, followerID) {
-		t.Fatalf("同 ShowID 玩家應收到斷線 follower 移除封包")
-	}
-	if hasRemoveObjectPacket(otherPackets, followerID) {
-		t.Fatalf("不同 ShowID 玩家不應收到斷線 follower 移除封包")
-	}
-	respawned := ws.NpcList()
-	if len(respawned) != 1 {
-		t.Fatalf("斷線 follower 應還原 1 隻原 NPC，實際 %d", len(respawned))
-	}
-	if respawned[0].ShowID != owner.ShowID {
-		t.Fatalf("follower 還原原 NPC 應繼承 ShowID=%d，實際 %d", owner.ShowID, respawned[0].ShowID)
-	}
-	if !hasPutObjectPacket(samePackets, respawned[0].ID) {
-		t.Fatalf("同 ShowID 玩家應收到 follower 還原原 NPC 顯示封包")
-	}
-	if hasPutObjectPacket(otherPackets, respawned[0].ID) {
-		t.Fatalf("yiwei follower deleteMe/respawn 可見性受 ShowID 約束，不同 ShowID 玩家不應收到還原原 NPC 顯示封包")
+	if ws.GetFollower(9401) != nil || orig.RespawnTimer != 1 {
+		t.Fatalf("主人斷線後跟隨者應離隊並讓原 NPC 回到原位，計時=%d", orig.RespawnTimer)
 	}
 }
 

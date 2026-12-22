@@ -27,6 +27,7 @@ func (s *NpcRespawnSystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
 func (s *NpcRespawnSystem) Update(_ time.Duration) {
 	for _, npc := range s.world.NpcList() {
 		if !npc.Dead {
+			expireSummoned(s.deps, npc)
 			continue
 		}
 
@@ -39,6 +40,9 @@ func (s *NpcRespawnSystem) Update(_ time.Duration) {
 				nearby := s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 				rmData := handler.BuildRemoveObject(npc.ID)
 				handler.BroadcastToPlayers(nearby, rmData)
+				if npc.Summoned {
+					s.world.RemoveNpc(npc.ID)
+				}
 			}
 			continue // 等刪除階段完成才開始重生計時
 		}
@@ -72,6 +76,9 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 	npc.AggroTarget = 0
 	npc.HateList = nil // 清空仇恨列表
 	npc.CompanionHate = nil
+	npc.Fed = nil
+	npc.Stock = nil
+	npc.RefillAt = time.Time{}
 	npc.AttackTimer = 0
 	npc.MoveTimer = 0
 	npc.StuckTicks = 0

@@ -1,88 +1,169 @@
 package handler
 
 import (
+	"context"
+	"math/rand/v2"
+	"slices"
+	"time"
+
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
-	"slices"
 )
 
 // --- 血盟配對系統（Clan Matching） ---
 // Java: C_ClanMatching.java (opcode 76), S_ClanMatching.java (opcode 0)
 // 7 種操作：登錄/取消/推薦目錄/已申請/邀請/申請加入/許可拒絕
 
-// ClanMatchingEntry 血盟配對登錄資料（記憶體快取）。
-type ClanMatchingEntry struct {
-	ClanName string
-	Text     string // 血盟介紹文
-	Type     int    // 0=戰鬥, 1=狩獵, 2=友好
-}
+// clanListingTextMax 是介紹文的字數上限（資料庫欄位長度）。
+const clanListingTextMax = 255
 
-// ClanMatchingApply 血盟配對申請記錄。
-type ClanMatchingApply struct {
-	PCName   string
-	PCObjID  int32
-	ClanName string
-	ClanID   int32
-}
-
-// ClanMatchingManager 管理血盟配對資料。
+// ClanMatchingManager 管理血盟推薦的登錄與申請；repo 不為 nil 時先寫資料庫，成功才更新記憶體。
 type ClanMatchingManager struct {
-	listings map[string]*ClanMatchingEntry  // clanName → entry
-	applies  map[int32][]*ClanMatchingApply // clanID → applies
+	repo     *persist.ClanMatchingRepo
+	log      *zap.Logger
+	listings map[string]*persist.ClanListing // 血盟名稱 → 登錄
+	applies  map[int32][]*persist.ClanApply  // 血盟 ID → 收到的申請
 }
 
-// NewClanMatchingManager 建構血盟配對管理器。
-func NewClanMatchingManager() *ClanMatchingManager {
+// NewClanMatchingManager 建構血盟推薦管理器。
+func NewClanMatchingManager(repo *persist.ClanMatchingRepo, log *zap.Logger) *ClanMatchingManager {
 	return &ClanMatchingManager{
-		listings: make(map[string]*ClanMatchingEntry),
-		applies:  make(map[int32][]*ClanMatchingApply),
+		repo:     repo,
+		log:      log,
+		listings: make(map[string]*persist.ClanListing),
+		applies:  make(map[int32][]*persist.ClanApply),
 	}
 }
 
-// AddListing 新增血盟登錄。
-func (m *ClanMatchingManager) AddListing(entry *ClanMatchingEntry) {
-	m.listings[entry.ClanName] = entry
+// Load 從資料庫載入登錄與申請，伺服器啟動時呼叫一次。
+func (m *ClanMatchingManager) Load(ctx context.Context) error {
+	listings, applies, err := m.repo.LoadAll(ctx)
+	if err != nil {
+		return err
+	}
+	for i := range listings {
+		m.listings[listings[i].ClanName] = &listings[i]
+	}
+	for i := range applies {
+		a := &applies[i]
+		m.applies[a.ClanID] = append(m.applies[a.ClanID], a)
+	}
+	return nil
+}
+
+// save 執行一次資料庫寫入，回傳是否成功。
+func (m *ClanMatchingManager) save(write func(ctx context.Context) error) bool {
+	if m.repo == nil {
+		return true
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := write(ctx); err != nil {
+		m.log.Error("儲存血盟推薦失敗", zap.Error(err))
+		return false
+	}
+	return true
+}
+
+// AddListing 新增或修改血盟登錄。
+func (m *ClanMatchingManager) AddListing(l *persist.ClanListing) bool {
+	if text := []rune(l.Text); len(text) > clanListingTextMax {
+		l.Text = string(text[:clanListingTextMax])
+	}
+	if !m.save(func(ctx context.Context) error { return m.repo.SaveListing(ctx, l) }) {
+		return false
+	}
+	m.listings[l.ClanName] = l
+	return true
 }
 
 // RemoveListing 移除血盟登錄。
-func (m *ClanMatchingManager) RemoveListing(clanName string) {
+func (m *ClanMatchingManager) RemoveListing(clanName string) bool {
+	if !m.save(func(ctx context.Context) error { return m.repo.DeleteListing(ctx, clanName) }) {
+		return false
+	}
 	delete(m.listings, clanName)
+	return true
 }
 
 // GetListing 取得血盟登錄資料。
-func (m *ClanMatchingManager) GetListing(clanName string) *ClanMatchingEntry {
+func (m *ClanMatchingManager) GetListing(clanName string) *persist.ClanListing {
 	return m.listings[clanName]
 }
 
-// GetAllListings 取得所有登錄血盟。
-func (m *ClanMatchingManager) GetAllListings() []*ClanMatchingEntry {
-	result := make([]*ClanMatchingEntry, 0, len(m.listings))
-	for _, e := range m.listings {
-		result = append(result, e)
+// AddApply 新增申請記錄；已經申請過時不重複新增。
+func (m *ClanMatchingManager) AddApply(a *persist.ClanApply) bool {
+	if m.HasApplied(a.ClanID, a.PCObjID) {
+		return true
 	}
-	return result
+	if !m.save(func(ctx context.Context) error { return m.repo.SaveApply(ctx, a) }) {
+		return false
+	}
+	m.applies[a.ClanID] = append(m.applies[a.ClanID], a)
+	return true
 }
 
-// AddApply 新增申請記錄。
-func (m *ClanMatchingManager) AddApply(apply *ClanMatchingApply) {
-	m.applies[apply.ClanID] = append(m.applies[apply.ClanID], apply)
+// HasApplied 檢查角色是否申請過這個血盟。
+func (m *ClanMatchingManager) HasApplied(clanID, pcObjID int32) bool {
+	return slices.ContainsFunc(m.applies[clanID], func(a *persist.ClanApply) bool { return a.PCObjID == pcObjID })
 }
 
 // GetApplies 取得血盟收到的所有申請。
-func (m *ClanMatchingManager) GetApplies(clanID int32) []*ClanMatchingApply {
+func (m *ClanMatchingManager) GetApplies(clanID int32) []*persist.ClanApply {
 	return m.applies[clanID]
 }
 
-// RemoveApply 移除申請記錄。
-func (m *ClanMatchingManager) RemoveApply(clanID int32, pcObjID int32) {
-	list := m.applies[clanID]
-	for i, a := range list {
-		if a.PCObjID == pcObjID {
-			m.applies[clanID] = append(list[:i], list[i+1:]...)
-			return
+// AppliedClans 取得角色申請過的血盟，依編號排序。
+func (m *ClanMatchingManager) AppliedClans(pcObjID int32) []int32 {
+	var clans []int32
+	for clanID := range m.applies {
+		if m.HasApplied(clanID, pcObjID) {
+			clans = append(clans, clanID)
 		}
+	}
+	slices.Sort(clans)
+	return clans
+}
+
+// RemoveApply 移除一筆申請。
+func (m *ClanMatchingManager) RemoveApply(clanID, pcObjID int32) bool {
+	if !m.HasApplied(clanID, pcObjID) {
+		return true
+	}
+	if !m.save(func(ctx context.Context) error { return m.repo.DeleteApplies(ctx, clanID, pcObjID) }) {
+		return false
+	}
+	m.dropApply(clanID, pcObjID)
+	return true
+}
+
+// RemoveApplicant 移除角色的所有申請（已加入血盟或角色已刪除）。
+func (m *ClanMatchingManager) RemoveApplicant(pcObjID int32) {
+	if m.save(func(ctx context.Context) error { return m.repo.DeleteApplies(ctx, 0, pcObjID) }) {
+		for clanID := range m.applies {
+			m.dropApply(clanID, pcObjID)
+		}
+	}
+}
+
+func (m *ClanMatchingManager) dropApply(clanID, pcObjID int32) {
+	m.applies[clanID] = slices.DeleteFunc(m.applies[clanID], func(a *persist.ClanApply) bool { return a.PCObjID == pcObjID })
+	if len(m.applies[clanID]) == 0 {
+		delete(m.applies, clanID)
+	}
+}
+
+// RemoveClan 移除已解散血盟的登錄與收到的申請；系統未載入時（nil）不動作。
+func (m *ClanMatchingManager) RemoveClan(clanID int32, clanName string) {
+	if m == nil {
+		return
+	}
+	m.RemoveListing(clanName)
+	if m.save(func(ctx context.Context) error { return m.repo.DeleteApplies(ctx, clanID, 0) }) {
+		delete(m.applies, clanID)
 	}
 }
 
@@ -146,12 +227,9 @@ func handleClanMatchingRegister(sess *net.Session, r *packet.Reader, player *wor
 		return
 	}
 
-	entry := &ClanMatchingEntry{
-		ClanName: clan.ClanName,
-		Text:     text,
-		Type:     int(clanType),
+	if !deps.ClanMatching.AddListing(&persist.ClanListing{ClanName: clan.ClanName, Text: text, Type: int(clanType)}) {
+		return
 	}
-	deps.ClanMatching.AddListing(entry)
 
 	// 回應成功（Java: S_ClanMatching(true, clanname)）
 	sendClanMatchingResult(sess, 0) // status=0 成功
@@ -163,58 +241,79 @@ func handleClanMatchingCancel(sess *net.Session, player *world.PlayerInfo, deps 
 		return
 	}
 	clan := deps.World.Clans.GetClan(player.ClanID)
-	if clan == nil {
+	if clan == nil || clan.LeaderID != player.CharID || !deps.ClanMatching.RemoveListing(clan.ClanName) {
 		return
 	}
-
-	deps.ClanMatching.RemoveListing(clan.ClanName)
 	sendClanMatchingResult(sess, 1) // status=1 取消
 }
 
 // handleClanMatchingBrowse 打開推薦血盟目錄（type=2）。
 func handleClanMatchingBrowse(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
-	listings := deps.ClanMatching.GetAllListings()
+	var clans []*world.ClanInfo
+	for name := range deps.ClanMatching.listings {
+		if clan := deps.World.Clans.GetClanByName(name); clan != nil && !deps.ClanMatching.HasApplied(clan.ClanID, player.CharID) {
+			clans = append(clans, clan)
+		}
+	}
+	// 隨機挑選，讓每個血盟都有機會出現（Java: ORDER BY RAND() LIMIT 10）
+	rand.Shuffle(len(clans), func(i, j int) { clans[i], clans[j] = clans[j], clans[i] })
+	clans = clans[:min(len(clans), clanBrowseMax)]
 
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CLANMATCHING)
-	w.WriteC(2)                   // type=2
-	w.WriteC(0)                   // padding
-	w.WriteC(byte(len(listings))) // count
-
-	for _, entry := range listings {
-		clan := deps.World.Clans.GetClanByName(entry.ClanName)
-		if clan == nil {
-			continue
-		}
-		w.WriteD(clan.ClanID)     // clan_id
-		w.WriteS(clan.ClanName)   // clan_name
-		w.WriteS(clan.LeaderName) // leader_name
-
-		// 計算線上人數
-		online := int32(0)
-		for charID := range clan.Members {
-			if deps.World.GetByCharID(charID) != nil {
-				online++
-			}
-		}
-		w.WriteD(online)                       // online_count
-		w.WriteC(byte(entry.Type))             // clan_type
-		w.WriteC(boolByte(clan.HasCastle > 0)) // has_house
-		w.WriteC(0)                            // in_war (暫時固定 0)
-		w.WriteC(0)                            // padding
-		w.WriteS(entry.Text)                   // clan_desc
-		w.WriteD(clan.EmblemID)                // emblem_id
+	w.WriteC(2)                // type=2
+	w.WriteC(0)                // padding
+	w.WriteC(byte(len(clans))) // count
+	for _, clan := range clans {
+		writeClanListing(w, clan, deps)
 	}
-
 	sess.Send(w.Bytes())
 }
 
+// clanBrowseMax 是推薦目錄一次列出的血盟數。
+const clanBrowseMax = 10
+
+// writeClanListing 寫入目錄裡的一個血盟；已取消登錄的血盟沒有介紹文。
+func writeClanListing(w *packet.Writer, clan *world.ClanInfo, deps *Deps) {
+	online := int32(0)
+	for charID := range clan.Members {
+		if deps.World.GetByCharID(charID) != nil {
+			online++
+		}
+	}
+	listing := deps.ClanMatching.GetListing(clan.ClanName)
+	if listing == nil {
+		listing = &persist.ClanListing{}
+	}
+	w.WriteD(clan.ClanID)
+	w.WriteS(clan.ClanName)
+	w.WriteS(clan.LeaderName)
+	w.WriteD(online)
+	w.WriteC(byte(listing.Type))
+	w.WriteC(boolByte(clan.HasHouse > 0))
+	w.WriteC(0) // 戰爭狀態
+	w.WriteC(0) // 未使用
+	w.WriteS(listing.Text)
+	w.WriteD(clan.EmblemID)
+}
+
 // handleClanMatchingMyApplies 打開已申請目錄（type=3）。
+// 每筆前面的編號用血盟 ID，客戶端取消申請（type=6、3）時會原樣送回。
 func handleClanMatchingMyApplies(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
-	// 簡化版：回傳空列表
+	var clans []*world.ClanInfo
+	for _, clanID := range deps.ClanMatching.AppliedClans(player.CharID) {
+		if clan := deps.World.Clans.GetClan(clanID); clan != nil {
+			clans = append(clans, clan)
+		}
+	}
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CLANMATCHING)
 	w.WriteC(3) // type=3
 	w.WriteC(0) // padding
-	w.WriteC(0) // count=0
+	w.WriteC(byte(len(clans)))
+	for _, clan := range clans {
+		w.WriteD(clan.ClanID)
+		w.WriteC(0)
+		writeClanListing(w, clan, deps)
+	}
 	sess.Send(w.Bytes())
 }
 
@@ -239,36 +338,58 @@ func handleClanMatchingInvites(sess *net.Session, player *world.PlayerInfo, deps
 		return
 	}
 
-	applies := deps.ClanMatching.GetApplies(player.ClanID)
+	applicants := clanApplicants(player.ClanID, deps)
 
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CLANMATCHING)
-	w.WriteC(4)                  // type=4
-	w.WriteC(0)                  // padding
-	w.WriteC(2)                  // padding（Java: 固定寫 2）
-	w.WriteC(0)                  // padding
-	w.WriteC(byte(len(applies))) // count
-
-	for _, apply := range applies {
-		applicant := deps.World.GetByCharID(apply.PCObjID)
-		w.WriteD(apply.PCObjID) // player_id
-		w.WriteC(0)             // padding
-		if applicant != nil {
-			w.WriteC(1) // online
-			w.WriteS(applicant.Name)
-			w.WriteC(byte(applicant.ClassType))
-			w.WriteH(uint16(applicant.Lawful))
-			w.WriteC(byte(applicant.Level))
-		} else {
-			w.WriteC(0)            // offline
-			w.WriteS(apply.PCName) // 用存儲的名稱
-			w.WriteC(0)            // class
-			w.WriteH(uint16(0))    // lawful
-			w.WriteC(0)            // level
-		}
-		w.WriteC(1) // padding（Java: 固定寫 1）
+	w.WriteC(4) // type=4
+	w.WriteC(0) // padding
+	w.WriteC(byte(listing.Type))
+	w.WriteS(listing.Text)
+	w.WriteC(byte(len(applicants)))
+	for _, a := range applicants {
+		w.WriteD(a.charID)
+		w.WriteC(0) // padding
+		w.WriteC(boolByte(a.online))
+		w.WriteS(a.name)
+		w.WriteC(byte(a.class))
+		w.WriteH(uint16(a.lawful))
+		w.WriteC(byte(a.level))
+		w.WriteC(1) // 固定值
 	}
-
 	sess.Send(w.Bytes())
+}
+
+// clanApplicant 是邀請目錄裡的一位申請者。
+type clanApplicant struct {
+	charID       int32
+	name         string
+	online       bool
+	class, level int16
+	lawful       int32
+}
+
+// clanApplicants 列出申請者；離線的從資料庫讀取，角色已刪除的順便清掉申請。
+func clanApplicants(clanID int32, deps *Deps) []clanApplicant {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	var list []clanApplicant
+	for _, a := range slices.Clone(deps.ClanMatching.GetApplies(clanID)) {
+		if p := deps.World.GetByCharID(a.PCObjID); p != nil {
+			list = append(list, clanApplicant{p.CharID, p.Name, true, p.ClassType, p.Level, p.Lawful})
+			continue
+		}
+		row, err := deps.CharRepo.LoadByName(ctx, a.PCName)
+		if err != nil {
+			deps.Log.Error("載入申請者失敗", zap.Int32("charID", a.PCObjID), zap.Error(err))
+			continue
+		}
+		if row == nil || row.ID != a.PCObjID {
+			deps.ClanMatching.RemoveApplicant(a.PCObjID)
+			continue
+		}
+		list = append(list, clanApplicant{row.ID, row.Name, false, row.ClassType, row.Level, row.Lawful})
+	}
+	return list
 }
 
 // handleClanMatchingApply 申請加入血盟（type=5）。
@@ -283,13 +404,15 @@ func handleClanMatchingApply(sess *net.Session, player *world.PlayerInfo, clanID
 		return
 	}
 
-	apply := &ClanMatchingApply{
+	apply := &persist.ClanApply{
 		PCName:   player.Name,
 		PCObjID:  player.CharID,
 		ClanName: clan.ClanName,
 		ClanID:   clanID,
 	}
-	deps.ClanMatching.AddApply(apply)
+	if !deps.ClanMatching.AddApply(apply) {
+		return
+	}
 
 	// 回應客戶端
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CLANMATCHING)
@@ -300,7 +423,6 @@ func handleClanMatchingApply(sess *net.Session, player *world.PlayerInfo, clanID
 	sess.Send(w.Bytes())
 }
 
-// handleClanMatchingDecision 處理加入許可/拒絕/取消（type=6）。
 // canApproveJoin 只有君主與守護騎士能處理入盟申請。
 func canApproveJoin(player *world.PlayerInfo, deps *Deps) bool {
 	clan := deps.World.Clans.GetClan(player.ClanID)
@@ -311,24 +433,40 @@ func canApproveJoin(player *world.PlayerInfo, deps *Deps) bool {
 	return member != nil && (member.Rank == world.ClanRankPrince || member.Rank == world.ClanRankGuardian)
 }
 
+// approveApplicant 核准申請並透過 JoinResponse 加入血盟；沒有成功加入時保留申請。
+func approveApplicant(sess *net.Session, player *world.PlayerInfo, targetID int32, deps *Deps) bool {
+	// 只能核准真的提出過申請的人，否則任何人都能被直接拉進血盟
+	if deps.Clan == nil || player.ClanID == 0 || !deps.ClanMatching.HasApplied(player.ClanID, targetID) || !canApproveJoin(player, deps) {
+		return false
+	}
+	applicant := deps.World.GetByCharID(targetID)
+	if applicant == nil { // 離線時不能加入，等對方上線
+		i := slices.IndexFunc(deps.ClanMatching.GetApplies(player.ClanID), func(a *persist.ClanApply) bool { return a.PCObjID == targetID })
+		SendServerMessageArgs(sess, 73, deps.ClanMatching.GetApplies(player.ClanID)[i].PCName) // %0 目前不在線上
+		return false
+	}
+	if applicant.ClanID == 0 { // 申請後已加入或自創血盟的，申請作廢；不能讓 JoinResponse 當成聯合血盟
+		deps.Clan.JoinResponse(sess, player, targetID, true)
+		if applicant.ClanID != player.ClanID {
+			return false
+		}
+	}
+	deps.ClanMatching.RemoveApplicant(targetID)
+	return true
+}
+
+// handleClanMatchingDecision 處理加入許可/拒絕/取消（type=6）。
 func handleClanMatchingDecision(sess *net.Session, player *world.PlayerInfo, targetID int32, subType uint8, deps *Deps) {
 	switch subType {
 	case 1: // 許可
-		// 透過 JoinResponse 流程加入血盟（模擬盟主同意加入）
-		// 只能核准真的提出過申請的人，否則任何人都能被直接拉進血盟
-		applied := slices.ContainsFunc(deps.ClanMatching.GetApplies(player.ClanID),
-			func(a *ClanMatchingApply) bool { return a.PCObjID == targetID })
-		if deps.Clan == nil || player.ClanID == 0 || !applied || !canApproveJoin(player, deps) {
+		if !approveApplicant(sess, player, targetID, deps) {
 			return
 		}
-		deps.Clan.JoinResponse(sess, player, targetID, true)
-		deps.ClanMatching.RemoveApply(player.ClanID, targetID)
 
 	case 2: // 拒絕
-		if !canApproveJoin(player, deps) {
+		if !canApproveJoin(player, deps) || !deps.ClanMatching.RemoveApply(player.ClanID, targetID) {
 			return
 		}
-		deps.ClanMatching.RemoveApply(player.ClanID, targetID)
 		// 通知申請人（如果線上）
 		applicant := deps.World.GetByCharID(targetID)
 		if applicant != nil {
@@ -337,7 +475,9 @@ func handleClanMatchingDecision(sess *net.Session, player *world.PlayerInfo, tar
 
 	case 3: // 自行取消申請
 		// 取消自己對某血盟的申請
-		deps.ClanMatching.RemoveApply(targetID, player.CharID)
+		if !deps.ClanMatching.RemoveApply(targetID, player.CharID) {
+			return
+		}
 	}
 
 	// 回應客戶端

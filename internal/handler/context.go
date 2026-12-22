@@ -45,6 +45,7 @@ type Deps struct {
 	BuffRepo         *persist.BuffRepo
 	Doors            *data.DoorTable
 	ItemMaking       *data.ItemMakingTable
+	NpcScripts       *data.NpcScriptTable
 	SpellbookReqs    *data.SpellbookReqTable
 	BuffIcons        *data.BuffIconTable
 	NpcServices      *data.NpcServiceTable
@@ -73,11 +74,15 @@ type Deps struct {
 	PvP              PvPManager          // filled after PvPSystem is created
 	Shop             ShopManager         // filled after ShopSystem is created
 	Craft            CraftManager        // filled after CraftSystem is created
+	NpcScript        NpcScriptManager    // filled after NpcScriptSystem is created
 	ItemGround       ItemGroundManager   // filled after ItemGroundSystem is created
 	PetLife          PetLifecycleManager // filled after PetSystem is created
 	DollMgr          DollManager         // filled after DollSystem is created
 	HierarchMgr      HierarchManager     // filled after HierarchSystem is created
 	HauntedHouse     HauntedHouseManager // filled after HauntedHouseSystem is created
+	PolyRace         PolyRaceManager     // 寵物競速（filled after PolyRaceSystem is created）
+	Town             TownManager         // 村莊居民（filled after TownSystem is created）
+	Towns            *data.TownTable     // 村莊的落點與 NPC
 	DragonDoor       DragonDoorManager   // filled after DragonDoorSystem is created
 	QuestWorld       QuestWorldManager   // filled after QuestWorldSystem is created (MISS-P0-003)
 	WorldLeaver      WorldLeaver         // 離開世界的收拾與存檔（filled after InputSystem is created）
@@ -89,6 +94,7 @@ type Deps struct {
 	Resolvents       *data.ResolventTable
 	Ranking          RankingChecker // filled after RankingSystem is created
 	ItemBoxes        *data.ItemBoxTable
+	TreasureBoxes    *data.TreasureBoxTable
 	ItemUpgrades     *data.ItemUpgradeTable
 	ItemVIPs         *data.ItemVIPTable
 	NpcChats         *data.NpcChatTable

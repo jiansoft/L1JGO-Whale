@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -92,8 +93,114 @@ func handleHousekeeperAction(sess *net.Session, player *world.PlayerInfo, npcObj
 		return handleHouseHall(sess, player, npcID, deps)
 	case "agsell":
 		return handleHouseSell(sess, player, npcObjID, npcID, deps)
+	case "pay":
+		showHouseTax(sess, player, npcObjID, npcID, deps)
+		return true
+	case "payfee":
+		payHouseTax(sess, player, npcObjID, npcID, deps)
+		return true
+	case "expel":
+		expelHouseGuests(player, npcID, deps)
+		return true
 	default:
 		return false
+	}
+}
+
+// houseTax 是每次繳納的稅金（Java: C_NPCAction.payFee）。
+const houseTax int32 = 2000
+
+// ownedHouse 回傳玩家血盟擁有、而且由這個管家管理的小屋。
+func ownedHouse(player *world.PlayerInfo, npcID int32, deps *Deps) *data.HouseLocation {
+	clan := deps.World.Clans.GetClan(player.ClanID)
+	house := deps.Houses.GetByKeeper(npcID)
+	if clan == nil || house == nil || house.HouseID != clan.HasHouse {
+		return nil
+	}
+	return house
+}
+
+// taxDeadline 讀取小屋的稅期。
+func taxDeadline(houseID int32, deps *Deps) (time.Time, bool) {
+	if deps.HouseRepo == nil {
+		return time.Time{}, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	states, err := deps.HouseRepo.LoadAll(ctx)
+	if err != nil {
+		deps.Log.Error("載入住宅稅期失敗", zap.Int32("houseID", houseID), zap.Error(err))
+		return time.Time{}, false
+	}
+	i := slices.IndexFunc(states, func(s persist.HouseState) bool { return s.HouseID == houseID })
+	if i < 0 {
+		return time.Time{}, false
+	}
+	return states[i].TaxDeadline.Local(), true
+}
+
+// showHouseTax 顯示稅金與繳稅期限（Java: makeHouseTaxStrings）。
+func showHouseTax(sess *net.Session, player *world.PlayerInfo, npcObjID, npcID int32, deps *Deps) {
+	month, day, hour := "1", "1", "00"
+	if house := ownedHouse(player, npcID, deps); house != nil {
+		if deadline, ok := taxDeadline(house.HouseID, deps); ok {
+			month, day, hour = strconv.Itoa(int(deadline.Month())), strconv.Itoa(deadline.Day()), strconv.Itoa(deadline.Hour())
+		}
+	}
+	sendHypertextWithData(sess, npcObjID, "agpay", []string{keeperName(npcID, deps), strconv.Itoa(int(houseTax)), month, day, hour})
+}
+
+func keeperName(npcID int32, deps *Deps) string {
+	if tmpl := deps.Npcs.Get(npcID); tmpl != nil {
+		return tmpl.Name
+	}
+	return ""
+}
+
+// payHouseTax 繳稅並延長期限；期限還有一半以上時不必繳（Java: payFee）。
+func payHouseTax(sess *net.Session, player *world.PlayerInfo, npcObjID, npcID int32, deps *Deps) {
+	house := ownedHouse(player, npcID, deps)
+	if house == nil {
+		return
+	}
+	deadline, ok := taxDeadline(house.HouseID, deps)
+	if !ok {
+		return
+	}
+	interval := time.Duration(deps.Config.Gameplay.HouseTaxInterval) * 24 * time.Hour
+	if interval > 0 && time.Until(deadline) < interval/2 {
+		if player.Inv.GetAdena() < houseTax {
+			SendServerMessage(sess, 189) // 金幣不足
+			return
+		}
+		next := deadline.Add(interval)
+		next = time.Date(next.Year(), next.Month(), next.Day(), next.Hour(), 0, 0, 0, next.Location())
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := deps.HouseRepo.UpdateTaxDeadline(ctx, house.HouseID, next); err != nil {
+			deps.Log.Error("更新小屋稅期失敗", zap.Int32("houseID", house.HouseID), zap.Error(err))
+			return
+		}
+		deps.NpcSvc.ConsumeAdena(sess, player, houseTax)
+	}
+	sendHypertextWithData(sess, npcObjID, "agpayfee", []string{keeperName(npcID, deps), strconv.Itoa(int(houseTax))})
+}
+
+// expelHouseGuests 把小屋裡不是自己血盟的人送到城鎮（Java: expelOtherClan）。
+func expelHouseGuests(player *world.PlayerInfo, npcID int32, deps *Deps) {
+	house := ownedHouse(player, npcID, deps)
+	if house == nil {
+		return
+	}
+	x, y, mapID := getHouseTeleportLoc(house.HouseID, 0)
+	var guests []*world.PlayerInfo
+	deps.World.AllPlayers(func(p *world.PlayerInfo) {
+		if p.ClanID != player.ClanID && house.IsInBounds(p.X, p.Y, p.MapID) {
+			guests = append(guests, p)
+		}
+	})
+	for _, p := range guests {
+		teleportPlayer(p.Session, p, x, y, mapID, 5, deps)
 	}
 }
 
@@ -183,7 +290,7 @@ func HandleSellHouseAmount(sess *net.Session, r *packet.Reader, player *world.Pl
 		HouseID:    houseID,
 		HouseName:  houseName,
 		HouseArea:  houseArea,
-		Deadline:   sellHouseDeadline(time.Now()),
+		Deadline:   SellHouseDeadline(time.Now()),
 		Price:      int64(amount),
 		Location:   location,
 		OldOwner:   player.Name,
@@ -200,8 +307,8 @@ func HandleSellHouseAmount(sess *net.Session, r *packet.Reader, player *world.Pl
 		zap.Int32("price", amount))
 }
 
-// sellHouseDeadline 回傳售屋拍賣結束時間（Java: now + 5 days, minute=0, second=0）。
-func sellHouseDeadline(now time.Time) time.Time {
+// SellHouseDeadline 回傳售屋拍賣結束時間（Java: now + 5 days, minute=0, second=0）。
+func SellHouseDeadline(now time.Time) time.Time {
 	t := now.Add(5 * 24 * time.Hour)
 	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), 0, 0, 0, t.Location())
 }

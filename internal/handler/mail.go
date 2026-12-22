@@ -152,10 +152,15 @@ func SendMailNotify(sess *net.Session, senderName string, mailID int32, isDraft 
 // SendMailSound sends a skill sound effect (opcode 22) — 新信音效。
 // Java uses skill sound ID 1091.
 func SendMailSound(sess *net.Session, objID int32) {
+	sendSkillEffect(sess, objID, 1091)
+}
+
+// BroadcastSound 讓玩家與附近的人聽到音效（Java: S_Sound，sound 資料夾的 wav）。
+func BroadcastSound(player *world.PlayerInfo, sound uint16, deps *Deps) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_SOUND_EFFECT)
-	w.WriteD(objID)
-	w.WriteH(1091)
-	sess.Send(w.Bytes())
+	w.WriteC(0) // 不重複播放
+	w.WriteH(sound)
+	BroadcastToPlayers(deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID), w.Bytes())
 }
 
 // SendSystemMessage sends a plain text system message via S_GlobalChat (opcode 243).

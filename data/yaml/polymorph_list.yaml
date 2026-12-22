@@ -2126,3 +2126,10 @@ polymorphs:
     armor_equip: 4095
     can_use_skill: true
     cause: 7
+  - poly_id: 4950
+    name: pumpkin event
+    min_level: 0
+    weapon_equip: 1791
+    armor_equip: 8191
+    can_use_skill: true
+    cause: 4

@@ -1,0 +1,307 @@
+# 寶箱、袋子的內容 — 由 sqlconv treasurebox 從 data/xml/Item/TreasureBox.xml 轉換
+# random: 依 chance（百萬分率）抽一項；沒有 random 則全部給予
+
+boxes:
+    - box_id: 49309
+      items: [{item_id: 49310, count: 1000}]
+    - box_id: 49313
+      items: [{item_id: 49314, count: 1}]
+    - box_id: 49314
+      items: [{item_id: 40029, count: 100}, {item_id: 40030, count: 6}, {item_id: 40095, count: 2}, {item_id: 40096, count: 2}]
+    - box_id: 40411
+      items: [{item_id: 20299, count: 1}]
+    - box_id: 49013
+      items: [{item_id: 49014, count: 1}]
+    - box_id: 41312
+      items: [{item_id: 41313, count: 1}]
+    - box_id: 40570
+      items: [{item_id: 20051, count: 1}, {item_id: 40228, count: 1}]
+    - box_id: 40568
+      items: [{item_id: 40576, count: 1}, {item_id: 40577, count: 1}, {item_id: 40578, count: 1}]
+    - box_id: 40576
+      items: [{item_id: 40573, count: 1}]
+    - box_id: 40577
+      items: [{item_id: 40574, count: 1}]
+    - box_id: 40578
+      items: [{item_id: 40575, count: 1}]
+    - box_id: 40528
+      items: [{item_id: 65, count: 1}, {item_id: 40597, count: 1}, {item_id: 40537, count: 1}]
+    - box_id: 40588
+      items: [{item_id: 40243, count: 1}, {item_id: 20084, count: 1}]
+    - box_id: 40548
+      items: [{item_id: 40533, count: 1}, {item_id: 192, count: 1}]
+    - box_id: 40546
+      items: [{item_id: 192, count: 1}, {item_id: 20171, count: 1}, {item_id: 40245, count: 1}]
+    - box_id: 40599
+      items: [{item_id: 133, count: 1}, {item_id: 20055, count: 1}]
+    - box_id: 40598
+      items: [{item_id: 20004, count: 1}, {item_id: 40268, count: 1}]
+    - box_id: 40556
+      items: [{item_id: 40557, count: 1}, {item_id: 40558, count: 1}, {item_id: 40559, count: 1}, {item_id: 40560, count: 1}, {item_id: 40561, count: 1}, {item_id: 40562, count: 1}, {item_id: 40563, count: 1}]
+    - box_id: 40545
+      items: [{item_id: 20164, count: 1}, {item_id: 40270, count: 1}]
+    - box_id: 40571
+      items: [{item_id: 40648, count: 1}, {item_id: 40595, count: 1}]
+    - box_id: 40553
+      items: [{item_id: 20195, count: 1}, {item_id: 40276, count: 1}]
+    - box_id: 40582
+      items: [{item_id: 40583, count: 1}]
+    - box_id: 49179
+      items: [{item_id: 49183, count: 1}, {item_id: 49186, count: 1}]
+    - box_id: 49180
+      items: [{item_id: 49184, count: 1}, {item_id: 49192, count: 3}]
+    - box_id: 40702
+      items: [{item_id: 40701, count: 1}]
+    - box_id: 41004
+      items: [{item_id: 41005, count: 1}]
+    - box_id: 41002
+      items: [{item_id: 40444, count: 1}]
+    - box_id: 41074
+      items: [{item_id: 40308, count: 500}]
+    - box_id: 41242
+      items: [{item_id: 40930, count: 1}, {item_id: 41081, count: 1}, {item_id: 41082, count: 1}, {item_id: 41085, count: 1}]
+    - box_id: 41247
+      random: true
+      items: [{item_id: 49039, count: 1, chance: 170000}, {item_id: 41248, count: 1, chance: 166000}, {item_id: 41249, count: 1, chance: 166000}, {item_id: 41250, count: 1, chance: 166000}, {item_id: 49037, count: 1, chance: 166000}, {item_id: 49038, count: 1, chance: 166000}]
+    - box_id: 41308
+      random: true
+      items: [{item_id: 40010, count: 15, chance: 200000}, {item_id: 40011, count: 15, chance: 200000}, {item_id: 40012, count: 15, chance: 200000}, {item_id: 40088, count: 6, chance: 200000}, {item_id: 40010, count: 30, chance: 100000}, {item_id: 41251, count: 1, chance: 100000}]
+    - box_id: 49278
+      random: true
+      items: [{item_id: 40013, count: 15, chance: 150000}, {item_id: 40319, count: 30, chance: 120000}, {item_id: 40011, count: 25, chance: 110000}, {item_id: 40318, count: 15, chance: 100000}, {item_id: 40010, count: 45, chance: 100000}, {item_id: 40074, count: 1, chance: 70000}, {item_id: 49143, count: 3, chance: 60000}, {item_id: 40012, count: 12, chance: 50000}, {item_id: 40018, count: 8, chance: 50000}, {item_id: 40088, count: 8, chance: 50000}, {item_id: 49143, count: 2, chance: 50000}, {item_id: 40087, count: 1, chance: 40000}, {item_id: 49143, count: 1, chance: 40000}, {item_id: 41251, count: 1, chance: 10000}]
+    - box_id: 49279
+      random: true
+      items: [{item_id: 40011, count: 15, chance: 150000}, {item_id: 40013, count: 10, chance: 150000}, {item_id: 40319, count: 20, chance: 150000}, {item_id: 40010, count: 30, chance: 125000}, {item_id: 40318, count: 10, chance: 100000}, {item_id: 40012, count: 8, chance: 54000}, {item_id: 40018, count: 4, chance: 50000}, {item_id: 40074, count: 1, chance: 50000}, {item_id: 40088, count: 4, chance: 50000}, {item_id: 49143, count: 2, chance: 50000}, {item_id: 49143, count: 1, chance: 40000}, {item_id: 40087, count: 1, chance: 25000}, {item_id: 41251, count: 1, chance: 6000}]
+    - box_id: 49280
+      random: true
+      items: [{item_id: 40010, count: 15, chance: 173000}, {item_id: 40011, count: 8, chance: 163000}, {item_id: 40319, count: 10, chance: 163000}, {item_id: 40013, count: 5, chance: 152000}, {item_id: 40318, count: 5, chance: 80000}, {item_id: 49143, count: 1, chance: 60000}, {item_id: 40088, count: 2, chance: 53000}, {item_id: 40012, count: 4, chance: 50000}, {item_id: 40018, count: 2, chance: 50000}, {item_id: 49143, count: 2, chance: 33000}, {item_id: 40074, count: 1, chance: 20000}, {item_id: 41251, count: 1, chance: 3000}]
+    - box_id: 41311
+      random: true
+      items: [{item_id: 40014, count: 10, chance: 70000}, {item_id: 40031, count: 10, chance: 70000}, {item_id: 40068, count: 10, chance: 70000}, {item_id: 40861, count: 10, chance: 70000}, {item_id: 40867, count: 10, chance: 70000}, {item_id: 40872, count: 10, chance: 70000}, {item_id: 40879, count: 10, chance: 70000}, {item_id: 40884, count: 10, chance: 70000}, {item_id: 49281, count: 10, chance: 60000}, {item_id: 49282, count: 10, chance: 60000}, {item_id: 49283, count: 10, chance: 50000}, {item_id: 49284, count: 10, chance: 50000}, {item_id: 49285, count: 10, chance: 50000}, {item_id: 49286, count: 10, chance: 50000}, {item_id: 41251, count: 1, chance: 30000}, {item_id: 41252, count: 1, chance: 30000}, {item_id: 41253, count: 1, chance: 30000}, {item_id: 41254, count: 1, chance: 30000}]
+    - box_id: 41355
+      random: true
+      items: [{item_id: 40410, count: 1, chance: 252500}, {item_id: 40024, count: 1, chance: 167200}, {item_id: 40023, count: 1, chance: 134100}, {item_id: 40022, count: 1, chance: 124200}, {item_id: 40458, count: 1, chance: 76200}, {item_id: 40412, count: 1, chance: 53800}, {item_id: 40441, count: 1, chance: 35600}, {item_id: 40508, count: 1, chance: 33900}, {item_id: 40444, count: 1, chance: 29000}, {item_id: 40305, count: 1, chance: 17400}, {item_id: 40307, count: 1, chance: 15700}, {item_id: 40087, count: 1, chance: 14900}, {item_id: 40304, count: 1, chance: 13200}, {item_id: 40306, count: 1, chance: 13200}, {item_id: 40074, count: 1, chance: 12500}, {item_id: 140074, count: 1, chance: 4100}, {item_id: 140087, count: 1, chance: 2500}]
+    - box_id: 41301
+      random: true
+      items: [{item_id: 40019, count: 1, chance: 300000}, {item_id: 41296, count: 1, chance: 300000}, {item_id: 40045, count: 1, chance: 250000}, {item_id: 40049, count: 1, chance: 100000}, {item_id: 40053, count: 1, chance: 50000}]
+    - box_id: 41302
+      random: true
+      items: [{item_id: 40018, count: 1, chance: 300000}, {item_id: 41296, count: 1, chance: 300000}, {item_id: 40047, count: 1, chance: 250000}, {item_id: 40051, count: 1, chance: 100000}, {item_id: 40055, count: 1, chance: 50000}]
+    - box_id: 41303
+      random: true
+      items: [{item_id: 40015, count: 1, chance: 300000}, {item_id: 41296, count: 1, chance: 300000}, {item_id: 40046, count: 1, chance: 250000}, {item_id: 40050, count: 1, chance: 100000}, {item_id: 40054, count: 1, chance: 50000}]
+    - box_id: 41304
+      random: true
+      items: [{item_id: 40021, count: 1, chance: 300000}, {item_id: 41296, count: 1, chance: 300000}, {item_id: 40044, count: 1, chance: 250000}, {item_id: 40048, count: 1, chance: 100000}, {item_id: 40052, count: 1, chance: 50000}]
+    - box_id: 46001
+      random: true
+      items: [{item_id: 41296, count: 1, chance: 230000}, {item_id: 41297, count: 1, chance: 220000}, {item_id: 41298, count: 1, chance: 220000}, {item_id: 21140, count: 1, chance: 30000}, {item_id: 21141, count: 1, chance: 30000}, {item_id: 21051, count: 1, chance: 30000}, {item_id: 21052, count: 1, chance: 30000}, {item_id: 21053, count: 1, chance: 30000}, {item_id: 21054, count: 1, chance: 30000}, {item_id: 21055, count: 1, chance: 30000}, {item_id: 21056, count: 1, chance: 30000}, {item_id: 41305, count: 1, chance: 30000}, {item_id: 41306, count: 1, chance: 30000}, {item_id: 41307, count: 1, chance: 30000}]
+    - box_id: 40696
+      random: true
+      items: [{item_id: 40679, count: 1, chance: 200000}, {item_id: 40680, count: 1, chance: 160000}, {item_id: 40681, count: 1, chance: 160000}, {item_id: 40682, count: 1, chance: 160000}, {item_id: 40683, count: 1, chance: 160000}, {item_id: 40684, count: 1, chance: 160000}]
+    - box_id: 49005
+      random: true
+      items: [{item_id: 40010, count: 2, chance: 210000}, {item_id: 40408, count: 2, chance: 160000}, {item_id: 40013, count: 1, chance: 120000}, {item_id: 40021, count: 1, chance: 110000}, {item_id: 40018, count: 1, chance: 100000}, {item_id: 40494, count: 5, chance: 90000}, {item_id: 40014, count: 1, chance: 50000}, {item_id: 40400, count: 1, chance: 50000}, {item_id: 40779, count: 1, chance: 50000}, {item_id: 40317, count: 1, chance: 30000}, {item_id: 40304, count: 1, chance: 10000}, {item_id: 40428, count: 1, chance: 10000}, {item_id: 40489, count: 1, chance: 10000}]
+    - box_id: 49006
+      random: true
+      items: [{item_id: 40011, count: 2, chance: 170000}, {item_id: 40013, count: 1, chance: 140000}, {item_id: 40408, count: 2, chance: 120000}, {item_id: 40018, count: 1, chance: 100000}, {item_id: 40320, count: 3, chance: 100000}, {item_id: 40406, count: 4, chance: 80000}, {item_id: 40014, count: 1, chance: 50000}, {item_id: 40020, count: 1, chance: 50000}, {item_id: 40399, count: 1, chance: 50000}, {item_id: 40458, count: 1, chance: 50000}, {item_id: 40496, count: 2, chance: 50000}, {item_id: 40441, count: 1, chance: 20000}, {item_id: 40305, count: 1, chance: 10000}, {item_id: 40468, count: 1, chance: 10000}]
+    - box_id: 49007
+      random: true
+      items: [{item_id: 40010, count: 5, chance: 190000}, {item_id: 40013, count: 2, chance: 150000}, {item_id: 40408, count: 2, chance: 150000}, {item_id: 40015, count: 2, chance: 120000}, {item_id: 40016, count: 1, chance: 100000}, {item_id: 40318, count: 1, chance: 100000}, {item_id: 40494, count: 5, chance: 60000}, {item_id: 40398, count: 1, chance: 50000}, {item_id: 40521, count: 1, chance: 30000}, {item_id: 40068, count: 1, chance: 10000}, {item_id: 40307, count: 1, chance: 10000}, {item_id: 40441, count: 1, chance: 10000}, {item_id: 40444, count: 1, chance: 10000}, {item_id: 40489, count: 1, chance: 10000}]
+    - box_id: 49008
+      random: true
+      items: [{item_id: 40010, count: 3, chance: 200000}, {item_id: 40408, count: 3, chance: 170000}, {item_id: 40012, count: 1, chance: 80000}, {item_id: 40013, count: 1, chance: 80000}, {item_id: 40015, count: 1, chance: 80000}, {item_id: 40508, count: 4, chance: 80000}, {item_id: 40458, count: 1, chance: 70000}, {item_id: 40397, count: 1, chance: 50000}, {item_id: 40468, count: 1, chance: 50000}, {item_id: 40515, count: 1, chance: 50000}, {item_id: 40779, count: 1, chance: 50000}, {item_id: 40068, count: 1, chance: 20000}, {item_id: 40306, count: 1, chance: 10000}, {item_id: 40444, count: 1, chance: 10000}]
+    - box_id: 49009
+      random: true
+      items: [{item_id: 40010, count: 20, chance: 150000}, {item_id: 40014, count: 2, chance: 90000}, {item_id: 40018, count: 3, chance: 90000}, {item_id: 40021, count: 2, chance: 90000}, {item_id: 40317, count: 1, chance: 90000}, {item_id: 40318, count: 3, chance: 90000}, {item_id: 40400, count: 2, chance: 90000}, {item_id: 40408, count: 3, chance: 90000}, {item_id: 40494, count: 30, chance: 90000}, {item_id: 40779, count: 2, chance: 90000}, {item_id: 40304, count: 1, chance: 10000}, {item_id: 40396, count: 1, chance: 10000}, {item_id: 40428, count: 1, chance: 10000}, {item_id: 40489, count: 1, chance: 10000}]
+    - box_id: 49011
+      random: true
+      items: [{item_id: 40011, count: 5, chance: 150000}, {item_id: 40013, count: 5, chance: 80000}, {item_id: 40014, count: 2, chance: 80000}, {item_id: 40018, count: 2, chance: 80000}, {item_id: 40020, count: 5, chance: 80000}, {item_id: 40021, count: 2, chance: 80000}, {item_id: 40320, count: 5, chance: 80000}, {item_id: 40399, count: 1, chance: 80000}, {item_id: 40408, count: 4, chance: 80000}, {item_id: 40458, count: 2, chance: 80000}, {item_id: 40496, count: 3, chance: 80000}, {item_id: 40305, count: 1, chance: 10000}, {item_id: 40393, count: 1, chance: 10000}, {item_id: 40441, count: 1, chance: 10000}, {item_id: 40489, count: 1, chance: 10000}, {item_id: 40513, count: 1, chance: 10000}]
+    - box_id: 49012
+      random: true
+      items: [{item_id: 40010, count: 20, chance: 150000}, {item_id: 40015, count: 2, chance: 80000}, {item_id: 40016, count: 2, chance: 80000}, {item_id: 40018, count: 2, chance: 80000}, {item_id: 40068, count: 2, chance: 80000}, {item_id: 40318, count: 4, chance: 80000}, {item_id: 40398, count: 1, chance: 80000}, {item_id: 40408, count: 5, chance: 80000}, {item_id: 40458, count: 1, chance: 80000}, {item_id: 40494, count: 40, chance: 80000}, {item_id: 40521, count: 2, chance: 80000}, {item_id: 40307, count: 1, chance: 10000}, {item_id: 40394, count: 1, chance: 10000}, {item_id: 40441, count: 1, chance: 10000}, {item_id: 40444, count: 1, chance: 10000}, {item_id: 40489, count: 2, chance: 10000}]
+    - box_id: 49010
+      random: true
+      items: [{item_id: 40011, count: 8, chance: 140000}, {item_id: 40012, count: 5, chance: 90000}, {item_id: 40014, count: 1, chance: 90000}, {item_id: 40015, count: 3, chance: 90000}, {item_id: 40016, count: 2, chance: 90000}, {item_id: 40397, count: 1, chance: 90000}, {item_id: 40408, count: 5, chance: 90000}, {item_id: 40458, count: 2, chance: 90000}, {item_id: 40508, count: 8, chance: 90000}, {item_id: 40779, count: 1, chance: 90000}, {item_id: 40306, count: 1, chance: 10000}, {item_id: 40395, count: 1, chance: 10000}, {item_id: 40444, count: 1, chance: 10000}, {item_id: 40468, count: 2, chance: 10000}, {item_id: 40515, count: 1, chance: 10000}]
+    - box_id: 46000
+      random: true
+      items: [{item_id: 40020, count: 30, chance: 100000}, {item_id: 40021, count: 20, chance: 100000}, {item_id: 40023, count: 30, chance: 100000}, {item_id: 40024, count: 20, chance: 100000}, {item_id: 40015, count: 10, chance: 80000}, {item_id: 40499, count: 20, chance: 80000}, {item_id: 41263, count: 20, chance: 60000}, {item_id: 40506, count: 20, chance: 50000}, {item_id: 47010, count: 1, chance: 50000}, {item_id: 40524, count: 2, chance: 30000}, {item_id: 26, count: 1, chance: 20000}, {item_id: 144, count: 1, chance: 20000}, {item_id: 20007, count: 1, chance: 20000}, {item_id: 20052, count: 1, chance: 20000}, {item_id: 20223, count: 1, chance: 20000}, {item_id: 40393, count: 1, chance: 20000}, {item_id: 40394, count: 1, chance: 20000}, {item_id: 40395, count: 1, chance: 20000}, {item_id: 40396, count: 1, chance: 20000}, {item_id: 40513, count: 1, chance: 20000}, {item_id: 41352, count: 1, chance: 10000}, {item_id: 47029, count: 1, chance: 10000}, {item_id: 47030, count: 1, chance: 10000}, {item_id: 47031, count: 1, chance: 10000}, {item_id: 47032, count: 1, chance: 10000}]
+    - box_id: 40715
+      random: true
+      items: [{item_id: 69, count: 1, chance: 60000}, {item_id: 152, count: 1, chance: 60000}, {item_id: 40738, count: 1000, chance: 60000}, {item_id: 40739, count: 1000, chance: 60000}, {item_id: 40740, count: 500, chance: 60000}, {item_id: 71, count: 1, chance: 50000}, {item_id: 72, count: 1, chance: 50000}, {item_id: 77, count: 1, chance: 50000}, {item_id: 80, count: 1, chance: 50000}, {item_id: 153, count: 1, chance: 50000}, {item_id: 154, count: 1, chance: 50000}, {item_id: 159, count: 1, chance: 50000}, {item_id: 161, count: 1, chance: 50000}, {item_id: 75, count: 1, chance: 40000}, {item_id: 158, count: 1, chance: 40000}, {item_id: 168, count: 1, chance: 40000}, {item_id: 20032, count: 1, chance: 30000}, {item_id: 20070, count: 1, chance: 30000}, {item_id: 20132, count: 1, chance: 30000}, {item_id: 20180, count: 1, chance: 30000}, {item_id: 20210, count: 1, chance: 30000}, {item_id: 81, count: 1, chance: 10000}, {item_id: 162, count: 1, chance: 10000}, {item_id: 177, count: 1, chance: 10000}]
+    - box_id: 41006
+      random: true
+      items: [{item_id: 40090, count: 1, chance: 200000}, {item_id: 40091, count: 1, chance: 200000}, {item_id: 40092, count: 1, chance: 200000}, {item_id: 40093, count: 1, chance: 200000}, {item_id: 40094, count: 1, chance: 200000}]
+    - box_id: 40167
+      random: true
+      items: [{item_id: 40058, count: 2, chance: 250000}, {item_id: 40071, count: 1, chance: 200000}, {item_id: 40039, count: 2, chance: 150000}, {item_id: 40040, count: 1, chance: 100000}, {item_id: 40331, count: 1, chance: 50000}, {item_id: 40332, count: 1, chance: 50000}, {item_id: 40334, count: 1, chance: 50000}, {item_id: 40335, count: 1, chance: 50000}, {item_id: 40336, count: 1, chance: 50000}, {item_id: 40338, count: 1, chance: 50000}]
+    - box_id: 40168
+      random: true
+      items: [{item_id: 40058, count: 3, chance: 230000}, {item_id: 40071, count: 2, chance: 200000}, {item_id: 40039, count: 3, chance: 150000}, {item_id: 40040, count: 2, chance: 100000}, {item_id: 40331, count: 1, chance: 40000}, {item_id: 40332, count: 1, chance: 40000}, {item_id: 40334, count: 1, chance: 40000}, {item_id: 40335, count: 1, chance: 40000}, {item_id: 40336, count: 1, chance: 40000}, {item_id: 40338, count: 1, chance: 40000}, {item_id: 40339, count: 1, chance: 40000}, {item_id: 40340, count: 1, chance: 40000}]
+    - box_id: 40415
+      random: true
+      items: [{item_id: 40058, count: 4, chance: 250000}, {item_id: 40071, count: 3, chance: 200000}, {item_id: 40039, count: 4, chance: 150000}, {item_id: 40040, count: 3, chance: 100000}, {item_id: 40331, count: 1, chance: 30000}, {item_id: 40332, count: 1, chance: 30000}, {item_id: 40333, count: 1, chance: 30000}, {item_id: 40334, count: 1, chance: 30000}, {item_id: 40335, count: 1, chance: 30000}, {item_id: 40336, count: 1, chance: 30000}, {item_id: 40337, count: 1, chance: 30000}, {item_id: 40338, count: 1, chance: 30000}, {item_id: 40339, count: 1, chance: 30000}, {item_id: 40340, count: 1, chance: 30000}]
+    - box_id: 49271
+      random: true
+      items: [{item_id: 49268, count: 1, chance: 976250}, {item_id: 41, count: 1, chance: 6250}, {item_id: 20063, count: 1, chance: 6250}, {item_id: 40074, count: 1, chance: 3750}, {item_id: 40087, count: 1, chance: 3750}, {item_id: 20281, count: 1, chance: 1250}, {item_id: 20284, count: 1, chance: 1250}, {item_id: 20288, count: 1, chance: 1250}]
+    - box_id: 49272
+      random: true
+      items: [{item_id: 49268, count: 1, chance: 952500}, {item_id: 41, count: 1, chance: 12500}, {item_id: 20063, count: 1, chance: 12500}, {item_id: 40074, count: 1, chance: 7500}, {item_id: 40087, count: 1, chance: 7500}, {item_id: 20281, count: 1, chance: 2500}, {item_id: 20284, count: 1, chance: 2500}, {item_id: 20288, count: 1, chance: 2500}]
+    - box_id: 49273
+      random: true
+      items: [{item_id: 49268, count: 1, chance: 905000}, {item_id: 41, count: 1, chance: 25000}, {item_id: 20063, count: 1, chance: 25000}, {item_id: 40074, count: 1, chance: 15000}, {item_id: 40087, count: 1, chance: 15000}, {item_id: 20281, count: 1, chance: 5000}, {item_id: 20284, count: 1, chance: 5000}, {item_id: 20288, count: 1, chance: 5000}]
+    - box_id: 41097
+      random: true
+      items: [{item_id: 49268, count: 1, chance: 810000}, {item_id: 41, count: 1, chance: 50000}, {item_id: 20063, count: 1, chance: 50000}, {item_id: 40074, count: 1, chance: 30000}, {item_id: 40087, count: 1, chance: 30000}, {item_id: 20281, count: 1, chance: 10000}, {item_id: 20284, count: 1, chance: 10000}, {item_id: 20288, count: 1, chance: 10000}]
+    - box_id: 49274
+      random: true
+      items: [{item_id: 49269, count: 1, chance: 976250}, {item_id: 41, count: 1, chance: 6250}, {item_id: 20063, count: 1, chance: 6250}, {item_id: 40074, count: 1, chance: 3750}, {item_id: 40087, count: 1, chance: 3750}, {item_id: 20281, count: 1, chance: 1250}, {item_id: 20284, count: 1, chance: 1250}, {item_id: 20288, count: 1, chance: 1250}]
+    - box_id: 49275
+      random: true
+      items: [{item_id: 49269, count: 1, chance: 952500}, {item_id: 41, count: 1, chance: 12500}, {item_id: 20063, count: 1, chance: 12500}, {item_id: 40074, count: 1, chance: 7500}, {item_id: 40087, count: 1, chance: 7500}, {item_id: 20281, count: 1, chance: 2500}, {item_id: 20284, count: 1, chance: 2500}, {item_id: 20288, count: 1, chance: 2500}]
+    - box_id: 49276
+      random: true
+      items: [{item_id: 49269, count: 1, chance: 905000}, {item_id: 41, count: 1, chance: 25000}, {item_id: 20063, count: 1, chance: 25000}, {item_id: 40074, count: 1, chance: 15000}, {item_id: 40087, count: 1, chance: 15000}, {item_id: 20281, count: 1, chance: 5000}, {item_id: 20284, count: 1, chance: 5000}, {item_id: 20288, count: 1, chance: 5000}]
+    - box_id: 41102
+      random: true
+      items: [{item_id: 49269, count: 1, chance: 810000}, {item_id: 41, count: 1, chance: 50000}, {item_id: 20063, count: 1, chance: 50000}, {item_id: 40074, count: 1, chance: 30000}, {item_id: 40087, count: 1, chance: 30000}, {item_id: 20281, count: 1, chance: 10000}, {item_id: 20284, count: 1, chance: 10000}, {item_id: 20288, count: 1, chance: 10000}]
+    - box_id: 41336
+      random: true
+      items: [{item_id: 41337, count: 1, chance: 250000}, {item_id: 41338, count: 1, chance: 250000}, {item_id: 41337, count: 2, chance: 150000}, {item_id: 41338, count: 2, chance: 150000}, {item_id: 41337, count: 3, chance: 100000}, {item_id: 41338, count: 3, chance: 100000}]
+    - box_id: 41110
+      random: true
+      items: [{item_id: 40058, count: 2, chance: 250000}, {item_id: 40071, count: 1, chance: 200000}, {item_id: 40039, count: 2, chance: 150000}, {item_id: 40040, count: 1, chance: 100000}, {item_id: 41113, count: 1, chance: 80000}, {item_id: 41114, count: 1, chance: 80000}, {item_id: 41115, count: 1, chance: 70000}, {item_id: 41116, count: 1, chance: 70000}]
+    - box_id: 41111
+      random: true
+      items: [{item_id: 40058, count: 3, chance: 250000}, {item_id: 40071, count: 2, chance: 200000}, {item_id: 40039, count: 3, chance: 150000}, {item_id: 40040, count: 2, chance: 100000}, {item_id: 41113, count: 1, chance: 50000}, {item_id: 41114, count: 1, chance: 50000}, {item_id: 41115, count: 1, chance: 50000}, {item_id: 41116, count: 1, chance: 50000}, {item_id: 41117, count: 1, chance: 50000}, {item_id: 41118, count: 1, chance: 50000}]
+    - box_id: 41112
+      random: true
+      items: [{item_id: 40058, count: 4, chance: 240000}, {item_id: 40071, count: 3, chance: 200000}, {item_id: 40039, count: 4, chance: 140000}, {item_id: 40040, count: 3, chance: 100000}, {item_id: 41113, count: 1, chance: 40000}, {item_id: 41114, count: 1, chance: 40000}, {item_id: 41115, count: 1, chance: 40000}, {item_id: 41116, count: 1, chance: 40000}, {item_id: 41117, count: 1, chance: 40000}, {item_id: 41118, count: 1, chance: 40000}, {item_id: 41119, count: 1, chance: 40000}, {item_id: 41120, count: 1, chance: 40000}]
+    - box_id: 40623
+      random: true
+      items: [{item_id: 40308, count: 1000000, chance: 90000}, {item_id: 66, count: 1, chance: 70000}, {item_id: 20108, count: 1, chance: 70000}, {item_id: 20119, count: 1, chance: 70000}, {item_id: 20130, count: 1, chance: 70000}, {item_id: 20153, count: 1, chance: 70000}, {item_id: 40033, count: 1, chance: 70000}, {item_id: 40034, count: 1, chance: 70000}, {item_id: 40035, count: 1, chance: 70000}, {item_id: 40036, count: 1, chance: 70000}, {item_id: 40037, count: 1, chance: 70000}, {item_id: 40038, count: 1, chance: 70000}, {item_id: 40076, count: 1, chance: 70000}, {item_id: 40666, count: 1, chance: 70000}]
+    - box_id: 40624
+      random: true
+      items: [{item_id: 40308, count: 1000000, chance: 90000}, {item_id: 66, count: 1, chance: 70000}, {item_id: 20108, count: 1, chance: 70000}, {item_id: 20119, count: 1, chance: 70000}, {item_id: 20130, count: 1, chance: 70000}, {item_id: 20153, count: 1, chance: 70000}, {item_id: 40033, count: 1, chance: 70000}, {item_id: 40034, count: 1, chance: 70000}, {item_id: 40035, count: 1, chance: 70000}, {item_id: 40036, count: 1, chance: 70000}, {item_id: 40037, count: 1, chance: 70000}, {item_id: 40038, count: 1, chance: 70000}, {item_id: 40076, count: 1, chance: 70000}, {item_id: 40666, count: 1, chance: 70000}]
+    - box_id: 40625
+      random: true
+      items: [{item_id: 40308, count: 1000000, chance: 90000}, {item_id: 66, count: 1, chance: 70000}, {item_id: 20108, count: 1, chance: 70000}, {item_id: 20119, count: 1, chance: 70000}, {item_id: 20130, count: 1, chance: 70000}, {item_id: 20153, count: 1, chance: 70000}, {item_id: 40033, count: 1, chance: 70000}, {item_id: 40034, count: 1, chance: 70000}, {item_id: 40035, count: 1, chance: 70000}, {item_id: 40036, count: 1, chance: 70000}, {item_id: 40037, count: 1, chance: 70000}, {item_id: 40038, count: 1, chance: 70000}, {item_id: 40076, count: 1, chance: 70000}, {item_id: 40666, count: 1, chance: 70000}]
+    - box_id: 40626
+      random: true
+      items: [{item_id: 40308, count: 1000000, chance: 90000}, {item_id: 66, count: 1, chance: 70000}, {item_id: 20108, count: 1, chance: 70000}, {item_id: 20119, count: 1, chance: 70000}, {item_id: 20130, count: 1, chance: 70000}, {item_id: 20153, count: 1, chance: 70000}, {item_id: 40033, count: 1, chance: 70000}, {item_id: 40034, count: 1, chance: 70000}, {item_id: 40035, count: 1, chance: 70000}, {item_id: 40036, count: 1, chance: 70000}, {item_id: 40037, count: 1, chance: 70000}, {item_id: 40038, count: 1, chance: 70000}, {item_id: 40076, count: 1, chance: 70000}, {item_id: 40666, count: 1, chance: 70000}]
+    - box_id: 40627
+      random: true
+      items: [{item_id: 40308, count: 1000000, chance: 90000}, {item_id: 66, count: 1, chance: 70000}, {item_id: 20108, count: 1, chance: 70000}, {item_id: 20119, count: 1, chance: 70000}, {item_id: 20130, count: 1, chance: 70000}, {item_id: 20153, count: 1, chance: 70000}, {item_id: 40033, count: 1, chance: 70000}, {item_id: 40034, count: 1, chance: 70000}, {item_id: 40035, count: 1, chance: 70000}, {item_id: 40036, count: 1, chance: 70000}, {item_id: 40037, count: 1, chance: 70000}, {item_id: 40038, count: 1, chance: 70000}, {item_id: 40076, count: 1, chance: 70000}, {item_id: 40666, count: 1, chance: 70000}]
+    - box_id: 40628
+      random: true
+      items: [{item_id: 40308, count: 1000000, chance: 90000}, {item_id: 66, count: 1, chance: 70000}, {item_id: 20108, count: 1, chance: 70000}, {item_id: 20119, count: 1, chance: 70000}, {item_id: 20130, count: 1, chance: 70000}, {item_id: 20153, count: 1, chance: 70000}, {item_id: 40033, count: 1, chance: 70000}, {item_id: 40034, count: 1, chance: 70000}, {item_id: 40035, count: 1, chance: 70000}, {item_id: 40036, count: 1, chance: 70000}, {item_id: 40037, count: 1, chance: 70000}, {item_id: 40038, count: 1, chance: 70000}, {item_id: 40076, count: 1, chance: 70000}, {item_id: 40666, count: 1, chance: 70000}]
+    - box_id: 40629
+      random: true
+      items: [{item_id: 40308, count: 1000000, chance: 90000}, {item_id: 66, count: 1, chance: 70000}, {item_id: 20108, count: 1, chance: 70000}, {item_id: 20119, count: 1, chance: 70000}, {item_id: 20130, count: 1, chance: 70000}, {item_id: 20153, count: 1, chance: 70000}, {item_id: 40033, count: 1, chance: 70000}, {item_id: 40034, count: 1, chance: 70000}, {item_id: 40035, count: 1, chance: 70000}, {item_id: 40036, count: 1, chance: 70000}, {item_id: 40037, count: 1, chance: 70000}, {item_id: 40038, count: 1, chance: 70000}, {item_id: 40076, count: 1, chance: 70000}, {item_id: 40666, count: 1, chance: 70000}]
+    - box_id: 41008
+      random: true
+      items: [{item_id: 40308, count: 200, chance: 380000}, {item_id: 40100, count: 1, chance: 200000}, {item_id: 40044, count: 1, chance: 100000}, {item_id: 40045, count: 1, chance: 100000}, {item_id: 40046, count: 1, chance: 100000}, {item_id: 40047, count: 1, chance: 100000}, {item_id: 20421, count: 1, chance: 10000}, {item_id: 20434, count: 1, chance: 10000}]
+    - box_id: 41003
+      random: true
+      items: [{item_id: 40015, count: 1, chance: 200000}, {item_id: 40016, count: 1, chance: 200000}, {item_id: 40088, count: 1, chance: 200000}, {item_id: 40089, count: 1, chance: 200000}, {item_id: 40308, count: 10000, chance: 200000}]
+    - box_id: 41059
+      random: true
+      items: [{item_id: 40022, count: 10, chance: 90000}, {item_id: 40308, count: 10000, chance: 80000}, {item_id: 40023, count: 10, chance: 70000}, {item_id: 40089, count: 5, chance: 70000}, {item_id: 40308, count: 20000, chance: 60000}, {item_id: 40052, count: 1, chance: 50000}, {item_id: 40053, count: 1, chance: 50000}, {item_id: 40054, count: 1, chance: 50000}, {item_id: 40055, count: 1, chance: 50000}, {item_id: 40100, count: 3, chance: 50000}, {item_id: 140089, count: 3, chance: 50000}, {item_id: 40308, count: 30000, chance: 40000}, {item_id: 40524, count: 3, chance: 30000}, {item_id: 140088, count: 4, chance: 30000}, {item_id: 114, count: 1, chance: 20000}, {item_id: 204, count: 1, chance: 20000}, {item_id: 207, count: 1, chance: 20000}, {item_id: 40024, count: 10, chance: 20000}, {item_id: 40074, count: 1, chance: 20000}, {item_id: 40087, count: 5, chance: 20000}, {item_id: 40308, count: 40000, chance: 20000}, {item_id: 40524, count: 5, chance: 20000}, {item_id: 40308, count: 100000, chance: 10000}, {item_id: 40524, count: 10, chance: 10000}, {item_id: 100114, count: 1, chance: 10000}, {item_id: 100204, count: 1, chance: 10000}, {item_id: 100207, count: 1, chance: 10000}, {item_id: 140074, count: 1, chance: 10000}, {item_id: 140087, count: 1, chance: 10000}]
+    - box_id: 41243
+      random: true
+      items: [{item_id: 40308, count: 300, chance: 300000}, {item_id: 40308, count: 1000, chance: 100000}, {item_id: 40429, count: 1, chance: 100000}, {item_id: 40044, count: 1, chance: 50000}, {item_id: 40045, count: 1, chance: 50000}, {item_id: 40046, count: 1, chance: 50000}, {item_id: 40047, count: 1, chance: 50000}, {item_id: 40048, count: 1, chance: 30000}, {item_id: 40049, count: 1, chance: 30000}, {item_id: 40050, count: 1, chance: 30000}, {item_id: 40051, count: 1, chance: 30000}, {item_id: 140100, count: 3, chance: 30000}, {item_id: 40006, count: 1, chance: 10000}, {item_id: 40008, count: 1, chance: 10000}, {item_id: 40052, count: 1, chance: 10000}, {item_id: 40053, count: 1, chance: 10000}, {item_id: 40054, count: 1, chance: 10000}, {item_id: 40055, count: 1, chance: 10000}, {item_id: 40308, count: 10000, chance: 10000}, {item_id: 40441, count: 1, chance: 10000}, {item_id: 40444, count: 1, chance: 10000}, {item_id: 40468, count: 1, chance: 10000}, {item_id: 40489, count: 1, chance: 10000}, {item_id: 40508, count: 1, chance: 10000}, {item_id: 40524, count: 1, chance: 10000}, {item_id: 140074, count: 1, chance: 10000}, {item_id: 140087, count: 1, chance: 10000}]
+    - box_id: 41244
+      random: true
+      items: [{item_id: 40675, count: 1, chance: 200000}, {item_id: 40675, count: 2, chance: 200000}, {item_id: 40675, count: 3, chance: 200000}, {item_id: 40746, count: 10, chance: 40000}, {item_id: 40746, count: 15, chance: 40000}, {item_id: 40746, count: 20, chance: 40000}, {item_id: 40746, count: 25, chance: 30000}, {item_id: 40746, count: 30, chance: 30000}, {item_id: 40746, count: 35, chance: 20000}, {item_id: 40746, count: 40, chance: 20000}, {item_id: 6, count: 1, chance: 10000}, {item_id: 10, count: 1, chance: 10000}, {item_id: 38, count: 1, chance: 10000}, {item_id: 82, count: 1, chance: 10000}, {item_id: 101, count: 1, chance: 10000}, {item_id: 122, count: 1, chance: 10000}, {item_id: 176, count: 1, chance: 10000}, {item_id: 187, count: 1, chance: 10000}, {item_id: 188, count: 1, chance: 10000}, {item_id: 20032, count: 1, chance: 10000}, {item_id: 20102, count: 1, chance: 10000}, {item_id: 20103, count: 1, chance: 10000}, {item_id: 20104, count: 1, chance: 10000}, {item_id: 20105, count: 1, chance: 10000}, {item_id: 20132, count: 1, chance: 10000}, {item_id: 20199, count: 1, chance: 10000}, {item_id: 20224, count: 1, chance: 10000}, {item_id: 40746, count: 50, chance: 10000}]
+    - box_id: 40636
+      random: true
+      items: [{item_id: 40635, count: 3, chance: 800000}, {item_id: 40675, count: 1, chance: 80000}, {item_id: 20030, count: 1, chance: 20000}, {item_id: 20067, count: 1, chance: 20000}, {item_id: 20176, count: 1, chance: 20000}, {item_id: 20208, count: 1, chance: 20000}, {item_id: 40703, count: 1, chance: 20000}, {item_id: 20109, count: 1, chance: 10000}, {item_id: 20253, count: 1, chance: 10000}]
+    - box_id: 40639
+      random: true
+      items: [{item_id: 40638, count: 1, chance: 800000}, {item_id: 40675, count: 1, chance: 80000}, {item_id: 20020, count: 1, chance: 20000}, {item_id: 20058, count: 1, chance: 20000}, {item_id: 20168, count: 1, chance: 20000}, {item_id: 20201, count: 1, chance: 20000}, {item_id: 40703, count: 1, chance: 20000}, {item_id: 155, count: 1, chance: 10000}, {item_id: 20200, count: 1, chance: 10000}]
+    - box_id: 40640
+      random: true
+      items: [{item_id: 40642, count: 1, chance: 800000}, {item_id: 40675, count: 1, chance: 80000}, {item_id: 20030, count: 1, chance: 20000}, {item_id: 20067, count: 1, chance: 20000}, {item_id: 20176, count: 1, chance: 20000}, {item_id: 20208, count: 1, chance: 20000}, {item_id: 40703, count: 1, chance: 20000}, {item_id: 20057, count: 1, chance: 10000}, {item_id: 20255, count: 1, chance: 10000}]
+    - box_id: 40668
+      random: true
+      items: [{item_id: 40667, count: 1, chance: 800000}, {item_id: 40675, count: 1, chance: 80000}, {item_id: 20020, count: 1, chance: 20000}, {item_id: 20058, count: 1, chance: 20000}, {item_id: 20168, count: 1, chance: 20000}, {item_id: 20201, count: 1, chance: 20000}, {item_id: 40703, count: 1, chance: 20000}, {item_id: 78, count: 1, chance: 10000}, {item_id: 20178, count: 1, chance: 10000}]
+    - box_id: 49032
+      random: true
+      items: [{item_id: 40308, count: 2000, chance: 150000}, {item_id: 40308, count: 5000, chance: 150000}, {item_id: 40308, count: 10000, chance: 150000}, {item_id: 40015, count: 7, chance: 110000}, {item_id: 40016, count: 7, chance: 110000}, {item_id: 40018, count: 7, chance: 110000}, {item_id: 40088, count: 5, chance: 110000}, {item_id: 40068, count: 3, chance: 50000}, {item_id: 40308, count: 100000, chance: 50000}, {item_id: 49034, count: 1, chance: 10000}]
+    - box_id: 49033
+      random: true
+      items: [{item_id: 40015, count: 7, chance: 110000}, {item_id: 40016, count: 7, chance: 110000}, {item_id: 40018, count: 7, chance: 110000}, {item_id: 40068, count: 3, chance: 110000}, {item_id: 40088, count: 5, chance: 110000}, {item_id: 40308, count: 2000, chance: 110000}, {item_id: 40308, count: 5000, chance: 110000}, {item_id: 40308, count: 10000, chance: 110000}, {item_id: 40308, count: 100000, chance: 100000}, {item_id: 49034, count: 1, chance: 20000}]
+    - box_id: 49034
+      random: true
+      items: [{item_id: 40074, count: 1, chance: 100000}, {item_id: 40087, count: 1, chance: 100000}, {item_id: 140074, count: 1, chance: 50000}, {item_id: 140087, count: 1, chance: 50000}, {item_id: 40219, count: 1, chance: 20000}, {item_id: 40223, count: 1, chance: 20000}, {item_id: 40, count: 1, chance: 40000}, {item_id: 55, count: 1, chance: 40000}, {item_id: 57, count: 1, chance: 40000}, {item_id: 81, count: 1, chance: 40000}, {item_id: 130, count: 1, chance: 40000}, {item_id: 162, count: 1, chance: 40000}, {item_id: 177, count: 1, chance: 40000}, {item_id: 189, count: 1, chance: 40000}, {item_id: 20074, count: 1, chance: 10000}, {item_id: 20187, count: 1, chance: 10000}, {item_id: 20254, count: 1, chance: 10000}, {item_id: 20256, count: 1, chance: 10000}, {item_id: 20264, count: 1, chance: 10000}, {item_id: 20266, count: 1, chance: 10000}, {item_id: 20267, count: 1, chance: 10000}, {item_id: 20268, count: 1, chance: 10000}, {item_id: 20280, count: 1, chance: 10000}, {item_id: 20281, count: 1, chance: 10000}, {item_id: 20284, count: 1, chance: 10000}, {item_id: 20285, count: 1, chance: 10000}, {item_id: 20288, count: 1, chance: 10000}, {item_id: 20302, count: 1, chance: 10000}, {item_id: 20303, count: 1, chance: 10000}, {item_id: 20309, count: 1, chance: 10000}, {item_id: 20310, count: 1, chance: 10000}, {item_id: 20311, count: 1, chance: 10000}, {item_id: 20010, count: 1, chance: 20000}, {item_id: 20100, count: 1, chance: 20000}, {item_id: 20166, count: 1, chance: 20000}, {item_id: 20198, count: 1, chance: 20000}, {item_id: 20042, count: 1, chance: 20000}, {item_id: 20151, count: 1, chance: 20000}, {item_id: 20185, count: 1, chance: 20000}, {item_id: 20215, count: 1, chance: 20000}]
+    - box_id: 49096
+      random: true
+      items: [{item_id: 40044, count: 3, chance: 130000}, {item_id: 40045, count: 3, chance: 130000}, {item_id: 40046, count: 3, chance: 130000}, {item_id: 40047, count: 3, chance: 130000}, {item_id: 40048, count: 1, chance: 80000}, {item_id: 40049, count: 1, chance: 80000}, {item_id: 40050, count: 1, chance: 80000}, {item_id: 40051, count: 1, chance: 80000}, {item_id: 40074, count: 1, chance: 60000}, {item_id: 40087, count: 1, chance: 60000}, {item_id: 265, count: 1, chance: 10000}, {item_id: 266, count: 1, chance: 10000}, {item_id: 267, count: 1, chance: 10000}, {item_id: 268, count: 1, chance: 10000}]
+    - box_id: 49100
+      random: true
+      items: [{item_id: 40044, count: 3, chance: 70000}, {item_id: 40045, count: 3, chance: 70000}, {item_id: 40046, count: 3, chance: 70000}, {item_id: 40047, count: 3, chance: 70000}, {item_id: 40048, count: 2, chance: 60000}, {item_id: 40049, count: 2, chance: 60000}, {item_id: 40050, count: 2, chance: 60000}, {item_id: 40051, count: 2, chance: 60000}, {item_id: 40052, count: 1, chance: 50000}, {item_id: 40053, count: 1, chance: 50000}, {item_id: 40054, count: 1, chance: 50000}, {item_id: 40055, count: 1, chance: 50000}, {item_id: 40074, count: 1, chance: 40000}, {item_id: 40087, count: 1, chance: 40000}, {item_id: 140074, count: 1, chance: 40000}, {item_id: 140087, count: 1, chance: 40000}, {item_id: 265, count: 1, chance: 30000}, {item_id: 266, count: 1, chance: 30000}, {item_id: 267, count: 1, chance: 30000}, {item_id: 268, count: 1, chance: 30000}]
+    - box_id: 49319
+      random: true
+      items: [{item_id: 40044, count: 3, chance: 130000}, {item_id: 40045, count: 3, chance: 130000}, {item_id: 40046, count: 3, chance: 130000}, {item_id: 40047, count: 3, chance: 130000}, {item_id: 40048, count: 2, chance: 80000}, {item_id: 40049, count: 2, chance: 80000}, {item_id: 40050, count: 2, chance: 80000}, {item_id: 40051, count: 2, chance: 80000}, {item_id: 40074, count: 1, chance: 50000}, {item_id: 40087, count: 1, chance: 50000}, {item_id: 276, count: 1, chance: 20000}, {item_id: 277, count: 1, chance: 20000}, {item_id: 28000, count: 1, chance: 20000}]
+    - box_id: 49323
+      random: true
+      items: [{item_id: 40044, count: 3, chance: 70000}, {item_id: 40045, count: 3, chance: 70000}, {item_id: 40046, count: 3, chance: 70000}, {item_id: 40047, count: 3, chance: 70000}, {item_id: 40048, count: 2, chance: 60000}, {item_id: 40049, count: 2, chance: 60000}, {item_id: 40050, count: 2, chance: 60000}, {item_id: 40051, count: 2, chance: 60000}, {item_id: 40052, count: 1, chance: 50000}, {item_id: 40053, count: 1, chance: 50000}, {item_id: 40054, count: 1, chance: 50000}, {item_id: 40055, count: 1, chance: 50000}, {item_id: 276, count: 1, chance: 40000}, {item_id: 277, count: 1, chance: 40000}, {item_id: 28000, count: 1, chance: 40000}, {item_id: 40074, count: 1, chance: 40000}, {item_id: 40087, count: 1, chance: 40000}, {item_id: 140074, count: 1, chance: 40000}, {item_id: 140087, count: 1, chance: 40000}]
+    - box_id: 40330
+      random: true
+      items: [{item_id: 40744, count: 4000, chance: 800000}, {item_id: 40746, count: 1000, chance: 100000}, {item_id: 40747, count: 1000, chance: 50000}, {item_id: 40748, count: 1000, chance: 50000}]
+    - box_id: 40414
+      random: true
+      items: [{item_id: 40042, count: 1, chance: 110000}, {item_id: 40010, count: 1, chance: 90000}, {item_id: 40011, count: 1, chance: 80000}, {item_id: 40012, count: 1, chance: 80000}, {item_id: 40013, count: 1, chance: 80000}, {item_id: 40014, count: 1, chance: 80000}, {item_id: 40015, count: 1, chance: 80000}, {item_id: 40016, count: 1, chance: 80000}, {item_id: 40017, count: 1, chance: 80000}, {item_id: 40018, count: 1, chance: 80000}, {item_id: 40025, count: 1, chance: 80000}, {item_id: 40425, count: 1, chance: 80000}]
+    - box_id: 40416
+      random: true
+      items: [{item_id: 40031, count: 1, chance: 240000}, {item_id: 40009, count: 1, chance: 160000}, {item_id: 40006, count: 1, chance: 150000}, {item_id: 40007, count: 1, chance: 150000}, {item_id: 40008, count: 1, chance: 150000}, {item_id: 40524, count: 1, chance: 150000}]
+    - box_id: 40722
+      random: true
+      items: [{item_id: 40043, count: 10, chance: 150000}, {item_id: 40068, count: 30, chance: 150000}, {item_id: 40524, count: 10, chance: 130000}, {item_id: 20047, count: 1, chance: 50000}, {item_id: 20079, count: 1, chance: 50000}, {item_id: 20086, count: 1, chance: 50000}, {item_id: 20087, count: 1, chance: 50000}, {item_id: 20088, count: 1, chance: 50000}, {item_id: 20342, count: 1, chance: 50000}, {item_id: 40031, count: 10, chance: 50000}, {item_id: 40039, count: 10, chance: 50000}, {item_id: 40040, count: 10, chance: 50000}, {item_id: 100029, count: 1, chance: 10000}, {item_id: 100037, count: 1, chance: 10000}, {item_id: 100042, count: 1, chance: 10000}, {item_id: 100049, count: 1, chance: 10000}, {item_id: 100074, count: 1, chance: 10000}, {item_id: 120280, count: 1, chance: 10000}, {item_id: 120309, count: 1, chance: 10000}, {item_id: 120310, count: 1, chance: 10000}, {item_id: 120311, count: 1, chance: 10000}, {item_id: 120317, count: 1, chance: 10000}, {item_id: 120320, count: 1, chance: 10000}, {item_id: 120321, count: 1, chance: 10000}]
+    - box_id: 40723
+      random: true
+      items: [{item_id: 40021, count: 9, chance: 120000}, {item_id: 20347, count: 1, chance: 50000}, {item_id: 20348, count: 1, chance: 50000}, {item_id: 20350, count: 1, chance: 50000}, {item_id: 40015, count: 20, chance: 50000}, {item_id: 40024, count: 20, chance: 50000}, {item_id: 40068, count: 5, chance: 50000}, {item_id: 40074, count: 1, chance: 50000}, {item_id: 40087, count: 1, chance: 50000}, {item_id: 40093, count: 8, chance: 50000}, {item_id: 40094, count: 8, chance: 50000}, {item_id: 40212, count: 1, chance: 50000}, {item_id: 40218, count: 1, chance: 50000}, {item_id: 40524, count: 1, chance: 50000}, {item_id: 140068, count: 1, chance: 50000}, {item_id: 100004, count: 1, chance: 20000}, {item_id: 100025, count: 1, chance: 20000}, {item_id: 100062, count: 1, chance: 20000}, {item_id: 100099, count: 1, chance: 20000}, {item_id: 100132, count: 1, chance: 20000}, {item_id: 100169, count: 1, chance: 20000}, {item_id: 120011, count: 1, chance: 20000}, {item_id: 120085, count: 1, chance: 20000}, {item_id: 120137, count: 1, chance: 20000}]
+    - box_id: 40724
+      random: true
+      items: [{item_id: 20345, count: 1, chance: 50000}, {item_id: 20346, count: 1, chance: 50000}, {item_id: 20349, count: 1, chance: 50000}, {item_id: 40014, count: 10, chance: 50000}, {item_id: 40015, count: 5, chance: 50000}, {item_id: 40018, count: 1, chance: 50000}, {item_id: 40028, count: 60, chance: 50000}, {item_id: 40043, count: 1, chance: 50000}, {item_id: 40058, count: 3, chance: 50000}, {item_id: 40068, count: 1, chance: 50000}, {item_id: 40071, count: 1, chance: 50000}, {item_id: 40088, count: 3, chance: 50000}, {item_id: 40089, count: 10, chance: 50000}, {item_id: 40318, count: 20, chance: 50000}, {item_id: 140061, count: 1, chance: 50000}, {item_id: 140062, count: 1, chance: 50000}, {item_id: 140065, count: 1, chance: 50000}, {item_id: 140069, count: 1, chance: 50000}, {item_id: 140072, count: 1, chance: 50000}, {item_id: 140506, count: 1, chance: 50000}]
+    - box_id: 47047
+      random: true
+      items: [{item_id: 41247, count: 1, chance: 120000}, {item_id: 49144, count: 3, chance: 120000}, {item_id: 49145, count: 3, chance: 120000}, {item_id: 49146, count: 3, chance: 120000}, {item_id: 49147, count: 3, chance: 120000}, {item_id: 47011, count: 1, chance: 100000}, {item_id: 47012, count: 1, chance: 100000}, {item_id: 20281, count: 1, chance: 50000}, {item_id: 40219, count: 1, chance: 50000}, {item_id: 40222, count: 1, chance: 50000}, {item_id: 41147, count: 1, chance: 50000}]
+    - box_id: 49141
+      random: true
+      items: [{item_id: 49137, count: 10, chance: 250000}, {item_id: 49138, count: 10, chance: 250000}, {item_id: 49139, count: 10, chance: 250000}, {item_id: 49140, count: 10, chance: 250000}]
+    - box_id: 41232
+      items: [{item_id: 41233, count: 1}, {item_id: 41234, count: 1}]
+    - box_id: 41238
+      items: [{item_id: 41239, count: 1}, {item_id: 41240, count: 1}]
+    - box_id: 41241
+      items: [{item_id: 20045, count: 1}, {item_id: 20221, count: 1}]
+    - box_id: 41217
+      items: [{item_id: 20384, count: 1}, {item_id: 20391, count: 1}, {item_id: 20397, count: 1}]
+    - box_id: 41218
+      items: [{item_id: 20385, count: 1}, {item_id: 20394, count: 1}, {item_id: 20398, count: 1}]
+    - box_id: 41219
+      items: [{item_id: 20386, count: 1}, {item_id: 20392, count: 1}, {item_id: 20403, count: 1}]
+    - box_id: 41220
+      items: [{item_id: 20387, count: 1}, {item_id: 20399, count: 1}, {item_id: 20404, count: 1}]
+    - box_id: 41221
+      items: [{item_id: 20388, count: 1}, {item_id: 20400, count: 1}, {item_id: 20405, count: 1}]
+    - box_id: 40632
+      items: [{item_id: 40308, count: 300}]
+    - box_id: 41406
+      items: [{item_id: 40308, count: 500}]
+    - box_id: 41407
+      items: [{item_id: 40308, count: 1000}]
+    - box_id: 41408
+      items: [{item_id: 40308, count: 1700}]
+    - box_id: 41409
+      items: [{item_id: 40308, count: 2600}]
+    - box_id: 41410
+      items: [{item_id: 40308, count: 4000}]
+    - box_id: 41001
+      items: [{item_id: 40308, count: 200}]
+    - box_id: 41405
+      items: [{item_id: 40308, count: 1000}]
+    - box_id: 40687
+      random: true
+      items: [{item_id: 40691, count: 1, chance: 400000}, {item_id: 40689, count: 1, chance: 300000}, {item_id: 40690, count: 1, chance: 150000}, {item_id: 40685, count: 1, chance: 70000}, {item_id: 40688, count: 1, chance: 50000}, {item_id: 40686, count: 1, chance: 30000}]

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -81,7 +82,14 @@ func (r *AuctionRepo) DeleteAuction(ctx context.Context, houseID int32) error {
 
 // InsertAuction 新增拍賣記錄（出售小屋用）。
 func (r *AuctionRepo) InsertAuction(ctx context.Context, e *AuctionEntry) error {
-	_, err := r.db.Pool.Exec(ctx,
+	return insertAuction(ctx, r.db.Pool, e)
+}
+
+// insertAuction 寫入一筆拍賣；db 可以是連線池或交易。
+func insertAuction(ctx context.Context, db interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}, e *AuctionEntry) error {
+	_, err := db.Exec(ctx,
 		`INSERT INTO auction_board (house_id, house_name, house_area, deadline, price, location,
 		                            old_owner, old_owner_id, bidder, bidder_id)
 		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)

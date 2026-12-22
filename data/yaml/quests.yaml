@@ -9,50 +9,47 @@
 # dialog step -1 = 預設 fallback
 
 quests:
-  # ─── 15 級職業試煉（王族）─── Java: CrownLv15_1
+  # ─── 職業試煉 ─── 對話與步驟在 npc_scripts.yaml、npc_quest_scripts.yaml
   - quest_id: 1
-    name: "王族的覺悟"
+    name: "十五級試煉"
     min_level: 15
-    class_mask: 1  # 王族限定
+    class_mask: 255
     repeatable: false
     enabled: true
-    note: "王族15級職業試煉"
+    note: "各職業共用同一個編號（Java: L1Quest.QUEST_LEVEL15）"
 
-  # ─── 15 級職業試煉（騎士）─── Java: KnightLv15_1
   - quest_id: 2
-    name: "騎士的試練"
-    min_level: 15
-    class_mask: 2  # 騎士限定
+    name: "三十級試煉"
+    min_level: 30
+    class_mask: 255
     repeatable: false
     enabled: true
-    note: "騎士15級職業試煉"
+    note: "各職業共用同一個編號（Java: L1Quest.QUEST_LEVEL30）"
 
-  # ─── 15 級職業試煉（精靈）─── Java: ElfLv15_1
   - quest_id: 3
-    name: "精靈的試練"
-    min_level: 15
-    class_mask: 4  # 精靈限定
+    name: "四十五級試煉"
+    min_level: 45
+    class_mask: 255
     repeatable: false
     enabled: true
-    note: "精靈15級職業試煉"
+    note: "各職業共用同一個編號（Java: L1Quest.QUEST_LEVEL45）"
 
-  # ─── 15 級職業試煉（法師）─── Java: WizardLv15_1
   - quest_id: 4
-    name: "法師的試練"
-    min_level: 15
-    class_mask: 8  # 法師限定
+    name: "五十級試煉"
+    min_level: 50
+    class_mask: 255
     repeatable: false
     enabled: true
-    note: "法師15級職業試煉"
+    note: "各職業共用同一個編號（Java: L1Quest.QUEST_LEVEL50）"
 
-  # ─── 15 級共通獵人任務 ─── Java: ALv15_1
+  # ─── 萊拉的圖騰收購委託 ─── Java: L1Quest.QUEST_LYRA
   - quest_id: 10
-    name: "獵人的委託"
-    min_level: 15
-    class_mask: 255  # 全職業
+    name: "萊拉的委託"
+    min_level: 1
+    class_mask: 255
     repeatable: true
     enabled: true
-    note: "全職業15級可重複獵人任務"
+    note: "接受後才會掉落圖騰"
 
   # ─── 油布斗篷任務 ─── Java: quest_id=11
   - quest_id: 11

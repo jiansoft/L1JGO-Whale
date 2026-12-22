@@ -73,6 +73,8 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 		expGain = scaledExp(npc.Exp, deps.Config.Rates.ExpRate)
 		distributeNpcExp(npc, killer, deps)
 
+		addKillKarma(deps, killer, npc.NpcID)
+
 		// 掉落物品（支援自動分配隊伍）
 		handler.GiveDrops(killer, npc, deps)
 	}

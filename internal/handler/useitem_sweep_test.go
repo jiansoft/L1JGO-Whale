@@ -42,7 +42,11 @@ func newItemDeps(t *testing.T) *handler.Deps {
 	deps.SpellbookReqs = must[*data.SpellbookReqTable](t)(data.LoadSpellbookReqTable(dir + "spellbook_level_req.yaml"))
 	deps.Dolls = must[*data.DollTable](t)(data.LoadDollTable(dir + "dolls.yaml"))
 	deps.ItemBoxes = must[*data.ItemBoxTable](t)(data.LoadItemBoxTable(dir + "item_box.yaml"))
+	deps.TreasureBoxes = must[*data.TreasureBoxTable](t)(data.LoadTreasureBoxTable(dir + "treasure_box.yaml"))
 	deps.ItemVIPs = must[*data.ItemVIPTable](t)(data.LoadItemVIPTable(dir + "item_vip.yaml"))
+
+	deps.NpcScripts = must[*data.NpcScriptTable](t)(data.LoadNpcScriptTable(dir + "item_scripts.yaml"))
+	deps.NpcScript = system.NewNpcScriptSystem(deps)
 
 	deps.ItemCreate = system.NewItemCreateSystem(deps)
 	deps.ItemUse = system.NewItemUseSystem(deps)

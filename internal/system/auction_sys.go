@@ -65,6 +65,48 @@ func (s *AuctionSystem) Update(_ time.Duration) {
 	}
 	s.elapsed = 0
 	s.settleExpired()
+	s.collectHouseTax(time.Now())
+}
+
+// houseTaxBasePrice 是收回的小屋重新拍賣的底價（Java: HouseTaxTimeController.sellHouse）。
+const houseTaxBasePrice = 100_000
+
+// taxInterval 是每次繳稅可以延長的時間，0 代表不收稅。
+func (s *AuctionSystem) taxInterval() time.Duration {
+	if s.deps.HouseRepo == nil || s.deps.Config == nil {
+		return 0
+	}
+	return time.Duration(s.deps.Config.Gameplay.HouseTaxInterval) * 24 * time.Hour
+}
+
+// collectHouseTax 收回過期未繳稅的小屋，重新上架拍賣（Java: HouseTaxTimeController）。
+func (s *AuctionSystem) collectHouseTax(now time.Time) {
+	interval := s.taxInterval()
+	if interval <= 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	due, err := s.deps.HouseRepo.LoadTaxDue(ctx, now)
+	if err != nil {
+		s.log.Error("載入欠稅小屋失敗", zap.Error(err))
+		return
+	}
+	for _, h := range due {
+		entry := &persist.AuctionEntry{
+			HouseID: h.HouseID, HouseName: h.HouseName, HouseArea: h.HouseArea, Location: h.Location,
+			Deadline: handler.SellHouseDeadline(now), Price: houseTaxBasePrice,
+		}
+		if err := s.deps.HouseRepo.Foreclose(ctx, entry, entry.Deadline.Add(interval)); err != nil {
+			s.log.Error("收回欠稅小屋失敗", zap.Int32("houseID", h.HouseID), zap.Error(err))
+			continue
+		}
+		s.entries[h.HouseID] = entry
+		if clan := s.ws.Clans.FindClanByHouse(h.HouseID); clan != nil {
+			clan.HasHouse = 0
+			s.log.Info("血盟小屋欠稅收回", zap.Int32("houseID", h.HouseID), zap.String("血盟", clan.ClanName))
+		}
+	}
 }
 
 // --- AuctionManager 介面實作 ---
@@ -321,6 +363,11 @@ func (s *AuctionSystem) transferHouse(ctx context.Context, houseID, bidderID int
 	}
 	if clan := s.ws.Clans.GetClan(s.ws.Clans.GetPlayerClanID(bidderID)); clan != nil {
 		s.setClanHouse(ctx, clan, houseID)
+	}
+	if interval := s.taxInterval(); interval > 0 { // 新屋主從得標起算稅期
+		if err := s.deps.HouseRepo.UpdateTaxDeadline(ctx, houseID, time.Now().Add(interval)); err != nil {
+			s.log.Error("設定小屋稅期失敗", zap.Int32("houseID", houseID), zap.Error(err))
+		}
 	}
 }
 

@@ -857,6 +857,9 @@ func broadcastWeakElementalEffects(npc *world.NpcInfo, nearby []*world.PlayerInf
 
 // checkNpcMRResist 檢查 NPC 魔法抗性。
 func (s *SkillSystem) checkNpcMRResist(caster *world.PlayerInfo, npc *world.NpcInfo, _ int32) bool {
+	if npcImmuneToPlayer(caster, npc) {
+		return false
+	}
 	prob := 50 + (int(caster.Level)-int(npc.Level))*5 + int(caster.Intel)*2 - int(npc.MR)
 	if prob < 5 {
 		prob = 5

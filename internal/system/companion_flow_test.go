@@ -120,8 +120,9 @@ func TestDollFollowerHierarchBehaviour(t *testing.T) {
 	h := &world.HierarchInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, X: p.X + 6, Y: p.Y, MapID: p.MapID,
 		MP: 100, MaxMP: 100, TimerTicks: 500, HealThreshold: 9, BuffSkills: []int32{26}}
 	ws.AddHierarch(h)
-	follower := &world.FollowerInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, OrigNpcID: 45005,
-		X: p.X + 6, Y: p.Y, MapID: p.MapID, SpawnX: p.X + 6, SpawnY: p.Y, SpawnMapID: p.MapID}
+	orig := w.npc(t, 45005, p.X+6, p.Y)
+	hideNpc(w.deps, orig)
+	follower := &world.FollowerInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, Orig: orig, X: p.X + 6, Y: p.Y, MapID: p.MapID}
 	ws.AddFollower(follower)
 
 	p.HP, p.MP = 100, 100
@@ -140,12 +141,11 @@ func TestDollFollowerHierarchBehaviour(t *testing.T) {
 
 	// 主人走遠：娃娃與祭司瞬移，跟隨者離隊並讓原 NPC 回到原位
 	p.X += 40
-	before := len(ws.NpcList())
 	w.companionTick(1)
 	if chebyshev(doll.X, doll.Y, p.X, p.Y) > 2 || chebyshev(h.X, h.Y, p.X, p.Y) > 2 {
 		t.Error("娃娃與祭司應瞬移到主人身邊")
 	}
-	if ws.GetFollowerByOwner(p.CharID) != nil || len(ws.NpcList()) != before+1 {
+	if ws.GetFollowerByOwner(p.CharID) != nil || orig.RespawnTimer != 1 {
 		t.Error("跟隨者應離隊並重生原 NPC")
 	}
 	p.MapID = 0

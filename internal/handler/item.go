@@ -193,6 +193,17 @@ func HandleUseItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 		zap.String("type", itemInfo.Type),
 	)
 
+	if deps.MapData != nil {
+		if m := deps.MapData.GetInfo(player.MapID); m != nil && !m.UsableItem {
+			SendServerMessage(sess, 563) // 你無法在這個地方使用
+			return
+		}
+	}
+
+	if itemInfo.Category == data.CategoryEtcItem && deps.NpcScript != nil && useItemScript(sess, r, player, invItem, itemInfo, deps) {
+		return
+	}
+
 	// Teleport scrolls have additional data in the packet: [H mapID][D bookmarkID]
 	if isTeleportScroll(invItem.ItemID) {
 		if deps.ItemUse != nil {
@@ -336,6 +347,24 @@ func sendCharVisualUpdate(viewer *net.Session, player *world.PlayerInfo) {
 
 // ---------- Use EtcItem (thin dispatcher) ----------
 
+// IsDarkEntWand 判斷是否為黑暗安特的樹皮、樹枝：效果與楓木、松木魔杖相同，用一次消耗一個。
+func IsDarkEntWand(itemID int32) bool { return itemID == 40410 || itemID == 40412 }
+
+// useItemScript 執行 item_scripts.yaml 設定的效果；use_type=choice 的道具會多送一個 [D 目標道具]。
+func useItemScript(sess *net.Session, r *packet.Reader, player *world.PlayerInfo, item *world.InvItem, info *data.ItemInfo, deps *Deps) bool {
+	if deps.NpcScripts.ForItem(item.ItemID) == nil && deps.NpcScripts.Combines(item.ItemID) == nil {
+		return false
+	}
+	if !checkLevelRestriction(sess, player.Level, info) {
+		return true
+	}
+	var target int32
+	if info.UseType == "choice" {
+		target = r.ReadD()
+	}
+	return deps.NpcScript.UseItemScript(sess, player, item, info, target)
+}
+
 // handleUseEtcItem 路由消耗品至對應系統。
 // 寵物/魔法娃娃留在 handler，其餘委派給 ItemUseSystem。
 func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerInfo, invItem *world.InvItem, itemInfo *data.ItemInfo, deps *Deps) {
@@ -366,6 +395,19 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 	// 照明道具：點一下點亮，再點一下熄滅（Java: C_ItemUSe type 2）
 	if itemInfo.Type == "light" {
 		toggleLightItem(sess, player, invItem, itemInfo, deps)
+		return
+	}
+
+	// 箭與飛刀：選擇之後射擊要用哪一種（Java: setArrow、setSting）
+	if itemInfo.ItemType == "arrow" || itemInfo.ItemType == "sting" {
+		player.AmmoItemID = invItem.ItemID
+		SendServerMessageArgs(sess, 452, invItem.Name) // %0 被選擇了
+		return
+	}
+
+	// 移除家俱魔杖
+	if invItem.ItemID == furnitureWandID {
+		useFurnitureWand(player, invItem, r.ReadD(), deps)
 		return
 	}
 
@@ -484,6 +526,14 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 		}
 	}
 
+	// 寶箱 — Java: C_ItemUSe type 16
+	if itemInfo.ItemType == "treasure_box" && deps.ItemUse != nil {
+		if box := deps.TreasureBoxes.Get(invItem.ItemID); box != nil {
+			deps.ItemUse.OpenTreasureBox(sess, player, invItem, itemInfo, box)
+			return
+		}
+	}
+
 	// 物品箱（開箱）— Java: BoxRandom / BoxAllItem / BoxKey
 	if deps.ItemBoxes != nil {
 		if openItemBox(sess, player, invItem, deps) {
@@ -524,7 +574,7 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 
 	// 魔杖 — Java: ItemClass/ItemExecutor 反射分派
 	// use_type=spell_long(5) 的魔杖客戶端額外發送 [D targetObjID][H x][H y]
-	if itemInfo.ItemType == "wand" && deps.ItemUse != nil {
+	if (itemInfo.ItemType == "wand" || IsDarkEntWand(invItem.ItemID)) && deps.ItemUse != nil {
 		var targetObjID int32
 		var targetX, targetY int16
 		if itemInfo.UseType == "spell_long" {

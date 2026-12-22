@@ -9,6 +9,7 @@ import (
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/system"
+	"go.uber.org/zap"
 )
 
 // newServerDeps 在 newItemDeps 之上接上其餘的資料表、資料庫與系統，接近正式伺服器。
@@ -37,6 +38,7 @@ func newServerDeps(t *testing.T) *handler.Deps {
 	deps.TeleportHtml = must[*data.TeleportHtmlTable](t)(data.LoadTeleportHtmlTable(dir + "teleport_html.yaml"))
 	deps.TeleportPages = must[*data.TeleportPageTable](t)(data.LoadTeleportPageTable(dir + "npc_teleport_page.yaml"))
 	deps.ItemMaking = must[*data.ItemMakingTable](t)(data.LoadItemMakingTable(dir + "item_making_list.yaml"))
+	deps.NpcScripts = must[*data.NpcScriptTable](t)(data.LoadNpcScriptTable(dir+"npc_scripts.yaml", dir+"npc_quest_scripts.yaml", dir+"item_scripts.yaml"))
 	deps.FireCrystals = must[*data.FireCrystalTable](t)(data.LoadFireCrystalTable(dir + "fire_crystal_list.yaml"))
 	deps.FireSmithRecipes = must[*data.FireSmithRecipeTable](t)(data.LoadFireSmithRecipeTable(dir + "firesmith_recipe_list.yaml"))
 	deps.NpcServices = must[*data.NpcServiceTable](t)(data.LoadNpcServiceTable(dir + "npc_services.yaml"))
@@ -46,7 +48,7 @@ func newServerDeps(t *testing.T) *handler.Deps {
 	deps.Houses = must[*data.HouseTable](t)(data.LoadHouseTable(dir + "house_list.yaml"))
 	deps.QuestData = must[*data.QuestTable](t)(data.LoadQuestTable(dir + "quests.yaml"))
 	deps.Castles = must[*data.CastleTable](t)(data.LoadCastleTable(dir + "castles.yaml"))
-	deps.ClanMatching = handler.NewClanMatchingManager()
+	deps.ClanMatching = handler.NewClanMatchingManager(persist.NewClanMatchingRepo(db), zap.NewNop())
 	deps.Alliances = handler.NewAllianceManager()
 	deps.Dialogs = dialog.NewManager()
 	deps.Dialogs.SetAll(must[map[int32]*dialog.Registry](t)(dialog.LoadAll("../../data/dialogs")))
@@ -57,6 +59,7 @@ func newServerDeps(t *testing.T) *handler.Deps {
 	deps.Mail = system.NewMailSystem(deps)
 	deps.Shop = system.NewShopSystem(deps)
 	deps.Craft = system.NewCraftSystem(deps)
+	deps.NpcScript = system.NewNpcScriptSystem(deps)
 	deps.PetLife = system.NewPetSystem(deps)
 	deps.HierarchMgr = system.NewHierarchSystem(deps)
 	deps.PetMatch = system.NewPetMatchSystem(deps)

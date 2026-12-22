@@ -375,6 +375,7 @@ func (s *ClanSystem) dissolveClan(sess *net.Session, player *world.PlayerInfo, c
 	}
 
 	s.deps.World.Clans.RemoveClan(clanID)
+	s.deps.ClanMatching.RemoveClan(clanID, clanName)
 
 	s.deps.Log.Info(fmt.Sprintf("血盟解散  clan=%s  leader=%s", clanName, leaderName))
 }
@@ -1124,6 +1125,7 @@ func (s *ClanSystem) mergeClans(sess *net.Session, responder, applicant *world.P
 	}
 	oldName := old.ClanName
 	s.deps.World.Clans.RemoveClan(old.ClanID)
+	s.deps.ClanMatching.RemoveClan(old.ClanID, oldName)
 	for _, m := range oldMembers {
 		s.deps.World.Clans.AddMember(clan.ClanID, &world.ClanMember{
 			CharID: m.CharID, CharName: m.CharName, Rank: world.ClanRankLeaguePublic,

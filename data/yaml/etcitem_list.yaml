@@ -7680,6 +7680,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 86400
     food_volume: 0
   - item_id: 40331
     name: 肯特勇士之劍
@@ -9612,6 +9613,7 @@ items:
     tradeable: false
     delay_id: 0
     delay_time: 0
+    delay_effect: 86400
     food_volume: 0
   - item_id: 40415
     name: 遺物袋子
@@ -9658,6 +9660,7 @@ items:
     tradeable: false
     delay_id: 0
     delay_time: 0
+    delay_effect: 86400
     food_volume: 0
   - item_id: 40417
     name: 精靈結晶
@@ -29553,6 +29556,7 @@ items:
     tradeable: false
     delay_id: 0
     delay_time: 0
+    delay_effect: 86400
     food_volume: 0
   - item_id: 41313
     name: 寵物戰金牌
@@ -35349,6 +35353,7 @@ items:
     tradeable: false
     delay_id: 0
     delay_time: 1000
+    delay_effect: 86400
     food_volume: 0
   - item_id: 46001
     name: 河豚
@@ -36874,6 +36879,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47065
     name: 2階附魔石(近戰)
@@ -36897,6 +36903,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47066
     name: 3階附魔石(近戰)
@@ -36920,6 +36927,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47067
     name: 4階附魔石(近戰)
@@ -36943,6 +36951,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47068
     name: 5階附魔石(近戰)
@@ -36966,6 +36975,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47069
     name: 6階附魔石(近戰)
@@ -36989,6 +36999,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47070
     name: 7階附魔石(近戰)
@@ -37012,6 +37023,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47071
     name: 8階附魔石(近戰)
@@ -37035,6 +37047,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47072
     name: 9階附魔石(近戰)
@@ -37058,6 +37071,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47073
     name: 附魔石(遠攻)
@@ -37104,6 +37118,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47075
     name: 2階附魔石(遠攻)
@@ -37127,6 +37142,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47076
     name: 3階附魔石(遠攻)
@@ -37150,6 +37166,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47077
     name: 4階附魔石(遠攻)
@@ -37173,6 +37190,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47078
     name: 5階附魔石(遠攻)
@@ -37196,6 +37214,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47079
     name: 6階附魔石(遠攻)
@@ -37219,6 +37238,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47080
     name: 7階附魔石(遠攻)
@@ -37242,6 +37262,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47081
     name: 8階附魔石(遠攻)
@@ -37265,6 +37286,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47082
     name: 9階附魔石(遠攻)
@@ -37288,6 +37310,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47083
     name: 附魔石(恢復)
@@ -37334,6 +37357,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47085
     name: 2階附魔石(恢復)
@@ -37357,6 +37381,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47086
     name: 3階附魔石(恢復)
@@ -37380,6 +37405,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47087
     name: 4階附魔石(恢復)
@@ -37403,6 +37429,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47088
     name: 5階附魔石(恢復)
@@ -37426,6 +37453,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47089
     name: 6階附魔石(恢復)
@@ -37449,6 +37477,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47090
     name: 7階附魔石(恢復)
@@ -37472,6 +37501,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47091
     name: 8階附魔石(恢復)
@@ -37495,6 +37525,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47092
     name: 9階附魔石(恢復)
@@ -37518,6 +37549,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47093
     name: 附魔石(防禦)
@@ -37564,6 +37596,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47095
     name: 2階附魔石(防禦)
@@ -37587,6 +37620,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47096
     name: 3階附魔石(防禦)
@@ -37610,6 +37644,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47097
     name: 4階附魔石(防禦)
@@ -37633,6 +37668,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47098
     name: 5階附魔石(防禦)
@@ -37656,6 +37692,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47099
     name: 6階附魔石(防禦)
@@ -37679,6 +37716,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47100
     name: 7階附魔石(防禦)
@@ -37702,6 +37740,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47101
     name: 8階附魔石(防禦)
@@ -37725,6 +37764,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47102
     name: 9階附魔石(防禦)
@@ -37748,6 +37788,7 @@ items:
     tradeable: true
     delay_id: 0
     delay_time: 0
+    delay_effect: 1800
     food_volume: 0
   - item_id: 47103
     name: 新鮮的餌
@@ -45131,6 +45172,7 @@ items:
     tradeable: false
     delay_id: 0
     delay_time: 0
+    delay_effect: 3600
     food_volume: 0
   - item_id: 49314
     name: 象牙塔補給品卷軸

@@ -324,6 +324,18 @@ func run() error {
 	}
 	printStat("製作配方", itemMakingTable.Count())
 
+	npcScriptTable, err := data.LoadNpcScriptTable("data/yaml/npc_scripts.yaml", "data/yaml/npc_quest_scripts.yaml", "data/yaml/item_scripts.yaml")
+	if err != nil {
+		return fmt.Errorf("load npc scripts: %w", err)
+	}
+	printStat("NPC 動作腳本", npcScriptTable.Count())
+
+	treasureBoxTable, err := data.LoadTreasureBoxTable("data/yaml/treasure_box.yaml")
+	if err != nil {
+		return fmt.Errorf("load treasure box: %w", err)
+	}
+	printStat("寶箱", treasureBoxTable.Count())
+
 	fireCrystalTable, err := data.LoadFireCrystalTable("data/yaml/fire_crystal_list.yaml")
 	if err != nil {
 		return fmt.Errorf("load fire crystal table: %w", err)
@@ -433,6 +445,12 @@ func run() error {
 	}
 	printStat("住宅", houseTable.Count())
 
+	townTable, err := data.LoadTownTable("data/yaml/town_list.yaml")
+	if err != nil {
+		return fmt.Errorf("load town table: %w", err)
+	}
+	printStat("村莊", townTable.Count())
+
 	// 旅館房間載入
 	innRooms, err := loadInnRooms(ctx, innRepo)
 	if err != nil {
@@ -496,6 +514,10 @@ func run() error {
 		return fmt.Errorf("load clans: %w", err)
 	}
 	printStat("血盟", clanCount)
+	clanMatching := handler.NewClanMatchingManager(persist.NewClanMatchingRepo(db), log)
+	if err := clanMatching.Load(ctx); err != nil {
+		return fmt.Errorf("load clan matching: %w", err)
+	}
 
 	// 5e. Initialize item ObjectID counter from DB to avoid collisions
 	maxObjID, err := itemRepo.MaxObjID(ctx)
@@ -558,6 +580,8 @@ func run() error {
 		BuffRepo:         buffRepo,
 		Doors:            doorTable,
 		ItemMaking:       itemMakingTable,
+		NpcScripts:       npcScriptTable,
+		TreasureBoxes:    treasureBoxTable,
 		FireCrystals:     fireCrystalTable,
 		FireSmithRecipes: fireSmithRecipeTable,
 		Resolvents:       resolventTable,
@@ -582,11 +606,12 @@ func run() error {
 		NpcChats:         npcChatTable,
 		MobGroups:        mobGroupTable,
 		Houses:           houseTable,
+		Towns:            townTable,
 		HouseRepo:        houseRepo,
 		InnRepo:          innRepo,
 		InnRooms:         innRooms,
 		QuestData:        questData,
-		ClanMatching:     handler.NewClanMatchingManager(),
+		ClanMatching:     clanMatching,
 		Alliances:        allianceMgr,
 		TrapMgr:          trapMgr,
 		Castles:          castleTable,
@@ -686,6 +711,8 @@ func run() error {
 	deps.Shop = system.NewShopSystem(deps)
 	// 製作系統（直接呼叫，非 Phase 系統）
 	deps.Craft = system.NewCraftSystem(deps)
+	// NPC 動作腳本（製作、任務步驟、有條件的傳送）
+	deps.NpcScript = system.NewNpcScriptSystem(deps)
 	// 物品地面操作系統（銷毀、掉落、撿取）
 	deps.ItemGround = system.NewItemGroundSystem(deps)
 	// 共用給物品系統（堆疊、背包限制、封包通知）
@@ -789,6 +816,22 @@ func run() error {
 	runner.Register(mapTimerSys)
 	hauntedHouseSys := system.NewHauntedHouseSystem(worldState, deps)
 	deps.HauntedHouse = hauntedHouseSys
+	polyRaceSys := system.NewPolyRaceSystem(worldState, deps)
+	deps.PolyRace = polyRaceSys
+	inputSys.SetPolyRace(polyRaceSys)
+	runner.Register(polyRaceSys)
+	townSys := system.NewTownSystem(worldState, deps, persist.NewTownRepo(db))
+	{
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err := townSys.Load(ctx)
+		cancel()
+		if err != nil {
+			return fmt.Errorf("load towns: %w", err)
+		}
+	}
+	deps.Town = townSys
+	runner.Register(townSys)
+	runner.Register(system.NewElementalStoneSystem(worldState, deps))
 	inputSys.SetHauntedHouse(hauntedHouseSys)
 	runner.Register(hauntedHouseSys)
 	questWorldSys := system.NewQuestWorldSystem(worldState, dungeonTable, deps)

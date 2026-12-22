@@ -83,6 +83,10 @@ func HandleCraftAmount(sess *net.Session, r *packet.Reader, player *world.Player
 		return
 	}
 
+	if deps.NpcScript != nil && deps.NpcScript.RunNpcScript(sess, player, npc, action, amount) {
+		return
+	}
+
 	// 配方代號（"A"、"B"…）由多個 NPC 共用，必須依 NPC 查詢。
 	// 以開啟數量框時記下的代號為準，客戶端送回的代號只在該 NPC 沒有對應配方時採用。
 	recipe := craftRecipeFor(deps, npc.NpcID, action)

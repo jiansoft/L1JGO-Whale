@@ -143,6 +143,15 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	// 動作腳本（製作、任務、有條件的傳送）— Java 同樣先查 NpcActionTable 再走寫死的分支
+	if deps.NpcScript != nil && deps.NpcScript.RunNpcScript(sess, player, npc, action, 0) {
+		return
+	}
+
+	if deps.Town != nil && deps.Town.Action(sess, player, npc, action) {
+		return
+	}
+
 	if handleRaceStatus(sess, npc, objID, lowerAction, deps) {
 		return
 	}
@@ -286,6 +295,10 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 		switch npc.NpcID {
 		case 80085: // 幽靈之家管理人杜烏 → 鬼屋副本
 			enterHauntedHouse(sess, player, deps)
+		case 91002: // 寵物競速管理員
+			if deps.PolyRace != nil {
+				deps.PolyRace.Join(sess, player)
+			}
 		default: // NPC 71264 回憶蠟燭嚮導等 → 角色重置
 			StartCharReset(sess, player, deps)
 		}
@@ -418,6 +431,11 @@ func handleShopBuy(sess *net.Session, npcID, objID int32, deps *Deps) {
 	w.WriteD(objID)
 	w.WriteH(uint16(len(shop.SellingItems)))
 
+	var taxRate int64
+	if deps.Shop != nil {
+		taxRate = int64(deps.Shop.TaxRate(deps.World.GetNpc(objID)))
+	}
+
 	for i, si := range shop.SellingItems {
 		itemInfo := deps.Items.Get(si.ItemID)
 		name := fmt.Sprintf("item#%d", si.ItemID)
@@ -432,7 +450,8 @@ func handleShopBuy(sess *net.Session, npcID, objID int32, deps *Deps) {
 			name = fmt.Sprintf("%s (%d)", name, si.PackCount)
 		}
 
-		price := si.SellingPrice
+		// 顯示含稅價，與實際扣款相同（Java: S_ShopSellList）
+		price := si.SellingPrice + int32(int64(si.SellingPrice)*taxRate/100)
 
 		w.WriteD(int32(i))      // order index
 		w.WriteH(uint16(gfxID)) // inventory graphic ID

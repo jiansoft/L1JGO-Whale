@@ -28,15 +28,28 @@ func CalcHeading(sx, sy, tx, ty int32) int16 {
 	return 0
 }
 
-// FindArrow 在玩家背包中找到可用的箭矢（handler 內部及 system 使用）。
+// FindArrow 找出射擊要用的彈藥：弓用箭、鐵手甲用飛刀，優先用玩家選擇的那一種。
 func FindArrow(player *world.PlayerInfo, deps *Deps) *world.InvItem {
-	for _, item := range player.Inv.Items {
-		info := deps.Items.Get(item.ItemID)
-		if info != nil && info.ItemType == "arrow" && item.Count > 0 {
-			return item
+	kind := "arrow"
+	if w := player.Equip.Weapon(); w != nil {
+		if info := deps.Items.Get(w.ItemID); info != nil && info.Type == "gauntlet" {
+			kind = "sting"
 		}
 	}
-	return nil
+	var first *world.InvItem
+	for _, item := range player.Inv.Items {
+		info := deps.Items.Get(item.ItemID)
+		if info == nil || info.ItemType != kind || item.Count <= 0 {
+			continue
+		}
+		if item.ItemID == player.AmmoItemID {
+			return item
+		}
+		if first == nil {
+			first = item
+		}
+	}
+	return first
 }
 
 // HandleAttack processes C_ATTACK (opcode 229).

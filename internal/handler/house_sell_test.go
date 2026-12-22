@@ -254,7 +254,7 @@ func TestHandleSellHouseAmountCreatesSale(t *testing.T) {
 		t.Fatalf("HouseArea 應由 X1..Y2 計算為 121，實際=%d", stub.lastSale.HouseArea)
 	}
 	// 截止日 5 天後（允許 ±1 分鐘誤差）
-	expected := sellHouseDeadline(time.Now())
+	expected := SellHouseDeadline(time.Now())
 	if diff := stub.lastSale.Deadline.Sub(expected); diff < -time.Minute || diff > time.Minute {
 		t.Fatalf("Deadline 應約 5 天後（hour-truncated），實際 diff=%v", diff)
 	}

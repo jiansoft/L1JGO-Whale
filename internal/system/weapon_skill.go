@@ -190,8 +190,22 @@ func calcWeaponSkillDmgReduction(caster *world.PlayerInfo, target *world.NpcInfo
 		return 0
 	}
 
-	// MR 減傷（Java: L1WeaponSkill.calcDamageReduction）
-	mr := int(target.MR)
+	var resist int
+	switch attr {
+	case attrEarth:
+		resist = int(target.EarthRes)
+	case attrFire:
+		resist = int(target.FireRes)
+	case attrWater:
+		resist = int(target.WaterRes)
+	case attrWind:
+		resist = int(target.WindRes)
+	}
+	return weaponMagicReduction(caster, int(target.MR), resist, dmg)
+}
+
+// weaponMagicReduction 依目標的魔防與屬性抗性計算武器魔法減傷（Java: L1WeaponSkill.calcDamageReduction）。
+func weaponMagicReduction(caster *world.PlayerInfo, mr, resist int, dmg float64) float64 {
 	magicHit := shockStunIntMagicHit(caster.Intel) + shockStunBaseIntMagicHit(caster) + int(caster.OriginalMagicHit)
 	var mrFloor float64
 	if mr < 100 {
@@ -211,17 +225,6 @@ func calcWeaponSkillDmgReduction(caster *world.PlayerInfo, target *world.NpcInfo
 	dmg *= mrCoeff
 
 	// 屬性抗性減傷（Java: resist → resistFloor → attrDeffence）
-	var resist int
-	switch attr {
-	case attrEarth:
-		resist = int(target.EarthRes)
-	case attrFire:
-		resist = int(target.FireRes)
-	case attrWater:
-		resist = int(target.WaterRes)
-	case attrWind:
-		resist = int(target.WindRes)
-	}
 	if resist != 0 {
 		resistFloor := int(0.16 * math.Abs(float64(resist)))
 		if resist < 0 {

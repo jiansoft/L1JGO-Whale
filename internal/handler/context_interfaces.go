@@ -248,6 +248,8 @@ type ShopManager interface {
 	BuyFromNpc(sess *net.Session, r *packet.Reader, count int, player *world.PlayerInfo, shop *data.Shop, npc *world.NpcInfo)
 	// SellToNpc 處理玩家向 NPC 販賣物品。
 	SellToNpc(sess *net.Session, r *packet.Reader, count int, player *world.PlayerInfo, shop *data.Shop)
+	// TaxRate 回傳向這個 NPC 購物時要加收的稅率（百分比）。
+	TaxRate(npc *world.NpcInfo) int32
 }
 
 // CraftManager 處理 NPC 製作邏輯（材料驗證、消耗、生產）。由 system.CraftSystem 實作。
@@ -256,6 +258,20 @@ type CraftManager interface {
 	HandleCraftEntry(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, recipe *data.CraftRecipe, action string)
 	// ExecuteCraft 執行製作：驗證材料、消耗、生產物品。
 	ExecuteCraft(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, recipe *data.CraftRecipe, amount int32)
+}
+
+// NpcScriptManager 執行 npc_scripts.yaml 的動作（製作、任務、有條件的傳送）。由 system.NpcScriptSystem 實作。
+type NpcScriptManager interface {
+	// RunNpcScript 執行符合條件的腳本，沒有則回傳 false；amount 為 0 是點選對話，大於 0 是輸入的製作份數。
+	RunNpcScript(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, action string, amount int32) bool
+	// TalkNpcScript 依玩家狀態顯示點擊 NPC 時的對話頁，沒有適用的對話時回傳 false。
+	TalkNpcScript(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo) bool
+	// FeedNpc 把材料交給怪物，怪物不需要時回傳 false。
+	FeedNpc(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, item *world.InvItem, count int32) bool
+	// TalkFollower 顯示點擊護送任務跟隨者時的對話頁。
+	TalkFollower(player *world.PlayerInfo, f *world.FollowerInfo)
+	// UseItemScript 執行道具的腳本或合成，道具沒有設定時回傳 false；targetObjID 是玩家選擇的另一件道具。
+	UseItemScript(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, info *data.ItemInfo, targetObjID int32) bool
 }
 
 // PetLifecycleManager 處理寵物生命週期邏輯（召喚/收回/解放/死亡/經驗/指令）。由 system.PetSystem 實作。
@@ -296,6 +312,30 @@ type HauntedHouseManager interface {
 	RemoveOnDisconnect(player *world.PlayerInfo)
 	// GiveReward 給予鬼屋獎品。
 	GiveReward(sess *net.Session, player *world.PlayerInfo)
+}
+
+// PolyRaceManager 寵物競速。由 system.PolyRaceSystem 實作。
+type PolyRaceManager interface {
+	// Join 報名參加；人數足夠時詢問預約的玩家要不要進場。
+	Join(sess *net.Session, player *world.PlayerInfo)
+	// Answer 回應進場確認。
+	Answer(player *world.PlayerInfo, accepted bool)
+	// Moved 玩家在賽場走了一步。
+	Moved(player *world.PlayerInfo)
+	// Leave 玩家離線時退出比賽與預約。
+	Leave(player *world.PlayerInfo)
+}
+
+// TownManager 村莊居民、村長、稅率與福利金。由 system.TownSystem 實作。
+type TownManager interface {
+	// Talk 顯示村莊管理人與副村長的對話頁，不是這兩種 NPC 時回傳 false。
+	Talk(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo) bool
+	// Action 處理村莊管理人的對話動作，不是村莊的動作時回傳 false。
+	Action(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, action string) bool
+	// TaxRate 回傳在這個商人買東西要多付的村莊稅率（百分比），不屬於村莊時為 0。
+	TaxRate(npcID int32) int32
+	// AddSales 把營業額算進商人所在的村莊。
+	AddSales(npcID int32, sales int64)
 }
 
 // WorldLeaver 讓玩家離開世界：收拾同伴、交易、隊伍、副本與倉庫鎖並存檔。
@@ -431,6 +471,8 @@ type ItemUseManager interface {
 	ConsumeBoxItem(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem)
 	// GiveBoxReward 給予開箱獎勵物品。
 	GiveBoxReward(sess *net.Session, player *world.PlayerInfo, getItemID int32, minCount, maxCount int32, bless, enchant int8, broadcast bool)
+	// OpenTreasureBox 打開寶箱：檢查職業、冷卻與背包空間後給予內容物。
+	OpenTreasureBox(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, info *data.ItemInfo, box *data.TreasureBox)
 	// ActivateVIP 啟用 VIP 物品效果（同 type 互斥）。
 	ActivateVIP(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem, vip *data.ItemVIP)
 }

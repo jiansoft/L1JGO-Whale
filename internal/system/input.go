@@ -30,6 +30,7 @@ type InputSystem struct {
 	mapData      *data.MapDataTable
 	petRepo      *persist.PetRepo
 	hauntedHouse handler.HauntedHouseManager // 鬼屋副本（斷線時移除成員）
+	polyRace     handler.PolyRaceManager     // 寵物競速（斷線時退出比賽）
 	questWorld   handler.QuestWorldManager   // 任務副本（斷線時移除成員 — MISS-P0-003）
 }
 
@@ -62,6 +63,9 @@ func NewInputSystem(
 		petRepo:     petRepo,
 	}
 }
+
+// SetPolyRace 設定寵物競速管理器（斷線時退出比賽用）。
+func (s *InputSystem) SetPolyRace(race handler.PolyRaceManager) { s.polyRace = race }
 
 // SetHauntedHouse 設定鬼屋副本管理器（斷線時移除成員用）。
 func (s *InputSystem) SetHauntedHouse(hh handler.HauntedHouseManager) {
@@ -183,6 +187,9 @@ func (s *InputSystem) LeaveWorld(sess *net.Session) *world.PlayerInfo {
 	player := s.worldState.RemovePlayer(sess.ID)
 	if player != nil {
 		clearPlayerTomb(s.worldState, player)
+		if s.polyRace != nil {
+			s.polyRace.Leave(player)
+		}
 
 		// Clean up trade if in progress — restore partner's items (items are deducted on add-to-trade)
 		if player.TradePartnerID != 0 {
@@ -617,33 +624,7 @@ func (s *InputSystem) cleanupCompanions(player *world.PlayerInfo) {
 		for _, viewer := range nearby {
 			sendRemoveCompanionPacket(viewer.Session, f.ID)
 		}
-		// Respawn original NPC
-		if f.OrigNpcID != 0 && s.mapData != nil {
-			// Look up NPC template from world state (spawned NPCs store template data)
-			// We don't have Deps here, so just create a basic NPC shell
-			npc := &world.NpcInfo{
-				ID:         world.NextNpcID(),
-				NpcID:      f.OrigNpcID,
-				GfxID:      f.GfxID,
-				Name:       f.Name,
-				NameID:     f.NameID,
-				Level:      f.Level,
-				HP:         f.MaxHP,
-				MaxHP:      f.MaxHP,
-				X:          f.SpawnX,
-				Y:          f.SpawnY,
-				MapID:      f.SpawnMapID,
-				ShowID:     f.ShowID,
-				SpawnX:     f.SpawnX,
-				SpawnY:     f.SpawnY,
-				SpawnMapID: f.SpawnMapID,
-			}
-			ws.AddNpc(npc)
-			respawnNearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
-			for _, viewer := range respawnNearby {
-				sendNpcPackForInput(viewer.Session, npc)
-			}
-		}
+		f.ReleaseOrig(1)
 	}
 }
 
@@ -659,46 +640,5 @@ func sendCompanionEffectPacket(sess *net.Session, objID int32, gfxID int32) {
 func sendRemoveCompanionPacket(sess *net.Session, objID int32) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_REMOVE_OBJECT)
 	w.WriteD(objID)
-	sess.Send(w.Bytes())
-}
-
-// sendNpcPackForInput sends S_PUT_OBJECT (87) for an NPC — minimal version for input system.
-// Duplicated from handler/broadcast.go to avoid circular imports.
-func sendNpcPackForInput(sess *net.Session, npc *world.NpcInfo) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_PUT_OBJECT)
-	w.WriteH(uint16(npc.X))
-	w.WriteH(uint16(npc.Y))
-	w.WriteD(npc.ID)
-	w.WriteH(uint16(npc.GfxID))
-
-	status := byte(0)
-	if npc.Dead {
-		status = 8
-	} else {
-		status = world.NpcActionStatus(npc)
-	}
-	w.WriteC(status)
-	w.WriteC(byte(npc.Heading))
-	w.WriteC(0) // light
-	w.WriteC(byte(npc.MoveSpeed))
-	w.WriteD(0)
-	w.WriteH(0)
-	w.WriteS(npc.NameID)
-	w.WriteS(npc.Name)
-	poisonStatus := byte(0)
-	if npc.PoisonDmgAmt > 0 {
-		poisonStatus = 0x01
-	}
-	w.WriteC(poisonStatus)
-	w.WriteD(0)
-	w.WriteS("")
-	w.WriteS("")
-	w.WriteC(world.NpcFlyingByte(npc))
-	w.WriteC(0xFF)
-	w.WriteC(0)
-	w.WriteC(0)
-	w.WriteC(0)
-	w.WriteC(0xFF)
-	w.WriteC(0xFF)
 	sess.Send(w.Bytes())
 }

@@ -7015,34 +7015,6 @@ teleports:
       map_id: 310
       heading: 5
       price: 0
-    - action: teleport elegrave-abysslake
-      npc_id: 50076
-      x: 32800
-      "y": 33051
-      map_id: 420
-      heading: 5
-      price: 0
-    - action: teleport elegrave-drakeIsland
-      npc_id: 50076
-      x: 32669
-      "y": 32982
-      map_id: 440
-      heading: 5
-      price: 0
-    - action: teleport abysslake-elegrave
-      npc_id: 50077
-      x: 32924
-      "y": 32801
-      map_id: 430
-      heading: 5
-      price: 0
-    - action: teleport piratedungeon-elementaltomb
-      npc_id: 50078
-      x: 32924
-      "y": 32801
-      map_id: 430
-      heading: 5
-      price: 0
     - action: teleport diad-aden
       npc_id: 50079
       x: 33965
@@ -7638,13 +7610,6 @@ teleports:
       map_id: 481
       heading: 5
       price: 0
-    - action: teleport evil-dungeon
-      npc_id: 71095
-      x: 32608
-      "y": 32772
-      map_id: 4
-      heading: 4
-      price: 0
     - action: "0"
       npc_id: 71126
       x: 32726
@@ -7671,34 +7636,6 @@ teleports:
       x: 32929
       "y": 32995
       map_id: 410
-      heading: 5
-      price: 0
-    - action: "1"
-      npc_id: 80048
-      x: 32676
-      "y": 32960
-      map_id: 521
-      heading: 5
-      price: 0
-    - action: "3"
-      npc_id: 80048
-      x: 32538
-      "y": 32958
-      map_id: 777
-      heading: 2
-      price: 0
-    - action: a
-      npc_id: 80058
-      x: 32757
-      "y": 32794
-      map_id: 600
-      heading: 5
-      price: 0
-    - action: b
-      npc_id: 80058
-      x: 32834
-      "y": 32790
-      map_id: 778
       heading: 5
       price: 0
     - action: "4"
@@ -8070,76 +8007,6 @@ teleports:
       x: 33966
       "y": 33253
       map_id: 4
-      heading: 5
-      price: 0
-    - action: a
-      npc_id: 81297
-      x: 32800
-      "y": 32800
-      map_id: 110
-      heading: 5
-      price: 0
-    - action: b
-      npc_id: 81297
-      x: 32800
-      "y": 32800
-      map_id: 120
-      heading: 5
-      price: 0
-    - action: c
-      npc_id: 81297
-      x: 32800
-      "y": 32800
-      map_id: 130
-      heading: 5
-      price: 0
-    - action: d
-      npc_id: 81297
-      x: 32800
-      "y": 32800
-      map_id: 140
-      heading: 5
-      price: 0
-    - action: e
-      npc_id: 81297
-      x: 32796
-      "y": 32796
-      map_id: 150
-      heading: 5
-      price: 0
-    - action: f
-      npc_id: 81297
-      x: 32720
-      "y": 32821
-      map_id: 160
-      heading: 5
-      price: 0
-    - action: g
-      npc_id: 81297
-      x: 32720
-      "y": 32821
-      map_id: 170
-      heading: 5
-      price: 0
-    - action: h
-      npc_id: 81297
-      x: 32724
-      "y": 32822
-      map_id: 180
-      heading: 5
-      price: 0
-    - action: i
-      npc_id: 81297
-      x: 32722
-      "y": 32827
-      map_id: 190
-      heading: 5
-      price: 0
-    - action: j
-      npc_id: 81297
-      x: 32731
-      "y": 32856
-      map_id: 200
       heading: 5
       price: 0
     - action: teleport adencd

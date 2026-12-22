@@ -14,6 +14,7 @@ const (
 	ItemPolyScroll        int32 = 40088  // 變形卷軸 (30 min)
 	ItemIvoryTowerPoly    int32 = 40096  // 象牙塔變身卷軸 (30 min)
 	ItemBlessedPolyScroll int32 = 140088 // 受祝福的變形卷軸 (35 min)
+	ItemWelfarePolyPotion int32 = 49308  // 福利變形藥水（40~80 分鐘）
 
 	ItemSharnaPolyLevel30     int32 = 49149 // 夏納的變身卷軸(等級30)
 	ItemSharnaPolyLevel40     int32 = 49150 // 夏納的變身卷軸(等級40)
@@ -28,7 +29,7 @@ const (
 // IsPolyScroll 判斷是否為義維 Sosc_PolyReel 選單型變形卷軸。
 func IsPolyScroll(itemID int32) bool {
 	switch itemID {
-	case ItemPolyScroll, ItemIvoryTowerPoly, ItemBlessedPolyScroll:
+	case ItemPolyScroll, ItemIvoryTowerPoly, ItemBlessedPolyScroll, ItemWelfarePolyPotion:
 		return true
 	}
 	return false
@@ -173,6 +174,8 @@ func PolyScrollDuration(itemID int32) int {
 		return 1800 // 30 minutes
 	case ItemBlessedPolyScroll:
 		return 2100 // 35 minutes
+	case ItemWelfarePolyPotion:
+		return 2401 + world.RandInt(2399)
 	}
 	return 1800
 }

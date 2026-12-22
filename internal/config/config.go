@@ -76,6 +76,7 @@ type RatesConfig struct {
 	DropRate   float64 `toml:"drop_rate"`
 	GoldRate   float64 `toml:"gold_rate"`
 	LawfulRate float64 `toml:"lawful_rate"`
+	KarmaRate  float64 `toml:"karma_rate"`
 	PetExpRate float64 `toml:"pet_exp_rate"`
 }
 
@@ -129,6 +130,12 @@ type GameplayConfig struct {
 	// EnableTombEffect 啟用 yiwei 客製墓碑效果。
 	// 3.80C 原生客戶端沒有墓碑圖檔，只有安裝額外圖檔時才能開啟。
 	EnableTombEffect bool `toml:"enable_tomb_effect"`
+
+	// HouseTaxInterval 血盟小屋每次繳稅延長的天數，過期未繳會被收回拍賣（Java: HouseTaxInterval，0 = 不收稅）。
+	HouseTaxInterval int `toml:"house_tax_interval"`
+
+	// ElementalStoneAmount 妖精森林地上同時存在的元素石數量（Java: ElementalStoneAmount，0 = 不生成）。
+	ElementalStoneAmount int `toml:"elemental_stone_amount"`
 
 	// WarTime 對應 Java altsettings WarTime：單場攻城戰持續時間（預設 2h）。
 	WarTime time.Duration `toml:"war_time"`
@@ -207,6 +214,7 @@ func defaults() *Config {
 			DropRate:   1.0,
 			GoldRate:   1.0,
 			LawfulRate: 1.0,
+			KarmaRate:  1.0,
 			PetExpRate: 1.0,
 		},
 		Enchant: EnchantConfig{
@@ -244,6 +252,8 @@ func defaults() *Config {
 			MaxFoodSatiety:          225,
 			HouseHPRBonus:           10,
 			HouseMPRBonus:           10,
+			HouseTaxInterval:        10,
+			ElementalStoneAmount:    300,
 			WarTime:                 2 * time.Hour,      // Java WarTime = 2h
 			WarInterval:             4 * 24 * time.Hour, // Java WarInterval = 4d
 			NoviceMaxLevel:          20,

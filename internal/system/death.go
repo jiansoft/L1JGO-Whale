@@ -124,6 +124,9 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 
 	// 取得重生位置（Lua: scripts/world/respawn.lua）
 	rx, ry, rmap := getBackLocation(player.MapID, s.deps)
+	if player.HellTime > 0 { // 刑期未滿的在地獄復活
+		rx, ry, rmap = handler.HellX, handler.HellY, handler.HellMapID
+	}
 
 	// 清除舊格子碰撞
 	if s.deps.MapData != nil {
@@ -249,6 +252,7 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 
 	// 發送天氣
 	handler.SendWeather(sess, s.deps.World.Weather)
+	handler.SendHellTime(player)
 
 	s.deps.Log.Info(fmt.Sprintf("玩家重新開始  角色=%s  x=%d  y=%d  地圖=%d", player.Name, rx, ry, rmap))
 }

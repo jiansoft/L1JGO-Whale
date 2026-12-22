@@ -5,13 +5,13 @@ package world
 // the original NPC respawns at SpawnX/SpawnY.
 // Accessed only from the game loop goroutine — no locks needed.
 type FollowerInfo struct {
-	ID          int32  // NPC-range object ID (from NextNpcID)
-	OwnerCharID int32  // CharID of the player this follower belongs to
-	NpcID       int32  // NPC template ID (follower version)
-	OrigNpcID   int32  // Original NPC template ID (for respawn on dismiss)
-	GfxID       int32  // Sprite ID
-	NameID      string // Client string table key
-	Name        string // Display name
+	ID          int32    // NPC-range object ID (from NextNpcID)
+	OwnerCharID int32    // CharID of the player this follower belongs to
+	NpcID       int32    // NPC template ID (follower version)
+	Orig        *NpcInfo // 變成跟隨者的 NPC；離隊後回到原位
+	GfxID       int32    // Sprite ID
+	NameID      string   // Client string table key
+	Name        string   // Display name
 	Level       int16
 	HP          int32
 	MaxHP       int32
@@ -22,14 +22,17 @@ type FollowerInfo struct {
 	ShowID  int32
 	Heading int16
 
-	// Original NPC spawn position (for respawn on follower dismissal)
-	SpawnX     int32
-	SpawnY     int32
-	SpawnMapID int16
-
-	MoveTimer int // ticks until next move toward master
+	MoveTimer   int // ticks until next move toward master
+	ArriveTimer int // 距離上次檢查是否抵達目的地的 tick 數
 
 	Dead bool
+}
+
+// ReleaseOrig 讓原本的 NPC 在 ticks 後回到原位。
+func (f *FollowerInfo) ReleaseOrig(ticks int) {
+	if f.Orig != nil {
+		f.Orig.RespawnTimer = ticks
+	}
 }
 
 // --- State follower management ---

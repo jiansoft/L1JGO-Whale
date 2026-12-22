@@ -141,7 +141,7 @@ func (s *SkillSystem) applySelfAreaSkillDamageToNpcNoVisual(sess *net.Session, p
 	if dmg < 0 {
 		dmg = 0
 	}
-	if dmg > 0 && npcDamageBlockedBySkm0LikeJava(npc) {
+	if dmg > 0 && npcImmuneToPlayer(player, npc) {
 		dmg = 0
 	}
 	if dmg > 0 && !(skill.DamageValue == 0 && skill.DamageDice == 0) {

@@ -62,6 +62,10 @@ func (s *NpcAISystem) Update(_ time.Duration) {
 			s.tickGuardAI(npc)
 			continue
 		}
+		if npc.Impl == "L1Guardian" {
+			s.tickGuardianAI(npc)
+			continue
+		}
 		if npc.Impl == "L1Monster" {
 			s.tickMonsterAI(npc)
 			continue

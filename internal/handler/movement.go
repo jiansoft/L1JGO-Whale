@@ -150,6 +150,10 @@ func HandleMove(sess *net.Session, r *packet.Reader, deps *Deps) {
 		}
 	}
 
+	if deps.PolyRace != nil && player.MapID == PolyRaceMapID {
+		deps.PolyRace.Moved(player)
+	}
+
 	// Auto-cancel trade if partner is too far (> 15 tiles or different map)
 	if player.TradePartnerID != 0 {
 		partner := deps.World.GetByCharID(player.TradePartnerID)

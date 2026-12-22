@@ -1,6 +1,9 @@
 package world
 
-import "sync/atomic"
+import (
+	"sync/atomic"
+	"time"
+)
 
 // npcIDCounter generates unique NPC object IDs.
 // Starts at 200_000_000 to avoid collision with character DB IDs.
@@ -55,12 +58,22 @@ func NpcFlyingByte(npc *NpcInfo) byte {
 	return 0
 }
 
+// Chaser 是武器觸發的連續追擊（Java: L1Chaser）。
+type Chaser struct {
+	TargetID int32
+	HitsLeft int
+	Wait     int // 距離下一擊的 ticks
+}
+
 // NpcInfo holds runtime data for an NPC currently in-world.
 // Accessed only from the game loop goroutine — no locks.
 type NpcInfo struct {
-	ID                int32  // unique object ID (from NextNpcID)
-	NpcID             int32  // template ID
-	Impl              string // L1Monster, L1Merchant, L1Guard, etc.
+	Fed               map[int32]int32 // 玩家餵給怪物的道具與數量，打倒牠時取回
+	Stock             map[int32]int32 // 守護神還能給出的材料
+	RefillAt          time.Time       // 材料給完後可以補滿的時間
+	ID                int32           // unique object ID (from NextNpcID)
+	NpcID             int32           // template ID
+	Impl              string          // L1Monster, L1Merchant, L1Guard, etc.
 	GfxID             int32
 	LightSize         byte // 光源半徑（路燈 NPC 用，0=無光源）
 	Name              string
@@ -125,6 +138,8 @@ type NpcInfo struct {
 
 	// State
 	Dead               bool
+	Summoned           bool // 道具召喚的怪物，屍體消失後從世界移除
+	LifeTicks          int  // 召喚的怪物剩餘時間，0 代表不會自己消失
 	DeleteTimer        int  // ticks until S_RemoveObject is sent (Java: NPC_DELETION_TIME, default 10s = 50 ticks)
 	RespawnTimer       int  // ticks remaining until respawn
 	HiddenStatus       int  // Java L1NpcInstance.HIDDEN_STATUS_*，0=none, 1=sink

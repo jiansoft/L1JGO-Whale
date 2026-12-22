@@ -26,6 +26,26 @@ const flowSchema = "handler_flow_test"
 
 func newFlowDB(t *testing.T) *persist.DB {
 	t.Helper()
+	db := connectFlowDB(t)
+	exec := func(sql string) {
+		if _, err := db.Pool.Exec(context.Background(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`DROP SCHEMA IF EXISTS ` + flowSchema + ` CASCADE`)
+	exec(`CREATE SCHEMA ` + flowSchema)
+	t.Cleanup(func() {
+		exec(`DROP SCHEMA IF EXISTS ` + flowSchema + ` CASCADE`)
+	})
+	if err := persist.RunMigrations(t.Context(), db.Pool); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+// connectFlowDB 連到 newFlowDB 建立的 schema，不重建資料；fixture 已建好資料庫、測試還要直接操作時使用。
+func connectFlowDB(t *testing.T) *persist.DB {
+	t.Helper()
 	dsn := os.Getenv("L1JGO_TEST_DSN")
 	if dsn == "" {
 		t.Skip("未設定 L1JGO_TEST_DSN")
@@ -42,20 +62,7 @@ func newFlowDB(t *testing.T) *persist.DB {
 	if err != nil {
 		t.Fatal("連線失敗") // 不印出 err，避免帶出 DSN
 	}
-	exec := func(sql string) {
-		if _, err := db.Pool.Exec(context.Background(), sql); err != nil {
-			t.Fatal(err)
-		}
-	}
-	exec(`DROP SCHEMA IF EXISTS ` + flowSchema + ` CASCADE`)
-	exec(`CREATE SCHEMA ` + flowSchema)
-	t.Cleanup(func() {
-		exec(`DROP SCHEMA IF EXISTS ` + flowSchema + ` CASCADE`)
-		db.Close()
-	})
-	if err := persist.RunMigrations(t.Context(), db.Pool); err != nil {
-		t.Fatal(err)
-	}
+	t.Cleanup(db.Close)
 	return db
 }
 

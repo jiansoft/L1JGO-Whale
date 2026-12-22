@@ -26,6 +26,7 @@ type NpcTemplate struct {
 	MR             int16  `yaml:"mr"`
 	Exp            int32  `yaml:"exp"`
 	Lawful         int32  `yaml:"lawful"`
+	Karma          int32  `yaml:"karma"` // 打倒時增減的友好度
 	Size           string `yaml:"size"`
 	Ranged         int16  `yaml:"ranged"`
 	AtkSpeed       int16  `yaml:"atk_speed"`

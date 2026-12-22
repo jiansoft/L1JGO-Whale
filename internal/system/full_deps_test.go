@@ -85,10 +85,19 @@ var gameData = sync.OnceValues(func() (*handler.Deps, error) {
 		return
 	})
 	load(func() (e error) { d.ItemBoxes, e = data.LoadItemBoxTable(yamlDir + "item_box.yaml"); return })
+	load(func() (e error) {
+		d.NpcScripts, e = data.LoadNpcScriptTable(yamlDir+"npc_scripts.yaml", yamlDir+"npc_quest_scripts.yaml", yamlDir+"item_scripts.yaml")
+		return
+	})
+	load(func() (e error) {
+		d.TreasureBoxes, e = data.LoadTreasureBoxTable(yamlDir + "treasure_box.yaml")
+		return
+	})
 	load(func() (e error) { d.ItemUpgrades, e = data.LoadItemUpgradeTable(yamlDir + "item_upgrade.yaml"); return })
 	load(func() (e error) { d.ItemVIPs, e = data.LoadItemVIPTable(yamlDir + "item_vip.yaml"); return })
 	load(func() (e error) { d.NpcChats, e = data.LoadNpcChatTable(yamlDir + "npc_chat.yaml"); return })
 	load(func() (e error) { d.Houses, e = data.LoadHouseTable(yamlDir + "house_list.yaml"); return })
+	load(func() (e error) { d.Towns, e = data.LoadTownTable(yamlDir + "town_list.yaml"); return })
 	load(func() (e error) { d.QuestData, e = data.LoadQuestTable(yamlDir + "quests.yaml"); return })
 	load(func() (e error) { d.Castles, e = data.LoadCastleTable(yamlDir + "castles.yaml"); return })
 	load(func() (e error) { d.WarGifts, e = data.LoadWarGiftTable(yamlDir + "castle_war_gifts.yaml"); return })
@@ -132,7 +141,7 @@ func newFullWorld(t *testing.T) *fullWorld {
 		t.Fatal(err)
 	}
 	d.TrapMgr = world.NewTrapManager(trapData, d.MapData)
-	d.ClanMatching = handler.NewClanMatchingManager()
+	d.ClanMatching = handler.NewClanMatchingManager(nil, zap.NewNop())
 	d.Alliances = handler.NewAllianceManager()
 	d.Bus = event.NewBus()
 
@@ -145,6 +154,7 @@ func newFullWorld(t *testing.T) *fullWorld {
 	deps.Mail = NewMailSystem(deps)
 	deps.Shop = NewShopSystem(deps)
 	deps.Craft = NewCraftSystem(deps)
+	deps.NpcScript = NewNpcScriptSystem(deps)
 	deps.ItemGround = NewItemGroundSystem(deps)
 	deps.ItemCreate = NewItemCreateSystem(deps)
 	deps.PetLife = NewPetSystem(deps)

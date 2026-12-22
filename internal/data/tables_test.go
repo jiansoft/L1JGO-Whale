@@ -56,6 +56,7 @@ func TestLoadersRejectBadFiles(t *testing.T) {
 		"relocation":  func(p string) error { _, err := LoadLoginRelocationTable(p); return err },
 		"hierarch":    func(p string) error { _, err := LoadHierarchTable(p); return err },
 		"house":       func(p string) error { _, err := LoadHouseTable(p); return err },
+		"town":        func(p string) error { _, err := LoadTownTable(p); return err },
 		"item":        func(p string) error { _, err := LoadItemTable(p, p, p); return err },
 		"itemarmor": func(p string) error {
 			_, err := LoadItemTable(filepath.Join(yamlDir, "weapon_list.yaml"), p, p)

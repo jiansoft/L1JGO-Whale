@@ -19,6 +19,7 @@ func TestBroadcastWrappersSendPackets(t *testing.T) {
 		"SendIconStrup":         func() { SendIconStrup(sess, 10, 18, 1) },
 		"SendIconDexup":         func() { SendIconDexup(sess, 10, 18, 1) },
 		"SendIconAura":          func() { SendIconAura(sess, 1, 10) },
+		"SendIconBrand":         func() { SendIconBrand(sess, 1, 10) },
 		"SendIconGfx":           func() { SendIconGfx(sess, 1, 10) },
 		"SendNoneTimeIcon":      func() { SendNoneTimeIcon(sess, true, 5) },
 		"SendTrueTarget":        func() { SendTrueTarget(sess, 7, 8, "標記") },
