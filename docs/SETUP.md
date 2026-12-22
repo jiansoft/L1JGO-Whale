@@ -239,7 +239,7 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `out_queue_size` | `256` | 每連線輸出佇列大小 |
 | `max_packets_per_tick` | `32` | 每 tick 每連線最大封包數 |
 | `write_timeout` | `"10s"` | 寫入逾時 |
-| `read_timeout` | `"60s"` | 讀取逾時 |
+| `login_timeout` | `"5m"` | 連線後必須登入的期限，逾時斷線；`"0s"` 代表不限制 |
 
 ### [rates] 倍率設定
 

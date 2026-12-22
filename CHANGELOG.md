@@ -25,6 +25,10 @@
   - `internal/system/companion_ai.go` 拆出 `companion_ai_pet.go`、`companion_ai_hierarch.go`。
   - `internal/handler/context.go` 拆出 `context_interfaces.go`。
   - `cmd/l1jgo/main.go` 拆出 `spawn.go`。
+- **修正：斷線前的訊息送不出去**：等級降太多而被斷線時，玩家現在看得到斷線原因。連線新增 `CloseAfterFlush`，會先送完暫存封包再斷線。
+- **修正：網路逾時設定沒有作用**：`write_timeout` 現在會生效；從未使用的 `read_timeout` 改為 `login_timeout`（預設 5 分鐘），連線後期限內沒有登入就斷線，登入後不受影響。
+- **修正：接受連線持續失敗時空轉**：改為等待 5 毫秒起逐次加倍、最長 1 秒再重試，避免佔滿 CPU 與日誌。
+- **修正：超過 65,533 bytes 的封包會讓整條連線錯位**：改為捨棄該封包並記錄錯誤，連線維持正常。
 
 ### 測試與 CI
 

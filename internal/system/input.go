@@ -117,7 +117,7 @@ doneDead:
 				}
 			}
 		doneClosing:
-			// Flush any remaining buffered output before disconnect cleanup
+			// 連線已關閉：丟掉斷線後才產生的暫存封包（該送的已由 CloseAfterFlush 交給 writeLoop）
 			sess.FlushOutput()
 			s.handleDisconnect(sess)
 			s.netServer.NotifyDead(id)

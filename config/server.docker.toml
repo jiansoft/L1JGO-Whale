@@ -31,7 +31,7 @@ in_queue_size = 128            # 每個連線的輸入佇列大小
 out_queue_size = 2048          # 每個連線的輸出佇列大小（傳送時需大量封包）
 max_packets_per_tick = 32      # 每 tick 每連線最大處理封包數
 write_timeout = "10s"          # 寫入逾時
-read_timeout = "60s"           # 讀取逾時
+login_timeout = "5m"           # 連線後必須登入的期限，逾時斷線（"0s"=不限制）
 
 # ── 倍率設定 ────────────────────────────────────────────────
 [rates]

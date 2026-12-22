@@ -616,6 +616,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("net server: %w", err)
 	}
+	netServer.SetTimeouts(cfg.Network.WriteTimeout, cfg.Network.LoginTimeout)
 	// 綁定監聽埠後、開始接受連線前，取得在線狀態租約並清除上次當機殘留的「在線」旗標。
 	// 先綁埠：同一台機器重複啟動時第二個行程會在綁埠失敗，不會動到資料庫。
 	onlineCtx, stopOnline := context.WithTimeout(context.Background(), 10*time.Second)
