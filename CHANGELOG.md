@@ -31,6 +31,7 @@
 - **CI `-race` 改為 matrix 平行執行**：`.github/workflows/ci.yml` 將 `-race` job 拆成 `handler`、`system`、`other` 三組平行跑（`fail-fast: false`，單組 timeout 20 分鐘）。
 - **補齊涵蓋率與格式檢查**：補跑拆分後檔案的 `gofmt`，並新增聯盟邊界、對話 fallback 與小屋門權限測試，維持逐套件涵蓋率 ≥ 95%。
 - **新增基準測試**：`internal/system/npc_ai_bench_test.go`（模擬 3 萬隻 NPC、0 / 5 / 50 位玩家）。
+- **修正 CI 涵蓋率未達 95%**：聯盟持久化與照明燃料加入後，`internal/handler` 降到 94.70%。補上接真實資料庫的聯盟流程測試（建立、加入、退出、解散，每一步都驗證寫入失敗時記憶體與資料庫維持原狀）、聯盟聊天的收訊範圍，以及從使用道具封包點燈、燒盡、加燈油的流程，回到 95.14%。
 
 ### 啟動腳本與文件
 
