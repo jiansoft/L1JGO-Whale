@@ -48,6 +48,10 @@ type Session struct {
 	closeCh   chan struct{}
 	closeOnce sync.Once
 	closed    atomic.Bool
+	drain     bool // 關閉時由 writeLoop 送完佇列再斷線；在 closeCh 關閉前寫入，之後唯讀
+
+	writeTimeout time.Duration // 單次寫入期限
+	loginTimeout time.Duration // 連線後必須登入的期限（0 代表不限制）
 
 	// 每秒封包速率限制器（僅由 readLoop 單一 goroutine 存取，無須加鎖）
 	pktPerSec  int   // 每秒允許的最大封包數（0 代表不限制）
@@ -72,6 +76,8 @@ func NewSession(conn net.Conn, id uint64, inSize, outSize, pktPerSec int, log *z
 		closeCh:   make(chan struct{}),
 		pktPerSec: pktPerSec,
 		log:       log.With(zap.Uint64("session", id)),
+
+		writeTimeout: defaultWriteTimeout,
 	}
 	s.state.Store(int32(packet.StateHandshake))
 	return s
@@ -82,9 +88,12 @@ func (s *Session) State() packet.SessionState {
 	return packet.SessionState(s.state.Load())
 }
 
-// SetState 更新連線目前的協定階段狀態。
+// SetState 更新連線目前的協定階段狀態；登入成功後解除登入期限。
 func (s *Session) SetState(st packet.SessionState) {
 	s.state.Store(int32(st))
+	if st == packet.StateAuthenticated && s.loginTimeout > 0 {
+		_ = s.conn.SetReadDeadline(time.Time{})
+	}
 }
 
 // Start 送出明文初始握手封包、以隨機 seed 初始化滾動加解密器，並啟動讀寫背景 goroutine。
@@ -107,6 +116,11 @@ func (s *Session) Start() {
 
 	s.cipher = NewCipher(seed)
 
+	// 期限內沒有登入就由 readLoop 的讀取逾時斷線，避免只連線不登入的人佔住資源。
+	if s.loginTimeout > 0 {
+		_ = s.conn.SetReadDeadline(time.Now().Add(s.loginTimeout))
+	}
+
 	go s.readLoop()
 	go s.writeLoop()
 }
@@ -116,6 +130,11 @@ func (s *Session) Start() {
 // 僅由遊戲主迴圈呼叫，無須加鎖。
 func (s *Session) Send(data []byte) {
 	if s.closed.Load() {
+		return
+	}
+	if len(data) > maxPayloadBytes {
+		// 長度欄位只有 2 bytes，硬送會溢位並讓之後的封包全部錯位；捨棄這一個，保住連線。
+		s.log.Error("封包過長，已捨棄", zap.Uint8("opcode", data[0]), zap.Int("size", len(data)))
 		return
 	}
 	s.outBuf = append(s.outBuf, data)
@@ -147,14 +166,30 @@ flush:
 	s.outBuf = s.outBuf[:0]
 }
 
-// Close 優雅且冪等地關閉連線、更新狀態並通知讀寫 goroutine 結束。
+// Close 冪等地立即關閉連線、更新狀態並通知讀寫 goroutine 結束；尚未送出的封包會被丟棄。
+// 要讓客戶端收到最後的訊息請用 CloseAfterFlush。
 func (s *Session) Close() {
 	s.closeOnce.Do(func() {
-		s.closed.Store(true)
-		s.SetState(packet.StateDisconnecting)
-		close(s.closeCh)
+		s.markClosed()
 		s.conn.Close()
 	})
+}
+
+// CloseAfterFlush 送完目前暫存的封包才斷線，用於「先告知原因再斷線」。
+// 呼叫後 IsClosed 立即為 true、不再接受新封包；實際斷線由 writeLoop 執行，最久等待寫入期限。
+// 僅由遊戲主迴圈在 Start 之後呼叫。
+func (s *Session) CloseAfterFlush() {
+	s.FlushOutput()
+	s.closeOnce.Do(func() {
+		s.drain = true
+		s.markClosed()
+	})
+}
+
+func (s *Session) markClosed() {
+	s.closed.Store(true)
+	s.SetState(packet.StateDisconnecting)
+	close(s.closeCh)
 }
 
 // IsClosed 回傳連線是否已關閉。
@@ -227,7 +262,10 @@ func (s *Session) DispatchInput(reg *packet.Registry, data []byte) error {
 // writeLoop 於獨立 goroutine 從 OutQueue 取出待發封包、批次加密並寫入 TCP。
 // 每次喚醒僅合併當下已在佇列中的封包，避免高頻寫入時遲遲無法回到外層檢查關閉訊號。
 func (s *Session) writeLoop() {
-	defer s.Close()
+	defer func() {
+		s.Close()
+		s.conn.Close() // CloseAfterFlush 把斷線留到這裡；一般關閉時重複呼叫無害
+	}()
 
 	for {
 		select {
@@ -236,12 +274,17 @@ func (s *Session) writeLoop() {
 				return
 			}
 		case <-s.closeCh:
+			if s.drain && len(s.OutQueue) > 0 { // 關閉後不會再有新封包，一次就能送完
+				s.writeBatch(<-s.OutQueue)
+			}
 			return
 		}
 	}
 }
 
 const (
+	defaultWriteTimeout = 10 * time.Second
+
 	minWriteBufBytes = 1024     // writeBuf 首次配置最小容量（1KB），避免初期小封包連續多次擴容拷貝
 	maxBatchBytes    = 16 << 10 // 單次合併寫入上限（16KB），兼顧減少系統呼叫與每連線常駐記憶體上限
 )
@@ -266,7 +309,7 @@ func (s *Session) writeBatch(first []byte) bool {
 
 // writeFrames 設定寫入逾時並將合併後的加密訊框寫入底層 TCP 連線。
 func (s *Session) writeFrames(batch []byte) bool {
-	s.conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+	s.conn.SetWriteDeadline(time.Now().Add(s.writeTimeout))
 	if _, err := s.conn.Write(batch); err != nil {
 		if !s.closed.Load() {
 			s.log.Debug("寫入錯誤", zap.Error(err))

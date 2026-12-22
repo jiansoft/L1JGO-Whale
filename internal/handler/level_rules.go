@@ -61,7 +61,7 @@ func ApplyLevelRules(player *world.PlayerInfo, leveledUp bool, deps *Deps) {
 	if !leveledUp {
 		if LevelDownExceeded(player.HighLevel, player.Level, deps) {
 			SendServerMessage(player.Session, msgDisconnected)
-			player.Session.Close()
+			player.Session.CloseAfterFlush() // 讓玩家看得到斷線原因
 		}
 		return
 	}

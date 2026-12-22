@@ -68,7 +68,7 @@ type NetworkConfig struct {
 	OutQueueSize      int           `toml:"out_queue_size"`
 	MaxPacketsPerTick int           `toml:"max_packets_per_tick"`
 	WriteTimeout      time.Duration `toml:"write_timeout"`
-	ReadTimeout       time.Duration `toml:"read_timeout"`
+	LoginTimeout      time.Duration `toml:"login_timeout"` // 連線後必須登入的期限，0 = 不限制
 }
 
 type RatesConfig struct {
@@ -203,7 +203,7 @@ func defaults() *Config {
 			OutQueueSize:      2048,
 			MaxPacketsPerTick: 32,
 			WriteTimeout:      10 * time.Second,
-			ReadTimeout:       60 * time.Second,
+			LoginTimeout:      5 * time.Minute,
 		},
 		Persistence: PersistenceConfig{
 			BatchIntervalTicks: 1500,   // 5 minutes at 200ms/tick

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/net/packet"
 )
 
 // 升級規則：滿等送復活藥水；新手村與被遺棄者之地到等級要送出去；降級太多斷線。
@@ -40,6 +41,9 @@ func TestLevelRulesMovePlayers(t *testing.T) {
 
 	deps.Config.Gameplay.LevelDownRange = 5
 	p.HighLevel, p.Level = 60, 50
-	handler.ApplyLevelRules(p, false, deps)
 	drain(sess)
+	handler.ApplyLevelRules(p, false, deps)
+	if !sess.IsClosed() || !contains(drain(sess), packet.S_OPCODE_MESSAGE_CODE, []byte{64, 0}) {
+		t.Fatal("等級降太多要先告知原因再斷線")
+	}
 }
