@@ -30,6 +30,7 @@ type InputSystem struct {
 	mapData      *data.MapDataTable
 	petRepo      *persist.PetRepo
 	hauntedHouse handler.HauntedHouseManager // 鬼屋副本（斷線時移除成員）
+	polyRace     handler.PolyRaceManager     // 寵物競速（斷線時退出比賽）
 	questWorld   handler.QuestWorldManager   // 任務副本（斷線時移除成員 — MISS-P0-003）
 }
 
@@ -62,6 +63,9 @@ func NewInputSystem(
 		petRepo:     petRepo,
 	}
 }
+
+// SetPolyRace 設定寵物競速管理器（斷線時退出比賽用）。
+func (s *InputSystem) SetPolyRace(race handler.PolyRaceManager) { s.polyRace = race }
 
 // SetHauntedHouse 設定鬼屋副本管理器（斷線時移除成員用）。
 func (s *InputSystem) SetHauntedHouse(hh handler.HauntedHouseManager) {
@@ -183,6 +187,9 @@ func (s *InputSystem) LeaveWorld(sess *net.Session) *world.PlayerInfo {
 	player := s.worldState.RemovePlayer(sess.ID)
 	if player != nil {
 		clearPlayerTomb(s.worldState, player)
+		if s.polyRace != nil {
+			s.polyRace.Leave(player)
+		}
 
 		// Clean up trade if in progress — restore partner's items (items are deducted on add-to-trade)
 		if player.TradePartnerID != 0 {

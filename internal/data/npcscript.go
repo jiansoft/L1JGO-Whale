@@ -40,30 +40,31 @@ type NpcScript struct {
 	Charge  *NpcScriptItem  `yaml:"charge,omitempty,flow"`  // 把道具的使用次數補到 amount
 	Heal    bool            `yaml:"heal,omitempty"`         // HP、MP 全滿
 
-	Haste    int                `yaml:"haste,omitempty"`       // 加速秒數
-	Buffs    []int32            `yaml:"buffs,omitempty,flow"`  // 施放輔助魔法
-	Bless    *NpcScriptBless    `yaml:"bless,omitempty,flow"`  // 特殊祝福、烙印與道具的狀態
-	Poly     *NpcScriptPoly     `yaml:"poly,omitempty,flow"`   // 變身
-	Exp      int32              `yaml:"exp,omitempty"`         // 經驗值
-	NextExp  bool               `yaml:"next_exp,omitempty"`    // 給予升到下一級的經驗值
-	Karma    int32              `yaml:"karma,omitempty"`       // 增減友好度（乘以倍率）
-	SetKarma *int32             `yaml:"set_karma,omitempty"`   // 直接設定友好度
-	Pet      *NpcScriptPet      `yaml:"pet,omitempty,flow"`    // 給予寵物項圈
-	Follow   int32              `yaml:"follow,omitempty"`      // NPC 變成這個編號的跟隨者，見 NpcEscort
-	Party    []NpcScriptMember  `yaml:"party,omitempty"`       // 身邊的隊友一起傳送，缺一位就中止
-	Busy     int                `yaml:"busy,omitempty"`        // NPC 休息秒數，期間 busy 條件成立
-	Special  string             `yaml:"special,omitempty"`     // 程式處理的特殊效果，做不到就中止
-	Summon   *NpcScriptSummon   `yaml:"summon,omitempty,flow"` // 在玩家身邊召喚怪物
-	Effect   *NpcScriptEffect   `yaml:"effect,omitempty,flow"` // 播放特效
-	Sound    uint16             `yaml:"sound,omitempty"`       // 播放音效
-	UseUp    bool               `yaml:"use_up,omitempty"`      // 消耗一個正在使用的道具
-	Msg      uint16             `yaml:"msg,omitempty"`         // 系統訊息編號
-	Make     *NpcScriptMake     `yaml:"make,omitempty"`
-	Teleport *NpcScriptTeleport `yaml:"teleport,omitempty,flow"`
-	SetQuest *NpcScriptQuest    `yaml:"set_quest,omitempty,flow"`
-	Html     *NpcScriptHtml     `yaml:"html,omitempty,flow"`
-	First    []NpcScript        `yaml:"first,omitempty"` // 只執行第一個符合條件的
-	Do       []NpcScript        `yaml:"do,omitempty"`    // 執行所有符合條件的
+	Haste        int                `yaml:"haste,omitempty"`        // 加速秒數
+	Buffs        []int32            `yaml:"buffs,omitempty,flow"`   // 施放輔助魔法
+	Bless        *NpcScriptBless    `yaml:"bless,omitempty,flow"`   // 特殊祝福、烙印與道具的狀態
+	Poly         *NpcScriptPoly     `yaml:"poly,omitempty,flow"`    // 變身
+	Exp          int32              `yaml:"exp,omitempty"`          // 經驗值
+	NextExp      bool               `yaml:"next_exp,omitempty"`     // 給予升到下一級的經驗值
+	Karma        int32              `yaml:"karma,omitempty"`        // 增減友好度（乘以倍率）
+	SetKarma     *int32             `yaml:"set_karma,omitempty"`    // 直接設定友好度
+	Contribution int32              `yaml:"contribution,omitempty"` // 增加村莊貢獻度
+	Pet          *NpcScriptPet      `yaml:"pet,omitempty,flow"`     // 給予寵物項圈
+	Follow       int32              `yaml:"follow,omitempty"`       // NPC 變成這個編號的跟隨者，見 NpcEscort
+	Party        []NpcScriptMember  `yaml:"party,omitempty"`        // 身邊的隊友一起傳送，缺一位就中止
+	Busy         int                `yaml:"busy,omitempty"`         // NPC 休息秒數，期間 busy 條件成立
+	Special      string             `yaml:"special,omitempty"`      // 程式處理的特殊效果，做不到就中止
+	Summon       *NpcScriptSummon   `yaml:"summon,omitempty,flow"`  // 在玩家身邊召喚怪物
+	Effect       *NpcScriptEffect   `yaml:"effect,omitempty,flow"`  // 播放特效
+	Sound        uint16             `yaml:"sound,omitempty"`        // 播放音效
+	UseUp        bool               `yaml:"use_up,omitempty"`       // 消耗一個正在使用的道具
+	Msg          uint16             `yaml:"msg,omitempty"`          // 系統訊息編號
+	Make         *NpcScriptMake     `yaml:"make,omitempty"`
+	Teleport     *NpcScriptTeleport `yaml:"teleport,omitempty,flow"`
+	SetQuest     *NpcScriptQuest    `yaml:"set_quest,omitempty,flow"`
+	Html         *NpcScriptHtml     `yaml:"html,omitempty,flow"`
+	First        []NpcScript        `yaml:"first,omitempty"` // 只執行第一個符合條件的
+	Do           []NpcScript        `yaml:"do,omitempty"`    // 執行所有符合條件的
 
 	cond scriptCond
 	acts bool // 有子節點以外的執行內容，或是沒有子節點

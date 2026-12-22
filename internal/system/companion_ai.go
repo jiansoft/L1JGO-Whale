@@ -239,7 +239,7 @@ func (s *CompanionAISystem) summonAttackTarget(sum *world.SummonInfo) {
 	if dmg < 1 {
 		dmg = 1
 	}
-	if npcDamageBlockedBySkm0LikeJava(targetNpc) {
+	if npcImmuneToPlayer(ws.GetByCharID(sum.OwnerCharID), targetNpc) {
 		dmg = 0
 	}
 

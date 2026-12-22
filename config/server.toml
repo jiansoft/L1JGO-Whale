@@ -81,6 +81,7 @@ max_food_satiety = 225             # 飽食度上限
 house_hpr_bonus = 10               # 血盟小屋 HP 回復加成（Java: HOMEHPR）
 house_mpr_bonus = 10               # 血盟小屋 MP 回復加成（Java: HOMEMPR）
 house_tax_interval = 10            # 血盟小屋每次繳稅延長的天數，過期未繳會被收回拍賣（Java: HouseTaxInterval，0=不收稅）
+elemental_stone_amount = 300       # 妖精森林地上同時存在的元素石數量（Java: ElementalStoneAmount，0=不生成）
 enable_tomb_effect = false         # 3.80C 原生客戶端沒有墓碑圖檔；安裝 yiwei 額外圖檔後才可開啟
 war_time = "2h"                    # 單場攻城戰持續時間（Java: WarTime）
 war_interval = "96h"               # 攻城戰間隔（Java: WarInterval = 4d；以小時表示）

@@ -1,6 +1,9 @@
 package world
 
-import "sync/atomic"
+import (
+	"sync/atomic"
+	"time"
+)
 
 // npcIDCounter generates unique NPC object IDs.
 // Starts at 200_000_000 to avoid collision with character DB IDs.
@@ -55,10 +58,19 @@ func NpcFlyingByte(npc *NpcInfo) byte {
 	return 0
 }
 
+// Chaser 是武器觸發的連續追擊（Java: L1Chaser）。
+type Chaser struct {
+	TargetID int32
+	HitsLeft int
+	Wait     int // 距離下一擊的 ticks
+}
+
 // NpcInfo holds runtime data for an NPC currently in-world.
 // Accessed only from the game loop goroutine — no locks.
 type NpcInfo struct {
 	Fed               map[int32]int32 // 玩家餵給怪物的道具與數量，打倒牠時取回
+	Stock             map[int32]int32 // 守護神還能給出的材料
+	RefillAt          time.Time       // 材料給完後可以補滿的時間
 	ID                int32           // unique object ID (from NextNpcID)
 	NpcID             int32           // template ID
 	Impl              string          // L1Monster, L1Merchant, L1Guard, etc.

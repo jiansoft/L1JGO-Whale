@@ -134,6 +134,9 @@ type GameplayConfig struct {
 	// HouseTaxInterval 血盟小屋每次繳稅延長的天數，過期未繳會被收回拍賣（Java: HouseTaxInterval，0 = 不收稅）。
 	HouseTaxInterval int `toml:"house_tax_interval"`
 
+	// ElementalStoneAmount 妖精森林地上同時存在的元素石數量（Java: ElementalStoneAmount，0 = 不生成）。
+	ElementalStoneAmount int `toml:"elemental_stone_amount"`
+
 	// WarTime 對應 Java altsettings WarTime：單場攻城戰持續時間（預設 2h）。
 	WarTime time.Duration `toml:"war_time"`
 	// WarInterval 對應 Java altsettings WarInterval：下一場攻城戰距離上一場的間隔（預設 4d = 96h）。
@@ -250,6 +253,7 @@ func defaults() *Config {
 			HouseHPRBonus:           10,
 			HouseMPRBonus:           10,
 			HouseTaxInterval:        10,
+			ElementalStoneAmount:    300,
 			WarTime:                 2 * time.Hour,      // Java WarTime = 2h
 			WarInterval:             4 * 24 * time.Hour, // Java WarInterval = 4d
 			NoviceMaxLevel:          20,

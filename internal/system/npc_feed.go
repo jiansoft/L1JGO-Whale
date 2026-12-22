@@ -35,7 +35,7 @@ func feedRecipe(product int32, materials ...int32) data.NpcScriptMake {
 // FeedNpc 把材料交給怪物。怪物不需要這項道具時回傳 false，道具留在玩家身上。
 func (s *NpcScriptSystem) FeedNpc(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, item *world.InvItem, count int32) bool {
 	recipes := npcFeeds[npc.NpcID]
-	wants := slices.ContainsFunc(recipes, func(m data.NpcScriptMake) bool {
+	wants := guardianTrades[npc.NpcID].from == item.ItemID || slices.ContainsFunc(recipes, func(m data.NpcScriptMake) bool {
 		return slices.ContainsFunc(m.Materials, func(mat data.NpcScriptItem) bool { return mat.ItemID == item.ItemID })
 	})
 	if !wants {

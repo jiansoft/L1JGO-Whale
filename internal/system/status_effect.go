@@ -35,6 +35,33 @@ const (
 	itemDestroyMedicine int32 = 49168 // 破壞之秘藥
 )
 
+// npcWeakness 是只有帶著特定狀態才傷得到的 NPC（Java: L1Character.isAttackMiss）。
+var npcWeakness = map[int32]int32{
+	45912: itemHolyWater, // 士兵的怨靈
+	45913: itemHolyWater,
+	45914: itemHolyWater, // 怨靈
+	45915: itemHolyWater,
+	45916: itemHolyMithril,  // 哈蒙將軍的怨靈
+	45941: itemHolyEvaWater, // 受詛咒的巫女莎爾
+	45752: skillBrandBarlog, // 炎魔
+	45753: skillBrandBarlog,
+	45675: skillBrandYahee, // 火焰之影
+	81082: skillBrandYahee,
+	45625: skillBrandYahee,     // 混沌
+	45674: skillBrandYahee,     // 死亡
+	45685: skillBrandYahee,     // 墮落
+	81341: itemDestroyMedicine, // 再生之祭壇
+}
+
+// npcImmuneToPlayer 檢查玩家（或玩家的同伴）現在傷不了這個 NPC。
+func npcImmuneToPlayer(player *world.PlayerInfo, npc *world.NpcInfo) bool {
+	if npcDamageBlockedBySkm0LikeJava(npc) {
+		return true
+	}
+	weakness, ok := npcWeakness[npc.NpcID]
+	return ok && (player == nil || !player.HasBuff(weakness))
+}
+
 // statusEffect 是有時效的狀態。
 type statusEffect struct {
 	buff  world.ActiveBuff

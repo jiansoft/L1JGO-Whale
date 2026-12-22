@@ -38,6 +38,8 @@ func (r *scriptRun) ScriptValue(name string, arg int32) int64 {
 		return int64(countHeld(p.Inv, arg))
 	case "equipped":
 		return flag(countHeld(p.Inv, arg) > countUnequippedByID(p.Inv, arg))
+	case "hometown":
+		return int64(p.HomeTownID)
 	case "karma":
 		return int64(p.Karma)
 	case "karma_level":
@@ -153,6 +155,10 @@ func (r *scriptRun) apply(n *data.NpcScript) {
 	}
 	if n.Karma != 0 {
 		addKarma(deps, p, n.Karma)
+	}
+	if n.Contribution != 0 {
+		p.Contribution += n.Contribution
+		p.Dirty = true
 	}
 	if n.SetKarma != nil {
 		setKarma(p, float64(*n.SetKarma))

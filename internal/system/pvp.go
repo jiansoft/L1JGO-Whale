@@ -215,6 +215,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 		// 武器附毒（skill 98）：PvP 近戰命中時 10% 機率對目標施加毒素
 		// Java: L1AttackPc.addPcPoisonAttack — hasSkillEffect(98) → 10% → doInfection(3000, 5)
 		applyEnchantVenomPoisonToPlayer(attacker, target, s.deps)
+		rollChaser(attacker, target.CharID)
 
 		if target.HP <= 0 {
 			// 在 KillPlayer 之前保存決鬥狀態（KillPlayer 會清除 FightId）
@@ -355,6 +356,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 		// 武器附毒（skill 98）：玩家遠程命中時 10% 機率對目標施加傷害毒
 		// Java: L1AttackPc.addPcPoisonAttack（L1AttackPc 涵蓋近戰與遠程）→ L1DamagePoison.doInfection(3000, 5)
 		applyEnchantVenomPoisonToPlayer(attacker, target, s.deps)
+		rollChaser(attacker, target.CharID)
 
 		if target.HP <= 0 {
 			isDuel := attacker.FightId == target.CharID && target.FightId == attacker.CharID
@@ -460,7 +462,8 @@ func (s *PvPSystem) processPKKill(killer, victim *world.PlayerInfo) {
 	if victim.Lawful >= 0 && !victim.PinkName {
 		killer.WantedTicks = s.deps.Scripting.GetPKTimers().WantedTicks
 
-		if killer.Lawful < 30000 {
+		counted := killer.Lawful < 30000
+		if counted {
 			killer.PKCount++
 		}
 
@@ -478,6 +481,9 @@ func (s *PvPSystem) processPKKill(killer, victim *world.PlayerInfo) {
 		pkThresh := s.deps.Scripting.GetPKThresholds()
 		if killer.PKCount >= pkThresh.Warning && killer.PKCount < pkThresh.Punish {
 			handler.SendRedMessage(killer.Session, 551, fmt.Sprintf("%d", killer.PKCount), fmt.Sprintf("%d", pkThresh.Punish))
+		}
+		if counted && killer.PKCount >= pkThresh.Punish {
+			defer sendToHell(s.deps, killer) // 掉落與公告處理完才傳送
 		}
 
 		s.deps.Log.Info(fmt.Sprintf("PK 擊殺  擊殺者=%s  受害者=%s  PK次數=%d  正義值=%d  善惡值=%d", killer.Name, victim.Name, killer.PKCount, killer.Lawful, killer.Karma))

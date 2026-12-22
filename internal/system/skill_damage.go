@@ -341,7 +341,7 @@ func (s *SkillSystem) applyAreaSkillDamageToNpc(sess *net.Session, player *world
 	if npcRejectsDamageWhileHiddenLikeJava(npc) {
 		dmg = 0
 	}
-	if dmg > 0 && npcDamageBlockedBySkm0LikeJava(npc) {
+	if dmg > 0 && npcImmuneToPlayer(player, npc) {
 		dmg = 0
 	}
 	if dmg > 0 && !(skill.DamageValue == 0 && skill.DamageDice == 0) {
@@ -710,7 +710,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			if blockDmg || npcRejectsDamageWhileHiddenLikeJava(t.npc) {
 				dmg = 0
 			}
-			if dmg > 0 && npcDamageBlockedBySkm0LikeJava(t.npc) {
+			if dmg > 0 && npcImmuneToPlayer(player, t.npc) {
 				dmg = 0
 			}
 			if dmg > 0 && !isPhysicalSkill {

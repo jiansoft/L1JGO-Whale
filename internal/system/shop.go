@@ -23,6 +23,30 @@ func NewShopSystem(deps *handler.Deps) *ShopSystem {
 }
 
 // BuyFromNpc 處理玩家從 NPC 購買物品：扣金幣（含稅）、給物品、分配稅金到城堡。
+// warTaxRate 是所有商店固定收取的戰爭稅（百分比）。
+const warTaxRate = 15
+
+// castleTax 回傳商人所屬的城堡與稅率，不屬於任何城堡時都是 0。
+func (s *ShopSystem) castleTax(npc *world.NpcInfo) (castleID, rate int32) {
+	if s.deps.Castle == nil || npc == nil {
+		return 0, 0
+	}
+	castleID = s.deps.Castle.GetCastleIDByNpcLocation(npc.X, npc.Y, npc.MapID)
+	if castleID > 0 {
+		rate = s.deps.Castle.GetTaxRate(castleID)
+	}
+	return castleID, rate
+}
+
+// TaxRate implements handler.ShopManager：城堡稅、戰爭稅與村莊稅（含 2% 固定稅）的總和（Java: L1TaxCalculator.layTax）。
+func (s *ShopSystem) TaxRate(npc *world.NpcInfo) int32 {
+	_, rate := s.castleTax(npc)
+	if s.deps.Town != nil && npc != nil {
+		rate += s.deps.Town.TaxRate(npc.NpcID)
+	}
+	return rate + warTaxRate
+}
+
 // Java 參考: L1Shop.sellItems + L1TaxCalculator + L1ShopBuyOrderList
 func (s *ShopSystem) BuyFromNpc(sess *net.Session, r *packet.Reader, count int, player *world.PlayerInfo, shop *data.Shop, npc *world.NpcInfo) {
 	if count <= 0 || count > 100 {
@@ -43,8 +67,11 @@ func (s *ShopSystem) BuyFromNpc(sess *net.Session, r *packet.Reader, count int, 
 		orders = append(orders, buyOrder{orderIdx: idx, qty: qty})
 	}
 
-	// 計算總花費
-	var totalCost int64
+	castleID, taxRate := s.castleTax(npc)
+	unitTaxRate := int64(s.TaxRate(npc))
+
+	// 計算總花費與稅金；稅金逐件計算，與商店清單顯示的含稅價一致
+	var totalCost, totalTax int64
 	type resolvedItem struct {
 		itemID int32
 		weight int32
@@ -70,6 +97,7 @@ func (s *ShopSystem) BuyFromNpc(sess *net.Session, r *packet.Reader, count int, 
 		}
 		price := int64(si.SellingPrice) * int64(o.qty)
 		totalCost += price
+		totalTax += int64(si.SellingPrice) * unitTaxRate / 100 * int64(o.qty)
 
 		resolved = append(resolved, resolvedItem{
 			itemID: si.ItemID,
@@ -83,26 +111,15 @@ func (s *ShopSystem) BuyFromNpc(sess *net.Session, r *packet.Reader, count int, 
 		return
 	}
 
-	// 計算稅金（Java: L1TaxCalculator）
-	var castleID int32
-	var taxRate int32
-	if s.deps.Castle != nil && npc != nil {
-		castleID = s.deps.Castle.GetCastleIDByNpcLocation(npc.X, npc.Y, npc.MapID)
-		if castleID > 0 {
-			taxRate = s.deps.Castle.GetTaxRate(castleID)
-		}
-	}
-
-	// 稅金計算（整數除法，匹配 Java）
+	// 分給各城堡的稅金（整數除法，匹配 Java: L1TaxCalculator）
 	// 城堡稅 = totalCost × taxRate / 100
 	// 國稅 = 城堡稅 × 10 / 100（即城堡稅的 10%，歸阿頓城堡 #7）
 	// 戰爭稅 = totalCost × 15 / 100（固定 15%）
 	// 迪亞德稅 = 戰爭稅 × 10 / 100（即戰爭稅的 10%，歸迪亞得城堡 #8）
 	castleTax := totalCost * int64(taxRate) / 100
 	nationalTax := castleTax * 10 / 100
-	warTax := totalCost * 15 / 100
+	warTax := totalCost * warTaxRate / 100
 	diadTax := warTax * 10 / 100
-	totalTax := castleTax + warTax // 城堡稅含國稅，戰爭稅含迪亞得稅
 
 	// 玩家需支付 = 原價 + 總稅金
 	totalPayment := totalCost + totalTax
@@ -181,6 +198,10 @@ func (s *ShopSystem) BuyFromNpc(sess *net.Session, r *packet.Reader, count int, 
 		if diadTax > 0 {
 			s.deps.Castle.AddPublicMoney(8, diadTax)
 		}
+	}
+
+	if s.deps.Town != nil && npc != nil {
+		s.deps.Town.AddSales(npc.NpcID, totalCost)
 	}
 
 	// 透過共用 ItemCreate 給予物品。

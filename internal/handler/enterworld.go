@@ -83,6 +83,10 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		)
 	}
 
+	if ch.HellTime > 0 { // 刑期未滿的回到地獄
+		ch.X, ch.Y, ch.MapID = HellX, HellY, HellMapID
+	}
+
 	deps.Log.Info(fmt.Sprintf("角色進入世界  帳號=%s  角色=%s", sess.AccountName, charName))
 
 	// Register player in world state
@@ -121,6 +125,10 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		FoodFullTime: -1,      // 登入時重置生存吶喊計時（Java: _h_time = -1）
 		AccessLevel:  ch.AccessLevel,
 		PKCount:      ch.PKCount,
+		HellTime:     ch.HellTime,
+		HomeTownID:   ch.HomeTownID,
+		Contribution: ch.Contribution,
+		TownPay:      ch.TownPay,
 		PartnerID:    ch.PartnerID,
 		HighLevel:    ch.HighLevel,
 		ExpRes:       ch.ExpRes,
@@ -359,6 +367,8 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// 新手保護圖示（Java C_LoginToServer: checkNoviceType）
 	player.HighLevel = max(player.HighLevel, player.Level)
 	UpdateNoviceStatus(player, deps)
+
+	SendHellTime(player)
 
 	// 防禦、抗性、魔防最後再送一次，必須排在其他所有初始化封包（裝備欄位、buff 圖示、光源…）之後。
 	// 全身穿裝備登入後防禦顯示 0，要再穿脫一件裝備才正常：穿脫裝備是在那些封包之後才重送狀態，

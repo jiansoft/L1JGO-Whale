@@ -445,6 +445,12 @@ func run() error {
 	}
 	printStat("住宅", houseTable.Count())
 
+	townTable, err := data.LoadTownTable("data/yaml/town_list.yaml")
+	if err != nil {
+		return fmt.Errorf("load town table: %w", err)
+	}
+	printStat("村莊", townTable.Count())
+
 	// 旅館房間載入
 	innRooms, err := loadInnRooms(ctx, innRepo)
 	if err != nil {
@@ -600,6 +606,7 @@ func run() error {
 		NpcChats:         npcChatTable,
 		MobGroups:        mobGroupTable,
 		Houses:           houseTable,
+		Towns:            townTable,
 		HouseRepo:        houseRepo,
 		InnRepo:          innRepo,
 		InnRooms:         innRooms,
@@ -809,6 +816,22 @@ func run() error {
 	runner.Register(mapTimerSys)
 	hauntedHouseSys := system.NewHauntedHouseSystem(worldState, deps)
 	deps.HauntedHouse = hauntedHouseSys
+	polyRaceSys := system.NewPolyRaceSystem(worldState, deps)
+	deps.PolyRace = polyRaceSys
+	inputSys.SetPolyRace(polyRaceSys)
+	runner.Register(polyRaceSys)
+	townSys := system.NewTownSystem(worldState, deps, persist.NewTownRepo(db))
+	{
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err := townSys.Load(ctx)
+		cancel()
+		if err != nil {
+			return fmt.Errorf("load towns: %w", err)
+		}
+	}
+	deps.Town = townSys
+	runner.Register(townSys)
+	runner.Register(system.NewElementalStoneSystem(worldState, deps))
 	inputSys.SetHauntedHouse(hauntedHouseSys)
 	runner.Register(hauntedHouseSys)
 	questWorldSys := system.NewQuestWorldSystem(worldState, dungeonTable, deps)

@@ -97,6 +97,7 @@ var gameData = sync.OnceValues(func() (*handler.Deps, error) {
 	load(func() (e error) { d.ItemVIPs, e = data.LoadItemVIPTable(yamlDir + "item_vip.yaml"); return })
 	load(func() (e error) { d.NpcChats, e = data.LoadNpcChatTable(yamlDir + "npc_chat.yaml"); return })
 	load(func() (e error) { d.Houses, e = data.LoadHouseTable(yamlDir + "house_list.yaml"); return })
+	load(func() (e error) { d.Towns, e = data.LoadTownTable(yamlDir + "town_list.yaml"); return })
 	load(func() (e error) { d.QuestData, e = data.LoadQuestTable(yamlDir + "quests.yaml"); return })
 	load(func() (e error) { d.Castles, e = data.LoadCastleTable(yamlDir + "castles.yaml"); return })
 	load(func() (e error) { d.WarGifts, e = data.LoadWarGiftTable(yamlDir + "castle_war_gifts.yaml"); return })

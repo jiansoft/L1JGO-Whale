@@ -70,6 +70,10 @@ func (s *PolymorphSystem) DoPoly(player *world.PlayerInfo, polyID int32, duratio
 	}
 
 	poly := s.deps.Polys.GetByID(polyID)
+	if poly == nil && cause == data.PolyCauseNPC {
+		// NPC 與活動可以變成清單以外的外型，不限制裝備（Java: PolyTable 查無資料時一律允許）
+		poly = &data.PolymorphInfo{PolyID: polyID, WeaponEquip: directPolyWeaponEquipAll, ArmorEquip: directPolyArmorEquipAll, Cause: cause}
+	}
 	if poly == nil {
 		return
 	}

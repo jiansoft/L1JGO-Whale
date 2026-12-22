@@ -234,7 +234,7 @@ func (s *ItemUseSystem) useLightningWand(sess *net.Session, player *world.Player
 		effectData := handler.BuildSkillEffect(npc.ID, lightningGfx)
 		handler.BroadcastToPlayers(nearby, effectData)
 
-		damageBlocked := npcDamageBlockedBySkm0LikeJava(npc)
+		damageBlocked := npcImmuneToPlayer(player, npc)
 		if !damageBlocked {
 			npc.HP -= dmg
 			if npc.HP < 0 {

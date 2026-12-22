@@ -77,6 +77,8 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 	npc.HateList = nil // 清空仇恨列表
 	npc.CompanionHate = nil
 	npc.Fed = nil
+	npc.Stock = nil
+	npc.RefillAt = time.Time{}
 	npc.AttackTimer = 0
 	npc.MoveTimer = 0
 	npc.StuckTicks = 0

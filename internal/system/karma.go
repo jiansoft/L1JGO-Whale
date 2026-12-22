@@ -42,6 +42,19 @@ func addKarma(deps *handler.Deps, player *world.PlayerInfo, base int32) {
 	setKarma(player, float64(player.Karma)+float64(base)*karmaRate(deps))
 }
 
+// addKillKarma 打倒怪物時增減友好度，歸給最後一擊的玩家；打倒與自己陣營相反的怪物變化量是 5 倍（Java: giveKarma）。
+func addKillKarma(deps *handler.Deps, killer *world.PlayerInfo, npcID int32) {
+	tmpl := deps.Npcs.Get(npcID)
+	if tmpl == nil || tmpl.Karma == 0 {
+		return
+	}
+	karma := tmpl.Karma
+	if level := karmaLevel(killer.Karma); level > 0 && karma < 0 || level < 0 && karma > 0 {
+		karma *= 5
+	}
+	addKarma(deps, killer, karma)
+}
+
 func karmaRate(deps *handler.Deps) float64 {
 	if deps.Config == nil {
 		return 1

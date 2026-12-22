@@ -62,6 +62,11 @@ func (gt GameTime) calendar() time.Time {
 	return time.Unix(int64(gt.seconds), 0).UTC()
 }
 
+// Day returns the game-time day of the month (1-31).
+func (gt GameTime) Day() int {
+	return gt.calendar().Day()
+}
+
 // Hour returns the game-time hour (0-23).
 func (gt GameTime) Hour() int {
 	return gt.calendar().Hour()

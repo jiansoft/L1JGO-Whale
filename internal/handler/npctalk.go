@@ -119,6 +119,9 @@ func HandleNpcTalk(sess *net.Session, r *packet.Reader, deps *Deps) {
 	if deps.NpcScript != nil && deps.NpcScript.TalkNpcScript(sess, player, npc) {
 		return
 	}
+	if deps.Town != nil && deps.Town.Talk(sess, player, npc) {
+		return
+	}
 
 	// 任務 NPC 對話 — 依玩家任務進度顯示不同 htmlid
 	if handleQuestNpcTalk(sess, player, objID, npc.NpcID, deps) {

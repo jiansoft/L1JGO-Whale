@@ -19,7 +19,8 @@ var scriptVarNames = map[string]bool{
 	"level": false, "sex": false, "lawful": false, "poly": false, "polymorphed": false, "karma": false, "karma_level": false,
 	"royal": false, "knight": false, "elf": false, "wizard": false, "darkelf": false, "dragonknight": false, "illusionist": false,
 	"clan_leader": false, "night": false,
-	"map": false, "x": false, "y": false, // 玩家位置
+	"hometown": false,                         // 居住的村莊編號
+	"map":      false, "x": false, "y": false, // 玩家位置
 	"status":         true,  // 是否有這個編號的狀態
 	"alive":          true,  // 世界上有沒有活著的這種 NPC
 	"near":           true,  // 玩家看得到的範圍內有沒有這種 NPC

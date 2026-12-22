@@ -36,8 +36,10 @@ func (s *BuffTickSystem) Update(_ time.Duration) {
 		TickPlayerPoison(p, s.deps)
 		TickPlayerCurse(p, s.deps)
 		TickCatapultSilence(p)
+		tickChasers(p, s.deps)
 		if tickLight {
 			handler.TickPlayerLightFuel(p, s.deps)
+			tickHell(s.deps, p)
 		}
 		// 升級、加點、萬能藥、裝備、buff 改到等級、敏捷、精神時重算基礎 AC 與抗魔
 		if handler.SyncBaseACMR(p) {

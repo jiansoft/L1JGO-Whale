@@ -216,7 +216,12 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		damage = 0
 	}
 	nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
-	if damage > 0 && npcDamageBlockedBySkm0LikeJava(npc) {
+	// 妖精空手敲打守護神是討材料，不造成傷害
+	if damage > 0 && npc.Impl == "L1Guardian" && player.ClassType == 2 && player.Equip.Weapon() == nil {
+		harvestGuardian(s.deps, player, npc, time.Now())
+		damage = 0
+	}
+	if damage > 0 && npcImmuneToPlayer(player, npc) {
 		damage = 0
 	}
 	if s.tryNpcCounterBarrierAgainstPlayerLikeJava(player, npc, weaponType, damage, nearby) {
@@ -302,6 +307,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		// 武器附毒（skill 98）：玩家近戰命中時 10% 機率對目標施加傷害毒
 		// Java: L1AttackPc.addPcPoisonAttack → L1DamagePoison.doInfection(3000, 5)
 		applyEnchantVenomPoisonToNpc(player, npc, s.deps)
+		rollChaser(player, npc.ID)
 
 		// 受傷累加仇恨（Java: L1HateList.add）
 		AddPlayerHateLikeJava(ws, npc, player, damage)
@@ -551,7 +557,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 	if !result.IsHit {
 		damage = 0
 	}
-	if damage > 0 && npcDamageBlockedBySkm0LikeJava(npc) {
+	if damage > 0 && npcImmuneToPlayer(player, npc) {
 		damage = 0
 	}
 	damage = strikerGaleRangedDamageToNpc(npc, damage)
@@ -606,6 +612,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		// 武器附毒（skill 98）：玩家遠程命中時 10% 機率對目標施加傷害毒
 		// Java: L1AttackPc.addPcPoisonAttack（L1AttackPc 涵蓋近戰與遠程）→ L1DamagePoison.doInfection(3000, 5)
 		applyEnchantVenomPoisonToNpc(player, npc, s.deps)
+		rollChaser(player, npc.ID)
 
 		// 受傷累加仇恨
 		AddPlayerHateLikeJava(ws, npc, player, damage)

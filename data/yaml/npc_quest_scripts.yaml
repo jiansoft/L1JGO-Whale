@@ -3,6 +3,9 @@
 # talks 是點擊 NPC 時顯示的對話，沒有符合的就用 npc_action_list.yaml；scripts 是點選對話中的按鈕。
 
 talks:
+  - npc_ids: [81260] # 村莊福利員，只服務居民
+    when: level > 9 && hometown > 0
+    html: {id: artisan1}
   - npc_ids: [50001] # 巴尼亞
     first:
       - when: elf
@@ -2514,6 +2517,167 @@ talks:
       - html: {id: dspym5}
 
 scripts:
+  - name: "0" # 福利勇敢藥水
+    npc_ids: [81260]
+    when: level > 9 && hometown > 0
+    make:
+      items: [{item_id: 49305, amount: 1}]
+      materials: [{item_id: 40308, amount: 1000}, {item_id: 40014, amount: 3}]
+      succeed:
+        - contribution: 2
+          html: {id: ""}
+      fail:
+        - html: {id: ""}
+  - name: "1" # 福利森林藥水
+    npc_ids: [81260]
+    when: level > 9 && hometown > 0
+    make:
+      items: [{item_id: 49304, amount: 1}]
+      materials: [{item_id: 40308, amount: 1000}, {item_id: 40068, amount: 3}]
+      succeed:
+        - contribution: 4
+          html: {id: ""}
+      fail:
+        - html: {id: ""}
+  - name: "2" # 福利慎重藥水
+    npc_ids: [81260]
+    when: level > 9 && hometown > 0
+    make:
+      items: [{item_id: 49307, amount: 1}]
+      materials: [{item_id: 40308, amount: 500}, {item_id: 40016, amount: 3}]
+      succeed:
+        - contribution: 2
+          html: {id: ""}
+      fail:
+        - html: {id: ""}
+  - name: "3" # 福利藍色藥水
+    npc_ids: [81260]
+    when: level > 9 && hometown > 0
+    make:
+      items: [{item_id: 49306, amount: 1}]
+      materials: [{item_id: 40308, amount: 1000}, {item_id: 40015, amount: 3}]
+      succeed:
+        - contribution: 2
+          html: {id: ""}
+      fail:
+        - html: {id: ""}
+  - name: "4" # 福利加速藥水
+    npc_ids: [81260]
+    when: level > 9 && hometown > 0
+    make:
+      items: [{item_id: 49302, amount: 1}]
+      materials: [{item_id: 40308, amount: 500}, {item_id: 40013, amount: 3}]
+      succeed:
+        - contribution: 1
+          html: {id: ""}
+      fail:
+        - html: {id: ""}
+  - name: "5" # 福利呼吸藥水
+    npc_ids: [81260]
+    when: level > 9 && hometown > 0
+    make:
+      items: [{item_id: 49303, amount: 1}]
+      materials: [{item_id: 40308, amount: 500}, {item_id: 40032, amount: 3}]
+      succeed:
+        - contribution: 1
+          html: {id: ""}
+      fail:
+        - html: {id: ""}
+  - name: "6" # 福利變形藥水
+    npc_ids: [81260]
+    when: level > 9 && hometown > 0
+    make:
+      items: [{item_id: 49308, amount: 1}]
+      materials: [{item_id: 40308, amount: 1000}, {item_id: 40088, amount: 3}]
+      succeed:
+        - contribution: 3
+          html: {id: ""}
+      fail:
+        - html: {id: ""}
+  - names: [A, a] # 福利傳送卷軸，只賣居住村莊的
+    npc_ids: [81260]
+    when: level > 9
+    first:
+      - when: hometown == 1
+        make:
+          items: [{item_id: 49292, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
+      - when: hometown == 2
+        make:
+          items: [{item_id: 49297, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
+      - when: hometown == 3
+        make:
+          items: [{item_id: 49293, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
+      - when: hometown == 4
+        make:
+          items: [{item_id: 49296, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
+      - when: hometown == 5
+        make:
+          items: [{item_id: 49295, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
+      - when: hometown == 6
+        make:
+          items: [{item_id: 49294, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
+      - when: hometown == 7
+        make:
+          items: [{item_id: 49298, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
+      - when: hometown == 8
+        make:
+          items: [{item_id: 49299, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
+      - when: hometown == 9
+        make:
+          items: [{item_id: 49301, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
+      - when: hometown == 10
+        make:
+          items: [{item_id: 49300, amount: 1}]
+          materials: [{item_id: 40308, amount: 400}]
+          succeed:
+            - html: {id: ""}
+          fail:
+            - html: {id: ""}
   - npc_ids: [50014] # 迪隆
     name: teleport mage-quest-dungen
     first:

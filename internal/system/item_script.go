@@ -180,7 +180,7 @@ var castleInside = map[int32]data.NpcScriptTeleport{
 	8: {X: 32733, Y: 32985, MapID: 330}, // 狄亞得要塞
 }
 
-// clanHome 傳送到血盟的城堡或小屋，都沒有時與回家卷軸相同；自行消耗道具。
+// clanHome 傳送到血盟的城堡或小屋，都沒有時到居住的村莊，也不是居民就與回家卷軸相同；自行消耗道具。
 func (r *scriptRun) clanHome() bool {
 	deps, player := r.s.deps, r.player
 	if !canEscape(deps, player) {
@@ -193,6 +193,9 @@ func (r *scriptRun) clanHome() bool {
 		if h := deps.Houses.Get(clan.HasHouse); to.X == 0 && h != nil {
 			to = data.NpcScriptTeleport{X: h.HomeX, Y: h.HomeY, MapID: h.MapID}
 		}
+	}
+	if to.X == 0 && player.HomeTownID > 0 {
+		to.X, to.Y, to.MapID = townReturn(deps, player.HomeTownID)
 	}
 	if to.X == 0 {
 		deps.ItemUse.UseHomeScroll(r.sess, player, r.item)
