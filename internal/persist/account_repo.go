@@ -97,6 +97,18 @@ func (r *AccountRepo) SetOnline(ctx context.Context, name string, online bool) e
 	return err
 }
 
+// AddCharacterSlot 替帳號增加一個角色欄位；已經有 limit 個額外欄位時不變並回傳 false。
+func (r *AccountRepo) AddCharacterSlot(ctx context.Context, name string, limit int16) (bool, error) {
+	tag, err := r.db.Pool.Exec(ctx,
+		`UPDATE accounts SET character_slot = character_slot + 1 WHERE name = $1 AND character_slot < $2`,
+		name, limit,
+	)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
 // UpdateWarehousePassword 更新帳號的倉庫密碼（Java: AccountReading.updateWarehouse）。
 func (r *AccountRepo) UpdateWarehousePassword(ctx context.Context, name string, pass int32) error {
 	_, err := r.db.Pool.Exec(ctx,

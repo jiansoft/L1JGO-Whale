@@ -123,6 +123,10 @@ func (s *ItemUseSystem) UseHomeScroll(sess *net.Session, player *world.PlayerInf
 	if player.Dead {
 		return
 	}
+	if !canEscape(s.deps, player) {
+		handler.SendServerMessage(sess, 276) // 在此無法使用傳送
+		return
+	}
 
 	// 取得回家目的地（依地圖和座標找最近城鎮，非死亡重生點）
 	loc := s.deps.Scripting.GetHomeScrollLocation(int(player.MapID), int(player.X), int(player.Y))
@@ -159,6 +163,10 @@ func (s *ItemUseSystem) UseHomeScroll(sess *net.Session, player *world.PlayerInf
 // 這些物品在 etcitem YAML 中設定了 loc_x/loc_y/map_id。
 func (s *ItemUseSystem) UseFixedTeleportScroll(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem, itemInfo *data.ItemInfo) {
 	if player.Dead {
+		return
+	}
+	if !canEscape(s.deps, player) {
+		handler.SendServerMessage(sess, 647) // 這附近的能量影響到瞬間移動
 		return
 	}
 

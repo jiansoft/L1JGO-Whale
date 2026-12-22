@@ -170,6 +170,7 @@ type PlayerInfo struct {
 
 	LastMoveTime int64 // time.Now().UnixNano() of last accepted move (0 = no throttle)
 
+	AmmoItemID  int32 // 玩家選擇的箭或飛刀，0=用背包裡的第一種
 	TempCharGfx int32 // 0=use ClassID; >0=current polymorph GFX sprite
 	PolyID      int32 // current polymorph poly_id (for equip/skill checks; 0=not polymorphed)
 	ActiveSetID int   // armor set ID currently active (0=none); cleared when set is incomplete
@@ -1272,6 +1273,16 @@ func (s *State) GetFurnitureNpc(itemObjID int32) int32 {
 // AddFurnitureNpc 註冊家具 NPC。
 func (s *State) AddFurnitureNpc(itemObjID, npcObjID int32) {
 	s.furnitureNpcs[itemObjID] = npcObjID
+}
+
+// FurnitureItem 查詢家具 NPC 對應的道具 objectID，不是家具時回傳 0。
+func (s *State) FurnitureItem(npcObjID int32) int32 {
+	for item, npc := range s.furnitureNpcs {
+		if npc == npcObjID {
+			return item
+		}
+	}
+	return 0
 }
 
 // RemoveFurnitureNpc 移除家具 NPC 追蹤。

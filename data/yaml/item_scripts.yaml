@@ -1,0 +1,565 @@
+# 使用道具時執行的效果（Java: C_ItemUSe）。
+# items：欄位與 npc_scripts.yaml 相同，item_ids 是觸發的道具，use_up 會消耗一個道具；沒有符合的節點就不動作。
+# combines：把 item 用在另一件道具 target 上，成功得到 result；chance 是成功率，keep 代表失敗時保留 target。
+items:
+  # 可以閱讀的書信與文件
+  - {item_ids: [40383], html: {id: ei035}}
+  - {item_ids: [40384], html: {id: ei036}}
+  - {item_ids: [40630], html: {id: diegodiary}}
+  - {item_ids: [40641], html: {id: tscrollp}}
+  - {item_ids: [40663], html: {id: sonsletter}}
+  - {item_ids: [41007], html: {id: erisscroll}}
+  - {item_ids: [41009], html: {id: erisscroll2}}
+  - {item_ids: [41019], html: {id: lashistory1}}
+  - {item_ids: [41020], html: {id: lashistory2}}
+  - {item_ids: [41021], html: {id: lashistory3}}
+  - {item_ids: [41022], html: {id: lashistory4}}
+  - {item_ids: [41023], html: {id: lashistory5}}
+  - {item_ids: [41024], html: {id: lashistory6}}
+  - {item_ids: [41025], html: {id: lashistory7}}
+  - {item_ids: [41026], html: {id: lashistory8}}
+  - {item_ids: [41060], html: {id: nonames}}
+  - {item_ids: [41061], html: {id: kames}}
+  - {item_ids: [41062], html: {id: bakumos}}
+  - {item_ids: [41063], html: {id: bukas}}
+  - {item_ids: [41064], html: {id: huwoomos}}
+  - {item_ids: [41065], html: {id: noas}}
+  - {item_ids: [41146], html: {id: ei001}}
+  - {item_ids: [41209], html: {id: ei002}}
+  - {item_ids: [41210], html: {id: ei003}}
+  - {item_ids: [41211], html: {id: ei004}}
+  - {item_ids: [41212], html: {id: ei005}}
+  - {item_ids: [41213], html: {id: ei006}}
+  - {item_ids: [41214], html: {id: ei012}}
+  - {item_ids: [41215], html: {id: ei010}}
+  - {item_ids: [41216], html: {id: ei011}}
+  - {item_ids: [41222], html: {id: ei008}}
+  - {item_ids: [41223], html: {id: ei007}}
+  - {item_ids: [41224], html: {id: ei009}}
+  - {item_ids: [41225], html: {id: ei013}}
+  - {item_ids: [41226], html: {id: ei014}}
+  - {item_ids: [41227], html: {id: ei033}}
+  - {item_ids: [41228], html: {id: ei034}}
+  - {item_ids: [41229], html: {id: ei025}}
+  - {item_ids: [41230], html: {id: ei020}}
+  - {item_ids: [41231], html: {id: ei021}}
+  - {item_ids: [41233], html: {id: ei019}}
+  - {item_ids: [41234], html: {id: ei023}}
+  - {item_ids: [41235], html: {id: ei024}}
+  - {item_ids: [41236], html: {id: ei026}}
+  - {item_ids: [41237], html: {id: ei027}}
+  - {item_ids: [41239], html: {id: ei018}}
+  - {item_ids: [41240], html: {id: ei022}}
+  - {item_ids: [41317], html: {id: rarson}}
+  - {item_ids: [41318], html: {id: kuen}}
+  - {item_ids: [41329], html: {id: anirequest}}
+  - {item_ids: [41340], html: {id: tion}}
+  - {item_ids: [41346], html: {id: robinscroll}}
+  - {item_ids: [41347], html: {id: robinscroll2}}
+  - {item_ids: [41348], html: {id: robinhood}}
+  - {item_ids: [41356], html: {id: rparum3}}
+  - {item_ids: [49172], html: {id: silrein1lt}}
+  - {item_ids: [49173], html: {id: silrein2lt}}
+  - {item_ids: [49174], html: {id: silrein3lt}}
+  - {item_ids: [49175], html: {id: silrein4lt}}
+  - {item_ids: [49176], html: {id: silrein5lt}}
+  - {item_ids: [49177], html: {id: silrein6lt}}
+  - {item_ids: [49206], html: {id: bluesoul_p}}
+  - {item_ids: [49210], html: {id: first_p}}
+  - {item_ids: [49211], html: {id: second_p}}
+  - {item_ids: [49212], html: {id: third_p}}
+  - {item_ids: [49221], html: {id: spy_letter}}
+  - {item_ids: [49231], html: {id: redsoul_p}}
+  - {item_ids: [49287], html: {id: fourth_p}}
+  - {item_ids: [49288], html: {id: fifth_p}}
+  - item_ids: [40701] # 小藏寶圖：依陸康的任務進度顯示
+    first:
+      - {quest: {id: 23, step: 1}, html: {id: firsttmap}}
+      - {quest: {id: 23, step: 2}, html: {id: secondtmapa}}
+      - {quest: {id: 23, step: 3}, html: {id: secondtmapb}}
+      - {quest: {id: 23, step: 4}, html: {id: secondtmapc}}
+      - {quest: {id: 23, step: 5}, html: {id: thirdtmapd}}
+      - {quest: {id: 23, step: 6}, html: {id: thirdtmape}}
+      - {quest: {id: 23, step: 7}, html: {id: thirdtmapf}}
+      - {quest: {id: 23, step: 8}, html: {id: thirdtmapg}}
+      - {quest: {id: 23, step: 9}, html: {id: thirdtmaph}}
+      - {quest: {id: 23, step: 10}, html: {id: thirdtmapi}}
+  # 煙火
+  - {item_ids: [40136], effect: {id: 2046}, use_up: true}
+  - {item_ids: [40137], effect: {id: 2047}, use_up: true}
+  - {item_ids: [40138], effect: {id: 2048}, use_up: true}
+  - {item_ids: [40139], effect: {id: 2040}, use_up: true}
+  - {item_ids: [40140], effect: {id: 2051}, use_up: true}
+  - {item_ids: [40141], effect: {id: 2028}, use_up: true}
+  - {item_ids: [40142], effect: {id: 2036}, use_up: true}
+  - {item_ids: [40143], effect: {id: 2041}, use_up: true}
+  - {item_ids: [40144], effect: {id: 2053}, use_up: true}
+  - {item_ids: [40145], effect: {id: 2029}, use_up: true}
+  - {item_ids: [40146], effect: {id: 2039}, use_up: true}
+  - {item_ids: [40147], effect: {id: 2045}, use_up: true}
+  - {item_ids: [40148], effect: {id: 2043}, use_up: true}
+  - {item_ids: [40149], effect: {id: 2034}, use_up: true}
+  - {item_ids: [40150], effect: {id: 2055}, use_up: true}
+  - {item_ids: [40151], effect: {id: 2032}, use_up: true}
+  - {item_ids: [40152], effect: {id: 2031}, use_up: true}
+  - {item_ids: [40153], effect: {id: 2038}, use_up: true}
+  - {item_ids: [40154], effect: {id: 3198}, use_up: true}
+  - {item_ids: [40155], effect: {id: 2044}, use_up: true}
+  - {item_ids: [40156], effect: {id: 2042}, use_up: true}
+  - {item_ids: [40157], effect: {id: 2035}, use_up: true}
+  - {item_ids: [40158], effect: {id: 2049}, use_up: true}
+  - {item_ids: [40159], effect: {id: 2033}, use_up: true}
+  - {item_ids: [40160], effect: {id: 2030}, use_up: true}
+  - {item_ids: [40161], effect: {id: 2037}, use_up: true}
+  - {item_ids: [41357], effect: {id: 6411}, use_up: true}
+  - {item_ids: [41358], effect: {id: 6412}, use_up: true}
+  - {item_ids: [41359], effect: {id: 6413}, use_up: true}
+  - {item_ids: [41360], effect: {id: 6414}, use_up: true}
+  - {item_ids: [41361], effect: {id: 6415}, use_up: true}
+  - {item_ids: [41362], effect: {id: 6416}, use_up: true}
+  - {item_ids: [41363], effect: {id: 6417}, use_up: true}
+  - {item_ids: [41364], effect: {id: 6418}, use_up: true}
+  - {item_ids: [41365], effect: {id: 6419}, use_up: true}
+  - {item_ids: [41366], effect: {id: 6420}, use_up: true}
+  - {item_ids: [41367], effect: {id: 6421}, use_up: true}
+  - {item_ids: [41368], effect: {id: 6422}, use_up: true}
+  - {item_ids: [41369], effect: {id: 6423}, use_up: true}
+  - {item_ids: [41370], effect: {id: 6424}, use_up: true}
+  - {item_ids: [41371], effect: {id: 6425}, use_up: true}
+  - {item_ids: [41372], effect: {id: 6426}, use_up: true}
+  - {item_ids: [41373], effect: {id: 6427}, use_up: true}
+  - {item_ids: [41374], effect: {id: 6428}, use_up: true}
+  - {item_ids: [41375], effect: {id: 6429}, use_up: true}
+  - {item_ids: [41376], effect: {id: 6430}, use_up: true}
+  - {item_ids: [41377], effect: {id: 6431}, use_up: true}
+  - {item_ids: [41378], effect: {id: 6432}, use_up: true}
+  - {item_ids: [41379], effect: {id: 6433}, use_up: true}
+  - {item_ids: [41380], effect: {id: 6434}, use_up: true}
+  - {item_ids: [41381], effect: {id: 6435}, use_up: true}
+  - {item_ids: [41382], effect: {id: 6436}, use_up: true}
+  # 魔法骰子：消耗一顆魔法寶石
+  - {item_ids: [40325], take: [{item_id: 40318, amount: 1}], effect: {id: 3237, range: 2}}
+  - {item_ids: [40326], take: [{item_id: 40318, amount: 1}], effect: {id: 3229, range: 3}}
+  - {item_ids: [40327], take: [{item_id: 40318, amount: 1}], effect: {id: 3241, range: 4}}
+  - {item_ids: [40328], take: [{item_id: 40318, amount: 1}], effect: {id: 3204, range: 6}}
+  # 封印的傲慢之塔傳送符：解開封印
+  - {item_ids: [40280], give: [{item_id: 40289, amount: 1}], use_up: true}
+  - {item_ids: [40281], give: [{item_id: 40290, amount: 1}], use_up: true}
+  - {item_ids: [40282], give: [{item_id: 40291, amount: 1}], use_up: true}
+  - {item_ids: [40283], give: [{item_id: 40292, amount: 1}], use_up: true}
+  - {item_ids: [40284], give: [{item_id: 40293, amount: 1}], use_up: true}
+  - {item_ids: [40285], give: [{item_id: 40294, amount: 1}], use_up: true}
+  - {item_ids: [40286], give: [{item_id: 40295, amount: 1}], use_up: true}
+  - {item_ids: [40287], give: [{item_id: 40296, amount: 1}], use_up: true}
+  - {item_ids: [40288], give: [{item_id: 40297, amount: 1}], use_up: true}
+  # 只能在特定地點使用的傳送道具，不會消耗
+  - item_ids: [40289]
+    first:
+      - {area: {map_id: 101, x1: 32816, y1: 32778, x2: 32821, y2: 32783}, teleport: {x: 32631, y: 32935, map_id: 111, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40290]
+    first:
+      - {area: {map_id: 101, x1: 32815, y1: 32815, x2: 32820, y2: 32820}, teleport: {x: 32631, y: 32935, map_id: 121, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40291]
+    first:
+      - {area: {map_id: 101, x1: 32779, y1: 32778, x2: 32784, y2: 32783}, teleport: {x: 32631, y: 32935, map_id: 131, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40292]
+    first:
+      - {area: {map_id: 101, x1: 32779, y1: 32815, x2: 32784, y2: 32820}, teleport: {x: 32631, y: 32935, map_id: 141, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40293]
+    first:
+      - {area: {map_id: 101, x1: 32816, y1: 32778, x2: 32821, y2: 32783}, teleport: {x: 32669, y: 32814, map_id: 151, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40294]
+    first:
+      - {area: {map_id: 101, x1: 32815, y1: 32815, x2: 32820, y2: 32820}, teleport: {x: 32669, y: 32814, map_id: 161, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40295]
+    first:
+      - {area: {map_id: 101, x1: 32779, y1: 32778, x2: 32784, y2: 32783}, teleport: {x: 32669, y: 32814, map_id: 171, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40296]
+    first:
+      - {area: {map_id: 101, x1: 32779, y1: 32815, x2: 32784, y2: 32820}, teleport: {x: 32669, y: 32814, map_id: 181, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40297]
+    first:
+      - {area: {map_id: 190, x1: 32706, y1: 32909, x2: 32710, y2: 32913}, teleport: {x: 32669, y: 32814, map_id: 191, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40615]
+    first:
+      - {area: {map_id: 522, x1: 32701, y1: 32894, x2: 32705, y2: 32898}, teleport: {x: 32700, y: 32896, map_id: 523, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40616, 40782, 40783]
+    first:
+      - {area: {map_id: 523, x1: 32698, y1: 32894, x2: 32702, y2: 32898}, teleport: {x: 32691, y: 32894, map_id: 524, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40692]
+    first:
+      - {when: item(40621) == 0, area: {map_id: 443, x1: 32856, y1: 32857, x2: 32858, y2: 32858}, teleport: {x: 32794, y: 32839, map_id: 443, heading: 5}}
+      - {msg: 79}
+  - item_ids: [41208]
+    first:
+      - {area: {map_id: 550, x1: 32844, y1: 32693, x2: 32845, y2: 32694}, teleport: {x: 32833, y: 33089, map_id: 550, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40555]
+    first:
+      - {class: K, area: {map_id: 13, x1: 32806, y1: 32798, x2: 32814, y2: 32807}, teleport: {x: 32815, y: 32810, map_id: 13, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40417]
+    first:
+      - {area: {map_id: 440, x1: 32665, y1: 32976, x2: 32674, y2: 32985}, teleport: {x: 32922, y: 32812, map_id: 430, heading: 5}}
+      - {msg: 79}
+  - item_ids: [40572] # 刺客之證
+    first:
+      - {area: {map_id: 21, x1: 32778, y1: 32738, x2: 32778, y2: 32738}, teleport: {x: 32781, y: 32728, map_id: 21, heading: 5}}
+      - {area: {map_id: 21, x1: 32781, y1: 32728, x2: 32781, y2: 32728}, teleport: {x: 32778, y: 32738, map_id: 21, heading: 5}}
+      - {msg: 79}
+  # 50 級試煉
+  - item_ids: [49202]
+    first:
+      - {when: quest(4) > 1 && map != 2004, teleport: {x: 32723, y: 32834, map_id: 2004, heading: 5}, use_up: true}
+      - {msg: 79}
+  - item_ids: [49178]
+    first:
+      - {class: I, area: {map_id: 2004}, when: quest(4) > 1, teleport: {x: 32772, y: 32812, map_id: 1000, heading: 5}, use_up: true}
+      - {msg: 79}
+  - item_ids: [49216]
+    first:
+      - {class: R, area: {map_id: 2004}, when: quest(4) > 1, teleport: {x: 32817, y: 32832, map_id: 1001, heading: 5}, use_up: true}
+      - {msg: 79}
+  - item_ids: [49165]
+    first:
+      - {class: P, area: {map_id: 2000}, when: quest(4) > 0, teleport: {x: 32860, y: 32739, map_id: 2000, heading: 5}, use_up: true}
+      - {class: K, area: {map_id: 2001}, when: quest(4) > 0, teleport: {x: 32860, y: 32739, map_id: 2001, heading: 5}, use_up: true}
+      - {class: E, area: {map_id: 2002}, when: quest(4) > 0, teleport: {x: 32860, y: 32739, map_id: 2002, heading: 5}, use_up: true}
+      - {class: W, area: {map_id: 2003}, when: quest(4) > 0, teleport: {x: 32860, y: 32739, map_id: 2003, heading: 5}, use_up: true}
+      - {msg: 79}
+  - item_ids: [49166]
+    first:
+      - {class: P, area: {map_id: 2000}, when: quest(4) > 0, teleport: {x: 32735, y: 32748, map_id: 2000, heading: 5}, use_up: true}
+      - {class: K, area: {map_id: 2001}, when: quest(4) > 0, teleport: {x: 32735, y: 32748, map_id: 2001, heading: 5}, use_up: true}
+      - {class: E, area: {map_id: 2002}, when: quest(4) > 0, teleport: {x: 32735, y: 32748, map_id: 2002, heading: 5}, use_up: true}
+      - {class: W, area: {map_id: 2003}, when: quest(4) > 0, teleport: {x: 32735, y: 32748, map_id: 2003, heading: 5}, use_up: true}
+      - {msg: 79}
+  - item_ids: [49239]
+    first:
+      - {class: P, area: {map_id: 2000}, when: quest(4) > 0, teleport: {x: 32793, y: 32757, map_id: 2000, heading: 5}, use_up: true}
+      - {class: K, area: {map_id: 2001}, when: quest(4) > 0, teleport: {x: 32793, y: 32757, map_id: 2001, heading: 5}, use_up: true}
+      - {class: E, area: {map_id: 2002}, when: quest(4) > 0, teleport: {x: 32793, y: 32757, map_id: 2002, heading: 5}, use_up: true}
+      - {class: W, area: {map_id: 2003}, when: quest(4) > 0, teleport: {x: 32793, y: 32757, map_id: 2003, heading: 5}, use_up: true}
+      - {msg: 79}
+  # 召喚任務怪物，同一種怪物同時只會有一隻
+  - item_ids: [40557]
+    first:
+      - {area: {map_id: 4, x1: 32620, y1: 32641, x2: 32620, y2: 32641}, when: '!alive(45883)', summon: {npc_id: 45883, seconds: 300}}
+      - {msg: 79}
+  - item_ids: [40558]
+    first:
+      - {area: {map_id: 4, x1: 33513, y1: 32890, x2: 33513, y2: 32890}, when: '!alive(45889)', summon: {npc_id: 45889, seconds: 300}}
+      - {msg: 79}
+  - item_ids: [40559]
+    first:
+      - {area: {map_id: 4, x1: 34215, y1: 33195, x2: 34215, y2: 33195}, when: '!alive(45888)', summon: {npc_id: 45888, seconds: 300}}
+      - {msg: 79}
+  - item_ids: [40560]
+    first:
+      - {area: {map_id: 4, x1: 32580, y1: 33260, x2: 32580, y2: 33260}, when: '!alive(45886)', summon: {npc_id: 45886, seconds: 300}}
+      - {msg: 79}
+  - item_ids: [40561]
+    first:
+      - {area: {map_id: 4, x1: 33046, y1: 32806, x2: 33046, y2: 32806}, when: '!alive(45885)', summon: {npc_id: 45885, seconds: 300}}
+      - {msg: 79}
+  - item_ids: [40562]
+    first:
+      - {area: {map_id: 4, x1: 33447, y1: 33476, x2: 33447, y2: 33476}, when: '!alive(45887)', summon: {npc_id: 45887, seconds: 300}}
+      - {msg: 79}
+  - item_ids: [40563]
+    first:
+      - {area: {map_id: 4, x1: 32730, y1: 32426, x2: 32730, y2: 32426}, when: '!alive(45884)', summon: {npc_id: 45884, seconds: 300}}
+      - {msg: 79}
+  - item_ids: [40566]
+    first:
+      - {class: E, area: {map_id: 4, x1: 33971, y1: 32324, x2: 33975, y2: 32328}, when: 'item(40548) == 0 && !alive(45300)', summon: {npc_id: 45300}}
+      - {msg: 79}
+  - item_ids: [49189]
+    first:
+      - {class: I, area: {map_id: 4}, when: '!alive(46163)', summon: {npc_id: 46163}, use_up: true}
+      - {msg: 79}
+  - item_ids: [49201]
+    first:
+      - {class: I, area: {map_id: 4}, when: '!alive(81254)', summon: {npc_id: 81254}, use_up: true}
+      - {msg: 79}
+  - item_ids: [49208]
+    first:
+      - {class: I, area: {map_id: 2004}, when: '!alive(81313)', summon: {npc_id: 81313}, use_up: true}
+      - {msg: 79}
+  - item_ids: [49222]
+    first:
+      - {class: R, area: {map_id: 61}, when: '!alive(46161)', summon: {npc_id: 46161}, use_up: true}
+      - {msg: 79}
+  - item_ids: [49227]
+    first:
+      - {class: R, area: {map_id: 2004}, when: '!alive(81312)', summon: {npc_id: 81312}, use_up: true}
+      - {msg: 79}
+  - item_ids: [40700] # 銀笛
+    sound: 10
+    do:
+      - {area: {map_id: 440, x1: 32619, y1: 33120, x2: 32623, y2: 33124}, when: '!alive(45875)', summon: {npc_id: 45875}}
+  - item_ids: [49167] # 魔之角笛
+    first:
+      - {class: P, area: {map_id: 2000, x1: 32807, y1: 32773, x2: 32807, y2: 32773}, when: '!alive(81323)', summon: {npc_id: 81323}, use_up: true}
+      - {class: K, area: {map_id: 2001, x1: 32807, y1: 32773, x2: 32807, y2: 32773}, when: '!alive(81324)', summon: {npc_id: 81324}, use_up: true}
+      - {class: E, area: {map_id: 2002, x1: 32807, y1: 32773, x2: 32807, y2: 32773}, when: '!alive(81325)', summon: {npc_id: 81325}, use_up: true}
+      - {class: W, area: {map_id: 2003, x1: 32807, y1: 32773, x2: 32807, y2: 32773}, when: '!alive(81326)', summon: {npc_id: 81326}, use_up: true}
+      - {msg: 79}
+  # 變身：鱗片、海賊骷髏藥水、起司蛋糕（cause 1 是道具與魔法變身）
+  - {item_ids: [41143], poly: {id: 6086, seconds: 900, cause: 1}, use_up: true}
+  - {item_ids: [41144], poly: {id: 6087, seconds: 900, cause: 1}, use_up: true}
+  - {item_ids: [41145], poly: {id: 6088, seconds: 900, cause: 1}, use_up: true}
+  - {item_ids: [41154], poly: {id: 3101, seconds: 900, cause: 1}, use_up: true}
+  - {item_ids: [41155], poly: {id: 3126, seconds: 900, cause: 1}, use_up: true}
+  - {item_ids: [41156], poly: {id: 3888, seconds: 900, cause: 1}, use_up: true}
+  - {item_ids: [41157], poly: {id: 3784, seconds: 900, cause: 1}, use_up: true}
+  - {item_ids: [49139], poly: {id: 6137, seconds: 900, cause: 1}, use_up: true}
+  # 神力藥水、平安符與增強卷軸；bless 省略 id 時以道具編號當狀態編號
+  - {item_ids: [47000, 47001, 47002, 47003, 47004], bless: {seconds: 900}, msg: 1292, use_up: true}
+  - {item_ids: [47005], bless: {seconds: 2400}, use_up: true}
+  - {item_ids: [47006, 47007, 47008, 47009], bless: {seconds: 3600}, use_up: true}
+  # 附魔石：消耗魔法結晶體，附魔石不會消失
+  - {item_ids: [47064, 47065, 47066, 47067, 47074, 47075, 47076, 47077, 47084, 47085, 47086, 47087, 47094, 47095, 47096, 47097], take: [{item_id: 41246, amount: 30}], bless: {seconds: 600}}
+  - {item_ids: [47068, 47069, 47078, 47079, 47088, 47089, 47098, 47099], take: [{item_id: 41246, amount: 60}], bless: {seconds: 600}}
+  - {item_ids: [47070, 47080, 47090, 47100], take: [{item_id: 41246, amount: 100}], bless: {seconds: 600}}
+  - {item_ids: [47071, 47081, 47091, 47101], take: [{item_id: 41246, amount: 200}], bless: {seconds: 600}}
+  - {item_ids: [47072, 47082, 47092, 47102], take: [{item_id: 41246, amount: 300}], bless: {seconds: 600}}
+  # 聖水與秘藥：對特定首領造成傷害的必要條件
+  - item_ids: [41315]
+    first:
+      - {when: '!status(41354)', bless: {seconds: 900}, msg: 1141, use_up: true}
+      - {msg: 79}
+  - item_ids: [41316]
+    first:
+      - {when: '!status(41354)', bless: {seconds: 900}, msg: 1142, use_up: true}
+      - {msg: 79}
+  - item_ids: [41354]
+    first:
+      - {when: '!status(41315) && !status(41316)', bless: {seconds: 900}, msg: 1140, use_up: true}
+      - {msg: 79}
+  - {item_ids: [49168], bless: {seconds: 900}, use_up: true}
+  # 契約書
+  - item_ids: [41121]
+    first:
+      - {when: quest(37) != 255 && item(41122) == 0, give: [{item_id: 41122, amount: 1}]}
+      - {msg: 79}
+  - item_ids: [41130]
+    first:
+      - {when: quest(36) != 255 && item(41131) == 0, give: [{item_id: 41131, amount: 1}]}
+      - {msg: 79}
+  # 其他
+  - {item_ids: [40124], special: clan_home} # 血盟傳送卷軸
+  - {item_ids: [40315], special: call_pets, sound: 437} # 哨子
+  - item_ids: [40493] # 魔法笛子：在潘的附近吹奏可以換到角笛
+    sound: 165
+    do:
+      - {when: near(70850), give: [{item_id: 88, amount: 1}], use_up: true}
+  - {item_ids: [40097, 40119], special: uncurse_worn, use_up: true} # 解除咀咒的卷軸，只對裝備中的有效
+  - {item_ids: [140119, 140329], special: uncurse_all, use_up: true}
+  - {item_ids: [40070], msg: 76, use_up: true} # 進化果實
+  - {item_ids: [240100], special: teleport_here, use_up: true} # 受詛咒的瞬間移動卷軸
+  - {item_ids: [40858], special: drunk, use_up: true} # 酒
+  - {item_ids: [41345], special: poison, use_up: true} # 酸性液體
+  - {item_ids: [41426], special: seal, use_up: true} # 封印卷軸
+  - {item_ids: [41427], special: unseal, use_up: true} # 解除封印卷軸
+  - {item_ids: [41428], special: character_slot, use_up: true} # 太古的玉璽
+
+combines:
+  # 膠水與航海日誌
+  - {item: 41036, target: 41038, result: 41048, chance: 67, fail_msg: 158}
+  - {item: 41036, target: 41039, result: 41049, chance: 67, fail_msg: 158}
+  - {item: 41036, target: 41040, result: 41050, chance: 67, fail_msg: 158}
+  - {item: 41036, target: 41041, result: 41051, chance: 67, fail_msg: 158}
+  - {item: 41036, target: 41042, result: 41052, chance: 67, fail_msg: 158}
+  - {item: 41036, target: 41043, result: 41053, chance: 67, fail_msg: 158}
+  - {item: 41036, target: 41044, result: 41054, chance: 67, fail_msg: 158}
+  - {item: 41036, target: 41045, result: 41055, chance: 67, fail_msg: 158}
+  - {item: 41036, target: 41046, result: 41056, chance: 67, fail_msg: 158}
+  - {item: 41036, target: 41047, result: 41057, chance: 67, fail_msg: 158}
+  - {item: 41048, target: 49082, result: 49084}
+  - {item: 41049, target: 49083, result: 49085}
+  - {item: 41050, target: 49084, result: 49086}
+  - {item: 41051, target: 49085, result: 49087}
+  - {item: 41052, target: 49086, result: 49088}
+  - {item: 41053, target: 49087, result: 49089}
+  - {item: 41054, target: 49088, result: 49090}
+  - {item: 41055, target: 49089, result: 49091}
+  - {item: 41056, target: 49090, result: 41058}
+  - {item: 41057, target: 49091, result: 41058}
+  # 淨化藥水、神秘藥水
+  - {item: 40925, target: 40987, result: 41173, chance: 90, fail_msg: 158}
+  - {item: 40925, target: 40988, result: 41174, chance: 90, fail_msg: 158}
+  - {item: 40925, target: 40989, result: 41175, chance: 90, fail_msg: 158}
+  - {item: 40926, target: 41173, result: 41161, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40926, target: 41174, result: 41162, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40926, target: 41175, result: 41163, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40927, target: 41176, result: 41164, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40927, target: 41177, result: 41165, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40927, target: 41178, result: 41166, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40928, target: 41179, result: 41167, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40928, target: 41180, result: 41168, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40928, target: 41181, result: 41169, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40929, target: 41182, result: 41170, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40929, target: 41183, result: 41171, chance: 90, keep: true, fail_msg: 160}
+  - {item: 40929, target: 41184, result: 41172, chance: 90, keep: true, fail_msg: 160}
+  # 精工的寶石與耳環
+  - {item: 40931, target: 41161, result: 21014, chance: 90, fail_msg: 158}
+  - {item: 40932, target: 41162, result: 21006, chance: 90, fail_msg: 158}
+  - {item: 40933, target: 41163, result: 21007, chance: 90, fail_msg: 158}
+  - {item: 40934, target: 41164, result: 21015, chance: 90, fail_msg: 158}
+  - {item: 40935, target: 41165, result: 21009, chance: 90, fail_msg: 158}
+  - {item: 40936, target: 41166, result: 21008, chance: 90, fail_msg: 158}
+  - {item: 40937, target: 41167, result: 21016, chance: 90, fail_msg: 158}
+  - {item: 40938, target: 41168, result: 21012, chance: 90, fail_msg: 158}
+  - {item: 40939, target: 41169, result: 21010, chance: 90, fail_msg: 158}
+  - {item: 40940, target: 41170, result: 21017, chance: 90, fail_msg: 158}
+  - {item: 40941, target: 41171, result: 21013, chance: 90, fail_msg: 158}
+  - {item: 40942, target: 41172, result: 21011, chance: 90, fail_msg: 158}
+  # 精工之鑽與戒指
+  - {item: 40943, target: 41185, result: 20435, chance: 90, keep: true, ok_msg: 443, fail_msg: 447, fail_item: true}
+  - {item: 40944, target: 41186, result: 20436, chance: 90, keep: true, ok_msg: 442, fail_msg: 446, fail_item: true}
+  - {item: 40945, target: 41187, result: 20437, chance: 90, keep: true, ok_msg: 441, fail_msg: 445, fail_item: true}
+  - {item: 40946, target: 41188, result: 20438, chance: 90, keep: true, ok_msg: 444, fail_msg: 448, fail_item: true}
+  - {item: 40947, target: 41189, result: 20439, chance: 90, keep: true, ok_msg: 443, fail_msg: 447, fail_item: true}
+  - {item: 40948, target: 41190, result: 20440, chance: 90, keep: true, ok_msg: 442, fail_msg: 446, fail_item: true}
+  - {item: 40949, target: 41191, result: 20441, chance: 90, keep: true, ok_msg: 441, fail_msg: 445, fail_item: true}
+  - {item: 40950, target: 41192, result: 20442, chance: 90, keep: true, ok_msg: 444, fail_msg: 448, fail_item: true}
+  - {item: 40951, target: 41193, result: 20443, chance: 90, keep: true, ok_msg: 443, fail_msg: 447, fail_item: true}
+  - {item: 40952, target: 41194, result: 20444, chance: 90, keep: true, ok_msg: 442, fail_msg: 446, fail_item: true}
+  - {item: 40953, target: 41195, result: 20445, chance: 90, keep: true, ok_msg: 441, fail_msg: 445, fail_item: true}
+  - {item: 40954, target: 41196, result: 20446, chance: 90, keep: true, ok_msg: 444, fail_msg: 448, fail_item: true}
+  - {item: 40955, target: 41197, result: 20447, chance: 90, keep: true, ok_msg: 443, fail_msg: 447, fail_item: true}
+  - {item: 40956, target: 41198, result: 20448, chance: 90, keep: true, ok_msg: 442, fail_msg: 446, fail_item: true}
+  - {item: 40957, target: 41199, result: 20449, chance: 90, keep: true, ok_msg: 441, fail_msg: 445, fail_item: true}
+  - {item: 40958, target: 41200, result: 20450, chance: 90, keep: true, ok_msg: 444, fail_msg: 448, fail_item: true}
+  # 召喚球之核、黑魔法粉
+  - {item: 41029, target: 41030, result: 41031, chance: 50, fail_msg: 158}
+  - {item: 41029, target: 41031, result: 41032, chance: 50, fail_msg: 158}
+  - {item: 41029, target: 41032, result: 41033, chance: 50, fail_msg: 158}
+  - {item: 41029, target: 41033, result: 41034, chance: 50, fail_msg: 158}
+  - {item: 41029, target: 41034, result: 41035, chance: 50, fail_msg: 158}
+  - {item: 40964, target: 41011, result: 41019, chance: 50, fail_msg: 158}
+  - {item: 40964, target: 41012, result: 41020, chance: 50, fail_msg: 158}
+  - {item: 40964, target: 41013, result: 41021, chance: 50, fail_msg: 158}
+  - {item: 40964, target: 41014, result: 41022, chance: 50, fail_msg: 158}
+  - {item: 40964, target: 41015, result: 41023, chance: 50, fail_msg: 158}
+  - {item: 40964, target: 41016, result: 41024, chance: 50, fail_msg: 158}
+  - {item: 40964, target: 41017, result: 41025, chance: 50, fail_msg: 158}
+  - {item: 40964, target: 41018, result: 41026, chance: 50, fail_msg: 158}
+  # 精緻魔眼
+  - {item: 47041, target: 47042, result: 47021}
+  - {item: 47042, target: 47041, result: 47021}
+  - {item: 47043, target: 47045, result: 47022}
+  - {item: 47045, target: 47043, result: 47022}
+  - {item: 47044, target: 47046, result: 47023}
+  - {item: 47046, target: 47044, result: 47023}
+  # 寶箱碎片、龜裂之核、任務道具
+  - {item: 49092, target: 49095, result: 49096}
+  - {item: 49092, target: 49099, result: 49100}
+  - {item: 49092, target: 49318, result: 49319}
+  - {item: 49092, target: 49322, result: 49323}
+  - {item: 49094, target: 49093, result: 49095}
+  - {item: 49098, target: 49097, result: 49099}
+  - {item: 49317, target: 49316, result: 49318}
+  - {item: 49321, target: 49320, result: 49322}
+  - {item: 49198, target: 49197, result: 49200}
+  - {item: 49199, target: 49200, result: 49201}
+  - {item: 49188, target: 49186, result: 49189}
+  # 附魔強化卷軸：1~4 階必定成功，之後 50%，失敗時附魔石消失
+  - {item: 47048, target: 47053, result: 47054, ok_msg: 1410}
+  - {item: 47048, target: 47054, result: 47055, ok_msg: 1410}
+  - {item: 47048, target: 47055, result: 47056, ok_msg: 1410}
+  - {item: 47048, target: 47056, result: 47057, ok_msg: 1410}
+  - {item: 47048, target: 47057, result: 47058, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47058, result: 47059, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47059, result: 47060, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47060, result: 47061, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47061, result: 47062, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47063, result: 47064, ok_msg: 1410}
+  - {item: 47048, target: 47064, result: 47065, ok_msg: 1410}
+  - {item: 47048, target: 47065, result: 47066, ok_msg: 1410}
+  - {item: 47048, target: 47066, result: 47067, ok_msg: 1410}
+  - {item: 47048, target: 47067, result: 47068, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47068, result: 47069, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47069, result: 47070, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47070, result: 47071, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47071, result: 47072, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47073, result: 47074, ok_msg: 1410}
+  - {item: 47048, target: 47074, result: 47075, ok_msg: 1410}
+  - {item: 47048, target: 47075, result: 47076, ok_msg: 1410}
+  - {item: 47048, target: 47076, result: 47077, ok_msg: 1410}
+  - {item: 47048, target: 47077, result: 47078, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47078, result: 47079, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47079, result: 47080, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47080, result: 47081, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47081, result: 47082, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47083, result: 47084, ok_msg: 1410}
+  - {item: 47048, target: 47084, result: 47085, ok_msg: 1410}
+  - {item: 47048, target: 47085, result: 47086, ok_msg: 1410}
+  - {item: 47048, target: 47086, result: 47087, ok_msg: 1410}
+  - {item: 47048, target: 47087, result: 47088, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47088, result: 47089, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47089, result: 47090, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47090, result: 47091, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47091, result: 47092, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47093, result: 47094, ok_msg: 1410}
+  - {item: 47048, target: 47094, result: 47095, ok_msg: 1410}
+  - {item: 47048, target: 47095, result: 47096, ok_msg: 1410}
+  - {item: 47048, target: 47096, result: 47097, ok_msg: 1410}
+  - {item: 47048, target: 47097, result: 47098, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47098, result: 47099, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47099, result: 47100, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47100, result: 47101, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  - {item: 47048, target: 47101, result: 47102, chance: 50, ok_msg: 1410, fail_msg: 1411}
+  # 附魔轉換卷軸：把附魔石轉成近戰、遠攻、恢復、防禦
+  - {item: 47049, target: 47053, result: 47063, chance: 50, fail_msg: 1411}
+  - {item: 47049, target: 47054, result: 47064, chance: 50, fail_msg: 1411}
+  - {item: 47049, target: 47055, result: 47065, chance: 50, fail_msg: 1411}
+  - {item: 47049, target: 47056, result: 47066, chance: 50, fail_msg: 1411}
+  - {item: 47049, target: 47057, result: 47067, chance: 50, fail_msg: 1411}
+  - {item: 47049, target: 47058, result: 47068, chance: 50, fail_msg: 1411}
+  - {item: 47049, target: 47059, result: 47069, chance: 50, fail_msg: 1411}
+  - {item: 47049, target: 47060, result: 47070, chance: 50, fail_msg: 1411}
+  - {item: 47049, target: 47061, result: 47071, chance: 50, fail_msg: 1411}
+  - {item: 47049, target: 47062, result: 47072, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47053, result: 47073, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47054, result: 47074, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47055, result: 47075, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47056, result: 47076, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47057, result: 47077, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47058, result: 47078, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47059, result: 47079, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47060, result: 47080, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47061, result: 47081, chance: 50, fail_msg: 1411}
+  - {item: 47050, target: 47062, result: 47082, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47053, result: 47083, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47054, result: 47084, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47055, result: 47085, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47056, result: 47086, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47057, result: 47087, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47058, result: 47088, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47059, result: 47089, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47060, result: 47090, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47061, result: 47091, chance: 50, fail_msg: 1411}
+  - {item: 47051, target: 47062, result: 47092, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47053, result: 47093, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47054, result: 47094, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47055, result: 47095, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47056, result: 47096, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47057, result: 47097, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47058, result: 47098, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47059, result: 47099, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47060, result: 47100, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47061, result: 47101, chance: 50, fail_msg: 1411}
+  - {item: 47052, target: 47062, result: 47102, chance: 50, fail_msg: 1411}

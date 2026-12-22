@@ -83,10 +83,14 @@ func TestNpcScriptAccepts(t *testing.T) {
 		{"任務步驟不符", NpcScript{Quest: &NpcScriptQuest{ID: 3, Step: 2}}, 1, 1, 0, 3, false},
 		{"任務未開始", NpcScript{Quest: &NpcScriptQuest{ID: 3, Step: QuestStepInProgress}}, 1, 1, 0, 0, false},
 		{"任務已開始", NpcScript{Quest: &NpcScriptQuest{ID: 3, Step: QuestStepInProgress}}, 1, 1, 0, 1, true},
+		{"在地圖上", NpcScript{Area: &NpcScriptArea{MapID: 4}}, 1, 1, 0, 0, true},
+		{"別張地圖", NpcScript{Area: &NpcScriptArea{MapID: 5}}, 1, 1, 0, 0, false},
+		{"在範圍邊緣", NpcScript{Area: &NpcScriptArea{MapID: 4, X1: 10, Y1: 20, X2: 12, Y2: 20}}, 1, 1, 0, 0, true},
+		{"範圍外", NpcScript{Area: &NpcScriptArea{MapID: 4, X1: 10, Y1: 21, X2: 12, Y2: 22}}, 1, 1, 0, 0, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			vars := fakeVars{"level": int64(tt.level), "quest(3)": int64(tt.step)}
+			vars := fakeVars{"level": int64(tt.level), "quest(3)": int64(tt.step), "map": 4, "x": 10, "y": 20}
 			if classes := []string{"royal", "knight", "elf", "wizard", "darkelf"}; int(tt.class) < len(classes) {
 				vars[classes[tt.class]] = 1
 			}
@@ -124,6 +128,9 @@ func TestNpcScriptTableFindsFirstMatch(t *testing.T) {
 		t.Fatalf("對話腳本: %+v", s)
 	}
 	var none *NpcScriptTable
+	if none.ForItem(1) != nil || none.Combines(1) != nil {
+		t.Fatal("nil 表沒有道具腳本")
+	}
 	if none.Escort(1) != nil || table.Escort(1) != nil || none.Find("a", 1, vars) != nil || none.ForNpc(9) != nil || none.Talk(8) != nil || none.Count() != 0 || table.Count() != 5 {
 		t.Fatal("nil 表應視為空表")
 	}
@@ -149,6 +156,10 @@ func TestNpcScriptTableRejectsBadData(t *testing.T) {
 		"對話沒有 NPC": write("talk.yaml", "talks: [{html: {id: a}}]"),
 		"對話條件錯誤":   write("talkwhen.yaml", "talks: [{npc_ids: [1], when: '('}]"),
 		"隊友條件錯誤":   write("party.yaml", "scripts: [{name: a, party: [{when: levle}]}]"),
+		"道具沒有編號":   write("item.yaml", "items: [{use_up: true}]"),
+		"道具條件錯誤":   write("itemwhen.yaml", "items: [{item_ids: [1], when: levle}]"),
+		"道具重複":     write("itemdup.yaml", "items: [{item_ids: [1, 1]}]"),
+		"道具腳本與合成":  write("both.yaml", "items: [{item_ids: [1]}]\ncombines: [{item: 1, target: 2, result: 3}]"),
 		"護送條件錯誤":   write("escort.yaml", "escorts: [{npc_id: 1, arrive: {when: levle}}]"),
 	} {
 		if _, err := LoadNpcScriptTable(path); err == nil {
@@ -259,7 +270,7 @@ func TestQuestRewardsAreGuarded(t *testing.T) {
 
 // TestGatedTeleportsAreNotFree 需要材料或等級的傳送不可同時列在一般傳送表，否則條件形同虛設。
 func TestGatedTeleportsAreNotFree(t *testing.T) {
-	scripts, err := LoadNpcScriptTable(realData + "npc_scripts.yaml")
+	scripts, err := LoadNpcScriptTable(realData+"npc_scripts.yaml", realData+"npc_quest_scripts.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

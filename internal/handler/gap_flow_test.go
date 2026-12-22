@@ -362,6 +362,118 @@ func TestFurniturePlacement(t *testing.T) {
 	}
 }
 
+// 移除家俱魔杖只能收走自己血盟小屋裡的家具。
+func TestFurnitureRemovalWand(t *testing.T) {
+	deps, leader, _, outsider := clanFixture(t)
+	house := deps.Houses.Get(262145)
+	clan := deps.World.Clans.GetClan(leader.ClanID)
+	clan.HasHouse = house.HouseID
+	leader.X, leader.Y, leader.MapID, leader.Heading = house.X1+1, house.Y1+1, house.MapID, 0
+	chair := give(t, deps, leader, 41383, 1)
+	handler.HandleFurnitureUse(leader.Session, leader, chair, deps)
+	npcID := deps.World.GetFurnitureNpc(chair.ObjectID)
+	if npcID == 0 {
+		t.Fatal("家具沒有放好")
+	}
+	use := func(p *world.PlayerInfo, charges int16, target int32) *world.InvItem {
+		wand := give(t, deps, p, 41401, 1)
+		wand.ChargeCount = charges
+		handler.HandleUseItem(p.Session, request(wand.ObjectID, target), deps)
+		return wand
+	}
+	for _, tt := range []struct {
+		name    string
+		p       *world.PlayerInfo
+		charges int16
+		target  int32
+	}{{"別人的家具", outsider, 5, npcID}, {"沒有次數", leader, 0, npcID}, {"不是家具", leader, 5, 1}} {
+		if wand := use(tt.p, tt.charges, tt.target); wand.ChargeCount != tt.charges || deps.World.GetFurnitureNpc(chair.ObjectID) == 0 {
+			t.Fatalf("%s：不可收走，剩 %d 次", tt.name, wand.ChargeCount)
+		}
+	}
+	if wand := use(leader, 5, npcID); wand.ChargeCount != 4 || deps.World.GetFurnitureNpc(chair.ObjectID) != 0 {
+		t.Fatalf("應收走家具並扣一次，剩 %d 次", wand.ChargeCount)
+	}
+}
+
+// 點箭或飛刀是選擇彈藥；鐵手甲只能用飛刀。
+func TestChooseAmmo(t *testing.T) {
+	deps := newServerDeps(t)
+	p, sess := newPlayer(t, deps, 1, "甲")
+	first, chosen, sting := give(t, deps, p, 40743, 10), give(t, deps, p, 40744, 10), give(t, deps, p, 40739, 10)
+	if got := handler.FindArrow(p, deps); got != first {
+		t.Fatalf("沒有選擇時用第一種箭：%+v", got)
+	}
+	handler.HandleUseItem(sess, request(chosen.ObjectID), deps)
+	if got := handler.FindArrow(p, deps); got != chosen || chosen.Count != 10 {
+		t.Fatalf("應使用選擇的箭：%+v", got)
+	}
+	p.Equip.Set(world.SlotWeapon, give(t, deps, p, 193, 1))
+	if got := handler.FindArrow(p, deps); got != sting {
+		t.Fatalf("鐵手甲要用飛刀：%+v", got)
+	}
+}
+
+// 道具腳本經由封包使用：選擇目標、等級限制、不能用道具的地圖；太古的玉璽寫入帳號。
+func TestUseScriptedItems(t *testing.T) {
+	deps := newServerDeps(t)
+	p, sess := newPlayer(t, deps, 1, "甲")
+	use := func(it *world.InvItem, args ...any) {
+		handler.HandleUseItem(sess, request(append([]any{it.ObjectID}, args...)...), deps)
+	}
+	a, b := give(t, deps, p, 47041, 1), give(t, deps, p, 47042, 1)
+	use(a, b.ObjectID)
+	if total(p, 47021) != 1 {
+		t.Fatal("左右眼應合成精緻魔眼")
+	}
+
+	potion := deps.Items.Get(47000)
+	minLevel := potion.MinLevel
+	potion.MinLevel = 99
+	use(give(t, deps, p, 47000, 1))
+	potion.MinLevel = minLevel
+	maps := t.TempDir() // 只放一張地圖的地形，不必載入全部
+	if err := os.WriteFile(filepath.Join(maps, "93.txt"), must[[]byte](t)(os.ReadFile("../../map/93.txt")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	deps.MapData = must[*data.MapDataTable](t)(data.LoadMapData("../../data/yaml/map_list.yaml", maps))
+	home := p.MapID
+	p.MapID = 93 // 不能使用道具的地圖
+	use(p.Inv.FindByItemID(47000))
+	if p.HasBuff(47000) {
+		t.Fatal("等級不足或地圖禁止時不可使用")
+	}
+	p.MapID = home
+	use(p.Inv.FindByItemID(47000))
+	if !p.HasBuff(47000) {
+		t.Fatal("應得到神力藥水效果")
+	}
+
+	sess.AccountName = "seal"
+	if _, err := deps.AccountRepo.Create(t.Context(), sess.AccountName, "pw-123456", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	seal := give(t, deps, p, 41428, 20)
+	limit := int32(8 - deps.Config.Character.DefaultSlots)
+	for range limit + 1 {
+		use(seal)
+	}
+	if seal.Count != 20-limit {
+		t.Fatalf("角色欄位最多加 %d 個，剩 %d 個玉璽", limit, seal.Count)
+	}
+	deps.AccountRepo = persist.NewAccountRepo(closedDB(t))
+	use(seal)
+	deps.AccountRepo = nil
+	use(seal)
+	if seal.Count != 20-limit {
+		t.Fatal("寫入失敗時不可消耗")
+	}
+
+	if got := handler.PolyScrollDuration(handler.ItemWelfarePolyPotion); got < 2401 || got > 4799 {
+		t.Fatalf("福利變形藥水 %d 秒", got)
+	}
+}
+
 // 書籤上限與刪除、沉默與飢餓時的世界頻道、配點封包、刪角失敗。
 func TestBookmarkChatStatAndDeleteGuards(t *testing.T) {
 	deps := newServerDeps(t)

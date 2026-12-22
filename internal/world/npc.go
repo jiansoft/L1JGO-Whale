@@ -126,6 +126,8 @@ type NpcInfo struct {
 
 	// State
 	Dead               bool
+	Summoned           bool // 道具召喚的怪物，屍體消失後從世界移除
+	LifeTicks          int  // 召喚的怪物剩餘時間，0 代表不會自己消失
 	DeleteTimer        int  // ticks until S_RemoveObject is sent (Java: NPC_DELETION_TIME, default 10s = 50 ticks)
 	RespawnTimer       int  // ticks remaining until respawn
 	HiddenStatus       int  // Java L1NpcInstance.HIDDEN_STATUS_*，0=none, 1=sink

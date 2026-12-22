@@ -21,6 +21,28 @@ var wandMonsterIDs = [...]int32{
 	45192, 45173, 45213, 45079, 45144,
 }
 
+const (
+	stormWalkItem  int32 = 42501 // 暴風疾走
+	stormWalkMP    int32 = 10
+	stormWalkRange int32 = 20 // 畫面內
+)
+
+// useStormWalk 瞬間移動到點選的位置。Java 沒有檢查目的地，這裡加上距離與能否站立，避免穿牆到任意座標。
+func (s *ItemUseSystem) useStormWalk(sess *net.Session, player *world.PlayerInfo, x, y int32) {
+	if chebyshev32(player.X, player.Y, x, y) > stormWalkRange || s.deps.MapData != nil && !s.deps.MapData.IsPassablePoint(player.MapID, x, y) {
+		handler.SendServerMessage(sess, 79)
+		return
+	}
+	if player.MP < stormWalkMP {
+		handler.SendServerMessage(sess, 278) // 因魔力不足而無法使用魔法
+		return
+	}
+	player.MP -= stormWalkMP
+	player.Dirty = true
+	handler.SendMpUpdate(sess, player)
+	handler.TeleportPlayer(sess, player, x, y, player.MapID, player.Heading, s.deps)
+}
+
 // UseWand 處理魔杖使用邏輯。根據 itemID 分派到對應的魔杖效果。
 // targetObjID/targetX/targetY 僅在 spell_long 類魔杖（烏木、楓木）時有值。
 func (s *ItemUseSystem) UseWand(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem,
@@ -32,6 +54,16 @@ func (s *ItemUseSystem) UseWand(sess *net.Session, player *world.PlayerInfo, inv
 		zap.Int32("target", targetObjID),
 	)
 
+	if invItem.ItemID == stormWalkItem { // 沒有次數限制，消耗魔力
+		s.useStormWalk(sess, player, int32(uint16(targetX)), int32(uint16(targetY)))
+		return
+	}
+
+	// 黑暗安特的樹枝、樹皮是一次性的魔杖，用掉一個就等於用盡次數
+	if handler.IsDarkEntWand(invItem.ItemID) {
+		invItem.ChargeCount = 1
+	}
+
 	// 充能次數檢查
 	if invItem.ChargeCount <= 0 {
 		handler.SendServerMessage(sess, 79) // 沒有任何事情發生
@@ -39,14 +71,17 @@ func (s *ItemUseSystem) UseWand(sess *net.Session, player *world.PlayerInfo, inv
 	}
 
 	switch invItem.ItemID {
-	case 40006, 140006: // 創造怪物魔杖（Java: Create_Monster_Magic_Wand）
+	case 40006, 140006, 40412: // 創造怪物魔杖（Java: Create_Monster_Magic_Wand）
 		s.useCreateMonsterWand(sess, player, invItem)
 	case 40007: // 烏木魔杖 — 閃電（Java: Lightning_Magic_Wand）
 		s.useLightningWand(sess, player, invItem, targetObjID, targetX, targetY)
-	case 40008, 140008: // 楓木魔杖 — 變身（Java: Poly_Magic_Wand）
+	case 40008, 140008, 40410: // 楓木魔杖 — 變身（Java: Poly_Magic_Wand）
 		s.usePolyMorphWand(sess, player, invItem, targetObjID)
 	default:
 		handler.SendServerMessage(sess, 79)
+	}
+	if handler.IsDarkEntWand(invItem.ItemID) && invItem.ChargeCount <= 0 {
+		s.consumeUsedItem(sess, player, invItem)
 	}
 }
 
@@ -151,7 +186,7 @@ func (s *ItemUseSystem) useCreateMonsterWand(sess *net.Session, player *world.Pl
 	// 扣減充能次數
 	invItem.ChargeCount--
 
-	if invItem.ChargeCount <= 0 {
+	if invItem.ChargeCount <= 0 && !handler.IsDarkEntWand(invItem.ItemID) {
 		// 次數用盡 → 刪除物品（Java: Create_Monster_Magic_Wand deleteItem）
 		player.Inv.RemoveItem(invItem.ObjectID, 1)
 		handler.SendRemoveInventoryItem(sess, invItem.ObjectID)

@@ -86,7 +86,7 @@ var gameData = sync.OnceValues(func() (*handler.Deps, error) {
 	})
 	load(func() (e error) { d.ItemBoxes, e = data.LoadItemBoxTable(yamlDir + "item_box.yaml"); return })
 	load(func() (e error) {
-		d.NpcScripts, e = data.LoadNpcScriptTable(yamlDir+"npc_scripts.yaml", yamlDir+"npc_quest_scripts.yaml")
+		d.NpcScripts, e = data.LoadNpcScriptTable(yamlDir+"npc_scripts.yaml", yamlDir+"npc_quest_scripts.yaml", yamlDir+"item_scripts.yaml")
 		return
 	})
 	load(func() (e error) {

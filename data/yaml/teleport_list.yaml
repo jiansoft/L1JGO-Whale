@@ -7610,13 +7610,6 @@ teleports:
       map_id: 481
       heading: 5
       price: 0
-    - action: teleport evil-dungeon
-      npc_id: 71095
-      x: 32608
-      "y": 32772
-      map_id: 4
-      heading: 4
-      price: 0
     - action: "0"
       npc_id: 71126
       x: 32726

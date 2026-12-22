@@ -20,14 +20,16 @@ const QuestStepInProgress int32 = -1
 // Java: L1NpcXmlAction 與它的子類別（L1NpcListedAction、L1NpcMakeItemAction…）。
 type NpcScript struct {
 	// 條件（零值表示不限制）
-	Name     string          `yaml:"name,omitempty"`         // 客戶端送來的動作字串，內層節點則先比對大小寫相同的，再忽略大小寫
-	Names    []string        `yaml:"names,omitempty,flow"`   // 多個動作字串共用同一個節點
-	NpcIDs   []int32         `yaml:"npc_ids,omitempty,flow"` // 限定的 NPC
-	LevelMin int16           `yaml:"level_min,omitempty"`    // 最低等級
-	LevelMax int16           `yaml:"level_max,omitempty"`    // 最高等級
-	Class    string          `yaml:"class,omitempty"`        // 職業代號，任一符合即可：P 王族 K 騎士 E 妖精 W 法師 D 黑妖 R 龍騎 I 幻術
-	Quest    *NpcScriptQuest `yaml:"quest,omitempty,flow"`   // 任務進度
-	When     string          `yaml:"when,omitempty"`         // 條件運算式，見 scriptVarNames
+	Name     string          `yaml:"name,omitempty"`          // 客戶端送來的動作字串，內層節點則先比對大小寫相同的，再忽略大小寫
+	Names    []string        `yaml:"names,omitempty,flow"`    // 多個動作字串共用同一個節點
+	NpcIDs   []int32         `yaml:"npc_ids,omitempty,flow"`  // 限定的 NPC
+	ItemIDs  []int32         `yaml:"item_ids,omitempty,flow"` // 使用這些道具時執行（只用於 items 的最外層）
+	Area     *NpcScriptArea  `yaml:"area,omitempty,flow"`     // 玩家所在範圍
+	LevelMin int16           `yaml:"level_min,omitempty"`     // 最低等級
+	LevelMax int16           `yaml:"level_max,omitempty"`     // 最高等級
+	Class    string          `yaml:"class,omitempty"`         // 職業代號，任一符合即可：P 王族 K 騎士 E 妖精 W 法師 D 黑妖 R 龍騎 I 幻術
+	Quest    *NpcScriptQuest `yaml:"quest,omitempty,flow"`    // 任務進度
+	When     string          `yaml:"when,omitempty"`          // 條件運算式，見 scriptVarNames
 
 	// 執行內容（由上到下）。take 或 give 做不到時整個腳本中止，後面的步驟都不執行。
 	Take    []NpcScriptItem `yaml:"take,omitempty,flow"`    // 收走道具，數量不足就中止
@@ -38,19 +40,24 @@ type NpcScript struct {
 	Charge  *NpcScriptItem  `yaml:"charge,omitempty,flow"`  // 把道具的使用次數補到 amount
 	Heal    bool            `yaml:"heal,omitempty"`         // HP、MP 全滿
 
-	Haste    int                `yaml:"haste,omitempty"`      // 加速秒數
-	Buffs    []int32            `yaml:"buffs,omitempty,flow"` // 施放輔助魔法
-	Bless    *NpcScriptBless    `yaml:"bless,omitempty,flow"` // 特殊祝福、烙印
-	Poly     *NpcScriptPoly     `yaml:"poly,omitempty,flow"`  // 變身
-	Exp      int32              `yaml:"exp,omitempty"`        // 經驗值
-	NextExp  bool               `yaml:"next_exp,omitempty"`   // 給予升到下一級的經驗值
-	Karma    int32              `yaml:"karma,omitempty"`      // 增減友好度（乘以倍率）
-	SetKarma *int32             `yaml:"set_karma,omitempty"`  // 直接設定友好度
-	Pet      *NpcScriptPet      `yaml:"pet,omitempty,flow"`   // 給予寵物項圈
-	Follow   int32              `yaml:"follow,omitempty"`     // NPC 變成這個編號的跟隨者，見 NpcEscort
-	Party    []NpcScriptMember  `yaml:"party,omitempty"`      // 身邊的隊友一起傳送，缺一位就中止
-	Busy     int                `yaml:"busy,omitempty"`       // NPC 休息秒數，期間 busy 條件成立
-	Msg      uint16             `yaml:"msg,omitempty"`        // 系統訊息編號
+	Haste    int                `yaml:"haste,omitempty"`       // 加速秒數
+	Buffs    []int32            `yaml:"buffs,omitempty,flow"`  // 施放輔助魔法
+	Bless    *NpcScriptBless    `yaml:"bless,omitempty,flow"`  // 特殊祝福、烙印與道具的狀態
+	Poly     *NpcScriptPoly     `yaml:"poly,omitempty,flow"`   // 變身
+	Exp      int32              `yaml:"exp,omitempty"`         // 經驗值
+	NextExp  bool               `yaml:"next_exp,omitempty"`    // 給予升到下一級的經驗值
+	Karma    int32              `yaml:"karma,omitempty"`       // 增減友好度（乘以倍率）
+	SetKarma *int32             `yaml:"set_karma,omitempty"`   // 直接設定友好度
+	Pet      *NpcScriptPet      `yaml:"pet,omitempty,flow"`    // 給予寵物項圈
+	Follow   int32              `yaml:"follow,omitempty"`      // NPC 變成這個編號的跟隨者，見 NpcEscort
+	Party    []NpcScriptMember  `yaml:"party,omitempty"`       // 身邊的隊友一起傳送，缺一位就中止
+	Busy     int                `yaml:"busy,omitempty"`        // NPC 休息秒數，期間 busy 條件成立
+	Special  string             `yaml:"special,omitempty"`     // 程式處理的特殊效果，做不到就中止
+	Summon   *NpcScriptSummon   `yaml:"summon,omitempty,flow"` // 在玩家身邊召喚怪物
+	Effect   *NpcScriptEffect   `yaml:"effect,omitempty,flow"` // 播放特效
+	Sound    uint16             `yaml:"sound,omitempty"`       // 播放音效
+	UseUp    bool               `yaml:"use_up,omitempty"`      // 消耗一個正在使用的道具
+	Msg      uint16             `yaml:"msg,omitempty"`         // 系統訊息編號
 	Make     *NpcScriptMake     `yaml:"make,omitempty"`
 	Teleport *NpcScriptTeleport `yaml:"teleport,omitempty,flow"`
 	SetQuest *NpcScriptQuest    `yaml:"set_quest,omitempty,flow"`
@@ -83,9 +90,39 @@ type NpcScriptPoly struct {
 	Cause   int   `yaml:"cause,omitempty"` // PolyCause 的位元，省略為 PolyCauseNPC
 }
 
-// NpcScriptBless 是以狀態編號記錄的祝福或烙印。
+// NpcScriptArea 是地圖上的長方形範圍；座標全為 0 代表整張地圖。
+type NpcScriptArea struct {
+	MapID int16 `yaml:"map_id"`
+	X1    int32 `yaml:"x1,omitempty"`
+	Y1    int32 `yaml:"y1,omitempty"`
+	X2    int32 `yaml:"x2,omitempty"`
+	Y2    int32 `yaml:"y2,omitempty"`
+}
+
+// contains 檢查玩家是否在範圍內。
+func (a *NpcScriptArea) contains(vars ScriptVars) bool {
+	if vars.ScriptValue("map", 0) != int64(a.MapID) {
+		return false
+	}
+	x, y := vars.ScriptValue("x", 0), vars.ScriptValue("y", 0)
+	return a.X2 == 0 || x >= int64(a.X1) && x <= int64(a.X2) && y >= int64(a.Y1) && y <= int64(a.Y2)
+}
+
+// NpcScriptSummon 是召喚的怪物；Seconds 0 代表打倒前都不會消失。
+type NpcScriptSummon struct {
+	NpcID   int32 `yaml:"npc_id"`
+	Seconds int   `yaml:"seconds,omitempty"`
+}
+
+// NpcScriptEffect 是特效編號；Range > 1 時從 ID 起隨機挑一個。
+type NpcScriptEffect struct {
+	ID    int32 `yaml:"id"`
+	Range int   `yaml:"range,omitempty"`
+}
+
+// NpcScriptBless 是以狀態編號記錄的祝福、烙印或道具效果；SkillID 0 代表使用中的道具編號。
 type NpcScriptBless struct {
-	SkillID int32 `yaml:"id"`
+	SkillID int32 `yaml:"id,omitempty"`
 	Seconds int   `yaml:"seconds"`
 }
 
@@ -169,6 +206,9 @@ func (s *NpcScript) Accepts(npcID int32, vars ScriptVars) bool {
 			return false
 		}
 	}
+	if s.Area != nil && !s.Area.contains(vars) {
+		return false
+	}
 	return s.cond == nil || s.cond(vars) != 0
 }
 
@@ -178,14 +218,17 @@ type NpcScriptTable struct {
 	byNpc  map[int32]*NpcScript    // 以 NPC 為單位的動作腳本，動作名稱寫在內層節點
 	talks  map[int32]*NpcScript    // 點擊 NPC 時決定對話頁
 	escort map[int32]*NpcEscort    // 以跟隨者的 NPC 編號為鍵
+	items  itemScripts
 	count  int
 }
 
 // NpcScriptFile 是腳本檔的內容。
 type NpcScriptFile struct {
-	Scripts []NpcScript `yaml:"scripts,omitempty"`
-	Talks   []NpcScript `yaml:"talks,omitempty"`
-	Escorts []NpcEscort `yaml:"escorts,omitempty"`
+	Scripts  []NpcScript   `yaml:"scripts,omitempty"`
+	Talks    []NpcScript   `yaml:"talks,omitempty"`
+	Escorts  []NpcEscort   `yaml:"escorts,omitempty"`
+	Items    []NpcScript   `yaml:"items,omitempty"`
+	Combines []ItemCombine `yaml:"combines,omitempty"`
 }
 
 // NewNpcScriptTable 建立腳本表，並檢查名稱、NPC、職業代號與條件運算式都有效。
@@ -195,7 +238,11 @@ func NewNpcScriptTable(file NpcScriptFile) (*NpcScriptTable, error) {
 		byNpc:  make(map[int32]*NpcScript),
 		talks:  make(map[int32]*NpcScript),
 		escort: make(map[int32]*NpcEscort),
-		count:  len(file.Scripts) + len(file.Talks),
+		count:  len(file.Scripts) + len(file.Talks) + len(file.Items),
+	}
+	var err error
+	if t.items, err = newItemScripts(file.Items, file.Combines); err != nil {
+		return nil, err
 	}
 	for i := range file.Scripts {
 		s := &file.Scripts[i]
@@ -265,6 +312,7 @@ func (s *NpcScript) prepare() error {
 	}
 	content := *s
 	content.Name, content.Names, content.NpcIDs, content.When = "", nil, nil, ""
+	content.ItemIDs, content.Area = nil, nil
 	content.LevelMin, content.LevelMax, content.Class, content.Quest = 0, 0, "", nil
 	content.First, content.Do, content.cond = nil, nil, nil
 	s.acts = len(s.First)+len(s.Do) == 0 || !reflect.DeepEqual(content, NpcScript{})
@@ -306,6 +354,8 @@ func LoadNpcScriptTable(paths ...string) (*NpcScriptTable, error) {
 		all.Scripts = append(all.Scripts, f.Scripts...)
 		all.Talks = append(all.Talks, f.Talks...)
 		all.Escorts = append(all.Escorts, f.Escorts...)
+		all.Items = append(all.Items, f.Items...)
+		all.Combines = append(all.Combines, f.Combines...)
 	}
 	return NewNpcScriptTable(all)
 }
@@ -376,6 +426,11 @@ func (t *NpcScriptTable) Walk(visit func(root, node *NpcScript)) {
 			if npcID == s.NpcIDs[0] { // 多個 NPC 共用的腳本只走一次
 				walk(s, s)
 			}
+		}
+	}
+	for itemID, s := range t.items.scripts {
+		if itemID == s.ItemIDs[0] {
+			walk(s, s)
 		}
 	}
 }

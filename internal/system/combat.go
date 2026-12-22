@@ -502,7 +502,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 
 	// 從背包找到並消耗箭矢
 	// 沙哈之弓（item_id=190）無箭時可發射魔法箭（Java: C_AttackBow "$1821" → GfxID=2349）
-	arrow := FindArrow(player, s.deps)
+	arrow := handler.FindArrow(player, s.deps)
 	isSayha := false
 	if arrow == nil {
 		wpn := player.Equip.Weapon()
@@ -653,17 +653,6 @@ func CalcHeading(sx, sy, tx, ty int32) int16 {
 		}
 	}
 	return 0
-}
-
-// FindArrow 在玩家背包中找到第一支可用的箭矢。
-func FindArrow(player *world.PlayerInfo, deps *handler.Deps) *world.InvItem {
-	for _, item := range player.Inv.Items {
-		info := deps.Items.Get(item.ItemID)
-		if info != nil && info.ItemType == "arrow" && item.Count > 0 {
-			return item
-		}
-	}
-	return nil
 }
 
 // processScarecrowHit 處理木人攻擊 — 只播放動畫，不造成傷害。

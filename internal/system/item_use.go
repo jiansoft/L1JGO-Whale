@@ -9,13 +9,18 @@ import (
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
-	"go.uber.org/zap"
 )
 
 // ItemUseSystem 處理物品使用邏輯（消耗品、衝裝、鑑定、技能書、傳送卷軸、掉落系統）。
 type ItemUseSystem struct {
 	deps *handler.Deps
 }
+
+// plainFoods 是沒有設定飽食度但可以吃的食物：巧克力、復活蛋。
+var plainFoods = map[int32]bool{40063: true, 40073: true}
+
+// floatingEyeMeat 是漂浮之眼的肉。
+const floatingEyeMeat int32 = 40057
 
 // NewItemUseSystem 建立 ItemUseSystem。
 func NewItemUseSystem(deps *handler.Deps) *ItemUseSystem {
@@ -216,7 +221,7 @@ func (s *ItemUseSystem) UseConsumable(sess *net.Session, player *world.PlayerInf
 	} else if elixirStat := elixirStatField(invItem.ItemID); elixirStat != nil {
 		// 萬能藥（40033-40038）：永久 +1 對應屬性（Java: PanaceaStr/Con/Dex/Int/Wis/Cha）
 		consumed = s.useElixir(sess, player, invItem.ItemID, elixirStat(player))
-	} else if itemInfo.FoodVolume > 0 {
+	} else if itemInfo.FoodVolume > 0 || plainFoods[invItem.ItemID] {
 		// Java: foodvolume1 = item.getFoodVolume() / 10; if <= 0 then 5
 		addFood := int16(itemInfo.FoodVolume / 10)
 		if addFood <= 0 {
@@ -237,16 +242,16 @@ func (s *ItemUseSystem) UseConsumable(sess *net.Session, player *world.PlayerInf
 			handler.SendFoodUpdate(sess, player.Food)
 			player.Dirty = true
 		}
+		if invItem.ItemID == floatingEyeMeat && !player.HasBuff(skillStatusFloatingEye) {
+			player.AddBuff(&world.ActiveBuff{SkillID: skillStatusFloatingEye}) // 看得穿黑色藥水，效果沒有時限
+		}
 		// 料理 buff（Java: L1Cooking.useCookingItem）
 		if cb, ok := cookingBuffMap[invItem.ItemID]; ok {
 			s.applyCookingBuff(sess, player, cb)
 		}
 		consumed = true
 	} else {
-		s.deps.Log.Debug("unhandled etcitem use",
-			zap.Int32("item_id", invItem.ItemID),
-			zap.String("use_type", itemInfo.UseType),
-		)
+		handler.SendServerMessageArgs(sess, 74, invItem.Name) // %0 無法使用
 	}
 
 	if consumed {

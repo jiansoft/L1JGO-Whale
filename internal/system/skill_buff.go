@@ -1,6 +1,8 @@
 package system
 
 import (
+	"slices"
+
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
@@ -28,7 +30,7 @@ func applyReductionArmorDamage(target *world.PlayerInfo, damage int32, pvpPhysic
 	if target == nil || damage <= 0 {
 		return damage
 	}
-	reduction := int32(target.EquipBonuses.DmgReduction)
+	reduction := int32(target.EquipBonuses.DmgReduction) + stoneDmgReduction(target)
 	if target.HasBuff(reductionArmorSkillID) {
 		lvl := int32(target.Level)
 		if lvl < 50 {
@@ -145,6 +147,10 @@ func (s *SkillSystem) applyBuffEffect(target *world.PlayerInfo, skill *data.Skil
 	}
 
 	eff := s.deps.Scripting.GetBuffEffect(int(skill.SkillID), int(target.Level))
+
+	if slices.Contains(statusEffects[itemMazuBless].group, skill.SkillID) {
+		s.removeBuffAndRevert(target, itemMazuBless) // 媽祖的祝福不能與妖精的武器強化魔法並存
+	}
 
 	if eff != nil {
 		// 移除衝突 buff

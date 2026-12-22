@@ -51,6 +51,34 @@ func IsFurnitureItem(itemID int32) bool {
 	return ok
 }
 
+// furnitureWandID 是移除家俱魔杖。
+const furnitureWandID int32 = 41401
+
+// useFurnitureWand 用魔杖收走指定的家具（Java: FurnitureItem.useFurnitureRemovalWand）。
+// 只能在自己血盟的小屋裡收，避免拆掉別人的家具。
+func useFurnitureWand(player *world.PlayerInfo, wand *world.InvItem, targetID int32, deps *Deps) {
+	BroadcastToPlayers(deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID), BuildActionGfx(player.CharID, 17))
+	itemObjID := deps.World.FurnitureItem(targetID)
+	npc := deps.World.GetNpc(targetID)
+	if wand.ChargeCount <= 0 || itemObjID == 0 || npc == nil || !ownsHouseAt(player, npc.X, npc.Y, npc.MapID, deps) {
+		SendServerMessage(player.Session, 79)
+		return
+	}
+	removeFurnitureNpc(targetID, itemObjID, deps)
+	wand.ChargeCount--
+	player.Dirty = true
+}
+
+// ownsHouseAt 檢查座標是否在玩家血盟的小屋裡。
+func ownsHouseAt(player *world.PlayerInfo, x, y int32, mapID int16, deps *Deps) bool {
+	clan := deps.World.Clans.GetClan(player.ClanID)
+	if clan == nil || deps.Houses == nil {
+		return false
+	}
+	house := deps.Houses.FindHouseAt(x, y, mapID)
+	return house != nil && house.HouseID == clan.HasHouse
+}
+
 // HandleFurnitureUse 處理家具道具使用（放置/移除切換）。
 // Java: furniture.*.execute()
 func HandleFurnitureUse(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem, deps *Deps) {

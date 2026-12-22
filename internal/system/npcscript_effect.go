@@ -3,6 +3,7 @@ package system
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -55,7 +56,19 @@ func (r *scriptRun) ScriptValue(name string, arg int32) int64 {
 	case "rand":
 		return int64(world.RandInt(int(arg)))
 	case "busy":
-		return flag(r.s.busy(r.npc.NpcID))
+		return flag(r.s.busy(r.npcID()))
+	case "map":
+		return int64(p.MapID)
+	case "x":
+		return int64(p.X)
+	case "y":
+		return int64(p.Y)
+	case "status":
+		return flag(p.HasBuff(arg))
+	case "alive":
+		return flag(npcAlive(r.s.deps.World.NpcList(), arg))
+	case "near":
+		return flag(npcAlive(r.s.deps.World.GetNearbyNpcsInShow(p.X, p.Y, p.MapID, p.ShowID), arg))
 	case "night":
 		hour := world.GameTimeNow().Hour()
 		return flag(hour < 6 || hour >= 20)
@@ -83,6 +96,10 @@ func (r *scriptRun) clanValue(name string, arg int32) int64 {
 		return flag(clan.HasCastle == arg)
 	}
 	return 0
+}
+
+func npcAlive(npcs []*world.NpcInfo, npcID int32) bool {
+	return slices.ContainsFunc(npcs, func(n *world.NpcInfo) bool { return n.NpcID == npcID && !n.Dead })
 }
 
 func flag(b bool) int64 {
@@ -118,7 +135,11 @@ func (r *scriptRun) apply(n *data.NpcScript) {
 		deps.Skill.ApplyGMBuff(p, id)
 	}
 	if n.Bless != nil {
-		applyBless(deps, p, n.Bless.SkillID, n.Bless.Seconds)
+		id := n.Bless.SkillID
+		if id == 0 && r.item != nil {
+			id = r.item.ItemID
+		}
+		applyBless(deps, p, id, n.Bless.Seconds)
 	}
 	if n.Poly != nil {
 		r.polymorph(n.Poly)
@@ -142,8 +163,24 @@ func (r *scriptRun) apply(n *data.NpcScript) {
 	if n.Follow != 0 {
 		startEscort(deps, p, r.npc, n.Follow)
 	}
-	if n.Msg != 0 {
+	if n.Summon != nil {
+		summonNear(deps, p, n.Summon)
+	}
+	if n.Effect != nil {
+		handler.BroadcastEffectOnPlayer(sess, p, n.Effect.ID+int32(world.RandInt(max(n.Effect.Range, 1))), deps)
+	}
+	if n.Sound != 0 {
+		handler.BroadcastSound(p, n.Sound, deps)
+	}
+	switch {
+	case n.Msg == 0:
+	case r.item != nil:
+		handler.SendServerMessageArgs(sess, n.Msg, r.item.Name)
+	default:
 		handler.SendServerMessage(sess, n.Msg)
+	}
+	if n.UseUp && r.item != nil && !r.aborted {
+		r.useUp(r.item)
 	}
 }
 
@@ -174,6 +211,7 @@ func (r *scriptRun) polymorph(poly *data.NpcScriptPoly) {
 	deps := r.s.deps
 	if isDragonKnightAwakened(r.player) {
 		handler.SendServerMessage(r.sess, 1384) // 目前狀態中無法變身
+		r.aborted = true
 		return
 	}
 	if poly.PolyID == 0 {
@@ -207,53 +245,4 @@ func (r *scriptRun) page(html *data.NpcScriptHtml) (string, []string) {
 		args[i] = a
 	}
 	return id, args
-}
-
-// 屠龍者祝福與烙印的狀態編號（Java: L1SkillId）。
-const (
-	skillBrandYahee  int32 = 1014 // 炎魔的烙印：能傷害火焰之影一方的首領
-	skillBrandBarlog int32 = 1015 // 火焰之影的烙印：能傷害炎魔
-	skillBlessCray   int32 = 4056 // 卡瑞的祝福
-	skillBlessSaell  int32 = 4057 // 莎爾的祝福
-)
-
-// blessBuffs 是各祝福的能力值（Java: L1BuffUtil.effectBlessOfDragonSlayer）；烙印只有狀態。
-var blessBuffs = map[int32]world.ActiveBuff{
-	skillBrandYahee:  {},
-	skillBrandBarlog: {},
-	skillBlessCray: {DeltaMaxHP: 100, DeltaMaxMP: 50, DeltaHPR: 3, DeltaMPR: 3, DeltaEarthRes: 30,
-		DeltaDmgMod: 1, DeltaHitMod: 5, DeltaWeightPct: 40},
-	skillBlessSaell: {DeltaMaxHP: 80, DeltaMaxMP: 10, DeltaWaterRes: 30, DeltaAC: -8},
-}
-
-var blessGfx = map[int32]int32{skillBrandYahee: 750, skillBrandBarlog: 750, skillBlessCray: 7681, skillBlessSaell: 7680}
-
-// applyBless 套用祝福或烙印；重複取得時重新計時，卡瑞與莎爾的祝福只能擇一。
-func applyBless(deps *handler.Deps, player *world.PlayerInfo, skillID int32, seconds int) {
-	buff, ok := blessBuffs[skillID]
-	if !ok {
-		return
-	}
-	switch skillID {
-	case skillBlessCray:
-		deps.Skill.RemoveBuffAndRevert(player, skillBlessSaell)
-	case skillBlessSaell:
-		deps.Skill.RemoveBuffAndRevert(player, skillBlessCray)
-	}
-	deps.Skill.RemoveBuffAndRevert(player, skillID)
-	buff.SkillID, buff.TicksLeft = skillID, seconds*5
-	deps.Skill.ApplyBuffStats(player, &buff)
-	player.AddBuff(&buff)
-
-	sess := player.Session
-	switch skillID {
-	case skillBrandYahee:
-		handler.SendIconBrand(sess, 1, uint16(seconds))
-	case skillBrandBarlog:
-		handler.SendIconBrand(sess, 2, uint16(seconds))
-	}
-	handler.BroadcastEffectOnPlayer(sess, player, blessGfx[skillID], deps)
-	handler.SendPlayerStatus(sess, player)
-	handler.SendAbilityScores(sess, player)
-	handler.UpdatePartyMiniHP(player, deps)
 }

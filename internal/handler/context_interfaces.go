@@ -268,6 +268,8 @@ type NpcScriptManager interface {
 	FeedNpc(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, item *world.InvItem, count int32) bool
 	// TalkFollower 顯示點擊護送任務跟隨者時的對話頁。
 	TalkFollower(player *world.PlayerInfo, f *world.FollowerInfo)
+	// UseItemScript 執行道具的腳本或合成，道具沒有設定時回傳 false；targetObjID 是玩家選擇的另一件道具。
+	UseItemScript(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, info *data.ItemInfo, targetObjID int32) bool
 }
 
 // PetLifecycleManager 處理寵物生命週期邏輯（召喚/收回/解放/死亡/經驗/指令）。由 system.PetSystem 實作。

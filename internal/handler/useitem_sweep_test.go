@@ -45,6 +45,9 @@ func newItemDeps(t *testing.T) *handler.Deps {
 	deps.TreasureBoxes = must[*data.TreasureBoxTable](t)(data.LoadTreasureBoxTable(dir + "treasure_box.yaml"))
 	deps.ItemVIPs = must[*data.ItemVIPTable](t)(data.LoadItemVIPTable(dir + "item_vip.yaml"))
 
+	deps.NpcScripts = must[*data.NpcScriptTable](t)(data.LoadNpcScriptTable(dir + "item_scripts.yaml"))
+	deps.NpcScript = system.NewNpcScriptSystem(deps)
+
 	deps.ItemCreate = system.NewItemCreateSystem(deps)
 	deps.ItemUse = system.NewItemUseSystem(deps)
 	deps.Equip = system.NewEquipSystem(deps)

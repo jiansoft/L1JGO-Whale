@@ -99,6 +99,11 @@ func TestRepositories(t *testing.T) {
 	if !loaded.Online || loaded.WarehousePassword != 1234 || loaded.IP != "10.0.0.1" {
 		t.Fatalf("帳號=%+v", loaded)
 	}
+	for _, want := range []bool{true, true, false} {
+		if got := must[bool](t)(accounts.AddCharacterSlot(ctx, "tester", 2)); got != want {
+			t.Fatalf("增加角色欄位=%v，預期 %v", got, want)
+		}
+	}
 	if missing, err := accounts.Load(ctx, "nobody"); missing != nil || err != nil {
 		t.Fatalf("不存在的帳號應回傳 nil err=%v", err)
 	}

@@ -37,7 +37,9 @@ type scriptRun struct {
 	s      *NpcScriptSystem
 	sess   *net.Session
 	player *world.PlayerInfo
-	npc    *world.NpcInfo
+	npc    *world.NpcInfo // 使用道具觸發時為 nil
+	item   *world.InvItem // 正在使用的道具，由 NPC 觸發時為 nil
+	target *world.InvItem // 玩家選擇要對它使用的道具
 	action string
 
 	fold    bool // 比對動作名稱時忽略大小寫
@@ -87,13 +89,28 @@ func (s *NpcScriptSystem) TalkNpcScript(sess *net.Session, player *world.PlayerI
 func (r *scriptRun) show(html *data.NpcScriptHtml) {
 	if html != nil {
 		id, args := r.page(html)
-		handler.SendHypertextWithData(r.sess, r.npc.ID, id, args)
+		handler.SendHypertextWithData(r.sess, r.objID(), id, args)
 	}
+}
+
+// objID 是對話視窗的主人：NPC，或使用道具的玩家自己。
+func (r *scriptRun) objID() int32 {
+	if r.npc != nil {
+		return r.npc.ID
+	}
+	return r.player.CharID
+}
+
+func (r *scriptRun) npcID() int32 {
+	if r.npc != nil {
+		return r.npc.NpcID
+	}
+	return 0
 }
 
 // accepts 檢查節點的動作名稱與條件。
 func (r *scriptRun) accepts(n *data.NpcScript) bool {
-	return r.named(n) && n.Accepts(r.npc.NpcID, r)
+	return r.named(n) && n.Accepts(r.npcID(), r)
 }
 
 func (r *scriptRun) named(n *data.NpcScript) bool {
@@ -114,7 +131,7 @@ func (s *NpcScriptSystem) busy(npcID int32) bool {
 func (r *scriptRun) node(n *data.NpcScript, amount int32) *data.NpcScriptHtml {
 	r.acted = r.acted || n.Acts()
 	var html *data.NpcScriptHtml
-	if amount == 0 && !(r.partyTeleport(n.Party) && r.pay(n)) {
+	if amount == 0 && !(r.partyTeleport(n.Party) && r.pay(n) && r.special(n.Special)) {
 		r.aborted = true
 		return closeHtml
 	}
@@ -124,7 +141,7 @@ func (r *scriptRun) node(n *data.NpcScript, amount int32) *data.NpcScriptHtml {
 	if amount == 0 {
 		r.apply(n)
 		if n.Busy > 0 {
-			r.s.busyUntil[r.npc.NpcID] = time.Now().Add(time.Duration(n.Busy) * time.Second)
+			r.s.busyUntil[r.npcID()] = time.Now().Add(time.Duration(n.Busy) * time.Second)
 		}
 		if n.Teleport != nil {
 			html = r.teleport(n.Teleport)
@@ -184,7 +201,7 @@ func lastHtml(last, previous *data.NpcScriptHtml) *data.NpcScriptHtml {
 func (r *scriptRun) make(m *data.NpcScriptMake, amount int32) *data.NpcScriptHtml {
 	if amount == 0 {
 		if sets := materialSets(r.player.Inv, m.Materials); sets > 1 && m.AmountInputable {
-			handler.SendInputAmount(r.sess, r.npc.ID, sets, r.action)
+			handler.SendInputAmount(r.sess, r.objID(), sets, r.action)
 			r.player.PendingCraftAction = r.action
 			return nil
 		}
@@ -220,12 +237,21 @@ func (r *scriptRun) exchange(m *data.NpcScriptMake, amount int32) bool {
 			continue
 		}
 		if _, ok := deps.ItemCreate.GiveItem(r.sess, r.player, it.ItemID, count); ok {
-			handler.SendServerMessageArgs(r.sess, 143, r.npc.Name, countedName(itemName(deps, it.ItemID), count))
+			r.announce(countedName(itemName(deps, it.ItemID), count))
 		}
 	}
 	r.player.Dirty = true
 	handler.SendWeightUpdate(r.sess, r.player)
 	return true
+}
+
+// announce 告知玩家得到的道具。
+func (r *scriptRun) announce(name string) {
+	if r.npc != nil {
+		handler.SendServerMessageArgs(r.sess, 143, r.npc.Name, name) // %0 給你 %1
+		return
+	}
+	handler.SendServerMessageArgs(r.sess, 403, name) // 獲得 %0
 }
 
 func (r *scriptRun) teleport(t *data.NpcScriptTeleport) *data.NpcScriptHtml {

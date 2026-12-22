@@ -11,7 +11,7 @@ func TestIsPolyScrollMatchesYiweiSoscPolyReelItems(t *testing.T) {
 		{name: "變形卷軸", itemID: 40088, want: true},
 		{name: "象牙塔變形卷軸", itemID: 40096, want: true},
 		{name: "受祝福的變形卷軸", itemID: 140088, want: true},
-		{name: "義維 49308 是哈汀日記不是變形選單", itemID: 49308, want: false},
+		{name: "福利變形藥水的 use_type 是 sosc，會開變形選單", itemID: 49308, want: true},
 	}
 
 	for _, tc := range cases {
