@@ -46236,7 +46236,7 @@ mob_skills:
           leverage: 0
           skill_id: 0
           skill_area: 0
-          gfx_id: 13312
+          gfx_id: 129
           act_id: 1
           summon_id: 0
           summon_min: 0
@@ -56274,7 +56274,7 @@ mob_skills:
           leverage: 30
           skill_id: 0
           skill_area: 0
-          gfx_id: 12751
+          gfx_id: 1819
           act_id: 30
           summon_id: 0
           summon_min: 0
@@ -91777,7 +91777,7 @@ mob_skills:
           leverage: 0
           skill_id: 0
           skill_area: 0
-          gfx_id: 12751
+          gfx_id: 1819
           act_id: 0
           summon_id: 0
           summon_min: 0
@@ -91867,7 +91867,7 @@ mob_skills:
           leverage: 0
           skill_id: 0
           skill_area: 0
-          gfx_id: 12751
+          gfx_id: 1819
           act_id: 0
           summon_id: 0
           summon_min: 0
@@ -91957,7 +91957,7 @@ mob_skills:
           leverage: 0
           skill_id: 0
           skill_area: 0
-          gfx_id: 12751
+          gfx_id: 1819
           act_id: 0
           summon_id: 0
           summon_min: 0
@@ -92071,7 +92071,7 @@ mob_skills:
           leverage: 0
           skill_id: 0
           skill_area: 0
-          gfx_id: 12751
+          gfx_id: 1819
           act_id: 0
           summon_id: 0
           summon_min: 0
@@ -92207,7 +92207,7 @@ mob_skills:
           leverage: 0
           skill_id: 0
           skill_area: 0
-          gfx_id: 12751
+          gfx_id: 1819
           act_id: 0
           summon_id: 0
           summon_min: 0
@@ -92364,7 +92364,7 @@ mob_skills:
           leverage: 0
           skill_id: 0
           skill_area: 0
-          gfx_id: 12751
+          gfx_id: 1819
           act_id: 0
           summon_id: 0
           summon_min: 0
@@ -93212,7 +93212,7 @@ mob_skills:
           leverage: 0
           skill_id: 0
           skill_area: 0
-          gfx_id: 13324
+          gfx_id: 236
           act_id: 30
           summon_id: 0
           summon_min: 0
@@ -93236,7 +93236,7 @@ mob_skills:
           leverage: 25
           skill_id: 0
           skill_area: 0
-          gfx_id: 13324
+          gfx_id: 236
           act_id: 30
           summon_id: 0
           summon_min: 0
@@ -94312,7 +94312,7 @@ mob_skills:
           leverage: 0
           skill_id: 0
           skill_area: 0
-          gfx_id: 16900
+          gfx_id: 746
           act_id: 18
           summon_id: 0
           summon_min: 0
@@ -94517,7 +94517,7 @@ mob_skills:
           leverage: 0
           skill_id: 64
           skill_area: 0
-          gfx_id: 16647
+          gfx_id: 2177
           act_id: 1
           summon_id: 0
           summon_min: 0
