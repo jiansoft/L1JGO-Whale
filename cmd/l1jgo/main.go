@@ -324,7 +324,7 @@ func run() error {
 	}
 	printStat("製作配方", itemMakingTable.Count())
 
-	npcScriptTable, err := data.LoadNpcScriptTable("data/yaml/npc_scripts.yaml")
+	npcScriptTable, err := data.LoadNpcScriptTable("data/yaml/npc_scripts.yaml", "data/yaml/npc_quest_scripts.yaml")
 	if err != nil {
 		return fmt.Errorf("load npc scripts: %w", err)
 	}

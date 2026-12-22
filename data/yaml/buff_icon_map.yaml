@@ -1,5 +1,5 @@
 # Buff icon mapping: skill_id → icon packet type + parameter.
-# type: shield|strup|dexup|aura|gfx|invis|wisdom|blue_potion|eva_breath
+# type: shield|strup|dexup|aura|gfx|invis|brand|wisdom|blue_potion|eva_breath
 # param: icon sub-type or icon ID
 # Ported from Go handler/skill.go sendBuffIcon switch/case.
 
@@ -86,3 +86,11 @@ buff_icons:
     type: blue_potion
   - skill_id: 1003   # Eva Breath (STATUS_UNDERWATER_BREATH, 專用封包 opcode 126)
     type: eva_breath
+
+  # ========== 烙印 ==========
+  - skill_id: 1014   # 炎魔的烙印
+    type: brand
+    param: 1
+  - skill_id: 1015   # 火焰之影的烙印
+    type: brand
+    param: 2

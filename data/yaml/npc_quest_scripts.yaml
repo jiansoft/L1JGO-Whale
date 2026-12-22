@@ -1,0 +1,4739 @@
+# NPC 對話與動作：依玩家等級、職業、任務進度與持有道具決定對話頁與結果。
+# 由 Java L1MerchantInstance.onTalkAction 與 C_NPCAction 寫死的判斷整理而成，欄位說明見 internal/data/npcscript.go。
+# talks 是點擊 NPC 時顯示的對話，沒有符合的就用 npc_action_list.yaml；scripts 是點選對話中的按鈕。
+
+talks:
+  - npc_ids: [50001] # 巴尼亞
+    first:
+      - when: elf
+        html: {id: barnia3}
+      - when: knight || royal
+        html: {id: barnia2}
+      - when: wizard || darkelf
+        html: {id: barnia1}
+  - npc_ids: [50014] # 迪隆
+    when: wizard
+    first:
+      - when: quest(2) == 1 && item(40579) == 0
+        html: {id: dilong1}
+      - html: {id: dilong3}
+  - npc_ids: [50031] # 賽菲亞
+    when: elf && quest(3) == 2 && item(40602) == 0
+    html: {id: sepia1}
+  - npc_ids: [50043] # 拉姆塔
+    first:
+      - when: quest(4) == 255
+        html: {id: ramuda2}
+      - when: quest(4) == 1 && royal && busy
+        html: {id: ramuda4}
+      - when: quest(4) == 1 && royal
+        html: {id: ramudap1}
+      - when: quest(4) == 1
+        html: {id: ramuda1}
+      - html: {id: ramuda3}
+  - npc_ids: [50082] # [jp]歌う島のテレポㄧタㄧ
+    first:
+      - when: level < 13
+        html: {id: en0221}
+      - when: elf
+        html: {id: en0222e}
+      - when: darkelf
+        html: {id: en0222d}
+      - html: {id: en0222}
+  - npc_ids: [50111] # 莉莉
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orenc14}
+      - when: 'quest(39) == 1'
+        html: {id: orenc1}
+      - when: 'quest(39) == 2'
+        html: {id: orenc0}
+      - when: 'quest(39) == 3'
+        html: {id: orenc3}
+      - when: 'quest(39) == 4'
+        html: {id: orenc4}
+      - when: 'quest(39) == 5'
+        html: {id: orenc5}
+      - when: 'quest(39) == 6'
+        html: {id: orenc6}
+      - when: 'quest(39) == 7'
+        html: {id: orenc7}
+      - when: 'quest(39) == 8'
+        html: {id: orenc8}
+      - when: 'quest(39) == 9'
+        html: {id: orenc9}
+      - when: 'quest(39) == 10'
+        html: {id: orenc10}
+      - when: 'quest(39) == 11'
+        html: {id: orenc11}
+      - when: 'quest(39) == 12'
+        html: {id: orenc12}
+      - when: 'quest(39) == 13'
+        html: {id: orenc13}
+  - npc_ids: [50112] # 賽利安
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orenb14}
+      - when: 'quest(39) == 1'
+        html: {id: orenb0}
+      - when: 'quest(39) == 2'
+        html: {id: orenb2}
+      - when: 'quest(39) == 3'
+        html: {id: orenb3}
+      - when: 'quest(39) == 4'
+        html: {id: orenb4}
+      - when: 'quest(39) == 5'
+        html: {id: orenb5}
+      - when: 'quest(39) == 6'
+        html: {id: orenb6}
+      - when: 'quest(39) == 7'
+        html: {id: orenb7}
+      - when: 'quest(39) == 8'
+        html: {id: orenb8}
+      - when: 'quest(39) == 9'
+        html: {id: orenb9}
+      - when: 'quest(39) == 10'
+        html: {id: orenb10}
+      - when: 'quest(39) == 11'
+        html: {id: orenb11}
+      - when: 'quest(39) == 12'
+        html: {id: orenb12}
+      - when: 'quest(39) == 13'
+        html: {id: orenb13}
+  - npc_ids: [50113] # 雷克曼
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orena14}
+      - when: 'quest(39) == 1'
+        html: {id: orena0}
+      - when: 'quest(39) == 2'
+        html: {id: orena2}
+      - when: 'quest(39) == 3'
+        html: {id: orena3}
+      - when: 'quest(39) == 4'
+        html: {id: orena4}
+      - when: 'quest(39) == 5'
+        html: {id: orena5}
+      - when: 'quest(39) == 6'
+        html: {id: orena6}
+      - when: 'quest(39) == 7'
+        html: {id: orena7}
+      - when: 'quest(39) == 8'
+        html: {id: orena8}
+      - when: 'quest(39) == 9'
+        html: {id: orena9}
+      - when: 'quest(39) == 10'
+        html: {id: orena10}
+      - when: 'quest(39) == 11'
+        html: {id: orena11}
+      - when: 'quest(39) == 12'
+        html: {id: orena12}
+      - when: 'quest(39) == 13'
+        html: {id: orena13}
+  - npc_ids: [50114] # 齊柯
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orenh14}
+      - when: 'quest(39) == 1'
+        html: {id: orenh3}
+      - when: 'quest(39) == 2'
+        html: {id: orenh4}
+      - when: 'quest(39) == 3'
+        html: {id: orenh5}
+      - when: 'quest(39) == 4'
+        html: {id: orenh6}
+      - when: 'quest(39) == 5'
+        html: {id: orenh7}
+      - when: 'quest(39) == 6'
+        html: {id: orenh1}
+      - when: 'quest(39) == 7'
+        html: {id: orenh0}
+      - when: 'quest(39) == 8'
+        html: {id: orenh8}
+      - when: 'quest(39) == 9'
+        html: {id: orenh9}
+      - when: 'quest(39) == 10'
+        html: {id: orenh10}
+      - when: 'quest(39) == 11'
+        html: {id: orenh11}
+      - when: 'quest(39) == 12'
+        html: {id: orenh12}
+      - when: 'quest(39) == 13'
+        html: {id: orenh13}
+  - npc_ids: [50115] # 賈魯曼
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: oreno0}
+      - when: 'quest(39) == 1'
+        html: {id: oreno3}
+      - when: 'quest(39) == 2'
+        html: {id: oreno4}
+      - when: 'quest(39) == 3'
+        html: {id: oreno5}
+      - when: 'quest(39) == 4'
+        html: {id: oreno6}
+      - when: 'quest(39) == 5'
+        html: {id: oreno7}
+      - when: 'quest(39) == 6'
+        html: {id: oreno8}
+      - when: 'quest(39) == 7'
+        html: {id: oreno9}
+      - when: 'quest(39) == 8'
+        html: {id: oreno10}
+      - when: 'quest(39) == 9'
+        html: {id: oreno11}
+      - when: 'quest(39) == 10'
+        html: {id: oreno12}
+      - when: 'quest(39) == 11'
+        html: {id: oreno13}
+      - when: 'quest(39) == 12'
+        html: {id: oreno14}
+      - when: 'quest(39) == 13'
+        html: {id: oreno1}
+  - npc_ids: [50116] # 奇溫
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orend14}
+      - when: 'quest(39) == 1'
+        html: {id: orend3}
+      - when: 'quest(39) == 2'
+        html: {id: orend1}
+      - when: 'quest(39) == 3'
+        html: {id: orend0}
+      - when: 'quest(39) == 4'
+        html: {id: orend4}
+      - when: 'quest(39) == 5'
+        html: {id: orend5}
+      - when: 'quest(39) == 6'
+        html: {id: orend6}
+      - when: 'quest(39) == 7'
+        html: {id: orend7}
+      - when: 'quest(39) == 8'
+        html: {id: orend8}
+      - when: 'quest(39) == 9'
+        html: {id: orend9}
+      - when: 'quest(39) == 10'
+        html: {id: orend10}
+      - when: 'quest(39) == 11'
+        html: {id: orend11}
+      - when: 'quest(39) == 12'
+        html: {id: orend12}
+      - when: 'quest(39) == 13'
+        html: {id: orend13}
+  - npc_ids: [50117] # 希利亞
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orene14}
+      - when: 'quest(39) == 1'
+        html: {id: orene3}
+      - when: 'quest(39) == 2'
+        html: {id: orene4}
+      - when: 'quest(39) == 3'
+        html: {id: orene1}
+      - when: 'quest(39) == 4'
+        html: {id: orene0}
+      - when: 'quest(39) == 5'
+        html: {id: orene5}
+      - when: 'quest(39) == 6'
+        html: {id: orene6}
+      - when: 'quest(39) == 7'
+        html: {id: orene7}
+      - when: 'quest(39) == 8'
+        html: {id: orene8}
+      - when: 'quest(39) == 9'
+        html: {id: orene9}
+      - when: 'quest(39) == 10'
+        html: {id: orene10}
+      - when: 'quest(39) == 11'
+        html: {id: orene11}
+      - when: 'quest(39) == 12'
+        html: {id: orene12}
+      - when: 'quest(39) == 13'
+        html: {id: orene13}
+  - npc_ids: [50119] # 奧西利亞
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orenf14}
+      - when: 'quest(39) == 1'
+        html: {id: orenf3}
+      - when: 'quest(39) == 2'
+        html: {id: orenf4}
+      - when: 'quest(39) == 3'
+        html: {id: orenf5}
+      - when: 'quest(39) == 4'
+        html: {id: orenf1}
+      - when: 'quest(39) == 5'
+        html: {id: orenf0}
+      - when: 'quest(39) == 6'
+        html: {id: orenf6}
+      - when: 'quest(39) == 7'
+        html: {id: orenf7}
+      - when: 'quest(39) == 8'
+        html: {id: orenf8}
+      - when: 'quest(39) == 9'
+        html: {id: orenf9}
+      - when: 'quest(39) == 10'
+        html: {id: orenf10}
+      - when: 'quest(39) == 11'
+        html: {id: orenf11}
+      - when: 'quest(39) == 12'
+        html: {id: orenf12}
+      - when: 'quest(39) == 13'
+        html: {id: orenf13}
+  - npc_ids: [50120] # 賀伯
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: oreni14}
+      - when: 'quest(39) == 1'
+        html: {id: oreni3}
+      - when: 'quest(39) == 2'
+        html: {id: oreni4}
+      - when: 'quest(39) == 3'
+        html: {id: oreni5}
+      - when: 'quest(39) == 4'
+        html: {id: oreni6}
+      - when: 'quest(39) == 5'
+        html: {id: oreni7}
+      - when: 'quest(39) == 6'
+        html: {id: oreni8}
+      - when: 'quest(39) == 7'
+        html: {id: oreni1}
+      - when: 'quest(39) == 8'
+        html: {id: oreni0}
+      - when: 'quest(39) == 9'
+        html: {id: oreni9}
+      - when: 'quest(39) == 10'
+        html: {id: oreni10}
+      - when: 'quest(39) == 11'
+        html: {id: oreni11}
+      - when: 'quest(39) == 12'
+        html: {id: oreni12}
+      - when: 'quest(39) == 13'
+        html: {id: oreni13}
+  - npc_ids: [50121] # 胡尼
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: oreng14}
+      - when: 'quest(39) == 1'
+        html: {id: oreng3}
+      - when: 'quest(39) == 2'
+        html: {id: oreng4}
+      - when: 'quest(39) == 3'
+        html: {id: oreng5}
+      - when: 'quest(39) == 4'
+        html: {id: oreng6}
+      - when: 'quest(39) == 5'
+        html: {id: oreng1}
+      - when: 'quest(39) == 6'
+        html: {id: oreng0}
+      - when: 'quest(39) == 7'
+        html: {id: oreng7}
+      - when: 'quest(39) == 8'
+        html: {id: oreng8}
+      - when: 'quest(39) == 9'
+        html: {id: oreng9}
+      - when: 'quest(39) == 10'
+        html: {id: oreng10}
+      - when: 'quest(39) == 11'
+        html: {id: oreng11}
+      - when: 'quest(39) == 12'
+        html: {id: oreng12}
+      - when: 'quest(39) == 13'
+        html: {id: oreng13}
+  - npc_ids: [50122] # 托克
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orenj14}
+      - when: 'quest(39) == 1'
+        html: {id: orenj3}
+      - when: 'quest(39) == 2'
+        html: {id: orenj4}
+      - when: 'quest(39) == 3'
+        html: {id: orenj5}
+      - when: 'quest(39) == 4'
+        html: {id: orenj6}
+      - when: 'quest(39) == 5'
+        html: {id: orenj7}
+      - when: 'quest(39) == 6'
+        html: {id: orenj8}
+      - when: 'quest(39) == 7'
+        html: {id: orenj9}
+      - when: 'quest(39) == 8'
+        html: {id: orenj1}
+      - when: 'quest(39) == 9'
+        html: {id: orenj0}
+      - when: 'quest(39) == 10'
+        html: {id: orenj10}
+      - when: 'quest(39) == 11'
+        html: {id: orenj11}
+      - when: 'quest(39) == 12'
+        html: {id: orenj12}
+      - when: 'quest(39) == 13'
+        html: {id: orenj13}
+  - npc_ids: [50123] # 迦利溫
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orenk14}
+      - when: 'quest(39) == 1'
+        html: {id: orenk3}
+      - when: 'quest(39) == 2'
+        html: {id: orenk4}
+      - when: 'quest(39) == 3'
+        html: {id: orenk5}
+      - when: 'quest(39) == 4'
+        html: {id: orenk6}
+      - when: 'quest(39) == 5'
+        html: {id: orenk7}
+      - when: 'quest(39) == 6'
+        html: {id: orenk8}
+      - when: 'quest(39) == 7'
+        html: {id: orenk9}
+      - when: 'quest(39) == 8'
+        html: {id: orenk10}
+      - when: 'quest(39) == 9'
+        html: {id: orenk1}
+      - when: 'quest(39) == 10'
+        html: {id: orenk0}
+      - when: 'quest(39) == 11'
+        html: {id: orenk11}
+      - when: 'quest(39) == 12'
+        html: {id: orenk12}
+      - when: 'quest(39) == 13'
+        html: {id: orenk13}
+  - npc_ids: [50124] # 波利卡
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orenm14}
+      - when: 'quest(39) == 1'
+        html: {id: orenm3}
+      - when: 'quest(39) == 2'
+        html: {id: orenm4}
+      - when: 'quest(39) == 3'
+        html: {id: orenm5}
+      - when: 'quest(39) == 4'
+        html: {id: orenm6}
+      - when: 'quest(39) == 5'
+        html: {id: orenm7}
+      - when: 'quest(39) == 6'
+        html: {id: orenm8}
+      - when: 'quest(39) == 7'
+        html: {id: orenm9}
+      - when: 'quest(39) == 8'
+        html: {id: orenm10}
+      - when: 'quest(39) == 9'
+        html: {id: orenm11}
+      - when: 'quest(39) == 10'
+        html: {id: orenm12}
+      - when: 'quest(39) == 11'
+        html: {id: orenm1}
+      - when: 'quest(39) == 12'
+        html: {id: orenm0}
+      - when: 'quest(39) == 13'
+        html: {id: orenm13}
+  - npc_ids: [50125] # 吉伯特
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orenl14}
+      - when: 'quest(39) == 1'
+        html: {id: orenl3}
+      - when: 'quest(39) == 2'
+        html: {id: orenl4}
+      - when: 'quest(39) == 3'
+        html: {id: orenl5}
+      - when: 'quest(39) == 4'
+        html: {id: orenl6}
+      - when: 'quest(39) == 5'
+        html: {id: orenl7}
+      - when: 'quest(39) == 6'
+        html: {id: orenl8}
+      - when: 'quest(39) == 7'
+        html: {id: orenl9}
+      - when: 'quest(39) == 8'
+        html: {id: orenl10}
+      - when: 'quest(39) == 9'
+        html: {id: orenl11}
+      - when: 'quest(39) == 10'
+        html: {id: orenl1}
+      - when: 'quest(39) == 11'
+        html: {id: orenl0}
+      - when: 'quest(39) == 12'
+        html: {id: orenl12}
+      - when: 'quest(39) == 13'
+        html: {id: orenl13}
+  - npc_ids: [50126] # 傑瑞
+    first:
+      - when: 'quest(39) == 255'
+        html: {id: orenn14}
+      - when: 'quest(39) == 1'
+        html: {id: orenn3}
+      - when: 'quest(39) == 2'
+        html: {id: orenn4}
+      - when: 'quest(39) == 3'
+        html: {id: orenn5}
+      - when: 'quest(39) == 4'
+        html: {id: orenn6}
+      - when: 'quest(39) == 5'
+        html: {id: orenn7}
+      - when: 'quest(39) == 6'
+        html: {id: orenn8}
+      - when: 'quest(39) == 7'
+        html: {id: orenn9}
+      - when: 'quest(39) == 8'
+        html: {id: orenn10}
+      - when: 'quest(39) == 9'
+        html: {id: orenn11}
+      - when: 'quest(39) == 10'
+        html: {id: orenn12}
+      - when: 'quest(39) == 11'
+        html: {id: orenn13}
+      - when: 'quest(39) == 12'
+        html: {id: orenn1}
+      - when: 'quest(39) == 13'
+        html: {id: orenn0}
+  - npc_ids: [70009] # 吉倫
+    first:
+      - when: royal
+        html: {id: gerengp1}
+      - when: knight
+        html: {id: gerengk1}
+      - when: elf
+        html: {id: gerenge1}
+      - when: wizard
+        first:
+          - when: 'level >= 30'
+            first:
+              - when: 'quest(1) == 255'
+                first:
+                  - when: 'quest(2) >= 4'
+                    html: {id: gerengw3}
+                  - when: 'quest(2) >= 3'
+                    html: {id: gerengT4}
+                  - when: 'quest(2) >= 2'
+                    html: {id: gerengT3}
+                  - when: 'quest(2) >= 1'
+                    html: {id: gerengT2}
+                  - html: {id: gerengT1}
+              - html: {id: gerengw3}
+          - html: {id: gerengw3}
+      - when: darkelf
+        html: {id: gerengde1}
+  - npc_ids: [70011] # 港口主人
+    when: night
+    html: {id: shipEvI6}
+  - npc_ids: [70087] # 賽帝亞
+    when: darkelf
+    html: {id: sedia}
+  - npc_ids: [70099] # 庫伯
+    when: 'quest(11) != 255 && level > 13'
+    html: {id: kuper1}
+  - npc_ids: [70506] # 蘿芭
+    first:
+      - when: 'royal || wizard'
+        html: {id: en0101}
+      - when: 'knight || elf || darkelf'
+        html: {id: en0102}
+  - npc_ids: [70512] # 治療師
+    when: 'level >= 25'
+    html: {id: jpe0102}
+  - npc_ids: [70514] # 加速師
+    when: 'level >= 25'
+    html: {id: jpe0092}
+  - npc_ids: [70522] # 甘特
+    first:
+      - when: royal
+        first:
+          - when: 'level >= 15'
+            first:
+              - when: 'quest(1) == 2 || quest(1) == 255'
+                html: {id: gunterp11}
+              - html: {id: gunterp9}
+          - html: {id: gunterp12}
+      - when: knight
+        first:
+          - when: 'quest(2) == 0'
+            html: {id: gunterk9}
+          - when: 'quest(2) == 1'
+            html: {id: gunterkE1}
+          - when: 'quest(2) == 2'
+            html: {id: gunterkE2}
+          - when: 'quest(2) >= 3'
+            html: {id: gunterkE3}
+      - when: elf
+        html: {id: guntere1}
+      - when: wizard
+        html: {id: gunterw1}
+      - when: darkelf
+        html: {id: gunterde1}
+  - npc_ids: [70531] # 詹姆
+    when: 'wizard && level >= 15'
+    first:
+      - when: 'quest(1) == 255'
+        html: {id: jem6}
+      - html: {id: jem1}
+  - npc_ids: [70545] # 李察
+    when: 'royal && quest(3) >= 1 && quest(3) != 255'
+    first:
+      - when: 'item(40586) >= 1'
+        html: {id: richard4}
+      - html: {id: richard1}
+  - npc_ids: [70553] # 伊賽馬利
+    first:
+      - when: 'castle(1)'
+        first:
+          - when: clan_leader
+            html: {id: ishmael1}
+          - html: {id: ishmael6, args: ['$name']}
+      - html: {id: ishmael7}
+  - npc_ids: [70554] # 傑羅
+    when: royal
+    first:
+      - when: 'level >= 15'
+        first:
+          - when: 'quest(1) == 1'
+            html: {id: zero5}
+          - when: 'quest(1) == 255'
+            html: {id: zero1}
+          - html: {id: zero1}
+      - html: {id: zero6}
+  - npc_ids: [70555] # 吉姆
+    when: 'poly == 2374'
+    first:
+      - when: knight
+        first:
+          - when: 'quest(2) == 6'
+            html: {id: jim2}
+          - html: {id: jim4}
+      - html: {id: jim4}
+  - npc_ids: [70623] # 歐比
+    first:
+      - when: 'castle(4)'
+        first:
+          - when: clan_leader
+            html: {id: orville1}
+          - html: {id: orville6, args: ['$name']}
+      - html: {id: orville7}
+  - npc_ids: [70653] # 馬沙
+    first:
+      - when: 'royal && level >= 45 && quest(2) == 255'
+        first:
+          - when: 'quest(3) == 255'
+            html: {id: masha4}
+          - when: 'quest(3) >= 1'
+            html: {id: masha3}
+          - html: {id: masha1}
+      - when: 'knight && level >= 45 && quest(2) == 255'
+        first:
+          - when: 'quest(3) == 255'
+            html: {id: mashak3}
+          - when: 'quest(3) == 0'
+            html: {id: mashak1}
+          - when: 'quest(3) >= 1'
+            html: {id: mashak2}
+      - when: 'elf && level >= 45 && quest(2) == 255'
+        first:
+          - when: 'quest(3) == 255'
+            html: {id: mashae3}
+          - when: 'quest(3) >= 1'
+            html: {id: mashae2}
+          - html: {id: mashae1}
+  - npc_ids: [70665] # 波天芬
+    first:
+      - when: 'castle(6)'
+        first:
+          - when: clan_leader
+            html: {id: potempin1}
+          - html: {id: potempin6, args: ['$name']}
+      - html: {id: potempin7}
+  - npc_ids: [70711] # 巨人長老
+    when: knight
+    first:
+      - when: 'quest(3) == 2 && item(20026) >= 1'
+        html: {id: giantk1}
+      - when: 'quest(3) == 3'
+        html: {id: giantk2}
+      - when: 'quest(3) >= 4'
+        html: {id: giantk3}
+  - npc_ids: [70715] # 志武
+    when: knight
+    first:
+      - when: 'quest(3) == 1'
+        html: {id: jimuk1}
+      - when: 'quest(3) >= 2'
+        html: {id: jimuk2}
+  - npc_ids: [70721] # 提蒙
+    first:
+      - when: 'castle(7)'
+        first:
+          - when: clan_leader
+            html: {id: timon1}
+          - html: {id: timon6, args: ['$name']}
+      - html: {id: timon7}
+  - npc_ids: [70724] # 希托
+    when: elf
+    first:
+      - when: 'quest(3) >= 4'
+        html: {id: heit5}
+      - when: 'quest(3) >= 3'
+        html: {id: heit3}
+      - when: 'quest(3) >= 2'
+        html: {id: heit2}
+      - when: 'quest(3) >= 1'
+        html: {id: heit1}
+  - npc_ids: [70739] # 迪嘉勒廷
+    when: 'level >= 50 && quest(3) == 255'
+    first:
+      - when: royal
+        first:
+          - when: 'quest(4) == 0'
+            html: {id: dicardingp1}
+          - when: 'quest(4) == 255'
+            html: {id: dicardingp15}
+          - when: 'quest(4) >= 5'
+            first:
+              - when: 'item(49241) >= 1'
+                html: {id: dicardingp13}
+              - html: {id: dicardingp11}
+          - when: 'quest(4) >= 4'
+            html: {id: dicardingp10}
+          - when: 'quest(4) >= 3'
+            html: {id: dicardingp8}
+          - when: 'quest(4) >= 2'
+            html: {id: dicardingp5}
+          - when: 'quest(4) >= 1'
+            html: {id: dicardingp4}
+      - when: knight
+        first:
+          - when: 'quest(4) == 0'
+            html: {id: dicardingk1}
+          - when: 'quest(4) == 255'
+            html: {id: dicardingk16}
+          - when: 'quest(4) >= 5'
+            first:
+              - when: 'item(49241) >= 1'
+                html: {id: dicardingk14}
+              - html: {id: dicardingk12}
+          - when: 'quest(4) >= 4'
+            html: {id: dicardingk11}
+          - when: 'quest(4) >= 3'
+            first:
+              - when: 'item(49161) >= 10'
+                html: {id: dicardingk9}
+              - html: {id: dicardingk8}
+          - when: 'quest(4) >= 2'
+            html: {id: dicardingk5}
+          - when: 'quest(4) >= 1'
+            html: {id: dicardingk4}
+      - when: elf
+        first:
+          - when: 'quest(4) == 0'
+            html: {id: dicardinge1}
+          - when: 'quest(4) == 255'
+            html: {id: dicardinge17}
+          - when: 'quest(4) >= 6'
+            first:
+              - when: 'item(49241) >= 1'
+                html: {id: dicardinge15}
+              - html: {id: dicardinge13}
+          - when: 'quest(4) >= 5'
+            html: {id: dicardinge12}
+          - when: 'quest(4) >= 4'
+            html: {id: dicardinge9}
+          - when: 'quest(4) >= 3'
+            html: {id: dicardinge8}
+          - when: 'quest(4) >= 2'
+            html: {id: dicardinge5}
+          - when: 'quest(4) >= 1'
+            html: {id: dicardinge4}
+      - when: wizard
+        first:
+          - when: 'quest(4) == 0'
+            html: {id: dicardingw1}
+          - when: 'quest(4) == 255'
+            html: {id: dicardingw15}
+          - when: 'quest(4) >= 5'
+            first:
+              - when: 'item(49241) >= 1'
+                html: {id: dicardingw13}
+              - html: {id: dicardingw11}
+          - when: 'quest(4) >= 4'
+            html: {id: dicardingw10}
+          - when: 'quest(4) >= 3'
+            html: {id: dicardingw6}
+          - when: 'quest(4) >= 2 && item(49164) >= 1'
+            html: {id: dicardingw5}
+          - when: 'quest(4) >= 1'
+            html: {id: dicardingw4}
+  - npc_ids: [70744] # 羅吉
+    when: darkelf
+    first:
+      - when: 'quest(3) >= 5'
+        html: {id: roje14}
+      - when: 'quest(3) >= 4'
+        html: {id: roje13}
+      - when: 'quest(3) >= 3'
+        html: {id: roje12}
+      - when: 'quest(3) >= 2'
+        html: {id: roje11}
+      - html: {id: roje15}
+  - npc_ids: [70763] # 塔拉斯
+    when: wizard
+    first:
+      - when: 'quest(2) == 255 && level >= 45'
+        first:
+          - when: 'quest(3) >= 1 && quest(3) != 255'
+            html: {id: talassmq2}
+          - when: 'quest(3) <= 0'
+            html: {id: talassmq1}
+      - when: 'quest(2) == 4'
+        html: {id: talassE1}
+      - when: 'quest(2) == 5'
+        html: {id: talassE2}
+  - npc_ids: [70775] # 馬克
+    when: 'knight && level >= 30 && quest(1) == 255'
+    first:
+      - when: 'quest(2) == 0'
+        html: {id: mark1}
+      - html: {id: mark2}
+  - npc_ids: [70776] # 麥
+    when: royal
+    first:
+      - when: 'quest(3) == 1'
+        html: {id: meg1}
+      - when: 'quest(3) == 2 && quest(3) <= 3'
+        html: {id: meg2}
+      - when: 'quest(3) >= 4'
+        html: {id: meg3}
+  - npc_ids: [70779] # 看守螞蟻
+    first:
+      - when: poly == 2437
+        html: {id: ants3}
+      - when: poly == 2438 && royal && quest(2) == 1 && item(40547) == 0
+        html: {id: ants1}
+      - when: poly == 2438
+        html: {id: antsn}
+  - npc_ids: [70782] # 搜查螞蟻
+    when: 'poly == 2437'
+    first:
+      - when: royal
+        first:
+          - when: 'quest(2) == 1'
+            html: {id: ant1}
+          - html: {id: ant3}
+      - html: {id: ant3}
+  - npc_ids: [70783] # 艾莉亞
+    when: 'royal && level >= 30 && quest(1) == 255'
+    first:
+      - when: 'quest(2) == 255'
+        html: {id: aria3}
+      - when: 'quest(2) == 1'
+        html: {id: aria2}
+      - html: {id: aria1}
+  - npc_ids: [70784] # 阿特曼德
+    first:
+      - when: 'castle(3)'
+        first:
+          - when: clan_leader
+            html: {id: othmond1}
+          - html: {id: othmond6, args: ['$name']}
+      - html: {id: othmond7}
+  - npc_ids: [70794] # 傑瑞德
+    first:
+      - when: royal
+        html: {id: gerardp1}
+      - when: knight
+        first:
+          - when: 'quest(2) == 255'
+            html: {id: gerardkEcg}
+          - when: 'quest(2) < 3'
+            html: {id: gerardk7}
+          - when: 'quest(2) == 3'
+            html: {id: gerardkE1}
+          - when: 'quest(2) == 4'
+            html: {id: gerardkE2}
+          - when: 'quest(2) == 5'
+            html: {id: gerardkE3}
+          - when: 'quest(2) >= 6'
+            html: {id: gerardkE4}
+      - when: elf
+        html: {id: gerarde1}
+      - when: wizard
+        html: {id: gerardw1}
+      - when: darkelf
+        html: {id: gerardde1}
+  - npc_ids: [70796] # 德漢
+    when: 'quest(11) != 255 && level > 13'
+    html: {id: dunham1}
+  - npc_ids: [70798] # 瑞奇
+    when: knight
+    first:
+      - when: 'level >= 15'
+        first:
+          - when: 'quest(1) >= 1'
+            html: {id: riky5}
+          - html: {id: riky1}
+      - html: {id: riky6}
+  - npc_ids: [70802] # 亞南
+    when: 'knight && level >= 15'
+    first:
+      - when: 'quest(1) == 255'
+        html: {id: aanon7}
+      - when: 'quest(1) == 1'
+        html: {id: aanon4}
+  - npc_ids: [70811] # 萊拉
+    first:
+      - when: 'quest(10) >= 1'
+        html: {id: lyraEv3}
+      - html: {id: lyraEv1}
+  - npc_ids: [70822] # 沙罕阿吐巴
+    first:
+      - when: 'castle(2)'
+        first:
+          - when: clan_leader
+            html: {id: seghem1}
+          - html: {id: seghem6, args: ['$name']}
+      - html: {id: seghem7}
+  - npc_ids: [70824] # 刺客首領護衛
+    when: darkelf
+    first:
+      - when: 'poly == 8783'
+        first:
+          - when: 'quest(3) == 1'
+            html: {id: assassin1}
+          - when: 'quest(3) == 2'
+            html: {id: assassin2}
+          - html: {id: assassin3}
+      - html: {id: assassin3}
+  - npc_ids: [70826] # 歐斯
+    when: elf
+    first:
+      - when: 'level >= 15'
+        first:
+          - when: 'quest(1) == 255'
+            html: {id: oth5}
+          - html: {id: oth1}
+      - html: {id: oth6}
+  - npc_ids: [70838] # 娜魯帕
+    first:
+      - when: 'royal || knight || wizard || dragonknight || illusionist'
+        html: {id: nerupam1}
+      - when: 'darkelf && (lawful <= -1)'
+        html: {id: nerupaM2}
+      - when: darkelf
+        html: {id: nerupace1}
+      - when: elf
+        html: {id: nerupae1}
+  - npc_ids: [70841] # 里迪
+    first:
+      - when: elf
+        html: {id: luudielE1}
+      - when: darkelf
+        html: {id: luudielCE1}
+      - html: {id: luudiel1}
+  - npc_ids: [70844] # 迷幻森林之母
+    when: elf
+    first:
+      - when: 'level >= 30'
+        first:
+          - when: 'quest(1) == 255'
+            first:
+              - when: 'quest(2) == 255'
+                html: {id: motherEE3}
+              - when: 'quest(2) >= 1'
+                html: {id: motherEE2}
+              - when: 'quest(2) <= 0'
+                html: {id: motherEE1}
+          - html: {id: mothere1}
+      - html: {id: mothere1}
+  - npc_ids: [70853] # 精靈公主
+    when: elf && quest(2) == 1 && item(40592) == 0
+    first:
+      - when: rand(2) == 0
+        html: {id: fairyp2}
+      - html: {id: fairyp1}
+  - npc_ids: [70880] # 費雪
+    first:
+      - when: 'castle(5)'
+        first:
+          - when: clan_leader
+            html: {id: fisher1}
+          - html: {id: fisher6, args: ['$name']}
+      - html: {id: fisher7}
+  - npc_ids: [70885] # 康
+    when: darkelf
+    first:
+      - when: 'level >= 15'
+        first:
+          - when: 'quest(1) == 255'
+            html: {id: kanguard3}
+          - when: 'quest(1) >= 1'
+            html: {id: kanguard2}
+          - html: {id: kanguard1}
+      - html: {id: kanguard5}
+  - npc_ids: [70892] # 倫得
+    when: darkelf
+    first:
+      - when: 'level >= 30'
+        first:
+          - when: 'quest(1) == 255'
+            first:
+              - when: 'quest(2) == 255'
+                html: {id: ronde5}
+              - when: 'quest(2) >= 2'
+                html: {id: ronde3}
+              - when: 'quest(2) >= 1'
+                html: {id: ronde2}
+              - html: {id: ronde1}
+          - html: {id: ronde7}
+      - html: {id: ronde7}
+  - npc_ids: [70895] # 布魯迪卡
+    when: darkelf
+    first:
+      - when: 'level >= 45'
+        first:
+          - when: 'quest(2) == 255'
+            first:
+              - when: 'quest(3) == 255'
+                first:
+                  - when: 'level < 50'
+                    html: {id: bluedikaq3}
+                  - when: 'quest(4) == 255'
+                    html: {id: bluedikaq8}
+                  - when: 'quest(4) >= 1'
+                    html: {id: bluedikaq7}
+                  - html: {id: bluedikaq6}
+              - when: 'quest(3) >= 1'
+                html: {id: bluedikaq2}
+              - html: {id: bluedikaq1}
+          - html: {id: bluedikaq5}
+      - html: {id: bluedikaq5}
+  - npc_ids: [70904] # 庫普
+    when: 'darkelf && quest(3) == 1'
+    html: {id: koup12}
+  - npc_ids: [70906] # 奇馬
+    when: 'darkelf && level >= 50'
+    first:
+      - when: 'quest(4) == 255 || quest(4) >= 4'
+        html: {id: kimaq4}
+      - when: 'quest(4) == 3'
+        html: {id: kimaq3}
+      - when: 'quest(4) >= 1'
+        set_quest: {id: 4, step: 2}
+        html: {id: kimaq1}
+      - html: {id: kima1}
+  - npc_ids: [70957, 81209] # 羅伊
+    first:
+      - when: item(41003) == 0
+        html: {id: roi1}
+      - html: {id: roi2}
+  - npc_ids: [70997] # 70997
+    first:
+      - when: 'quest(20) == 0'
+        html: {id: jpe0011}
+      - when: 'quest(20) == 1'
+        html: {id: jpe0015}
+  - npc_ids: [70998] # 歌唱之島嚮導師
+    first:
+      - when: 'level < 3'
+        html: {id: en0301}
+      - when: 'level >= 3 && level < 7'
+        html: {id: en0302}
+      - when: 'level >= 7 && level < 9'
+        html: {id: en0303}
+      - when: 'level >= 9 && level < 12'
+        html: {id: en0304}
+      - when: 'level >= 12 && level < 13'
+        html: {id: en0305}
+      - when: 'level >= 13 && level < 25'
+        html: {id: en0306}
+      - html: {id: en0307}
+  - npc_ids: [70999] # 艾力克斯
+    first:
+      - when: 'level < 3'
+        html: {id: jpe0021}
+      - when: 'quest(20) < 2'
+        html: {id: jpe0022}
+      - when: 'quest(22) == 255'
+        html: {id: jpe0023}
+      - when: 'level >= 10 && level < 25'
+        first:
+          - when: 'item(41227) >= 1'
+            html: {id: jpe0023}
+          - when: royal
+            html: {id: jpe0024p}
+          - when: knight
+            html: {id: jpe0024k}
+          - when: elf
+            html: {id: jpe0024e}
+          - when: wizard
+            html: {id: jpe0024w}
+          - when: darkelf
+            html: {id: jpe0024d}
+      - when: 'level > 25'
+        html: {id: jpe0023}
+      - html: {id: jpe0021}
+  - npc_ids: [71000] # 艾力克斯
+    first:
+      - when: 'level < 3'
+        html: {id: jpe0031}
+      - when: 'quest(20) < 2'
+        html: {id: jpe0035}
+      - html: {id: jpe0036}
+  - npc_ids: [71002] # 71002
+    first:
+      - when: 'level < 13'
+        html: {id: jpe0161}
+      - html: {id: jpe0162}
+  - npc_ids: [71005] # 潘派瑞恩
+    first:
+      - when: 'level < 25'
+        html: {id: jpe0041}
+        do:
+          - when: 'item(41209) >= 1 || item(41210) >= 1 || item(41211) >= 1 || item(41212) >= 1'
+            html: {id: jpe0043}
+          - when: 'item(41213) >= 1'
+            html: {id: jpe0044}
+      - html: {id: jpe0045}
+  - npc_ids: [71009] # 齊柯利
+    when: 'level < 13'
+    html: {id: jpe0071}
+  - npc_ids: [71011] # 布里亞那
+    when: 'level < 13'
+    html: {id: jpe0061}
+  - npc_ids: [71013] # 卡連
+    first:
+      - when: darkelf && level < 14
+        html: {id: karen1}
+      - when: darkelf
+        html: {id: karen4}
+      - html: {id: karen2}
+  - npc_ids: [71014] # 村莊治安警衛團
+    when: 'level < 13'
+    html: {id: en0241}
+  - npc_ids: [71015] # 村莊治安警衛團
+    first:
+      - when: 'level < 13'
+        html: {id: en0261}
+      - when: 'level >= 13 && level < 25'
+        html: {id: en0262}
+  - npc_ids: [71018] # 菲達
+    first:
+      - when: 'level < 12'
+        html: {id: jpe0133}
+      - when: 'level >= 12 && level < 25'
+        first:
+          - when: 'item(41240) >= 1'
+            html: {id: jpe0132}
+          - html: {id: jpe0131}
+  - npc_ids: [71019] # 徒弟福托
+    first:
+      - when: 'level < 12'
+        html: {id: jpe0114}
+      - when: 'level >= 12 && level < 25'
+        first:
+          - when: 'item(41239) >= 1'
+            html: {id: jpe0113}
+          - html: {id: jpe0111}
+  - npc_ids: [71020] # 約翰
+    first:
+      - when: 'level < 12'
+        html: {id: jpe0125}
+      - when: 'level >= 12 && level < 25'
+        first:
+          - when: 'item(41231) >= 1'
+            html: {id: jpe0123}
+          - when: 'item(41232) >= 1 || item(41233) >= 1 || item(41234) >= 1 || item(41235) >= 1 || item(41238) >= 1 || item(41239) >= 1 || item(41240) >= 1'
+            html: {id: jpe0126}
+  - npc_ids: [71021] # 骨頭加工師麥提
+    first:
+      - when: 'level < 12'
+        html: {id: en0197}
+      - when: 'level >= 12 && level < 25'
+        html: {id: en0191}
+  - npc_ids: [71022] # 骨頭加工師志男
+    first:
+      - when: 'level < 12'
+        html: {id: jpe0155}
+      - when: 'level >= 12 && level < 25 && (item(41230) >= 1 || item(41231) >= 1 || item(41232) >= 1 || item(41233) >= 1 || item(41235) >= 1 || item(41238) >= 1 || item(41239) >= 1 || item(41240) >= 1)'
+        html: {id: jpe0158}
+  - npc_ids: [71023] # 骨頭加工師凱
+    first:
+      - when: 'level < 12'
+        html: {id: jpe0145}
+      - when: 'level >= 12 && level < 25'
+        first:
+          - when: 'item(41233) >= 1 || item(41234) >= 1'
+            html: {id: jpe0143}
+          - when: 'item(41238) >= 1 || item(41239) >= 1 || item(41240) >= 1'
+            html: {id: jpe0147}
+          - when: 'item(41235) >= 1 || item(41236) >= 1 || item(41237) >= 1'
+            html: {id: jpe0144}
+  - npc_ids: [71025] # 卡斯金
+    first:
+      - when: 'level < 10'
+        html: {id: jpe0086}
+      - when: 'level >= 10 && level < 25'
+        first:
+          - when: 'item(41226) >= 1'
+            html: {id: jpe0084}
+          - when: 'item(41225) >= 1'
+            html: {id: jpe0083}
+          - when: 'item(40653) >= 1 || item(40613) >= 1'
+            html: {id: jpe0081}
+  - npc_ids: [71026] # 小柯
+    first:
+      - when: 'level < 10'
+        html: {id: en0113}
+      - when: 'level >= 10 && level < 25'
+        html: {id: en0111}
+      - when: 'level > 25'
+        html: {id: en0112}
+  - npc_ids: [71027] # 昆
+    first:
+      - when: 'level < 10'
+        html: {id: en0283}
+      - when: 'level >= 10 && level < 25'
+        html: {id: en0281}
+      - when: 'level > 25'
+        html: {id: en0282}
+  - npc_ids: [71031] # 傭兵連長
+    when: 'level < 25'
+    html: {id: en0081}
+  - npc_ids: [71032] # 冒險者艾塔
+    first:
+      - when: elf
+        html: {id: en0091e}
+      - when: darkelf
+        html: {id: en0091d}
+      - when: knight
+        html: {id: en0091k}
+      - when: wizard
+        html: {id: en0091w}
+      - when: royal
+        html: {id: en0091p}
+  - npc_ids: [71033] # 哈米特
+    when: 'item(41228) >= 1'
+    first:
+      - when: elf
+        html: {id: en0211e}
+      - when: darkelf
+        html: {id: en0211d}
+      - when: knight
+        html: {id: en0211k}
+      - when: wizard
+        html: {id: en0211w}
+      - when: royal
+        html: {id: en0211p}
+  - npc_ids: [71034] # 拉比
+    when: 'item(41227) >= 1'
+    first:
+      - when: elf
+        html: {id: en0201e}
+      - when: darkelf
+        html: {id: en0201d}
+      - when: knight
+        html: {id: en0201k}
+      - when: wizard
+        html: {id: en0201w}
+      - when: royal
+        html: {id: en0201p}
+  - npc_ids: [71036] # 卡蜜拉的靈魂
+    first:
+      - when: 'quest(32) == 255'
+        html: {id: kamyla26}
+      - when: 'quest(32) == 4 && item(40717) >= 1'
+        html: {id: kamyla15}
+      - when: 'quest(32) == 4'
+        html: {id: kamyla14}
+      - when: 'quest(32) == 3 && item(40630) >= 1'
+        html: {id: kamyla12}
+      - when: 'quest(32) == 3'
+        html: {id: kamyla11}
+      - when: 'quest(32) == 2 && item(40644) >= 1'
+        html: {id: kamyla9}
+      - when: 'quest(32) == 1'
+        html: {id: kamyla8}
+      - when: 'quest(31) == 255 && item(40621) >= 1'
+        html: {id: kamyla1}
+  - npc_ids: [71038] # 諾曼阿吐巴
+    first:
+      - when: 'item(41060) >= 1'
+        first:
+          - when: 'item(41090) >= 1 || item(41091) >= 1 || item(41092) >= 1'
+            html: {id: orcfnoname7}
+          - html: {id: orcfnoname8}
+      - html: {id: orcfnoname1}
+  - npc_ids: [71040] # 諾亞阿吐巴
+    first:
+      - when: 'item(41060) >= 1'
+        first:
+          - when: 'item(41065) >= 1'
+            first:
+              - when: 'item(41086) >= 1 || item(41087) >= 1 || item(41088) >= 1 || item(41089) >= 1'
+                html: {id: orcfnoa6}
+              - html: {id: orcfnoa5}
+          - html: {id: orcfnoa2}
+      - html: {id: orcfnoa1}
+  - npc_ids: [71041] # 弧鄔牟那魯加
+    first:
+      - when: 'item(41060) >= 1'
+        first:
+          - when: 'item(41064) >= 1'
+            first:
+              - when: 'item(41081) >= 1 || item(41082) >= 1 || item(41083) >= 1 || item(41084) >= 1 || item(41085) >= 1'
+                html: {id: orcfhuwoomo2}
+              - html: {id: orcfhuwoomo8}
+          - html: {id: orcfhuwoomo1}
+      - html: {id: orcfhuwoomo5}
+  - npc_ids: [71042] # 巴庫摩那魯加
+    first:
+      - when: 'item(41060) >= 1'
+        first:
+          - when: 'item(41062) >= 1'
+            first:
+              - when: 'item(41071) >= 1 || item(41072) >= 1 || item(41073) >= 1 || item(41074) >= 1 || item(41075) >= 1'
+                html: {id: orcfbakumo2}
+              - html: {id: orcfbakumo8}
+          - html: {id: orcfbakumo1}
+      - html: {id: orcfbakumo5}
+  - npc_ids: [71043] # 可普都達瑪拉
+    first:
+      - when: 'item(41060) >= 1'
+        first:
+          - when: 'item(41063) >= 1'
+            first:
+              - when: 'item(41076) >= 1 || item(41077) >= 1 || item(41078) >= 1 || item(41079) >= 1 || item(41080) >= 1'
+                html: {id: orcfbuka2}
+              - html: {id: orcfbuka8}
+          - html: {id: orcfbuka1}
+      - html: {id: orcfbuka5}
+  - npc_ids: [71044] # 卡麥都達瑪拉
+    first:
+      - when: 'item(41060) >= 1'
+        first:
+          - when: 'item(41061) >= 1'
+            first:
+              - when: 'item(41066) >= 1 || item(41067) >= 1 || item(41068) >= 1 || item(41069) >= 1 || item(41070) >= 1'
+                html: {id: orcfkame2}
+              - html: {id: orcfkame8}
+          - html: {id: orcfkame1}
+      - html: {id: orcfkame5}
+  - npc_ids: [71055] # 路卡音
+    first:
+      - when: 'quest(30) == 3'
+        html: {id: lukein13}
+      - when: 'quest(23) == 255 && quest(30) == 2 && item(40631) >= 1'
+        html: {id: lukein10}
+      - when: 'quest(23) == 255'
+        html: {id: lukein0}
+      - when: 'quest(23) == 11 && item(40716) >= 1'
+        html: {id: lukein9}
+      - when: 'quest(23) >= 1 && quest(23) <= 10'
+        html: {id: lukein8}
+  - npc_ids: [71056] # 希米哲
+    first:
+      - when: 'quest(30) == 4'
+        first:
+          - when: 'item(40631) >= 1'
+            html: {id: SIMIZZ11}
+          - html: {id: SIMIZZ0}
+      - when: 'quest(27) == 2'
+        html: {id: SIMIZZ0}
+      - when: 'quest(27) == 255'
+        html: {id: SIMIZZ15}
+      - when: 'quest(27) == 1'
+        html: {id: SIMIZZ6}
+  - npc_ids: [71057] # 多益
+    when: 'quest(28) == 255'
+    html: {id: doil4b}
+  - npc_ids: [71059] # 陸地安
+    first:
+      - when: 'quest(29) == 255'
+        html: {id: rudian1c}
+      - when: 'quest(29) == 1'
+        html: {id: rudian7}
+      - when: 'quest(28) == 255'
+        html: {id: rudian1b}
+      - html: {id: rudian1a}
+  - npc_ids: [71060] # 萊斯塔
+    first:
+      - when: 'quest(30) == 255'
+        html: {id: resta1e}
+      - when: 'quest(27) == 255'
+        html: {id: resta14}
+      - when: 'quest(30) == 4'
+        html: {id: resta13}
+      - when: 'quest(30) == 3'
+        set_quest: {id: 30, step: 4}
+        html: {id: resta11}
+      - when: 'quest(30) == 2'
+        html: {id: resta16}
+      - when: '(quest(27) == 2 && (quest(31) == 1)) || item(40647) >= 1'
+        html: {id: resta1a}
+      - when: 'quest(31) == 1 || item(40647) >= 1'
+        html: {id: resta1c}
+      - when: 'quest(27) == 2'
+        html: {id: resta1b}
+  - npc_ids: [71061] # 卡得穆斯
+    first:
+      - when: 'quest(31) == 255'
+        html: {id: cadmus1c}
+      - when: 'quest(31) == 3'
+        html: {id: cadmus8}
+      - when: 'quest(31) == 2'
+        html: {id: cadmus1a}
+      - when: 'quest(28) == 255'
+        html: {id: cadmus1b}
+  - npc_ids: [71062] # 卡米特
+    first:
+      - when: quest(31) == 2
+        html: {id: kamit1b}
+      - html: {id: kamit1}
+  - npc_ids: [71063] # 小箱子
+    first:
+      - when: 'quest(24) == 255'
+      - when: 'quest(23) == 1'
+        html: {id: maptbox}
+  - npc_ids: [71064] # 小箱子
+    when: 'quest(23) == 2'
+    first:
+      - when: 'quest(24) == 255'
+        first:
+          - when: 'item(40701) >= 1'
+            html: {id: maptboxa}
+          - html: {id: maptbox0}
+      - html: {id: maptbox0}
+  - npc_ids: [71065] # 小箱子
+    when: 'quest(23) == 3'
+    first:
+      - when: 'quest(24) == 255'
+        first:
+          - when: 'item(40701) >= 1'
+            html: {id: maptboxa}
+          - html: {id: maptbox0}
+      - html: {id: maptbox0}
+  - npc_ids: [71066] # 小箱子
+    when: 'quest(23) == 4'
+    first:
+      - when: 'quest(24) == 255'
+        first:
+          - when: 'item(40701) >= 1'
+            html: {id: maptboxa}
+          - html: {id: maptbox0}
+      - html: {id: maptbox0}
+  - npc_ids: [71067] # 小箱子
+    when: 'quest(23) == 5'
+    first:
+      - when: 'quest(25) == 255'
+        first:
+          - when: 'item(40701) >= 1'
+            html: {id: maptboxd}
+          - html: {id: maptbox0}
+      - html: {id: maptbox0}
+  - npc_ids: [71068] # 小箱子
+    when: 'quest(23) == 6'
+    first:
+      - when: 'quest(25) == 255'
+        first:
+          - when: 'item(40701) >= 1'
+            html: {id: maptboxd}
+          - html: {id: maptbox0}
+      - html: {id: maptbox0}
+  - npc_ids: [71069] # 小箱子
+    when: 'quest(23) == 7'
+    first:
+      - when: 'quest(25) == 255'
+        first:
+          - when: 'item(40701) >= 1'
+            html: {id: maptboxd}
+          - html: {id: maptbox0}
+      - html: {id: maptbox0}
+  - npc_ids: [71070] # 小箱子
+    when: 'quest(23) == 8'
+    first:
+      - when: 'quest(25) == 255'
+        first:
+          - when: 'item(40701) >= 1'
+            html: {id: maptboxd}
+          - html: {id: maptbox0}
+      - html: {id: maptbox0}
+  - npc_ids: [71071] # 小箱子
+    when: 'quest(23) == 9'
+    first:
+      - when: 'quest(25) == 255'
+        first:
+          - when: 'item(40701) >= 1'
+            html: {id: maptboxd}
+          - html: {id: maptbox0}
+      - html: {id: maptbox0}
+  - npc_ids: [71072] # 小箱子
+    when: 'quest(23) == 10'
+    first:
+      - when: 'quest(25) == 255'
+        first:
+          - when: 'item(40701) >= 1'
+            html: {id: maptboxd}
+          - html: {id: maptbox0}
+      - html: {id: maptbox0}
+  - npc_ids: [71074] # 蜥蜴人長老
+    first:
+      - when: 'quest(34) == 255'
+        html: {id: lelder0}
+      - when: 'quest(34) == 3 && item(40634) >= 1'
+        html: {id: lelder12}
+      - when: 'quest(34) == 3'
+        html: {id: lelder11}
+      - when: 'quest(34) == 2 && item(40633) >= 1'
+        html: {id: lelder7}
+      - when: 'quest(34) == 2'
+        html: {id: lelder7b}
+      - when: 'quest(34) == 1'
+        html: {id: lelder7b}
+      - when: 'level >= 40'
+        html: {id: lelder1}
+  - npc_ids: [71075] # 疲憊的蜥蜴人戰士
+    first:
+      - when: quest(34) == 1
+        html: {id: llizard1b}
+      - html: {id: llizard1a}
+  - npc_ids: [71076] # 蜥蜴人青年戰士
+    when: 'quest(34) == 255'
+    html: {id: ylizardb}
+  - npc_ids: [71089] # 福朗克
+    when: 'quest(32) == 2'
+    html: {id: francu12}
+  - npc_ids: [71090] # 試煉水晶
+    first:
+      - when: 'quest(33) == 1 && item(40620) >= 1'
+        html: {id: jcrystal2}
+      - when: 'quest(33) == 1'
+        html: {id: jcrystal3}
+  - npc_ids: [71091] # 試煉水晶
+    when: 'quest(33) == 2 && item(40654) >= 1'
+    html: {id: jcrystall2}
+  - npc_ids: [71092, 71093] # 調查員
+    first:
+      - when: knight && quest(3) == 4
+        html: {id: searcherk1}
+      - html: {id: searcherk4}
+  - npc_ids: [71094] # 安迪亞
+    first:
+      - when: darkelf && quest(4) == 2
+        html: {id: endiaq1}
+      - html: {id: endiaq4}
+  - npc_ids: [71095] # 墮落的靈魂
+    when: darkelf && level >= 50
+    first:
+      - when: quest(4) == 255
+        html: {id: csoulq3}
+      - when: quest(4) >= 3 && players_on_map(306) >= 1
+        html: {id: csoulqn}
+      - when: quest(4) >= 3
+        html: {id: csoulq1}
+  - npc_ids: [71141] # 歐姆礦工
+    when: 'poly == 3887'
+    html: {id: moumthree1}
+  - npc_ids: [71142] # 歐姆礦工
+    when: 'poly == 3887'
+    html: {id: moumtwo1}
+  - npc_ids: [71145] # 歐姆礦工
+    when: 'poly == 3887'
+    html: {id: moumone1}
+  - npc_ids: [71167] # 福林
+    when: 'poly == 3887'
+    html: {id: frim1}
+  - npc_ids: [71168] # 真．冥皇丹特斯
+    when: 'item(41028) >= 1'
+    html: {id: dantes1}
+  - npc_ids: [71181] # 愛瑪伊
+    when: 'sex == 0'
+    html: {id: my2}
+  - npc_ids: [71182] # 伊森
+    when: 'sex == 1'
+    html: {id: sm2}
+  - npc_ids: [71198] # 傭兵團長 多文
+    first:
+      - when: 'quest(71198) == 1'
+        html: {id: tion4}
+      - when: 'quest(71198) == 2'
+        html: {id: tion5}
+      - when: 'quest(71198) == 3'
+        html: {id: tion6}
+      - when: 'quest(71198) == 4'
+        html: {id: tion7}
+      - when: 'quest(71198) == 5'
+        html: {id: tion5}
+      - when: 'item(21059) >= 1'
+        html: {id: tion19}
+  - npc_ids: [71199] # 騎士團長 帝倫
+    first:
+      - when: 'quest(71199) == 1'
+        html: {id: jeron3}
+      - when: 'item(21059) >= 1 || quest(71199) == 255'
+        html: {id: jeron7}
+  - npc_ids: [71200] # 白魔法師皮爾塔
+    when: 'royal && quest(3) == 2 && item(41422) >= 1'
+    take: [{item_id: 41422, amount: 1}]
+    give: [{item_id: 40568, amount: 1}]
+  - npc_ids: [71256] # 羅賓孫
+    first:
+      - when: '!elf'
+        html: {id: robinhood2}
+      - when: 'quest(40) == 255'
+        html: {id: robinhood12}
+      - when: 'quest(40) == 8'
+        first:
+          - when: 'item(40491) >= 30 && item(40495) >= 40 && item(100) >= 1 && item(40509) >= 12 && item(40052) >= 1 && item(40053) >= 1 && item(40054) >= 1 && item(40055) >= 1 && item(41347) >= 1 && item(41350) >= 1'
+            html: {id: robinhood11}
+          - when: 'item(40491) >= 30 && item(40495) >= 40 && item(100) >= 1 && item(40509) >= 12'
+            html: {id: robinhood16}
+          - when: '!(item(40491) >= 30 && item(40495) >= 40 && item(100) >= 1 && item(40509) >= 12)'
+            html: {id: robinhood17}
+      - when: 'quest(40) == 7'
+        first:
+          - when: 'item(41352) >= 4 && item(40618) >= 30 && item(40643) >= 30 && item(40645) >= 30 && item(40651) >= 30 && item(40676) >= 30 && item(40514) >= 20 && item(41351) >= 1 && item(41346) >= 1'
+            html: {id: robinhood9}
+          - when: 'item(41351) >= 1 && item(41352) >= 4'
+            html: {id: robinhood14}
+          - when: 'item(41351) >= 1 && (item(41352) < 4)'
+            html: {id: robinhood15}
+          - when: 'item(41351) >= 1'
+            html: {id: robinhood9}
+          - html: {id: robinhood18}
+      - when: 'quest(40) == 2 || quest(40) == 3 || quest(40) == 4 || quest(40) == 5 || quest(40) == 6'
+        html: {id: robinhood13}
+      - when: 'quest(40) == 1'
+        html: {id: robinhood8}
+      - html: {id: robinhood1}
+  - npc_ids: [71257] # 神官知布烈
+    first:
+      - when: '!elf'
+        html: {id: zybril16}
+      - when: 'quest(40) >= 7'
+        html: {id: zybril19}
+      - when: 'item(41349) >= 1 && quest(40) == 7'
+        html: {id: zybril19}
+      - when: 'item(41349) >= 1 && quest(40) == 6'
+        html: {id: zybril18}
+      - when: 'quest(40) == 6 && (item(41354) < 1)'
+        html: {id: zybril7}
+      - when: 'quest(40) == 6 && item(41354) >= 1'
+        html: {id: zybril17}
+      - when: 'item(41353) >= 1 && item(40514) >= 10 && quest(40) == 5'
+        html: {id: zybril8}
+      - when: 'quest(40) == 5'
+        html: {id: zybril13}
+      - when: 'quest(40) == 4 && item(40048) >= 10 && item(40049) >= 10 && item(40050) >= 10 && item(40051) >= 10'
+        html: {id: zybril7}
+      - when: 'quest(40) == 4'
+        html: {id: zybril12}
+      - when: 'quest(40) == 3'
+        html: {id: zybril3}
+      - when: 'elf && (quest(40) == 2 || (quest(40) == 1))'
+        html: {id: zybril1}
+      - html: {id: zybril1}
+  - npc_ids: [71258] # 瑪勒巴
+    first:
+      - when: 'lawful <= -501'
+        html: {id: marba1}
+      - when: 'royal || darkelf || knight || wizard || dragonknight || illusionist'
+        html: {id: marba2}
+      - when: 'item(40665) >= 1 && (item(40693) >= 1 || item(40694) >= 1 || item(40695) >= 1 || item(40697) >= 1 || item(40698) >= 1 || item(40699) >= 1)'
+        html: {id: marba8}
+      - when: 'item(40665) >= 1'
+        html: {id: marba17}
+      - when: 'item(40664) >= 1'
+        html: {id: marba19}
+      - when: 'item(40637) >= 1'
+        html: {id: marba18}
+      - html: {id: marba3}
+  - npc_ids: [71259] # 阿拉斯
+    first:
+      - when: 'lawful <= -501'
+        html: {id: aras12}
+      - when: 'royal || darkelf || knight || wizard || dragonknight || illusionist'
+        html: {id: aras11}
+      - when: 'item(40665) >= 1 && (item(40679) >= 1 || item(40680) >= 1 || item(40681) >= 1 || item(40682) >= 1 || item(40683) >= 1 || item(40684) >= 1)'
+        html: {id: aras3}
+      - when: 'item(40665) >= 1'
+        html: {id: aras8}
+      - when: 'item(40679) >= 1 || item(40680) >= 1 || item(40681) >= 1 || item(40682) >= 1 || item(40683) >= 1 || item(40684) >= 1 || item(40693) >= 1 || item(40694) >= 1 || item(40695) >= 1 || item(40697) >= 1 || item(40698) >= 1 || item(40699) >= 1'
+        html: {id: aras3}
+      - when: 'item(40664) >= 1'
+        html: {id: aras6}
+      - when: 'item(40637) >= 1'
+        html: {id: aras1}
+      - html: {id: aras7}
+  - npc_ids: [80047] # 火焰之影的侍從
+    first:
+      - when: 'karma_level > -3'
+        html: {id: uhelp1}
+      - html: {id: uhelp2}
+  - npc_ids: [80048] # 扭曲的空間
+    first:
+      - when: 'level <= 44'
+        html: {id: entgate3}
+      - when: 'level >= 45 && level <= 51'
+        html: {id: entgate2}
+      - html: {id: entgate}
+  - npc_ids: [80049] # 反叛者
+    first:
+      - when: 'karma <= -10000000'
+        html: {id: betray11}
+      - html: {id: betray12}
+  - npc_ids: [80050] # 執政官
+    first:
+      - when: 'karma_level > -1'
+        html: {id: meet103}
+      - html: {id: meet101}
+  - npc_ids: [80053] # 火焰之影的鐵匠
+    first:
+      - when: 'karma_level == 0'
+        html: {id: aliceyet}
+      - when: 'karma_level >= 1'
+        first:
+          - when: 'item(196) >= 1 || item(197) >= 1 || item(198) >= 1 || item(199) >= 1 || item(200) >= 1 || item(201) >= 1 || item(202) >= 1 || item(203) >= 1'
+            html: {id: alice_gd}
+          - html: {id: gd}
+      - when: 'karma_level <= -1'
+        first:
+          - when: 'item(40991) >= 1 && karma_level <= -1'
+            html: {id: Mate_1}
+          - when: 'item(196) >= 1'
+            first:
+              - when: 'karma_level <= -2'
+                html: {id: Mate_2}
+              - html: {id: alice_1}
+          - when: 'item(197) >= 1'
+            first:
+              - when: 'karma_level <= -3'
+                html: {id: Mate_3}
+              - html: {id: alice_2}
+          - when: 'item(198) >= 1'
+            first:
+              - when: 'karma_level <= -4'
+                html: {id: Mate_4}
+              - html: {id: alice_3}
+          - when: 'item(199) >= 1'
+            first:
+              - when: 'karma_level <= -5'
+                html: {id: Mate_5}
+              - html: {id: alice_4}
+          - when: 'item(200) >= 1'
+            first:
+              - when: 'karma_level <= -6'
+                html: {id: Mate_6}
+              - html: {id: alice_5}
+          - when: 'item(201) >= 1'
+            first:
+              - when: 'karma_level <= -7'
+                html: {id: Mate_7}
+              - html: {id: alice_6}
+          - when: 'item(202) >= 1'
+            first:
+              - when: 'karma_level <= -8'
+                html: {id: Mate_8}
+              - html: {id: alice_7}
+          - when: 'item(203) >= 1'
+            html: {id: alice_8}
+          - html: {id: alice_no}
+  - npc_ids: [80055] # 火焰之影的輔佐官
+    first:
+      - when: karma_level == -1
+        first:
+          - when: item(20358) >= 1 || item(20359) >= 1 || item(20360) >= 1 || item(20361) >= 1 || item(20362) >= 1 || item(20363) >= 1 || item(20364) >= 1 || item(20365) >= 1
+            html: {id: uamuletd}
+          - html: {id: uamulet1}
+      - when: karma_level == -2
+        first:
+          - when: item(20359) >= 1 || item(20360) >= 1 || item(20361) >= 1 || item(20362) >= 1 || item(20363) >= 1 || item(20364) >= 1 || item(20365) >= 1
+            html: {id: uamuletd}
+          - html: {id: uamulet2}
+      - when: karma_level == -3
+        first:
+          - when: item(20360) >= 1 || item(20361) >= 1 || item(20362) >= 1 || item(20363) >= 1 || item(20364) >= 1 || item(20365) >= 1
+            html: {id: uamuletd}
+          - html: {id: uamulet3}
+      - when: karma_level == -4
+        first:
+          - when: item(20361) >= 1 || item(20362) >= 1 || item(20363) >= 1 || item(20364) >= 1 || item(20365) >= 1
+            html: {id: uamuletd}
+          - html: {id: uamulet4}
+      - when: karma_level == -5
+        first:
+          - when: item(20362) >= 1 || item(20363) >= 1 || item(20364) >= 1 || item(20365) >= 1
+            html: {id: uamuletd}
+          - html: {id: uamulet5}
+      - when: karma_level == -6
+        first:
+          - when: item(20363) >= 1 || item(20364) >= 1 || item(20365) >= 1
+            html: {id: uamuletd}
+          - html: {id: uamulet6}
+      - when: karma_level == -7
+        first:
+          - when: item(20364) >= 1 || item(20365) >= 1
+            html: {id: uamuletd}
+          - html: {id: uamulet7}
+      - when: karma_level == -8
+        first:
+          - when: item(20365) >= 1
+            html: {id: uamuletd}
+          - html: {id: uamulet8}
+  - npc_ids: [80056] # 管理者
+    first:
+      - when: karma <= -10000000
+        html: {id: infamous11}
+      - html: {id: infamous12}
+  - npc_ids: [80057] # 愛爾芬
+    first:
+      - when: karma_level <= -8
+        html: {id: cyk8}
+      - when: karma_level <= -7
+        html: {id: cyk7}
+      - when: karma_level <= -6
+        html: {id: cyk6}
+      - when: karma_level <= -5
+        html: {id: cyk5}
+      - when: karma_level <= -4
+        html: {id: cyk4}
+      - when: karma_level <= -3
+        html: {id: cyk3}
+      - when: karma_level <= -2
+        html: {id: cyk2}
+      - when: karma_level <= -1
+        html: {id: cyk1}
+      - when: karma_level >= 8
+        html: {id: cbk8}
+      - when: karma_level >= 7
+        html: {id: cbk7}
+      - when: karma_level >= 6
+        html: {id: cbk6}
+      - when: karma_level >= 5
+        html: {id: cbk5}
+      - when: karma_level >= 4
+        html: {id: cbk4}
+      - when: karma_level >= 3
+        html: {id: cbk3}
+      - when: karma_level >= 2
+        html: {id: cbk2}
+      - when: karma_level >= 1
+        html: {id: cbk1}
+      - html: {id: alfons1}
+  - npc_ids: [80058] # 次元之門
+    first:
+      - when: 'level <= 44'
+        html: {id: cpass03}
+      - when: 'level <= 51 && 45 <= level'
+        html: {id: cpass02}
+      - html: {id: cpass01}
+  - npc_ids: [80059] # 次元之門
+    first:
+      - when: karma_level > 0
+        html: {id: cpass03}
+      - when: item(40921) >= 1
+        html: {id: wpass02}
+      - when: item(40917) >= 1
+        html: {id: wpass14}
+      - when: item(40910) >= 1 || item(40911) >= 1 || item(40912) >= 1
+        html: {id: wpass04}
+      - when: item(40909) >= 1
+        first:
+          - when: item(40918) >= 1 && item(40919) >= 1 && item(40920) >= 1
+            first:
+              - when: item(40913) >= 500
+                take: [{item_id: 40909, amount: 1}, {item_id: 40913, amount: 500}]
+                give: [{item_id: 40917, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - when: item(40918) >= 1 && item(40919) >= 1 || item(40918) >= 1 && item(40920) >= 1 || item(40919) >= 1 && item(40920) >= 1
+            first:
+              - when: item(40913) >= 200
+                take: [{item_id: 40909, amount: 1}, {item_id: 40913, amount: 200}]
+                give: [{item_id: 40917, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - when: item(40918) >= 1 || item(40919) >= 1 || item(40920) >= 1
+            first:
+              - when: item(40913) >= 100
+                take: [{item_id: 40909, amount: 1}, {item_id: 40913, amount: 100}]
+                give: [{item_id: 40917, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - first:
+              - when: item(40913) >= 10
+                take: [{item_id: 40909, amount: 1}, {item_id: 40913, amount: 10}]
+                give: [{item_id: 40917, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+      - when: item(40913) >= 1
+        html: {id: wpass08}
+      - html: {id: wpass05}
+  - npc_ids: [80060] # 次元之門
+    first:
+      - when: karma_level > 0
+        html: {id: cpass03}
+      - when: item(40921) >= 1
+        html: {id: wpass02}
+      - when: item(40920) >= 1
+        html: {id: wpass13}
+      - when: item(40909) >= 1 || item(40910) >= 1 || item(40911) >= 1
+        html: {id: wpass04}
+      - when: item(40912) >= 1
+        first:
+          - when: item(40917) >= 1 && item(40918) >= 1 && item(40919) >= 1
+            first:
+              - when: item(40916) >= 500
+                take: [{item_id: 40912, amount: 1}, {item_id: 40916, amount: 500}]
+                give: [{item_id: 40920, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - when: item(40917) >= 1 && item(40918) >= 1 || item(40917) >= 1 && item(40919) >= 1 || item(40918) >= 1 && item(40919) >= 1
+            first:
+              - when: item(40916) >= 200
+                take: [{item_id: 40912, amount: 1}, {item_id: 40916, amount: 200}]
+                give: [{item_id: 40920, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - when: item(40917) >= 1 || item(40918) >= 1 || item(40919) >= 1
+            first:
+              - when: item(40916) >= 100
+                take: [{item_id: 40912, amount: 1}, {item_id: 40916, amount: 100}]
+                give: [{item_id: 40920, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - first:
+              - when: item(40916) >= 10
+                take: [{item_id: 40912, amount: 1}, {item_id: 40916, amount: 10}]
+                give: [{item_id: 40920, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+      - when: item(40916) >= 1
+        html: {id: wpass08}
+      - html: {id: wpass05}
+  - npc_ids: [80061] # 次元之門
+    first:
+      - when: karma_level > 0
+        html: {id: cpass03}
+      - when: item(40921) >= 1
+        html: {id: wpass02}
+      - when: item(40918) >= 1
+        html: {id: wpass11}
+      - when: item(40909) >= 1 || item(40911) >= 1 || item(40912) >= 1
+        html: {id: wpass04}
+      - when: item(40910) >= 1
+        first:
+          - when: item(40917) >= 1 && item(40919) >= 1 && item(40920) >= 1
+            first:
+              - when: item(40914) >= 500
+                take: [{item_id: 40910, amount: 1}, {item_id: 40914, amount: 500}]
+                give: [{item_id: 40918, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - when: item(40917) >= 1 && item(40919) >= 1 || item(40917) >= 1 && item(40920) >= 1 || item(40919) >= 1 && item(40920) >= 1
+            first:
+              - when: item(40914) >= 200
+                take: [{item_id: 40910, amount: 1}, {item_id: 40914, amount: 200}]
+                give: [{item_id: 40918, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - when: item(40917) >= 1 || item(40919) >= 1 || item(40920) >= 1
+            first:
+              - when: item(40914) >= 100
+                take: [{item_id: 40910, amount: 1}, {item_id: 40914, amount: 100}]
+                give: [{item_id: 40918, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - first:
+              - when: item(40914) >= 10
+                take: [{item_id: 40910, amount: 1}, {item_id: 40914, amount: 10}]
+                give: [{item_id: 40918, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+      - when: item(40914) >= 1
+        html: {id: wpass08}
+      - html: {id: wpass05}
+  - npc_ids: [80062] # 次元之門
+    first:
+      - when: karma_level > 0
+        html: {id: cpass03}
+      - when: item(40921) >= 1
+        html: {id: wpass02}
+      - when: item(40919) >= 1
+        html: {id: wpass12}
+      - when: item(40909) >= 1 || item(40910) >= 1 || item(40912) >= 1
+        html: {id: wpass04}
+      - when: item(40911) >= 1
+        first:
+          - when: item(40917) >= 1 && item(40918) >= 1 && item(40920) >= 1
+            first:
+              - when: item(40915) >= 500
+                take: [{item_id: 40911, amount: 1}, {item_id: 40915, amount: 500}]
+                give: [{item_id: 40919, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - when: item(40917) >= 1 && item(40918) >= 1 || item(40917) >= 1 && item(40920) >= 1 || item(40918) >= 1 && item(40920) >= 1
+            first:
+              - when: item(40915) >= 200
+                take: [{item_id: 40911, amount: 1}, {item_id: 40915, amount: 200}]
+                give: [{item_id: 40919, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - when: item(40917) >= 1 || item(40918) >= 1 || item(40920) >= 1
+            first:
+              - when: item(40915) >= 100
+                take: [{item_id: 40911, amount: 1}, {item_id: 40915, amount: 100}]
+                give: [{item_id: 40919, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+          - first:
+              - when: item(40915) >= 10
+                take: [{item_id: 40911, amount: 1}, {item_id: 40915, amount: 10}]
+                give: [{item_id: 40919, amount: 1}]
+                html: {id: wpass06}
+              - html: {id: wpass03}
+      - when: item(40915) >= 1
+        html: {id: wpass08}
+      - html: {id: wpass05}
+  - npc_ids: [80064] # 執政官
+    first:
+      - when: 'karma_level < 1'
+        html: {id: meet003}
+      - html: {id: meet001}
+  - npc_ids: [80065] # 炎魔的間諜
+    first:
+      - when: 'karma_level < 3'
+        html: {id: uturn0}
+      - html: {id: uturn1}
+  - npc_ids: [80066] # 反叛者
+    first:
+      - when: 'karma >= 10000000'
+        html: {id: betray01}
+      - html: {id: betray02}
+  - npc_ids: [80067] # 情報員
+    first:
+      - when: 'quest(36) == 255'
+        html: {id: minicod10}
+      - when: 'karma_level >= 1'
+        html: {id: minicod07}
+      - when: 'quest(36) == 1 && (poly == 6034)'
+        html: {id: minicod03}
+      - when: 'quest(36) == 1 && poly != 6034'
+        html: {id: minicod05}
+      - when: 'quest(37) == 255 || item(41121) >= 1 || item(41122) >= 1'
+        html: {id: minicod01}
+      - when: 'item(41130) >= 1 && item(41131) >= 1'
+        html: {id: minicod06}
+      - when: 'item(41130) >= 1'
+        html: {id: minicod02}
+  - npc_ids: [80071] # 炎魔的輔佐官
+    first:
+      - when: karma_level == 1
+        first:
+          - when: item(21020) >= 1 || item(21021) >= 1 || item(21022) >= 1 || item(21023) >= 1 || item(21024) >= 1 || item(21025) >= 1 || item(21026) >= 1 || item(21027) >= 1
+            html: {id: lringd}
+          - html: {id: lring1}
+      - when: karma_level == 2
+        first:
+          - when: item(21021) >= 1 || item(21022) >= 1 || item(21023) >= 1 || item(21024) >= 1 || item(21025) >= 1 || item(21026) >= 1 || item(21027) >= 1
+            html: {id: lringd}
+          - html: {id: lring2}
+      - when: karma_level == 3
+        first:
+          - when: item(21022) >= 1 || item(21023) >= 1 || item(21024) >= 1 || item(21025) >= 1 || item(21026) >= 1 || item(21027) >= 1
+            html: {id: lringd}
+          - html: {id: lring3}
+      - when: karma_level == 4
+        first:
+          - when: item(21023) >= 1 || item(21024) >= 1 || item(21025) >= 1 || item(21026) >= 1 || item(21027) >= 1
+            html: {id: lringd}
+          - html: {id: lring4}
+      - when: karma_level == 5
+        first:
+          - when: item(21024) >= 1 || item(21025) >= 1 || item(21026) >= 1 || item(21027) >= 1
+            html: {id: lringd}
+          - html: {id: lring5}
+      - when: karma_level == 6
+        first:
+          - when: item(21025) >= 1 || item(21026) >= 1 || item(21027) >= 1
+            html: {id: lringd}
+          - html: {id: lring6}
+      - when: karma_level == 7
+        first:
+          - when: item(21026) >= 1 || item(21027) >= 1
+            html: {id: lringd}
+          - html: {id: lring7}
+      - when: karma_level == 8
+        first:
+          - when: item(21027) >= 1
+            html: {id: lringd}
+          - html: {id: lring8}
+  - npc_ids: [80072] # 炎魔的鐵匠
+    first:
+      - when: karma_level == 1
+        html: {id: lsmith0}
+      - when: karma_level == 2
+        html: {id: lsmith1}
+      - when: karma_level == 3
+        html: {id: lsmith2}
+      - when: karma_level == 4
+        html: {id: lsmith3}
+      - when: karma_level == 5
+        html: {id: lsmith4}
+      - when: karma_level == 6
+        html: {id: lsmith5}
+      - when: karma_level == 7
+        html: {id: lsmith7}
+      - when: karma_level == 8
+        html: {id: lsmith8}
+      - html: {id: ''}
+  - npc_ids: [80074] # 管理者
+    first:
+      - when: karma >= 10000000
+        html: {id: infamous01}
+      - html: {id: infamous02}
+  - npc_ids: [80076] # 航海士的靈魂
+    first:
+      - when: 'item(41058) >= 1'
+        html: {id: voyager8}
+      - when: 'item(49082) >= 1 || item(49083) >= 1'
+        first:
+          - when: 'item(41038) >= 1 || item(41039) >= 1 || item(41039) >= 1 || item(41039) >= 1 || item(41039) >= 1 || item(41039) >= 1 || item(41039) >= 1 || item(41039) >= 1 || item(41039) >= 1 || item(41039) >= 1'
+            html: {id: voyager9}
+          - html: {id: voyager7}
+      - when: 'item(49082) >= 1 || item(49083) >= 1 || item(49084) >= 1 || item(49085) >= 1 || item(49086) >= 1 || item(49087) >= 1 || item(49088) >= 1 || item(49089) >= 1 || item(49090) >= 1 || item(49091) >= 1'
+        html: {id: voyager7}
+  - npc_ids: [80079] # 凱莉紗
+    first:
+      - when: 'quest(35) == 255 && item(41312) == 0'
+        html: {id: keplisha6}
+      - when: 'item(41314) >= 1'
+        html: {id: keplisha3}
+      - when: 'item(41313) >= 1'
+        html: {id: keplisha2}
+      - when: 'item(41312) >= 1'
+        html: {id: keplisha4}
+  - npc_ids: [80094] # 祭壇
+    first:
+      - when: illusionist
+        html: {id: altar1}
+      - when: '!illusionist'
+        html: {id: altar2}
+  - npc_ids: [80099] # 拉羅森
+    first:
+      - when: 'quest(41) == 1'
+        first:
+          - when: 'item(41325) >= 1'
+            html: {id: rarson8}
+          - html: {id: rarson10}
+      - when: 'quest(41) == 2'
+        first:
+          - when: 'item(41317) >= 1 && item(41315) >= 1'
+            html: {id: rarson13}
+          - html: {id: rarson19}
+      - when: 'quest(41) == 3'
+        html: {id: rarson14}
+      - when: 'quest(41) == 4'
+        first:
+          - when: 'item(41326) < 1'
+            html: {id: rarson18}
+          - when: 'item(41326) >= 1'
+            html: {id: rarson11}
+          - html: {id: rarson17}
+      - when: 'quest(41) >= 5'
+        html: {id: rarson1}
+  - npc_ids: [80101] # 可恩
+    first:
+      - when: 'quest(41) == 4'
+        first:
+          - when: 'item(41315) >= 1 && item(40494) >= 30 && item(41317) >= 1'
+            html: {id: kuen4}
+          - when: 'item(41316) >= 1'
+            html: {id: kuen1}
+          - when: 'item(41316) == 0'
+            set_quest: {id: 41, step: 1}
+      - when: 'quest(41) == 2 && item(41317) >= 1'
+        html: {id: kuen3}
+      - html: {id: kuen1}
+  - npc_ids: [80102] # 菲力士
+    when: 'item(41329) >= 1'
+    html: {id: fillis3}
+  - npc_ids: [80104] # 亞丁騎兵團團員
+    when: '!royal'
+    html: {id: horseseller4}
+  - npc_ids: [80134] # 塔爾立昂
+    when: dragonknight
+    first:
+      - when: 'level >= 30 && quest(2) == 2'
+        html: {id: talrion1}
+      - when: 'level >= 45 && quest(3) == 5'
+        html: {id: talrion9}
+      - when: 'level >= 50 && quest(4) == 4'
+        html: {id: talrion10}
+      - html: {id: talrion4}
+  - npc_ids: [80135] # 愛爾菈絲
+    when: dragonknight
+    first:
+      - when: 'quest(2) == 255'
+        html: {id: elas6}
+      - when: 'level >= 30 && quest(2) >= 1'
+        html: {id: elas1}
+  - npc_ids: [80136] # 長老 普洛凱爾
+    when: dragonknight
+    first:
+      - when: 'level >= 50 && quest(3) == 255'
+        first:
+          - when: 'quest(4) == 0'
+            html: {id: prokel21}
+          - when: 'quest(4) > 3'
+            html: {id: prokel32}
+          - when: 'quest(4) > 1'
+            html: {id: prokel25}
+          - html: {id: prokel24}
+      - when: 'level >= 45 && quest(2) == 255'
+        first:
+          - when: 'quest(3) == 0'
+            html: {id: prokel15}
+          - when: 'quest(3) >= 5'
+            html: {id: prokel20}
+          - html: {id: prokel17}
+      - when: 'level >= 30 && quest(1) == 255'
+        first:
+          - when: 'quest(2) == 0'
+            html: {id: prokel8}
+          - when: 'quest(2) >= 2'
+            html: {id: prokel14}
+          - html: {id: prokel10}
+      - when: 'level >= 15'
+        first:
+          - when: 'quest(1) == 0'
+            html: {id: prokel2}
+          - when: 'quest(1) == 255'
+            html: {id: prokel7}
+          - html: {id: prokel4}
+      - html: {id: prokel1}
+  - npc_ids: [80145] # 長老 希蓮恩
+    do:
+      - when: dragonknight
+        first:
+          - when: 'level >= 45 && quest(3) == 1'
+            html: {id: silrein37}
+          - when: 'level >= 45 && quest(3) == 2'
+            html: {id: silrein38}
+          - when: 'level >= 45 && quest(3) == 3'
+            html: {id: silrein40}
+          - when: 'level >= 45 && quest(3) == 4'
+            html: {id: silrein43}
+      - when: illusionist
+        first:
+          - when: 'level > 49 && quest(3) == 255'
+            first:
+              - when: 'quest(4) == 0'
+                html: {id: silrein27}
+              - when: 'quest(4) > 4'
+                html: {id: silrein36}
+              - when: 'quest(4) > 3'
+                html: {id: silrein35}
+              - when: 'quest(4) > 2 && item(49206) >= 1'
+                html: {id: silrein33}
+              - when: 'quest(4) > 1'
+                first:
+                  - when: 'item(49178) >= 1 && item(49202) >= 1'
+                    html: {id: silrein32}
+                  - html: {id: silrein34}
+              - when: 'quest(4) > 0'
+                html: {id: silrein29}
+              - html: {id: silrein26}
+          - when: 'level > 44 && quest(2) == 255'
+            first:
+              - when: 'quest(3) == 0'
+                html: {id: silrein18}
+              - when: 'quest(3) == 255'
+                html: {id: silrein26}
+              - when: 'quest(3) > 4'
+                first:
+                  - when: 'item(49202) >= 1'
+                    html: {id: silrein23}
+                  - html: {id: silrein24}
+              - when: 'quest(3) > 0'
+                first:
+                  - when: 'item(49194) >= 1 && item(49195) >= 1 && item(49196) >= 1'
+                    html: {id: silrein20}
+                  - html: {id: silrein21}
+              - html: {id: silrein19}
+          - when: 'level > 29 && quest(1) == 255'
+            first:
+              - when: 'quest(2) == 0'
+                html: {id: silrein11}
+              - when: 'quest(2) == 255'
+                html: {id: silrein15}
+              - when: 'quest(2) > 0'
+                html: {id: silrein14}
+              - html: {id: silrein10}
+          - when: 'level > 14'
+            first:
+              - when: 'quest(1) == 0'
+                html: {id: silrein2}
+              - when: 'quest(1) == 255'
+                html: {id: silrein5}
+              - html: {id: silrein4}
+          - html: {id: silrein1}
+  - npc_ids: [81105] # 神秘的岩石
+    when: wizard
+    first:
+      - when: 'quest(3) >= 3'
+        html: {id: stoenm3}
+      - when: 'quest(3) >= 2'
+        html: {id: stoenm2}
+      - when: 'quest(3) >= 1'
+        html: {id: stoenm1}
+  - npc_ids: [81155] # 奧勒
+    first:
+      - when: 'castle(8)'
+        first:
+          - when: clan_leader
+            html: {id: olle1}
+          - html: {id: olle6, args: ['$name']}
+      - html: {id: olle7}
+  - npc_ids: [81200] # 慶典道具管理人
+    when: 'item(21069) >= 1 || item(21074) >= 1'
+    html: {id: c_belt}
+  - npc_ids: [81202] # 情報員
+    first:
+      - when: 'quest(37) == 255'
+        html: {id: minitos10}
+      - when: 'karma_level <= -1'
+        html: {id: minitos07}
+      - when: 'quest(37) == 1 && (poly == 6035)'
+        html: {id: minitos03}
+      - when: 'quest(37) == 1 && poly != 6035'
+        html: {id: minitos05}
+      - when: 'quest(36) == 255 || item(41130) >= 1 || item(41131) >= 1'
+        html: {id: minitos01}
+      - when: 'item(41121) >= 1 && item(41122) >= 1'
+        html: {id: minitos06}
+      - when: 'item(41121) >= 1'
+        html: {id: minitos02}
+  - npc_ids: [81208] # 污濁布拉伯
+    first:
+      - when: 'item(41129) >= 1 || item(41138) >= 1'
+        html: {id: minibrob04}
+      - when: '(item(41126) >= 1 && item(41127) >= 1 && item(41128) >= 1) || (item(41135) >= 1 && item(41136) >= 1 && item(41137) >= 1)'
+        html: {id: minibrob02}
+  - npc_ids: [81245] # 妖魔密使
+    when: 'dragonknight && poly == 6984 && quest(2) == 1'
+    html: {id: spy_orc1}
+  - npc_ids: [81247] # 白蟻的屍體
+    when: 'illusionist && level > 44 && quest(2) == 255'
+    first:
+      - when: 'quest(3) == 1'
+        html: {id: wcorpse2}
+      - html: {id: wcorpse1}
+  - npc_ids: [81248] # 白蟻的屍體
+    when: 'illusionist && level > 44 && quest(2) == 255'
+    first:
+      - when: 'quest(3) == 2'
+        html: {id: wcorpse5}
+      - html: {id: wcorpse4}
+  - npc_ids: [81249] # 白蟻的屍體
+    when: 'illusionist && level > 44 && quest(2) == 255'
+    first:
+      - when: 'quest(3) == 3'
+        html: {id: wcorpse8}
+      - html: {id: wcorpse7}
+  - npc_ids: [81250] # 白蟻的痕跡(土壤)
+    when: 'illusionist && level > 44 && quest(2) == 255'
+    first:
+      - when: 'quest(3) == 5'
+        html: {id: wa_earth2}
+      - html: {id: wa_earth1}
+  - npc_ids: [81251] # 白蟻的痕跡(酸性液)
+    when: 'illusionist && level > 44 && quest(2) == 255'
+    first:
+      - when: 'quest(3) == 6'
+        html: {id: wa_acidw2}
+      - html: {id: wa_acidw1}
+  - npc_ids: [81252] # 白蟻的痕跡(蛋殼)
+    when: 'illusionist && level > 44 && quest(2) == 255'
+    first:
+      - when: 'quest(3) == 7'
+        html: {id: wa_egg2}
+      - html: {id: wa_egg1}
+  - npc_ids: [81255] # 新手導師
+    first:
+      - when: level >= 13
+        html: {id: tutorend}
+      - heal: true
+        haste: 1600
+        first:
+          - when: quest(300) == 0
+            give: [{item_id: 42099, amount: 5}]
+            set_quest: {id: 300, step: 1}
+            html: {id: ''}
+            do:
+              - when: level < 2
+                exp: 125
+          - when: darkelf
+            html: {id: tutord}
+          - when: dragonknight
+            html: {id: tutordk}
+          - when: elf
+            html: {id: tutore}
+          - when: illusionist
+            html: {id: tutori}
+          - when: knight
+            html: {id: tutork}
+          - when: wizard
+            html: {id: tutorm}
+          - when: royal
+            html: {id: tutorp}
+  - npc_ids: [81256] # 修練場管理員
+    first:
+      - when: level > 4 && level < 13 && quest(304) > 2
+        haste: 1600
+      - when: level > 4 && level < 13 && quest(304) < 2
+        next_exp: true
+        haste: 1600
+        set_quest: {id: 304, step: 2}
+        html: {id: admin3}
+      - when: level > 1 && level < 12 && quest(304) == 0
+        next_exp: true
+        haste: 1600
+        buffs: [8]
+        set_quest: {id: 304, step: 1}
+        html: {id: admin2}
+      - when: level < 5
+        haste: 1600
+        buffs: [8]
+        html: {id: admin2}
+  - npc_ids: [81257] # 旅人諮詢員
+    first:
+      - when: 'level < 13'
+        html: {id: lowlvS1}
+      - when: 'level > 12 && level < 47'
+        html: {id: lowlvS2}
+      - html: {id: lowlvno}
+  - npc_ids: [81258] # 幻術士 艾希雅
+    first:
+      - when: illusionist
+        html: {id: asha1}
+      - html: {id: asha2}
+  - npc_ids: [81259] # 龍騎士 費艾娜
+    first:
+      - when: dragonknight
+        html: {id: feaena1}
+      - html: {id: feaena2}
+  - npc_ids: [81261] # 大衛
+    when: 'item(49031) >= 1'
+    first:
+      - when: 'item(21081) >= 1'
+        html: {id: gemout1}
+      - when: 'item(21082) >= 1'
+        html: {id: gemout2}
+      - when: 'item(21083) >= 1'
+        html: {id: gemout3}
+      - when: 'item(21084) >= 1'
+        html: {id: gemout4}
+      - when: 'item(21085) >= 1'
+        html: {id: gemout5}
+      - when: 'item(21086) >= 1'
+        html: {id: gemout6}
+      - when: 'item(21087) >= 1'
+        html: {id: gemout7}
+      - when: 'item(21088) >= 1'
+        html: {id: gemout8}
+      - html: {id: gemout17}
+  - npc_ids: [81310] # 紅色靈魂之火
+    when: 'dragonknight && level > 49 && quest(3) == 255'
+    first:
+      - when: 'quest(4) == 3'
+        html: {id: redsoul_f2}
+      - html: {id: redsoul_f1}
+  - npc_ids: [81311] # 藍色靈魂之火
+    when: 'illusionist && level > 49 && quest(3) == 255'
+    first:
+      - when: 'quest(4) == 3'
+        html: {id: bluesoul_f2}
+      - html: {id: bluesoul_f1}
+  - npc_ids: [81322] # 黑騎士副隊長
+    when: 'level < 52'
+    html: {id: adjutant2}
+    do:
+      - when: knight
+        html: {id: adjutant4}
+  - npc_ids: [81334] # 被遺棄的肉身
+    first:
+      - when: royal
+        html: {id: rtf01}
+      - when: knight
+        html: {id: rtf02}
+      - when: elf
+        html: {id: rtf03}
+      - when: wizard
+        html: {id: rtf04}
+  - npc_ids: [81335] # 被遺棄的肉身
+    first:
+      - when: 'item(49241) >= 1'
+        html: {id: 50q_pout1}
+      - html: {id: 50q_pout}
+  - npc_ids: [81345] # 往聖殿的入口
+    when: 'level >= 50 && quest(3) == 255 && royal && quest(4) == 4'
+    html: {id: 50quest_p}
+  - npc_ids: [81346] # 往聖殿的入口
+    when: 'level >= 50 && quest(3) == 255 && knight && quest(4) == 4'
+    html: {id: 50quest_k}
+  - npc_ids: [81347] # 往聖殿的入口
+    when: 'level >= 50 && quest(3) == 255 && elf && quest(4) == 5'
+    html: {id: 50quest_e}
+  - npc_ids: [81348] # 往聖殿的入口
+    when: 'level >= 50 && quest(3) == 255 && wizard && quest(4) == 4'
+    html: {id: 50quest_w}
+  - npc_ids: [81349] # 行政官奇浩
+    first:
+      - when: royal
+        first:
+          - when: 'quest(4) == 3'
+            html: {id: kiholl1}
+          - html: {id: kiholl0}
+      - html: {id: kiholl0}
+  - npc_ids: [81350] # 迪嘉勒廷的女間諜
+    first:
+      - when: elf && quest(4) == 3
+        html: {id: dspy2}
+      - html: {id: dspy1}
+  - npc_ids: [81351] # 魔族暗殺團
+    first:
+      - when: wizard
+        first:
+          - when: 'quest(4) == 255'
+            html: {id: dspym5}
+          - when: 'quest(4) >= 3'
+            html: {id: dspym4}
+          - when: 'quest(4) >= 2'
+            html: {id: dspym3}
+          - when: 'quest(4) == 1'
+            html: {id: dspym1}
+      - html: {id: dspym5}
+
+scripts:
+  - npc_ids: [50014] # 迪隆
+    name: teleport mage-quest-dungen
+    first:
+      - when: item(40581) == 0
+        html: {id: dilongn}
+      - teleport: {x: 32791, "y": 32788, map_id: 201, heading: 5}
+  - npc_ids: [50016] # 傑諾
+    name: '0'
+    first:
+      - when: 'level < 13'
+        teleport: {x: 32682, "y": 32874, map_id: 2005, heading: 2}
+      - html: {id: zeno1}
+  - npc_ids: [50043] # 拉姆塔
+    name: teleport 29
+    when: royal && quest(4) == 1 && !busy
+    party:
+      - when: knight && quest(4) == 1
+        teleport: {x: 32750, "y": 32851, map_id: 2000, heading: 6}
+      - when: elf && quest(4) == 1
+        teleport: {x: 32878, "y": 32980, map_id: 2000, heading: 6}
+      - when: wizard && quest(4) == 1
+        teleport: {x: 32876, "y": 33003, map_id: 2000, heading: 0}
+    busy: 900
+    teleport: {x: 32723, "y": 32850, map_id: 2000, heading: 2}
+  - npc_ids: [50055] # 德瑞斯特
+    name: 'teleport hidden-valley'
+    first:
+      - when: 'level < 13'
+        teleport: {x: 32682, "y": 32874, map_id: 2005, heading: 2}
+      - html: {id: drist1}
+  - npc_ids: [50065] # 魯比恩
+    name: 'teleport valley-in'
+    first:
+      - when: 'level < 13'
+        teleport: {x: 32682, "y": 32874, map_id: 2005, heading: 2}
+      - html: {id: ''}
+  - npc_ids: [50625] # 古代人
+    name: teleport barlog
+    when: '!busy'
+    busy: 900
+    teleport: {x: 32755, "y": 32844, map_id: 2002, heading: 5}
+  - npc_ids: [70077, 81290] # 羅德尼、班酷
+    first:
+      - name: buy 1
+        take: [{item_id: 40308, amount: 50000}]
+        pet: {npc_id: 45042, level: 5}
+        html: {id: ''}
+      - name: buy 2
+        take: [{item_id: 40308, amount: 50000}]
+        pet: {npc_id: 45034, level: 5}
+        html: {id: ''}
+      - name: buy 3
+        take: [{item_id: 40308, amount: 50000}]
+        pet: {npc_id: 45046, level: 5}
+        html: {id: ''}
+      - name: buy 4
+        take: [{item_id: 40308, amount: 50000}]
+        pet: {npc_id: 45047, level: 5}
+        html: {id: ''}
+      - name: buy 7
+        take: [{item_id: 47011, amount: 1}]
+        pet: {npc_id: 97023, level: 5}
+        html: {id: ''}
+      - name: buy 8
+        take: [{item_id: 47012, amount: 1}]
+        pet: {npc_id: 97022, level: 5}
+        html: {id: ''}
+  - npc_ids: [70739] # 迪嘉勒廷
+    do:
+      - when: royal
+        first:
+          - name: e
+            first:
+              - when: 'item(49159) >= 1'
+                take: [{item_id: 49159, amount: 1}]
+                set_quest: {id: 4, step: 2}
+                html: {id: dicardingp5}
+              - html: {id: dicardingp4a}
+          - name: d
+            when: 'quest(4) == 2'
+            poly: {id: 6035, seconds: 900}
+            set_quest: {id: 4, step: 3}
+            html: {id: dicardingp7}
+          - name: c
+            when: 'quest(4) == 3'
+            poly: {id: 6035, seconds: 900}
+            html: {id: dicardingp9}
+          - name: b
+            when: 'quest(4) >= 3'
+            discard: [49165, 49166, 49167, 49168, 49239]
+            set_quest: {id: 4, step: 4}
+            html: {id: dicardingp12}
+      - when: knight
+        first:
+          - name: h
+            when: 'item(49160) >= 1'
+            take: [{item_id: 49160, amount: 1}]
+            set_quest: {id: 4, step: 2}
+            html: {id: dicardingk5}
+          - name: j
+            when: 'quest(4) == 3'
+            take: [{item_id: 49161, amount: 10}]
+            set_quest: {id: 4, step: 4}
+            html: {id: dicardingk10}
+          - name: k
+            when: 'quest(4) >= 4'
+            discard: [49165, 49166, 49167, 49168, 49239]
+            set_quest: {id: 4, step: 4}
+            html: {id: dicardingk13}
+      - when: elf
+        first:
+          - name: 'n'
+            when: 'item(49162) >= 1'
+            take: [{item_id: 49162, amount: 1}]
+            set_quest: {id: 4, step: 2}
+            html: {id: dicardinge5}
+          - name: p
+            when: 'quest(4) == 4'
+            take: [{item_id: 49163, amount: 1}]
+            set_quest: {id: 4, step: 5}
+            html: {id: dicardinge10}
+          - name: q
+            when: 'quest(4) >= 5'
+            discard: [49165, 49166, 49167, 49168, 49239]
+            set_quest: {id: 4, step: 5}
+            html: {id: dicardinge14}
+      - when: wizard
+        first:
+          - name: u
+            when: 'item(49164) >= 1'
+            take: [{item_id: 49164, amount: 1}]
+            set_quest: {id: 4, step: 3}
+            html: {id: dicardingw6}
+          - name: w
+            when: 'quest(4) >= 4'
+            discard: [49165, 49166, 49167, 49168, 49239]
+            set_quest: {id: 4, step: 4}
+            html: {id: dicardingw12}
+  - npc_ids: [70779] # 看守螞蟻
+    name: teleport mutant-dungen
+    when: royal && quest(2) == 1 && poly == 2438 && item(40547) == 0
+    teleport: {x: 32740, "y": 32800, map_id: 217, heading: 5, clan: true}
+  - npc_ids: [70811] # 萊拉
+    first:
+      - name: contract1
+        set_quest: {id: 10, step: 1}
+        html: {id: lyraev2}
+      - name: contract1yes
+        when: quest(10) >= 1
+        sell: &totems [{item_id: 40131, amount: 50}, {item_id: 40132, amount: 100}, {item_id: 40133, amount: 50}, {item_id: 40134, amount: 30}, {item_id: 40135, amount: 200}]
+        html: {id: lyraev5}
+      - name: contract1no
+        when: quest(10) >= 1
+        sell: *totems
+        set_quest: {id: 10, step: 0, back: true}
+        html: {id: lyraev4}
+  - npc_ids: [70957, 81209] # 羅伊
+    name: start
+    when: item(41003) == 0
+    follow: 70957
+    html: {id: ''}
+  - npc_ids: [70997] # 70997
+    name: '0'
+    when: 'quest(20) == 0'
+    give: [{item_id: 41146, amount: 1}, {item_id: 4, amount: 1}, {item_id: 20322, amount: 1}, {item_id: 173, amount: 1}, {item_id: 40743, amount: 500}]
+    set_quest: {id: 20, step: 1}
+    html: {id: jpe0015}
+  - npc_ids: [70999] # 艾力克斯
+    first:
+      - name: '1'
+        when: 'item(41146) >= 1'
+        take: [{item_id: 41146, amount: 1}]
+        give: [{item_id: 23, amount: 1}, {item_id: 20219, amount: 1}, {item_id: 20193, amount: 1}]
+        set_quest: {id: 20, step: 2}
+        html: {id: ''}
+      - name: '2'
+        when: 'quest(20) == 2 && quest(22) != 255 && level >= 10 && level < 25'
+        give: [{item_id: 41227, amount: 1}]
+        set_quest: {id: 22, step: 255}
+        html: {id: ''}
+  - npc_ids: [71005] # 潘派瑞恩
+    first:
+      - name: '0'
+        when: 'item(41209) == 0'
+        give: [{item_id: 41209, amount: 1}]
+        html: {id: ''}
+      - name: '1'
+        when: 'item(41213) >= 1'
+        take: [{item_id: 41213, amount: 1}]
+        give: [{item_id: 40029, amount: 20}]
+        html: {id: ''}
+  - npc_ids: [71006] # 提米
+    name: '0'
+    first:
+      - when: 'level > 25'
+        html: {id: jpe0057}
+      - when: 'item(41213) >= 1'
+        html: {id: jpe0056}
+      - when: 'item(41210) >= 1 || item(41211) >= 1'
+        html: {id: jpe0055}
+      - when: 'item(41209) >= 1'
+        html: {id: jpe0054}
+      - when: 'item(41212) >= 1'
+        take: [{item_id: 41212, amount: 1}]
+        give: [{item_id: 41213, amount: 1}]
+        html: {id: jpe0056}
+      - html: {id: jpe0057}
+  - npc_ids: [71025] # 卡斯金
+    name: '0'
+    when: 'item(41225) == 0 && item(41226) == 0'
+    give: [{item_id: 41225, amount: 1}]
+    html: {id: jpe0083}
+  - npc_ids: [71036] # 卡蜜拉的靈魂
+    first:
+      - name: a
+        set_quest: {id: 32, step: 1}
+        html: {id: kamyla7}
+      - name: c
+        take: [{item_id: 40644, amount: 1}]
+        set_quest: {id: 32, step: 3}
+        html: {id: kamyla10}
+      - name: e
+        take: [{item_id: 40630, amount: 1}]
+        set_quest: {id: 32, step: 4}
+        html: {id: kamyla13}
+      - name: i
+        html: {id: kamyla25}
+      - name: b
+        when: 'quest(32) == 1'
+        teleport: {x: 32679, "y": 32742, map_id: 482, heading: 5}
+      - name: d
+        when: 'quest(32) == 3'
+        teleport: {x: 32736, "y": 32800, map_id: 483, heading: 5}
+      - name: f
+        when: 'quest(32) == 4'
+        teleport: {x: 32746, "y": 32807, map_id: 484, heading: 5}
+  - npc_ids: [71038] # 諾曼阿吐巴
+    first:
+      - name: A
+        when: 'item(41060) == 0'
+        give: [{item_id: 41060, amount: 1}]
+        html: {id: orcfnoname9}
+      - name: Z
+        when: 'item(41060) >= 1'
+        take: [{item_id: 41060, amount: 1}]
+        html: {id: orcfnoname11}
+  - npc_ids: [71039] # 芙鄔都達瑪拉
+    name: teleportURL
+    html: {id: orcfbuwoo2}
+  - npc_ids: [71040] # 諾亞阿吐巴
+    first:
+      - name: A
+        when: 'item(41065) == 0'
+        give: [{item_id: 41065, amount: 1}]
+        html: {id: orcfnoa4}
+      - name: Z
+        when: 'item(41065) >= 1'
+        take: [{item_id: 41065, amount: 1}]
+        html: {id: orcfnoa7}
+  - npc_ids: [71041] # 弧鄔牟那魯加
+    first:
+      - name: A
+        when: 'item(41064) == 0'
+        give: [{item_id: 41064, amount: 1}]
+        html: {id: orcfhuwoomo4}
+      - name: Z
+        when: 'item(41064) >= 1'
+        take: [{item_id: 41064, amount: 1}]
+        html: {id: orcfhuwoomo6}
+  - npc_ids: [71042] # 巴庫摩那魯加
+    first:
+      - name: A
+        when: 'item(41062) == 0'
+        give: [{item_id: 41062, amount: 1}]
+        html: {id: orcfbakumo4}
+      - name: Z
+        when: 'item(41062) >= 1'
+        take: [{item_id: 41062, amount: 1}]
+        html: {id: orcfbakumo6}
+  - npc_ids: [71043] # 可普都達瑪拉
+    first:
+      - name: A
+        when: 'item(41063) == 0'
+        give: [{item_id: 41063, amount: 1}]
+        html: {id: orcfbuka4}
+      - name: Z
+        when: 'item(41063) >= 1'
+        take: [{item_id: 41063, amount: 1}]
+        html: {id: orcfbuka6}
+  - npc_ids: [71044] # 卡麥都達瑪拉
+    first:
+      - name: A
+        when: 'item(41061) == 0'
+        give: [{item_id: 41061, amount: 1}]
+        html: {id: orcfkame4}
+      - name: Z
+        when: 'item(41061) >= 1'
+        take: [{item_id: 41061, amount: 1}]
+        html: {id: orcfkame6}
+  - npc_ids: [71055] # 路卡音
+    first:
+      - name: '0'
+        when: 'quest(23) == 0'
+        give: [{item_id: 40701, amount: 1}]
+        set_quest: {id: 23, step: 1}
+        html: {id: lukein8}
+      - name: '2'
+        when: 'quest(30) == 2 && item(40631) >= 1'
+        set_quest: {id: 30, step: 3}
+        html: {id: lukein12}
+  - npc_ids: [71056] # 希米哲
+    first:
+      - name: a
+        set_quest: {id: 27, step: 1}
+        html: {id: SIMIZZ7}
+      - name: b
+        first:
+          - when: 'item(40661) >= 1 && item(40662) >= 1 && item(40663) >= 1'
+            take: [{item_id: 40661, amount: 1}, {item_id: 40662, amount: 1}, {item_id: 40663, amount: 1}]
+            give: [{item_id: 20044, amount: 1}]
+            set_quest: {id: 27, step: 2}
+            html: {id: SIMIZZ8}
+          - html: {id: SIMIZZ9}
+      - name: d
+        when: 'quest(27) == 2'
+        set_quest: {id: 27, step: 255}
+        html: {id: SIMIZZ12}
+  - npc_ids: [71057] # 多益
+    first:
+      - name: '3'
+        html: {id: doil4}
+      - name: '6'
+        html: {id: doil6}
+      - name: '1'
+        first:
+          - when: 'item(40714) >= 1'
+            take: [{item_id: 40714, amount: 1}]
+            give: [{item_id: 40647, amount: 1}]
+            set_quest: {id: 28, step: 255}
+            html: {id: doil8}
+          - html: {id: doil7}
+  - npc_ids: [71059] # 陸地安
+    first:
+      - name: A
+        when: 'quest(29) == 0'
+        give: [{item_id: 40700, amount: 1}]
+        set_quest: {id: 29, step: 1}
+        html: {id: rudian6}
+      - name: B
+        first:
+          - when: 'item(40710) >= 1'
+            take: [{item_id: 40700, amount: 1}, {item_id: 40710, amount: 1}]
+            give: [{item_id: 40647, amount: 1}]
+            set_quest: {id: 29, step: 255}
+            html: {id: rudian8}
+          - html: {id: rudian9}
+  - npc_ids: [71060] # 萊斯塔
+    first:
+      - name: A
+        first:
+          - when: 'quest(29) == 255'
+            html: {id: resta6}
+          - html: {id: resta4}
+      - name: B
+        set_quest: {id: 30, step: 2}
+        html: {id: resta10}
+  - npc_ids: [71061] # 卡得穆斯
+    name: A
+    first:
+      - when: 'item(40647) >= 3'
+        take: [{item_id: 40647, amount: 3}]
+        set_quest: {id: 31, step: 2}
+        html: {id: cadmus6}
+      - set_quest: {id: 31, step: 1}
+        html: {id: cadmus5}
+  - npc_ids: [71062] # 卡米特
+    name: start
+    when: quest(31) == 2
+    follow: 71062
+    html: {id: ''}
+  - npc_ids: [71063] # 小箱子
+    name: '0'
+    when: quest(23) == 1
+    take: [{item_id: 40701, amount: 1}]
+    give: [{item_id: 40702, amount: 1}]
+    set_quest: {id: 24, step: 255}
+    html: {id: maptbox1}
+    first:
+      - when: rand(3) == 0
+        set_quest: {id: 23, step: 2}
+      - when: rand(2) == 0
+        set_quest: {id: 23, step: 3}
+      - set_quest: {id: 23, step: 4}
+  - npc_ids: [71064, 71065, 71066] # 小箱子
+    name: '0'
+    when: quest(24) == 255 && quest(23) >= 2 && quest(23) <= 4
+    take: [{item_id: 40701, amount: 1}]
+    give: [{item_id: 40702, amount: 1}]
+    set_quest: {id: 25, step: 255}
+    html: {id: maptbox1}
+    first:
+      - when: rand(6) == 0
+        set_quest: {id: 23, step: 5}
+      - when: rand(5) == 0
+        set_quest: {id: 23, step: 6}
+      - when: rand(4) == 0
+        set_quest: {id: 23, step: 7}
+      - when: rand(3) == 0
+        set_quest: {id: 23, step: 8}
+      - when: rand(2) == 0
+        set_quest: {id: 23, step: 9}
+      - set_quest: {id: 23, step: 10}
+  - npc_ids: [71074] # 蜥蜴人長老
+    first:
+      - name: A
+        set_quest: {id: 34, step: 1}
+        html: {id: lelder5}
+      - name: B
+        take: [{item_id: 40633, amount: 1}]
+        set_quest: {id: 34, step: 3}
+        html: {id: lelder10}
+      - name: C
+        take: [{item_id: 40634, amount: 1}]
+        give: [{item_id: 20167, amount: 1}]
+        set_quest: {id: 34, step: 255}
+        html: {id: lelder13}
+  - npc_ids: [71075] # 疲憊的蜥蜴人戰士
+    name: start
+    when: quest(34) == 1
+    follow: 71075
+    html: {id: ''}
+  - npc_ids: [71078] # 普哇魯
+    name: teleportURL
+    html: {id: usender2}
+  - npc_ids: [71080] # 阿彌樹
+    name: teleportURL
+    html: {id: amisoo2}
+  - npc_ids: [71089] # 福朗克
+    name: a
+    when: 'quest(32) == 1'
+    give: [{item_id: 40644, amount: 1}]
+    set_quest: {id: 32, step: 2}
+    html: {id: francu10}
+  - npc_ids: [71090] # 試煉水晶
+    first:
+      - name: a
+        when: quest(33) == 0 && item(246) == 0
+        give: [{item_id: 246, amount: 1}, {item_id: 247, amount: 1}, {item_id: 248, amount: 1}, {item_id: 249, amount: 1}, {item_id: 40660, amount: 5}]
+        set_quest: {id: 33, step: 1}
+        html: {id: ''}
+      - names: [b, c]
+        when: equipped(246) || equipped(247) || equipped(248) || equipped(249)
+        html: {id: jcrystal5}
+      - name: b
+        first:
+          - when: item(40660) >= 1
+            html: {id: jcrystal4}
+          - take: [{item_id: 40620, amount: 1}]
+            discard: [246, 247, 248, 249]
+            set_quest: {id: 33, step: 2}
+            teleport: {x: 32801, "y": 32895, map_id: 483, heading: 4}
+      - name: c
+        discard: [40660, 246, 247, 248, 249, 40620]
+        set_quest: {id: 33, step: 0, back: true}
+        teleport: {x: 32736, "y": 32800, map_id: 483, heading: 4}
+  - npc_ids: [71091] # 試煉水晶
+    name: a
+    take: [{item_id: 40654, amount: 1}]
+    teleport: {x: 32744, "y": 32927, map_id: 483, heading: 4}
+    set_quest: {id: 33, step: 255}
+    html: {id: ''}
+  - npc_ids: [71092, 71093] # 調查員
+    name: start
+    when: knight && quest(3) == 4
+    follow: 71093
+    html: {id: ''}
+  - npc_ids: [71094] # 安迪亞
+    name: start
+    when: darkelf && quest(4) == 2
+    follow: 71094
+    html: {id: ''}
+  - npc_ids: [71095] # 墮落的靈魂
+    name: teleport evil-dungeon
+    first:
+      - when: players_on_map(306) >= 1
+        html: {id: csoulqn}
+      - when: quest(4) == 255
+        html: {id: csoulq3}
+      - when: quest(4) >= 3
+        teleport: {x: 32747, "y": 32799, map_id: 306, heading: 6}
+      - html: {id: csoulq2}
+  - npc_ids: [71119] # 亞塔路帝
+    name: 'request las history book'
+    take: [{item_id: 41019, amount: 1}, {item_id: 41020, amount: 1}, {item_id: 41021, amount: 1}, {item_id: 41022, amount: 1}, {item_id: 41023, amount: 1}, {item_id: 41024, amount: 1}, {item_id: 41025, amount: 1}, {item_id: 41026, amount: 1}]
+    give: [{item_id: 41027, amount: 1}]
+    html: {id: ''}
+  - npc_ids: [71126] # 伊莉絲
+    first:
+      - name: B
+        first:
+          - when: 'item(41007) >= 1'
+            html: {id: eris10}
+          - give: [{item_id: 41007, amount: 1}]
+            html: {id: eris6}
+      - name: C
+        first:
+          - when: 'item(41009) >= 1'
+            html: {id: eris10}
+          - give: [{item_id: 41009, amount: 1}]
+            html: {id: eris8}
+      - name: A
+        first:
+          - when: 'item(41007) >= 1'
+            first:
+              - when: 'item(40969) >= 20'
+                take: [{item_id: 40969, amount: 20}, {item_id: 41007, amount: 1}]
+                give: [{item_id: 41008, amount: 1}]
+                html: {id: eris18}
+              - html: {id: eris5}
+          - html: {id: eris2}
+      - name: E
+        first:
+          - when: 'item(41010) >= 1'
+            html: {id: eris19}
+          - html: {id: eris7}
+      - name: D
+        first:
+          - when: 'item(41010) >= 1'
+            html: {id: eris19}
+          - when: 'item(41009) >= 1'
+            first:
+              - when: 'item(40959) >= 1'
+                take: [{item_id: 40959, amount: 1}, {item_id: 41009, amount: 1}]
+                give: [{item_id: 41010, amount: 1}]
+                html: {id: eris17}
+              - when: 'item(40960) >= 1'
+                take: [{item_id: 40960, amount: 1}, {item_id: 41009, amount: 1}]
+                give: [{item_id: 41010, amount: 1}]
+                html: {id: eris16}
+              - when: 'item(40961) >= 1'
+                take: [{item_id: 40961, amount: 1}, {item_id: 41009, amount: 1}]
+                give: [{item_id: 41010, amount: 1}]
+                html: {id: eris15}
+              - when: 'item(40962) >= 1'
+                take: [{item_id: 40962, amount: 1}, {item_id: 41009, amount: 1}]
+                give: [{item_id: 41010, amount: 1}]
+                html: {id: eris14}
+              - when: 'item(40635) >= 10'
+                take: [{item_id: 40635, amount: 10}, {item_id: 41009, amount: 1}]
+                give: [{item_id: 41010, amount: 1}]
+                html: {id: eris12}
+              - when: 'item(40638) >= 10'
+                take: [{item_id: 40638, amount: 10}, {item_id: 41009, amount: 1}]
+                give: [{item_id: 41010, amount: 1}]
+                html: {id: eris11}
+              - when: 'item(40642) >= 10'
+                take: [{item_id: 40642, amount: 10}, {item_id: 41009, amount: 1}]
+                give: [{item_id: 41010, amount: 1}]
+                html: {id: eris13}
+              - when: 'item(40667) >= 10'
+                take: [{item_id: 40667, amount: 10}, {item_id: 41009, amount: 1}]
+                give: [{item_id: 41010, amount: 1}]
+                html: {id: eris13}
+              - html: {id: eris8}
+          - html: {id: eris7}
+  - npc_ids: [71128] # 裴利塔
+    first:
+      - name: A
+        first:
+          - when: 'item(41010) >= 1'
+            html: {id: perita2}
+          - html: {id: perita3}
+      - name: p
+        first:
+          - when: 'item(40987) >= 1 && item(40988) >= 1 && item(40989) >= 1'
+            html: {id: perita43}
+          - when: 'item(40987) >= 1 && item(40989) >= 1'
+            html: {id: perita44}
+          - when: 'item(40987) >= 1 && item(40988) >= 1'
+            html: {id: perita45}
+          - when: 'item(40988) >= 1 && item(40989) >= 1'
+            html: {id: perita47}
+          - when: 'item(40987) >= 1'
+            html: {id: perita46}
+          - when: 'item(40988) >= 1'
+            html: {id: perita49}
+          - when: 'item(40989) >= 1'
+            html: {id: perita48}
+          - html: {id: perita50}
+      - name: q
+        first:
+          - when: 'item(41173) >= 1 && item(41174) >= 1 && item(41175) >= 1'
+            html: {id: perita54}
+          - when: 'item(41173) >= 1 && item(41175) >= 1'
+            html: {id: perita55}
+          - when: 'item(41173) >= 1 && item(41174) >= 1'
+            html: {id: perita56}
+          - when: 'item(41174) >= 1 && item(41175) >= 1'
+            html: {id: perita58}
+          - when: 'item(41174) >= 1'
+            html: {id: perita57}
+          - when: 'item(41175) >= 1'
+            html: {id: perita60}
+          - when: 'item(41176) >= 1'
+            html: {id: perita59}
+          - html: {id: perita61}
+      - name: s
+        first:
+          - when: 'item(41161) >= 1 && item(41162) >= 1 && item(41163) >= 1'
+            html: {id: perita62}
+          - when: 'item(41161) >= 1 && item(41163) >= 1'
+            html: {id: perita63}
+          - when: 'item(41161) >= 1 && item(41162) >= 1'
+            html: {id: perita64}
+          - when: 'item(41162) >= 1 && item(41163) >= 1'
+            html: {id: perita66}
+          - when: 'item(41161) >= 1'
+            html: {id: perita65}
+          - when: 'item(41162) >= 1'
+            html: {id: perita68}
+          - when: 'item(41163) >= 1'
+            html: {id: perita67}
+          - html: {id: perita69}
+      - name: B
+        first:
+          - when: 'item(40651) >= 10 && item(40643) >= 10 && item(40618) >= 10 && item(40645) >= 10 && item(40676) >= 10 && item(40442) >= 5 && item(40051) >= 1'
+            take: [{item_id: 40651, amount: 10}, {item_id: 40643, amount: 10}, {item_id: 40618, amount: 10}, {item_id: 40645, amount: 10}, {item_id: 40676, amount: 20}, {item_id: 40442, amount: 5}, {item_id: 40051, amount: 1}]
+            give: [{item_id: 40925, amount: 1}]
+            html: {id: perita7}
+          - html: {id: perita8}
+      - names: [G, h, i]
+        first:
+          - when: 'item(40651) >= 5 && item(40643) >= 5 && item(40618) >= 5 && item(40645) >= 5 && item(40676) >= 5 && item(40675) >= 5 && item(40049) >= 3 && item(40051) >= 1'
+            take: [{item_id: 40651, amount: 5}, {item_id: 40643, amount: 5}, {item_id: 40618, amount: 5}, {item_id: 40645, amount: 5}, {item_id: 40676, amount: 10}, {item_id: 40675, amount: 10}, {item_id: 40049, amount: 3}, {item_id: 40051, amount: 1}]
+            give: [{item_id: 40926, amount: 1}]
+            html: {id: perita27}
+          - html: {id: perita28}
+      - names: [H, j, k]
+        first:
+          - when: 'item(40651) >= 10 && item(40643) >= 10 && item(40618) >= 10 && item(40645) >= 10 && item(40676) >= 20 && item(40675) >= 10 && item(40048) >= 3 && item(40051) >= 1'
+            take: [{item_id: 40651, amount: 10}, {item_id: 40643, amount: 10}, {item_id: 40618, amount: 10}, {item_id: 40645, amount: 10}, {item_id: 40676, amount: 20}, {item_id: 40675, amount: 10}, {item_id: 40048, amount: 3}, {item_id: 40051, amount: 1}]
+            give: [{item_id: 40927, amount: 1}]
+            html: {id: perita29}
+          - html: {id: perita30}
+      - names: [I, l, m]
+        first:
+          - when: 'item(40651) >= 20 && item(40643) >= 20 && item(40618) >= 20 && item(40645) >= 20 && item(40676) >= 30 && item(40675) >= 10 && item(40050) >= 3 && item(40051) >= 1'
+            take: [{item_id: 40651, amount: 20}, {item_id: 40643, amount: 20}, {item_id: 40618, amount: 20}, {item_id: 40645, amount: 20}, {item_id: 40676, amount: 30}, {item_id: 40675, amount: 10}, {item_id: 40050, amount: 3}, {item_id: 40051, amount: 1}]
+            give: [{item_id: 40928, amount: 1}]
+            html: {id: perita31}
+          - html: {id: perita32}
+      - names: [J, 'n', o]
+        first:
+          - when: 'item(40651) >= 30 && item(40643) >= 30 && item(40618) >= 30 && item(40645) >= 30 && item(40676) >= 30 && item(40675) >= 20 && item(40052) >= 1 && item(40051) >= 1'
+            take: [{item_id: 40651, amount: 30}, {item_id: 40643, amount: 30}, {item_id: 40618, amount: 30}, {item_id: 40645, amount: 30}, {item_id: 40676, amount: 30}, {item_id: 40675, amount: 20}, {item_id: 40052, amount: 1}, {item_id: 40051, amount: 1}]
+            give: [{item_id: 40929, amount: 1}]
+            html: {id: perita33}
+          - html: {id: perita34}
+      - name: K
+        first:
+          - when: 'equipped(21014) || equipped(21006) || equipped(21007)'
+            html: {id: perita36}
+          - when: 'item(21014) >= 1'
+            take: [{item_id: 21014, amount: 1}]
+            give: [{item_id: 41176, amount: 1}]
+          - when: 'item(21006) >= 1'
+            take: [{item_id: 21006, amount: 1}]
+            give: [{item_id: 41177, amount: 1}]
+          - when: 'item(21007) >= 1'
+            take: [{item_id: 21007, amount: 1}]
+            give: [{item_id: 41178, amount: 1}]
+          - html: {id: perita36}
+      - name: L
+        first:
+          - when: 'equipped(21015)'
+            html: {id: perita22}
+          - when: 'item(21015) >= 1'
+            take: [{item_id: 21015, amount: 1}]
+            give: [{item_id: 41179, amount: 1}]
+          - html: {id: perita22}
+      - name: M
+        first:
+          - when: 'equipped(21016)'
+            html: {id: perita26}
+          - when: 'item(21016) >= 1'
+            take: [{item_id: 21016, amount: 1}]
+            give: [{item_id: 41182, amount: 1}]
+          - html: {id: perita26}
+      - name: b
+        first:
+          - when: 'equipped(21009)'
+            html: {id: perita39}
+          - when: 'item(21009) >= 1'
+            take: [{item_id: 21009, amount: 1}]
+            give: [{item_id: 41180, amount: 1}]
+          - html: {id: perita39}
+      - name: d
+        first:
+          - when: 'equipped(21012)'
+            html: {id: perita41}
+          - when: 'item(21012) >= 1'
+            take: [{item_id: 21012, amount: 1}]
+            give: [{item_id: 41183, amount: 1}]
+          - html: {id: perita41}
+      - name: a
+        first:
+          - when: 'equipped(21008)'
+            html: {id: perita38}
+          - when: 'item(21008) >= 1'
+            take: [{item_id: 21008, amount: 1}]
+            give: [{item_id: 41181, amount: 1}]
+          - html: {id: perita38}
+      - name: c
+        first:
+          - when: 'equipped(21010)'
+            html: {id: perita40}
+          - when: 'item(21010) >= 1'
+            take: [{item_id: 21010, amount: 1}]
+            give: [{item_id: 41184, amount: 1}]
+          - html: {id: perita40}
+  - npc_ids: [71129] # 倫提斯
+    first:
+      - name: Z
+        html: {id: rumtis2}
+      - name: 'Y'
+        first:
+          - when: 'item(41010) >= 1'
+            html: {id: rumtis3}
+          - html: {id: rumtis4}
+      - name: q
+        html: {id: rumtis92}
+      - name: A
+        first:
+          - when: 'item(41161) >= 1'
+            html: {id: rumtis6}
+          - html: {id: rumtis101}
+      - name: B
+        first:
+          - when: 'item(41164) >= 1'
+            html: {id: rumtis7}
+          - html: {id: rumtis101}
+      - name: C
+        first:
+          - when: 'item(41167) >= 1'
+            html: {id: rumtis8}
+          - html: {id: rumtis101}
+      - name: T
+        first:
+          - when: 'item(41167) >= 1'
+            html: {id: rumtis9}
+          - html: {id: rumtis101}
+      - name: w
+        first:
+          - when: 'item(41162) >= 1'
+            html: {id: rumtis14}
+          - html: {id: rumtis101}
+      - name: x
+        first:
+          - when: 'item(41165) >= 1'
+            html: {id: rumtis15}
+          - html: {id: rumtis101}
+      - name: 'y'
+        first:
+          - when: 'item(41168) >= 1'
+            html: {id: rumtis16}
+          - html: {id: rumtis101}
+      - name: z
+        first:
+          - when: 'item(41171) >= 1'
+            html: {id: rumtis17}
+          - html: {id: rumtis101}
+      - name: U
+        first:
+          - when: 'item(41163) >= 1'
+            html: {id: rumtis10}
+          - html: {id: rumtis101}
+      - name: V
+        first:
+          - when: 'item(41166) >= 1'
+            html: {id: rumtis11}
+          - html: {id: rumtis101}
+      - name: W
+        first:
+          - when: 'item(41169) >= 1'
+            html: {id: rumtis12}
+          - html: {id: rumtis101}
+      - name: X
+        first:
+          - when: 'item(41172) >= 1'
+            html: {id: rumtis13}
+          - html: {id: rumtis101}
+      - names: [D, E, F, G]
+        first:
+          - when: 'item(40959) >= 1 && item(40960) >= 1 && item(40961) >= 1 && item(40962) >= 1 && item(40046) >= 1 && item(40618) >= 5 && item(40643) >= 5 && item(40645) >= 5 && item(40651) >= 5 && item(40676) >= 5'
+            take: [{item_id: 40959, amount: 1}, {item_id: 40960, amount: 1}, {item_id: 40961, amount: 1}, {item_id: 40962, amount: 1}, {item_id: 40046, amount: 1}, {item_id: 40618, amount: 5}, {item_id: 40643, amount: 5}, {item_id: 40645, amount: 5}, {item_id: 40651, amount: 5}, {item_id: 40676, amount: 5}]
+            give: [{item_id: 40931, amount: 1}]
+            html: {id: rumtis60}
+          - when: 'item(40642) >= 10 && item(40635) >= 10 && item(40638) >= 10 && item(40667) >= 10 && item(40046) >= 1 && item(40618) >= 5 && item(40643) >= 5 && item(40645) >= 5 && item(40651) >= 5 && item(40676) >= 5'
+            take: [{item_id: 40642, amount: 10}, {item_id: 40635, amount: 10}, {item_id: 40638, amount: 10}, {item_id: 40667, amount: 10}, {item_id: 40046, amount: 1}, {item_id: 40618, amount: 5}, {item_id: 40643, amount: 5}, {item_id: 40645, amount: 5}, {item_id: 40651, amount: 5}, {item_id: 40676, amount: 5}]
+            give: [{item_id: 40931, amount: 1}]
+            html: {id: rumtis60}
+          - html: {id: rumtis18}
+  - npc_ids: [71168] # 真．冥皇丹特斯
+    name: a
+    when: 'item(41028) >= 1'
+    take: [{item_id: 41028, amount: 1}]
+    teleport: {x: 32648, "y": 32921, map_id: 535, heading: 6}
+  - npc_ids: [71170] # 長老隨從．可羅蘭斯
+    name: 'request las weapon manual'
+    take: [{item_id: 41027, amount: 1}]
+    give: [{item_id: 40965, amount: 1}]
+    html: {id: ''}
+  - npc_ids: [71198] # 傭兵團長 多文
+    when: item(21059) == 0
+    first:
+      - name: A
+        when: quest(71198) == 0
+        first:
+          - when: item(41339) >= 5
+            take: [{item_id: 41339, amount: 5}]
+            give: [{item_id: 41340, amount: 1}]
+            set_quest: {id: 71198, step: 1}
+            html: {id: tion4}
+          - html: {id: tion9}
+      - name: B
+        when: quest(71198) == 1
+        first:
+          - when: item(41341) >= 1
+            take: [{item_id: 41341, amount: 1}]
+            set_quest: {id: 71198, step: 2}
+            html: {id: tion5}
+          - html: {id: tion10}
+      - name: C
+        when: quest(71198) == 2
+        first:
+          - when: item(41343) >= 1
+            take: [{item_id: 41343, amount: 1}]
+            give: [{item_id: 21057, amount: 1}]
+            set_quest: {id: 71198, step: 3}
+            html: {id: tion6}
+          - html: {id: tion12}
+      - name: D
+        when: quest(71198) == 3
+        first:
+          - when: item(41344) >= 1
+            take: [{item_id: 41344, amount: 1}, {item_id: 21057, amount: 1}]
+            give: [{item_id: 21058, amount: 1}]
+            set_quest: {id: 71198, step: 4}
+            html: {id: tion7}
+          - html: {id: tion13}
+      - name: E
+        when: quest(71198) == 4
+        first:
+          - when: item(41345) >= 1
+            take: [{item_id: 41345, amount: 1}, {item_id: 21058, amount: 1}]
+            give: [{item_id: 21059, amount: 1}]
+            set_quest: {id: 71198, step: 0, back: true}
+            html: {id: tion8}
+            do:
+              - set_quest: {id: 71199, step: 0, back: true}
+          - html: {id: tion15}
+  - npc_ids: [71199] # 騎士團長 帝倫
+    when: item(21059) == 0
+    first:
+      - name: A
+        when: quest(71199) == 0
+        first:
+          - when: item(41340) >= 1
+            set_quest: {id: 71199, step: 1}
+            html: {id: jeron2}
+          - html: {id: jeron10}
+      - name: B
+        when: quest(71199) == 1
+        first:
+          - when: item(40308) >= 1000000
+            take: [{item_id: 40308, amount: 1000000}]
+            give: [{item_id: 41341, amount: 1}]
+            discard: [41340]
+            set_quest: {id: 71199, step: 255}
+            html: {id: jeron6}
+          - html: {id: jeron8}
+      - name: C
+        when: quest(71199) == 1
+        first:
+          - when: item(41342) >= 1
+            take: [{item_id: 41342, amount: 1}]
+            give: [{item_id: 41341, amount: 1}]
+            discard: [41340]
+            set_quest: {id: 71199, step: 255}
+            html: {id: jeron5}
+          - html: {id: jeron9}
+  - npc_ids: [71252] # 宙斯之石頭高崙
+    first:
+      - name: A
+        make:
+          materials: [{item_id: 5, amount: 1, enchant: 7}, {item_id: 6, amount: 1, enchant: 7}, {item_id: 41246, amount: 1000}, {item_id: 49143, amount: 10}]
+          items: [{item_id: 259, amount: 1}]
+          succeed: [{html: {id: joegolem9}}]
+          fail: [{html: {id: joegolem15}}]
+      - name: B
+        make:
+          materials: [{item_id: 145, amount: 1, enchant: 7}, {item_id: 148, amount: 1, enchant: 7}, {item_id: 41246, amount: 1000}, {item_id: 49143, amount: 10}]
+          items: [{item_id: 260, amount: 1}]
+          succeed: [{html: {id: joegolem10}}]
+          fail: [{html: {id: joegolem15}}]
+      - name: C
+        make:
+          materials: [{item_id: 52, amount: 1, enchant: 7}, {item_id: 64, amount: 1, enchant: 7}, {item_id: 41246, amount: 1000}, {item_id: 49143, amount: 10}]
+          items: [{item_id: 262, amount: 1}]
+          succeed: [{html: {id: joegolem11}}]
+          fail: [{html: {id: joegolem15}}]
+      - name: D
+        make:
+          materials: [{item_id: 125, amount: 1, enchant: 7}, {item_id: 129, amount: 1, enchant: 7}, {item_id: 41246, amount: 1000}, {item_id: 49143, amount: 10}]
+          items: [{item_id: 261, amount: 1}]
+          succeed: [{html: {id: joegolem12}}]
+          fail: [{html: {id: joegolem15}}]
+      - name: E
+        make:
+          materials: [{item_id: 99, amount: 1, enchant: 7}, {item_id: 104, amount: 1, enchant: 7}, {item_id: 41246, amount: 1000}, {item_id: 49143, amount: 10}]
+          items: [{item_id: 263, amount: 1}]
+          succeed: [{html: {id: joegolem13}}]
+          fail: [{html: {id: joegolem15}}]
+      - name: F
+        make:
+          materials: [{item_id: 32, amount: 1, enchant: 7}, {item_id: 42, amount: 1, enchant: 7}, {item_id: 41246, amount: 1000}, {item_id: 49143, amount: 10}]
+          items: [{item_id: 264, amount: 1}]
+          succeed: [{html: {id: joegolem14}}]
+          fail: [{html: {id: joegolem15}}]
+  - npc_ids: [71253] # 宙斯之石頭高崙
+    first:
+      - name: A
+        first:
+          - when: 'item(49101) >= 100'
+            take: [{item_id: 49101, amount: 100}]
+            give: [{item_id: 49092, amount: 1}]
+            html: {id: joegolem18}
+          - html: {id: joegolem19}
+      - name: B
+        first:
+          - when: 'item(49101) >= 1'
+            take: [{item_id: 49101, amount: 1}]
+            teleport: {x: 33966, "y": 33253, map_id: 4, heading: 5}
+            html: {id: ''}
+          - html: {id: joegolem20}
+  - npc_ids: [71255] # 底比斯 歐西里斯祭壇守門人
+    name: e
+    first:
+      - when: 'item(49242) >= 1'
+        take: [{item_id: 49242, amount: 1}]
+        teleport: {x: 32735, "y": 32831, map_id: 782, heading: 2}
+        html: {id: ''}
+      - html: {id: tebegate3}
+  - npc_ids: [71256] # 羅賓孫
+    first:
+      - name: E
+        when: 'quest(40) == 8 && item(40491) >= 30 && item(40495) >= 40 && item(100) >= 1 && item(40509) >= 12 && item(40052) >= 1 && item(40053) >= 1 && item(40054) >= 1 && item(40055) >= 1 && item(41347) >= 1 && item(41350) >= 1'
+        take: [{item_id: 40491, amount: 30}, {item_id: 40495, amount: 40}, {item_id: 100, amount: 1}, {item_id: 40509, amount: 12}, {item_id: 40052, amount: 1}, {item_id: 40053, amount: 1}, {item_id: 40054, amount: 1}, {item_id: 40055, amount: 1}, {item_id: 41347, amount: 1}, {item_id: 41350, amount: 1}]
+        give: [{item_id: 205, amount: 1}]
+        set_quest: {id: 40, step: 255}
+        html: {id: robinhood12}
+      - name: C
+        when: 'quest(40) == 7 && item(41352) >= 4 && item(40618) >= 30 && item(40643) >= 30 && item(40645) >= 30 && item(40651) >= 30 && item(40676) >= 30 && item(40514) >= 20 && item(41351) >= 1 && item(41346) >= 1'
+        take: [{item_id: 41352, amount: 4}, {item_id: 40618, amount: 30}, {item_id: 40643, amount: 30}, {item_id: 40645, amount: 30}, {item_id: 40651, amount: 30}, {item_id: 40676, amount: 30}, {item_id: 40514, amount: 20}, {item_id: 41351, amount: 1}, {item_id: 41346, amount: 1}]
+        give: [{item_id: 41347, amount: 1}, {item_id: 41350, amount: 1}]
+        set_quest: {id: 40, step: 8}
+        html: {id: robinhood10}
+      - name: B
+        first:
+          - when: 'item(41348) >= 1 && item(41346) >= 1'
+            html: {id: robinhood13}
+          - give: [{item_id: 41348, amount: 1}, {item_id: 41346, amount: 1}]
+            set_quest: {id: 40, step: 2}
+            html: {id: robinhood13}
+      - name: A
+        first:
+          - when: 'item(40028) >= 1'
+            take: [{item_id: 40028, amount: 1}]
+            set_quest: {id: 40, step: 1}
+            html: {id: robinhood4}
+          - html: {id: robinhood19}
+  - npc_ids: [71257] # 神官知布烈
+    first:
+      - name: D
+        first:
+          - when: 'item(41349) >= 1'
+            take: [{item_id: 41349, amount: 1}]
+            give: [{item_id: 41351, amount: 1}]
+            set_quest: {id: 40, step: 7}
+            html: {id: zybril10}
+          - html: {id: zybril14}
+      - name: C
+        when: 'item(40514) >= 10 && item(41353) >= 1'
+        take: [{item_id: 40514, amount: 10}, {item_id: 41353, amount: 1}]
+        give: [{item_id: 41354, amount: 1}]
+        set_quest: {id: 40, step: 6}
+        html: {id: zybril9}
+      - when: 'item(41353) >= 1 && item(40514) >= 10'
+        html: {id: zybril8}
+      - name: B
+        first:
+          - when: 'item(40048) >= 10 && item(40049) >= 10 && item(40050) >= 10 && item(40051) >= 10'
+            take: [{item_id: 40048, amount: 10}, {item_id: 40049, amount: 10}, {item_id: 40050, amount: 10}, {item_id: 40051, amount: 10}]
+            give: [{item_id: 41353, amount: 1}]
+            set_quest: {id: 40, step: 5}
+            html: {id: zybril15}
+          - set_quest: {id: 40, step: 4}
+            html: {id: zybril12}
+      - name: A
+        first:
+          - when: 'item(41348) >= 1 && item(41346) >= 1'
+            set_quest: {id: 40, step: 3}
+            html: {id: zybril3}
+          - html: {id: zybril11}
+  - npc_ids: [71258] # 瑪勒巴
+    first:
+      - when: 'item(40665) >= 1'
+        html: {id: marba17}
+        do:
+          - name: B
+            html: {id: marba7}
+            do:
+              - when: 'item(214) >= 1 && item(20389) >= 1 && item(20393) >= 1 && item(20401) >= 1 && item(20406) >= 1 && item(20409) >= 1'
+                html: {id: marba15}
+      - name: A
+        first:
+          - when: 'item(40637) >= 1'
+            html: {id: marba20}
+          - give: [{item_id: 40637, amount: 1}]
+            html: {id: marba6}
+  - npc_ids: [71259] # 阿拉斯
+    first:
+      - when: 'item(40665) >= 1'
+        html: {id: aras8}
+      - when: 'item(40637) >= 1'
+        html: {id: aras1}
+        do:
+          - first:
+              - name: A
+                first:
+                  - when: 'item(40664) >= 1'
+                    html: {id: aras6}
+                    do:
+                      - first:
+                          - when: 'item(40679) >= 1 || item(40680) >= 1 || item(40681) >= 1 || item(40682) >= 1 || item(40683) >= 1 || item(40684) >= 1 || item(40693) >= 1 || item(40694) >= 1 || item(40695) >= 1 || item(40697) >= 1 || item(40698) >= 1 || item(40699) >= 1'
+                            html: {id: aras3}
+                          - html: {id: aras6}
+                  - give: [{item_id: 40664, amount: 1}]
+                    html: {id: aras6}
+              - name: B
+                first:
+                  - when: 'item(40664) >= 1'
+                    take: [{item_id: 40664, amount: 1}]
+                    give: [{item_id: 40665, amount: 1}]
+                    html: {id: aras13}
+                  - give: [{item_id: 40665, amount: 1}]
+                    html: {id: aras14}
+              - name: '7'
+                first:
+                  - when: 'item(40693) >= 1 && item(40694) >= 1 && item(40695) >= 1 && item(40697) >= 1 && item(40698) >= 1 && item(40699) >= 1'
+                    html: {id: aras10}
+                  - html: {id: aras9}
+      - html: {id: aras7}
+  - npc_ids: [80048] # 扭曲的空間
+    name: '2'
+    html: {id: ''}
+  - npc_ids: [80049] # 反叛者
+    name: '1'
+    when: 'karma <= -10000000'
+    msg: 1078
+    set_karma: 1000000
+    html: {id: betray13}
+  - npc_ids: [80050] # 執政官
+    first:
+      - name: '1'
+        html: {id: meet105}
+      - name: '2'
+        first:
+          - when: 'item(40718) >= 1'
+            html: {id: meet106}
+          - html: {id: meet110}
+      - name: a
+        first:
+          - when: 'item(40718) >= 1'
+            take: [{item_id: 40718, amount: 1}]
+            msg: 1079
+            karma: -100
+            html: {id: meet107}
+          - html: {id: meet104}
+      - name: b
+        first:
+          - when: 'item(40718) >= 10'
+            take: [{item_id: 40718, amount: 10}]
+            msg: 1079
+            karma: -1000
+            html: {id: meet108}
+          - html: {id: meet104}
+      - name: c
+        first:
+          - when: 'item(40718) >= 100'
+            take: [{item_id: 40718, amount: 100}]
+            msg: 1079
+            karma: -10000
+            html: {id: meet109}
+          - html: {id: meet104}
+      - name: d
+        first:
+          - when: 'item(40615) >= 1 || item(40616) >= 1'
+            html: {id: ''}
+          - teleport: {x: 32683, "y": 32895, map_id: 608, heading: 5}
+  - npc_ids: [80052] # 火焰之影的軍師
+    name: a
+    bless: {id: 1015, seconds: 1020}
+    msg: 1127
+    html: {id: ''}
+  - npc_ids: [80053] # 火焰之影的鐵匠
+    name: a
+    first:
+      - when: item(40991) >= 1
+        first:
+          - when: karma_level <= -1
+            make:
+              materials: [{item_id: 40995, amount: 100}, {item_id: 40718, amount: 100}, {item_id: 40991, amount: 1}]
+              items: [{item_id: 196, amount: 1}]
+              succeed: [{html: {id: alice_1}}]
+              fail: [{html: {id: alice_no}}]
+          - html: {id: aliceyet}
+      - when: item(196) >= 1
+        first:
+          - when: karma_level <= -2
+            make:
+              materials: [{item_id: 40997, amount: 100}, {item_id: 40718, amount: 100}, {item_id: 196, amount: 1}]
+              items: [{item_id: 197, amount: 1}]
+              succeed: [{html: {id: alice_2}}]
+              fail: [{html: {id: alice_no}}]
+          - html: {id: alice_1}
+      - when: item(197) >= 1
+        first:
+          - when: karma_level <= -3
+            make:
+              materials: [{item_id: 40990, amount: 100}, {item_id: 40718, amount: 100}, {item_id: 197, amount: 1}]
+              items: [{item_id: 198, amount: 1}]
+              succeed: [{html: {id: alice_3}}]
+              fail: [{html: {id: alice_no}}]
+          - html: {id: alice_2}
+      - when: item(198) >= 1
+        first:
+          - when: karma_level <= -4
+            make:
+              materials: [{item_id: 40994, amount: 50}, {item_id: 40718, amount: 100}, {item_id: 198, amount: 1}]
+              items: [{item_id: 199, amount: 1}]
+              succeed: [{html: {id: alice_4}}]
+              fail: [{html: {id: alice_no}}]
+          - html: {id: alice_3}
+      - when: item(199) >= 1
+        first:
+          - when: karma_level <= -5
+            make:
+              materials: [{item_id: 40993, amount: 50}, {item_id: 40718, amount: 100}, {item_id: 199, amount: 1}]
+              items: [{item_id: 200, amount: 1}]
+              succeed: [{html: {id: alice_5}}]
+              fail: [{html: {id: alice_no}}]
+          - html: {id: alice_4}
+      - when: item(200) >= 1
+        first:
+          - when: karma_level <= -6
+            make:
+              materials: [{item_id: 40998, amount: 50}, {item_id: 40718, amount: 100}, {item_id: 200, amount: 1}]
+              items: [{item_id: 201, amount: 1}]
+              succeed: [{html: {id: alice_6}}]
+              fail: [{html: {id: alice_no}}]
+          - html: {id: alice_5}
+      - when: item(201) >= 1
+        first:
+          - when: karma_level <= -7
+            make:
+              materials: [{item_id: 40996, amount: 10}, {item_id: 40718, amount: 100}, {item_id: 201, amount: 1}]
+              items: [{item_id: 202, amount: 1}]
+              succeed: [{html: {id: alice_7}}]
+              fail: [{html: {id: alice_no}}]
+          - html: {id: alice_5}
+      - when: item(202) >= 1
+        first:
+          - when: karma_level <= -8
+            make:
+              materials: [{item_id: 40992, amount: 10}, {item_id: 40718, amount: 100}, {item_id: 202, amount: 1}]
+              items: [{item_id: 203, amount: 1}]
+              succeed: [{html: {id: alice_8}}]
+              fail: [{html: {id: alice_no}}]
+          - html: {id: alice_7}
+      - html: {id: alice_no}
+  - npc_ids: [80055] # 火焰之影的輔佐官
+    first:
+      - name: '1'
+        when: karma_level <= -1 && item(20358) == 0 && item(20359) == 0 && item(20360) == 0 && item(20361) == 0 && item(20362) == 0 && item(20363) == 0 && item(20364) == 0 && item(20365) == 0
+        give: [{item_id: 20358, amount: 1}]
+        html: {id: ''}
+      - name: '2'
+        when: karma_level <= -2 && item(20359) == 0 && item(20360) == 0 && item(20361) == 0 && item(20362) == 0 && item(20363) == 0 && item(20364) == 0 && item(20365) == 0
+        give: [{item_id: 20359, amount: 1}]
+        discard: [20358]
+        html: {id: ''}
+      - name: '3'
+        when: karma_level <= -3 && item(20360) == 0 && item(20361) == 0 && item(20362) == 0 && item(20363) == 0 && item(20364) == 0 && item(20365) == 0
+        give: [{item_id: 20360, amount: 1}]
+        discard: [20358, 20359]
+        html: {id: ''}
+      - name: '4'
+        when: karma_level <= -4 && item(20361) == 0 && item(20362) == 0 && item(20363) == 0 && item(20364) == 0 && item(20365) == 0
+        give: [{item_id: 20361, amount: 1}]
+        discard: [20358, 20359, 20360]
+        html: {id: ''}
+      - name: '5'
+        when: karma_level <= -5 && item(20362) == 0 && item(20363) == 0 && item(20364) == 0 && item(20365) == 0
+        give: [{item_id: 20362, amount: 1}]
+        discard: [20358, 20359, 20360, 20361]
+        html: {id: ''}
+      - name: '6'
+        when: karma_level <= -6 && item(20363) == 0 && item(20364) == 0 && item(20365) == 0
+        give: [{item_id: 20363, amount: 1}]
+        discard: [20358, 20359, 20360, 20361, 20362]
+        html: {id: ''}
+      - name: '7'
+        when: karma_level <= -7 && item(20364) == 0 && item(20365) == 0
+        give: [{item_id: 20364, amount: 1}]
+        discard: [20358, 20359, 20360, 20361, 20362, 20363]
+        html: {id: ''}
+      - name: '8'
+        when: karma_level <= -8 && item(20365) == 0
+        give: [{item_id: 20365, amount: 1}]
+        discard: [20358, 20359, 20360, 20361, 20362, 20363, 20364]
+        html: {id: ''}
+  - npc_ids: [80056] # 管理者
+    when: karma <= -10000000
+    first:
+      - name: '1'
+        give: [{item_id: 40718, amount: 1}]
+        karma: 500
+        msg: 1081
+        html: {id: ''}
+      - name: '2'
+        give: [{item_id: 40718, amount: 10}]
+        karma: 5000
+        msg: 1081
+        html: {id: ''}
+      - name: '3'
+        give: [{item_id: 40718, amount: 100}]
+        karma: 50000
+        msg: 1081
+        html: {id: ''}
+  - npc_ids: [80057] # 愛爾芬
+    first:
+      - when: karma_level == 1
+        html: {id: vbk1, args: [$karma]}
+      - when: karma_level == -1
+        html: {id: vyk1, args: [$karma]}
+      - when: karma_level == 2
+        html: {id: vbk2, args: [$karma]}
+      - when: karma_level == -2
+        html: {id: vyk2, args: [$karma]}
+      - when: karma_level == 3
+        html: {id: vbk3, args: [$karma]}
+      - when: karma_level == -3
+        html: {id: vyk3, args: [$karma]}
+      - when: karma_level == 4
+        html: {id: vbk4, args: [$karma]}
+      - when: karma_level == -4
+        html: {id: vyk4, args: [$karma]}
+      - when: karma_level == 5
+        html: {id: vbk5, args: [$karma]}
+      - when: karma_level == -5
+        html: {id: vyk5, args: [$karma]}
+      - when: karma_level == 6
+        html: {id: vbk6, args: [$karma]}
+      - when: karma_level == -6
+        html: {id: vyk6, args: [$karma]}
+      - when: karma_level == 7
+        html: {id: vbk7, args: [$karma]}
+      - when: karma_level == -7
+        html: {id: vyk7, args: [$karma]}
+      - html: {id: ''}
+  - npc_ids: [80059] # 次元之門
+    first:
+      - name: a
+        teleport: {x: 32773, "y": 32835, map_id: 607, heading: 5}
+      - name: b
+        when: item(40909) == 0
+        give: [{item_id: 40909, amount: 1}]
+        html: {id: ''}
+      - name: c
+        html: {id: wpass07}
+      - name: d
+        discard: [40913]
+        html: {id: ''}
+      - name: e
+        html: {id: ''}
+      - name: f
+        discard: [40909, 40913]
+        html: {id: ''}
+  - npc_ids: [80060] # 次元之門
+    first:
+      - name: a
+        teleport: {x: 32757, "y": 32842, map_id: 606, heading: 5}
+      - name: b
+        when: item(40912) == 0
+        give: [{item_id: 40912, amount: 1}]
+        html: {id: ''}
+      - name: c
+        html: {id: wpass07}
+      - name: d
+        discard: [40916]
+        html: {id: ''}
+      - name: e
+        html: {id: ''}
+      - name: f
+        discard: [40912, 40916]
+        html: {id: ''}
+  - npc_ids: [80061] # 次元之門
+    first:
+      - name: a
+        teleport: {x: 32830, "y": 32822, map_id: 604, heading: 5}
+      - name: b
+        when: item(40910) == 0
+        give: [{item_id: 40910, amount: 1}]
+        html: {id: ''}
+      - name: c
+        html: {id: wpass07}
+      - name: d
+        discard: [40914]
+        html: {id: ''}
+      - name: e
+        html: {id: ''}
+      - name: f
+        discard: [40910, 40914]
+        html: {id: ''}
+  - npc_ids: [80062] # 次元之門
+    first:
+      - name: a
+        teleport: {x: 32835, "y": 32822, map_id: 605, heading: 5}
+      - name: b
+        when: item(40911) == 0
+        give: [{item_id: 40911, amount: 1}]
+        html: {id: ''}
+      - name: c
+        html: {id: wpass07}
+      - name: d
+        discard: [40915]
+        html: {id: ''}
+      - name: e
+        html: {id: ''}
+      - name: f
+        discard: [40911, 40915]
+        html: {id: ''}
+  - npc_ids: [80063] # 次元之門
+    name: a
+    first:
+      - when: 'item(40921) >= 1'
+        teleport: {x: 32674, "y": 32832, map_id: 603, heading: 2}
+      - html: {id: gpass02}
+  - npc_ids: [80064] # 執政官
+    first:
+      - name: '1'
+        html: {id: meet005}
+      - name: '2'
+        first:
+          - when: 'item(40678) >= 1'
+            html: {id: meet006}
+          - html: {id: meet010}
+      - name: a
+        first:
+          - when: 'item(40678) >= 1'
+            take: [{item_id: 40678, amount: 1}]
+            msg: 1078
+            karma: 100
+            html: {id: meet007}
+          - html: {id: meet004}
+      - name: b
+        first:
+          - when: 'item(40678) >= 10'
+            take: [{item_id: 40678, amount: 10}]
+            msg: 1078
+            karma: 1000
+            html: {id: meet008}
+          - html: {id: meet004}
+      - name: c
+        first:
+          - when: 'item(40678) >= 100'
+            take: [{item_id: 40678, amount: 100}]
+            msg: 1078
+            karma: 10000
+            html: {id: meet009}
+          - html: {id: meet004}
+      - name: d
+        first:
+          - when: 'item(40909) >= 1 || item(40910) >= 1 || item(40911) >= 1 || item(40912) >= 1 || item(40913) >= 1 || item(40914) >= 1 || item(40915) >= 1 || item(40916) >= 1 || item(40917) >= 1 || item(40918) >= 1 || item(40919) >= 1 || item(40920) >= 1 || item(40921) >= 1'
+            html: {id: ''}
+          - teleport: {x: 32674, "y": 32832, map_id: 602, heading: 2}
+  - npc_ids: [80066] # 反叛者
+    name: '1'
+    when: 'karma >= 10000000'
+    msg: 1079
+    set_karma: -1000000
+    html: {id: betray03}
+  - npc_ids: [80067] # 情報員
+    first:
+      - name: 'n'
+        when: 'quest(36) == 0'
+        take: [{item_id: 40308, amount: 100}]
+        give: [{item_id: 41132, amount: 1}, {item_id: 41133, amount: 1}, {item_id: 41134, amount: 1}]
+        poly: {id: 6034, seconds: 1800}
+        set_quest: {id: 36, step: 1}
+        html: {id: ''}
+      - name: d
+        discard: [41130, 41131]
+        html: {id: minicod09}
+      - name: k
+        discard: [41132, 41133, 41134, 41135, 41136, 41137, 41138]
+        set_quest: {id: 36, step: 0, back: true}
+        html: {id: ''}
+      - name: e
+        first:
+          - when: 'quest(36) == 255 || (karma_level >= 1)'
+            html: {id: ''}
+          - when: 'item(41138) >= 1'
+            take: [{item_id: 41138, amount: 1}]
+            discard: [41130, 41131]
+            karma: 1600
+            set_quest: {id: 36, step: 255}
+            html: {id: ''}
+          - html: {id: minicod04}
+      - name: g
+        when: 'item(41130) == 0'
+        give: [{item_id: 41130, amount: 1}]
+        html: {id: ''}
+  - npc_ids: [80071] # 炎魔的輔佐官
+    first:
+      - name: '1'
+        when: karma_level >= 1 && item(21020) == 0 && item(21021) == 0 && item(21022) == 0 && item(21023) == 0 && item(21024) == 0 && item(21025) == 0 && item(21026) == 0 && item(21027) == 0
+        give: [{item_id: 21020, amount: 1}]
+        html: {id: ''}
+      - name: '2'
+        when: karma_level >= 2 && item(21021) == 0 && item(21022) == 0 && item(21023) == 0 && item(21024) == 0 && item(21025) == 0 && item(21026) == 0 && item(21027) == 0
+        give: [{item_id: 21021, amount: 1}]
+        discard: [21020]
+        html: {id: ''}
+      - name: '3'
+        when: karma_level >= 3 && item(21022) == 0 && item(21023) == 0 && item(21024) == 0 && item(21025) == 0 && item(21026) == 0 && item(21027) == 0
+        give: [{item_id: 21022, amount: 1}]
+        discard: [21020, 21021]
+        html: {id: ''}
+      - name: '4'
+        when: karma_level >= 4 && item(21023) == 0 && item(21024) == 0 && item(21025) == 0 && item(21026) == 0 && item(21027) == 0
+        give: [{item_id: 21023, amount: 1}]
+        discard: [21020, 21021, 21022]
+        html: {id: ''}
+      - name: '5'
+        when: karma_level >= 5 && item(21024) == 0 && item(21025) == 0 && item(21026) == 0 && item(21027) == 0
+        give: [{item_id: 21024, amount: 1}]
+        discard: [21020, 21021, 21022, 21023]
+        html: {id: ''}
+      - name: '6'
+        when: karma_level >= 6 && item(21025) == 0 && item(21026) == 0 && item(21027) == 0
+        give: [{item_id: 21025, amount: 1}]
+        discard: [21020, 21021, 21022, 21023, 21024]
+        html: {id: ''}
+      - name: '7'
+        when: karma_level >= 7 && item(21026) == 0 && item(21027) == 0
+        give: [{item_id: 21026, amount: 1}]
+        discard: [21020, 21021, 21022, 21023, 21024, 21025]
+        html: {id: ''}
+      - name: '8'
+        when: karma_level >= 8 && item(21027) == 0
+        give: [{item_id: 21027, amount: 1}]
+        discard: [21020, 21021, 21022, 21023, 21024, 21025, 21026]
+        html: {id: ''}
+  - npc_ids: [80072] # 炎魔的鐵匠
+    first:
+      - name: '0'
+        html: {id: lsmitha}
+      - name: '1'
+        html: {id: lsmithb}
+      - name: '2'
+        html: {id: lsmithc}
+      - name: '3'
+        html: {id: lsmithd}
+      - name: '4'
+        html: {id: lsmithe}
+      - name: '5'
+        html: {id: ''}
+      - name: '6'
+        html: {id: lsmithf}
+      - name: '7'
+        html: {id: lsmithg}
+      - name: '8'
+        html: {id: lsmithh}
+      - name: a
+        when: karma_level >= 1
+        make:
+          materials: [{item_id: 20158, amount: 1}, {item_id: 40669, amount: 50}, {item_id: 40678, amount: 100}]
+          items: [{item_id: 20083, amount: 1}]
+          fail: [{html: {id: lsmithaa}}]
+      - name: b
+        when: karma_level >= 2
+        make:
+          materials: [{item_id: 20144, amount: 1}, {item_id: 40672, amount: 50}, {item_id: 40678, amount: 100}]
+          items: [{item_id: 20131, amount: 1}]
+          fail: [{html: {id: lsmithbb}}]
+      - name: c
+        when: karma_level >= 3
+        make:
+          materials: [{item_id: 20075, amount: 1}, {item_id: 40671, amount: 50}, {item_id: 40678, amount: 100}]
+          items: [{item_id: 20069, amount: 1}]
+          fail: [{html: {id: lsmithcc}}]
+      - name: d
+        when: karma_level >= 4
+        make:
+          materials: [{item_id: 20183, amount: 1}, {item_id: 40674, amount: 20}, {item_id: 40678, amount: 100}]
+          items: [{item_id: 20179, amount: 1}]
+          fail: [{html: {id: lsmithdd}}]
+      - name: e
+        when: karma_level >= 5
+        make:
+          materials: [{item_id: 20190, amount: 1}, {item_id: 40674, amount: 40}, {item_id: 40678, amount: 100}]
+          items: [{item_id: 20209, amount: 1}]
+          fail: [{html: {id: lsmithee}}]
+      - name: f
+        when: karma_level >= 6
+        make:
+          materials: [{item_id: 20078, amount: 1}, {item_id: 40674, amount: 5}, {item_id: 40678, amount: 100}]
+          items: [{item_id: 20290, amount: 1}]
+          fail: [{html: {id: lsmithff}}]
+      - name: g
+        when: karma_level >= 7
+        make:
+          materials: [{item_id: 20078, amount: 1}, {item_id: 40670, amount: 1}, {item_id: 40678, amount: 100}]
+          items: [{item_id: 20261, amount: 1}]
+          fail: [{html: {id: lsmithgg}}]
+      - name: h
+        when: karma_level >= 8
+        make:
+          materials: [{item_id: 40719, amount: 1}, {item_id: 40673, amount: 1}, {item_id: 40678, amount: 100}]
+          items: [{item_id: 20031, amount: 1}]
+          fail: [{html: {id: lsmithhh}}]
+  - npc_ids: [80073] # 炎魔的軍師
+    name: a
+    bless: {id: 1014, seconds: 1020}
+    msg: 1127
+    html: {id: ''}
+  - npc_ids: [80074] # 管理者
+    when: karma >= 10000000
+    first:
+      - name: '1'
+        give: [{item_id: 40678, amount: 1}]
+        karma: -500
+        msg: 1080
+        html: {id: ''}
+      - name: '2'
+        give: [{item_id: 40678, amount: 10}]
+        karma: -5000
+        msg: 1080
+        html: {id: ''}
+      - name: '3'
+        give: [{item_id: 40678, amount: 100}]
+        karma: -50000
+        msg: 1080
+        html: {id: ''}
+  - npc_ids: [80076] # 航海士的靈魂
+    name: A
+    when: item(49082) == 0 && item(49083) == 0
+    first:
+      - when: rand(2) == 0
+        give: [{item_id: 49082, amount: 1}]
+        html: {id: voyager6a}
+      - give: [{item_id: 49083, amount: 1}]
+        html: {id: voyager6b}
+  - npc_ids: [80079] # 凱莉紗
+    first:
+      - name: '0'
+        when: item(41312) == 0
+        give: [{item_id: 41312, amount: 1}]
+        set_quest: {id: 35, step: 255}
+        html: {id: keplisha7}
+      - name: '1'
+        when: item(41314) == 0
+        first:
+          - when: item(40308) < 1000
+            html: {id: keplisha8}
+          - take: [{item_id: 40308, amount: 1000}, {item_id: 41313, amount: 1}]
+            give: [{item_id: 41314, amount: 1}]
+            first:
+              - when: rand(3) == 0
+                html: {id: 'horosa{1-100}'}
+              - when: rand(2) == 0
+                html: {id: 'horosb{1-100}'}
+              - html: {id: 'horosc{1-100}'}
+      - name: '2'
+        first:
+          - when: polymorphed
+            html: {id: keplisha9}
+          - take: [{item_id: 41314, amount: 1}, {item_id: 40308, amount: 100}]
+            poly: {id: 6180, range: 64, seconds: 1800, cause: 8}
+            first:
+              - when: rand(3) == 0
+                html: {id: 'horomon1{1-3}'}
+              - when: rand(2) == 0
+                html: {id: 'horomon2{1-3}'}
+              - html: {id: 'horomon3{1-3}'}
+      - name: '3'
+        discard: [41312, 41313, 41314]
+        html: {id: ''}
+  - npc_ids: [80082] # 釣魚小童
+    name: a
+    first:
+      - when: level < 15
+        html: {id: fk_in_lv}
+      - when: item(40308) < 1000
+        html: {id: fk_in_0}
+      - take: [{item_id: 40308, amount: 1000}]
+        poly: {id: 0}
+        teleport: {x: 32742, "y": 32799, map_id: 5300, heading: 4}
+  - npc_ids: [80084] # 波倫
+    name: q
+    first:
+      - when: 'item(41356) >= 1'
+        html: {id: rparum4}
+      - give: [{item_id: 41356, amount: 1}]
+        html: {id: rparum3}
+  - npc_ids: [80099] # 拉羅森
+    first:
+      - name: A
+        first:
+          - when: 'item(40308) >= 300'
+            take: [{item_id: 40308, amount: 300}]
+            give: [{item_id: 41315, amount: 1}]
+            set_quest: {id: 41, step: 1}
+            html: {id: rarson16}
+          - when: 'item(40308) < 300'
+            html: {id: rarson7}
+      - name: B
+        first:
+          - when: 'quest(41) == 1 && item(41325) >= 1'
+            take: [{item_id: 41325, amount: 1}]
+            give: [{item_id: 40308, amount: 2000}, {item_id: 41317, amount: 1}]
+            set_quest: {id: 41, step: 2}
+            html: {id: rarson9}
+          - html: {id: rarson10}
+      - name: C
+        first:
+          - when: 'quest(41) == 4 && item(41326) >= 1'
+            take: [{item_id: 41326, amount: 1}]
+            give: [{item_id: 40308, amount: 30000}]
+            set_quest: {id: 41, step: 5}
+            html: {id: rarson12}
+          - html: {id: rarson17}
+      - name: D
+        first:
+          - when: 'quest(41) <= 1 || quest(41) == 5'
+            first:
+              - when: 'item(40308) >= 300'
+                take: [{item_id: 40308, amount: 300}]
+                give: [{item_id: 41315, amount: 1}]
+                set_quest: {id: 41, step: 1}
+                html: {id: rarson16}
+              - when: 'item(40308) < 300'
+                html: {id: rarson7}
+          - when: 'quest(41) >= 2 && quest(41) <= 4'
+            first:
+              - when: 'item(40308) >= 300'
+                take: [{item_id: 40308, amount: 300}]
+                give: [{item_id: 41315, amount: 1}]
+                html: {id: rarson16}
+              - when: 'item(40308) < 300'
+                html: {id: rarson7}
+  - npc_ids: [80101] # 可恩
+    first:
+      - name: 'request letter of kuen'
+        first:
+          - when: 'quest(41) == 2 && item(41317) >= 1'
+            take: [{item_id: 41317, amount: 1}]
+            give: [{item_id: 41318, amount: 1}]
+            set_quest: {id: 41, step: 3}
+            html: {id: ''}
+          - html: {id: ''}
+      - name: 'request holy mithril dust'
+        first:
+          - when: 'quest(41) == 3 && item(41315) >= 1 && item(40494) >= 30 && item(41318) >= 1'
+            take: [{item_id: 41315, amount: 1}, {item_id: 41318, amount: 1}, {item_id: 40494, amount: 30}]
+            give: [{item_id: 41316, amount: 1}]
+            set_quest: {id: 41, step: 4}
+            html: {id: ''}
+          - html: {id: ''}
+  - npc_ids: [80105] # 亞丁騎兵團團員
+    name: c
+    when: royal && item(20383) >= 1
+    take: [{item_id: 40308, amount: 100000}]
+    charge: {item_id: 20383, amount: 50}
+    html: {id: ''}
+  - npc_ids: [80135] # 愛爾菈絲
+    name: a
+    when: dragonknight
+    first:
+      - when: 'item(49220) >= 1'
+        html: {id: elas5}
+      - give: [{item_id: 49220, amount: 1}]
+        html: {id: elas4}
+  - npc_ids: [80136] # 長老 普洛凱爾
+    when: dragonknight
+    first:
+      - name: a
+        when: 'quest(1) == 0'
+        give: [{item_id: 49210, amount: 1}]
+        set_quest: {id: 1, step: 1}
+        html: {id: prokel3}
+      - name: c
+        when: 'quest(2) == 0'
+        give: [{item_id: 49211, amount: 1}, {item_id: 49215, amount: 1}]
+        set_quest: {id: 2, step: 1}
+        html: {id: prokel9}
+      - name: e
+        first:
+          - when: 'item(49215) >= 1'
+            html: {id: prokel35}
+          - give: [{item_id: 49215, amount: 1}]
+            html: {id: prokel13}
+      - name: f
+        when: 'quest(3) == 0'
+        give: [{item_id: 49209, amount: 1}, {item_id: 49212, amount: 1}, {item_id: 49226, amount: 1}]
+        set_quest: {id: 3, step: 1}
+        html: {id: prokel16}
+      - name: h
+        when: 'quest(4) == 0'
+        give: [{item_id: 49287, amount: 1}]
+        set_quest: {id: 4, step: 1}
+        html: {id: prokel22}
+      - name: k
+        when: 'quest(4) >= 2'
+        first:
+          - when: 'item(49202) >= 1 || item(49216) >= 1'
+            html: {id: prokel29}
+          - give: [{item_id: 49202, amount: 1}, {item_id: 49216, amount: 1}]
+            html: {id: prokel28}
+  - npc_ids: [80145] # 長老 希蓮恩
+    do:
+      - when: dragonknight
+        first:
+          - name: l
+            when: 'quest(3) == 1 && item(49209) >= 1'
+            take: [{item_id: 49209, amount: 1}]
+            set_quest: {id: 3, step: 2}
+            html: {id: silrein38}
+          - name: m
+            when: 'quest(3) == 2'
+            set_quest: {id: 3, step: 3}
+            html: {id: silrein39}
+      - when: illusionist
+        first:
+          - name: a
+            when: 'quest(1) == 0'
+            give: [{item_id: 49172, amount: 1}, {item_id: 49182, amount: 1}]
+            set_quest: {id: 1, step: 1}
+            html: {id: silrein3}
+          - name: c
+            when: 'quest(2) == 0'
+            give: [{item_id: 49173, amount: 1}, {item_id: 49179, amount: 1}]
+            set_quest: {id: 2, step: 1}
+            html: {id: silrein12}
+          - name: o
+            when: 'quest(2) == 1'
+            first:
+              - when: 'item(49186) >= 1 || item(49179) >= 1'
+                html: {id: silrein17}
+              - give: [{item_id: 49186, amount: 1}]
+                html: {id: silrein16}
+          - name: e
+            when: 'quest(3) == 0'
+            give: [{item_id: 49174, amount: 1}, {item_id: 49180, amount: 1}]
+            set_quest: {id: 3, step: 1}
+            html: {id: silrein19}
+          - name: h
+            when: 'quest(4) == 0'
+            give: [{item_id: 49176, amount: 1}]
+            set_quest: {id: 4, step: 1}
+            html: {id: silrein28}
+          - name: k
+            when: 'quest(4) >= 2'
+            first:
+              - when: 'item(49202) >= 1 || item(49178) >= 1'
+                html: {id: silrein32}
+              - give: [{item_id: 49202, amount: 1}, {item_id: 49178, amount: 1}]
+                html: {id: silrein32}
+  - npc_ids: [81124] # 南瓜怪
+    first:
+      - name: '1'
+        take: [{item_id: 40308, amount: 100}]
+        poly: {id: 4002, seconds: 1800}
+        html: {id: ''}
+      - name: '2'
+        take: [{item_id: 40308, amount: 100}]
+        poly: {id: 4004, seconds: 1800}
+        html: {id: ''}
+      - name: '3'
+        take: [{item_id: 40308, amount: 100}]
+        poly: {id: 4950, seconds: 1800}
+        html: {id: ''}
+  - npc_ids: [81202] # 情報員
+    first:
+      - name: 'n'
+        when: 'quest(37) == 0'
+        take: [{item_id: 40308, amount: 100}]
+        give: [{item_id: 41123, amount: 1}, {item_id: 41124, amount: 1}, {item_id: 41125, amount: 1}]
+        poly: {id: 6035, seconds: 1800}
+        set_quest: {id: 37, step: 1}
+        html: {id: ''}
+      - name: d
+        discard: [41121, 41122]
+        html: {id: minitos09}
+      - name: k
+        discard: [41123, 41124, 41125, 41126, 41127, 41128, 41129]
+        set_quest: {id: 37, step: 0, back: true}
+        html: {id: ''}
+      - name: e
+        first:
+          - when: 'quest(37) == 255 || (karma_level >= 1)'
+            html: {id: ''}
+          - when: 'item(41129) >= 1'
+            take: [{item_id: 41129, amount: 1}]
+            discard: [41121, 41122]
+            karma: -1600
+            set_quest: {id: 37, step: 255}
+            html: {id: ''}
+          - html: {id: minitos04}
+      - name: g
+        when: 'item(41121) == 0'
+        give: [{item_id: 41121, amount: 1}]
+        html: {id: ''}
+  - npc_ids: [81245] # 妖魔密使
+    name: 'request flute of spy'
+    when: dragonknight
+    first:
+      - when: 'item(49223) >= 1'
+        take: [{item_id: 49223, amount: 1}]
+        give: [{item_id: 49222, amount: 1}]
+        html: {id: ''}
+      - html: {id: ''}
+  - npc_ids: [81246] # 夏納
+    name: '0'
+    first:
+      - when: level < 30
+        html: {id: sharna4}
+      - when: level <= 39
+        make:
+          materials: [{item_id: 40308, amount: 2500}]
+          items: [{item_id: 49149, amount: 1}]
+          succeed: [{html: {id: sharna3}}]
+          fail: [{html: {id: sharna5}}]
+      - when: level <= 51
+        make:
+          materials: [{item_id: 40308, amount: 2500}]
+          items: [{item_id: 49150, amount: 1}]
+          succeed: [{html: {id: sharna3}}]
+          fail: [{html: {id: sharna5}}]
+      - when: level <= 54
+        make:
+          materials: [{item_id: 40308, amount: 2500}]
+          items: [{item_id: 49151, amount: 1}]
+          succeed: [{html: {id: sharna3}}]
+          fail: [{html: {id: sharna5}}]
+      - when: level <= 59
+        make:
+          materials: [{item_id: 40308, amount: 2500}]
+          items: [{item_id: 49152, amount: 1}]
+          succeed: [{html: {id: sharna3}}]
+          fail: [{html: {id: sharna5}}]
+      - when: level <= 64
+        make:
+          materials: [{item_id: 40308, amount: 2500}]
+          items: [{item_id: 49153, amount: 1}]
+          succeed: [{html: {id: sharna3}}]
+          fail: [{html: {id: sharna5}}]
+      - when: level <= 69
+        make:
+          materials: [{item_id: 40308, amount: 2500}]
+          items: [{item_id: 49154, amount: 1}]
+          succeed: [{html: {id: sharna3}}]
+          fail: [{html: {id: sharna5}}]
+      - when: level <= 999
+        make:
+          materials: [{item_id: 40308, amount: 2500}]
+          items: [{item_id: 49155, amount: 1}]
+          succeed: [{html: {id: sharna3}}]
+          fail: [{html: {id: sharna5}}]
+  - npc_ids: [81255] # 新手導師
+    when: level < 13
+    first:
+      - name: a
+        first:
+          - when: level >= 2 && level <= 4
+            html: {id: tutorp1}
+          - when: level >= 5 && level <= 7
+            html: {id: tutorp2}
+          - when: level >= 8 && level <= 9
+            html: {id: tutorp3}
+          - when: level >= 10 && level <= 11
+            html: {id: tutorp4}
+          - when: level >= 12 && level <= 12
+            html: {id: tutorp5}
+          - html: {id: tutorend}
+      - name: b
+        first:
+          - when: level >= 2 && level <= 4
+            html: {id: tutork1}
+          - when: level >= 5 && level <= 7
+            html: {id: tutork2}
+          - when: level >= 8 && level <= 9
+            html: {id: tutork3}
+          - when: level >= 10 && level <= 12
+            html: {id: tutork4}
+          - html: {id: tutorend}
+      - name: c
+        first:
+          - when: level >= 2 && level <= 4
+            html: {id: tutore1}
+          - when: level >= 5 && level <= 7
+            html: {id: tutore2}
+          - when: level >= 8 && level <= 9
+            html: {id: tutore3}
+          - when: level >= 10 && level <= 11
+            html: {id: tutore4}
+          - when: level >= 12 && level <= 12
+            html: {id: tutore5}
+          - html: {id: tutorend}
+      - name: d
+        first:
+          - when: level >= 2 && level <= 4
+            html: {id: tutorm1}
+          - when: level >= 5 && level <= 7
+            html: {id: tutorm2}
+          - when: level >= 8 && level <= 9
+            html: {id: tutorm3}
+          - when: level >= 10 && level <= 11
+            html: {id: tutorm4}
+          - when: level >= 12 && level <= 12
+            html: {id: tutorm5}
+          - html: {id: tutorend}
+      - name: e
+        first:
+          - when: level >= 2 && level <= 4
+            html: {id: tutord1}
+          - when: level >= 5 && level <= 7
+            html: {id: tutord2}
+          - when: level >= 8 && level <= 9
+            html: {id: tutord3}
+          - when: level >= 10 && level <= 11
+            html: {id: tutord4}
+          - when: level >= 12 && level <= 12
+            html: {id: tutord5}
+          - html: {id: tutorend}
+      - name: f
+        first:
+          - when: level >= 2 && level <= 4
+            html: {id: tutordk1}
+          - when: level >= 5 && level <= 7
+            html: {id: tutordk2}
+          - when: level >= 8 && level <= 9
+            html: {id: tutordk3}
+          - when: level >= 10 && level <= 12
+            html: {id: tutordk4}
+          - html: {id: tutorend}
+      - name: g
+        first:
+          - when: level >= 2 && level <= 4
+            html: {id: tutori1}
+          - when: level >= 5 && level <= 7
+            html: {id: tutori2}
+          - when: level >= 8 && level <= 9
+            html: {id: tutori3}
+          - when: level >= 10 && level <= 12
+            html: {id: tutori4}
+          - html: {id: tutorend}
+      - name: h
+        teleport: {x: 32575, "y": 32945, map_id: 0, heading: 5}
+      - name: i
+        teleport: {x: 32579, "y": 32923, map_id: 0, heading: 5}
+      - name: j
+        teleport: {x: 32676, "y": 32813, map_id: 2005, heading: 5}
+        do:
+          - when: item(42099) == 0
+            give: [{item_id: 42099, amount: 1}]
+      - name: k
+        teleport: {x: 32562, "y": 33082, map_id: 0, heading: 5}
+      - name: l
+        teleport: {x: 32792, "y": 32820, map_id: 75, heading: 5}
+      - name: m
+        teleport: {x: 32877, "y": 32904, map_id: 304, heading: 5}
+      - name: 'n'
+        teleport: {x: 32759, "y": 32884, map_id: 1000, heading: 5}
+      - name: o
+        teleport: {x: 32605, "y": 32837, map_id: 2005, heading: 5}
+      - name: p
+        teleport: {x: 32733, "y": 32902, map_id: 2005, heading: 5}
+      - name: q
+        teleport: {x: 32559, "y": 32843, map_id: 2005, heading: 5}
+      - name: r
+        teleport: {x: 32677, "y": 32982, map_id: 2005, heading: 5}
+      - name: s
+        teleport: {x: 32781, "y": 32854, map_id: 2005, heading: 5}
+      - name: t
+        teleport: {x: 32674, "y": 32739, map_id: 2005, heading: 5}
+      - name: u
+        teleport: {x: 32578, "y": 32737, map_id: 2005, heading: 5}
+      - name: v
+        teleport: {x: 32542, "y": 32996, map_id: 2005, heading: 5}
+      - name: w
+        teleport: {x: 32794, "y": 32973, map_id: 2005, heading: 5}
+      - name: x
+        teleport: {x: 32803, "y": 32789, map_id: 2005, heading: 5}
+  - npc_ids: [81256] # 修練場管理員
+    first:
+      - name: a
+        when: level > 4 && quest(304) == 2
+        give: [{item_id: 20028, amount: 1}, {item_id: 20126, amount: 1}, {item_id: 20173, amount: 1}, {item_id: 20206, amount: 1}, {item_id: 20232, amount: 1}, {item_id: 40029, amount: 50}, {item_id: 40030, amount: 5}, {item_id: 40098, amount: 20}, {item_id: 40099, amount: 30}, {item_id: 42099, amount: 5}]
+        set_quest: {id: 304, step: 3}
+        html: {id: ''}
+      - html: {id: ''}
+  - npc_ids: [81257] # 旅人諮詢員
+    when: level < 46
+    first:
+      - name: a
+        teleport: {x: 32562, "y": 33082, map_id: 0, heading: 5}
+      - name: b
+        teleport: {x: 33119, "y": 32933, map_id: 4, heading: 5}
+      - name: c
+        teleport: {x: 32887, "y": 32652, map_id: 4, heading: 5}
+      - name: d
+        teleport: {x: 32792, "y": 32820, map_id: 75, heading: 5}
+      - name: e
+        teleport: {x: 32789, "y": 32851, map_id: 76, heading: 5}
+      - name: f
+        teleport: {x: 32750, "y": 32847, map_id: 76, heading: 5}
+      - name: g
+        first:
+          - when: darkelf
+            teleport: {x: 32877, "y": 32904, map_id: 304, heading: 5}
+          - html: {id: lowlv40}
+      - name: h
+        first:
+          - when: dragonknight
+            teleport: {x: 32811, "y": 32873, map_id: 1001, heading: 5}
+          - html: {id: lowlv41}
+      - name: i
+        first:
+          - when: illusionist
+            teleport: {x: 32759, "y": 32884, map_id: 1000, heading: 5}
+          - html: {id: lowlv42}
+      - name: j
+        teleport: {x: 32509, "y": 32867, map_id: 0, heading: 5}
+      - name: k
+        first:
+          - when: level < 35
+            html: {id: lowlv44}
+          - when: item(20282) >= 1 && item(21139) >= 1
+            html: {id: lowlv45}
+          - refill: [{item_id: 20282, amount: 1}, {item_id: 21139, amount: 1}]
+            html: {id: lowlv43}
+      - name: '0'
+        first:
+          - when: level < 13
+            html: {id: lowlvS1}
+          - html: {id: lowlvS2}
+      - name: '1'
+        first:
+          - when: level < 13
+            html: {id: lowlv14}
+          - html: {id: lowlv15}
+      - name: '2'
+        first:
+          - when: item(20028) >= 1 && item(20126) >= 1 && item(20173) >= 1 && item(20206) >= 1 && item(20232) >= 1 && item(21138) >= 1 && item(49310) >= 1000
+            html: {id: lowlv17}
+          - refill: [{item_id: 20028, amount: 1}, {item_id: 20126, amount: 1}, {item_id: 20173, amount: 1}, {item_id: 20206, amount: 1}, {item_id: 20232, amount: 1}, {item_id: 21138, amount: 1}, {item_id: 49310, amount: 1000}]
+            html: {id: lowlv16}
+      - name: '6'
+        first:
+          - when: item(49313) >= 1 || item(49314) >= 1
+            html: {id: lowlv23}
+          - when: item(40308) < 2000
+            html: {id: lowlv20}
+          - take: [{item_id: 40308, amount: 2000}]
+            give: [{item_id: 49313, amount: 2}]
+            html: {id: lowlv22}
+  - npc_ids: [81277] # 隱匿的巨龍谷入口
+    first:
+      - name: '0'
+        when: level >= 30 && level <= 51
+        teleport: {x: 32820, "y": 32904, map_id: 1002, heading: 5}
+      - name: '1'
+        when: level >= 52
+        teleport: {x: 32904, "y": 32627, map_id: 1002, heading: 5}
+      - name: '2'
+        when: level >= 52
+        teleport: {x: 32793, "y": 32593, map_id: 1002, heading: 5}
+      - name: '3'
+        when: level >= 52
+        teleport: {x: 32874, "y": 32785, map_id: 1002, heading: 5}
+      - name: '4'
+        when: level >= 52
+        teleport: {x: 32993, "y": 32716, map_id: 1002, heading: 4}
+      - name: '5'
+        when: level >= 52
+        teleport: {x: 32698, "y": 32664, map_id: 1002, heading: 6}
+      - name: '6'
+        when: level >= 52
+        teleport: {x: 32710, "y": 32759, map_id: 1002, heading: 6}
+      - name: '7'
+        when: level >= 52
+        teleport: {x: 32986, "y": 32630, map_id: 1002, heading: 4}
+      - html: {id: dsecret3}
+  - npc_ids: [81278] # 多魯嘉貝爾
+    first:
+      - name: '0'
+        first:
+          - when: 'item(46000) >= 1'
+            html: {id: veil3}
+          - when: 'item(40308) >= 1000000'
+            take: [{item_id: 40308, amount: 1000000}]
+            give: [{item_id: 46000, amount: 1}]
+            html: {id: veil7}
+          - when: 'item(40308) < 1000000'
+            html: {id: veil4}
+      - name: '1'
+        html: {id: veil9}
+  - npc_ids: [81279] # 卡瑞
+    name: a
+    bless: {id: 4056, seconds: 2400}
+    html: {id: grayknight2}
+  - npc_ids: [81292] # 受詛咒的巫女莎爾
+    name: a
+    bless: {id: 4057, seconds: 2400}
+    html: {id: ''}
+  - npc_ids: [81334] # 被遺棄的肉身
+    name: a
+    first:
+      - when: 'item(49239) >= 1'
+        html: {id: rtf06}
+      - give: [{item_id: 49239, amount: 1}]
+  - npc_ids: [81350] # 迪嘉勒廷的女間諜
+    name: start
+    when: elf && quest(4) == 3
+    follow: 81350
+    html: {id: ''}
+  - npc_ids: [81353, 81354, 81355, 81356, 81357, 81358, 81359, 81360, 81361, 81362, 81363] # 梅貝勒、辛德勒、雷德羅
+    first:
+      - name: a
+        first:
+          - when: item(40308) < 3000
+            html: {id: bs_adena}
+          - take: [{item_id: 40308, amount: 3000}]
+            buffs: [43, 79, 151, 158, 160, 206, 211, 216, 115, 148]
+            html: {id: bs_done}
+      - name: b
+        first:
+          - when: item(40308) < 3000
+            html: {id: bs_adena}
+          - take: [{item_id: 40308, amount: 3000}]
+            buffs: [43, 79, 151, 158, 160, 206, 211, 216, 115, 149]
+            html: {id: bs_done}
+      - name: '0'
+        html: {id: bs_01}
+
+# 護送任務：NPC 跟著玩家走到 to 的 range 格內，就執行 arrive
+escorts:
+  - npc_id: 71093 # 調查員 → 公爵的士兵
+    owner_html: searcherk2
+    other_html: searcherk4
+    to: 70740
+    range: 10
+    arrive:
+      first:
+        - when: item(40593) == 0
+          give: [{item_id: 40593, amount: 1}]
+  - npc_id: 71094 # 安迪亞 → 萊拉
+    owner_html: endiaq2
+    other_html: endiaq4
+    to: 70811
+    range: 10
+    arrive:
+      first:
+        - when: item(40582) == 0 && item(40583) == 0
+          give: [{item_id: 40582, amount: 1}]
+  - npc_id: 71062 # 卡米特 → 卡得穆斯
+    owner_html: kamit2
+    other_html: kamit1
+    to: 71061
+    range: 3
+    arrive:
+      first:
+        - when: item(40711) == 0
+          give: [{item_id: 40711, amount: 1}]
+          set_quest: {id: 31, step: 3}
+  - npc_id: 71075 # 疲憊的蜥蜴人戰士 → 蜥蜴人長老
+    owner_html: llizard2
+    other_html: llizard1a
+    to: 71074
+    range: 3
+    arrive:
+      first:
+        - when: item(40633) == 0
+          give: [{item_id: 40633, amount: 1}]
+          set_quest: {id: 34, step: 2}
+  - npc_id: 70957 # 羅伊 → 巴休
+    owner_html: roi2
+    other_html: roi2
+    to: 70964
+    range: 3
+    arrive:
+      give: [{item_id: 41003, amount: 1}]
+  - npc_id: 81350 # 迪嘉勒廷的女間諜 → 煉金術師
+    owner_html: dspy3
+    other_html: dspy3
+    to: 71114
+    range: 15
+    arrive:
+      give: [{item_id: 49163, amount: 1}]
+      set_quest: {id: 4, step: 4}

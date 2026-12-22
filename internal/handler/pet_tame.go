@@ -103,6 +103,10 @@ func HandleGiveItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	if deps.NpcScript != nil && deps.NpcScript.FeedNpc(sess, player, npc, invItem, count) {
+		return
+	}
+
 	// 檢查 NPC + 物品組合是否為馴服嘗試
 	petType := deps.PetTypes.Get(npc.NpcID)
 	if petType == nil {

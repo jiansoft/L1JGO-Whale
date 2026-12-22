@@ -14,10 +14,14 @@ import (
 // lootingRange 自動分配拾取範圍（Java: LOOTING_RANGE = 15 格）。
 const lootingRange = 15
 
+// questLyra 是萊拉的圖騰收購委託（Java: L1Quest.QUEST_LYRA）。
+const questLyra int32 = 10
+
 // GiveDrops 為擊殺的 NPC 擲骰掉落物品。
 // 若擊殺者所在隊伍為自動分配模式（PartyTypeAutoShare），
 // 則按仇恨比例加權隨機分配給範圍內的隊伍成員（Java: DropShare.java）。
 func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) {
+	s.dropFed(killer, npc)
 	if s.deps.Drops == nil {
 		return
 	}
@@ -79,6 +83,11 @@ func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) 
 		receiver := killer
 		if len(candidates) > 1 {
 			receiver = weightedRandomByHate(candidates, npc.HateList)
+		}
+
+		// 圖騰只給接了萊拉的委託、而且獨自打倒怪物的玩家（Java: DropTable.dropShare）
+		if drop.ItemID >= 40131 && drop.ItemID <= 40135 && (len(npc.HateList) > 1 || receiver.QuestStep(questLyra) != 1) {
+			continue
 		}
 
 		if receiver.Inv.IsFull() {

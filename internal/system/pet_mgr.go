@@ -16,6 +16,7 @@ import (
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
+	"go.uber.org/zap"
 )
 
 // PetSystem 實作 handler.PetLifecycleManager。
@@ -1104,20 +1105,44 @@ func (s *PetSystem) unequipPetArmor(pet *world.PetInfo) {
 // takeWildNpc 讓被馴服的野生 NPC 離場；有重生設定的照死亡流程排重生（Java: deleteMe → onDecay），
 // 否則每馴服一次地圖上就永久少一隻怪。
 func (s *PetSystem) takeWildNpc(npc *world.NpcInfo) {
-	ws := s.deps.World
-	if s.deps.MapData != nil {
-		s.deps.MapData.SetImpassable(npc.MapID, npc.X, npc.Y, false)
-	}
 	if npc.RespawnDelay <= 0 {
-		ws.RemoveNpc(npc.ID)
+		if s.deps.MapData != nil {
+			s.deps.MapData.SetImpassable(npc.MapID, npc.X, npc.Y, false)
+		}
+		s.deps.World.RemoveNpc(npc.ID)
 		return
 	}
-	npc.Dead = true
-	npc.AggroTarget = 0
-	ClearHateList(npc)
-	StopNpcChat(npc)
-	ws.NpcDied(npc)
-	ws.NpcCorpseCleanup(npc)
-	npc.DeleteTimer = 0
+	hideNpc(s.deps, npc)
 	npc.RespawnTimer = npc.RespawnDelay * 5
+}
+
+// buyPet 給玩家一隻指定等級的寵物，寵物收在新的項圈裡（Java: PetTable.buyNewPet）。
+func buyPet(deps *handler.Deps, sess *net.Session, player *world.PlayerInfo, npcID int32, level int16) {
+	petType := deps.PetTypes.Get(npcID)
+	if petType == nil {
+		deps.Log.Error("要購買的寵物種類不存在", zap.Int32("npcID", npcID))
+		return
+	}
+	collar, ok := deps.ItemCreate.GiveItem(sess, player, petCollarNormal, 1)
+	if !ok {
+		return
+	}
+	hp, mp := (petType.HPUpMin+petType.HPUpMax)/2, (petType.MPUpMin+petType.MPUpMax)/2
+	for range level - 1 {
+		hp += world.RandInt(petType.HPUpMax-petType.HPUpMin) + petType.HPUpMin + 1
+		mp += world.RandInt(petType.MPUpMax-petType.MPUpMin) + petType.MPUpMin + 1
+	}
+	if deps.PetRepo != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		err := deps.PetRepo.Save(ctx, &persist.PetRow{
+			ItemObjID: collar.ObjectID, NpcID: npcID, Name: petType.Name, Level: level,
+			HP: int32(hp), MaxHP: int32(hp), MP: int32(mp), MaxMP: int32(mp),
+			Exp: int32(deps.Scripting.ExpForLevel(int(level))),
+		})
+		if err != nil {
+			deps.Log.Error("寵物資料寫入失敗", zap.Int32("charID", player.CharID), zap.Error(err))
+		}
+	}
+	handler.SendServerMessageArgs(sess, 403, itemName(deps, petCollarNormal)) // 獲得 %0
 }

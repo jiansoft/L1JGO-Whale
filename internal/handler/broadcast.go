@@ -765,6 +765,16 @@ func SendIconDexup(sess *net.Session, durationSec uint16, currentDex byte, iconT
 	sendIconDexup(sess, durationSec, currentDex, iconType)
 }
 
+// SendIconBrand 顯示烙印圖示；kind 1 是炎魔的烙印、2 是火焰之影的烙印，秒數 0 取消（Java: S_SkillIconAura 221）。
+func SendIconBrand(sess *net.Session, kind byte, durationSec uint16) {
+	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
+	w.WriteC(0x16)
+	w.WriteC(221)
+	w.WriteH(durationSec)
+	w.WriteC(kind)
+	sess.Send(w.Bytes())
+}
+
 // SendIconAura 發送光環型 buff 圖示。
 func SendIconAura(sess *net.Session, iconID byte, durationSec uint16) {
 	sendIconAura(sess, iconID, durationSec)

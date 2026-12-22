@@ -37,7 +37,7 @@ func newServerDeps(t *testing.T) *handler.Deps {
 	deps.TeleportHtml = must[*data.TeleportHtmlTable](t)(data.LoadTeleportHtmlTable(dir + "teleport_html.yaml"))
 	deps.TeleportPages = must[*data.TeleportPageTable](t)(data.LoadTeleportPageTable(dir + "npc_teleport_page.yaml"))
 	deps.ItemMaking = must[*data.ItemMakingTable](t)(data.LoadItemMakingTable(dir + "item_making_list.yaml"))
-	deps.NpcScripts = must[*data.NpcScriptTable](t)(data.LoadNpcScriptTable(dir + "npc_scripts.yaml"))
+	deps.NpcScripts = must[*data.NpcScriptTable](t)(data.LoadNpcScriptTable(dir+"npc_scripts.yaml", dir+"npc_quest_scripts.yaml"))
 	deps.FireCrystals = must[*data.FireCrystalTable](t)(data.LoadFireCrystalTable(dir + "fire_crystal_list.yaml"))
 	deps.FireSmithRecipes = must[*data.FireSmithRecipeTable](t)(data.LoadFireSmithRecipeTable(dir + "firesmith_recipe_list.yaml"))
 	deps.NpcServices = must[*data.NpcServiceTable](t)(data.LoadNpcServiceTable(dir + "npc_services.yaml"))

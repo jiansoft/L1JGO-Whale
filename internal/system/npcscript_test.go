@@ -21,7 +21,7 @@ func countOf(p *world.PlayerInfo, itemID int32) (n int32) {
 // useScripts 換成測試自己的腳本。
 func (w *fullWorld) useScripts(t *testing.T, scripts ...data.NpcScript) {
 	t.Helper()
-	table, err := data.NewNpcScriptTable(scripts)
+	table, err := data.NewNpcScriptTable(data.NpcScriptFile{Scripts: scripts})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestEveryNpcScriptRuns(t *testing.T) {
 		}
 		want := map[int32]int32{}
 		for _, m := range n.Make.Materials {
-			give(t, w.deps, p, m.ItemID, m.Amount)
+			give(t, w.deps, p, m.ItemID, m.Amount).EnchantLvl = m.Enchant
 			want[m.ItemID] += 0
 		}
 		for _, it := range p.Inv.Items { // 材料太重的配方只測收支，不測負重

@@ -262,6 +262,12 @@ type CraftManager interface {
 type NpcScriptManager interface {
 	// RunNpcScript 執行符合條件的腳本，沒有則回傳 false；amount 為 0 是點選對話，大於 0 是輸入的製作份數。
 	RunNpcScript(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, action string, amount int32) bool
+	// TalkNpcScript 依玩家狀態顯示點擊 NPC 時的對話頁，沒有適用的對話時回傳 false。
+	TalkNpcScript(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo) bool
+	// FeedNpc 把材料交給怪物，怪物不需要時回傳 false。
+	FeedNpc(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, item *world.InvItem, count int32) bool
+	// TalkFollower 顯示點擊護送任務跟隨者時的對話頁。
+	TalkFollower(player *world.PlayerInfo, f *world.FollowerInfo)
 }
 
 // PetLifecycleManager 處理寵物生命週期邏輯（召喚/收回/解放/死亡/經驗/指令）。由 system.PetSystem 實作。

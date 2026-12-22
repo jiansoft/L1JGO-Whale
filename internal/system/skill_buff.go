@@ -115,6 +115,8 @@ func (s *SkillSystem) sendBuffIcon(target *world.PlayerInfo, skillID int32, dura
 		handler.SendIconAura(sess, byte(skillID-1), durationSec)
 	case "gfx":
 		handler.SendIconGfx(sess, icon.Param, durationSec)
+	case "brand":
+		handler.SendIconBrand(sess, icon.Param, durationSec)
 	case "invis":
 		handler.SendInvisible(sess, target.CharID, durationSec > 0)
 	case "wisdom":

@@ -76,6 +76,7 @@ type RatesConfig struct {
 	DropRate   float64 `toml:"drop_rate"`
 	GoldRate   float64 `toml:"gold_rate"`
 	LawfulRate float64 `toml:"lawful_rate"`
+	KarmaRate  float64 `toml:"karma_rate"`
 	PetExpRate float64 `toml:"pet_exp_rate"`
 }
 
@@ -207,6 +208,7 @@ func defaults() *Config {
 			DropRate:   1.0,
 			GoldRate:   1.0,
 			LawfulRate: 1.0,
+			KarmaRate:  1.0,
 			PetExpRate: 1.0,
 		},
 		Enchant: EnchantConfig{

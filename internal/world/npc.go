@@ -58,9 +58,10 @@ func NpcFlyingByte(npc *NpcInfo) byte {
 // NpcInfo holds runtime data for an NPC currently in-world.
 // Accessed only from the game loop goroutine — no locks.
 type NpcInfo struct {
-	ID                int32  // unique object ID (from NextNpcID)
-	NpcID             int32  // template ID
-	Impl              string // L1Monster, L1Merchant, L1Guard, etc.
+	Fed               map[int32]int32 // 玩家餵給怪物的道具與數量，打倒牠時取回
+	ID                int32           // unique object ID (from NextNpcID)
+	NpcID             int32           // template ID
+	Impl              string          // L1Monster, L1Merchant, L1Guard, etc.
 	GfxID             int32
 	LightSize         byte // 光源半徑（路燈 NPC 用，0=無光源）
 	Name              string

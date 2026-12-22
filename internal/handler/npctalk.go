@@ -29,6 +29,13 @@ func HandleNpcTalk(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	if f := deps.World.GetFollower(objID); f != nil {
+		if player := deps.World.GetBySession(sess.ID); player != nil && deps.NpcScript != nil {
+			deps.NpcScript.TalkFollower(player, f)
+		}
+		return
+	}
+
 	npc := deps.World.GetNpc(objID)
 	if npc == nil {
 		return
@@ -105,6 +112,11 @@ func HandleNpcTalk(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// 動態 HTML 對話（YAML+HTM 引擎） — 對應 data/dialogs/<npc_id>_xxx/ 目錄。
 	// 優先於舊的 npc_action_list.yaml 路徑（客戶端本地 HTML），找不到才 fallback。
 	if TryDispatchTalk(sess, player, objID, deps) {
+		return
+	}
+
+	// 依玩家狀態決定的對話頁（npc_quest_scripts.yaml）
+	if deps.NpcScript != nil && deps.NpcScript.TalkNpcScript(sess, player, npc) {
 		return
 	}
 

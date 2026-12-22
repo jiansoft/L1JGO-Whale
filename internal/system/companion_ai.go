@@ -437,7 +437,7 @@ func (s *CompanionAISystem) dollTeleportToMaster(doll *world.DollInfo, master *w
 
 func (s *CompanionAISystem) tickFollowers() {
 	ws := s.world
-	var toRemove []int32
+	var toRemove, arrived []int32
 
 	ws.AllFollowers(func(f *world.FollowerInfo) {
 		if f.Dead {
@@ -463,6 +463,11 @@ func (s *CompanionAISystem) tickFollowers() {
 			return
 		}
 
+		if arriveEscort(s.deps, f, master) {
+			arrived = append(arrived, f.ID)
+			return
+		}
+
 		// Follow master
 		if f.MoveTimer > 0 {
 			f.MoveTimer--
@@ -474,68 +479,22 @@ func (s *CompanionAISystem) tickFollowers() {
 		}
 	})
 
-	// Remove dismissed followers — respawn original NPC
-	for _, id := range toRemove {
+	remove := func(id int32, respawnTicks int) {
 		f := ws.RemoveFollower(id)
 		if f == nil {
-			continue
+			return
 		}
 		nearby := companionViewersAt(ws, f.X, f.Y, f.MapID, f.ShowID)
 		for _, viewer := range nearby {
 			sendCompanionRemove(viewer.Session, f.ID)
 		}
-		// Respawn the original NPC at spawn position
-		s.respawnOriginalNpc(f)
+		f.ReleaseOrig(respawnTicks)
 	}
-}
-
-// respawnOriginalNpc recreates the original NPC from a dismissed follower.
-func (s *CompanionAISystem) respawnOriginalNpc(f *world.FollowerInfo) {
-	if f.OrigNpcID == 0 {
-		return
+	for _, id := range toRemove {
+		remove(id, 1)
 	}
-	tmpl := s.deps.Npcs.Get(f.OrigNpcID)
-	if tmpl == nil {
-		return
-	}
-	npc := &world.NpcInfo{
-		ID:                world.NextNpcID(),
-		NpcID:             f.OrigNpcID,
-		Impl:              tmpl.Impl,
-		GfxID:             tmpl.GfxID,
-		Name:              tmpl.Name,
-		NameID:            tmpl.NameID,
-		Level:             tmpl.Level,
-		HP:                tmpl.HP,
-		MaxHP:             tmpl.HP,
-		MP:                tmpl.MP,
-		MaxMP:             tmpl.MP,
-		AC:                tmpl.AC,
-		STR:               tmpl.STR,
-		DEX:               tmpl.DEX,
-		Intel:             tmpl.INT,
-		Exp:               tmpl.Exp,
-		Lawful:            tmpl.Lawful,
-		Size:              tmpl.Size,
-		MR:                tmpl.MR,
-		Undead:            tmpl.Undead,
-		UndeadType:        tmpl.UndeadType,
-		TurnUndeadable:    tmpl.EffectiveTurnUndeadable(),
-		TurnUndeadableSet: true,
-		Hard:              tmpl.Hard,
-		PoisonAtk:         tmpl.PoisonAtk,
-		X:                 f.SpawnX,
-		Y:                 f.SpawnY,
-		MapID:             f.SpawnMapID,
-		ShowID:            f.ShowID,
-		SpawnX:            f.SpawnX,
-		SpawnY:            f.SpawnY,
-		SpawnMapID:        f.SpawnMapID,
-	}
-	s.world.AddNpc(npc)
-	nearby := companionViewersAt(s.world, npc.X, npc.Y, npc.MapID, npc.ShowID)
-	for _, viewer := range nearby {
-		sendNpcPack(viewer.Session, npc)
+	for _, id := range arrived {
+		remove(id, escortRestTicks)
 	}
 }
 
