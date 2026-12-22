@@ -73031,7 +73031,7 @@
     name: 火龍窟副本-特效動畫物件
     nameid: ''
     impl: L1Effect
-    gfx_id: 12750
+    gfx_id: 168
     level: 0
     hp: 0
     mp: 0

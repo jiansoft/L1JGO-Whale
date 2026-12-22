@@ -5,7 +5,12 @@ import "testing"
 // maxClientGfx 是 13081901 客戶端動畫表的最大編號；送出更大的編號會讓客戶端存取無效記憶體而閃退。
 const maxClientGfx = 12339
 
-func TestSkillEffectsExistInClient(t *testing.T) {
+func TestGfxExistsInClient(t *testing.T) {
+	for id, npc := range load(t, LoadNpcTable, "npc_list.yaml").templates {
+		if npc.GfxID > maxClientGfx {
+			t.Errorf("NPC %d 外型 %d 超出客戶端上限", id, npc.GfxID)
+		}
+	}
 	for mob, skills := range load(t, LoadMobSkillTable, "mob_skill_list.yaml").skills {
 		for _, s := range skills {
 			if s.GfxID > maxClientGfx {
