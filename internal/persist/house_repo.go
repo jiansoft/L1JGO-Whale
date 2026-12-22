@@ -28,10 +28,41 @@ func NewHouseRepo(db *DB) *HouseRepo {
 
 // LoadAll 載入所有住宅動態狀態。
 func (r *HouseRepo) LoadAll(ctx context.Context) ([]HouseState, error) {
-	rows, err := r.db.Pool.Query(ctx,
-		`SELECT house_id, house_name, house_area, location,
-		        keeper_id, is_purchase_basement, tax_deadline
-		 FROM houses ORDER BY house_id`)
+	return r.query(ctx, `SELECT `+houseColumns+` FROM houses ORDER BY house_id`)
+}
+
+// LoadTaxDue 載入稅期已過、而且不在拍賣中的住宅。
+func (r *HouseRepo) LoadTaxDue(ctx context.Context, now time.Time) ([]HouseState, error) {
+	return r.query(ctx, `SELECT `+houseColumns+` FROM houses h
+		 WHERE tax_deadline < $1 AND NOT EXISTS (SELECT 1 FROM auction_board a WHERE a.house_id = h.house_id)
+		 ORDER BY house_id`, now)
+}
+
+// Foreclose 收回欠稅的住宅：在同一個交易內上架拍賣、重設地下室與稅期、取消原血盟的所有權。
+func (r *HouseRepo) Foreclose(ctx context.Context, e *AuctionEntry, taxDeadline time.Time) error {
+	tx, err := r.db.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(context.Background())
+	if err := insertAuction(ctx, tx, e); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE houses SET is_purchase_basement = false, tax_deadline = $1 WHERE house_id = $2`,
+		taxDeadline, e.HouseID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE clans SET has_house = 0 WHERE has_house = $1`, e.HouseID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+const houseColumns = `house_id, house_name, house_area, location, keeper_id, is_purchase_basement, tax_deadline`
+
+func (r *HouseRepo) query(ctx context.Context, sql string, args ...any) ([]HouseState, error) {
+	rows, err := r.db.Pool.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}

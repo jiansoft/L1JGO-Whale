@@ -27,6 +27,7 @@ type estate struct {
 func newEstate(t *testing.T) *estate {
 	t.Helper()
 	deps := newServerDeps(t)
+	deps.Config.Gameplay.HouseTaxInterval = 10
 	deps.World.AddNpc(&world.NpcInfo{ID: keeperObj, NpcID: keeperID, Impl: "L1Housekeeper", MapID: 4, X: 33421, Y: 32823})
 	deps.World.AddNpc(&world.NpcInfo{ID: boardObj, NpcID: 81161, Impl: "L1AuctionBoard", MapID: 4, X: 33421, Y: 32823})
 	return &estate{deps: deps, auction: deps.Auction.(*system.AuctionSystem)}

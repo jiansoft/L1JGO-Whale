@@ -131,6 +131,9 @@ type GameplayConfig struct {
 	// 3.80C 原生客戶端沒有墓碑圖檔，只有安裝額外圖檔時才能開啟。
 	EnableTombEffect bool `toml:"enable_tomb_effect"`
 
+	// HouseTaxInterval 血盟小屋每次繳稅延長的天數，過期未繳會被收回拍賣（Java: HouseTaxInterval，0 = 不收稅）。
+	HouseTaxInterval int `toml:"house_tax_interval"`
+
 	// WarTime 對應 Java altsettings WarTime：單場攻城戰持續時間（預設 2h）。
 	WarTime time.Duration `toml:"war_time"`
 	// WarInterval 對應 Java altsettings WarInterval：下一場攻城戰距離上一場的間隔（預設 4d = 96h）。
@@ -246,6 +249,7 @@ func defaults() *Config {
 			MaxFoodSatiety:          225,
 			HouseHPRBonus:           10,
 			HouseMPRBonus:           10,
+			HouseTaxInterval:        10,
 			WarTime:                 2 * time.Hour,      // Java WarTime = 2h
 			WarInterval:             4 * 24 * time.Hour, // Java WarInterval = 4d
 			NoviceMaxLevel:          20,

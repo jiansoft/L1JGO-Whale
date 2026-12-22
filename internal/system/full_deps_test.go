@@ -140,7 +140,7 @@ func newFullWorld(t *testing.T) *fullWorld {
 		t.Fatal(err)
 	}
 	d.TrapMgr = world.NewTrapManager(trapData, d.MapData)
-	d.ClanMatching = handler.NewClanMatchingManager()
+	d.ClanMatching = handler.NewClanMatchingManager(nil, zap.NewNop())
 	d.Alliances = handler.NewAllianceManager()
 	d.Bus = event.NewBus()
 

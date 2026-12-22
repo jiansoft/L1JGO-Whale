@@ -508,6 +508,10 @@ func run() error {
 		return fmt.Errorf("load clans: %w", err)
 	}
 	printStat("血盟", clanCount)
+	clanMatching := handler.NewClanMatchingManager(persist.NewClanMatchingRepo(db), log)
+	if err := clanMatching.Load(ctx); err != nil {
+		return fmt.Errorf("load clan matching: %w", err)
+	}
 
 	// 5e. Initialize item ObjectID counter from DB to avoid collisions
 	maxObjID, err := itemRepo.MaxObjID(ctx)
@@ -600,7 +604,7 @@ func run() error {
 		InnRepo:          innRepo,
 		InnRooms:         innRooms,
 		QuestData:        questData,
-		ClanMatching:     handler.NewClanMatchingManager(),
+		ClanMatching:     clanMatching,
 		Alliances:        allianceMgr,
 		TrapMgr:          trapMgr,
 		Castles:          castleTable,

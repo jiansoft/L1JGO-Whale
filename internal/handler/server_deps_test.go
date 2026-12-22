@@ -9,6 +9,7 @@ import (
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/system"
+	"go.uber.org/zap"
 )
 
 // newServerDeps 在 newItemDeps 之上接上其餘的資料表、資料庫與系統，接近正式伺服器。
@@ -47,7 +48,7 @@ func newServerDeps(t *testing.T) *handler.Deps {
 	deps.Houses = must[*data.HouseTable](t)(data.LoadHouseTable(dir + "house_list.yaml"))
 	deps.QuestData = must[*data.QuestTable](t)(data.LoadQuestTable(dir + "quests.yaml"))
 	deps.Castles = must[*data.CastleTable](t)(data.LoadCastleTable(dir + "castles.yaml"))
-	deps.ClanMatching = handler.NewClanMatchingManager()
+	deps.ClanMatching = handler.NewClanMatchingManager(persist.NewClanMatchingRepo(db), zap.NewNop())
 	deps.Alliances = handler.NewAllianceManager()
 	deps.Dialogs = dialog.NewManager()
 	deps.Dialogs.SetAll(must[map[int32]*dialog.Registry](t)(dialog.LoadAll("../../data/dialogs")))
