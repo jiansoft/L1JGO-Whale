@@ -45,6 +45,7 @@ type Deps struct {
 	BuffRepo         *persist.BuffRepo
 	Doors            *data.DoorTable
 	ItemMaking       *data.ItemMakingTable
+	NpcScripts       *data.NpcScriptTable
 	SpellbookReqs    *data.SpellbookReqTable
 	BuffIcons        *data.BuffIconTable
 	NpcServices      *data.NpcServiceTable
@@ -73,6 +74,7 @@ type Deps struct {
 	PvP              PvPManager          // filled after PvPSystem is created
 	Shop             ShopManager         // filled after ShopSystem is created
 	Craft            CraftManager        // filled after CraftSystem is created
+	NpcScript        NpcScriptManager    // filled after NpcScriptSystem is created
 	ItemGround       ItemGroundManager   // filled after ItemGroundSystem is created
 	PetLife          PetLifecycleManager // filled after PetSystem is created
 	DollMgr          DollManager         // filled after DollSystem is created
@@ -89,6 +91,7 @@ type Deps struct {
 	Resolvents       *data.ResolventTable
 	Ranking          RankingChecker // filled after RankingSystem is created
 	ItemBoxes        *data.ItemBoxTable
+	TreasureBoxes    *data.TreasureBoxTable
 	ItemUpgrades     *data.ItemUpgradeTable
 	ItemVIPs         *data.ItemVIPTable
 	NpcChats         *data.NpcChatTable

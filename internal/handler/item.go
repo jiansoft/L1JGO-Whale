@@ -484,6 +484,14 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 		}
 	}
 
+	// 寶箱 — Java: C_ItemUSe type 16
+	if itemInfo.ItemType == "treasure_box" && deps.ItemUse != nil {
+		if box := deps.TreasureBoxes.Get(invItem.ItemID); box != nil {
+			deps.ItemUse.OpenTreasureBox(sess, player, invItem, itemInfo, box)
+			return
+		}
+	}
+
 	// 物品箱（開箱）— Java: BoxRandom / BoxAllItem / BoxKey
 	if deps.ItemBoxes != nil {
 		if openItemBox(sess, player, invItem, deps) {

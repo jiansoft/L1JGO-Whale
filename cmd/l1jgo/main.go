@@ -324,6 +324,18 @@ func run() error {
 	}
 	printStat("製作配方", itemMakingTable.Count())
 
+	npcScriptTable, err := data.LoadNpcScriptTable("data/yaml/npc_scripts.yaml")
+	if err != nil {
+		return fmt.Errorf("load npc scripts: %w", err)
+	}
+	printStat("NPC 動作腳本", npcScriptTable.Count())
+
+	treasureBoxTable, err := data.LoadTreasureBoxTable("data/yaml/treasure_box.yaml")
+	if err != nil {
+		return fmt.Errorf("load treasure box: %w", err)
+	}
+	printStat("寶箱", treasureBoxTable.Count())
+
 	fireCrystalTable, err := data.LoadFireCrystalTable("data/yaml/fire_crystal_list.yaml")
 	if err != nil {
 		return fmt.Errorf("load fire crystal table: %w", err)
@@ -558,6 +570,8 @@ func run() error {
 		BuffRepo:         buffRepo,
 		Doors:            doorTable,
 		ItemMaking:       itemMakingTable,
+		NpcScripts:       npcScriptTable,
+		TreasureBoxes:    treasureBoxTable,
 		FireCrystals:     fireCrystalTable,
 		FireSmithRecipes: fireSmithRecipeTable,
 		Resolvents:       resolventTable,
@@ -686,6 +700,8 @@ func run() error {
 	deps.Shop = system.NewShopSystem(deps)
 	// 製作系統（直接呼叫，非 Phase 系統）
 	deps.Craft = system.NewCraftSystem(deps)
+	// NPC 動作腳本（製作、任務步驟、有條件的傳送）
+	deps.NpcScript = system.NewNpcScriptSystem(deps)
 	// 物品地面操作系統（銷毀、掉落、撿取）
 	deps.ItemGround = system.NewItemGroundSystem(deps)
 	// 共用給物品系統（堆疊、背包限制、封包通知）

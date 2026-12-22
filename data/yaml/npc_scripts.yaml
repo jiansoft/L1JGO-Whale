@@ -1,0 +1,5178 @@
+# NPC 動作腳本（製作、任務、有條件的傳送）— 由 sqlconv npcscript 從 data/xml/NpcActions/*.xml 轉換
+
+scripts:
+    - name: request adena2
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 2}]
+            materials: [{item_id: 40405, amount: 1}]
+    - name: request adena30
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 30}]
+            materials: [{item_id: 40406, amount: 1}]
+    - name: request adena5
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 5}]
+            materials: [{item_id: 40408, amount: 1}]
+    - name: request adena10
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 10}]
+            materials: [{item_id: 40407, amount: 1}]
+    - name: request hard leather
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40406, amount: 1}]
+            materials: [{item_id: 40405, amount: 20}]
+    - name: request leather cap
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20001, amount: 1}]
+            materials: [{item_id: 40405, amount: 5}, {item_id: 40408, amount: 1}]
+    - name: request leather sandal
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20193, amount: 1}]
+            materials: [{item_id: 40405, amount: 6}, {item_id: 40408, amount: 2}]
+    - name: request leather vest
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20090, amount: 1}]
+            materials: [{item_id: 40405, amount: 10}]
+    - name: request leather shield
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20219, amount: 1}]
+            materials: [{item_id: 40405, amount: 7}]
+    - name: request leather boots
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20192, amount: 1}]
+            materials: [{item_id: 20212, amount: 1}, {item_id: 40308, amount: 300}, {item_id: 40406, amount: 10}, {item_id: 40408, amount: 10}]
+    - name: request leather helmet
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20002, amount: 1}]
+            materials: [{item_id: 20001, amount: 1}, {item_id: 20043, amount: 1}, {item_id: 40406, amount: 5}, {item_id: 40408, amount: 5}]
+    - name: request hard leather vest
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20145, amount: 1}]
+            materials: [{item_id: 20148, amount: 1}, {item_id: 40406, amount: 15}, {item_id: 40408, amount: 15}]
+    - name: request leather vest with belt
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20120, amount: 1}]
+            materials: [{item_id: 20090, amount: 1}, {item_id: 40778, amount: 1}]
+    - name: request belt
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40778, amount: 1}]
+            materials: [{item_id: 40406, amount: 5}, {item_id: 40408, amount: 2}]
+    - name: request studded leather cap
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20038, amount: 1}]
+            materials: [{item_id: 20001, amount: 1}, {item_id: 40406, amount: 2}, {item_id: 40408, amount: 10}]
+    - name: request studded leather sandal
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20212, amount: 1}]
+            materials: [{item_id: 20193, amount: 1}, {item_id: 40406, amount: 3}, {item_id: 40408, amount: 12}]
+    - name: request studded leather vest
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20148, amount: 1}]
+            materials: [{item_id: 20090, amount: 1}, {item_id: 40406, amount: 2}, {item_id: 40408, amount: 10}]
+    - name: request studded leather shield
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20241, amount: 1}]
+            materials: [{item_id: 20219, amount: 1}, {item_id: 40406, amount: 5}, {item_id: 40408, amount: 20}]
+    - name: request skull helmet
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20045, amount: 1}]
+            materials: [{item_id: 20002, amount: 1}, {item_id: 40308, amount: 800}, {item_id: 40407, amount: 10}]
+    - name: request bone armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20124, amount: 1}]
+            materials: [{item_id: 20145, amount: 1}, {item_id: 40308, amount: 500}, {item_id: 40407, amount: 20}]
+    - name: request bone shield
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20221, amount: 1}]
+            materials: [{item_id: 20241, amount: 1}, {item_id: 40308, amount: 800}, {item_id: 40407, amount: 15}]
+    - name: request new surprise bag
+      npc_ids: [80128]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41311, amount: 1}]
+            materials: [{item_id: 41402, amount: 50}]
+    - name: request pet match coin
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41254, amount: 1}]
+            materials: [{item_id: 41402, amount: 500}]
+    - name: request petfood
+      npc_ids: [70526]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40070, amount: 1}]
+            materials: [{item_id: 40428, amount: 20}]
+    - name: request tear of dark
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40525, amount: 1}]
+            materials: [{item_id: 40324, amount: 1}, {item_id: 40443, amount: 1}, {item_id: 40524, amount: 3}]
+    - name: request spellbook62
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40208, amount: 1}]
+            materials: [{item_id: 40162, amount: 1}, {item_id: 40169, amount: 1}, {item_id: 40409, amount: 1}, {item_id: 40413, amount: 1}]
+    - name: request spellbook113
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40227, amount: 1}]
+            materials: [{item_id: 40162, amount: 1}, {item_id: 40169, amount: 1}, {item_id: 40409, amount: 1}, {item_id: 40413, amount: 1}]
+    - name: request spellbook116
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40230, amount: 1}]
+            materials: [{item_id: 40162, amount: 2}, {item_id: 40169, amount: 2}, {item_id: 40409, amount: 2}, {item_id: 40413, amount: 2}]
+    - name: request spellbook114
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40229, amount: 1}]
+            materials: [{item_id: 40162, amount: 4}, {item_id: 40169, amount: 4}, {item_id: 40409, amount: 4}, {item_id: 40413, amount: 4}]
+    - name: request spellbook117
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40231, amount: 1}]
+            materials: [{item_id: 40162, amount: 3}, {item_id: 40169, amount: 3}, {item_id: 40409, amount: 3}, {item_id: 40413, amount: 3}]
+    - name: D
+      npc_ids: [80099]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41315, amount: 1}]
+            materials: [{item_id: 40308, amount: 300}]
+    - name: request new surprise bag
+      npc_ids: [80089]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41416, amount: 1}]
+            materials: [{item_id: 41309, amount: 150}]
+    - name: request gold apple
+      npc_ids: [80089]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41310, amount: 1}]
+            materials: [{item_id: 41309, amount: 3000}]
+    - name: request bag of arka
+      npc_ids: [80078]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41247, amount: 1}]
+            materials: [{item_id: 41251, amount: 1}, {item_id: 41252, amount: 1}, {item_id: 41253, amount: 1}, {item_id: 41254, amount: 1}]
+    - name: a
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40433, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: b
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40434, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: c
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40435, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: d
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40436, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: e
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40437, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: f
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40491, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: g
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40720, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: h
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40484, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: i
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40485, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: j
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40483, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: k
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40472, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: l
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40438, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: m
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40511, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: "n"
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40512, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: o
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40510, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: p
+      npc_ids: [80084]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41355, amount: 1}]
+            materials: [{item_id: 40451, amount: 10}]
+            succeed:
+                - html: {id: rparum1}
+            fail:
+                - html: {id: rparum2}
+    - name: "0"
+      npc_ids: [80102]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41329, amount: 1}]
+            materials: [{item_id: 40308, amount: 50000}]
+            fail:
+                - html: {id: fillis5}
+    - name: "2"
+      npc_ids: [80102]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41383, amount: 1}]
+            materials: [{item_id: 41330, amount: 100}, {item_id: 40308, amount: 20000}]
+            fail:
+                - html: {id: fillis7}
+    - name: "3"
+      npc_ids: [80102]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41384, amount: 1}]
+            materials: [{item_id: 41331, amount: 100}, {item_id: 40308, amount: 20000}]
+            fail:
+                - html: {id: fillis7}
+    - name: "4"
+      npc_ids: [80102]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41385, amount: 1}]
+            materials: [{item_id: 41332, amount: 100}, {item_id: 40308, amount: 20000}]
+            fail:
+                - html: {id: fillis7}
+    - name: "5"
+      npc_ids: [80102]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41386, amount: 1}]
+            materials: [{item_id: 41333, amount: 100}, {item_id: 40308, amount: 20000}]
+            fail:
+                - html: {id: fillis7}
+    - name: "6"
+      npc_ids: [80102]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41387, amount: 1}]
+            materials: [{item_id: 41334, amount: 100}, {item_id: 40308, amount: 20000}]
+            fail:
+                - html: {id: fillis7}
+    - name: "7"
+      npc_ids: [80102]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41388, amount: 1}]
+            materials: [{item_id: 41335, amount: 100}, {item_id: 40308, amount: 20000}]
+            fail:
+                - html: {id: fillis7}
+    - name: A
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41325, amount: 1}]
+            materials: [{item_id: 41319, amount: 1}, {item_id: 41327, amount: 20}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: B
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41325, amount: 1}]
+            materials: [{item_id: 41320, amount: 1}, {item_id: 41327, amount: 20}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: C
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41325, amount: 1}]
+            materials: [{item_id: 41321, amount: 1}, {item_id: 41327, amount: 20}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: D
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41325, amount: 1}]
+            materials: [{item_id: 41322, amount: 1}, {item_id: 41327, amount: 20}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: E
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41325, amount: 1}]
+            materials: [{item_id: 41323, amount: 1}, {item_id: 41327, amount: 20}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: F
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41325, amount: 1}]
+            materials: [{item_id: 41324, amount: 1}, {item_id: 41327, amount: 20}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: G
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41326, amount: 1}]
+            materials: [{item_id: 41319, amount: 1}, {item_id: 41328, amount: 1}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: H
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41326, amount: 1}]
+            materials: [{item_id: 41320, amount: 1}, {item_id: 41328, amount: 1}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: I
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41326, amount: 1}]
+            materials: [{item_id: 41321, amount: 1}, {item_id: 41328, amount: 1}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: J
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41326, amount: 1}]
+            materials: [{item_id: 41322, amount: 1}, {item_id: 41328, amount: 1}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: K
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41326, amount: 1}]
+            materials: [{item_id: 41323, amount: 1}, {item_id: 41328, amount: 1}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: L
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41326, amount: 1}]
+            materials: [{item_id: 41324, amount: 1}, {item_id: 41328, amount: 1}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: M
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 274, amount: 1}, {item_id: 49188, amount: 1}]
+            materials: [{item_id: 41319, amount: 1}, {item_id: 49187, amount: 1}]
+            succeed:
+                - html: {id: altar3}
+            fail:
+                - html: {id: altar8}
+    - name: "N"
+      npc_ids: [80094]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49191, amount: 1}]
+            materials: [{item_id: 274, amount: 1}, {item_id: 41322, amount: 1}, {item_id: 49190, amount: 1}]
+            succeed:
+                - html: {id: altar10}
+            fail:
+                - html: {id: altar8}
+    - name: request enchanted staff of demon
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 119, amount: 1}]
+            materials: [{item_id: 108, amount: 1}, {item_id: 49014, amount: 1}]
+    - name: request enchanted staff of baphomet
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 124, amount: 1}]
+            materials: [{item_id: 109, amount: 1}, {item_id: 49014, amount: 1}]
+    - name: request enchanted staff of beleth
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 123, amount: 1}]
+            materials: [{item_id: 110, amount: 1}, {item_id: 49014, amount: 1}]
+    - name: request ring of summoning control
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20284, amount: 1}]
+            materials: [{item_id: 40318, amount: 100}, {item_id: 40426, amount: 1}, {item_id: 40446, amount: 1}, {item_id: 40452, amount: 1}, {item_id: 40454, amount: 1}, {item_id: 40465, amount: 1}]
+    - name: request enchanted sword of chief
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 54, amount: 1}]
+            materials: [{item_id: 15, amount: 1}]
+    - name: B
+      npc_ids: [71038]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 30000}]
+            materials: [{item_id: 41092, amount: 1}]
+            fail:
+                - html: {id: orcfnoname10}
+    - name: C
+      npc_ids: [71038]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 500}]
+            materials: [{item_id: 41091, amount: 1}]
+            fail:
+                - html: {id: orcfnoname10}
+    - name: D
+      npc_ids: [71038]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 500}]
+            materials: [{item_id: 41090, amount: 1}]
+            fail:
+                - html: {id: orcfnoname10}
+    - name: B
+      npc_ids: [71040]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41092, amount: 1}]
+            materials: [{item_id: 41086, amount: 1}]
+    - name: C
+      npc_ids: [71040]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41092, amount: 1}]
+            materials: [{item_id: 41087, amount: 1}]
+    - name: D
+      npc_ids: [71040]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41092, amount: 1}]
+            materials: [{item_id: 41088, amount: 1}]
+    - name: E
+      npc_ids: [71040]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41092, amount: 1}]
+            materials: [{item_id: 41089, amount: 1}]
+    - name: B
+      npc_ids: [71041]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41081, amount: 1}]
+    - name: C
+      npc_ids: [71041]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41082, amount: 1}]
+    - name: D
+      npc_ids: [71041]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41083, amount: 1}]
+    - name: E
+      npc_ids: [71041]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41084, amount: 1}]
+    - name: F
+      npc_ids: [71041]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41085, amount: 1}]
+    - name: B
+      npc_ids: [71042]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41071, amount: 1}]
+    - name: C
+      npc_ids: [71042]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41072, amount: 1}]
+    - name: D
+      npc_ids: [71042]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41073, amount: 1}]
+    - name: E
+      npc_ids: [71042]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41074, amount: 1}]
+    - name: F
+      npc_ids: [71042]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41090, amount: 1}]
+            materials: [{item_id: 41075, amount: 1}]
+    - name: B
+      npc_ids: [71043]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41078, amount: 1}]
+    - name: C
+      npc_ids: [71043]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41077, amount: 1}]
+    - name: D
+      npc_ids: [71043]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41076, amount: 1}]
+    - name: E
+      npc_ids: [71043]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41079, amount: 1}]
+    - name: F
+      npc_ids: [71043]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41080, amount: 1}]
+    - name: B
+      npc_ids: [71044]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41066, amount: 1}]
+    - name: C
+      npc_ids: [71044]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41067, amount: 1}]
+    - name: D
+      npc_ids: [71044]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41068, amount: 1}]
+    - name: E
+      npc_ids: [71044]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41069, amount: 1}]
+    - name: F
+      npc_ids: [71044]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41091, amount: 1}]
+            materials: [{item_id: 41070, amount: 1}]
+    - name: request magician dress
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20111, amount: 1}]
+            materials: [{item_id: 40054, amount: 1}, {item_id: 40318, amount: 25}, {item_id: 40455, amount: 4}, {item_id: 40457, amount: 2}]
+    - name: request magician cap
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20012, amount: 1}]
+            materials: [{item_id: 40051, amount: 2}, {item_id: 40318, amount: 20}, {item_id: 40455, amount: 1}, {item_id: 40456, amount: 1}, {item_id: 40457, amount: 1}]
+    - name: request swap potion
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49015, amount: 1}]
+            materials: [{item_id: 40016, amount: 100}, {item_id: 40397, amount: 1000}, {item_id: 40398, amount: 1000}, {item_id: 40399, amount: 1000}, {item_id: 40400, amount: 1000}, {item_id: 40443, amount: 5}]
+    - name: request ancient plate mail2
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20133, amount: 1}]
+            materials: [{item_id: 20095, amount: 1}, {item_id: 49015, amount: 1}]
+    - name: request t-shirt
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20085, amount: 1}]
+            materials: [{item_id: 40308, amount: 30000}, {item_id: 40455, amount: 2}, {item_id: 40456, amount: 3}, {item_id: 40457, amount: 10}]
+    - name: request cloak of magic resistance
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20056, amount: 1}]
+            materials: [{item_id: 40308, amount: 1000}, {item_id: 40455, amount: 2}, {item_id: 40456, amount: 10}, {item_id: 40457, amount: 1}]
+    - name: request cloak of protection
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20063, amount: 1}]
+            materials: [{item_id: 40308, amount: 20000}, {item_id: 40455, amount: 5}, {item_id: 40456, amount: 5}, {item_id: 40457, amount: 10}]
+    - name: request slim plate
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40526, amount: 1}]
+            materials: [{item_id: 40308, amount: 500}, {item_id: 40408, amount: 10}]
+    - name: request iron gloves
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20163, amount: 1}]
+            materials: [{item_id: 20182, amount: 1}, {item_id: 40308, amount: 25000}, {item_id: 40408, amount: 150}]
+    - name: request iron visor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20003, amount: 1}]
+            materials: [{item_id: 20006, amount: 1}, {item_id: 40308, amount: 16500}, {item_id: 40408, amount: 120}]
+    - name: request iron shield
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20220, amount: 1}]
+            materials: [{item_id: 20231, amount: 1}, {item_id: 40308, amount: 16000}, {item_id: 40408, amount: 200}]
+    - name: request iron boots
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20194, amount: 1}]
+            materials: [{item_id: 20205, amount: 1}, {item_id: 40308, amount: 8000}, {item_id: 40408, amount: 160}]
+    - name: request iron plate mail
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20091, amount: 1}]
+            materials: [{item_id: 20154, amount: 1}, {item_id: 40308, amount: 30000}, {item_id: 40408, amount: 450}]
+    - name: request enchanted wand of ice queen
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 121, amount: 1}]
+            materials: [{item_id: 111, amount: 1}, {item_id: 40090, amount: 2}, {item_id: 40091, amount: 2}, {item_id: 40092, amount: 2}, {item_id: 40093, amount: 2}, {item_id: 40094, amount: 2}, {item_id: 40318, amount: 100}]
+    - name: A
+      npc_ids: [71180]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41093, amount: 1}]
+            materials: [{item_id: 49026, amount: 1000}]
+            succeed:
+                - html: {id: jp6}
+            fail:
+                - html: {id: jp5}
+    - name: B
+      npc_ids: [71180]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41094, amount: 1}]
+            materials: [{item_id: 49026, amount: 5000}]
+            succeed:
+                - html: {id: jp6}
+            fail:
+                - html: {id: jp5}
+    - name: C
+      npc_ids: [71180]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41095, amount: 1}]
+            materials: [{item_id: 49026, amount: 10000}]
+            succeed:
+                - html: {id: jp6}
+            fail:
+                - html: {id: jp5}
+    - name: D
+      npc_ids: [71180]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41096, amount: 1}]
+            materials: [{item_id: 49026, amount: 100000}]
+            succeed:
+                - html: {id: jp6}
+            fail:
+                - html: {id: jp5}
+    - name: E
+      npc_ids: [71180]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41098, amount: 1}]
+            materials: [{item_id: 49026, amount: 1000}]
+            succeed:
+                - html: {id: jp8}
+            fail:
+                - html: {id: jp5}
+    - name: F
+      npc_ids: [71180]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41099, amount: 1}]
+            materials: [{item_id: 49026, amount: 5000}]
+            succeed:
+                - html: {id: jp8}
+            fail:
+                - html: {id: jp5}
+    - name: G
+      npc_ids: [71180]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41100, amount: 1}]
+            materials: [{item_id: 49026, amount: 10000}]
+            succeed:
+                - html: {id: jp8}
+            fail:
+                - html: {id: jp5}
+    - name: H
+      npc_ids: [71180]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41101, amount: 1}]
+            materials: [{item_id: 49026, amount: 100000}]
+            succeed:
+                - html: {id: jp8}
+            fail:
+                - html: {id: jp5}
+    - name: A
+      npc_ids: [71181]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49271, amount: 1}]
+            materials: [{item_id: 41093, amount: 1}]
+            succeed:
+                - html: {id: my5}
+            fail:
+                - html: {id: my4}
+    - name: B
+      npc_ids: [71181]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49272, amount: 1}]
+            materials: [{item_id: 41094, amount: 1}]
+            succeed:
+                - html: {id: my6}
+            fail:
+                - html: {id: my4}
+    - name: C
+      npc_ids: [71181]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49273, amount: 1}]
+            materials: [{item_id: 41095, amount: 1}]
+            succeed:
+                - html: {id: my7}
+            fail:
+                - html: {id: my4}
+    - name: D
+      npc_ids: [71181]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41097, amount: 1}]
+            materials: [{item_id: 41096, amount: 1}]
+            succeed:
+                - html: {id: my8}
+            fail:
+                - html: {id: my4}
+    - name: A
+      npc_ids: [71182]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49274, amount: 1}]
+            materials: [{item_id: 41098, amount: 1}]
+            succeed:
+                - html: {id: sm5}
+            fail:
+                - html: {id: sm4}
+    - name: B
+      npc_ids: [71182]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49275, amount: 1}]
+            materials: [{item_id: 41099, amount: 1}]
+            succeed:
+                - html: {id: sm6}
+            fail:
+                - html: {id: sm4}
+    - name: C
+      npc_ids: [71182]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49276, amount: 1}]
+            materials: [{item_id: 41100, amount: 1}]
+            succeed:
+                - html: {id: sm7}
+            fail:
+                - html: {id: sm4}
+    - name: D
+      npc_ids: [71182]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41102, amount: 1}]
+            materials: [{item_id: 41101, amount: 1}]
+            succeed:
+                - html: {id: sm8}
+            fail:
+                - html: {id: sm4}
+    - name: A
+      npc_ids: [71178]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 500}]
+            materials: [{item_id: 41139, amount: 1}]
+            succeed:
+                - html: {id: ru8}
+            fail:
+                - html: {id: ru4}
+    - name: B
+      npc_ids: [71178]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 100}]
+            materials: [{item_id: 49028, amount: 1}]
+            succeed:
+                - html: {id: ru6}
+            fail:
+                - html: {id: ru4}
+    - name: C
+      npc_ids: [71178]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 100}]
+            materials: [{item_id: 49030, amount: 1}]
+            succeed:
+                - html: {id: ru6}
+            fail:
+                - html: {id: ru4}
+    - name: D
+      npc_ids: [71178]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 100}]
+            materials: [{item_id: 49029, amount: 1}]
+            succeed:
+                - html: {id: ru6}
+            fail:
+                - html: {id: ru4}
+    - name: E
+      npc_ids: [71178]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 10000}]
+            materials: [{item_id: 41140, amount: 1}]
+            succeed:
+                - html: {id: ru9}
+            fail:
+                - html: {id: ru4}
+    - name: A
+      npc_ids: [71179]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41140, amount: 1}]
+            materials: [{item_id: 41139, amount: 1}, {item_id: 49028, amount: 1}, {item_id: 49029, amount: 1}, {item_id: 49030, amount: 1}]
+    - name: B
+      npc_ids: [71179]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20422, amount: 1}]
+            materials: [{item_id: 41140, amount: 1}, {item_id: 49027, amount: 1}]
+    - name: request banana juice
+      npc_ids: [71197]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40026, amount: 1}]
+            materials: [{item_id: 40059, amount: 1}, {item_id: 40060, amount: 1}, {item_id: 40061, amount: 1}, {item_id: 40062, amount: 5}]
+    - name: request orange juice
+      npc_ids: [71197]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40027, amount: 1}]
+            materials: [{item_id: 40059, amount: 1}, {item_id: 40060, amount: 1}, {item_id: 40061, amount: 1}, {item_id: 40069, amount: 5}]
+    - name: request apple juice
+      npc_ids: [71197]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40028, amount: 1}]
+            materials: [{item_id: 40059, amount: 1}, {item_id: 40060, amount: 1}, {item_id: 40061, amount: 1}, {item_id: 40064, amount: 5}]
+    - name: request eveurol bag
+      npc_ids: [70872]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41336, amount: 1}]
+            materials: [{item_id: 41343, amount: 1}]
+    - name: request bless of eva
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40032, amount: 1}]
+            materials: [{item_id: 40308, amount: 300}]
+    - name: request shield of eva
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20235, amount: 1}]
+            materials: [{item_id: 20231, amount: 1}, {item_id: 40041, amount: 100}, {item_id: 40395, amount: 10}]
+    - name: request adena
+      npc_ids: [70872]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 200}]
+            materials: [{item_id: 40041, amount: 1}]
+    - name: request bow of sayha
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 190, amount: 1}]
+            materials: [{item_id: 181, amount: 1}, {item_id: 40394, amount: 15}, {item_id: 40491, amount: 30}, {item_id: 40498, amount: 50}]
+    - name: request ancient greatsword
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 67, amount: 1}]
+            materials: [{item_id: 17, amount: 1}, {item_id: 40076, amount: 1}]
+    - name: request ancient sword
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 68, amount: 1}]
+            materials: [{item_id: 18, amount: 1}, {item_id: 40076, amount: 1}]
+    - name: request ancient bowgun
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 182, amount: 1}]
+            materials: [{item_id: 167, amount: 1}, {item_id: 40076, amount: 1}]
+    - name: request ancient plate mail
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20095, amount: 1}]
+            materials: [{item_id: 20143, amount: 1}, {item_id: 40076, amount: 1}]
+    - name: request ancient leather armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20092, amount: 1}]
+            materials: [{item_id: 20140, amount: 1}, {item_id: 40076, amount: 1}]
+    - name: request ancient robe
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20093, amount: 1}]
+            materials: [{item_id: 20141, amount: 1}, {item_id: 40076, amount: 1}]
+    - name: request ancient scale mail
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20094, amount: 1}]
+            materials: [{item_id: 20142, amount: 1}, {item_id: 40076, amount: 1}]
+    - name: request karif bag1
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49005, amount: 1}]
+            materials: [{item_id: 40044, amount: 1}]
+    - name: request karif bag2
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49008, amount: 1}]
+            materials: [{item_id: 40047, amount: 1}]
+    - name: request karif bag3
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49006, amount: 1}]
+            materials: [{item_id: 40045, amount: 1}]
+    - name: request karif bag4
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49007, amount: 1}]
+            materials: [{item_id: 40046, amount: 1}]
+    - name: request karif bag5
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49009, amount: 1}]
+            materials: [{item_id: 40048, amount: 1}]
+    - name: request karif bag6
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49010, amount: 1}]
+            materials: [{item_id: 40051, amount: 1}]
+    - name: request karif bag7
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49011, amount: 1}]
+            materials: [{item_id: 40049, amount: 1}]
+    - name: request karif bag8
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49012, amount: 1}]
+            materials: [{item_id: 40050, amount: 1}]
+    - name: quest 32 karif4
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 84, amount: 1}]
+            materials: [{item_id: 81, amount: 1}, {item_id: 40053, amount: 3}, {item_id: 40308, amount: 100000}, {item_id: 40402, amount: 10}, {item_id: 40413, amount: 9}, {item_id: 40466, amount: 1}, {item_id: 40525, amount: 3}]
+    - name: quest 32 karif5
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 164, amount: 1}]
+            materials: [{item_id: 162, amount: 1}, {item_id: 40055, amount: 3}, {item_id: 40308, amount: 100000}, {item_id: 40404, amount: 10}, {item_id: 40413, amount: 9}, {item_id: 40466, amount: 1}, {item_id: 40525, amount: 3}]
+    - name: quest 32 karif6
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 189, amount: 1}]
+            materials: [{item_id: 177, amount: 1}, {item_id: 40054, amount: 3}, {item_id: 40308, amount: 100000}, {item_id: 40403, amount: 10}, {item_id: 40413, amount: 9}, {item_id: 40466, amount: 1}, {item_id: 40525, amount: 3}]
+    - name: request tsurugi
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 57, amount: 1}]
+            materials: [{item_id: 40052, amount: 5}, {item_id: 40053, amount: 5}, {item_id: 40054, amount: 5}, {item_id: 40055, amount: 5}, {item_id: 40460, amount: 30}, {item_id: 40508, amount: 500}]
+    - name: request red dragon armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20159, amount: 1}]
+            materials: [{item_id: 40053, amount: 5}, {item_id: 40393, amount: 15}, {item_id: 40460, amount: 10}, {item_id: 40495, amount: 500}, {item_id: 40508, amount: 1000}]
+    - name: request blue dragon armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20127, amount: 1}]
+            materials: [{item_id: 40055, amount: 5}, {item_id: 40395, amount: 15}, {item_id: 40460, amount: 10}, {item_id: 40495, amount: 500}, {item_id: 40508, amount: 1000}]
+    - name: request azure dragon armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20156, amount: 1}]
+            materials: [{item_id: 40054, amount: 5}, {item_id: 40394, amount: 15}, {item_id: 40460, amount: 10}, {item_id: 40495, amount: 500}, {item_id: 40508, amount: 1000}]
+    - name: request green dragon armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20146, amount: 1}]
+            materials: [{item_id: 40052, amount: 5}, {item_id: 40396, amount: 15}, {item_id: 40460, amount: 10}, {item_id: 40495, amount: 500}, {item_id: 40508, amount: 1000}]
+    - name: request silver sting knife
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40738, amount: 1000}]
+            materials: [{item_id: 40321, amount: 1}]
+    - name: request heavy sting knife
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40740, amount: 2000}]
+            materials: [{item_id: 40322, amount: 1}]
+    - name: request pears itembag
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40715, amount: 1}]
+            materials: [{item_id: 40323, amount: 1}]
+    - name: request jin gauntlet
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 194, amount: 1}]
+            materials: [{item_id: 40324, amount: 1}]
+    - name: request lump of steel
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40779, amount: 1}]
+            materials: [{item_id: 40308, amount: 500}, {item_id: 40408, amount: 5}, {item_id: 40899, amount: 5}]
+    - name: request black mithril
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40443, amount: 1}]
+            materials: [{item_id: 40308, amount: 5000}, {item_id: 40442, amount: 1}, {item_id: 40444, amount: 5}, {item_id: 40486, amount: 1}, {item_id: 40490, amount: 1}]
+    - name: request silver bar
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40467, amount: 1}]
+            materials: [{item_id: 40308, amount: 500}, {item_id: 40468, amount: 10}]
+    - name: request gold bar
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40488, amount: 1}]
+            materials: [{item_id: 40308, amount: 1000}, {item_id: 40489, amount: 10}]
+    - name: request platinum bar
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40440, amount: 1}]
+            materials: [{item_id: 40308, amount: 5000}, {item_id: 40441, amount: 10}]
+    - name: request silver plate
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40469, amount: 1}]
+            materials: [{item_id: 40308, amount: 1000}, {item_id: 40467, amount: 5}, {item_id: 40779, amount: 3}]
+    - name: request gold plate
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40487, amount: 1}]
+            materials: [{item_id: 40308, amount: 3000}, {item_id: 40488, amount: 5}, {item_id: 40779, amount: 3}]
+    - name: request platinum plate
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40439, amount: 1}]
+            materials: [{item_id: 40308, amount: 10000}, {item_id: 40440, amount: 5}, {item_id: 40779, amount: 3}]
+    - name: request black mithril plate
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40445, amount: 1}]
+            materials: [{item_id: 40308, amount: 10000}, {item_id: 40439, amount: 1}, {item_id: 40443, amount: 10}, {item_id: 40469, amount: 1}, {item_id: 40487, amount: 1}, {item_id: 40497, amount: 1}, {item_id: 40509, amount: 1}]
+    - name: request black mithril arrow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40747, amount: 5000}]
+            materials: [{item_id: 40308, amount: 1000}, {item_id: 40440, amount: 1}, {item_id: 40443, amount: 1}, {item_id: 40507, amount: 10}]
+    - name: request silver claw
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 157, amount: 1}]
+            materials: [{item_id: 158, amount: 1}, {item_id: 40044, amount: 1}, {item_id: 40321, amount: 40}, {item_id: 40323, amount: 1}, {item_id: 40406, amount: 10}, {item_id: 40408, amount: 10}, {item_id: 40467, amount: 30}]
+    - name: request silver dualblade
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 74, amount: 1}]
+            materials: [{item_id: 75, amount: 1}, {item_id: 40044, amount: 1}, {item_id: 40321, amount: 50}, {item_id: 40323, amount: 1}, {item_id: 40406, amount: 20}, {item_id: 40408, amount: 10}, {item_id: 40467, amount: 20}]
+    - name: request dark crossbow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 168, amount: 1}]
+            materials: [{item_id: 40321, amount: 100}, {item_id: 40322, amount: 10}, {item_id: 40406, amount: 30}, {item_id: 40408, amount: 10}]
+    - name: request dark claw
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 158, amount: 1}]
+            materials: [{item_id: 40321, amount: 100}, {item_id: 40322, amount: 5}, {item_id: 40406, amount: 10}, {item_id: 40408, amount: 10}]
+    - name: request dark dualblade
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 75, amount: 1}]
+            materials: [{item_id: 40321, amount: 100}, {item_id: 40406, amount: 20}, {item_id: 40408, amount: 10}]
+    - name: request blind crossbow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 177, amount: 1}]
+            materials: [{item_id: 168, amount: 1}, {item_id: 40322, amount: 100}, {item_id: 40323, amount: 20}, {item_id: 40406, amount: 30}, {item_id: 40408, amount: 10}]
+    - name: request blind claw
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 162, amount: 1}]
+            materials: [{item_id: 158, amount: 1}, {item_id: 40322, amount: 100}, {item_id: 40323, amount: 10}, {item_id: 40406, amount: 10}, {item_id: 40408, amount: 10}]
+    - name: request blind dualblade
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 81, amount: 1}]
+            materials: [{item_id: 75, amount: 1}, {item_id: 40322, amount: 100}, {item_id: 40323, amount: 5}, {item_id: 40406, amount: 20}, {item_id: 40408, amount: 10}]
+    - name: request ancient blue dragon armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20153, amount: 1}]
+            materials: [{item_id: 20127, amount: 1}, {item_id: 40051, amount: 30}, {item_id: 40308, amount: 50000}, {item_id: 40413, amount: 5}, {item_id: 40445, amount: 3}]
+    - name: request ancient green dragon armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20130, amount: 1}]
+            materials: [{item_id: 20146, amount: 1}, {item_id: 40048, amount: 30}, {item_id: 40162, amount: 5}, {item_id: 40308, amount: 50000}, {item_id: 40445, amount: 3}]
+    - name: request ancient red dragon armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20119, amount: 1}]
+            materials: [{item_id: 20159, amount: 1}, {item_id: 40049, amount: 30}, {item_id: 40308, amount: 50000}, {item_id: 40409, amount: 5}, {item_id: 40445, amount: 3}]
+    - name: request ancient azure dragon armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20108, amount: 1}]
+            materials: [{item_id: 20156, amount: 1}, {item_id: 40050, amount: 30}, {item_id: 40308, amount: 50000}, {item_id: 40169, amount: 5}, {item_id: 40445, amount: 3}]
+    - name: request cook spice
+      npc_ids: [80127]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41253, amount: 1}]
+            materials: [{item_id: 41285, amount: 1}, {item_id: 41286, amount: 1}, {item_id: 41287, amount: 1}, {item_id: 41288, amount: 1}, {item_id: 41289, amount: 1}, {item_id: 41290, amount: 1}, {item_id: 41291, amount: 1}, {item_id: 41292, amount: 1}]
+    - name: request bright belt of body
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20309, amount: 1}]
+            materials: [{item_id: 20306, amount: 1}, {item_id: 40049, amount: 30}, {item_id: 40308, amount: 100000}, {item_id: 40458, amount: 50}]
+    - name: request bright belt of mind
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20311, amount: 1}]
+            materials: [{item_id: 20308, amount: 1}, {item_id: 40050, amount: 30}, {item_id: 40308, amount: 100000}, {item_id: 40458, amount: 50}]
+    - name: request bright belt of soul
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20310, amount: 1}]
+            materials: [{item_id: 20307, amount: 1}, {item_id: 40049, amount: 20}, {item_id: 40050, amount: 20}, {item_id: 40308, amount: 100000}, {item_id: 40458, amount: 50}]
+    - name: request potion of greater haste self
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40018, amount: 1}]
+            materials: [{item_id: 40013, amount: 6}, {item_id: 40308, amount: 500}]
+    - name: request petfood
+      npc_ids: [70676]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40070, amount: 1}]
+            materials: [{item_id: 40466, amount: 1}]
+    - name: request tear of moon
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40428, amount: 1}]
+            materials: [{item_id: 40047, amount: 1}, {item_id: 40308, amount: 1000}, {item_id: 40458, amount: 5}]
+    - name: request earth gem
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40162, amount: 1}]
+            materials: [{item_id: 40044, amount: 10}, {item_id: 40304, amount: 5}, {item_id: 40308, amount: 5000}]
+    - name: request fire gem
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40409, amount: 1}]
+            materials: [{item_id: 40045, amount: 10}, {item_id: 40305, amount: 5}, {item_id: 40308, amount: 5000}]
+    - name: request water gem
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40413, amount: 1}]
+            materials: [{item_id: 40047, amount: 10}, {item_id: 40306, amount: 5}, {item_id: 40308, amount: 5000}]
+    - name: request wind gem
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40169, amount: 1}]
+            materials: [{item_id: 40046, amount: 10}, {item_id: 40307, amount: 5}, {item_id: 40308, amount: 5000}]
+    - name: request red skin of curse
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40401, amount: 1}]
+            materials: [{item_id: 40308, amount: 500}, {item_id: 40399, amount: 5}]
+    - name: request blue skin of curse
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40402, amount: 1}]
+            materials: [{item_id: 40308, amount: 500}, {item_id: 40397, amount: 5}]
+    - name: request yellow skin of curse
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40403, amount: 1}]
+            materials: [{item_id: 40308, amount: 500}, {item_id: 40398, amount: 5}]
+    - name: request green skin of curse
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40404, amount: 1}]
+            materials: [{item_id: 40308, amount: 500}, {item_id: 40400, amount: 5}]
+    - name: request cloak of flame
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20071, amount: 1}]
+            materials: [{item_id: 40045, amount: 30}, {item_id: 40308, amount: 100000}, {item_id: 40393, amount: 3}, {item_id: 40401, amount: 100}, {item_id: 40495, amount: 50}]
+    - name: request cloak of water
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20059, amount: 1}]
+            materials: [{item_id: 40047, amount: 30}, {item_id: 40308, amount: 100000}, {item_id: 40395, amount: 3}, {item_id: 40402, amount: 100}, {item_id: 40495, amount: 50}]
+    - name: request cloak of wind
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20061, amount: 1}]
+            materials: [{item_id: 40046, amount: 30}, {item_id: 40308, amount: 100000}, {item_id: 40394, amount: 3}, {item_id: 40403, amount: 100}, {item_id: 40495, amount: 50}]
+    - name: request cloak of earth
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20054, amount: 1}]
+            materials: [{item_id: 40044, amount: 30}, {item_id: 40308, amount: 100000}, {item_id: 40396, amount: 3}, {item_id: 40404, amount: 100}, {item_id: 40495, amount: 50}]
+    - name: request skel petarmor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40762, amount: 1}]
+            materials: [{item_id: 40308, amount: 5000}, {item_id: 40406, amount: 10}, {item_id: 40407, amount: 20}, {item_id: 40761, amount: 1}]
+    - name: request cross petarmor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40765, amount: 1}]
+            materials: [{item_id: 40308, amount: 10000}, {item_id: 40406, amount: 50}, {item_id: 40763, amount: 1}, {item_id: 40779, amount: 20}]
+    - name: request mithril petarmor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40764, amount: 1}]
+            materials: [{item_id: 40169, amount: 1}, {item_id: 40308, amount: 30000}, {item_id: 40406, amount: 50}, {item_id: 40439, amount: 2}, {item_id: 40497, amount: 10}, {item_id: 40765, amount: 1}]
+    - name: request chain petarmor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40766, amount: 1}]
+            materials: [{item_id: 40308, amount: 10000}, {item_id: 40406, amount: 50}, {item_id: 40763, amount: 1}, {item_id: 40779, amount: 100}]
+    - name: request pet dog tooth
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40749, amount: 1}]
+            materials: [{item_id: 40048, amount: 3}, {item_id: 40308, amount: 10000}, {item_id: 40408, amount: 5}, {item_id: 40751, amount: 1}]
+    - name: request pet victory tooth
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40758, amount: 1}]
+            materials: [{item_id: 40050, amount: 2}, {item_id: 40308, amount: 10000}, {item_id: 40408, amount: 5}, {item_id: 40757, amount: 1}]
+    - name: request pet gold tooth
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40752, amount: 1}]
+            materials: [{item_id: 40308, amount: 20000}, {item_id: 40488, amount: 10}, {item_id: 40757, amount: 1}, {item_id: 40779, amount: 10}]
+    - name: request pet end tooth
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40750, amount: 1}]
+            materials: [{item_id: 40308, amount: 50000}, {item_id: 40409, amount: 1}, {item_id: 40443, amount: 5}, {item_id: 40525, amount: 1}, {item_id: 40749, amount: 1}]
+    - name: request pet god tooth
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40756, amount: 1}]
+            materials: [{item_id: 40308, amount: 30000}, {item_id: 40440, amount: 1}, {item_id: 40443, amount: 1}, {item_id: 40467, amount: 5}, {item_id: 40508, amount: 10}, {item_id: 40752, amount: 1}]
+    - name: f
+      npc_ids: [71175]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20451, amount: 1}]
+            materials: [{item_id: 40959, amount: 1}, {item_id: 40960, amount: 1}, {item_id: 40961, amount: 1}, {item_id: 40962, amount: 1}]
+            succeed:
+                - html: {id: Ep5event11}
+            fail:
+                - html: {id: Ep5event8}
+    - name: request banana juice
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40026, amount: 1}]
+            materials: [{item_id: 40059, amount: 1}, {item_id: 40060, amount: 1}, {item_id: 40061, amount: 1}, {item_id: 40062, amount: 5}]
+    - name: request orange juice
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40027, amount: 1}]
+            materials: [{item_id: 40059, amount: 1}, {item_id: 40060, amount: 1}, {item_id: 40061, amount: 1}, {item_id: 40069, amount: 5}]
+    - name: request apple juice
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40028, amount: 1}]
+            materials: [{item_id: 40059, amount: 1}, {item_id: 40060, amount: 1}, {item_id: 40061, amount: 1}, {item_id: 40064, amount: 5}]
+    - name: request fairydust
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40520, amount: 20}]
+            materials: [{item_id: 40515, amount: 1}]
+    - name: request bow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 172, amount: 1}]
+            materials: [{item_id: 40502, amount: 5}, {item_id: 40507, amount: 1}]
+    - name: request elven bow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 170, amount: 1}]
+            materials: [{item_id: 40494, amount: 20}, {item_id: 40502, amount: 2}, {item_id: 40504, amount: 2}, {item_id: 40507, amount: 10}]
+    - name: request crossbow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 180, amount: 1}]
+            materials: [{item_id: 40495, amount: 20}, {item_id: 40503, amount: 30}, {item_id: 40509, amount: 3}, {item_id: 40521, amount: 8}]
+    - name: request yumi
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 181, amount: 1}]
+            materials: [{item_id: 100, amount: 1}, {item_id: 40048, amount: 1}, {item_id: 40051, amount: 2}, {item_id: 40495, amount: 40}, {item_id: 40504, amount: 5}, {item_id: 40509, amount: 6}]
+    - name: request arrow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40743, amount: 100}]
+            materials: [{item_id: 40507, amount: 10}]
+    - name: request mithril arrow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40746, amount: 2000}]
+            materials: [{item_id: 40494, amount: 100}, {item_id: 40507, amount: 10}, {item_id: 40779, amount: 1}]
+    - name: request oriharukon arrow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40748, amount: 5000}]
+            materials: [{item_id: 40507, amount: 10}, {item_id: 40508, amount: 100}, {item_id: 40779, amount: 1}]
+    - name: request elven dagger
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 5, amount: 1}]
+            materials: [{item_id: 40494, amount: 20}, {item_id: 40507, amount: 5}]
+    - name: request mail breaker
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 22, amount: 1}]
+            materials: [{item_id: 3, amount: 1}, {item_id: 89, amount: 1}, {item_id: 40044, amount: 1}, {item_id: 40503, amount: 50}, {item_id: 40507, amount: 10}]
+    - name: request elven short sword
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 28, amount: 1}]
+            materials: [{item_id: 19, amount: 1}, {item_id: 40494, amount: 150}, {item_id: 40503, amount: 50}, {item_id: 40507, amount: 5}]
+    - name: request rapier
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 42, amount: 1}]
+            materials: [{item_id: 20, amount: 1}, {item_id: 40049, amount: 1}, {item_id: 40503, amount: 25}, {item_id: 40508, amount: 50}, {item_id: 40521, amount: 2}]
+    - name: request guisarme
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 97, amount: 1}]
+            materials: [{item_id: 3, amount: 1}, {item_id: 40494, amount: 90}, {item_id: 40503, amount: 10}, {item_id: 40507, amount: 10}]
+    - name: request elven spear
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 99, amount: 1}]
+            materials: [{item_id: 89, amount: 1}, {item_id: 40503, amount: 30}, {item_id: 40507, amount: 10}]
+    - name: request fauchard
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 104, amount: 1}]
+            materials: [{item_id: 99, amount: 1}, {item_id: 100, amount: 1}, {item_id: 40049, amount: 1}, {item_id: 40503, amount: 50}, {item_id: 40508, amount: 60}]
+    - name: request club
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 138, amount: 1}]
+            materials: [{item_id: 40503, amount: 5}, {item_id: 40507, amount: 10}]
+    - name: request battle axe
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 143, amount: 1}]
+            materials: [{item_id: 3, amount: 1}, {item_id: 40494, amount: 60}, {item_id: 40503, amount: 5}, {item_id: 40507, amount: 10}]
+    - name: request wooden jacket
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20461, amount: 1}]
+            materials: [{item_id: 40502, amount: 6}, {item_id: 40507, amount: 10}]
+    - name: request wooden armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20097, amount: 1}]
+            materials: [{item_id: 40505, amount: 2}, {item_id: 40519, amount: 5}]
+    - name: request elven breast plate
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20139, amount: 1}]
+            materials: [{item_id: 40502, amount: 10}, {item_id: 40504, amount: 2}]
+    - name: request elven chain mail
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20137, amount: 1}]
+            materials: [{item_id: 40495, amount: 80}, {item_id: 40497, amount: 4}]
+    - name: request elven plate mail
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20138, amount: 1}]
+            materials: [{item_id: 40052, amount: 1}, {item_id: 40495, amount: 20}, {item_id: 40509, amount: 8}]
+    - name: request wooden shield
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20222, amount: 1}]
+            materials: [{item_id: 40503, amount: 5}, {item_id: 40505, amount: 1}, {item_id: 40507, amount: 5}]
+    - name: request elven shield
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20236, amount: 1}]
+            materials: [{item_id: 20222, amount: 1}, {item_id: 40497, amount: 2}, {item_id: 40503, amount: 5}]
+    - name: request elven leather helm
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20035, amount: 1}]
+            materials: [{item_id: 40503, amount: 20}, {item_id: 40505, amount: 2}, {item_id: 40519, amount: 10}, {item_id: 40521, amount: 1}]
+    - name: request bless of elm
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20033, amount: 1}]
+            materials: [{item_id: 20035, amount: 1}, {item_id: 40048, amount: 1}, {item_id: 40050, amount: 1}, {item_id: 40051, amount: 1}, {item_id: 40318, amount: 5}, {item_id: 40495, amount: 150}, {item_id: 40509, amount: 3}]
+    - name: request bracer
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20191, amount: 1}]
+            materials: [{item_id: 40495, amount: 20}, {item_id: 40505, amount: 3}]
+    - name: request power gloves
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20187, amount: 1}]
+            materials: [{item_id: 40048, amount: 1}, {item_id: 40495, amount: 20}, {item_id: 40504, amount: 5}, {item_id: 40513, amount: 1}]
+    - name: request elven cloak
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20073, amount: 1}]
+            materials: [{item_id: 40318, amount: 2}, {item_id: 40495, amount: 10}, {item_id: 40520, amount: 120}]
+    - name: request low boots
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20213, amount: 1}]
+            materials: [{item_id: 40502, amount: 4}, {item_id: 40505, amount: 2}]
+    - name: request boots
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20205, amount: 1}]
+            materials: [{item_id: 40502, amount: 10}, {item_id: 40504, amount: 2}]
+    - name: request twig of ent
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40507, amount: 1}]
+            materials: [{item_id: 40743, amount: 200}]
+    - name: request lump of pure mithril
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40494, amount: 20}]
+            materials: [{item_id: 40496, amount: 1}]
+    - name: request ala of fairy
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40521, amount: 1}]
+            materials: [{item_id: 40495, amount: 5}, {item_id: 40520, amount: 40}]
+    - name: request oriharukon
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40508, amount: 1}]
+            materials: [{item_id: 40494, amount: 10}]
+    - name: request mithril plate
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40497, amount: 1}]
+            materials: [{item_id: 40494, amount: 50}, {item_id: 40504, amount: 1}]
+    - name: request oriharukon plate
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40509, amount: 1}]
+            materials: [{item_id: 40504, amount: 1}, {item_id: 40508, amount: 30}]
+    - name: request thread
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40502, amount: 1}]
+            materials: [{item_id: 40519, amount: 1}]
+    - name: request mithril thread
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40495, amount: 1}]
+            materials: [{item_id: 40494, amount: 5}, {item_id: 40502, amount: 1}]
+    - name: request ecdysis of arachne
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40504, amount: 1}]
+            materials: [{item_id: 40505, amount: 3}]
+    - name: request elven wafer
+      npc_ids: [70841]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40068, amount: 1}]
+            materials: [{item_id: 40506, amount: 1}, {item_id: 40520, amount: 5}]
+    - name: request a fruit of ent
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40506, amount: 1}]
+            materials: [{item_id: 40511, amount: 1}, {item_id: 40514, amount: 1}]
+    - name: request magic flute
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40493, amount: 1}]
+            materials: [{item_id: 40505, amount: 1}, {item_id: 40508, amount: 10}]
+    - name: request elvenforest map
+      npc_ids: [70847]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40378, amount: 1}]
+            materials: [{item_id: 40507, amount: 1}]
+    - name: request silver arrow
+      npc_ids: [70840]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40744, amount: 200}]
+            materials: [{item_id: 173, amount: 1}, {item_id: 20461, amount: 1}, {item_id: 40507, amount: 1}]
+    - name: "1"
+      npc_ids: [71259]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40699, amount: 1}]
+            materials: [{item_id: 40684, amount: 1}]
+            succeed:
+                - html: {id: aras4}
+            fail:
+                - html: {id: aras5}
+    - name: "2"
+      npc_ids: [71259]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40698, amount: 1}]
+            materials: [{item_id: 40683, amount: 1}]
+            succeed:
+                - html: {id: aras4}
+            fail:
+                - html: {id: aras5}
+    - name: "3"
+      npc_ids: [71259]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40693, amount: 1}]
+            materials: [{item_id: 40679, amount: 1}]
+            succeed:
+                - html: {id: aras4}
+            fail:
+                - html: {id: aras5}
+    - name: "4"
+      npc_ids: [71259]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40697, amount: 1}]
+            materials: [{item_id: 40682, amount: 1}]
+            succeed:
+                - html: {id: aras4}
+            fail:
+                - html: {id: aras5}
+    - name: "5"
+      npc_ids: [71259]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40695, amount: 1}]
+            materials: [{item_id: 40681, amount: 1}]
+            succeed:
+                - html: {id: aras4}
+            fail:
+                - html: {id: aras5}
+    - name: "6"
+      npc_ids: [71259]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40694, amount: 1}]
+            materials: [{item_id: 40680, amount: 1}]
+            succeed:
+                - html: {id: aras4}
+            fail:
+                - html: {id: aras5}
+    - name: "1"
+      npc_ids: [71258]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 214, amount: 1}]
+            materials: [{item_id: 40495, amount: 10}, {item_id: 40512, amount: 5}, {item_id: 40516, amount: 3}, {item_id: 40517, amount: 3}, {item_id: 40518, amount: 3}, {item_id: 40699, amount: 1}]
+            succeed:
+                - html: {id: marba21}
+            fail:
+                - html: {id: marba16}
+    - name: "2"
+      npc_ids: [71258]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20389, amount: 1}]
+            materials: [{item_id: 40492, amount: 3}, {item_id: 40495, amount: 10}, {item_id: 40501, amount: 3}, {item_id: 40510, amount: 5}, {item_id: 40523, amount: 3}, {item_id: 40698, amount: 1}]
+            succeed:
+                - html: {id: marba21}
+            fail:
+                - html: {id: marba16}
+    - name: "3"
+      npc_ids: [71258]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20393, amount: 1}]
+            materials: [{item_id: 40508, amount: 100}, {item_id: 40510, amount: 6}, {item_id: 40516, amount: 5}, {item_id: 40517, amount: 5}, {item_id: 40518, amount: 5}, {item_id: 40693, amount: 1}]
+            succeed:
+                - html: {id: marba21}
+            fail:
+                - html: {id: marba16}
+    - name: "4"
+      npc_ids: [71258]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20409, amount: 1}]
+            materials: [{item_id: 40495, amount: 10}, {item_id: 40500, amount: 5}, {item_id: 40510, amount: 3}, {item_id: 40522, amount: 5}, {item_id: 40523, amount: 5}, {item_id: 40697, amount: 1}]
+            succeed:
+                - html: {id: marba21}
+            fail:
+                - html: {id: marba16}
+    - name: "5"
+      npc_ids: [71258]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20406, amount: 1}]
+            materials: [{item_id: 40500, amount: 5}, {item_id: 40508, amount: 50}, {item_id: 40510, amount: 3}, {item_id: 40522, amount: 5}, {item_id: 40523, amount: 5}, {item_id: 40695, amount: 1}]
+            succeed:
+                - html: {id: marba21}
+            fail:
+                - html: {id: marba16}
+    - name: "6"
+      npc_ids: [71258]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20401, amount: 1}]
+            materials: [{item_id: 40492, amount: 1}, {item_id: 40495, amount: 10}, {item_id: 40500, amount: 1}, {item_id: 40501, amount: 1}, {item_id: 40520, amount: 35}, {item_id: 40694, amount: 1}]
+            succeed:
+                - html: {id: marba21}
+            fail:
+                - html: {id: marba16}
+    - name: request chainsword destroyer
+      npc_ids: [80133]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 273, amount: 1}]
+            materials: [{item_id: 17, amount: 1}, {item_id: 40308, amount: 1000000}, {item_id: 40393, amount: 1}, {item_id: 40406, amount: 20}, {item_id: 40503, amount: 20}]
+    - name: request guarder of ancient archer
+      npc_ids: [80133]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21105, amount: 1}]
+            materials: [{item_id: 20140, amount: 1}, {item_id: 40308, amount: 1000000}, {item_id: 40445, amount: 3}, {item_id: 40495, amount: 50}, {item_id: 40504, amount: 20}, {item_id: 40505, amount: 50}, {item_id: 40521, amount: 20}]
+    - name: request guarder of ancient champion
+      npc_ids: [80133]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21106, amount: 1}]
+            materials: [{item_id: 20143, amount: 1}, {item_id: 40308, amount: 1000000}, {item_id: 40445, amount: 5}]
+    - name: request halpas symbol
+      npc_ids: [80133]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 49223, amount: 1}]
+            materials: [{item_id: 49215, amount: 1}]
+    - name: request obsidian kiringku
+      npc_ids: [80142]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 271, amount: 1}]
+            materials: [{item_id: 40052, amount: 10}, {item_id: 40053, amount: 10}, {item_id: 40054, amount: 10}, {item_id: 40055, amount: 10}, {item_id: 40308, amount: 1000000}, {item_id: 40520, amount: 30}, {item_id: 49092, amount: 2}]
+    - name: request cavern teleport scroll
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40853, amount: 1}]
+            materials: [{item_id: 40308, amount: 500}, {item_id: 40429, amount: 5}]
+    - name: request diad teleport scroll
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40084, amount: 1}]
+            materials: [{item_id: 40308, amount: 500}, {item_id: 40432, amount: 5}]
+    - name: request reward of aden one
+      npc_ids: [70707]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41001, amount: 1}]
+            materials: [{item_id: 40999, amount: 1}]
+    - name: request reward of aden two
+      npc_ids: [70707]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41405, amount: 1}]
+            materials: [{item_id: 41000, amount: 1}]
+    - name: request black mithril
+      npc_ids: [71167]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40443, amount: 1}]
+            materials: [{item_id: 40444, amount: 1}, {item_id: 40442, amount: 1}, {item_id: 40486, amount: 1}, {item_id: 40490, amount: 1}]
+    - name: request sword of silence
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 47, amount: 1}]
+            materials: [{item_id: 40408, amount: 20}, {item_id: 40425, amount: 50}, {item_id: 40435, amount: 20}, {item_id: 40448, amount: 10}, {item_id: 40449, amount: 20}, {item_id: 40484, amount: 50}, {item_id: 40525, amount: 40}]
+    - name: request diad fortress dualblade
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 83, amount: 1}]
+            materials: [{item_id: 40408, amount: 10}, {item_id: 40425, amount: 2}, {item_id: 40449, amount: 10}, {item_id: 40485, amount: 10}]
+    - name: request diad fortress crossbow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 186, amount: 1}]
+            materials: [{item_id: 40425, amount: 6}, {item_id: 40434, amount: 2}, {item_id: 40436, amount: 10}, {item_id: 40453, amount: 10}]
+    - name: request plate worm rind armor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20157, amount: 1}]
+            materials: [{item_id: 40410, amount: 5}, {item_id: 40425, amount: 5}, {item_id: 40483, amount: 30}]
+    - name: request cloak of tiger skin
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20066, amount: 1}]
+            materials: [{item_id: 40425, amount: 5}, {item_id: 40431, amount: 1}, {item_id: 40447, amount: 20}]
+    - name: request recluse teleport scroll
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40118, amount: 1}]
+            materials: [{item_id: 40419, amount: 5}, {item_id: 40424, amount: 5}, {item_id: 40437, amount: 5}, {item_id: 40438, amount: 10}, {item_id: 40459, amount: 1}]
+    - name: request potion of emotion：bravery
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40014, amount: 2}]
+            materials: [{item_id: 40419, amount: 3}, {item_id: 40430, amount: 10}, {item_id: 40433, amount: 10}, {item_id: 40472, amount: 5}]
+    - name: request potion of emotion：prudence
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40016, amount: 2}]
+            materials: [{item_id: 40419, amount: 3}, {item_id: 40438, amount: 20}, {item_id: 40470, amount: 5}, {item_id: 40472, amount: 5}]
+    - name: request elven wafer
+      npc_ids: [70520]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40068, amount: 2}]
+            materials: [{item_id: 40412, amount: 10}, {item_id: 40419, amount: 3}, {item_id: 40437, amount: 10}, {item_id: 40472, amount: 5}]
+    - name: request resist teleport scroll
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40120, amount: 1}]
+            materials: [{item_id: 40424, amount: 5}, {item_id: 40427, amount: 1}, {item_id: 40437, amount: 5}, {item_id: 40438, amount: 10}, {item_id: 40451, amount: 1}]
+    - name: request potion of healing
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40010, amount: 1}]
+            materials: [{item_id: 40427, amount: 1}, {item_id: 40438, amount: 10}, {item_id: 40451, amount: 3}]
+    - name: request potion of extra healing
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40011, amount: 1}]
+            materials: [{item_id: 40424, amount: 5}, {item_id: 40427, amount: 1}, {item_id: 40451, amount: 5}]
+    - name: request potion of greater healing
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40012, amount: 1}]
+            materials: [{item_id: 40427, amount: 1}, {item_id: 40437, amount: 10}, {item_id: 40451, amount: 7}]
+    - name: request enforce sword of emperor
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 61, amount: 1}]
+            materials: [{item_id: 62, amount: 1}, {item_id: 40445, amount: 10}, {item_id: 40525, amount: 10}, {item_id: 40677, amount: 50}, {item_id: 40964, amount: 50}, {item_id: 40965, amount: 1}, {item_id: 40967, amount: 100}, {item_id: 40969, amount: 300}]
+    - name: request sword of windblade
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 12, amount: 1}]
+            materials: [{item_id: 49, amount: 1}, {item_id: 40445, amount: 10}, {item_id: 40525, amount: 10}, {item_id: 40677, amount: 50}, {item_id: 40964, amount: 50}, {item_id: 40965, amount: 1}, {item_id: 40967, amount: 100}, {item_id: 40969, amount: 300}]
+    - name: request dualblade of red shadow
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 86, amount: 1}]
+            materials: [{item_id: 78, amount: 1}, {item_id: 40445, amount: 10}, {item_id: 40525, amount: 10}, {item_id: 40677, amount: 50}, {item_id: 40964, amount: 50}, {item_id: 40965, amount: 1}, {item_id: 40967, amount: 100}, {item_id: 40969, amount: 300}]
+    - name: request claw of beast king
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 160, amount: 1}]
+            materials: [{item_id: 155, amount: 1}, {item_id: 40445, amount: 10}, {item_id: 40525, amount: 10}, {item_id: 40677, amount: 50}, {item_id: 40964, amount: 50}, {item_id: 40965, amount: 1}, {item_id: 40967, amount: 100}, {item_id: 40969, amount: 300}]
+    - name: request staff of holyhedron
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 134, amount: 1}]
+            materials: [{item_id: 132, amount: 1}, {item_id: 40445, amount: 10}, {item_id: 40525, amount: 10}, {item_id: 40677, amount: 50}, {item_id: 40964, amount: 50}, {item_id: 40965, amount: 1}, {item_id: 40967, amount: 100}, {item_id: 40969, amount: 300}]
+    - name: request helm of dantes
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20390, amount: 1}]
+            materials: [{item_id: 20020, amount: 1}, {item_id: 40445, amount: 5}, {item_id: 40525, amount: 30}, {item_id: 40677, amount: 50}, {item_id: 40964, amount: 30}, {item_id: 40966, amount: 1}, {item_id: 40968, amount: 50}, {item_id: 40969, amount: 100}]
+    - name: request armor of dantes
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20395, amount: 1}]
+            materials: [{item_id: 20113, amount: 1}, {item_id: 40445, amount: 10}, {item_id: 40525, amount: 10}, {item_id: 40677, amount: 50}, {item_id: 40964, amount: 50}, {item_id: 40966, amount: 1}, {item_id: 40968, amount: 100}, {item_id: 40969, amount: 300}]
+    - name: request gloves of dantes
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20410, amount: 1}]
+            materials: [{item_id: 20168, amount: 1}, {item_id: 40445, amount: 3}, {item_id: 40525, amount: 3}, {item_id: 40677, amount: 30}, {item_id: 40964, amount: 30}, {item_id: 40966, amount: 1}, {item_id: 40968, amount: 50}, {item_id: 40969, amount: 100}]
+    - name: request cloak of dantes
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20402, amount: 1}]
+            materials: [{item_id: 20058, amount: 1}, {item_id: 40445, amount: 3}, {item_id: 40525, amount: 3}, {item_id: 40652, amount: 20}, {item_id: 40677, amount: 50}, {item_id: 40964, amount: 10}, {item_id: 40966, amount: 1}, {item_id: 40968, amount: 30}, {item_id: 40969, amount: 100}]
+    - name: request boots of dantes
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20408, amount: 1}]
+            materials: [{item_id: 20201, amount: 1}, {item_id: 40445, amount: 4}, {item_id: 40525, amount: 3}, {item_id: 40677, amount: 30}, {item_id: 40964, amount: 30}, {item_id: 40966, amount: 1}, {item_id: 40968, amount: 50}, {item_id: 40969, amount: 100}]
+    - name: request ingot of dark
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40677, amount: 1}]
+            materials: [{item_id: 40675, amount: 100}]
+    - name: request stone of alchemist
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40414, amount: 1}]
+            materials: [{item_id: 40420, amount: 1}, {item_id: 40421, amount: 1}, {item_id: 40422, amount: 1}, {item_id: 40423, amount: 1}]
+    - name: request crystal of soul
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40417, amount: 1}]
+            materials: [{item_id: 40318, amount: 3}, {item_id: 40471, amount: 20}]
+    - name: B
+      npc_ids: [80076]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41059, amount: 1}]
+            materials: [{item_id: 41058, amount: 1}]
+            succeed:
+                - html: {id: voyager10}
+    - name: A
+      npc_ids: [80077]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41208, amount: 1}]
+            materials: [{item_id: 41207, amount: 1}]
+            succeed:
+                - html: {id: aldran5}
+            fail:
+                - html: {id: aldran4}
+    - name: request crossbow of evil
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 185, amount: 1}]
+            materials: [{item_id: 40042, amount: 10}, {item_id: 40461, amount: 10}, {item_id: 40462, amount: 5}, {item_id: 40463, amount: 5}, {item_id: 40464, amount: 5}, {item_id: 40482, amount: 1}]
+    - name: request sword of evil
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 63, amount: 1}]
+            materials: [{item_id: 40042, amount: 10}, {item_id: 40461, amount: 5}, {item_id: 40462, amount: 10}, {item_id: 40463, amount: 5}, {item_id: 40464, amount: 5}, {item_id: 40474, amount: 1}]
+    - name: request dualblade of evil
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 85, amount: 1}]
+            materials: [{item_id: 40042, amount: 10}, {item_id: 40461, amount: 5}, {item_id: 40462, amount: 5}, {item_id: 40463, amount: 10}, {item_id: 40464, amount: 5}, {item_id: 40481, amount: 1}]
+    - name: request claw of evil
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 165, amount: 1}]
+            materials: [{item_id: 40042, amount: 10}, {item_id: 40461, amount: 5}, {item_id: 40462, amount: 5}, {item_id: 40463, amount: 5}, {item_id: 40464, amount: 10}, {item_id: 40476, amount: 1}]
+    - name: request cursed blood
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40416, amount: 1}]
+            materials: [{item_id: 40477, amount: 1}, {item_id: 40478, amount: 1}, {item_id: 40479, amount: 1}, {item_id: 40480, amount: 1}]
+    - name: request blood cloak of barlog
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20062, amount: 1}]
+            materials: [{item_id: 40473, amount: 1}, {item_id: 40475, amount: 1}]
+    - name: request key2 tos
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40615, amount: 1}]
+            materials: [{item_id: 40678, amount: 1000}, {item_id: 40719, amount: 1}]
+    - name: request key31 tos
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40616, amount: 1}]
+            materials: [{item_id: 40678, amount: 1000}, {item_id: 40707, amount: 1}]
+    - name: request key32 tos
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40782, amount: 1}]
+            materials: [{item_id: 40678, amount: 1000}, {item_id: 40780, amount: 1}]
+    - name: request key33 tos
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40783, amount: 1}]
+            materials: [{item_id: 40678, amount: 1000}, {item_id: 40781, amount: 1}]
+    - name: request free pass
+      npc_ids: [80051]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40921, amount: 1}]
+            materials: [{item_id: 40917, amount: 1}, {item_id: 40918, amount: 1}, {item_id: 40919, amount: 1}, {item_id: 40920, amount: 1}]
+    - name: request flame of mushussu
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 218, amount: 1}]
+            materials: [{item_id: 40970, amount: 50}, {item_id: 40971, amount: 100}, {item_id: 40972, amount: 50}, {item_id: 40974, amount: 100}, {item_id: 40976, amount: 100}]
+    - name: request shield of guardian
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20396, amount: 1}]
+            materials: [{item_id: 40973, amount: 1}, {item_id: 40975, amount: 100}, {item_id: 40977, amount: 10}, {item_id: 40982, amount: 50}, {item_id: 40983, amount: 50}, {item_id: 40984, amount: 50}, {item_id: 40985, amount: 50}]
+    - name: request spear of guardian
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 210, amount: 1}]
+            materials: [{item_id: 40977, amount: 10}, {item_id: 40982, amount: 50}, {item_id: 40983, amount: 50}, {item_id: 40984, amount: 50}, {item_id: 40985, amount: 50}, {item_id: 40986, amount: 100}]
+    - name: request pumpkin hat
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20046, amount: 1}]
+            materials: [{item_id: 40308, amount: 5000}]
+    - name: request candy for jack
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40725, amount: 1}]
+            materials: [{item_id: 40308, amount: 5}]
+    - name: request ei2202
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40721, amount: 1}]
+            materials: [{item_id: 40726, amount: 25}]
+    - name: request ei2205
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40724, amount: 1}]
+            materials: [{item_id: 40726, amount: 10}]
+    - name: request ei2204
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40723, amount: 1}]
+            materials: [{item_id: 40726, amount: 25}]
+    - name: request ei2203
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40722, amount: 1}]
+            materials: [{item_id: 40721, amount: 3}]
+    - name: request adena
+      npc_ids: [71004]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 10}]
+            materials: [{item_id: 41223, amount: 1}]
+    - name: request orcish helm
+      npc_ids: [71004]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20034, amount: 1}]
+            materials: [{item_id: 41223, amount: 5}]
+    - name: request orcish ring mail
+      npc_ids: [71004]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20135, amount: 1}]
+            materials: [{item_id: 41223, amount: 10}]
+    - name: request uruk-hai shield
+      npc_ids: [71004]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20237, amount: 1}]
+            materials: [{item_id: 41223, amount: 7}]
+    - name: request orcish cloak
+      npc_ids: [71004]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 20072, amount: 1}]
+            materials: [{item_id: 41223, amount: 3}]
+    - name: request adena
+      npc_ids: [71031]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40308, amount: 30}]
+            materials: [{item_id: 41224, amount: 1}]
+    - name: request cloak of red
+      class: P
+      quest: {id: 1, step: 0}
+      make:
+        items: [{item_id: 20065, amount: 1}]
+        materials: [{item_id: 40565, amount: 1}]
+        succeed:
+            - quest: {id: 1, step: 0}
+              set_quest: {id: 1, step: 1}
+            - quest: {id: 1, step: 2}
+              set_quest: {id: 1, step: 255}
+    - name: request spellbook112
+      class: P
+      quest: {id: 1, step: 1}
+      make:
+        items: [{item_id: 40226, amount: 1}]
+        materials: [{item_id: 40564, amount: 1}]
+        succeed:
+            - quest: {id: 1, step: 0}
+              set_quest: {id: 1, step: 2}
+            - quest: {id: 1, step: 1}
+              set_quest: {id: 1, step: 255}
+    - name: quest 13 aria2
+      class: P
+      do:
+        - set_quest: {id: 2, step: 1}
+        - html: {id: aria2}
+    - name: request questitem
+      class: P
+      quest: {id: 2, step: 1}
+      make:
+        items: [{item_id: 40570, amount: 1}]
+        materials: [{item_id: 40547, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 255}
+            - html: {id: aria3}
+    - name: quest 15 masha2
+      class: P
+      do:
+        - set_quest: {id: 3, step: 1}
+        - html: {id: masha3}
+    - name: quest 17 meg2
+      class: P
+      do:
+        - set_quest: {id: 3, step: 2}
+        - html: {id: meg2}
+    - name: request royal family piece b
+      class: P
+      make:
+        items: [{item_id: 40587, amount: 1}]
+        materials: [{item_id: 40573, amount: 1}, {item_id: 40574, amount: 1}, {item_id: 40575, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 3}
+            - html: {id: meg3}
+    - name: request ring of guardian
+      class: P
+      quest: {id: 3, step: 3}
+      make:
+        items: [{item_id: 20287, amount: 1}]
+        materials: [{item_id: 40586, amount: 1}, {item_id: 40587, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 255}
+            - html: {id: masha4}
+    - name: f
+      npc_ids: [70739]
+      class: P
+      do:
+        - set_quest: {id: 4, step: 1}
+        - html: {id: dicardingp3}
+    - name: a
+      npc_ids: [81349]
+      class: P
+      do:
+        - set_quest: {id: 4, step: 4}
+        - html: {id: kiholl2}
+    - name: ent
+      npc_ids: [81345]
+      class: P
+      do:
+        - teleport: {x: 32804, "y": 32861, map_id: 2000, heading: 5}
+        - set_quest: {id: 4, step: 5}
+    - name: a
+      npc_ids: [70739]
+      class: P
+      make:
+        items: [{item_id: 51, amount: 1}]
+        materials: [{item_id: 49241, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 255}
+            - html: {id: dicardingp14}
+    - name: request hood of knight
+      class: K
+      make:
+        items: [{item_id: 20005, amount: 1}]
+        materials: [{item_id: 40608, amount: 1}]
+        succeed:
+            - set_quest: {id: 1, step: 1}
+            - html: {id: riky5}
+    - name: request hood of red knight
+      class: K
+      quest: {id: 1, step: 1}
+      make:
+        items: [{item_id: 20027, amount: 1}]
+        materials: [{item_id: 20005, amount: 1}, {item_id: 40540, amount: 1}, {item_id: 40601, amount: 1}]
+        succeed:
+            - set_quest: {id: 1, step: 255}
+            - html: {id: aanon7}
+    - name: quest 13 mark2
+      class: K
+      do:
+        - set_quest: {id: 2, step: 1}
+        - html: {id: mark2}
+    - name: quest 14 gunterkE2
+      class: K
+      do:
+        - set_quest: {id: 2, step: 2}
+        - html: {id: gunterkE2}
+    - name: request sword of red knights
+      class: K
+      quest: {id: 2, step: 2}
+      make:
+        items: [{item_id: 30, amount: 1}]
+        materials: [{item_id: 40590, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 3}
+            - html: {id: gunterkE3}
+    - name: quest 16 gerardkE2
+      class: K
+      do:
+        - set_quest: {id: 2, step: 4}
+        - html: {id: gerardkE2}
+    - name: request potion of rebirth
+      class: K
+      make:
+        amount_inputable: true
+        items: [{item_id: 40607, amount: 1}]
+        materials: [{item_id: 40544, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 5}
+            - html: {id: gerardkE3}
+    - name: request letter of gratitude
+      class: K
+      make:
+        items: [{item_id: 40529, amount: 1}]
+        materials: [{item_id: 40607, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 7}
+    - name: quest 18 gerardkE4
+      class: K
+      do:
+        - set_quest: {id: 2, step: 6}
+        - html: {id: gerardkE4}
+    - name: request shield of red knights
+      class: K
+      quest: {id: 2, step: 7}
+      make:
+        items: [{item_id: 20230, amount: 1}]
+        materials: [{item_id: 40529, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 255}
+            - html: {id: gerardkE5}
+    - name: quest 20 mashak2
+      class: K
+      do:
+        - set_quest: {id: 3, step: 1}
+        - html: {id: mashak2}
+    - name: quest 21 jimuk2
+      class: K
+      do:
+        - set_quest: {id: 3, step: 2}
+        - html: {id: jimuk2}
+    - name: quest 23 giantk2
+      class: K
+      do:
+        - set_quest: {id: 3, step: 3}
+        - html: {id: giantk2}
+    - name: request head part of ancient key
+      class: K
+      make:
+        items: [{item_id: 40534, amount: 1}]
+        materials: [{item_id: 40537, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 4}
+            - html: {id: giantk3}
+    - name: request belt of bravery
+      class: K
+      quest: {id: 3, step: 4}
+      make:
+        items: [{item_id: 20318, amount: 1}]
+        materials: [{item_id: 20026, amount: 1}, {item_id: 40593, amount: 1}, {item_id: 40597, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 255}
+            - html: {id: mashak3}
+    - name: g
+      npc_ids: [70739]
+      class: K
+      do:
+        - set_quest: {id: 4, step: 1}
+        - html: {id: dicardingk3}
+    - name: i
+      npc_ids: [70739]
+      class: K
+      do:
+        - set_quest: {id: 4, step: 3}
+        - html: {id: dicardingk7}
+    - name: ent
+      npc_ids: [81346]
+      class: K
+      do:
+        - teleport: {x: 32804, "y": 32861, map_id: 2001, heading: 5}
+        - set_quest: {id: 4, step: 5}
+    - name: l
+      npc_ids: [70739]
+      class: K
+      make:
+        items: [{item_id: 56, amount: 1}]
+        materials: [{item_id: 65, amount: 1}, {item_id: 49241, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 255}
+            - html: {id: dicardingk15}
+    - name: request dex helmet of elven
+      class: E
+      quest: {id: 1, step: 0}
+      make:
+        items: [{item_id: 20021, amount: 1}]
+        materials: [{item_id: 40609, amount: 1}, {item_id: 40610, amount: 1}, {item_id: 40611, amount: 1}, {item_id: 40612, amount: 1}]
+        succeed:
+            - set_quest: {id: 1, step: 255}
+    - name: request con helmet of elven
+      class: E
+      quest: {id: 1, step: 0}
+      make:
+        items: [{item_id: 20039, amount: 1}]
+        materials: [{item_id: 40609, amount: 1}, {item_id: 40610, amount: 1}, {item_id: 40611, amount: 1}, {item_id: 40612, amount: 1}]
+        succeed:
+            - set_quest: {id: 1, step: 255}
+    - name: quest 12 motherEE2
+      class: E
+      do:
+        - set_quest: {id: 2, step: 1}
+        - html: {id: motherEE2}
+    - name: request questitem2
+      class: E
+      quest: {id: 2, step: 1}
+      make:
+        items: [{item_id: 40588, amount: 1}]
+        materials: [{item_id: 40592, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 255}
+    - name: quest 14 mashae2
+      class: E
+      do:
+        - set_quest: {id: 3, step: 1}
+        - html: {id: mashae2}
+    - name: quest 15 heit2
+      class: E
+      do:
+        - set_quest: {id: 3, step: 2}
+        - html: {id: heit2}
+    - name: request mystery shell
+      class: E
+      make:
+        items: [{item_id: 40566, amount: 1}]
+        materials: [{item_id: 40602, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 3}
+            - html: {id: heit3}
+    - name: quest 17 heit5
+      class: E
+      do:
+        - set_quest: {id: 3, step: 4}
+        - html: {id: heit5}
+    - name: request bag of masha
+      class: E
+      quest: {id: 3, step: 4}
+      make:
+        items: [{item_id: 40546, amount: 1}]
+        materials: [{item_id: 192, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 255}
+            - html: {id: mashae3}
+    - name: m
+      npc_ids: [70739]
+      class: E
+      do:
+        - set_quest: {id: 4, step: 1}
+        - html: {id: dicardinge3}
+    - name: o
+      npc_ids: [70739]
+      class: E
+      do:
+        - set_quest: {id: 4, step: 3}
+        - html: {id: dicardinge7}
+    - name: ent
+      npc_ids: [81347]
+      class: E
+      do:
+        - teleport: {x: 32804, "y": 32861, map_id: 2002, heading: 5}
+        - set_quest: {id: 4, step: 6}
+    - name: "y"
+      npc_ids: [70739]
+      class: E
+      make:
+        items: [{item_id: 184, amount: 1}]
+        materials: [{item_id: 192, amount: 1}, {item_id: 49241, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 255}
+            - html: {id: dicardinge16}
+    - name: s
+      npc_ids: [70739]
+      class: E
+      make:
+        items: [{item_id: 50, amount: 1}]
+        materials: [{item_id: 192, amount: 1}, {item_id: 49241, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 255}
+            - html: {id: dicardinge16}
+    - name: request cursed spellbook
+      class: W
+      make:
+        items: [{item_id: 40591, amount: 1}]
+        materials: [{item_id: 40538, amount: 1}, {item_id: 40539, amount: 1}]
+    - name: request book of magical powers
+      class: W
+      quest: {id: 1, step: 0}
+      make:
+        items: [{item_id: 20226, amount: 1}]
+        materials: [{item_id: 40591, amount: 1}, {item_id: 40605, amount: 1}]
+        succeed:
+            - set_quest: {id: 1, step: 255}
+    - name: quest 12 gerengT2
+      class: W
+      do:
+        - set_quest: {id: 2, step: 1}
+        - html: {id: gerengT2}
+    - name: request bone piece of undead
+      class: W
+      make:
+        items: [{item_id: 40580, amount: 1}]
+        materials: [{item_id: 40579, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 2}
+            - html: {id: gerengT3}
+    - name: quest 14 gerengT4
+      class: W
+      do:
+        - set_quest: {id: 2, step: 3}
+        - html: {id: gerengT4}
+    - name: request mystery staff
+      class: W
+      make:
+        items: [{item_id: 40569, amount: 1}]
+        materials: [{item_id: 40567, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 4}
+    - name: quest 16 talassE2
+      class: W
+      do:
+        - set_quest: {id: 2, step: 5}
+        - html: {id: talassE2}
+    - name: request crystal staff
+      class: W
+      quest: {id: 2, step: 5}
+      make:
+        items: [{item_id: 115, amount: 1}]
+        materials: [{item_id: 40569, amount: 1}, {item_id: 40580, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 255}
+    - name: quest 18 talassmq2
+      class: W
+      do:
+        - set_quest: {id: 3, step: 1}
+        - html: {id: talassmq2}
+    - name: quest 19 stoenm2
+      class: W
+      do:
+        - set_quest: {id: 3, step: 2}
+        - html: {id: stoenm2}
+    - name: request scroll about ancient evil
+      class: W
+      make:
+        items: [{item_id: 40536, amount: 1}]
+        materials: [{item_id: 40189, amount: 1}, {item_id: 40542, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 3}
+            - html: {id: stoenm3}
+    - name: request magic bag of talass
+      class: W
+      quest: {id: 3, step: 3}
+      make:
+        items: [{item_id: 40599, amount: 1}]
+        materials: [{item_id: 40536, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 255}
+    - name: t
+      npc_ids: [70739]
+      class: W
+      do:
+        - set_quest: {id: 4, step: 1}
+        - html: {id: dicardingw3}
+    - name: quest 27 dspym2
+      class: W
+      do:
+        - set_quest: {id: 4, step: 2}
+        - html: {id: dspym2}
+    - name: v
+      npc_ids: [70739]
+      class: W
+      do:
+        - set_quest: {id: 4, step: 4}
+        - html: {id: dicardingw9}
+    - name: ent
+      npc_ids: [81348]
+      class: W
+      do:
+        - teleport: {x: 32804, "y": 32861, map_id: 2003, heading: 5}
+        - set_quest: {id: 4, step: 5}
+    - name: x
+      npc_ids: [70739]
+      class: W
+      make:
+        items: [{item_id: 20225, amount: 1}]
+        materials: [{item_id: 133, amount: 1}, {item_id: 49241, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 255}
+            - html: {id: dicardingw14}
+    - name: quest 11 kanguard2
+      class: D
+      do:
+        - set_quest: {id: 1, step: 1}
+        - html: {id: kanguard2}
+    - name: request kanbag
+      class: D
+      quest: {id: 1, step: 1}
+      make:
+        items: [{item_id: 40598, amount: 1}]
+        materials: [{item_id: 40585, amount: 1}]
+        succeed:
+            - set_quest: {id: 1, step: 255}
+            - html: {id: kanguard3}
+    - name: quest 13 ronde2
+      class: D
+      do:
+        - set_quest: {id: 2, step: 1}
+        - html: {id: ronde2}
+    - name: request close list of assassination
+      class: D
+      make:
+        items: [{item_id: 40556, amount: 1}]
+        materials: [{item_id: 40554, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 2}
+            - html: {id: ronde3}
+    - name: quest 15 ronde4
+      class: D
+      do:
+        - set_quest: {id: 2, step: 3}
+        - html: {id: ronde4}
+    - name: request rondebag
+      class: D
+      quest: {id: 2, step: 3}
+      make:
+        items: [{item_id: 40545, amount: 1}]
+        materials: [{item_id: 40596, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 255}
+            - html: {id: ronde5}
+    - name: quest 17 bluedikaq2
+      class: D
+      do:
+        - set_quest: {id: 3, step: 1}
+        - html: {id: bluedikaq2}
+    - name: quest 18 assassin2
+      class: D
+      do:
+        - set_quest: {id: 3, step: 2}
+        - html: {id: assassin2}
+    - name: quest 19 roje12
+      class: D
+      do:
+        - set_quest: {id: 3, step: 3}
+        - html: {id: roje12}
+    - name: request mark of assassin
+      class: D
+      make:
+        items: [{item_id: 40572, amount: 1}]
+        materials: [{item_id: 40584, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 4}
+            - html: {id: roje13}
+    - name: quest 21 roje14
+      class: D
+      do:
+        - set_quest: {id: 3, step: 5}
+        - html: {id: roje14}
+    - name: request bluedikabag
+      class: D
+      quest: {id: 3, step: 5}
+      make:
+        items: [{item_id: 40553, amount: 1}]
+        materials: [{item_id: 40572, amount: 1}, {item_id: 40595, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 255}
+            - html: {id: bluedikaq3}
+    - name: quest 24 bluedikaq7
+      class: D
+      do:
+        - set_quest: {id: 4, step: 1}
+        - html: {id: bluedikaq7}
+    - name: request mask of true
+      class: D
+      make:
+        items: [{item_id: 20037, amount: 1}]
+        materials: [{item_id: 40583, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 3}
+            - html: {id: kimaq3}
+    - name: quest 26 kimaq4
+      class: D
+      do:
+        - set_quest: {id: 4, step: 4}
+        - html: {id: kimaq4}
+    - name: request finger of death
+      class: D
+      make:
+        items: [{item_id: 13, amount: 1}]
+        materials: [{item_id: 20037, amount: 1}, {item_id: 40541, amount: 1}, {item_id: 40603, amount: 1}, {item_id: 40648, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 255}
+            - html: {id: bluedikaq8}
+    - name: b
+      npc_ids: [80136]
+      class: R
+      quest: {id: 1, step: 1}
+      make:
+        items: [{item_id: 275, amount: 1}, {item_id: 49102, amount: 1}]
+        materials: [{item_id: 49217, amount: 1}, {item_id: 49218, amount: 1}, {item_id: 49219, amount: 1}]
+        succeed:
+            - set_quest: {id: 1, step: 255}
+            - html: {id: prokel5}
+        fail:
+            - html: {id: prokel6}
+    - name: d
+      npc_ids: [80136]
+      class: R
+      quest: {id: 2, step: 1}
+      make:
+        items: [{item_id: 49107, amount: 1}, {item_id: 49213, amount: 1}]
+        materials: [{item_id: 49221, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 2}
+            - html: {id: prokel11}
+        fail:
+            - html: {id: prokel12}
+    - name: a
+      npc_ids: [80134]
+      class: R
+      quest: {id: 2, step: 2}
+      make:
+        items: [{item_id: 21103, amount: 1}]
+        materials: [{item_id: 49213, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 255}
+            - html: {id: talrion2}
+        fail:
+            - html: {id: talrion3}
+    - name: "n"
+      npc_ids: [80145]
+      class: R
+      quest: {id: 3, step: 3}
+      make:
+        items: [{item_id: 49224, amount: 1}]
+        materials: [{item_id: 49225, amount: 10}]
+        succeed:
+            - set_quest: {id: 3, step: 4}
+            - html: {id: silrein41}
+        fail:
+            - html: {id: silrein42}
+    - name: g
+      npc_ids: [80136]
+      class: R
+      quest: {id: 3, step: 4}
+      make:
+        items: [{item_id: 49214, amount: 1}]
+        materials: [{item_id: 49224, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 5}
+            - html: {id: prokel18}
+        fail:
+            - html: {id: prokel19}
+    - name: b
+      npc_ids: [80134]
+      class: R
+      quest: {id: 3, step: 5}
+      make:
+        items: [{item_id: 21102, amount: 1}]
+        materials: [{item_id: 49214, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 255}
+            - html: {id: talrion7}
+        fail:
+            - html: {id: talrion8}
+    - name: i
+      npc_ids: [80136]
+      class: R
+      quest: {id: 4, step: 1}
+      make:
+        items: [{item_id: 49202, amount: 1}, {item_id: 49216, amount: 1}, {item_id: 49288, amount: 1}]
+        materials: [{item_id: 49101, amount: 100}]
+        succeed:
+            - set_quest: {id: 4, step: 2}
+            - html: {id: prokel23}
+        fail:
+            - html: {id: prokel31}
+    - name: a
+      npc_ids: [81310]
+      class: R
+      quest: {id: 4, step: 2}
+      make:
+        items: [{item_id: 49207, amount: 1}, {item_id: 49227, amount: 1}]
+        materials: [{item_id: 49229, amount: 10}]
+        succeed:
+            - set_quest: {id: 4, step: 3}
+            - html: {id: redsoul_f2}
+        fail:
+            - html: {id: redsoul_f3}
+    - name: j
+      npc_ids: [80136]
+      class: R
+      quest: {id: 4, step: 3}
+      make:
+        items: [{item_id: 49228, amount: 1}]
+        materials: [{item_id: 49207, amount: 1}, {item_id: 49231, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 4}
+            - html: {id: prokel26}
+        fail:
+            - html: {id: prokel22}
+    - name: c
+      npc_ids: [80134]
+      class: R
+      quest: {id: 4, step: 4}
+      make:
+        items: [{item_id: 49230, amount: 1}]
+        materials: [{item_id: 49228, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 5}
+            - html: {id: talrion5}
+        fail:
+            - html: {id: talrion6}
+    - name: request chainsword extinctioner
+      npc_ids: [80133]
+      class: R
+      quest: {id: 4, step: 5}
+      make:
+        items: [{item_id: 272, amount: 1}]
+        materials: [{item_id: 49230, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 255}
+    - name: b
+      npc_ids: [80145]
+      class: I
+      quest: {id: 1, step: 1}
+      make:
+        items: [{item_id: 269, amount: 1}, {item_id: 49121, amount: 1}]
+        materials: [{item_id: 49169, amount: 10}, {item_id: 49170, amount: 1}, {item_id: 40510, amount: 1}, {item_id: 40511, amount: 1}, {item_id: 40512, amount: 1}]
+        succeed:
+            - set_quest: {id: 1, step: 255}
+            - html: {id: silrein7}
+        fail:
+            - html: {id: silrein8}
+    - name: d
+      npc_ids: [80145]
+      class: I
+      quest: {id: 2, step: 1}
+      make:
+        items: [{item_id: 21101, amount: 1}, {item_id: 49131, amount: 1}]
+        materials: [{item_id: 49191, amount: 1}]
+        succeed:
+            - set_quest: {id: 2, step: 255}
+            - html: {id: silrein13}
+        fail:
+            - html: {id: silrein12}
+    - name: a
+      npc_ids: [81247]
+      class: I
+      quest: {id: 3, step: 1}
+      make:
+        items: [{item_id: 49194, amount: 1}]
+        materials: [{item_id: 49192, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 2}
+            - html: {id: wcorpse3}
+        fail:
+            - html: {id: wcorpse1}
+    - name: a
+      npc_ids: [81248]
+      class: I
+      quest: {id: 3, step: 2}
+      make:
+        items: [{item_id: 49195, amount: 1}]
+        materials: [{item_id: 49192, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 3}
+            - html: {id: wcorpse6}
+        fail:
+            - html: {id: wcorpse4}
+    - name: a
+      npc_ids: [81249]
+      class: I
+      quest: {id: 3, step: 3}
+      make:
+        items: [{item_id: 49196, amount: 1}]
+        materials: [{item_id: 49192, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 4}
+            - html: {id: wcorpse9}
+        fail:
+            - html: {id: wcorpse7}
+    - name: f
+      npc_ids: [80145]
+      class: I
+      quest: {id: 3, step: 4}
+      make:
+        items: [{item_id: 49175, amount: 1}, {item_id: 49185, amount: 1}, {item_id: 49193, amount: 3}]
+        materials: [{item_id: 49194, amount: 1}, {item_id: 49195, amount: 1}, {item_id: 49196, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 5}
+            - html: {id: silrein22}
+        fail:
+            - html: {id: silrein21}
+    - name: a
+      npc_ids: [81250]
+      class: I
+      quest: {id: 3, step: 5}
+      make:
+        items: [{item_id: 49197, amount: 1}]
+        materials: [{item_id: 49193, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 6}
+            - html: {id: wa_earth3}
+        fail:
+            - html: {id: wa_earth1}
+    - name: a
+      npc_ids: [81251]
+      class: I
+      quest: {id: 3, step: 6}
+      make:
+        items: [{item_id: 49198, amount: 1}]
+        materials: [{item_id: 49193, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 7}
+            - html: {id: wa_acidw3}
+        fail:
+            - html: {id: wa_acidw1}
+    - name: a
+      npc_ids: [81252]
+      class: I
+      quest: {id: 3, step: 7}
+      make:
+        items: [{item_id: 49199, amount: 1}]
+        materials: [{item_id: 49193, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 8}
+            - html: {id: wa_egg3}
+        fail:
+            - html: {id: wa_egg1}
+    - name: g
+      npc_ids: [80145]
+      class: I
+      quest: {id: 3, step: 8}
+      make:
+        items: [{item_id: 21100, amount: 1}]
+        materials: [{item_id: 49202, amount: 1}]
+        succeed:
+            - set_quest: {id: 3, step: 255}
+            - html: {id: silrein25}
+        fail:
+            - html: {id: silrein24}
+    - name: i
+      npc_ids: [80145]
+      class: I
+      quest: {id: 4, step: 1}
+      make:
+        items: [{item_id: 49177, amount: 1}, {item_id: 49178, amount: 1}, {item_id: 49202, amount: 1}]
+        materials: [{item_id: 49101, amount: 100}]
+        succeed:
+            - set_quest: {id: 4, step: 2}
+            - html: {id: silrein31}
+        fail:
+            - html: {id: silrein30}
+    - name: a
+      npc_ids: [81311]
+      class: I
+      quest: {id: 4, step: 2}
+      make:
+        items: [{item_id: 49207, amount: 1}, {item_id: 49208, amount: 1}]
+        materials: [{item_id: 49203, amount: 5}, {item_id: 49204, amount: 5}]
+        succeed:
+            - set_quest: {id: 4, step: 3}
+            - html: {id: bluesoul_f2}
+        fail:
+            - html: {id: bluesoul_f3}
+    - name: k
+      npc_ids: [80145]
+      class: I
+      quest: {id: 4, step: 3}
+      do:
+        - set_quest: {id: 4, step: 4}
+        - html: {id: silrein35}
+    - name: j
+      npc_ids: [80145]
+      class: I
+      quest: {id: 4, step: 4}
+      make:
+        items: [{item_id: 49171, amount: 1}, {item_id: 49205, amount: 1}]
+        materials: [{item_id: 49206, amount: 1}, {item_id: 49207, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 5}
+    - name: request sapphire kiringku
+      npc_ids: [80142]
+      class: I
+      quest: {id: 4, step: 5}
+      make:
+        items: [{item_id: 270, amount: 1}]
+        materials: [{item_id: 49171, amount: 1}, {item_id: 49205, amount: 1}]
+        succeed:
+            - set_quest: {id: 4, step: 255}
+    - name: "0"
+      npc_ids: [71067, 71068, 71069, 71070, 71071, 71072]
+      class: PWEKDRI
+      make:
+        items: [{item_id: 40716, amount: 1}]
+        materials: [{item_id: 40701, amount: 1}]
+        succeed:
+            - html: {id: maptbox2}
+            - set_quest: {id: 23, step: 11}
+            - set_quest: {id: 26, step: 255}
+    - name: "1"
+      npc_ids: [71055]
+      class: PWEKDRI
+      make:
+        items: [{item_id: 20269, amount: 1}]
+        materials: [{item_id: 40716, amount: 1}]
+        succeed:
+            - html: {id: lukein0}
+            - set_quest: {id: 23, step: 255}
+    - name: D
+      npc_ids: [71060]
+      class: PWEKDRI
+      make:
+        items: [{item_id: 40647, amount: 1}]
+        materials: [{item_id: 40631, amount: 1}]
+        succeed:
+            - html: {id: resta15}
+            - set_quest: {id: 30, step: 255}
+    - name: B
+      npc_ids: [71061]
+      class: PWEKDRI
+      make:
+        items: [{item_id: 40692, amount: 1}]
+        materials: [{item_id: 40711, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 31, step: 255}
+    - name: g
+      npc_ids: [71036]
+      class: PWEKDRI
+      quest: {id: 32, step: 4}
+      make:
+        items: [{item_id: 33, amount: 1}]
+        materials: [{item_id: 40717, amount: 1}]
+        succeed:
+            - html: {id: kamyla25}
+            - set_quest: {id: 32, step: 255}
+    - name: h
+      npc_ids: [71036]
+      class: PWEKDRI
+      quest: {id: 32, step: 4}
+      make:
+        items: [{item_id: 79, amount: 1}]
+        materials: [{item_id: 40717, amount: 1}]
+        succeed:
+            - html: {id: kamyla25}
+            - set_quest: {id: 32, step: 255}
+    - name: i
+      npc_ids: [71036]
+      class: PWEKDRI
+      quest: {id: 32, step: 4}
+      make:
+        items: [{item_id: 178, amount: 1}]
+        materials: [{item_id: 40717, amount: 1}]
+        succeed:
+            - html: {id: kamyla25}
+            - set_quest: {id: 32, step: 255}
+    - name: j
+      npc_ids: [71036]
+      class: PWEKDRI
+      quest: {id: 32, step: 4}
+      make:
+        items: [{item_id: 118, amount: 1}]
+        materials: [{item_id: 40717, amount: 1}]
+        succeed:
+            - html: {id: kamyla25}
+            - set_quest: {id: 32, step: 255}
+    - name: k
+      npc_ids: [71036]
+      class: PWEKDRI
+      quest: {id: 32, step: 4}
+      make:
+        items: [{item_id: 20234, amount: 1}]
+        materials: [{item_id: 40717, amount: 1}]
+        succeed:
+            - html: {id: kamyla25}
+            - set_quest: {id: 32, step: 255}
+    - name: C
+      npc_ids: [71074]
+      class: PWEKDRI
+      quest: {id: 34, step: 3}
+      make:
+        items: [{item_id: 20167, amount: 1}]
+        materials: [{item_id: 40634, amount: 1}]
+        succeed:
+            - html: {id: lelder13}
+            - set_quest: {id: 34, step: 255}
+    - name: k
+      npc_ids: [81208]
+      class: PWEKDRI
+      quest: {id: 36, step: 1}
+      make:
+        items: [{item_id: 41138, amount: 1}]
+        materials: [{item_id: 41135, amount: 1}, {item_id: 41136, amount: 1}, {item_id: 41137, amount: 1}]
+        succeed:
+            - html: {id: minibrob03}
+    - name: k
+      npc_ids: [81208]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41129, amount: 1}]
+        materials: [{item_id: 41126, amount: 1}, {item_id: 41127, amount: 1}, {item_id: 41128, amount: 1}]
+        succeed:
+            - html: {id: minibrob03}
+    - name: request mtosr1
+      npc_ids: [46069]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41126, amount: 1}]
+        materials: [{item_id: 41123, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr3
+      npc_ids: [46070]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41128, amount: 1}]
+        materials: [{item_id: 41125, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr2
+      npc_ids: [46072]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41127, amount: 1}]
+        materials: [{item_id: 41124, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr2
+      npc_ids: [46074]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41127, amount: 1}]
+        materials: [{item_id: 41124, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr3
+      npc_ids: [46075]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41128, amount: 1}]
+        materials: [{item_id: 41125, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr1
+      npc_ids: [46076]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41126, amount: 1}]
+        materials: [{item_id: 41123, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr2
+      npc_ids: [46077]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41127, amount: 1}]
+        materials: [{item_id: 41124, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr1
+      npc_ids: [46078]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41126, amount: 1}]
+        materials: [{item_id: 41123, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr2
+      npc_ids: [46079]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41127, amount: 1}]
+        materials: [{item_id: 41124, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr1
+      npc_ids: [46080]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41126, amount: 1}]
+        materials: [{item_id: 41123, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mtosr2
+      npc_ids: [46076]
+      class: PWEKDRI
+      quest: {id: 37, step: 1}
+      make:
+        items: [{item_id: 41127, amount: 1}]
+        materials: [{item_id: 41124, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mcodr3
+      npc_ids: [46092]
+      class: PWEKDRI
+      quest: {id: 36, step: 1}
+      make:
+        items: [{item_id: 41137, amount: 1}]
+        materials: [{item_id: 41134, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mcodr3
+      npc_ids: [46093]
+      class: PWEKDRI
+      quest: {id: 36, step: 1}
+      make:
+        items: [{item_id: 41137, amount: 1}]
+        materials: [{item_id: 41134, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mcodr2
+      npc_ids: [46094]
+      class: PWEKDRI
+      quest: {id: 36, step: 1}
+      make:
+        items: [{item_id: 41136, amount: 1}]
+        materials: [{item_id: 41133, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: request mcodr2
+      npc_ids: [46095]
+      class: PWEKDRI
+      quest: {id: 36, step: 1}
+      make:
+        items: [{item_id: 41136, amount: 1}]
+        materials: [{item_id: 41133, amount: 1}]
+        succeed:
+            - html: {id: ""}
+    - name: "0"
+      npc_ids: [50113]
+      class: PWEKDRI
+      quest: {id: 39, step: 0}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40085, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 1}
+    - name: "0"
+      npc_ids: [50112]
+      class: PWEKDRI
+      quest: {id: 39, step: 0}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40085, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 1}
+    - name: "0"
+      npc_ids: [50111]
+      class: PWEKDRI
+      quest: {id: 39, step: 1}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40080, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 2}
+    - name: "0"
+      npc_ids: [50116]
+      class: PWEKDRI
+      quest: {id: 39, step: 2}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40122, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 3}
+    - name: "0"
+      npc_ids: [50117]
+      class: PWEKDRI
+      quest: {id: 39, step: 3}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40115, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 4}
+    - name: "0"
+      npc_ids: [50119]
+      class: PWEKDRI
+      quest: {id: 39, step: 4}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40125, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 5}
+    - name: "0"
+      npc_ids: [50121]
+      class: PWEKDRI
+      quest: {id: 39, step: 5}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40114, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 6}
+    - name: "0"
+      npc_ids: [50114]
+      class: PWEKDRI
+      quest: {id: 39, step: 6}
+      make:
+        items: [{item_id: 20282, amount: 1}, {item_id: 40029, amount: 20}, {item_id: 40117, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 7}
+    - name: "0"
+      npc_ids: [50120]
+      class: PWEKDRI
+      quest: {id: 39, step: 7}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40081, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 8}
+    - name: "0"
+      npc_ids: [50122]
+      class: PWEKDRI
+      quest: {id: 39, step: 8}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40123, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 9}
+    - name: "0"
+      npc_ids: [50123]
+      class: PWEKDRI
+      quest: {id: 39, step: 9}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40103, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 10}
+    - name: "0"
+      npc_ids: [50125]
+      class: PWEKDRI
+      quest: {id: 39, step: 10}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40116, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 11}
+    - name: "0"
+      npc_ids: [50124]
+      class: PWEKDRI
+      quest: {id: 39, step: 11}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 40102, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 12}
+    - name: "0"
+      npc_ids: [50126]
+      class: PWEKDRI
+      quest: {id: 39, step: 12}
+      make:
+        items: [{item_id: 40029, amount: 20}, {item_id: 41425, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 13}
+    - name: "0"
+      npc_ids: [50115]
+      class: PWEKDRI
+      quest: {id: 39, step: 13}
+      make:
+        items: [{item_id: 20082, amount: 1}, {item_id: 40029, amount: 20}, {item_id: 40641, amount: 1}]
+        materials: [{item_id: 40641, amount: 1}]
+        succeed:
+            - html: {id: ""}
+            - set_quest: {id: 39, step: 255}
+    - name: "0"
+      npc_ids: [71000]
+      class: PWEKDRI
+      make:
+        items: [{item_id: 23, amount: 1}, {item_id: 20219, amount: 1}, {item_id: 20193, amount: 1}]
+        materials: [{item_id: 41146, amount: 1}]
+        succeed:
+            - set_quest: {id: 20, step: 255}
+            - html: {id: jpe0036}
+    - name: "1"
+      npc_ids: [70999]
+      class: PWEKDRI
+      make:
+        items: [{item_id: 23, amount: 1}, {item_id: 20219, amount: 1}, {item_id: 20193, amount: 1}]
+        materials: [{item_id: 41146, amount: 1}]
+        succeed:
+            - set_quest: {id: 20, step: 255}
+    - name: a
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 20}]
+            materials: [{item_id: 40304, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: b
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 200}]
+            materials: [{item_id: 40304, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: c
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 1000}]
+            materials: [{item_id: 40304, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: d
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 40}]
+            materials: [{item_id: 40304, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: e
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 400}]
+            materials: [{item_id: 40304, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: f
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 2000}]
+            materials: [{item_id: 40304, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: g
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 10}]
+            materials: [{item_id: 40304, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: h
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 100}]
+            materials: [{item_id: 40304, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: i
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 500}]
+            materials: [{item_id: 40304, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: j
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 25}]
+            materials: [{item_id: 40307, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: k
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 250}]
+            materials: [{item_id: 40307, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: l
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 1250}]
+            materials: [{item_id: 40307, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: m
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 60}]
+            materials: [{item_id: 40307, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: "n"
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 600}]
+            materials: [{item_id: 40307, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: o
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 3000}]
+            materials: [{item_id: 40307, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: p
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 20}]
+            materials: [{item_id: 40307, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: q
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 200}]
+            materials: [{item_id: 40307, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: r
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 1000}]
+            materials: [{item_id: 40307, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: s
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 30}]
+            materials: [{item_id: 40306, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: t
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 300}]
+            materials: [{item_id: 40306, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: u
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 1500}]
+            materials: [{item_id: 40306, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: v
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 50}]
+            materials: [{item_id: 40306, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: w
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 500}]
+            materials: [{item_id: 40306, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: x
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 2500}]
+            materials: [{item_id: 40306, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: "y"
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 20}]
+            materials: [{item_id: 40306, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: z
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 200}]
+            materials: [{item_id: 40306, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: A
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 1000}]
+            materials: [{item_id: 40306, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: B
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 25}]
+            materials: [{item_id: 40305, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: C
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 250}]
+            materials: [{item_id: 40305, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: D
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40318, amount: 1250}]
+            materials: [{item_id: 40305, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: E
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 30}]
+            materials: [{item_id: 40305, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: F
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 300}]
+            materials: [{item_id: 40305, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: G
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40319, amount: 1500}]
+            materials: [{item_id: 40305, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: H
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 10}]
+            materials: [{item_id: 40305, amount: 1}, {item_id: 40308, amount: 1000}]
+    - name: I
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 100}]
+            materials: [{item_id: 40305, amount: 10}, {item_id: 40308, amount: 10000}]
+    - name: J
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40320, amount: 500}]
+            materials: [{item_id: 40305, amount: 50}, {item_id: 40308, amount: 50000}]
+    - name: K
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40304, amount: 1}, {item_id: 40305, amount: 1}, {item_id: 40306, amount: 1}, {item_id: 40307, amount: 1}]
+            materials: [{item_id: 40524, amount: 1}, {item_id: 40308, amount: 10000}]
+    - name: L
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40304, amount: 10}, {item_id: 40305, amount: 10}, {item_id: 40306, amount: 10}, {item_id: 40307, amount: 10}]
+            materials: [{item_id: 40524, amount: 10}, {item_id: 40308, amount: 100000}]
+    - name: M
+      npc_ids: [70520]
+      do:
+        - make:
+            items: [{item_id: 40304, amount: 50}, {item_id: 40305, amount: 50}, {item_id: 40306, amount: 50}, {item_id: 40307, amount: 50}]
+            materials: [{item_id: 40524, amount: 50}, {item_id: 40308, amount: 500000}]
+    - name: "3"
+      npc_ids: [81257]
+      do:
+        - make:
+            items: [{item_id: 49311, amount: 1}]
+            materials: [{item_id: 40308, amount: 1000}]
+            succeed:
+                - html: {id: lowlv18}
+            fail:
+                - html: {id: lowlv20}
+    - name: "4"
+      npc_ids: [81257]
+      do:
+        - make:
+            items: [{item_id: 49312, amount: 1}]
+            materials: [{item_id: 40308, amount: 1500}]
+            succeed:
+                - html: {id: lowlv19}
+            fail:
+                - html: {id: lowlv20}
+    - name: "5"
+      npc_ids: [81257]
+      do:
+        - make:
+            items: [{item_id: 49315, amount: 1}]
+            materials: [{item_id: 40308, amount: 250}]
+            succeed:
+                - html: {id: lowlv21}
+            fail:
+                - html: {id: lowlv20}
+    - name: request amulet of valley
+      npc_ids: [70506]
+      do:
+        - make:
+            items: [{item_id: 20243, amount: 1}]
+            materials: [{item_id: 40653, amount: 1}]
+    - name: request amulet of island
+      npc_ids: [70506]
+      do:
+        - make:
+            items: [{item_id: 20259, amount: 1}]
+            materials: [{item_id: 40613, amount: 1}]
+    - name: a
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 1}]
+            materials: [{item_id: 41277, amount: 1}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: b
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 1}]
+            materials: [{item_id: 41278, amount: 1}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: c
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 1}]
+            materials: [{item_id: 41279, amount: 1}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: d
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 1}]
+            materials: [{item_id: 41280, amount: 1}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: e
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 1}]
+            materials: [{item_id: 41281, amount: 1}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: f
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 1}]
+            materials: [{item_id: 41282, amount: 1}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: g
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 1}]
+            materials: [{item_id: 41283, amount: 1}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: h
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 1}]
+            materials: [{item_id: 41284, amount: 1}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: i
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 10}]
+            materials: [{item_id: 41277, amount: 10}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: j
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 10}]
+            materials: [{item_id: 41278, amount: 10}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: k
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 10}]
+            materials: [{item_id: 41279, amount: 10}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: l
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 10}]
+            materials: [{item_id: 41280, amount: 10}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: m
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 10}]
+            materials: [{item_id: 41281, amount: 10}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: "n"
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 10}]
+            materials: [{item_id: 41282, amount: 10}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: o
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 10}]
+            materials: [{item_id: 41283, amount: 10}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: p
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49048, amount: 10}]
+            materials: [{item_id: 41284, amount: 10}]
+            succeed:
+                - html: {id: rrafons7}
+            fail:
+                - html: {id: rrafons6}
+    - name: q
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 41257, amount: 1}]
+            materials: [{item_id: 40308, amount: 5000}, {item_id: 41256, amount: 1}]
+            succeed:
+                - html: {id: rrafons10}
+            fail:
+                - html: {id: rrafons11}
+    - name: s
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 1}]
+            materials: [{item_id: 49049, amount: 1}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: t
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 1}]
+            materials: [{item_id: 49050, amount: 1}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: u
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 1}]
+            materials: [{item_id: 49051, amount: 1}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: v
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 1}]
+            materials: [{item_id: 49052, amount: 1}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: w
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 1}]
+            materials: [{item_id: 49053, amount: 1}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: x
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 1}]
+            materials: [{item_id: 49054, amount: 1}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: "y"
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 1}]
+            materials: [{item_id: 49055, amount: 1}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: z
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 1}]
+            materials: [{item_id: 49056, amount: 1}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: A
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 41255, amount: 1}]
+            materials: [{item_id: 40308, amount: 10000}]
+            succeed:
+                - html: {id: rrafons1}
+            fail:
+                - html: {id: rrafons2}
+    - name: B
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 41256, amount: 1}]
+            materials: [{item_id: 40308, amount: 3000}, {item_id: 41255, amount: 1}]
+            succeed:
+                - html: {id: rrafons4}
+            fail:
+                - html: {id: rrafons5}
+    - name: C
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 10}]
+            materials: [{item_id: 49049, amount: 10}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: D
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 10}]
+            materials: [{item_id: 49050, amount: 10}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: E
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 10}]
+            materials: [{item_id: 49051, amount: 10}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: F
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 10}]
+            materials: [{item_id: 49052, amount: 10}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: G
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 10}]
+            materials: [{item_id: 49053, amount: 10}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: H
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 10}]
+            materials: [{item_id: 49054, amount: 10}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: I
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 10}]
+            materials: [{item_id: 49055, amount: 10}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: J
+      npc_ids: [80091]
+      do:
+        - make:
+            items: [{item_id: 49243, amount: 10}]
+            materials: [{item_id: 49056, amount: 10}]
+            succeed:
+                - html: {id: rrafons12}
+            fail:
+                - html: {id: rrafons14}
+    - name: request not_broken earring
+      npc_ids: [80081]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21049, amount: 1}]
+            materials: [{item_id: 40308, amount: 1000}, {item_id: 41303, amount: 1}, {item_id: 41305, amount: 1}]
+    - name: request not_broken ring left
+      npc_ids: [80081]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21048, amount: 1}]
+            materials: [{item_id: 40308, amount: 1000}, {item_id: 41302, amount: 1}, {item_id: 41306, amount: 1}]
+    - name: request not_broken amulet
+      npc_ids: [80081]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21050, amount: 1}]
+            materials: [{item_id: 40308, amount: 1000}, {item_id: 41301, amount: 1}, {item_id: 41307, amount: 1}]
+    - name: request scroll of enchant armor
+      npc_ids: [80081]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40074, amount: 1}]
+            materials: [{item_id: 47104, amount: 15}]
+    - name: "1"
+      npc_ids: [70605]
+      do:
+        - make:
+            items: [{item_id: 40391, amount: 1}]
+            materials: [{item_id: 40308, amount: 1000}, {item_id: 40526, amount: 1}, {item_id: 40779, amount: 5}]
+    - name: b
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21082, amount: 1}]
+            materials: [{item_id: 21081, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: c
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21083, amount: 1}]
+            materials: [{item_id: 21082, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: d
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21084, amount: 1}]
+            materials: [{item_id: 21083, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: e
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21085, amount: 1}]
+            materials: [{item_id: 21084, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: f
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21086, amount: 1}]
+            materials: [{item_id: 21085, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: g
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21087, amount: 1}]
+            materials: [{item_id: 21086, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: h
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21088, amount: 1}]
+            materials: [{item_id: 21087, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: i
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21089, amount: 1}]
+            materials: [{item_id: 21088, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: j
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21090, amount: 1}]
+            materials: [{item_id: 21088, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: k
+      npc_ids: [81261]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21091, amount: 1}]
+            materials: [{item_id: 21088, amount: 1}, {item_id: 49031, amount: 1}]
+    - name: a
+      npc_ids: [81286]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 47017, amount: 1}]
+            materials: [{item_id: 40308, amount: 100000}, {item_id: 47013, amount: 1}]
+    - name: b
+      npc_ids: [81286]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 47018, amount: 1}]
+            materials: [{item_id: 40308, amount: 100000}, {item_id: 47014, amount: 1}]
+    - name: c
+      npc_ids: [81286]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 47020, amount: 1}]
+            materials: [{item_id: 40308, amount: 100000}, {item_id: 47016, amount: 1}]
+    - name: d
+      npc_ids: [81286]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 47019, amount: 1}]
+            materials: [{item_id: 40308, amount: 100000}, {item_id: 47015, amount: 1}]
+    - name: e
+      npc_ids: [81286]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 47021, amount: 1}]
+            materials: [{item_id: 40308, amount: 200000}, {item_id: 47041, amount: 1}, {item_id: 47042, amount: 1}]
+    - name: f
+      npc_ids: [81286]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 47022, amount: 1}]
+            materials: [{item_id: 40308, amount: 200000}, {item_id: 47043, amount: 1}, {item_id: 47045, amount: 1}]
+    - name: g
+      npc_ids: [81286]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 47023, amount: 1}]
+            materials: [{item_id: 40308, amount: 200000}, {item_id: 47044, amount: 1}, {item_id: 47046, amount: 1}]
+    - name: request druga treasure1 a
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40623, amount: 1}]
+            materials: [{item_id: 40341, amount: 1}, {item_id: 40347, amount: 1}]
+    - name: request druga treasure1 f
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40623, amount: 1}]
+            materials: [{item_id: 40357, amount: 1}, {item_id: 40363, amount: 1}]
+    - name: request druga treasure1 l
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40623, amount: 1}]
+            materials: [{item_id: 40365, amount: 1}, {item_id: 40371, amount: 1}]
+    - name: request druga treasure1 v
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40623, amount: 1}]
+            materials: [{item_id: 40349, amount: 1}, {item_id: 40355, amount: 1}]
+    - name: request druga treasure2 a
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40624, amount: 1}]
+            materials: [{item_id: 40341, amount: 1}, {item_id: 40342, amount: 1}, {item_id: 40347, amount: 1}]
+    - name: request druga treasure2 f
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40624, amount: 1}]
+            materials: [{item_id: 40357, amount: 1}, {item_id: 40358, amount: 1}, {item_id: 40363, amount: 1}]
+    - name: request druga treasure2 l
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40624, amount: 1}]
+            materials: [{item_id: 40365, amount: 1}, {item_id: 40366, amount: 1}, {item_id: 40371, amount: 1}]
+    - name: request druga treasure2 v
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40624, amount: 1}]
+            materials: [{item_id: 40349, amount: 1}, {item_id: 40350, amount: 1}, {item_id: 40355, amount: 1}]
+    - name: request druga treasure3 a
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40625, amount: 1}]
+            materials: [{item_id: 40341, amount: 1}, {item_id: 40342, amount: 1}, {item_id: 40344, amount: 1}, {item_id: 40347, amount: 1}]
+    - name: request druga treasure3 f
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40625, amount: 1}]
+            materials: [{item_id: 40357, amount: 1}, {item_id: 40358, amount: 1}, {item_id: 40360, amount: 1}, {item_id: 40363, amount: 1}]
+    - name: request druga treasure3 l
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40625, amount: 1}]
+            materials: [{item_id: 40365, amount: 1}, {item_id: 40366, amount: 1}, {item_id: 40368, amount: 1}, {item_id: 40371, amount: 1}]
+    - name: request druga treasure3 v
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40625, amount: 1}]
+            materials: [{item_id: 40349, amount: 1}, {item_id: 40350, amount: 1}, {item_id: 40352, amount: 1}, {item_id: 40355, amount: 1}]
+    - name: request druga treasure4 a
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40626, amount: 1}]
+            materials: [{item_id: 40341, amount: 1}, {item_id: 40342, amount: 1}, {item_id: 40344, amount: 1}, {item_id: 40345, amount: 1}, {item_id: 40347, amount: 1}]
+    - name: request druga treasure4 f
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40626, amount: 1}]
+            materials: [{item_id: 40357, amount: 1}, {item_id: 40358, amount: 1}, {item_id: 40360, amount: 1}, {item_id: 40361, amount: 1}, {item_id: 40363, amount: 1}]
+    - name: request druga treasure4 l
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40626, amount: 1}]
+            materials: [{item_id: 40365, amount: 1}, {item_id: 40366, amount: 1}, {item_id: 40368, amount: 1}, {item_id: 40369, amount: 1}, {item_id: 40371, amount: 1}]
+    - name: request druga treasure4 v
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40626, amount: 1}]
+            materials: [{item_id: 40349, amount: 1}, {item_id: 40350, amount: 1}, {item_id: 40352, amount: 1}, {item_id: 40353, amount: 1}, {item_id: 40355, amount: 1}]
+    - name: request druga treasure5 a
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40627, amount: 1}]
+            materials: [{item_id: 40341, amount: 1}, {item_id: 40342, amount: 1}, {item_id: 40344, amount: 1}, {item_id: 40345, amount: 1}, {item_id: 40348, amount: 1}, {item_id: 40347, amount: 1}]
+    - name: request druga treasure5 f
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40627, amount: 1}]
+            materials: [{item_id: 40357, amount: 1}, {item_id: 40358, amount: 1}, {item_id: 40360, amount: 1}, {item_id: 40361, amount: 1}, {item_id: 40363, amount: 1}, {item_id: 40364, amount: 1}]
+    - name: request druga treasure5 l
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40627, amount: 1}]
+            materials: [{item_id: 40365, amount: 1}, {item_id: 40366, amount: 1}, {item_id: 40368, amount: 1}, {item_id: 40369, amount: 1}, {item_id: 40371, amount: 1}, {item_id: 40372, amount: 1}]
+    - name: request druga treasure5 v
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40627, amount: 1}]
+            materials: [{item_id: 40349, amount: 1}, {item_id: 40350, amount: 1}, {item_id: 40352, amount: 1}, {item_id: 40353, amount: 1}, {item_id: 40355, amount: 1}, {item_id: 40356, amount: 1}]
+    - name: request druga treasure6 a
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40628, amount: 1}]
+            materials: [{item_id: 40341, amount: 1}, {item_id: 40342, amount: 1}, {item_id: 40343, amount: 1}, {item_id: 40344, amount: 1}, {item_id: 40345, amount: 1}, {item_id: 40347, amount: 1}, {item_id: 40348, amount: 1}]
+    - name: request druga treasure6 f
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40628, amount: 1}]
+            materials: [{item_id: 40357, amount: 1}, {item_id: 40358, amount: 1}, {item_id: 40359, amount: 1}, {item_id: 40360, amount: 1}, {item_id: 40361, amount: 1}, {item_id: 40363, amount: 1}, {item_id: 40364, amount: 1}]
+    - name: request druga treasure6 l
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40628, amount: 1}]
+            materials: [{item_id: 40365, amount: 1}, {item_id: 40366, amount: 1}, {item_id: 40367, amount: 1}, {item_id: 40368, amount: 1}, {item_id: 40369, amount: 1}, {item_id: 40371, amount: 1}, {item_id: 40372, amount: 1}]
+    - name: request druga treasure6 v
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40628, amount: 1}]
+            materials: [{item_id: 40349, amount: 1}, {item_id: 40350, amount: 1}, {item_id: 40351, amount: 1}, {item_id: 40352, amount: 1}, {item_id: 40353, amount: 1}, {item_id: 40355, amount: 1}, {item_id: 40356, amount: 1}]
+    - name: request druga treasure7
+      npc_ids: [70652]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40629, amount: 1}]
+            materials: [{item_id: 40341, amount: 1}, {item_id: 40342, amount: 1}, {item_id: 40343, amount: 1}, {item_id: 40344, amount: 1}, {item_id: 40345, amount: 1}, {item_id: 40347, amount: 1}, {item_id: 40348, amount: 1}, {item_id: 40357, amount: 1}, {item_id: 40358, amount: 1}, {item_id: 40359, amount: 1}, {item_id: 40360, amount: 1}, {item_id: 40361, amount: 1}, {item_id: 40363, amount: 1}, {item_id: 40364, amount: 1}, {item_id: 40365, amount: 1}, {item_id: 40366, amount: 1}, {item_id: 40367, amount: 1}, {item_id: 40368, amount: 1}, {item_id: 40369, amount: 1}, {item_id: 40371, amount: 1}, {item_id: 40372, amount: 1}, {item_id: 40349, amount: 1}, {item_id: 40350, amount: 1}, {item_id: 40351, amount: 1}, {item_id: 40352, amount: 1}, {item_id: 40353, amount: 1}, {item_id: 40355, amount: 1}, {item_id: 40356, amount: 1}]
+    - name: request oum adenabag1
+      npc_ids: [70674]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40632, amount: 1}]
+            materials: [{item_id: 40691, amount: 1}]
+            succeed:
+                - html: {id: reona6}
+    - name: request oum adenabag2
+      npc_ids: [70674]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41406, amount: 1}]
+            materials: [{item_id: 40689, amount: 1}]
+            succeed:
+                - html: {id: reona7}
+    - name: request oum adenabag3
+      npc_ids: [70674]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41407, amount: 1}]
+            materials: [{item_id: 40690, amount: 1}]
+            succeed:
+                - html: {id: reona8}
+    - name: request oum adenabag4
+      npc_ids: [70674]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41408, amount: 1}]
+            materials: [{item_id: 40685, amount: 1}]
+            succeed:
+                - html: {id: reona9}
+    - name: request oum adenabag5
+      npc_ids: [70674]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41409, amount: 1}]
+            materials: [{item_id: 40688, amount: 1}]
+            succeed:
+                - html: {id: reona10}
+    - name: request oum adenabag6
+      npc_ids: [70674]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41410, amount: 1}]
+            materials: [{item_id: 40686, amount: 1}]
+            succeed:
+                - html: {id: reona10}
+    - name: request hoe
+      npc_ids: [71166]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40527, amount: 1}]
+            materials: [{item_id: 40899, amount: 5}, {item_id: 40308, amount: 300}]
+    - name: request mineral bag
+      npc_ids: [71145]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 41002, amount: 1}]
+            materials: [{item_id: 40614, amount: 1}]
+    - name: request oum giftbag
+      npc_ids: [71146]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40687, amount: 1}]
+            materials: [{item_id: 40527, amount: 1}]
+            succeed:
+                - html: {id: midoum3}
+    - name: request dantes manual
+      npc_ids: [71169]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 40966, amount: 1}]
+            materials: [{item_id: 41035, amount: 1}]
+    - name: request ei005
+      npc_ids: [71001]
+      do:
+        - make:
+            items: [{item_id: 41212, amount: 1}]
+            materials: [{item_id: 41211, amount: 1}]
+    - name: request ei004
+      npc_ids: [71003]
+      do:
+        - make:
+            items: [{item_id: 41211, amount: 1}]
+            materials: [{item_id: 41210, amount: 1}]
+    - name: request ei014
+      npc_ids: [70005]
+      do:
+        - make:
+            items: [{item_id: 41226, amount: 1}]
+            materials: [{item_id: 41225, amount: 1}]
+    - name: "1"
+      npc_ids: [71006]
+      do:
+        - make:
+            items: [{item_id: 41210, amount: 1}]
+            materials: [{item_id: 41209, amount: 1}]
+            succeed:
+                - html: {id: jpe0055}
+    - name: "1"
+      npc_ids: [71009]
+      do:
+        - make:
+            items: [{item_id: 40017, amount: 1}]
+            materials: [{item_id: 41222, amount: 3}]
+            succeed:
+                - html: {id: jpe0074}
+    - name: "1"
+      npc_ids: [71011]
+      do:
+        - make:
+            items: [{item_id: 40026, amount: 1}]
+            materials: [{item_id: 40060, amount: 3}, {item_id: 40061, amount: 3}, {item_id: 40062, amount: 3}]
+            succeed:
+                - html: {id: jpe0065}
+    - name: "0"
+      npc_ids: [71018]
+      do:
+        - make:
+            items: [{item_id: 20124, amount: 1}]
+            materials: [{item_id: 41240, amount: 1}]
+            succeed:
+                - html: {id: jpe0135}
+    - name: "0"
+      npc_ids: [71019]
+      do:
+        - make:
+            items: [{item_id: 41241, amount: 1}]
+            materials: [{item_id: 41239, amount: 1}]
+            succeed:
+                - html: {id: jpe0116}
+    - name: "0"
+      npc_ids: [71020]
+      do:
+        - make:
+            items: [{item_id: 41232, amount: 1}]
+            materials: [{item_id: 41231, amount: 1}]
+    - name: request ei021
+      npc_ids: [71021]
+      do:
+        - make:
+            items: [{item_id: 41231, amount: 1}]
+            materials: [{item_id: 41230, amount: 1}]
+    - name: "0"
+      npc_ids: [71022]
+      do:
+        - make:
+            items: [{item_id: 41230, amount: 1}]
+            materials: [{item_id: 41229, amount: 5}]
+            succeed:
+                - html: {id: jpe0154}
+    - name: "0"
+      npc_ids: [71023]
+      do:
+        - make:
+            items: [{item_id: 41235, amount: 1}]
+            materials: [{item_id: 41233, amount: 1}, {item_id: 41234, amount: 1}]
+            succeed:
+                - html: {id: jpe0146}
+    - name: "1"
+      npc_ids: [71023]
+      do:
+        - make:
+            items: [{item_id: 41238, amount: 1}]
+            materials: [{item_id: 41235, amount: 1}, {item_id: 41236, amount: 3}, {item_id: 41237, amount: 3}]
+            succeed:
+                - html: {id: jpe0147}
+    - name: "1"
+      npc_ids: [71025]
+      do:
+        - make:
+            items: [{item_id: 40308, amount: 1000}]
+            materials: [{item_id: 40653, amount: 1}, {item_id: 41226, amount: 1}]
+            succeed:
+                - html: {id: jpe0085}
+    - name: "2"
+      npc_ids: [71025]
+      do:
+        - make:
+            items: [{item_id: 40308, amount: 1000}]
+            materials: [{item_id: 40613, amount: 1}, {item_id: 41226, amount: 1}]
+            succeed:
+                - html: {id: jpe0085}
+    - name: request ei028
+      npc_ids: [71032]
+      do:
+        - make:
+            items: [{item_id: 41217, amount: 1}]
+            materials: [{item_id: 41214, amount: 1}, {item_id: 41215, amount: 5}, {item_id: 41216, amount: 5}]
+    - name: request ei029
+      npc_ids: [71032]
+      do:
+        - make:
+            items: [{item_id: 41218, amount: 1}]
+            materials: [{item_id: 41214, amount: 1}, {item_id: 41215, amount: 5}, {item_id: 41216, amount: 5}]
+    - name: request ei030
+      npc_ids: [71032]
+      do:
+        - make:
+            items: [{item_id: 41219, amount: 1}]
+            materials: [{item_id: 41214, amount: 1}, {item_id: 41215, amount: 5}, {item_id: 41216, amount: 5}]
+    - name: request ei031
+      npc_ids: [71032]
+      do:
+        - make:
+            items: [{item_id: 41220, amount: 1}]
+            materials: [{item_id: 41214, amount: 1}, {item_id: 41215, amount: 5}, {item_id: 41216, amount: 5}]
+    - name: request ei032
+      npc_ids: [71032]
+      do:
+        - make:
+            items: [{item_id: 41221, amount: 1}]
+            materials: [{item_id: 41214, amount: 1}, {item_id: 41215, amount: 5}, {item_id: 41216, amount: 5}]
+    - name: request ring of oren tower
+      npc_ids: [71033]
+      do:
+        - make:
+            items: [{item_id: 20282, amount: 1}]
+            materials: [{item_id: 41228, amount: 1}]
+    - name: request ei034
+      npc_ids: [71034]
+      do:
+        - make:
+            items: [{item_id: 41228, amount: 1}]
+            materials: [{item_id: 41227, amount: 1}]
+    - name: a
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21070, amount: 1}]
+            materials: [{item_id: 21069, amount: 1}]
+    - name: b
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21072, amount: 1}]
+            materials: [{item_id: 21069, amount: 1}]
+    - name: c
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21071, amount: 1}]
+            materials: [{item_id: 21069, amount: 1}]
+    - name: d
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21073, amount: 1}]
+            materials: [{item_id: 21069, amount: 1}]
+    - name: e
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21075, amount: 1}]
+            materials: [{item_id: 21074, amount: 1}]
+    - name: f
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21076, amount: 1}]
+            materials: [{item_id: 21074, amount: 1}]
+    - name: g
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21077, amount: 1}]
+            materials: [{item_id: 21074, amount: 1}]
+    - name: h
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21078, amount: 1}]
+            materials: [{item_id: 21074, amount: 1}]
+    - name: i
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21079, amount: 1}]
+            materials: [{item_id: 21074, amount: 1}]
+    - name: j
+      npc_ids: [81200]
+      do:
+        - make:
+            amount_inputable: true
+            items: [{item_id: 21080, amount: 1}]
+            materials: [{item_id: 21074, amount: 1}]
+    - name: a
+      npc_ids: [80058]
+      level_min: 45
+      do:
+        - teleport: {x: 32757, "y": 32794, map_id: 600, heading: 5}
+    - name: b
+      npc_ids: [80058]
+      level_min: 45
+      level_max: 51
+      do:
+        - teleport: {x: 32834, "y": 32790, map_id: 778, heading: 5}
+    - name: a
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 10}]
+        succeed:
+            - teleport: {x: 32800, "y": 32800, map_id: 110, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: b
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 20}]
+        succeed:
+            - teleport: {x: 32800, "y": 32800, map_id: 120, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: c
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 30}]
+        succeed:
+            - teleport: {x: 32800, "y": 32800, map_id: 130, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: d
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 40}]
+        succeed:
+            - teleport: {x: 32800, "y": 32800, map_id: 140, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: e
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 50}]
+        succeed:
+            - teleport: {x: 32796, "y": 32796, map_id: 150, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: f
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 60}]
+        succeed:
+            - teleport: {x: 32720, "y": 32821, map_id: 160, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: g
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 70}]
+        succeed:
+            - teleport: {x: 32720, "y": 32821, map_id: 170, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: h
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 80}]
+        succeed:
+            - teleport: {x: 32724, "y": 32822, map_id: 180, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: i
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 90}]
+        succeed:
+            - teleport: {x: 32722, "y": 32827, map_id: 190, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: j
+      npc_ids: [81297]
+      make:
+        amount_inputable: true
+        items: [{item_id: 41158, amount: 0}]
+        materials: [{item_id: 41158, amount: 100}]
+        succeed:
+            - teleport: {x: 32731, "y": 32856, map_id: 200, heading: 5}
+        fail:
+            - html: {id: adenshadow2}
+    - name: "1"
+      npc_ids: [80048]
+      level_min: 45
+      do:
+        - teleport: {x: 32676, "y": 32960, map_id: 521, heading: 5}
+    - name: "3"
+      npc_ids: [80048]
+      level_min: 45
+      level_max: 51
+      do:
+        - teleport: {x: 32538, "y": 32958, map_id: 777, heading: 2}
+    - name: teleport piratedungeon-elementaltomb
+      npc_ids: [50078]
+      do:
+        - make:
+            items: [{item_id: 40417, amount: 1}]
+            materials: [{item_id: 40417, amount: 1}]
+            succeed:
+                - teleport: {x: 32924, "y": 32801, map_id: 430, heading: 5}
+    - name: teleport elegrave-abysslake
+      npc_ids: [50076]
+      do:
+        - make:
+            items: [{item_id: 40417, amount: 1}]
+            materials: [{item_id: 40417, amount: 1}]
+            succeed:
+                - teleport: {x: 32800, "y": 33051, map_id: 420, heading: 5}
+    - name: teleport elegrave-drakeIsland
+      npc_ids: [50076]
+      do:
+        - make:
+            items: [{item_id: 40417, amount: 1}]
+            materials: [{item_id: 40417, amount: 1}]
+            succeed:
+                - teleport: {x: 32669, "y": 32982, map_id: 440, heading: 5}
+    - name: teleport abysslake-elegrave
+      npc_ids: [50077]
+      do:
+        - make:
+            items: [{item_id: 40417, amount: 1}]
+            materials: [{item_id: 40417, amount: 1}]
+            succeed:
+                - teleport: {x: 32924, "y": 32801, map_id: 430, heading: 5}

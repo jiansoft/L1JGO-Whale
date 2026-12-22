@@ -1814,7 +1814,6 @@ type xmlNpcActionList struct {
 	XMLName   xml.Name      `xml:"NpcActionList"`
 	Actions   []xmlAction   `xml:"Action"`
 	ShowHtmls []xmlShowHtml `xml:"ShowHtml"`
-	MakeItems []xmlMakeItem `xml:"MakeItem"` // standalone MakeItem (e.g., Tower of Insolence)
 }
 type xmlAction struct {
 	Name     string       `xml:"Name,attr"`
@@ -1822,7 +1821,6 @@ type xmlAction struct {
 	LevelMin int          `xml:"LevelMin,attr"`
 	LevelMax int          `xml:"LevelMax,attr"`
 	Teleport *xmlTeleport `xml:"Teleport"`
-	MakeItem *xmlMakeItem `xml:"MakeItem"` // nested MakeItem (item-gated teleport)
 }
 type xmlTeleport struct {
 	X       int32 `xml:"X,attr"`
@@ -1839,14 +1837,6 @@ type xmlShowHtml struct {
 }
 type xmlData struct {
 	Value string `xml:"Value,attr"`
-}
-type xmlMakeItem struct {
-	Name    string      `xml:"Name,attr"`
-	NpcId   string      `xml:"NpcId,attr"`
-	Succeed *xmlSucceed `xml:"Succeed"`
-}
-type xmlSucceed struct {
-	Teleport *xmlTeleport `xml:"Teleport"`
 }
 
 // parseNpcIds splits a potentially comma-separated NpcId string into int32 slice.
@@ -1917,7 +1907,8 @@ func convertTeleport(sqlDir, outDir string) error {
 		npcIds := parseNpcIds(act.NpcId)
 
 		// Direct <Teleport> child
-		if act.Teleport != nil {
+		// 有材料或等級條件的傳送由 npc_scripts.yaml 處理（sqlconv npcscript）
+		if act.Teleport != nil && act.LevelMin == 0 && act.LevelMax == 0 {
 			for _, nid := range npcIds {
 				key := teleKey{npcID: nid, action: act.Name}
 				if seen[key] {
@@ -1936,51 +1927,6 @@ func convertTeleport(sqlDir, outDir string) error {
 			}
 		}
 
-		// Nested <MakeItem> with <Succeed><Teleport> (item-gated teleport)
-		if act.MakeItem != nil && act.MakeItem.Succeed != nil && act.MakeItem.Succeed.Teleport != nil {
-			tp := act.MakeItem.Succeed.Teleport
-			for _, nid := range npcIds {
-				key := teleKey{npcID: nid, action: act.Name}
-				if seen[key] {
-					continue
-				}
-				seen[key] = true
-				teleports = append(teleports, teleportDestYAML{
-					Action:  act.Name,
-					NpcID:   nid,
-					X:       tp.X,
-					Y:       tp.Y,
-					MapID:   tp.Map,
-					Heading: tp.Heading,
-					Price:   tp.Price,
-				})
-			}
-		}
-	}
-
-	// Process standalone <MakeItem> elements (e.g., Tower of Insolence NPC 81297)
-	for _, mi := range actionList.MakeItems {
-		if mi.Succeed == nil || mi.Succeed.Teleport == nil {
-			continue
-		}
-		npcIds := parseNpcIds(mi.NpcId)
-		tp := mi.Succeed.Teleport
-		for _, nid := range npcIds {
-			key := teleKey{npcID: nid, action: mi.Name}
-			if seen[key] {
-				continue
-			}
-			seen[key] = true
-			teleports = append(teleports, teleportDestYAML{
-				Action:  mi.Name,
-				NpcID:   nid,
-				X:       tp.X,
-				Y:       tp.Y,
-				MapID:   tp.Map,
-				Heading: tp.Heading,
-				Price:   tp.Price,
-			})
-		}
 	}
 
 	// Process <ShowHtml> elements
@@ -2006,8 +1952,8 @@ func convertTeleport(sqlDir, outDir string) error {
 		}
 		return teleports[i].Action < teleports[j].Action
 	})
-	fmt.Printf("  teleport: %d entries (from %d XML Actions + %d MakeItems)\n",
-		len(teleports), len(actionList.Actions), len(actionList.MakeItems))
+	fmt.Printf("  teleport: %d entries (from %d XML Actions)\n",
+		len(teleports), len(actionList.Actions))
 	if err := writeYAML(filepath.Join(outDir, "teleport_list.yaml"),
 		teleportFile{Teleports: teleports},
 		"# Teleport destinations - converted from Teleporter.xml"); err != nil {
@@ -2315,6 +2261,8 @@ func printUsage() {
 	fmt.Println("  items     Convert weapon/armor/etcitem.sql -> 3 YAML files")
 	fmt.Println("  mobskill  Convert mobskill.sql -> mob_skill_list.yaml")
 	fmt.Println("  npcaction Convert npcaction.sql -> npc_action_list.yaml")
+	fmt.Println("  npcscript   Convert NpcActions/*.xml -> npc_scripts.yaml")
+	fmt.Println("  treasurebox Convert TreasureBox.xml -> treasure_box.yaml")
 	fmt.Println("  all       Run all conversions")
 	fmt.Println()
 	fmt.Println("Formats:")
@@ -2341,24 +2289,26 @@ func main() {
 	sqlFormat = *fmtFlag
 
 	converters := map[string]func(string, string) error{
-		"npc":        convertNpc,
-		"spawn":      convertSpawn,
-		"drop":       convertDrop,
-		"shop":       convertShop,
-		"mapids":     convertMapIDs,
-		"skills":     convertSkills,
-		"items":      convertItems,
-		"mobskill":   convertMobSkill,
-		"npcaction":  convertNpcAction,
-		"portal":     convertPortal,
-		"polymorph":  convertPolymorph,
-		"spr":        convertSpr,
-		"door":       convertDoor,
-		"pettype":    convertPetType,
-		"petitem":    convertPetItem,
-		"teleport":   convertTeleport,
-		"doll":       convertDoll,
-		"itemmaking": convertItemMaking,
+		"npc":         convertNpc,
+		"spawn":       convertSpawn,
+		"drop":        convertDrop,
+		"shop":        convertShop,
+		"mapids":      convertMapIDs,
+		"skills":      convertSkills,
+		"items":       convertItems,
+		"mobskill":    convertMobSkill,
+		"npcaction":   convertNpcAction,
+		"portal":      convertPortal,
+		"polymorph":   convertPolymorph,
+		"spr":         convertSpr,
+		"door":        convertDoor,
+		"pettype":     convertPetType,
+		"petitem":     convertPetItem,
+		"teleport":    convertTeleport,
+		"doll":        convertDoll,
+		"itemmaking":  convertItemMaking,
+		"npcscript":   convertNpcScript,
+		"treasurebox": convertTreasureBox,
 	}
 
 	// Ordered list for "all" (deterministic output)

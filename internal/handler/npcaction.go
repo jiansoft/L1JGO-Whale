@@ -143,6 +143,11 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	// 動作腳本（製作、任務、有條件的傳送）— Java 同樣先查 NpcActionTable 再走寫死的分支
+	if deps.NpcScript != nil && deps.NpcScript.RunNpcScript(sess, player, npc, action, 0) {
+		return
+	}
+
 	if handleRaceStatus(sess, npc, objID, lowerAction, deps) {
 		return
 	}

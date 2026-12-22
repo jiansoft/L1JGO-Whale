@@ -85,6 +85,11 @@ var gameData = sync.OnceValues(func() (*handler.Deps, error) {
 		return
 	})
 	load(func() (e error) { d.ItemBoxes, e = data.LoadItemBoxTable(yamlDir + "item_box.yaml"); return })
+	load(func() (e error) { d.NpcScripts, e = data.LoadNpcScriptTable(yamlDir + "npc_scripts.yaml"); return })
+	load(func() (e error) {
+		d.TreasureBoxes, e = data.LoadTreasureBoxTable(yamlDir + "treasure_box.yaml")
+		return
+	})
 	load(func() (e error) { d.ItemUpgrades, e = data.LoadItemUpgradeTable(yamlDir + "item_upgrade.yaml"); return })
 	load(func() (e error) { d.ItemVIPs, e = data.LoadItemVIPTable(yamlDir + "item_vip.yaml"); return })
 	load(func() (e error) { d.NpcChats, e = data.LoadNpcChatTable(yamlDir + "npc_chat.yaml"); return })
@@ -145,6 +150,7 @@ func newFullWorld(t *testing.T) *fullWorld {
 	deps.Mail = NewMailSystem(deps)
 	deps.Shop = NewShopSystem(deps)
 	deps.Craft = NewCraftSystem(deps)
+	deps.NpcScript = NewNpcScriptSystem(deps)
 	deps.ItemGround = NewItemGroundSystem(deps)
 	deps.ItemCreate = NewItemCreateSystem(deps)
 	deps.PetLife = NewPetSystem(deps)

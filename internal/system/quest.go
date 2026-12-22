@@ -1,9 +1,6 @@
 package system
 
 import (
-	"context"
-	"time"
-
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
@@ -111,23 +108,7 @@ func (s *QuestSystem) ExecuteQuestAction(sess *net.Session, player *world.Player
 
 	// 設定任務步驟
 	if act.SetStep > 0 {
-		player.SetQuestStep(dialog.QuestID, act.SetStep)
-		player.Dirty = true
-
-		// 持久化到 DB
-		if s.deps.QuestRepo != nil {
-			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-			err := s.deps.QuestRepo.SetStep(ctx, player.CharID, dialog.QuestID, act.SetStep)
-			cancel()
-			if err != nil {
-				s.deps.Log.Error("任務步驟寫入失敗",
-					zap.Int32("charID", player.CharID),
-					zap.Int32("questID", dialog.QuestID),
-					zap.Int32("step", act.SetStep),
-					zap.Error(err),
-				)
-			}
-		}
+		setQuestStep(s.deps, player, dialog.QuestID, act.SetStep)
 	}
 
 	// 傳送

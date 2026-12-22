@@ -258,6 +258,12 @@ type CraftManager interface {
 	ExecuteCraft(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, recipe *data.CraftRecipe, amount int32)
 }
 
+// NpcScriptManager 執行 npc_scripts.yaml 的動作（製作、任務、有條件的傳送）。由 system.NpcScriptSystem 實作。
+type NpcScriptManager interface {
+	// RunNpcScript 執行符合條件的腳本，沒有則回傳 false；amount 為 0 是點選對話，大於 0 是輸入的製作份數。
+	RunNpcScript(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, action string, amount int32) bool
+}
+
 // PetLifecycleManager 處理寵物生命週期邏輯（召喚/收回/解放/死亡/經驗/指令）。由 system.PetSystem 實作。
 type PetLifecycleManager interface {
 	// UsePetCollar 使用寵物項圈召喚寵物（或收回已召喚的寵物）。
@@ -431,6 +437,8 @@ type ItemUseManager interface {
 	ConsumeBoxItem(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem)
 	// GiveBoxReward 給予開箱獎勵物品。
 	GiveBoxReward(sess *net.Session, player *world.PlayerInfo, getItemID int32, minCount, maxCount int32, bless, enchant int8, broadcast bool)
+	// OpenTreasureBox 打開寶箱：檢查職業、冷卻與背包空間後給予內容物。
+	OpenTreasureBox(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, info *data.ItemInfo, box *data.TreasureBox)
 	// ActivateVIP 啟用 VIP 物品效果（同 type 互斥）。
 	ActivateVIP(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem, vip *data.ItemVIP)
 }
