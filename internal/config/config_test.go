@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -19,6 +20,16 @@ func TestLoad(t *testing.T) {
 	// 有寫的覆蓋預設，沒寫的保留預設
 	if cfg.Server.Name != "測試" || cfg.Rates.ExpRate != 3 || cfg.Rates.DropRate != 1 || cfg.Gameplay.NoviceMaxLevel != 20 || cfg.Server.StartTime == 0 {
 		t.Fatalf("cfg=%+v", cfg)
+	}
+	if len(cfg.UnknownKeys) != 0 || !cfg.Gameplay.DamageNumbers || cfg.Logging.FileDir != "logs" || cfg.Logging.FileLevel != "info" || cfg.Logging.FileRetentionDays != 30 {
+		t.Fatalf("未知名稱 %v，日誌 %+v", cfg.UnknownKeys, cfg.Logging)
+	}
+	if err := os.WriteFile(path, []byte("[network]\nread_timeout = \"1s\"\n[lua]\npath = \"x\"\n[lua.sub]\na = 1\n[rates]\nexp_rate = 2.0\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = Load(path)
+	if err != nil || cfg.Rates.ExpRate != 2 || !slices.Equal(cfg.UnknownKeys, []string{"network.read_timeout", "lua"}) {
+		t.Fatalf("未知名稱 %v err=%v", cfg.UnknownKeys, err)
 	}
 	if _, err := Load(path + ".none"); err == nil {
 		t.Fatal("缺檔應回報錯誤")
@@ -38,6 +49,16 @@ func TestLoadRepoConfig(t *testing.T) {
 	}
 	if cfg.Network.MaxConnections != 2000 || cfg.Network.MaxConnectionsPerIP != 20 || cfg.RateLimit.LoginAttemptsPerMinute != 10 {
 		t.Fatalf("連線與登入上限 %+v %+v", cfg.Network, cfg.RateLimit)
+	}
+	if !cfg.Gameplay.DamageNumbers || cfg.Logging.FileDir != "logs" {
+		t.Fatalf("傷害數字與日誌檔 %v %+v", cfg.Gameplay.DamageNumbers, cfg.Logging)
+	}
+	docker, err := Load("../../config/server.docker.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.UnknownKeys)+len(docker.UnknownKeys) != 0 {
+		t.Fatalf("附帶的設定檔有不認得的名稱：%v %v", cfg.UnknownKeys, docker.UnknownKeys)
 	}
 	if cfg.Gameplay.WarTime != 2*time.Hour || cfg.Gameplay.WarInterval != 96*time.Hour {
 		t.Fatalf("攻城時間設定 %v / %v", cfg.Gameplay.WarTime, cfg.Gameplay.WarInterval)

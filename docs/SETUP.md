@@ -275,6 +275,9 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 |------|--------|------|
 | `level` | `"info"` | 日誌等級：debug, info, warn, error |
 | `format` | `"console"` | 輸出格式：console 或 json |
+| `file_dir` | `"logs"` | 日誌檔目錄，每天一個 `l1jgo-日期.log`；伺服器當掉時的錯誤寫在 `crash.log`。空字串代表不存檔（Docker 版預設） |
+| `file_level` | `"info"` | 寫入檔案的最低等級 |
+| `file_retention_days` | `30` | 日誌檔保留天數，過期自動刪除；`0` 代表永久保留 |
 
 ### [item_flow] 道具流向紀錄
 
@@ -341,8 +344,17 @@ psql -U postgres l1jgo < backup.sql
 
 ### Q: 如何查看詳細日誌？
 
-**A**: 修改 `server.toml` 中的日誌等級：
+**A**: 過去的日誌在 `logs/` 目錄，每天一個檔案。要看更詳細的內容，修改 `server.toml` 中的日誌等級：
 ```toml
 [logging]
-level = "debug"  # 顯示所有封包收發等詳細資訊
+level = "debug"       # 視窗顯示所有封包收發等詳細資訊
+file_level = "debug"  # 檔案也記錄詳細資訊（檔案會變很大）
+```
+
+### Q: 玩家一打怪客戶端就閃退？
+
+**A**: 浮動傷害數字用的特效需要擴充的變身檔，玩家的客戶端沒載入時收到就會閃退。先確認登入器有套用變身檔；無法讓所有玩家都載入時，關閉傷害數字：
+```toml
+[gameplay]
+damage_numbers = false
 ```

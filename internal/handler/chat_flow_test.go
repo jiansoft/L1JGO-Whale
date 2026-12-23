@@ -69,6 +69,7 @@ func TestChatChannelsReachTheRightPeople(t *testing.T) {
 	}
 	whisper(member, "", "")
 
+	deps.Config.Gameplay.DamageNumbers = true
 	view := member.AttackView
 	say(member, handler.ChatNormal, "dmg")
 	say(member, handler.ChatNormal, "DMG")
@@ -77,6 +78,13 @@ func TestChatChannelsReachTheRightPeople(t *testing.T) {
 		t.Fatal("dmg 應切換傷害數字顯示")
 	}
 	drain(member.Session)
+	// 伺服器關閉傷害數字後，玩家不能自己打開
+	deps.Config.Gameplay.DamageNumbers = false
+	member.AttackView = false
+	say(member, handler.ChatNormal, "dmg")
+	if member.AttackView || !got(member) {
+		t.Fatal("伺服器關閉傷害數字時，dmg 只應回覆提示")
+	}
 	handler.HandleSay(member.Session, request(byte(handler.ChatNormal), "大家好"), deps)
 	if !got(member) {
 		t.Fatal("一般說話應回顯給自己")

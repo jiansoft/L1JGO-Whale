@@ -78,6 +78,15 @@ func (reg *Registry) Register(opcode byte, states []SessionState, fn HandlerFunc
 	reg.registered[opcode] = true
 }
 
+// packetHex 回傳封包開頭的 hex 供除錯。帶有帳號或倉庫密碼的封包不列出內容，避免密碼進到日誌。
+func packetHex(data []byte) string {
+	switch data[0] {
+	case C_OPCODE_LOGIN, C_OPCODE_SHIFT_SERVER, C_OPCODE_WAREHOUSE_CONTROL:
+		return "（含密碼，不顯示）"
+	}
+	return hex.EncodeToString(data[:min(len(data), 32)])
+}
+
 // Dispatch 依 data[0] 的 opcode 查找處理器、驗證連線狀態並執行處理函式。
 //   - 未註冊的未知 opcode 會安靜忽略（回傳 nil），與原版伺服器相容。
 //   - 空封包、不允許的連線狀態或處理器發生 panic 時會回傳錯誤。
@@ -89,12 +98,11 @@ func (reg *Registry) Dispatch(sess any, state SessionState, data []byte) error {
 
 	// 僅在 Debug 等級實際啟用時才進行 hex 編碼與字串格式化，避免正式環境每包產生無謂配置。
 	if ce := reg.log.Check(zap.DebugLevel, "收到封包"); ce != nil {
-		hexLen := min(len(data), 32)
 		ce.Write(
 			zap.Uint8("opcode", opcode),
 			zap.Int("size", len(data)),
 			zap.String("state", state.String()),
-			zap.String("hex", hex.EncodeToString(data[:hexLen])),
+			zap.String("hex", packetHex(data)),
 		)
 	}
 

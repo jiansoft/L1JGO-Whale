@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/BurntSushi/toml"
@@ -23,6 +24,9 @@ type Config struct {
 	Logging     LoggingConfig     `toml:"logging"`
 	RateLimit   RateLimitConfig   `toml:"rate_limit"`
 	ItemFlow    ItemFlowConfig    `toml:"item_flow"`
+
+	// UnknownKeys 是設定檔裡伺服器不認得的名稱（拼錯或已改名），這些設定不會生效。
+	UnknownKeys []string `toml:"-"`
 }
 
 // ItemFlowConfig 是道具流向紀錄的設定。
@@ -102,6 +106,10 @@ type CharacterConfig struct {
 // GameplayConfig holds tunable game constants that server admins may want to adjust.
 // Previously these were scattered as magic numbers across handler code.
 type GameplayConfig struct {
+	// DamageNumbers 決定打怪時是否送出浮動傷害數字。數字用的特效編號（12266～12316）
+	// 需要擴充的變身檔，沒載入變身檔的客戶端收到會閃退。
+	DamageNumbers bool `toml:"damage_numbers"`
+
 	// Board (bulletin board)
 	BoardPostCost int `toml:"board_post_cost"` // adena cost to write a board post
 	BoardPageSize int `toml:"board_page_size"` // posts per page
@@ -172,6 +180,10 @@ type DebugConfig struct {
 type LoggingConfig struct {
 	Level  string `toml:"level"`
 	Format string `toml:"format"` // "json" or "console"
+
+	FileDir           string `toml:"file_dir"`            // 日誌檔目錄，空字串 = 不存檔
+	FileLevel         string `toml:"file_level"`          // 寫入檔案的最低等級
+	FileRetentionDays int    `toml:"file_retention_days"` // 日誌檔保留天數，0 = 永久保留
 }
 
 type RateLimitConfig struct {
@@ -186,11 +198,28 @@ func Load(path string) (*Config, error) {
 		return nil, fmt.Errorf("read config %s: %w", path, err)
 	}
 	cfg := defaults()
-	if err := toml.Unmarshal(data, cfg); err != nil {
+	meta, err := toml.Decode(string(data), cfg)
+	if err != nil {
 		return nil, fmt.Errorf("parse config %s: %w", path, err)
 	}
+	cfg.UnknownKeys = unknownKeys(meta.Undecoded())
 	cfg.Server.StartTime = time.Now().Unix()
 	return cfg, nil
+}
+
+// unknownKeys 列出不認得的設定名稱；整個區段都不認得時只列區段名稱。
+func unknownKeys(keys []toml.Key) []string {
+	var out []string
+	for _, key := range keys {
+		reported := false
+		for i := 1; i < len(key) && !reported; i++ {
+			reported = slices.Contains(out, key[:i].String())
+		}
+		if !reported {
+			out = append(out, key.String())
+		}
+	}
+	return out
 }
 
 func defaults() *Config {
@@ -249,6 +278,7 @@ func defaults() *Config {
 			ChangeTitleByOneself: true,
 		},
 		Gameplay: GameplayConfig{
+			DamageNumbers:           true,
 			BoardPostCost:           300,
 			BoardPageSize:           8,
 			MailSendCost:            50,
@@ -278,8 +308,11 @@ func defaults() *Config {
 			DuplicateItemCheck: true,
 		},
 		Logging: LoggingConfig{
-			Level:  "info",
-			Format: "console",
+			FileDir:           "logs",
+			FileLevel:         "info",
+			FileRetentionDays: 30,
+			Level:             "info",
+			Format:            "console",
 		},
 		ItemFlow: ItemFlowConfig{Enabled: true, RetentionDays: 90},
 		RateLimit: RateLimitConfig{

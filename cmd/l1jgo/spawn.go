@@ -4,14 +4,12 @@ import (
 	"context"
 	"math/rand"
 
-	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/system"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 )
 
 func loadAlliances(ctx context.Context, mgr *handler.AllianceManager, repo *persist.AllianceRepo) (int, error) {
@@ -307,26 +305,4 @@ func spawnDoors(ws *world.State, doorTable *data.DoorTable) int {
 		total++
 	}
 	return total
-}
-
-func newLogger(cfg config.LoggingConfig) (*zap.Logger, error) {
-	var level zapcore.Level
-	if err := level.UnmarshalText([]byte(cfg.Level)); err != nil {
-		level = zapcore.InfoLevel
-	}
-
-	var zapCfg zap.Config
-	if cfg.Format == "json" {
-		zapCfg = zap.NewProductionConfig()
-	} else {
-		zapCfg = zap.NewDevelopmentConfig()
-		zapCfg.EncoderConfig.EncodeLevel = zapcore.CapitalColorLevelEncoder
-		zapCfg.EncoderConfig.EncodeTime = zapcore.TimeEncoderOfLayout("15:04:05")
-		zapCfg.EncoderConfig.ConsoleSeparator = "  "
-		zapCfg.DisableCaller = true
-		zapCfg.DisableStacktrace = true
-	}
-	zapCfg.Level = zap.NewAtomicLevelAt(level)
-
-	return zapCfg.Build()
 }
