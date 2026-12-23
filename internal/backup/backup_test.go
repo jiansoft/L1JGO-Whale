@@ -128,6 +128,29 @@ func TestScheduleTiming(t *testing.T) {
 	})
 }
 
+// 備份程式發生異常時不可拖垮伺服器，稍後要再試。
+func TestScheduleSurvivesPanic(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		core, logs := observer.New(zapcore.ErrorLevel)
+		calls := 0
+		s := Schedule{Dir: t.TempDir(), Interval: 24 * time.Hour, Log: zap.New(core)}
+		s.create = func(context.Context, time.Time) (string, error) {
+			if calls++; calls == 1 {
+				panic("備份異常")
+			}
+			return "", nil
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		go s.run(ctx)
+		time.Sleep(retryAfter + time.Second)
+		cancel()
+		synctest.Wait()
+		if calls != 2 || logs.Len() != 1 {
+			t.Fatalf("應在 %v 後再試：備份 %d 次，日誌 %v", retryAfter, calls, logs.All())
+		}
+	})
+}
+
 func TestScheduleUntilNext(t *testing.T) {
 	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.Local)
 	for _, tt := range []struct {

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/l1jgo/server/internal/guard"
 	"go.uber.org/zap"
 )
 
@@ -48,7 +49,8 @@ func (s Schedule) run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-time.After(wait):
-			wait = s.backup(ctx)
+			wait = min(retryAfter, s.Interval) // 發生異常時和備份失敗一樣，稍後再試
+			guard.Run(s.Log, "資料庫備份", func() { wait = s.backup(ctx) })
 		}
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
+	"github.com/l1jgo/server/internal/guard"
 	"github.com/l1jgo/server/internal/handler"
 	"go.uber.org/zap"
 )
@@ -81,8 +82,9 @@ func (s *BanWatchSystem) run(ctx context.Context) {
 	}
 }
 
-func (s *BanWatchSystem) query(ctx context.Context) ([]string, error) {
+func (s *BanWatchSystem) query(ctx context.Context) (accounts []string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, banCheckInterval)
 	defer cancel()
-	return s.fetch(ctx)
+	guard.Run(s.log, "查詢封鎖帳號", func() { accounts, err = s.fetch(ctx) }) // 發生異常時下一輪再查
+	return accounts, err
 }

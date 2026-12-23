@@ -137,6 +137,27 @@ func TestBanWatch(t *testing.T) {
 	})
 }
 
+// 查詢發生異常時只影響那一次，下一輪照常。
+func TestBanWatchSurvivesPanic(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		kicks, calls := &kickRecorder{}, 0
+		s := NewBanWatchSystem(kicks, func(context.Context) ([]string, error) {
+			if calls++; calls == 1 {
+				panic("查詢異常")
+			}
+			return []string{"壞人"}, nil
+		}, zap.NewNop())
+		stop := s.Start()
+		time.Sleep(2*banCheckInterval + time.Second)
+		synctest.Wait()
+		s.Update(0)
+		stop()
+		if !slices.Equal(kicks.accounts, []string{"壞人"}) {
+			t.Fatalf("斷線的帳號 %v", kicks.accounts)
+		}
+	})
+}
+
 // 主迴圈已停止、沒有人接收結果，或查詢進行到一半時，停止都不可卡住。
 func TestBanWatchStopsWhileBusy(t *testing.T) {
 	for name, fetch := range map[string]func(context.Context) ([]string, error){

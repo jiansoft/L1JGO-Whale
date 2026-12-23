@@ -15,6 +15,7 @@ import (
 	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/dialog"
+	"github.com/l1jgo/server/internal/guard"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/itemflow"
 	gonet "github.com/l1jgo/server/internal/net"
@@ -664,11 +665,17 @@ func run() (runErr error) {
 		netServer.Shutdown()
 		return fmt.Errorf("initialize account online state: %w", err)
 	}
-	defer func() { _ = onlineLease.Close(context.Background()) }()
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := onlineLease.Close(ctx); err != nil {
+			log.Warn("清除在線狀態失敗，下次啟動時會再清除", zap.Error(err))
+		}
+	}()
 	if staleOnline > 0 {
 		log.Info("已清除上次未正常離線的帳號在線狀態", zap.Int64("帳號數", staleOnline))
 	}
-	go netServer.AcceptLoop()
+	go guard.Run(log, "接受新連線", netServer.AcceptLoop)
 
 	// 8. Create event bus, session store, and systems
 	eventBus := event.NewBus()

@@ -13,8 +13,20 @@ func TestBeginOnlineStateFailures(t *testing.T) {
 		}
 		restore()
 	}
+	// 關閉時清除失敗要回錯誤，但租約仍要釋放
 	lease, _, err := repo.BeginOnlineState(t.Context())
-	ok(t, err, lease.Close(t.Context()))
+	ok(t, err)
+	must[*AccountRow](t)(repo.Create(t.Context(), "acc", "pw-123456", "", ""))
+	ok(t, repo.SetOnline(t.Context(), "acc", true))
+	restore := failOn(t, db, "accounts", "UPDATE", "")
+	if err := lease.Close(t.Context()); err == nil {
+		t.Error("清除失敗要回錯誤")
+	}
+	restore()
+	lease, stale, err := repo.BeginOnlineState(t.Context())
+	if ok(t, err, lease.Close(t.Context())); stale != 1 {
+		t.Errorf("下次啟動時清除 %d 個帳號，應為 1", stale)
+	}
 }
 
 // 聯合血盟後段步驟（邀請者階級、角色階級）失敗也要整批回滾。
