@@ -189,6 +189,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /characters/{id}/bag/delete", a.removeFromBag)
 	mux.HandleFunc("POST /characters/{id}/stats", a.editStats)
 	mux.HandleFunc("POST /characters/{id}/buffs", a.editBuffs)
+	mux.HandleFunc("POST /characters/{id}/ban", a.editBan)
 	mux.HandleFunc("GET /admin.js", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		_, _ = w.Write(adminJS)
@@ -403,6 +404,7 @@ func (a *app) characterDetail(ctx context.Context, r *http.Request) (string, vie
 	if a.writer != nil {
 		page.Add = a.newAddForm(r.URL.Query())
 		page.Edit = a.newStatForm(c, r.URL.Query())
+		page.Ban = newBanForm(r.URL.Query())
 		if a.buffEffect != nil {
 			page.BuffEdit = a.newBuffForm(c, buffs, r.URL.Query())
 		}

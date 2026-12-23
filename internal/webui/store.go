@@ -116,7 +116,7 @@ type character struct {
 	Title, ClanName                string
 	PKCount, Karma                 int32
 	Food                           int16
-	Online                         bool
+	Online, Banned                 bool
 	CreatedAt                      time.Time
 	LastActive                     *time.Time
 	KnownSpells                    []byte
@@ -126,7 +126,7 @@ func (s *store) character(ctx context.Context, id int32) (character, error) {
 	rows, err := s.pool.Query(ctx, `SELECT c.id, c.name, c.account_name, c.class_type, c.sex, c.level, c.exp,
 			c.hp, c.mp, c.max_hp, c.max_mp, c.str, c.dex, c.con, c.wis, c.intel, c.cha,
 			c.bonus_stats, c.elixir_stats, c.x, c.y, c.map_id, c.lawful, COALESCE(c.title,''), c.clan_name,
-			c.pk_count, c.karma, c.food, a.online, c.created_at, a.last_active,
+			c.pk_count, c.karma, c.food, a.online, a.banned, c.created_at, a.last_active,
 			COALESCE(c.known_spells, '[]'::jsonb)
 		FROM characters c JOIN accounts a ON a.name = c.account_name
 		WHERE c.id = $1 AND c.deleted_at IS NULL`, id)

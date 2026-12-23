@@ -464,6 +464,26 @@ func testWAL(t *testing.T, ctx context.Context, db *DB, from, to *CharacterRow) 
 	}
 }
 
+// 封鎖的帳號不能標記上線；已在線上的會出現在待斷線名單。
+func TestBannedAccounts(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+	accounts := NewAccountRepo(db)
+	must[*AccountRow](t)(accounts.Create(ctx, "bad", "pw-123456", "", ""))
+	ok(t, accounts.SetBanned(ctx, "bad", true))
+	if must[bool](t)(accounts.MarkOnline(ctx, "bad", "")) {
+		t.Fatal("封鎖的帳號不可上線")
+	}
+	ok(t, accounts.SetOnline(ctx, "bad", true))
+	if got := must[[]string](t)(accounts.BannedOnline(ctx)); len(got) != 1 || got[0] != "bad" {
+		t.Fatalf("待斷線名單 %v", got)
+	}
+	ok(t, accounts.SetBanned(ctx, "bad", false))
+	if got := must[[]string](t)(accounts.BannedOnline(ctx)); len(got) != 0 {
+		t.Fatalf("解除後的名單 %v", got)
+	}
+}
+
 // 分兩段升級的結果要停在指定版本，之後能繼續升到最新。
 func TestMigrateTo(t *testing.T) {
 	db := testDB(t)

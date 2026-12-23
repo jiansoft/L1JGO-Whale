@@ -275,7 +275,7 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 |------|--------|------|
 | `level` | `"info"` | 日誌等級：debug, info, warn, error |
 | `format` | `"console"` | 輸出格式：console 或 json |
-| `file_dir` | `"logs"` | 日誌檔目錄，每天一個 `l1jgo-日期.log`；伺服器當掉時的錯誤寫在 `crash.log`。空字串代表不存檔（Docker 版預設） |
+| `file_dir` | `"logs"` | 日誌檔目錄，每天一個 `l1jgo-日期.log`；遊戲邏輯異常時會替所有玩家存檔後停止，錯誤寫在當天的日誌；其他當掉的錯誤寫在 `crash.log`。空字串代表不存檔（Docker 版預設） |
 | `file_level` | `"info"` | 寫入檔案的最低等級 |
 | `file_retention_days` | `30` | 日誌檔保留天數，過期自動刪除；`0` 代表永久保留 |
 
@@ -329,7 +329,9 @@ FROM item_flow WHERE char_name = '角色名稱' ORDER BY created_at DESC, id DES
 
 ### Q: 如何關閉伺服器？
 
-**A**: 在終端按 `Ctrl+C`，伺服器會自動保存所有線上玩家資料後安全關閉。
+**A**: 在遊戲內用 GM 指令 `.shutdown 5` 倒數 5 分鐘，期間會自動公告，時間到存檔並關閉；`.shutdown cancel` 可取消。Ctrl+C 與 `docker stop` 會立即存檔並關閉，不倒數。
+
+Docker 版設定為自動重啟，`.shutdown` 結束後伺服器會重新啟動；要真的停下來請用 `docker compose stop`。
 
 ### Q: 如何修改倍率？
 

@@ -89,6 +89,8 @@ type Deps struct {
 	DragonDoor       DragonDoorManager   // filled after DragonDoorSystem is created
 	QuestWorld       QuestWorldManager   // filled after QuestWorldSystem is created (MISS-P0-003)
 	WorldLeaver      WorldLeaver         // 離開世界的收拾與存檔（filled after InputSystem is created）
+	Sessions         SessionManager      // 踢人與封鎖（filled after InputSystem is created）
+	Shutdown         ShutdownManager     // 關機倒數（filled after ShutdownSystem is created）
 	PetMatch         PetMatchManager     // filled after PetMatchSystem is created
 	Bus              *event.Bus          // event bus for emitting game events (EntityKilled, etc.)
 	WeaponSkills     *data.WeaponSkillTable

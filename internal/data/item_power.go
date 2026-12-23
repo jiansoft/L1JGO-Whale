@@ -10,22 +10,20 @@ package data
 //
 // 支援的加成類型（對應 L1ItemPower 的 8 個 dimension 中的子集）：
 //   MR / MPR / SP / HIT / HP / DMG_REDUCE
-// 暫不支援（單一/極少數物品 + 需要架構額外欄位）：
-//   X2（雙擊率，1 個物品咆哮雙刀） — EquipStats 無對應欄位
-//   PVPDMG（PvP 額外傷害，8 個火神武器） — EquipStats 無對應欄位且皆為 step-function
+// 沒有 X2（雙擊率，咆哮雙刀 410188）與 PVPDMG（火神武器 410207-410214）：
+// 這些武器不在 weapon_list.yaml，沒有道具可以套用。
 //
 // 規則模型：
 //   - 線性：enchant_level >= 1 時，bonus = (enchant_level - enchant_offset) * per_enchant
 //   - 門檻：enchant_level < min_enchant 時 bonus = 0
 //   - 預設 min_enchant=1、enchant_offset=0（純線性，最常見情況）
+//   - 分段：設定 tiers 時取已達到的最高一段，不看上面三個欄位
 //
 // 範例：
 //   抗魔法頭盔 (20011)：per_enchant=1（強化+6 → MR+6）
 //   巫妖斗篷 (20107)：per_enchant=1, min_enchant=3, enchant_offset=2
 //                    （強化+3 → SP+1；+5 → SP+3）
-//
-// 未涵蓋的 step-function 物品（體力臂甲/法師臂甲/守護臂甲/火神武器）已知缺口，
-// 待後續子任務以複雜 schema 補上。
+//   體力臂甲 (300429)：tiers +5/+7/+9 → HP+25/+50/+75
 
 import (
 	"fmt"
@@ -54,7 +52,14 @@ type ItemPowerRule struct {
 	PerEnchant    int               `yaml:"per_enchant"`              // 每強化 +1 額外加 N 點
 	MinEnchant    int               `yaml:"min_enchant,omitempty"`    // 最低觸發強化等級（預設 1）
 	EnchantOffset int               `yaml:"enchant_offset,omitempty"` // 計算前先扣除（預設 0）
+	Tiers         []ItemPowerTier   `yaml:"tiers,omitempty"`          // 分段加成，依強化等級由低到高
 	Note          string            `yaml:"note,omitempty"`
+}
+
+// ItemPowerTier 是分段加成的一段：強化達到 Enchant 時總共加 Bonus 點。
+type ItemPowerTier struct {
+	Enchant int `yaml:"enchant"`
+	Bonus   int `yaml:"bonus"`
 }
 
 // Bonus 依當前強化等級回傳此規則的加成值。
@@ -62,6 +67,15 @@ type ItemPowerRule struct {
 func (r *ItemPowerRule) Bonus(enchant int) int {
 	if r == nil || enchant <= 0 {
 		return 0
+	}
+	if len(r.Tiers) > 0 {
+		bonus := 0
+		for _, t := range r.Tiers {
+			if enchant >= t.Enchant {
+				bonus = t.Bonus
+			}
+		}
+		return bonus
 	}
 	minE := r.MinEnchant
 	if minE <= 0 {
@@ -115,6 +129,19 @@ func validateItemPowerRule(r *ItemPowerRule) error {
 		ItemPowerStatHIT, ItemPowerStatHP, ItemPowerStatDmgReduce:
 	default:
 		return fmt.Errorf("未支援的 stat=%q（允許 MR/MPR/SP/HIT/HP/DMG_REDUCE）", r.Stat)
+	}
+	if len(r.Tiers) > 0 {
+		if r.PerEnchant != 0 || r.MinEnchant != 0 || r.EnchantOffset != 0 {
+			return fmt.Errorf("tiers 不可和 per_enchant、min_enchant、enchant_offset 一起使用")
+		}
+		prev := 0
+		for _, t := range r.Tiers {
+			if t.Enchant <= prev || t.Bonus == 0 {
+				return fmt.Errorf("tiers 的 enchant 必須由低到高，bonus 必須非零")
+			}
+			prev = t.Enchant
+		}
+		return nil
 	}
 	if r.PerEnchant == 0 {
 		return fmt.Errorf("per_enchant 必須非零")

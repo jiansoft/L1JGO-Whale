@@ -182,6 +182,7 @@ func (s *TrapSystem) trapMonster(player *world.PlayerInfo, trap *world.TrapInsta
 	for i := int32(0); i < tpl.MonsterCount; i++ {
 		x, y := s.trapMonsterLocation(player)
 		npc := newRuntimeNpcFromTemplate(tmpl, x, y, player.MapID, 0, player.ShowID, 0, s.deps.SprTable)
+		npc.Summoned = true
 		setNpcLinkTargetLikeJava(npc, player.SessionID)
 		s.deps.World.AddNpc(npc)
 		if s.deps.MapData != nil {

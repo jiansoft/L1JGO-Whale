@@ -40,7 +40,8 @@ func (s *NpcRespawnSystem) Update(_ time.Duration) {
 				nearby := s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 				rmData := handler.BuildRemoveObject(npc.ID)
 				handler.BroadcastToPlayers(nearby, rmData)
-				if npc.Summoned {
+				// 群體隊員由隊長重生時重新產生，自己不會重生；留著只會越積越多
+				if npc.Summoned || npc.IsMinion {
 					s.world.RemoveNpc(npc.ID)
 				}
 			}

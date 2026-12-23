@@ -171,6 +171,7 @@ func (s *ItemUseSystem) useCreateMonsterWand(sess *net.Session, player *world.Pl
 		SpawnX:            spawnX,
 		SpawnY:            spawnY,
 		SpawnMapID:        player.MapID,
+		Summoned:          true,
 	}
 
 	s.deps.World.AddNpc(mob)

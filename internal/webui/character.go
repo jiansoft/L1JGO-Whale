@@ -100,6 +100,7 @@ type characterPage struct {
 	ID                     int32
 	Add                    *addItemForm // nil = 未啟用新增功能
 	Edit                   *statForm    // nil = 未啟用修改功能
+	Ban                    *banForm     // nil = 未啟用封鎖功能
 	BuffEdit               *buffForm    // nil = 未啟用或腳本未載入
 	Buffs                  []buffView
 	Spells                 []string

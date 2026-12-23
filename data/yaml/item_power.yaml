@@ -11,10 +11,9 @@
 #
 # 公式：bonus = (enchant_level - enchant_offset) * per_enchant，且 enchant >= min_enchant
 #
-# 未涵蓋（需 step-function 或新欄位，留待後續子任務）：
-#   - 體力臂甲 300429 / 法師臂甲 300431 / 守護的臂甲 300430（step-function）
-#   - 火神武器 410207-410214（PVPDMG 維度 step-function）
-#   - 咆哮雙刀 410188（X2 維度，EquipStats 無對應欄位）
+#   - tiers：分段加成，取已達到的最高一段；和上面三個欄位擇一使用
+#
+# 未涵蓋：火神武器 410207-410214 與咆哮雙刀 410188，weapon_list.yaml 沒有這些武器
 # ----------------------------------------------------------------------------
 
 rules:
@@ -49,7 +48,7 @@ rules:
   - { item_id: 800,    stat: MPR, per_enchant: 1, note: "冥想魔杖" }
   - { item_id: 100800, stat: MPR, per_enchant: 1, note: "冥想魔杖（祝福版）" }
 
-  # ── SP（魔攻加成）─ 5 個物品（1 簡單 + 3 門檻線性 + 1 略過 step-function 法師臂甲）─
+  # ── SP（魔攻加成）─ 門檻線性，法師臂甲為分段 ─────────────────────────────
   - { item_id: 20107,  stat: SP, per_enchant: 1, min_enchant: 3, enchant_offset: 2, note: "巫妖斗篷（從+3起，每階 +1）" }
   - { item_id: 120107, stat: SP, per_enchant: 1, min_enchant: 3, enchant_offset: 2, note: "巫妖斗篷（祝福版）" }
   - { item_id: 21220,  stat: SP, per_enchant: 1, min_enchant: 8, enchant_offset: 7, note: "幻象眼魔的心眼（從+8起）" }
@@ -57,9 +56,15 @@ rules:
   - { item_id: 21221,  stat: SP, per_enchant: 1, min_enchant: 7, enchant_offset: 6, note: "馬昆斯斗篷 SP（從+7起）" }
   - { item_id: 121221, stat: SP, per_enchant: 1, min_enchant: 7, enchant_offset: 6, note: "馬昆斯斗篷 SP（祝福版）" }
 
+  - { item_id: 300431, stat: SP, tiers: [{ enchant: 5, bonus: 1 }, { enchant: 7, bonus: 2 }, { enchant: 9, bonus: 3 }], note: "法師臂甲（+5/+7/+9）" }
+
+  # ── HP（體力上限加成）─ 1 個物品（分段）─────────────────────────────
+  - { item_id: 300429, stat: HP, tiers: [{ enchant: 5, bonus: 25 }, { enchant: 7, bonus: 50 }, { enchant: 9, bonus: 75 }], note: "體力臂甲（+5/+7/+9）" }
+
   # ── HIT（防具近距離命中加成）─ 1 個物品（門檻線性）─────────────────
   - { item_id: 400051, stat: HIT, per_enchant: 1, min_enchant: 5, enchant_offset: 4, note: "激怒手套（從+5起）" }
 
-  # ── DMG_REDUCE（傷害減免）─ 2 個物品（門檻線性；守護的臂甲 step-function 待補）
+  # ── DMG_REDUCE（傷害減免）─ 門檻線性，守護的臂甲為分段
   - { item_id: 21223,  stat: DMG_REDUCE, per_enchant: 1, min_enchant: 7, enchant_offset: 6, note: "石製手套（從+7起）" }
   - { item_id: 121223, stat: DMG_REDUCE, per_enchant: 1, min_enchant: 7, enchant_offset: 6, note: "石製手套（祝福版）" }
+  - { item_id: 300430, stat: DMG_REDUCE, tiers: [{ enchant: 5, bonus: 1 }, { enchant: 7, bonus: 2 }, { enchant: 9, bonus: 3 }], note: "守護的臂甲（+5/+7/+9）" }

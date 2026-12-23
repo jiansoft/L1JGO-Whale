@@ -681,6 +681,12 @@ func run() (runErr error) {
 	inputSys.SetItemFlow(deps.ItemFlow)
 	runner.Register(inputSys)
 	deps.WorldLeaver = inputSys // 切換角色與斷線共用離開世界的流程
+	deps.Sessions = inputSys
+	shutdownSys := system.NewShutdownSystem(worldState)
+	deps.Shutdown = shutdownSys
+	runner.Register(shutdownSys)
+	banWatch := system.NewBanWatchSystem(inputSys, accountRepo.BannedOnline, log)
+	runner.Register(banWatch)
 	// Phase 1: Event dispatch (double-buffer swap + deliver previous tick's events)
 	runner.Register(system.NewEventDispatchSystem(eventBus))
 	// Phase 1: 卷軸延遲傳送（特效後延遲 1 tick 執行傳送）
@@ -885,6 +891,7 @@ func run() (runErr error) {
 
 	// 在背景定期備份資料庫；放在關閉連線池之前停止
 	defer startBackups(cfg.Backup, db, log)()
+	defer banWatch.Start()()
 
 	// 9. Start game loop
 	shutdownCh := make(chan os.Signal, 1)
@@ -903,10 +910,6 @@ func run() (runErr error) {
 			zap.Int("phase", int(t.SlowestPhase)),
 			zap.Duration("spent", t.SlowestSpent))
 	})
-	systemTicker := time.NewTicker(cfg.Network.TickRate)
-	inputPoll := time.NewTicker(2 * time.Millisecond)
-	defer systemTicker.Stop()
-	defer inputPoll.Stop()
 
 	// Display server ready section
 	printSection("伺服器就緒")
@@ -914,24 +917,18 @@ func run() (runErr error) {
 	printReady(fmt.Sprintf("遊戲迴圈啟動 (系統tick: %s, 輸入輪詢: 2ms)", cfg.Network.TickRate))
 	fmt.Println()
 
-	for {
-		select {
-		case <-systemTicker.C:
-			// 完整 tick：Phase 0-6 按順序執行（Phase 0 可能是空操作，因 inputPoll 已排空）
-			runner.Tick(cfg.Network.TickRate)
-		case <-inputPoll.C:
-			// 高頻輸入輪詢：只跑 Phase 0（透過 Runner.TickPhase 維持架構合規）
-			runner.TickPhase(coresys.PhaseInput, 0)
-		case sig := <-shutdownCh:
-			log.Info("收到關閉信號", zap.String("signal", sig.String()))
-			// Save all players before stopping
-			persistSys.SaveAllPlayers()
-			deps.ItemFlow.Close()
-			netServer.Shutdown()
-			log.Info("伺服器已停止")
-			return nil
-		}
-	}
+	defer netServer.Shutdown()
+	defer deps.ItemFlow.Close()
+	err = gameLoop{
+		runner: runner, tickRate: cfg.Network.TickRate, signals: shutdownCh, shutdown: shutdownSys.Done(), log: log,
+		goodbye: func() {
+			handler.Announce(worldState, "[公告] 伺服器關閉中。")
+			sessStore.ForEach(func(s *gonet.Session) { s.FlushOutput() })
+		},
+		save: persistSys.SaveAllPlayers,
+	}.run()
+	log.Info("伺服器已停止")
+	return err
 }
 
 // loadClans loads all clans and members from DB into world state.

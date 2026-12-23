@@ -80,6 +80,7 @@ type adminWriter interface {
 	removeBag(ctx context.Context, charID int32, ids []int32) (int64, error)
 	restoreFlow(ctx context.Context, owner character, flowID int64, build func(lostItem) (warehouseAdd, error)) error
 	setStats(ctx context.Context, charID int32, changes map[string]int64) error
+	setBanned(ctx context.Context, account string, banned bool) error
 	setBuffs(ctx context.Context, charID int32, change buffChange) error
 }
 

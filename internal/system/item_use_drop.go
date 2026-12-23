@@ -22,7 +22,7 @@ const questLyra int32 = 10
 // 則按仇恨比例加權隨機分配給範圍內的隊伍成員（Java: DropShare.java）。
 func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) {
 	s.dropFed(killer, npc)
-	if s.deps.Drops == nil {
+	if s.deps.Drops == nil || npc.NoDrop {
 		return
 	}
 	dropList := s.deps.Drops.Get(npc.NpcID)

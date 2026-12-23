@@ -9,7 +9,9 @@
         <h1>{{.C.Name}}</h1>
         {{if .C.Title}}<span class="pill gold">「{{.C.Title}}」</span>{{end}}
         {{if .C.Online}}<span class="pill on"><i class="dot"></i>在線</span>{{else}}<span class="pill off">離線</span>{{end}}
+        {{if .C.Banned}}<span class="pill bad">帳號已封鎖</span>{{end}}
         {{if .Edit}}<button type="button" class="open-dlg" data-dialog="edit-dlg">✎ 修改角色</button>{{end}}
+        {{if .Ban}}<button type="button" class="open-dlg{{if not .C.Banned}} danger{{end}}" data-dialog="ban-dlg">{{if .C.Banned}}解除封鎖{{else}}封鎖帳號{{end}}</button>{{end}}
       </div>
       <div class="hero-meta">
         <span class="lv-pill">Lv.{{.C.Level}}</span>
@@ -41,6 +43,7 @@
 </section>
 
 {{with .Edit}}{{if .OK}}<p class="flash ok" role="status">{{.Message}}</p>{{end}}{{end}}
+{{with .Ban}}{{if .Message}}<p class="flash {{if .OK}}ok{{else}}bad{{end}}" role="{{if .OK}}status{{else}}alert{{end}}">{{.Message}}</p>{{end}}{{end}}
 
 <nav class="jump" aria-label="區塊跳轉">
   <a href="#stats">能力</a>
@@ -275,6 +278,26 @@
     <div class="modal-actions">
       <button type="button" class="btn-ghost" data-close>取消</button>
       <button type="submit" {{if .Online}}disabled{{end}}>儲存修改</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+
+{{if .Ban}}
+<dialog class="modal" id="ban-dlg" aria-labelledby="ban-title">
+  <div class="modal-head">
+    <h2 id="ban-title" tabindex="-1" autofocus>{{if .C.Banned}}解除封鎖{{else}}封鎖帳號{{end}} · {{.C.Account}}</h2>
+    <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
+  </div>
+  <form method="post" action="/characters/{{.ID}}/ban">
+    <input type="hidden" name="ban" value="{{if .C.Banned}}0{{else}}1{{end}}">
+    <p>{{if .C.Banned}}解除後，這個帳號的所有角色都可以重新登入。{{else}}封鎖後，這個帳號的所有角色都不能登入；正在線上的話，幾秒內會存檔並斷線。{{end}}</p>
+    <div class="form-grid">
+      <label class="wide">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" data-close>取消</button>
+      <button type="submit">{{if .C.Banned}}確定解除{{else}}確定封鎖{{end}}</button>
     </div>
   </form>
 </dialog>

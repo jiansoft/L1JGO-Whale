@@ -344,6 +344,18 @@ type WorldLeaver interface {
 	LeaveWorld(sess *net.Session) *world.PlayerInfo
 }
 
+// SessionManager 管理連線；由 system.InputSystem 實作。
+type SessionManager interface {
+	// KickAccount 讓一個帳號的所有連線斷線，回傳斷了幾條。
+	KickAccount(account string) int
+}
+
+// ShutdownManager 倒數關閉伺服器；由 system.ShutdownSystem 實作。
+type ShutdownManager interface {
+	Schedule(after time.Duration)
+	Cancel() bool
+}
+
 // DragonDoorManager 龍門系統管理器。由 system.DragonDoorSystem 實作。
 type DragonDoorManager interface {
 	// GetAvailableCounts 取得各類型門衛可用名額（安塔瑞斯、法利昂、林德拜爾）。

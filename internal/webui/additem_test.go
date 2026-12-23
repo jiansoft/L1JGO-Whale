@@ -100,6 +100,7 @@ type fakeWarehouse struct {
 	stats       []map[string]int64
 	buffs       []buffChange
 	lost        lostItem
+	bans        []banChange
 	err         error
 }
 
