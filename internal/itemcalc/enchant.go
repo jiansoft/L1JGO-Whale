@@ -52,7 +52,7 @@ func randomELevel(enchantLvl, scrollBless int) int {
 	return 1
 }
 
-// Enchant 判定一次強化（Java Enchant.java）。
+// Enchant 判定一次強化（Java Enchant.java）。安全值為負代表不能強化，呼叫前就要擋下，否則防具的機率會除以零。
 func Enchant(ctx EnchantContext) EnchantResult {
 	// 詛咒卷軸：一律 -1，-7 以下再用會消失
 	if ctx.ScrollBless == 2 {
