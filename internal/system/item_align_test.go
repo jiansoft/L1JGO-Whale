@@ -5,6 +5,7 @@ import (
 
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
+	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
 
@@ -83,5 +84,38 @@ func TestClanWarehouseRefusesUntradeable(t *testing.T) {
 	s.HandleWarehouseOp(sess, dwords(bound.ObjectID, 1), opDeposit, 1, p)
 	if rows := stored(t, deps, p.Session.AccountName, handler.WhTypePersonal); len(rows[untradeable]) != 1 {
 		t.Fatalf("個人倉庫應可存放不可交易的道具 db=%v", rows)
+	}
+}
+
+// 反王頭盔只有王族能戴；對齊前就戴著的其他職業不會被強制脫下，但脫掉後就戴不回去。
+func TestClassLimitedArmorKeepsWornPiece(t *testing.T) {
+	const kingHelm int32 = 20024
+	const royal, knight int16 = 0, 1
+	deps := newFlowDeps(t)
+	s := NewEquipSystem(deps)
+	info := deps.Items.Get(kingHelm)
+
+	king, sk := newFlowPlayer(t, deps, 1, "王族")
+	king.ClassType, king.Level = royal, 60
+	helm := give(t, deps, king, kingHelm, 1)
+	if s.EquipArmor(sk, king, helm, info); !helm.Equipped {
+		t.Fatal("王族應能戴反王頭盔")
+	}
+
+	p, sess := newFlowPlayer(t, deps, 2, "騎士")
+	p.ClassType, p.Level = knight, 60
+	worn := give(t, deps, p, kingHelm, 1)
+	worn.Equipped = true
+	p.Equip.Set(world.SlotHelm, worn)
+	s.InitEquipStats(p)
+	if !worn.Equipped || p.Equip.Get(world.SlotHelm) != worn {
+		t.Fatal("登入時不該強制脫下已穿的裝備")
+	}
+	s.EquipArmor(sess, p, worn, info) // 脫下
+	if worn.Equipped {
+		t.Fatal("應可脫下")
+	}
+	if s.EquipArmor(sess, p, worn, info); worn.Equipped {
+		t.Fatal("騎士脫下後不該再戴得回去")
 	}
 }
