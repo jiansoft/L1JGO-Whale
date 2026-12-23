@@ -19719,7 +19719,7 @@ items:
     use_type: spell_buff
     material: paper
     weight: 630
-    inv_gfx: 6046
+    inv_gfx: 863
     grd_gfx: 22
     itemdesc_id: 0
     stackable: true

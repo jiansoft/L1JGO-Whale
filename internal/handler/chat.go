@@ -41,6 +41,10 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	// 浮動傷害數字開關（Java: C_Chat 攔截 "dmg" / "DMG" 切換 is_attack_view）
 	if chatType == ChatNormal && (text == "dmg" || text == "DMG") {
+		if !damageNumbersEnabled(deps) {
+			SendSystemMessage(sess, "伺服器已關閉傷害數字")
+			return
+		}
 		player.AttackView = !player.AttackView
 		if player.AttackView {
 			SendSystemMessage(sess, "傷害數字：開啟")

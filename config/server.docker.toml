@@ -67,6 +67,7 @@ change_title_by_oneself = true # 非盟主的血盟成員是否可自行設定�
 
 # ── 遊戲常數設定 ──────────────────────────────────────────────
 [gameplay]
+damage_numbers = true              # 打怪時顯示浮動傷害數字；玩家客戶端沒載入變身檔時會閃退，請改成 false
 board_post_cost = 300              # 佈告欄發文費用（金幣）
 board_page_size = 8                # 佈告欄每頁顯示數
 mail_send_cost = 50                # 寄信費用（金幣）
@@ -92,6 +93,9 @@ duplicate_item_check = true    # 偵測複製物品
 [logging]
 level = "debug"                 # 日誌等級：debug, info, warn, error
 format = "console"             # 輸出格式："json" 或 "console"
+file_dir = ""                  # 日誌檔目錄；Docker 用 docker logs 查看，預設不存檔
+file_level = "info"            # 寫入檔案的最低等級
+file_retention_days = 30       # 日誌檔保留天數，過期自動刪除（0=永久保留）
 
 # ── 道具流向紀錄 ────────────────────────────────────────────
 [item_flow]

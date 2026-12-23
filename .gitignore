@@ -11,6 +11,9 @@ bin/
 *.out
 coverage.html
 
+# 執行時產生的日誌
+/logs/
+
 # Go 工具
 vendor/
 

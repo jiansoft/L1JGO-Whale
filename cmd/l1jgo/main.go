@@ -90,7 +90,7 @@ func printReady(msg string) {
 
 // ── Main server logic ─────────────────────────────────────────────
 
-func run() error {
+func run() (runErr error) {
 	// 1. Load config
 	cfgPath := "config/server.toml"
 	if p := os.Getenv("L1JGO_CONFIG"); p != "" {
@@ -105,11 +105,17 @@ func run() error {
 	packet.InitEncoding(cfg.Character.ClientLanguageCode)
 
 	// 2. Init logger
-	log, err := newLogger(cfg.Logging)
+	log, closeLog, err := newLogger(cfg.Logging)
 	if err != nil {
 		return fmt.Errorf("init logger: %w", err)
 	}
-	defer log.Sync()
+	defer closeLog()
+	defer func() {
+		if runErr != nil {
+			log.Error("伺服器因錯誤停止", zap.Error(runErr))
+		}
+	}()
+	warnUnknownKeys(log, cfgPath, cfg.UnknownKeys)
 
 	printBanner(cfg.Server.Name, cfg.Server.ID)
 

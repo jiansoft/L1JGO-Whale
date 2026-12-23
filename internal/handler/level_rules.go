@@ -43,6 +43,11 @@ func UpdateNoviceStatus(player *world.PlayerInfo, deps *Deps) {
 	SendNoviceIcon(player.Session, novice)
 }
 
+// damageNumbersEnabled 伺服器是否送出浮動傷害數字。
+func damageNumbersEnabled(deps *Deps) bool {
+	return deps.Config == nil || deps.Config.Gameplay.DamageNumbers
+}
+
 // LevelDownExceeded 比歷史最高等級低太多（Java: LevelDownRange，0 = 關閉）。
 func LevelDownExceeded(highLevel, level int16, deps *Deps) bool {
 	r := 0
