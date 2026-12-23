@@ -13,7 +13,7 @@ func HandleChangeChar(sess *net.Session, _ *packet.Reader, deps *Deps) {
 	player := deps.World.GetBySession(sess.ID)
 	// Java C_NewCharSelect: 先發送 UI 清理封包再登出
 	if player != nil {
-		sendChangeName(sess, player.CharID, player.Name)
+		SendChangeName(sess, player.CharID, player.Name)
 		sendUpdateER(sess, 0)
 		sendDodgeIcon(sess, byte(player.Dodge))
 	}
@@ -51,9 +51,9 @@ func sendPacketBoxLogout(sess *net.Session) {
 	sess.Send(w.Bytes())
 }
 
-// sendChangeName sends S_ChangeName (opcode 46) — 重設角色名稱顯示。
+// SendChangeName sends S_ChangeName (opcode 46) — 重設角色名稱顯示。
 // Java C_NewCharSelect: S_ChangeName(pc, false) — 清理 UI 狀態。
-func sendChangeName(sess *net.Session, charID int32, name string) {
+func SendChangeName(sess *net.Session, charID int32, name string) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHANGENAME)
 	w.WriteD(charID)
 	w.WriteS(name)

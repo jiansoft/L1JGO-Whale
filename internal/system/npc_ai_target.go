@@ -25,7 +25,7 @@ func (s *NpcAISystem) npcCanKeepTargetLikeJava(npc *world.NpcInfo, target *world
 		return false
 	}
 	inHate := npcHasHateTarget(npc, target)
-	if target.Invisible && !inHate {
+	if target.Invisible && !npc.Behavior.SeesInvisible && !inHate {
 		return false
 	}
 	if target.AccessLevel >= 200 && !inHate {
@@ -49,7 +49,7 @@ func (s *NpcAISystem) npcCanAcquireTargetLikeJava(npc *world.NpcInfo, target *wo
 	if target.MapID != npc.MapID || target.ShowID != npc.ShowID {
 		return false
 	}
-	if target.AccessLevel >= 200 || target.Invisible {
+	if target.AccessLevel >= 200 || target.Invisible && !npc.Behavior.SeesInvisible {
 		return false
 	}
 	return s.npcHasMoveDirectionToTargetLikeJava(npc, target) && s.npcHasTargetSightLikeJava(npc, target)

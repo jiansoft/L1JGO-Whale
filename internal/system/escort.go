@@ -31,6 +31,7 @@ func hideNpc(deps *handler.Deps, npc *world.NpcInfo) {
 	if deps.MapData != nil {
 		deps.MapData.SetImpassable(npc.MapID, npc.X, npc.Y, false)
 	}
+	dropHeldItems(deps, npc)
 	npc.Dead = true
 	npc.AggroTarget = 0
 	ClearHateList(npc)

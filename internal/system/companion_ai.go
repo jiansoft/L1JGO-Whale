@@ -277,7 +277,7 @@ func (s *CompanionAISystem) summonAttackTarget(sum *world.SummonInfo) {
 		sum.AggroTarget = 0
 		if master != nil {
 			handleNpcDeath(targetNpc, master, nearby, s.deps)
-		} else {
+		} else if !transformNpc(targetNpc, nearby, s.deps) {
 			// 主人離線：僅做基礎死亡處理（無經驗/掉落）
 			targetNpc.Dead = true
 			ws.NpcDied(targetNpc)

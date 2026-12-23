@@ -8,6 +8,7 @@ import (
 // ---------- Monster AI (Lua-driven) ----------
 
 func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
+	s.tickNpcDigest(npc)
 	tickNpcKirtasBarrierLikeJava(npc)
 	if npc.HiddenStatus != world.NpcHiddenNone {
 		return
@@ -61,13 +62,13 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 		// Java 行為：隱藏之谷等新手區整張地圖都是安全區域，怪物被打一定會反擊。
 	}
 
-	// Agro mobs scan for new target if none
+	// 沒有目標就找附近會主動攻擊的玩家
 	var nearbyPlayers []*world.PlayerInfo
-	if target == nil && npc.Agro {
+	if target == nil {
 		nearbyPlayers = s.npcNearbyPlayersLikeJava(npc)
 		bestDist := int32(999)
 		for _, p := range nearbyPlayers {
-			if !s.npcCanAcquireTargetLikeJava(npc, p) {
+			if !npcAttacksOnSight(npc, p) || !s.npcCanAcquireTargetLikeJava(npc, p) {
 				continue
 			}
 			// Skip players in safety zones (Java: getZoneType() == 1)
@@ -88,18 +89,26 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 		}
 	}
 
-	// 附近無玩家 → 回家 + 跳過 Lua（複用 agro 掃描結果，避免重複 AOI 查詢）
+	s.updateMimic(npc, target)
+
 	if target == nil {
-		if nearbyPlayers == nil {
-			nearbyPlayers = s.npcNearbyPlayersLikeJava(npc)
-		}
+		// 附近無玩家 → 回家 + 跳過 Lua
 		if len(nearbyPlayers) == 0 {
 			// 無目標 + 無附近玩家 → 傳送回出生點
 			if npc.X != npc.SpawnX || npc.Y != npc.SpawnY {
 				s.npcTeleportHome(npc)
 			}
 			npc.AggroTarget = 0
+			npc.PickupID = 0
 			ClearHateList(npc)
+			return
+		}
+		if s.tickNpcPickup(npc) {
+			return
+		}
+	} else {
+		npc.PickupID = 0
+		if s.npcTeleportToTarget(npc, target) {
 			return
 		}
 	}

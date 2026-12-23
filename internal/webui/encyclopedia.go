@@ -441,6 +441,8 @@ func (a *app) monsterDetail(_ context.Context, r *http.Request) (string, view, e
 		{m.Boss, "Boss"}, {m.Agro, "主動攻擊"}, {m.Undead && undeadKinds[m.UndeadType] == "", "不死系"},
 		{undeadKinds[m.UndeadType] != "", undeadKinds[m.UndeadType]}, {m.Tameable, "可馴服"},
 		{m.CantResurrect, "無法復活"}, {m.Hard, "堅硬"}, {m.EraseImmune, "緩速與吸魔無效"},
+		{m.AgroPoly, "主動攻擊變身玩家"}, {m.AgroInvis, "看得到隱身"}, {m.Teleport, "會瞬移"},
+		{m.PickupItem, "會撿走地上道具"}, {m.Doppel, "會變成目標的樣子"}, {m.BraveSpeed, "二段加速"},
 	} {
 		if f.on {
 			p.Flags = append(p.Flags, f.text)
@@ -448,6 +450,17 @@ func (a *app) monsterDetail(_ context.Context, r *http.Request) (string, view, e
 	}
 	if k := poisonKinds[m.PoisonAtk]; k != "" {
 		p.Flags = append(p.Flags, "攻擊附帶"+k)
+	}
+	for _, class := range m.AgroGfx {
+		p.Flags = append(p.Flags, "主動攻擊"+className(int16(class)))
+	}
+	if next := a.data.cat.monster(m.TransformID); next != nil {
+		p.Flags = append(p.Flags, "被打倒後變成 "+next.Name)
+	}
+	for _, from := range a.data.cat.monsters {
+		if from.TransformID == m.NpcID {
+			p.Flags = append(p.Flags, fmt.Sprintf("由 %s（%d）變身而來", from.Name, from.NpcID))
+		}
 	}
 
 	for _, s := range a.data.cat.spawns[m.NpcID] {

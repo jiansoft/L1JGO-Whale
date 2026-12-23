@@ -181,7 +181,7 @@ func (s *ItemGroundSystem) DropItem(sess *net.Session, player *world.PlayerInfo,
 		MapID:      player.MapID,
 		ShowID:     player.ShowID,
 		OwnerID:    player.CharID,
-		TTL:        5 * 60 * 5, // 5 分鐘（200ms tick）
+		TTL:        groundItemTTL,
 		NoExpire:   inHouse,
 	}
 	s.deps.World.AddGroundItem(gndItem)

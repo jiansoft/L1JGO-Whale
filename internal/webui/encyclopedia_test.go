@@ -71,6 +71,18 @@ func TestEncyclopediaPagesWithRealData(t *testing.T) {
 	if _, body := get("/monsters/45549"); !strings.Contains(body, "7～50") || !strings.Contains(body, "等級 × 等級") || !strings.Contains(body, "緩速與吸魔無效") {
 		t.Error("怪物頁沒有顯示等級範圍")
 	}
+	// 炎魔（45752）被打倒後變成 45753，兩邊的頁面都要看得出來
+	for id, want := range map[int][]string{
+		45752: {"被打倒後變成 炎魔", "看得到隱身"}, 45753: {"由 炎魔（45752）變身而來"}, 45600: {"主動攻擊王族", "主動攻擊黑暗精靈"},
+		45189: {"會變成目標的樣子"}, 45393: {"會瞬移"}, 45060: {"會撿走地上道具"}, 45672: {"二段加速"},
+	} {
+		_, body := get("/monsters/" + strconv.Itoa(id))
+		for _, text := range want {
+			if !strings.Contains(body, text) {
+				t.Errorf("怪物 %d 的頁面沒有「%s」", id, text)
+			}
+		}
+	}
 	for _, m := range gd.cat.monsters {
 		if m.HPR > 0 && m.MPR > 0 && m.DamageReduction > 0 {
 			_, body := get("/monsters/" + strconv.Itoa(int(m.NpcID)))

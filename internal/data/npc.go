@@ -53,13 +53,26 @@ type NpcTemplate struct {
 	Tameable       bool   `yaml:"tameable"`
 	Hard           bool   `yaml:"hard"`
 	CantResurrect  bool   `yaml:"cant_resurrect"`
-	PoisonAtk      byte   `yaml:"poison_atk"` // 毒攻擊類型: 0=無, 1=傷害毒, 2=沉默毒, 4=麻痺毒
-	FireRes        int16  `yaml:"fire_res"`   // 火抗
-	WaterRes       int16  `yaml:"water_res"`  // 水抗
-	WindRes        int16  `yaml:"wind_res"`   // 風抗
-	EarthRes       int16  `yaml:"earth_res"`  // 地抗
-	WeakAttr       int16  `yaml:"weak_attr"`  // 害怕屬性 bitmask：1=地, 2=火, 4=水, 8=風
-	LightSize      int16  `yaml:"light_size"` // 光源半徑（0=無光源）
+
+	// 行為
+	AgroPoly     bool    `yaml:"agro_poly"`     // 主動攻擊變身中的玩家（只有 agro 的怪物不理會變身的玩家）
+	AgroInvis    bool    `yaml:"agro_invis"`    // 看得到隱身的玩家
+	AgroGfx      []int32 `yaml:"agro_gfx"`      // 主動攻擊特定職業（0=王族 1=騎士 2=妖精 3=法師 4=黑暗妖精）或特定外型編號
+	TransformID  int32   `yaml:"transform_id"`  // 被打倒後變成這種怪物繼續戰鬥，不給經驗也不掉寶
+	TransformGfx int32   `yaml:"transform_gfx"` // 變身時的特效
+	PickupItem   bool    `yaml:"pickup_item"`   // 會撿走地上的道具，打倒牠才能拿回來
+	DigestItem   int     `yaml:"digest_item"`   // 撿走的道具幾秒後消化掉（0=不會）
+	Teleport     bool    `yaml:"teleport"`      // 會瞬移到目標身邊
+	Doppel       bool    `yaml:"doppel"`        // 變形怪：變成目標玩家的樣子
+	BraveSpeed   bool    `yaml:"brave_speed"`   // 二段加速
+
+	PoisonAtk byte  `yaml:"poison_atk"` // 毒攻擊類型: 0=無, 1=傷害毒, 2=沉默毒, 4=麻痺毒
+	FireRes   int16 `yaml:"fire_res"`   // 火抗
+	WaterRes  int16 `yaml:"water_res"`  // 水抗
+	WindRes   int16 `yaml:"wind_res"`   // 風抗
+	EarthRes  int16 `yaml:"earth_res"`  // 地抗
+	WeakAttr  int16 `yaml:"weak_attr"`  // 害怕屬性 bitmask：1=地, 2=火, 4=水, 8=風
+	LightSize int16 `yaml:"light_size"` // 光源半徑（0=無光源）
 
 	DamageReduction int32 `yaml:"damage_reduction"` // 每次受到的物理傷害固定減少的點數
 

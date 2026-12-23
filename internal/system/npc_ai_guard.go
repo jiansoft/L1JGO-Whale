@@ -148,24 +148,24 @@ func (s *NpcAISystem) guardTeleportHome(npc *world.NpcInfo) {
 
 // npcTeleportHome 將怪物瞬移回出生點（附近無玩家時觸發）。
 func (s *NpcAISystem) npcTeleportHome(npc *world.NpcInfo) {
-	oldX, oldY := npc.X, npc.Y
-
-	// 通知舊位置附近玩家：移除 NPC + 解鎖格子
-	oldNearby := s.nearbyNpcViewersAt(npc, oldX, oldY, npc.MapID)
-	rmData := handler.BuildRemoveObject(npc.ID)
-	handler.BroadcastToPlayers(oldNearby, rmData)
-
-	if s.deps.MapData != nil {
-		s.deps.MapData.SetImpassable(npc.MapID, oldX, oldY, false)
-		s.deps.MapData.SetImpassable(npc.SpawnMapID, npc.SpawnX, npc.SpawnY, true)
-	}
-
-	s.world.UpdateNpcPosition(npc.ID, npc.SpawnX, npc.SpawnY, 0)
-	npc.MapID = npc.SpawnMapID
-
 	// 回家時回滿血（Java: NPC 回家 = 重置狀態）
 	npc.HP = npc.MaxHP
 	npc.MP = npc.MaxMP
+	s.npcTeleport(npc, npc.SpawnMapID, npc.SpawnX, npc.SpawnY, 0)
+}
+
+// npcTeleport 讓 NPC 從原地消失並出現在新位置。
+func (s *NpcAISystem) npcTeleport(npc *world.NpcInfo, mapID int16, x, y int32, heading int16) {
+	oldNearby := s.nearbyNpcViewersAt(npc, npc.X, npc.Y, npc.MapID)
+	handler.BroadcastToPlayers(oldNearby, handler.BuildRemoveObject(npc.ID))
+
+	if s.deps.MapData != nil {
+		s.deps.MapData.SetImpassable(npc.MapID, npc.X, npc.Y, false)
+		s.deps.MapData.SetImpassable(mapID, x, y, true)
+	}
+
+	s.world.UpdateNpcPosition(npc.ID, x, y, heading)
+	npc.MapID = mapID
 
 	// 通知新位置附近玩家
 	newNearby := s.nearbyNpcViewersAt(npc, npc.X, npc.Y, npc.MapID)
