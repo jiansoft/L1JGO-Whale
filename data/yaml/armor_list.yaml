@@ -338,7 +338,7 @@ armors:
     material: iron
     weight: 50000
     inv_gfx: 2768
-    grd_gfx: 15243
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -3
     safe_enchant: 4
@@ -3557,7 +3557,7 @@ armors:
     material: iron
     weight: 250000
     inv_gfx: 2774
-    grd_gfx: 15240
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -7
     safe_enchant: 4
@@ -3815,8 +3815,8 @@ armors:
     type: armor
     material: cloth
     weight: 30000
-    inv_gfx: 6130
-    grd_gfx: 12449
+    inv_gfx: 972
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -5888,7 +5888,7 @@ armors:
     material: iron
     weight: 15000
     inv_gfx: 2786
-    grd_gfx: 15242
+    grd_gfx: 182
     itemdesc_id: 0
     ac: -3
     safe_enchant: 4
@@ -7072,7 +7072,7 @@ armors:
     material: iron
     weight: 15000
     inv_gfx: 2782
-    grd_gfx: 15241
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -9004,7 +9004,7 @@ armors:
     type: amulet
     material: gemstone
     weight: 5000
-    inv_gfx: 7488
+    inv_gfx: 3766
     grd_gfx: 3303
     itemdesc_id: 991
     ac: -2
@@ -22456,7 +22456,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -4
     safe_enchant: -1
@@ -22493,7 +22493,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -9
     safe_enchant: -1
@@ -22678,7 +22678,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -4
     safe_enchant: -1
@@ -22715,7 +22715,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -5
     safe_enchant: -1
@@ -22752,7 +22752,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -6
     safe_enchant: -1
@@ -22789,7 +22789,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -7
     safe_enchant: -1
@@ -23973,7 +23973,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -10
     safe_enchant: -1
@@ -24010,7 +24010,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -26378,7 +26378,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -3
     safe_enchant: -1
@@ -26415,7 +26415,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -3
     safe_enchant: -1
@@ -26452,7 +26452,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -3
     safe_enchant: -1
@@ -27784,7 +27784,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -31410,7 +31410,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5670
-    grd_gfx: 12451
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -31447,7 +31447,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -5
     safe_enchant: -1
@@ -31484,7 +31484,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -6
     safe_enchant: -1
@@ -31521,7 +31521,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -7
     safe_enchant: -1
@@ -31558,7 +31558,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -9
     safe_enchant: -1
@@ -31595,7 +31595,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -10
     safe_enchant: -1
@@ -31632,7 +31632,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -31669,7 +31669,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -31706,7 +31706,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5668
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -31743,7 +31743,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -4
     safe_enchant: -1
@@ -31780,7 +31780,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -5
     safe_enchant: -1
@@ -31817,7 +31817,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -6
     safe_enchant: -1
@@ -31854,7 +31854,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -7
     safe_enchant: -1
@@ -31891,7 +31891,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -9
     safe_enchant: -1
@@ -31928,7 +31928,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -10
     safe_enchant: -1
@@ -31965,7 +31965,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -32002,7 +32002,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -32039,7 +32039,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 5666
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -37033,8 +37033,8 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 5960
-    grd_gfx: 12263
+    inv_gfx: 1514
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -37070,8 +37070,8 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 5964
-    grd_gfx: 12263
+    inv_gfx: 1514
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -37107,8 +37107,8 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 5958
-    grd_gfx: 12263
+    inv_gfx: 1514
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -37144,8 +37144,8 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 5962
-    grd_gfx: 12263
+    inv_gfx: 1514
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -37181,7 +37181,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -4
@@ -37218,7 +37218,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -5
@@ -37255,7 +37255,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -6
@@ -37292,7 +37292,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -7
@@ -37329,7 +37329,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -8
@@ -37366,7 +37366,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -9
@@ -37403,7 +37403,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -10
@@ -37440,7 +37440,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -11
@@ -37477,7 +37477,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -12
@@ -37514,7 +37514,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5967
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -13
@@ -37551,7 +37551,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -4
@@ -37588,7 +37588,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -5
@@ -37625,7 +37625,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -6
@@ -37662,7 +37662,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -7
@@ -37699,7 +37699,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -8
@@ -37736,7 +37736,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -9
@@ -37773,7 +37773,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -10
@@ -37810,7 +37810,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -11
@@ -37847,7 +37847,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -12
@@ -37884,7 +37884,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5969
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -13
@@ -37921,7 +37921,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -13
@@ -37958,7 +37958,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -4
@@ -37995,7 +37995,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -5
@@ -38032,7 +38032,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -6
@@ -38069,7 +38069,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -7
@@ -38106,7 +38106,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -8
@@ -38143,7 +38143,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -9
@@ -38180,7 +38180,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -10
@@ -38217,7 +38217,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -11
@@ -38254,7 +38254,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5966
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -12
@@ -38291,7 +38291,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -4
@@ -38328,7 +38328,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -5
@@ -38365,7 +38365,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -6
@@ -38402,7 +38402,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -7
@@ -38439,7 +38439,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -8
@@ -38476,7 +38476,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -9
@@ -38513,7 +38513,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -10
@@ -38550,7 +38550,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -11
@@ -38587,7 +38587,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -12
@@ -38624,7 +38624,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10
-    inv_gfx: 5968
+    inv_gfx: 1514
     grd_gfx: 9
     itemdesc_id: 0
     ac: -13
@@ -40104,7 +40104,7 @@ armors:
     type: armor
     material: blackmithril
     weight: 100000
-    inv_gfx: 5706
+    inv_gfx: 51
     grd_gfx: 11719
     itemdesc_id: 0
     ac: -13
@@ -40141,7 +40141,7 @@ armors:
     type: armor
     material: blackmithril
     weight: 20000
-    inv_gfx: 5708
+    inv_gfx: 1077
     grd_gfx: 11718
     itemdesc_id: 0
     ac: -11
@@ -40178,7 +40178,7 @@ armors:
     type: armor
     material: blackmithril
     weight: 120000
-    inv_gfx: 5710
+    inv_gfx: 89
     grd_gfx: 11716
     itemdesc_id: 0
     ac: -14
@@ -40215,7 +40215,7 @@ armors:
     type: armor
     material: blackmithril
     weight: 170000
-    inv_gfx: 5712
+    inv_gfx: 73
     grd_gfx: 11717
     itemdesc_id: 0
     ac: -15
@@ -40252,8 +40252,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40289,8 +40289,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40326,8 +40326,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40363,8 +40363,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40400,8 +40400,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40437,8 +40437,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40474,8 +40474,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40511,8 +40511,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40548,8 +40548,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40585,8 +40585,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6607
-    grd_gfx: 12989
+    inv_gfx: 4036
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40622,8 +40622,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40659,8 +40659,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40696,8 +40696,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40733,8 +40733,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40770,8 +40770,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40807,8 +40807,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40844,8 +40844,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40881,8 +40881,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40918,8 +40918,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -40955,8 +40955,8 @@ armors:
     type: runeword_right
     material: gemstone
     weight: 1000
-    inv_gfx: 6609
-    grd_gfx: 12989
+    inv_gfx: 866
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -41103,7 +41103,7 @@ armors:
     type: ring
     material: platinum
     weight: 1000
-    inv_gfx: 5704
+    inv_gfx: 1236
     grd_gfx: 3793
     itemdesc_id: 0
     ac: 0
@@ -41140,7 +41140,7 @@ armors:
     type: amulet
     material: platinum
     weight: 1000
-    inv_gfx: 5714
+    inv_gfx: 304
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
@@ -41399,7 +41399,7 @@ armors:
     type: runeword_middle
     material: silver
     weight: 0
-    inv_gfx: 4901
+    inv_gfx: 4795
     grd_gfx: 6961
     itemdesc_id: 0
     ac: 0
@@ -41436,7 +41436,7 @@ armors:
     type: runeword_middle
     material: silver
     weight: 0
-    inv_gfx: 4901
+    inv_gfx: 4795
     grd_gfx: 6961
     itemdesc_id: 0
     ac: -1
@@ -41473,7 +41473,7 @@ armors:
     type: runeword_middle
     material: silver
     weight: 0
-    inv_gfx: 4901
+    inv_gfx: 4795
     grd_gfx: 6961
     itemdesc_id: 0
     ac: -2
@@ -41510,7 +41510,7 @@ armors:
     type: runeword_middle
     material: silver
     weight: 0
-    inv_gfx: 4901
+    inv_gfx: 4795
     grd_gfx: 6961
     itemdesc_id: 0
     ac: -3
@@ -41547,7 +41547,7 @@ armors:
     type: runeword_middle
     material: silver
     weight: 0
-    inv_gfx: 4901
+    inv_gfx: 4795
     grd_gfx: 6961
     itemdesc_id: 0
     ac: -4
@@ -41584,7 +41584,7 @@ armors:
     type: runeword_middle
     material: silver
     weight: 0
-    inv_gfx: 4901
+    inv_gfx: 4795
     grd_gfx: 6961
     itemdesc_id: 0
     ac: -5
@@ -41621,8 +41621,8 @@ armors:
     type: pants
     material: iron
     weight: 120000
-    inv_gfx: 6770
-    grd_gfx: 13294
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -41658,8 +41658,8 @@ armors:
     type: pants
     material: leather
     weight: 120000
-    inv_gfx: 6977
-    grd_gfx: 13587
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -41695,8 +41695,8 @@ armors:
     type: pants
     material: leather
     weight: 120000
-    inv_gfx: 6975
-    grd_gfx: 13585
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -41732,8 +41732,8 @@ armors:
     type: pants
     material: leather
     weight: 120000
-    inv_gfx: 6981
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -41769,8 +41769,8 @@ armors:
     type: pants
     material: leather
     weight: 120000
-    inv_gfx: 6979
-    grd_gfx: 13588
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -41806,8 +41806,8 @@ armors:
     type: pants
     material: cloth
     weight: 120000
-    inv_gfx: 6778
-    grd_gfx: 13300
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -41843,7 +41843,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -41880,7 +41880,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -41917,7 +41917,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -41954,7 +41954,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -41991,7 +41991,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: -3
@@ -42028,7 +42028,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -42065,7 +42065,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -42102,7 +42102,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -42139,7 +42139,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -42176,7 +42176,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -42213,7 +42213,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -42250,7 +42250,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -42287,7 +42287,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: -3
@@ -42324,7 +42324,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -42361,7 +42361,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -42398,7 +42398,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -42731,7 +42731,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -42768,7 +42768,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -42805,7 +42805,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -42842,7 +42842,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -42879,7 +42879,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: -3
@@ -42916,7 +42916,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -42953,7 +42953,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -42990,7 +42990,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -43027,7 +43027,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -43064,7 +43064,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -43101,7 +43101,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -43138,7 +43138,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -43175,7 +43175,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: -3
@@ -43212,7 +43212,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -43249,7 +43249,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -43286,7 +43286,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -43323,7 +43323,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -43360,7 +43360,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -43397,7 +43397,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -43434,7 +43434,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -43471,7 +43471,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: -3
@@ -43508,7 +43508,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -43545,7 +43545,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -43582,7 +43582,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4799
+    inv_gfx: 4795
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -43619,7 +43619,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -43656,7 +43656,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -43693,7 +43693,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -43730,7 +43730,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -43767,7 +43767,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: -3
@@ -43804,7 +43804,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -43841,7 +43841,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -43878,7 +43878,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4803
+    inv_gfx: 4795
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -44211,7 +44211,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44248,7 +44248,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44285,7 +44285,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44322,7 +44322,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44359,7 +44359,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: -3
@@ -44396,7 +44396,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44433,7 +44433,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44470,7 +44470,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4797
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44507,7 +44507,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44544,7 +44544,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44581,7 +44581,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44618,7 +44618,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44655,7 +44655,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: -3
@@ -44692,7 +44692,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44729,7 +44729,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44766,7 +44766,7 @@ armors:
     type: runeword_middle
     material: gemstone
     weight: 1000
-    inv_gfx: 4805
+    inv_gfx: 4795
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -44804,7 +44804,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 2839
-    grd_gfx: 12450
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -3
     safe_enchant: 4
@@ -44841,7 +44841,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 2841
-    grd_gfx: 12452
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -3
     safe_enchant: 4
@@ -44878,7 +44878,7 @@ armors:
     material: leather
     weight: 15000
     inv_gfx: 2835
-    grd_gfx: 12454
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -3
     safe_enchant: 4
@@ -45062,7 +45062,7 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 6830
+    inv_gfx: 1036
     grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
@@ -45099,8 +45099,8 @@ armors:
     type: glove
     material: leather
     weight: 18000
-    inv_gfx: 6560
-    grd_gfx: 12890
+    inv_gfx: 2624
+    grd_gfx: 182
     itemdesc_id: 0
     ac: -3
     safe_enchant: 4
@@ -45136,8 +45136,8 @@ armors:
     type: glove
     material: leather
     weight: 18000
-    inv_gfx: 6562
-    grd_gfx: 12890
+    inv_gfx: 2624
+    grd_gfx: 182
     itemdesc_id: 0
     ac: 0
     safe_enchant: 4
@@ -45173,7 +45173,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 6276
+    inv_gfx: 3766
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
@@ -45210,7 +45210,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 6278
+    inv_gfx: 3766
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
@@ -45247,7 +45247,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 6274
+    inv_gfx: 3766
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
@@ -45284,7 +45284,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 6280
+    inv_gfx: 3766
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
@@ -45321,7 +45321,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 6276
+    inv_gfx: 3766
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
@@ -45358,7 +45358,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 6278
+    inv_gfx: 3766
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
@@ -45395,7 +45395,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 6274
+    inv_gfx: 3766
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
@@ -45432,7 +45432,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 6280
+    inv_gfx: 3766
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
@@ -45839,8 +45839,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -45876,8 +45876,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -45913,8 +45913,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -45950,8 +45950,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -45987,8 +45987,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -46024,8 +46024,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -46061,8 +46061,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -46098,8 +46098,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -46135,8 +46135,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -46172,7 +46172,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6918
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -9
@@ -46209,7 +46209,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6918
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -9
@@ -46246,7 +46246,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6918
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -9
@@ -46283,7 +46283,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6918
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -10
@@ -46320,7 +46320,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6930
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -11
@@ -46357,7 +46357,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6924
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -12
@@ -46394,7 +46394,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6916
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -9
@@ -46431,7 +46431,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6916
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -9
@@ -46468,7 +46468,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6916
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -9
@@ -46505,7 +46505,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6916
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -10
@@ -46542,7 +46542,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6928
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -11
@@ -46579,7 +46579,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6922
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -12
@@ -46616,7 +46616,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6920
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -9
@@ -46653,7 +46653,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6920
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -9
@@ -46690,7 +46690,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6920
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -9
@@ -46727,7 +46727,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6920
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -10
@@ -46764,7 +46764,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6932
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -11
@@ -46801,7 +46801,7 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 6926
+    inv_gfx: 167
     grd_gfx: 4957
     itemdesc_id: 0
     ac: -12
@@ -47874,8 +47874,8 @@ armors:
     type: armor
     material: cloth
     weight: 30000
-    inv_gfx: 6130
-    grd_gfx: 12449
+    inv_gfx: 972
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -7
     safe_enchant: 4
@@ -48207,8 +48207,8 @@ armors:
     type: glove
     material: leather
     weight: 20000
-    inv_gfx: 6732
-    grd_gfx: 13223
+    inv_gfx: 1911
+    grd_gfx: 182
     itemdesc_id: 0
     ac: -3
     safe_enchant: 6
@@ -48244,8 +48244,8 @@ armors:
     type: helm
     material: iron
     weight: 35000
-    inv_gfx: 5808
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -49169,8 +49169,8 @@ armors:
     type: talisman2
     material: gold
     weight: 1000
-    inv_gfx: 7253
-    grd_gfx: 14158
+    inv_gfx: 2867
+    grd_gfx: 3684
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -49206,8 +49206,8 @@ armors:
     type: talisman2
     material: gold
     weight: 1000
-    inv_gfx: 7250
-    grd_gfx: 14158
+    inv_gfx: 2867
+    grd_gfx: 3684
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -49243,8 +49243,8 @@ armors:
     type: talisman2
     material: gold
     weight: 1000
-    inv_gfx: 7251
-    grd_gfx: 14158
+    inv_gfx: 2867
+    grd_gfx: 3684
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -49280,7 +49280,7 @@ armors:
     type: talisman3
     material: gold
     weight: 1000
-    inv_gfx: 7252
+    inv_gfx: 4037
     grd_gfx: 4682
     itemdesc_id: 0
     ac: 0
@@ -49354,7 +49354,7 @@ armors:
     type: boots
     material: mithril
     weight: 5000
-    inv_gfx: 5768
+    inv_gfx: 2166
     grd_gfx: 4242
     itemdesc_id: 0
     ac: -11
@@ -49650,7 +49650,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -1
@@ -49687,7 +49687,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -1
@@ -49724,7 +49724,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -2
@@ -49761,7 +49761,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -3
@@ -49798,7 +49798,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -4
@@ -49835,7 +49835,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -5
@@ -49872,7 +49872,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -1
@@ -49909,7 +49909,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -1
@@ -49946,7 +49946,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -2
@@ -49983,7 +49983,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -3
@@ -50020,7 +50020,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -4
@@ -50057,7 +50057,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -5
@@ -50094,7 +50094,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -1
@@ -50131,7 +50131,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -1
@@ -50168,7 +50168,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -2
@@ -50205,7 +50205,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -3
@@ -50242,7 +50242,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -4
@@ -50279,7 +50279,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 3978
+    inv_gfx: 668
     grd_gfx: 6680
     itemdesc_id: 0
     ac: -5
@@ -51574,7 +51574,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10000
-    inv_gfx: 6556
+    inv_gfx: 3553
     grd_gfx: 7326
     itemdesc_id: 0
     ac: -1
@@ -51611,7 +51611,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 7325
     itemdesc_id: 0
     ac: -1
@@ -51648,7 +51648,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -1
@@ -51685,7 +51685,7 @@ armors:
     type: cloak
     material: cloth
     weight: 10000
-    inv_gfx: 6548
+    inv_gfx: 3553
     grd_gfx: 7324
     itemdesc_id: 0
     ac: -1
@@ -52093,7 +52093,7 @@ armors:
     material: leather
     weight: 50000
     inv_gfx: 2812
-    grd_gfx: 14490
+    grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
     safe_enchant: 4
@@ -52130,7 +52130,7 @@ armors:
     material: leather
     weight: 50000
     inv_gfx: 2810
-    grd_gfx: 14490
+    grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
     safe_enchant: 4
@@ -52167,7 +52167,7 @@ armors:
     material: leather
     weight: 50000
     inv_gfx: 2814
-    grd_gfx: 14490
+    grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
     safe_enchant: 4
@@ -52204,7 +52204,7 @@ armors:
     material: leather
     weight: 50000
     inv_gfx: 2813
-    grd_gfx: 14490
+    grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
     safe_enchant: 4
@@ -53646,8 +53646,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: -1
@@ -53683,8 +53683,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: -1
@@ -53720,8 +53720,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: -1
@@ -53757,8 +53757,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: -1
@@ -53794,8 +53794,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -6
     safe_enchant: -1
@@ -53831,8 +53831,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -7
     safe_enchant: -1
@@ -53868,8 +53868,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -8
     safe_enchant: -1
@@ -53905,8 +53905,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -9
     safe_enchant: -1
@@ -53942,8 +53942,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -10
     safe_enchant: -1
@@ -53979,8 +53979,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -54016,8 +54016,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -54053,8 +54053,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7781
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -54090,8 +54090,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: -1
@@ -54127,8 +54127,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -6
     safe_enchant: -1
@@ -54164,8 +54164,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -7
     safe_enchant: -1
@@ -54201,8 +54201,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -8
     safe_enchant: -1
@@ -54238,8 +54238,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -9
     safe_enchant: -1
@@ -54275,8 +54275,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -10
     safe_enchant: -1
@@ -54312,8 +54312,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -54349,8 +54349,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -54386,8 +54386,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7779
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -54423,8 +54423,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: -1
@@ -54460,8 +54460,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -6
     safe_enchant: -1
@@ -54497,8 +54497,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -7
     safe_enchant: -1
@@ -54534,8 +54534,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -8
     safe_enchant: -1
@@ -54571,8 +54571,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -9
     safe_enchant: -1
@@ -54608,8 +54608,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -10
     safe_enchant: -1
@@ -54645,8 +54645,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -54682,8 +54682,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -54719,8 +54719,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7785
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -54756,7 +54756,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 6486
+    inv_gfx: 2675
     grd_gfx: 3793
     itemdesc_id: 0
     ac: 0
@@ -54793,7 +54793,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 6488
+    inv_gfx: 2675
     grd_gfx: 3793
     itemdesc_id: 0
     ac: 0
@@ -54905,7 +54905,7 @@ armors:
     material: none
     weight: 150000
     inv_gfx: 5237
-    grd_gfx: 15003
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -7
     safe_enchant: 4
@@ -55090,7 +55090,7 @@ armors:
     material: none
     weight: 150000
     inv_gfx: 5237
-    grd_gfx: 15003
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -8
     safe_enchant: 4
@@ -55200,8 +55200,8 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6465
-    grd_gfx: 12634
+    inv_gfx: 265
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -2
     safe_enchant: 4
@@ -55237,8 +55237,8 @@ armors:
     type: helm
     material: iron
     weight: 30000
-    inv_gfx: 6459
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -2
     safe_enchant: 4
@@ -55274,7 +55274,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6264
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -55311,7 +55311,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6264
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -55348,7 +55348,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6264
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -55385,7 +55385,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6264
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -55422,7 +55422,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6264
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -55459,7 +55459,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6264
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: 0
@@ -55496,7 +55496,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6266
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -55533,7 +55533,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6266
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -55570,7 +55570,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6266
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -55607,7 +55607,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6266
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -55644,7 +55644,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6266
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -55681,7 +55681,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6266
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: 0
@@ -55718,7 +55718,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6268
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -55755,7 +55755,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6268
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -55792,7 +55792,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6268
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -55829,7 +55829,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6268
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -55866,7 +55866,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6268
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -55903,7 +55903,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 6268
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: 0
@@ -55940,7 +55940,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4323
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: -2
@@ -55977,7 +55977,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4323
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: -3
@@ -56014,7 +56014,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4323
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: -4
@@ -56051,7 +56051,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4323
+    inv_gfx: 5592
     grd_gfx: 11283
     itemdesc_id: 0
     ac: -6
@@ -56088,7 +56088,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4321
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: -2
@@ -56125,7 +56125,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4321
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: -3
@@ -56162,7 +56162,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4321
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: -4
@@ -56199,7 +56199,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4321
+    inv_gfx: 5592
     grd_gfx: 11285
     itemdesc_id: 0
     ac: -6
@@ -56236,7 +56236,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4319
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: -2
@@ -56273,7 +56273,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4319
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: -3
@@ -56310,7 +56310,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4319
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: -4
@@ -56347,7 +56347,7 @@ armors:
     type: runeword_left
     material: gemstone
     weight: 1000
-    inv_gfx: 4319
+    inv_gfx: 5592
     grd_gfx: 11286
     itemdesc_id: 0
     ac: -6
@@ -56384,7 +56384,7 @@ armors:
     type: earring
     material: gold
     weight: 1000
-    inv_gfx: 7469
+    inv_gfx: 3240
     grd_gfx: 10861
     itemdesc_id: 0
     ac: -1
@@ -56421,7 +56421,7 @@ armors:
     type: earring
     material: gold
     weight: 1000
-    inv_gfx: 7473
+    inv_gfx: 3240
     grd_gfx: 10861
     itemdesc_id: 0
     ac: -1
@@ -56458,7 +56458,7 @@ armors:
     type: earring
     material: gold
     weight: 1000
-    inv_gfx: 7475
+    inv_gfx: 3240
     grd_gfx: 10861
     itemdesc_id: 0
     ac: -1
@@ -56495,7 +56495,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 7504
+    inv_gfx: 1188
     grd_gfx: 10861
     itemdesc_id: 0
     ac: -2
@@ -56532,7 +56532,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 7506
+    inv_gfx: 1190
     grd_gfx: 10861
     itemdesc_id: 0
     ac: -2
@@ -56569,7 +56569,7 @@ armors:
     type: amulet
     material: gold
     weight: 5000
-    inv_gfx: 7500
+    inv_gfx: 1187
     grd_gfx: 10861
     itemdesc_id: 0
     ac: -2
@@ -56643,8 +56643,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7793
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -14
     safe_enchant: -1
@@ -56680,8 +56680,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7793
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -15
     safe_enchant: -1
@@ -56717,8 +56717,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7791
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -14
     safe_enchant: -1
@@ -56754,8 +56754,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7791
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -15
     safe_enchant: -1
@@ -56791,8 +56791,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7797
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -14
     safe_enchant: -1
@@ -56828,8 +56828,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7791
-    grd_gfx: 15171
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -56865,8 +56865,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7797
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -15
     safe_enchant: -1
@@ -56902,8 +56902,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7797
-    grd_gfx: 13586
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -56939,8 +56939,8 @@ armors:
     type: pants
     material: leather
     weight: 150000
-    inv_gfx: 7793
-    grd_gfx: 15172
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -56976,8 +56976,8 @@ armors:
     type: pants
     material: mineral
     weight: 120000
-    inv_gfx: 7337
-    grd_gfx: 14400
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -57013,8 +57013,8 @@ armors:
     type: boots
     material: mineral
     weight: 50000
-    inv_gfx: 7339
-    grd_gfx: 14398
+    inv_gfx: 2782
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -57050,8 +57050,8 @@ armors:
     type: cloak
     material: mineral
     weight: 1000
-    inv_gfx: 7338
-    grd_gfx: 14399
+    inv_gfx: 265
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -57087,8 +57087,8 @@ armors:
     type: glove
     material: mineral
     weight: 25000
-    inv_gfx: 7340
-    grd_gfx: 14401
+    inv_gfx: 1911
+    grd_gfx: 182
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -57124,8 +57124,8 @@ armors:
     type: pants
     material: leather
     weight: 120000
-    inv_gfx: 7331
-    grd_gfx: 14394
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -57161,8 +57161,8 @@ armors:
     type: boots
     material: leather
     weight: 50000
-    inv_gfx: 7333
-    grd_gfx: 14392
+    inv_gfx: 2782
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -57198,8 +57198,8 @@ armors:
     type: cloak
     material: leather
     weight: 1000
-    inv_gfx: 7332
-    grd_gfx: 14393
+    inv_gfx: 265
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
@@ -57235,8 +57235,8 @@ armors:
     type: glove
     material: leather
     weight: 25000
-    inv_gfx: 7334
-    grd_gfx: 14395
+    inv_gfx: 1911
+    grd_gfx: 182
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -57309,7 +57309,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 7760
+    inv_gfx: 668
     grd_gfx: 6954
     itemdesc_id: 0
     ac: 0
@@ -57346,7 +57346,7 @@ armors:
     type: ring
     material: gold
     weight: 5000
-    inv_gfx: 7762
+    inv_gfx: 626
     grd_gfx: 6960
     itemdesc_id: 3268
     ac: 1
@@ -57383,8 +57383,8 @@ armors:
     type: pants
     material: leather
     weight: 120000
-    inv_gfx: 6770
-    grd_gfx: 13294
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -57420,8 +57420,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8195
-    grd_gfx: 15488
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57457,8 +57457,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8195
-    grd_gfx: 15488
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57494,8 +57494,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8195
-    grd_gfx: 15488
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57531,8 +57531,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8195
-    grd_gfx: 15488
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57568,8 +57568,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8199
-    grd_gfx: 15489
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57605,8 +57605,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8199
-    grd_gfx: 15489
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57642,8 +57642,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8199
-    grd_gfx: 15489
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57679,8 +57679,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8197
-    grd_gfx: 15486
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57716,8 +57716,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8197
-    grd_gfx: 15486
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57753,8 +57753,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8197
-    grd_gfx: 15486
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57790,8 +57790,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 7554
-    grd_gfx: 14771
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57827,8 +57827,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 7554
-    grd_gfx: 14771
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57864,8 +57864,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 7554
-    grd_gfx: 14771
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57901,8 +57901,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8201
-    grd_gfx: 15487
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57938,8 +57938,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8201
-    grd_gfx: 15487
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -57975,8 +57975,8 @@ armors:
     type: guarder
     material: bone
     weight: 10000
-    inv_gfx: 8201
-    grd_gfx: 15487
+    inv_gfx: 4187
+    grd_gfx: 7046
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -58049,8 +58049,8 @@ armors:
     type: talisman3
     material: gemstone
     weight: 1000
-    inv_gfx: 5828
-    grd_gfx: 14397
+    inv_gfx: 4037
+    grd_gfx: 4358
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -58493,8 +58493,8 @@ armors:
     type: belt
     material: gemstone
     weight: 50000
-    inv_gfx: 7382
-    grd_gfx: 14490
+    inv_gfx: 6074
+    grd_gfx: 1165
     itemdesc_id: 0
     ac: -2
     safe_enchant: 4
@@ -59011,7 +59011,7 @@ armors:
     type: armor
     material: wood
     weight: 200000
-    inv_gfx: 5911
+    inv_gfx: 2653
     grd_gfx: 12216
     itemdesc_id: 0
     ac: -19
@@ -59418,8 +59418,8 @@ armors:
     type: pants
     material: leather
     weight: 120000
-    inv_gfx: 6784
-    grd_gfx: 13294
+    inv_gfx: 3058
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -4
     safe_enchant: 4
@@ -60676,8 +60676,8 @@ armors:
     type: talisman2
     material: gold
     weight: 1000
-    inv_gfx: 7253
-    grd_gfx: 14158
+    inv_gfx: 2867
+    grd_gfx: 3684
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -60713,8 +60713,8 @@ armors:
     type: talisman
     material: gold
     weight: 5000
-    inv_gfx: 7194
-    grd_gfx: 12266
+    inv_gfx: 1036
+    grd_gfx: 3371
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -60972,8 +60972,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8577
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -61009,8 +61009,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8577
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -61046,8 +61046,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8583
-    grd_gfx: 12365
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -61083,8 +61083,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8573
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -61120,8 +61120,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8573
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -61157,8 +61157,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8579
-    grd_gfx: 12365
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -61194,8 +61194,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8575
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -61231,8 +61231,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8575
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -61268,8 +61268,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8581
-    grd_gfx: 12365
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -61305,8 +61305,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8577
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -11
     safe_enchant: -1
@@ -61342,8 +61342,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8577
-    grd_gfx: 12636
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -12
     safe_enchant: -1
@@ -61379,8 +61379,8 @@ armors:
     type: helm
     material: steel
     weight: 10000
-    inv_gfx: 8583
-    grd_gfx: 12365
+    inv_gfx: 1050
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -13
     safe_enchant: -1
@@ -61416,7 +61416,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -6
@@ -61453,7 +61453,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -7
@@ -61490,7 +61490,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -8
@@ -61527,7 +61527,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -9
@@ -61564,7 +61564,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -10
@@ -61601,7 +61601,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -11
@@ -61638,7 +61638,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -12
@@ -61675,7 +61675,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -13
@@ -61712,7 +61712,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -14
@@ -61749,7 +61749,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6554
+    inv_gfx: 3553
     grd_gfx: 4325
     itemdesc_id: 0
     ac: -15
@@ -61786,7 +61786,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -6
@@ -61823,7 +61823,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -7
@@ -61860,7 +61860,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -8
@@ -61897,7 +61897,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -9
@@ -61934,7 +61934,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -10
@@ -61971,7 +61971,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -11
@@ -62008,7 +62008,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -12
@@ -62045,7 +62045,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -13
@@ -62082,7 +62082,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -14
@@ -62119,7 +62119,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6552
+    inv_gfx: 3553
     grd_gfx: 7327
     itemdesc_id: 0
     ac: -15
@@ -62156,7 +62156,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -6
@@ -62193,7 +62193,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -7
@@ -62230,7 +62230,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -8
@@ -62267,7 +62267,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -9
@@ -62304,7 +62304,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -10
@@ -62341,7 +62341,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -11
@@ -62378,7 +62378,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -12
@@ -62415,7 +62415,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -13
@@ -62452,7 +62452,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -14
@@ -62489,7 +62489,7 @@ armors:
     type: cloak
     material: cloth
     weight: 15000
-    inv_gfx: 6550
+    inv_gfx: 3553
     grd_gfx: 7328
     itemdesc_id: 0
     ac: -15
@@ -62637,7 +62637,7 @@ armors:
     type: runeword_left
     material: gold
     weight: 1000
-    inv_gfx: 8647
+    inv_gfx: 5592
     grd_gfx: 4682
     itemdesc_id: 0
     ac: 0
@@ -62822,8 +62822,8 @@ armors:
     type: talisman2
     material: gold
     weight: 1000
-    inv_gfx: 7251
-    grd_gfx: 14158
+    inv_gfx: 2867
+    grd_gfx: 3684
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -62860,7 +62860,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4038
-    grd_gfx: 14158
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -62897,7 +62897,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4038
-    grd_gfx: 14158
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -62934,7 +62934,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4038
-    grd_gfx: 14158
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -62971,7 +62971,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4037
-    grd_gfx: 14158
+    grd_gfx: 4358
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -63008,7 +63008,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4037
-    grd_gfx: 14158
+    grd_gfx: 4358
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -63045,7 +63045,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4037
-    grd_gfx: 14158
+    grd_gfx: 4358
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -63082,7 +63082,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4036
-    grd_gfx: 14158
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -63119,7 +63119,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4036
-    grd_gfx: 14158
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -63156,7 +63156,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4036
-    grd_gfx: 14158
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -63193,7 +63193,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4039
-    grd_gfx: 14158
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -63230,7 +63230,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4039
-    grd_gfx: 14158
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -63267,7 +63267,7 @@ armors:
     material: gold
     weight: 1000
     inv_gfx: 4039
-    grd_gfx: 14158
+    grd_gfx: 22
     itemdesc_id: 0
     ac: 0
     safe_enchant: -1
@@ -63303,8 +63303,8 @@ armors:
     type: armor
     material: cloth
     weight: 3000
-    inv_gfx: 6130
-    grd_gfx: 12449
+    inv_gfx: 972
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -7
     safe_enchant: 6
@@ -63341,7 +63341,7 @@ armors:
     material: iron
     weight: 50000
     inv_gfx: 2768
-    grd_gfx: 15243
+    grd_gfx: 18
     itemdesc_id: 0
     ac: -3
     safe_enchant: 4
@@ -63378,7 +63378,7 @@ armors:
     material: iron
     weight: 250000
     inv_gfx: 2774
-    grd_gfx: 15240
+    grd_gfx: 9
     itemdesc_id: 0
     ac: -7
     safe_enchant: 4
@@ -63415,7 +63415,7 @@ armors:
     material: iron
     weight: 15000
     inv_gfx: 2786
-    grd_gfx: 15242
+    grd_gfx: 182
     itemdesc_id: 0
     ac: -3
     safe_enchant: 4
@@ -63452,7 +63452,7 @@ armors:
     material: iron
     weight: 15000
     inv_gfx: 2782
-    grd_gfx: 15241
+    grd_gfx: 25
     itemdesc_id: 0
     ac: -5
     safe_enchant: 4
