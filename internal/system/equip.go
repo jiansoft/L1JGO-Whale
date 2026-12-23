@@ -494,6 +494,14 @@ func (s *EquipSystem) updateArmorSetOnUnequip(player *world.PlayerInfo) (brokenP
 	return 0
 }
 
+// itemDmgMod 是一件裝備本身的額外傷害，包含 NPC 魔法附加、不含強化等級。
+func itemDmgMod(info *data.ItemInfo, item *world.InvItem) int {
+	if item.DmgByMagic > 0 && item.DmgMagicExpiry > 0 {
+		return info.DmgMod + int(item.DmgByMagic)
+	}
+	return info.DmgMod
+}
+
 // applyItemPowerBonuses 為單一已裝備物品套用 L1ItemPower 強化加成到 stats。
 // Java: L1ItemPower.getMr/getMpr/getSp/getHitModifierByArmor/get_addhp/getDamageReduction。
 //
@@ -596,16 +604,12 @@ func calcEquipStats(player *world.PlayerInfo, items *data.ItemTable, armorSets *
 			stats.AC += info.AC - int(invItem.EnchantLvl)
 		}
 		stats.HitMod += info.HitMod
-		stats.DmgMod += info.DmgMod
 		// 武器衝裝加成
 		if i == world.SlotWeapon && invItem.EnchantLvl > 0 {
 			stats.HitMod += int(invItem.EnchantLvl) / 2
 			stats.DmgMod += int(invItem.EnchantLvl)
 		}
-		// NPC 魔法附加加成
-		if invItem.DmgByMagic > 0 && invItem.DmgMagicExpiry > 0 {
-			stats.DmgMod += int(invItem.DmgByMagic)
-		}
+		stats.DmgMod += itemDmgMod(info, invItem)
 		if invItem.HitByMagic > 0 && invItem.DmgMagicExpiry > 0 {
 			stats.HitMod += int(invItem.HitByMagic)
 		}

@@ -34,8 +34,12 @@ func MeleeAttack(ctx CombatContext) CombatResult {
 
 	isHit := rollHit(hitRate, ctx.TargetAC)
 	damage := 0
+	var effect byte
 	if isHit {
 		base := random(1, weaponDmg)
+		if ctx.MaxHitChance > 0 && random(1, 100) <= ctx.MaxHitChance {
+			base = weaponDmg
+		}
 		critChance := lookup(&strCrit, str) // 近戰沒有額外暴擊率來源
 		if baseStr >= 45 {
 			critChance++
@@ -43,7 +47,15 @@ func MeleeAttack(ctx CombatContext) CombatResult {
 		if critChance > 0 && random(0, 99) < critChance {
 			base = weaponDmg * 2
 		}
+		if ctx.MaxHitChance > 0 && base >= weaponDmg { // 自然擲出最大值也算（同 Java）
+			effect = EffectClaw
+		}
 		damage = base + lookup(&strDmg, str) + pureStr + ctx.AttackerDmgMod
+		if ctx.DoubleHitChance > 0 && random(1, 100) <= ctx.DoubleHitChance {
+			// 只有武器本身的傷害加倍，力量與其他裝備的加成不變
+			damage += max(0, base+ctx.WeaponDmgMod)
+			effect = EffectDoubleHit
+		}
 		if ctx.TargetClassType >= 0 {
 			damage -= ACDefense(ctx.TargetClassType, ctx.TargetAC)
 		}
@@ -51,7 +63,7 @@ func MeleeAttack(ctx CombatContext) CombatResult {
 			damage = 1
 		}
 	}
-	return CombatResult{IsHit: isHit, Damage: damage}
+	return CombatResult{IsHit: isHit, Damage: damage, Effect: effect}
 }
 
 // RangedAttack 是玩家弓箭攻擊（原 calc_ranged_attack）。

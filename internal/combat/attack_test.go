@@ -119,6 +119,60 @@ func TestMeleeCriticalDoublesWeaponDamage(t *testing.T) {
 	}
 }
 
+// 黑妖武器：鋼爪提高打出最大傷害的機率，雙刀有機率讓武器本身的傷害加倍。
+func TestMeleeDarkElfWeapons(t *testing.T) {
+	rand.Seed(1)
+	const n = 20000
+	base := CombatContext{AttackerLevel: 99, AttackerSTR: 10, AttackerWeapon: 10, AttackerHitMod: 500, AttackerDmgMod: 9, TargetAC: 10, TargetClassType: -1}
+	flat := strDmg[10] + base.AttackerDmgMod
+	near := func(name string, got int, want float64) {
+		t.Helper()
+		if ratio := float64(got) / n; ratio < want-0.02 || ratio > want+0.02 {
+			t.Errorf("%s 比例 %.3f，應約 %.3f", name, ratio, want)
+		}
+	}
+
+	claw := base
+	claw.MaxHitChance = 33
+	maxed := 0
+	for range n {
+		r := hitOnly(t, func() CombatResult { return MeleeAttack(claw) })
+		if isMax := r.Damage == 10+flat; isMax != (r.Effect == EffectClaw) || r.Damage > 10+flat {
+			t.Fatalf("爪痕特效應只在最大傷害時出現：%+v", r)
+		}
+		if r.Effect == EffectClaw {
+			maxed++
+		}
+	}
+	near("鋼爪最大傷害", maxed, 0.33+0.67*0.1) // 機率觸發，加上自然擲出最大值
+
+	edoryu := base
+	edoryu.DoubleHitChance, edoryu.WeaponDmgMod = 25, 6 // 其餘 3 點來自別的裝備
+	doubled := 0
+	for range n {
+		r := hitOnly(t, func() CombatResult { return MeleeAttack(edoryu) })
+		if r.Effect != EffectDoubleHit {
+			if r.Damage > 10+flat {
+				t.Fatalf("沒有雙擊時傷害過高：%+v", r)
+			}
+			continue
+		}
+		doubled++
+		if low, high := 2*(1+6)+strDmg[10]+3, 2*(10+6)+strDmg[10]+3; r.Damage < low || r.Damage > high || (r.Damage-low)%2 != 0 {
+			t.Fatalf("雙擊只加倍武器傷害，應在 %d~%d：%+v", low, high, r)
+		}
+	}
+	near("雙刀雙擊", doubled, 0.25)
+
+	if r := hitOnly(t, func() CombatResult { return MeleeAttack(base) }); r.Effect != 0 {
+		t.Errorf("一般武器沒有特效：%+v", r)
+	}
+	edoryu.DoubleHitChance, edoryu.WeaponDmgMod, edoryu.AttackerDmgMod = 100, -50, -50
+	if r := hitOnly(t, func() CombatResult { return MeleeAttack(edoryu) }); r.Damage != 1 {
+		t.Errorf("武器傷害為負時雙擊不可倒扣：%+v", r)
+	}
+}
+
 func TestMeleeFistAndMinimumDamage(t *testing.T) {
 	ctx := CombatContext{AttackerLevel: 99, AttackerSTR: 10, AttackerHitMod: 500, AttackerDmgMod: -100, TargetAC: 10, TargetClassType: -1}
 	for range 500 {

@@ -105,6 +105,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	}
 
 	ctx := buildPvPMeleeCombatContext(attacker, target, weaponDmg)
+	applyDarkElfWeaponChance(&ctx, attacker, s.deps.Items)
 	result := s.deps.Scripting.CalcMeleeAttack(ctx)
 
 	damage := int32(result.Damage)
@@ -125,8 +126,8 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	}
 	// 破壞盔甲傷害倍率（Java: L1AttackPc.java:1516-1518 — `_targetPc.hasSkillEffect(ARMOR_BREAK) && isShortDistance()`
 	// 才套用 ConfigSkill.ARMOR_BREAK_DMG(1.58)；`isShortDistance()` 等價於 `_weaponType != 20 && _weaponType != 62`
-	// 即排除 bow(20) 與 claw(62)）。
-	if damage > 0 && target.HasBuff(112) && weaponType != "bow" && weaponType != "claw" {
+	// 即排除弓(20) 與鐵手甲(62)，鋼爪是 58）。
+	if damage > 0 && target.HasBuff(112) && !isRangedWeaponType(weaponType) {
 		damage = int32(float64(damage) * 1.58)
 	}
 	damage = darkElfPhysicalDamage(attacker, damage, weaponType)
@@ -184,8 +185,11 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 		}
 	}
 
+	if damage <= 0 {
+		result.Effect = 0
+	}
 	for _, viewer := range nearby {
-		handler.SendAttackPacket(viewer.Session, attacker.CharID, target.CharID, damage, attacker.Heading)
+		handler.SendMeleeAttackPacket(viewer.Session, attacker.CharID, target.CharID, damage, attacker.Heading, result.Effect)
 	}
 
 	// 浮動傷害數字（PvP 近戰）

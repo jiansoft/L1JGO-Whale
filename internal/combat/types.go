@@ -20,7 +20,18 @@ type CombatContext struct {
 	TargetMR        int
 	TargetClassType int // 目標職業（-1=NPC, 0-7=玩家職業）— AC 防禦加成用
 	TargetDodge     int // ER / 遠程閃避
+
+	// 黑妖武器的特殊機率（%），0 = 沒有。只有近戰攻擊使用。
+	MaxHitChance    int // 鋼爪：打出武器最大傷害
+	DoubleHitChance int // 雙刀：武器傷害加倍
+	WeaponDmgMod    int // AttackerDmgMod 之中屬於武器本身的部分，雙刀加倍時一起加倍
 }
+
+// 攻擊封包最後一個位元組的特效（Java: S_AttackPacket）。
+const (
+	EffectClaw      byte = 2 // 鋼爪打出最大傷害的爪痕
+	EffectDoubleHit byte = 4 // 雙刀雙擊
+)
 
 // RangedCombatContext 是弓箭攻擊所需的已打包資料。
 type RangedCombatContext struct {
@@ -42,6 +53,7 @@ type RangedCombatContext struct {
 type CombatResult struct {
 	IsHit  bool
 	Damage int
+	Effect byte // 0 = 沒有特效
 }
 
 // random 等同 Lua 的 math.random(min, max)：回傳 [min, max] 的整數。
