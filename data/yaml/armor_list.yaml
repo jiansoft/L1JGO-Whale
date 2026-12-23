@@ -601,7 +601,7 @@ armors:
     grd_gfx: 3513
     itemdesc_id: 1123
     ac: -3
-    safe_enchant: 6
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -731,7 +731,7 @@ armors:
     add_hpr: 1
     add_mpr: 0
     add_sp: 0
-    m_def: 4
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -879,7 +879,7 @@ armors:
     add_hpr: 5
     add_mpr: 0
     add_sp: 0
-    m_def: 5
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -916,7 +916,7 @@ armors:
     add_hpr: 5
     add_mpr: 5
     add_sp: 0
-    m_def: 10
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -1008,7 +1008,7 @@ armors:
     grd_gfx: 18
     itemdesc_id: 1330
     ac: -3
-    safe_enchant: 0
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -1101,7 +1101,7 @@ armors:
     add_hpr: 0
     add_mpr: 1
     add_sp: 0
-    m_def: 4
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -1144,7 +1144,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 52
     max_level: 0
   - item_id: 20032
@@ -1748,7 +1748,7 @@ armors:
     grd_gfx: 5044
     itemdesc_id: 1710
     ac: -3
-    safe_enchant: 6
+    safe_enchant: 0
     use_royal: true
     use_knight: true
     use_mage: true
@@ -1805,7 +1805,7 @@ armors:
     add_hpr: 10
     add_mpr: 10
     add_sp: 0
-    m_def: 20
+    m_def: 15
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -1842,7 +1842,7 @@ armors:
     add_hpr: 10
     add_mpr: 10
     add_sp: 0
-    m_def: 20
+    m_def: 10
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -2139,7 +2139,7 @@ armors:
     add_hpr: 3
     add_mpr: 0
     add_sp: 0
-    m_def: 6
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -2554,7 +2554,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 52
     max_level: 0
   - item_id: 20070
@@ -2734,7 +2734,7 @@ armors:
     add_hpr: 10
     add_mpr: 10
     add_sp: 0
-    m_def: 20
+    m_def: 15
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -2808,7 +2808,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 0
-    m_def: 20
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -3011,7 +3011,7 @@ armors:
     grd_gfx: 24
     itemdesc_id: 1336
     ac: -1
-    safe_enchant: 0
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -3073,7 +3073,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 52
     max_level: 0
   - item_id: 20084
@@ -3289,7 +3289,7 @@ armors:
     add_hpr: 4
     add_mpr: 8
     add_sp: 0
-    m_def: 10
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 1
@@ -3326,7 +3326,7 @@ armors:
     add_hpr: 0
     add_mpr: 12
     add_sp: 1
-    m_def: 10
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -3363,7 +3363,7 @@ armors:
     add_hpr: 8
     add_mpr: 4
     add_sp: 0
-    m_def: 10
+    m_def: 0
     hit_modifier: 2
     dmg_modifier: 2
     bow_hit_modifier: 0
@@ -3400,7 +3400,7 @@ armors:
     add_hpr: 10
     add_mpr: 0
     add_sp: 0
-    m_def: 10
+    m_def: 0
     hit_modifier: 1
     dmg_modifier: 1
     bow_hit_modifier: 0
@@ -4033,7 +4033,7 @@ armors:
     add_hpr: 5
     add_mpr: 0
     add_sp: 0
-    m_def: 4
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -4181,7 +4181,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 0
-    m_def: 10
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 2
     bow_hit_modifier: 0
@@ -4218,7 +4218,7 @@ armors:
     add_hpr: 5
     add_mpr: 0
     add_sp: 0
-    m_def: 5
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -4458,7 +4458,7 @@ armors:
     grd_gfx: 9
     itemdesc_id: 1331
     ac: -6
-    safe_enchant: 0
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -4589,7 +4589,7 @@ armors:
     add_hpr: 0
     add_mpr: 6
     add_sp: 0
-    m_def: 4
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -4670,7 +4670,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 52
     max_level: 0
   - item_id: 20132
@@ -4775,7 +4775,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 0
-    m_def: 10
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -5423,7 +5423,7 @@ armors:
     grd_gfx: 4267
     itemdesc_id: 1379
     ac: -10
-    safe_enchant: 6
+    safe_enchant: 0
     use_royal: true
     use_knight: true
     use_mage: true
@@ -5442,7 +5442,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 0
-    m_def: 20
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -5703,7 +5703,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 2
-    m_def: 10
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -6073,7 +6073,7 @@ armors:
     add_hpr: 5
     add_mpr: 0
     add_sp: 0
-    m_def: 5
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -6166,7 +6166,7 @@ armors:
     grd_gfx: 182
     itemdesc_id: 1333
     ac: -2
-    safe_enchant: 0
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -6416,7 +6416,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 52
     max_level: 0
   - item_id: 20180
@@ -6800,7 +6800,7 @@ armors:
     grd_gfx: 5041
     itemdesc_id: 1708
     ac: -3
-    safe_enchant: 4
+    safe_enchant: 0
     use_royal: true
     use_knight: true
     use_mage: true
@@ -7300,7 +7300,7 @@ armors:
     add_hpr: 5
     add_mpr: 0
     add_sp: 0
-    m_def: 5
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -7392,7 +7392,7 @@ armors:
     grd_gfx: 25
     itemdesc_id: 1332
     ac: -3
-    safe_enchant: 0
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -7528,7 +7528,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 52
     max_level: 0
   - item_id: 20210
@@ -7577,7 +7577,7 @@ armors:
     grd_gfx: 3260
     itemdesc_id: 986
     ac: -3
-    safe_enchant: 6
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -7762,7 +7762,7 @@ armors:
     grd_gfx: 4270
     itemdesc_id: 1382
     ac: -3
-    safe_enchant: 6
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -7781,7 +7781,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 0
-    m_def: 5
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -7836,7 +7836,7 @@ armors:
     grd_gfx: 3298
     itemdesc_id: 979
     ac: -3
-    safe_enchant: 6
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -8120,7 +8120,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 50
     max_level: 0
   - item_id: 20226
@@ -8356,7 +8356,7 @@ armors:
     grd_gfx: 23
     itemdesc_id: 1334
     ac: -3
-    safe_enchant: 0
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -8767,7 +8767,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: true
     use_mage: false
@@ -8805,7 +8805,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 311
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -8843,7 +8843,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 307
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -8881,7 +8881,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 306
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -8919,7 +8919,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 309
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -8957,7 +8957,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 310
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -8995,7 +8995,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 308
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9033,7 +9033,7 @@ armors:
     grd_gfx: 3303
     itemdesc_id: 991
     ac: -2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9108,7 +9108,7 @@ armors:
     grd_gfx: 3792
     itemdesc_id: 1167
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: true
@@ -9146,7 +9146,7 @@ armors:
     grd_gfx: 4974
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: true
@@ -9184,7 +9184,7 @@ armors:
     grd_gfx: 3163
     itemdesc_id: 311
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9222,7 +9222,7 @@ armors:
     grd_gfx: 4973
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: false
     use_mage: true
@@ -9260,7 +9260,7 @@ armors:
     grd_gfx: 3159
     itemdesc_id: 307
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9298,7 +9298,7 @@ armors:
     grd_gfx: 3707
     itemdesc_id: 1175
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: true
@@ -9373,7 +9373,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: false
     use_mage: true
@@ -9411,7 +9411,7 @@ armors:
     grd_gfx: 3130
     itemdesc_id: 0
     ac: 3
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9430,7 +9430,7 @@ armors:
     add_hpr: 0
     add_mpr: 3
     add_sp: 0
-    m_def: 5
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -9449,7 +9449,7 @@ armors:
     grd_gfx: 5053
     itemdesc_id: 1722
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9474,7 +9474,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 52
     max_level: 0
   - item_id: 20262
@@ -9487,7 +9487,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9525,7 +9525,7 @@ armors:
     grd_gfx: 3164
     itemdesc_id: 314
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9563,7 +9563,7 @@ armors:
     grd_gfx: 3158
     itemdesc_id: 306
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9601,7 +9601,7 @@ armors:
     grd_gfx: 3976
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9639,7 +9639,7 @@ armors:
     grd_gfx: 3161
     itemdesc_id: 309
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9677,7 +9677,7 @@ armors:
     grd_gfx: 3162
     itemdesc_id: 310
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9715,7 +9715,7 @@ armors:
     grd_gfx: 3160
     itemdesc_id: 308
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9753,7 +9753,7 @@ armors:
     grd_gfx: 4347
     itemdesc_id: 1491
     ac: -2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9778,7 +9778,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 20270
@@ -9828,7 +9828,7 @@ armors:
     grd_gfx: 3302
     itemdesc_id: 990
     ac: -2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9866,7 +9866,7 @@ armors:
     grd_gfx: 3301
     itemdesc_id: 989
     ac: -2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9904,7 +9904,7 @@ armors:
     grd_gfx: 3793
     itemdesc_id: 1168
     ac: -5
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9942,7 +9942,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -9980,7 +9980,7 @@ armors:
     grd_gfx: 3166
     itemdesc_id: 65
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10018,7 +10018,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 1335
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10056,7 +10056,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 658
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: true
@@ -10094,7 +10094,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10133,7 +10133,7 @@ armors:
     grd_gfx: 3460
     itemdesc_id: 1113
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10171,7 +10171,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: false
     use_mage: false
@@ -10209,7 +10209,7 @@ armors:
     grd_gfx: 3165
     itemdesc_id: 64
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10247,7 +10247,7 @@ armors:
     grd_gfx: 4120
     itemdesc_id: 1292
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10266,7 +10266,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 1
-    m_def: 10
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 1
     bow_hit_modifier: 0
@@ -10286,7 +10286,7 @@ armors:
     grd_gfx: 5060
     itemdesc_id: 1721
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10311,7 +10311,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 52
     max_level: 0
   - item_id: 20291
@@ -10324,7 +10324,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10362,7 +10362,7 @@ armors:
     grd_gfx: 4351
     itemdesc_id: 1495
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10400,7 +10400,7 @@ armors:
     grd_gfx: 4348
     itemdesc_id: 1492
     ac: 2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10438,7 +10438,7 @@ armors:
     grd_gfx: 4349
     itemdesc_id: 1493
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10481,7 +10481,7 @@ armors:
     grd_gfx: 4350
     itemdesc_id: 1494
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10500,7 +10500,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 0
-    m_def: 0
+    m_def: -10
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -10519,7 +10519,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10557,7 +10557,7 @@ armors:
     grd_gfx: 2880
     itemdesc_id: 0
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10595,7 +10595,7 @@ armors:
     grd_gfx: 3718
     itemdesc_id: 1185
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10633,7 +10633,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10672,7 +10672,7 @@ armors:
     grd_gfx: 3165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10710,7 +10710,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10749,7 +10749,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10787,7 +10787,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10825,7 +10825,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10863,7 +10863,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10901,7 +10901,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10939,7 +10939,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -10977,7 +10977,7 @@ armors:
     grd_gfx: 3119
     itemdesc_id: 936
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11015,7 +11015,7 @@ armors:
     grd_gfx: 3121
     itemdesc_id: 928
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11053,7 +11053,7 @@ armors:
     grd_gfx: 3120
     itemdesc_id: 937
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11091,7 +11091,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11129,7 +11129,7 @@ armors:
     grd_gfx: 4977
     itemdesc_id: 0
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: false
@@ -11167,7 +11167,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: -2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11205,7 +11205,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11243,7 +11243,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11281,7 +11281,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11320,7 +11320,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 770
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: true
     use_mage: false
@@ -11358,7 +11358,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11396,7 +11396,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11435,7 +11435,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -11498,7 +11498,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: false
+    tradeable: true
     min_level: 0
     max_level: 0
   - item_id: 20342
@@ -11769,7 +11769,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -12103,7 +12103,7 @@ armors:
     grd_gfx: 5538
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -12141,7 +12141,7 @@ armors:
     grd_gfx: 5539
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -12179,7 +12179,7 @@ armors:
     grd_gfx: 5540
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -12217,7 +12217,7 @@ armors:
     grd_gfx: 5541
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -12255,7 +12255,7 @@ armors:
     grd_gfx: 5542
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -12293,7 +12293,7 @@ armors:
     grd_gfx: 5543
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -12331,7 +12331,7 @@ armors:
     grd_gfx: 5544
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -12369,7 +12369,7 @@ armors:
     grd_gfx: 5545
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14074,7 +14074,7 @@ armors:
     grd_gfx: 5599
     itemdesc_id: 2105
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14113,7 +14113,7 @@ armors:
     grd_gfx: 5598
     itemdesc_id: 2106
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14448,7 +14448,7 @@ armors:
     grd_gfx: 5314
     itemdesc_id: 2053
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14473,7 +14473,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 45
     max_level: 0
   - item_id: 20422
@@ -14486,7 +14486,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14524,7 +14524,7 @@ armors:
     grd_gfx: 5095
     itemdesc_id: 1816
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14562,7 +14562,7 @@ armors:
     grd_gfx: 5105
     itemdesc_id: 1817
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14600,7 +14600,7 @@ armors:
     grd_gfx: 5093
     itemdesc_id: 1818
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14715,7 +14715,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14752,7 +14752,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14789,7 +14789,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14826,7 +14826,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14863,7 +14863,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14901,7 +14901,7 @@ armors:
     grd_gfx: 3975
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14939,7 +14939,7 @@ armors:
     grd_gfx: 5315
     itemdesc_id: 2054
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -14964,7 +14964,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 20435
@@ -14977,7 +14977,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15016,7 +15016,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15055,7 +15055,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15094,7 +15094,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15133,7 +15133,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15172,7 +15172,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15211,7 +15211,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15250,7 +15250,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15289,7 +15289,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15329,7 +15329,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15369,7 +15369,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15409,7 +15409,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15449,7 +15449,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15489,7 +15489,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15529,7 +15529,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15569,7 +15569,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -15905,7 +15905,7 @@ armors:
     grd_gfx: 6285
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -16239,7 +16239,7 @@ armors:
     grd_gfx: 5101
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -16277,7 +16277,7 @@ armors:
     grd_gfx: 5101
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -16315,7 +16315,7 @@ armors:
     grd_gfx: 5101
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -16429,7 +16429,7 @@ armors:
     grd_gfx: 2935
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: false
@@ -16467,7 +16467,7 @@ armors:
     grd_gfx: 4973
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: false
@@ -16505,7 +16505,7 @@ armors:
     grd_gfx: 4973
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: false
@@ -16543,7 +16543,7 @@ armors:
     grd_gfx: 2935
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: false
@@ -16581,7 +16581,7 @@ armors:
     grd_gfx: 4973
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: false
@@ -16619,7 +16619,7 @@ armors:
     grd_gfx: 4973
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: false
@@ -16657,7 +16657,7 @@ armors:
     grd_gfx: 3963
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: true
@@ -16695,7 +16695,7 @@ armors:
     grd_gfx: 5074
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: true
@@ -16733,7 +16733,7 @@ armors:
     grd_gfx: 5074
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: true
@@ -16771,7 +16771,7 @@ armors:
     grd_gfx: 5074
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: false
     use_mage: true
@@ -16833,7 +16833,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: false
+    tradeable: true
     min_level: 0
     max_level: 0
   - item_id: 21019
@@ -16846,7 +16846,7 @@ armors:
     grd_gfx: 5311
     itemdesc_id: 1815
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -16884,7 +16884,7 @@ armors:
     grd_gfx: 5040
     itemdesc_id: 1724
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -16922,7 +16922,7 @@ armors:
     grd_gfx: 5040
     itemdesc_id: 1725
     ac: -2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -16960,7 +16960,7 @@ armors:
     grd_gfx: 5040
     itemdesc_id: 1726
     ac: -3
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -16998,7 +16998,7 @@ armors:
     grd_gfx: 5040
     itemdesc_id: 1727
     ac: -3
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -17036,7 +17036,7 @@ armors:
     grd_gfx: 5040
     itemdesc_id: 1728
     ac: -3
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -17074,7 +17074,7 @@ armors:
     grd_gfx: 5040
     itemdesc_id: 1729
     ac: -3
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -17113,7 +17113,7 @@ armors:
     grd_gfx: 5040
     itemdesc_id: 1730
     ac: -3
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -17152,7 +17152,7 @@ armors:
     grd_gfx: 5039
     itemdesc_id: 1731
     ac: -3
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -17860,7 +17860,7 @@ armors:
     grd_gfx: 6363
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -17898,7 +17898,7 @@ armors:
     grd_gfx: 6361
     itemdesc_id: 0
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -17936,7 +17936,7 @@ armors:
     grd_gfx: 6362
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -17998,7 +17998,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 21052
@@ -18035,7 +18035,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 21053
@@ -18072,7 +18072,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 21054
@@ -18109,7 +18109,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 21055
@@ -18146,7 +18146,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 21056
@@ -18183,7 +18183,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 21057
@@ -18269,7 +18269,7 @@ armors:
     grd_gfx: 6126
     itemdesc_id: 2601
     ac: -3
-    safe_enchant: 6
+    safe_enchant: 4
     use_royal: true
     use_knight: true
     use_mage: true
@@ -18288,7 +18288,7 @@ armors:
     add_hpr: 3
     add_mpr: 3
     add_sp: 0
-    m_def: 10
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -18566,7 +18566,7 @@ armors:
     grd_gfx: 6402
     itemdesc_id: 6029
     ac: -6
-    safe_enchant: 4
+    safe_enchant: 6
     use_royal: true
     use_knight: true
     use_mage: true
@@ -18642,7 +18642,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: -1
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19103,7 +19103,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 3055
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19141,7 +19141,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 3055
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19179,7 +19179,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 3055
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19217,7 +19217,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 3055
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19255,7 +19255,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 3055
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19293,7 +19293,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 3055
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19331,7 +19331,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 3055
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19369,7 +19369,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 3055
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19407,7 +19407,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19445,7 +19445,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19483,7 +19483,7 @@ armors:
     grd_gfx: 5785
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19558,7 +19558,7 @@ armors:
     grd_gfx: 6960
     itemdesc_id: 3268
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19596,7 +19596,7 @@ armors:
     grd_gfx: 6954
     itemdesc_id: 3269
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19635,7 +19635,7 @@ armors:
     grd_gfx: 6955
     itemdesc_id: 3267
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19673,7 +19673,7 @@ armors:
     grd_gfx: 7069
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19710,7 +19710,7 @@ armors:
     grd_gfx: 7070
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19747,7 +19747,7 @@ armors:
     grd_gfx: 7071
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19784,7 +19784,7 @@ armors:
     grd_gfx: 7072
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -19846,7 +19846,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: false
+    tradeable: true
     min_level: 0
     max_level: 0
   - item_id: 21101
@@ -19883,7 +19883,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: false
+    tradeable: true
     min_level: 0
     max_level: 0
   - item_id: 21102
@@ -19920,7 +19920,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: false
+    tradeable: true
     min_level: 0
     max_level: 0
   - item_id: 21103
@@ -19957,7 +19957,7 @@ armors:
     bow_hit_modifier: 1
     bow_dmg_modifier: 1
     bless: 1
-    tradeable: false
+    tradeable: true
     min_level: 0
     max_level: 0
   - item_id: 21104
@@ -20006,7 +20006,7 @@ armors:
     grd_gfx: 6947
     itemdesc_id: 0
     ac: -1
-    safe_enchant: 4
+    safe_enchant: 0
     use_royal: true
     use_knight: true
     use_mage: true
@@ -20788,7 +20788,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 311
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -20826,7 +20826,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 307
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -20864,7 +20864,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 306
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -20902,7 +20902,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 309
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -20940,7 +20940,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 310
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -20978,7 +20978,7 @@ armors:
     grd_gfx: 8
     itemdesc_id: 308
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21016,7 +21016,7 @@ armors:
     grd_gfx: 3163
     itemdesc_id: 311
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21054,7 +21054,7 @@ armors:
     grd_gfx: 3159
     itemdesc_id: 307
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21092,7 +21092,7 @@ armors:
     grd_gfx: 3158
     itemdesc_id: 306
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21130,7 +21130,7 @@ armors:
     grd_gfx: 3161
     itemdesc_id: 309
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21168,7 +21168,7 @@ armors:
     grd_gfx: 3162
     itemdesc_id: 310
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21206,7 +21206,7 @@ armors:
     grd_gfx: 3160
     itemdesc_id: 308
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21244,7 +21244,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21282,7 +21282,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21321,7 +21321,7 @@ armors:
     grd_gfx: 4120
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21340,7 +21340,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 2
-    m_def: 10
+    m_def: 0
     hit_modifier: 0
     dmg_modifier: 3
     bow_hit_modifier: 0
@@ -21360,7 +21360,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21399,7 +21399,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21438,7 +21438,7 @@ armors:
     grd_gfx: 21
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21477,7 +21477,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21515,7 +21515,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21553,7 +21553,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21591,7 +21591,7 @@ armors:
     grd_gfx: 3119
     itemdesc_id: 936
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21629,7 +21629,7 @@ armors:
     grd_gfx: 3121
     itemdesc_id: 938
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21667,7 +21667,7 @@ armors:
     grd_gfx: 3120
     itemdesc_id: 937
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21705,7 +21705,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21743,7 +21743,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21781,7 +21781,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: -2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21820,7 +21820,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -21858,7 +21858,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: -2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: false
     use_knight: true
     use_mage: false
@@ -21897,7 +21897,7 @@ armors:
     grd_gfx: 1165
     itemdesc_id: 0
     ac: -2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: false
@@ -22417,7 +22417,7 @@ armors:
     grd_gfx: 4351
     itemdesc_id: 1495
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -22455,7 +22455,7 @@ armors:
     grd_gfx: 4348
     itemdesc_id: 1492
     ac: 2
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -22493,7 +22493,7 @@ armors:
     grd_gfx: 4349
     itemdesc_id: 1493
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -22536,7 +22536,7 @@ armors:
     grd_gfx: 4350
     itemdesc_id: 1494
     ac: 0
-    safe_enchant: 0
+    safe_enchant: -1
     use_royal: true
     use_knight: true
     use_mage: true
@@ -22555,7 +22555,7 @@ armors:
     add_hpr: 0
     add_mpr: 0
     add_sp: 0
-    m_def: 0
+    m_def: -10
     hit_modifier: 0
     dmg_modifier: 0
     bow_hit_modifier: 0
@@ -23535,7 +23535,7 @@ armors:
     grd_gfx: 7046
     itemdesc_id: 0
     ac: -1
-    safe_enchant: 4
+    safe_enchant: 0
     use_royal: true
     use_knight: true
     use_mage: true
@@ -62828,7 +62828,7 @@ armors:
     bow_dmg_modifier: 0
     regist_stone: 10
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 21136
@@ -62866,7 +62866,7 @@ armors:
     bow_dmg_modifier: 0
     regist_stun: 10
     bless: 1
-    tradeable: true
+    tradeable: false
     min_level: 0
     max_level: 0
   - item_id: 310137
@@ -64870,7 +64870,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     cant_delete: false
     max_use_time: 0
     defense_water: 0
@@ -64923,7 +64923,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     cant_delete: false
     max_use_time: 0
     defense_water: 0
@@ -64976,7 +64976,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     cant_delete: false
     max_use_time: 0
     defense_water: 0
@@ -65029,7 +65029,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     cant_delete: false
     max_use_time: 0
     defense_water: 0
@@ -65082,7 +65082,7 @@ armors:
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
     bless: 1
-    tradeable: true
+    tradeable: false
     cant_delete: false
     max_use_time: 0
     defense_water: 0

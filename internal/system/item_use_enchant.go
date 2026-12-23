@@ -49,6 +49,10 @@ func (s *ItemUseSystem) EnchantItem(sess *net.Session, r *packet.Reader, player 
 	if scrollInfo.UseType == "zel" && targetInfo.Category != data.CategoryArmor {
 		return
 	}
+	if targetInfo.SafeEnchant < 0 { // 不能強化的裝備，不消耗卷軸（Java: safe_enchant < 0）
+		handler.SendServerMessage(sess, msgNothingHappened)
+		return
+	}
 
 	// Lua 衝裝分類
 	category := 1 // weapon

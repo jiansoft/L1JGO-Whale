@@ -384,12 +384,12 @@ nextOrder:
 			qty = invItem.Count
 		}
 
-		// 血盟倉庫：封印物品（bless >= 128）不可存入
-		if whType == handler.WhTypeClan && invItem.Bless >= 128 {
+		itemInfo := s.deps.Items.Get(invItem.ItemID)
+		// 血盟倉庫等於轉給別人：封印與不可交易的道具不能存入（Java: C_Result）
+		if whType == handler.WhTypeClan && (invItem.Bless >= 128 || itemInfo != nil && !itemInfo.Tradeable) {
+			handler.SendServerMessageArgs(sess, 210, invItem.Name) // %0無法丟棄或轉讓給他人。
 			continue
 		}
-
-		itemInfo := s.deps.Items.Get(invItem.ItemID)
 		stackable := false
 		var useType byte
 		itemName := invItem.Name
