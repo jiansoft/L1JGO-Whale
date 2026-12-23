@@ -293,6 +293,9 @@ func (s *TradeSystem) executeTrade(p1, p2 *world.PlayerInfo) {
 		s.addGoldToPlayer(p1, p2.TradeGold)
 	}
 
+	s.deps.ItemFlow.Record(p1, reasonTrade, p2.Name)
+	s.deps.ItemFlow.Record(p2, reasonTrade, p1.Name)
+
 	// 關閉交易視窗（0 = 交易完成）
 	sendTradeStatus(p1.Session, 0)
 	sendTradeStatus(p2.Session, 0)
@@ -420,6 +423,7 @@ func (s *TradeSystem) addGoldToPlayer(receiver *world.PlayerInfo, amount int32) 
 // cancelTrade 取消交易，歸還物品，清除狀態。
 func (s *TradeSystem) cancelTrade(p1 *world.PlayerInfo, p2 *world.PlayerInfo) {
 	s.restoreTradeItems(p1)
+	s.deps.ItemFlow.Record(p1, reasonTradeCancel, "")
 	if p1.TradeWindowOpen {
 		sendTradeStatus(p1.Session, 1)
 	}
@@ -427,6 +431,7 @@ func (s *TradeSystem) cancelTrade(p1 *world.PlayerInfo, p2 *world.PlayerInfo) {
 
 	if p2 != nil {
 		s.restoreTradeItems(p2)
+		s.deps.ItemFlow.Record(p2, reasonTradeCancel, p1.Name)
 		if p2.TradeWindowOpen {
 			sendTradeStatus(p2.Session, 1)
 		}

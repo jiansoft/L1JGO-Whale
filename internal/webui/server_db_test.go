@@ -220,6 +220,19 @@ func TestRunEndToEnd(t *testing.T) {
 	contains(get("/characters?q="+url.QueryEscape("勇者"), 200), "端到端勇者")
 	contains(get(hero, 200), "端到端勇者", "1,234,567", "小狼")
 	contains(get("/clans", 200), "端到端血盟")
+	flow := hero + "/itemflow"
+	contains(get(flow, 200), "沒有符合的紀錄")
+	if err := persist.NewItemFlowRepo(db).Insert(ctx, []persist.ItemFlowRow{
+		{At: time.Now(), CharID: heroID, CharName: "端到端勇者", ObjID: 501, ItemID: 40308, Delta: 1234, CountAfter: 5678, Reason: "打怪掉落", Other: "測試怪物", X: 1, Y: 2},
+		{At: time.Now(), CharID: heroID, ObjID: 502, ItemID: 40308, EnchantFrom: 3, Enchant: 4, Reason: "使用道具"},
+		{At: time.Now(), CharID: heroID, ObjID: 503, ItemID: 40308, Delta: -1, Enchant: 7, Reason: "強化失敗消失"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	contains(get(flow, 200), "1,234", "5,678", "打怪掉落", "測試怪物", "(1, 2)", "3 → ", "強化失敗消失", ">-1<")
+	contains(get(flow+"?q="+url.QueryEscape("沒有這種道具"), 200), "沒有符合的紀錄")
+	get("/characters/999999/itemflow", 404)
+	get("/characters/abc/itemflow", 404)
 	get("/characters/999999", 404)
 	get("/characters/abc", 404)
 	get("/nope", 404)

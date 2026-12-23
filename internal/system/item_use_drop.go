@@ -101,6 +101,7 @@ func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) 
 		}
 
 		s.giveDropToPlayer(receiver, drop, qty)
+		s.deps.ItemFlow.Record(receiver, reasonDrop, npc.Name)
 	}
 }
 

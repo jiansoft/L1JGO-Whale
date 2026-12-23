@@ -7,6 +7,7 @@ import (
 	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/itemflow"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
@@ -33,6 +34,7 @@ type InputSystem struct {
 	polyRace     handler.PolyRaceManager     // 寵物競速（斷線時退出比賽）
 	questWorld   handler.QuestWorldManager   // 任務副本（斷線時移除成員 — MISS-P0-003）
 	logins       *handler.LoginWorker        // 背景登入驗證（每次輪詢時完成已驗證好的登入）
+	itemFlow     *itemflow.Recorder          // 道具流向紀錄（nil = 不記錄）
 }
 
 func NewInputSystem(
@@ -67,6 +69,22 @@ func NewInputSystem(
 
 // SetLogins 設定背景登入驗證器。
 func (s *InputSystem) SetLogins(logins *handler.LoginWorker) { s.logins = logins }
+
+// SetItemFlow 設定道具流向紀錄器。
+func (s *InputSystem) SetItemFlow(flow *itemflow.Recorder) { s.itemFlow = flow }
+
+// dispatch 處理一個封包，並記錄這個封包造成的背包變動。
+func (s *InputSystem) dispatch(sess *net.Session, data []byte) error {
+	var opcode byte
+	if len(data) > 0 {
+		opcode = data[0] // 處理完後 data 會被回收，先取出
+	}
+	err := sess.DispatchInput(s.registry, data)
+	if s.itemFlow != nil {
+		s.itemFlow.Record(s.worldState.GetBySession(sess.ID), packetReason(opcode), "")
+	}
+	return err
+}
 
 // SetPolyRace 設定寵物競速管理器（斷線時退出比賽用）。
 func (s *InputSystem) SetPolyRace(race handler.PolyRaceManager) { s.polyRace = race }
@@ -118,7 +136,7 @@ doneDead:
 			for i := 0; i < s.maxPerTick; i++ {
 				select {
 				case data := <-sess.InQueue:
-					if err := sess.DispatchInput(s.registry, data); err != nil {
+					if err := s.dispatch(sess, data); err != nil {
 						s.log.Debug("封包分派錯誤 (斷線中)",
 							zap.Uint64("session", sess.ID),
 							zap.Error(err),
@@ -142,7 +160,7 @@ doneDead:
 			select {
 			case data := <-sess.InQueue:
 				processed = true
-				if err := sess.DispatchInput(s.registry, data); err != nil {
+				if err := s.dispatch(sess, data); err != nil {
 					s.log.Debug("封包分派錯誤",
 						zap.Uint64("session", sess.ID),
 						zap.Error(err),
@@ -205,6 +223,7 @@ func (s *InputSystem) LeaveWorld(sess *net.Session) *world.PlayerInfo {
 			if partner != nil {
 				// Restore partner's deducted trade items back to their inventory
 				restoreTradeItemsOnDisconnect(partner)
+				s.itemFlow.Record(partner, reasonTradeCancel, player.Name)
 				if partner.TradeWindowOpen {
 					sendTradeStatusPacket(partner.Session, 1) // 1 = cancelled
 				}
@@ -217,6 +236,7 @@ func (s *InputSystem) LeaveWorld(sess *net.Session) *world.PlayerInfo {
 			// Disconnecting player's items are lost (they disconnected mid-trade)
 			// Items were already deducted but player is gone — restore to inventory for DB save
 			restoreTradeItemsOnDisconnect(player)
+			s.itemFlow.Record(player, reasonTradeCancel, "")
 			player.TradePartnerID = 0
 			player.TradeWindowOpen = false
 			player.TradeItems = nil
@@ -346,6 +366,9 @@ func (s *InputSystem) LeaveWorld(sess *net.Session) *world.PlayerInfo {
 
 		// Clean up all companion entities (summons, dolls, followers)
 		s.cleanupCompanions(player)
+
+		s.itemFlow.Record(player, reasonLeave, "")
+		s.itemFlow.Forget(player)
 
 		// 廣播移除 + 解鎖格子給附近玩家
 		broadcastDisconnectRemoveObject(player, s.worldState, sess.ID)

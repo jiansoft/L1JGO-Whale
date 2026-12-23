@@ -300,6 +300,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	} else {
 		handler.SendItemCountUpdate(attacker.Session, arrow)
 	}
+	s.deps.ItemFlow.Record(attacker, reasonShoot, "")
 
 	arrowDmg := arrowDamageLikeJava(s.deps, arrow, 0, nil)
 
@@ -584,6 +585,7 @@ func (s *PvPSystem) dropOneItem(victim *world.PlayerInfo) {
 		s.deps.Log.Error("PvP 掉落前存檔失敗，取消掉落", zap.String("角色", victim.Name), zap.Error(err))
 		return
 	}
+	s.deps.ItemFlow.Record(victim, reasonPKDrop, "")
 	s.deps.World.AddGroundItem(gndItem)
 	victim.Dirty = true
 	handler.SendRemoveInventoryItem(victim.Session, item.ObjectID)

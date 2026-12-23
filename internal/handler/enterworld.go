@@ -156,6 +156,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 
 	deps.World.AddPlayer(player)
+	deps.ItemFlow.Baseline(player)
 
 	// 死亡復活時標記 dirty，確保新位置與 HP 立刻被 batch save 持久化（避免再次崩潰仍卡舊位置）
 	if revivedOnLogin {

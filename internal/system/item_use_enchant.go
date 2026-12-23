@@ -123,6 +123,7 @@ func (s *ItemUseSystem) EnchantItem(sess *net.Session, r *packet.Reader, player 
 			}
 		}
 		player.Inv.RemoveItem(target.ObjectID, target.Count)
+		s.deps.ItemFlow.Record(player, reasonEnchantBreak, "")
 		handler.SendRemoveInventoryItem(sess, target.ObjectID)
 		handler.SendWeightUpdate(sess, player)
 

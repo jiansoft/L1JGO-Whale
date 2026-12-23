@@ -118,6 +118,7 @@ func (s *FishingSystem) Tick(player *world.PlayerInfo) {
 		if s.deps.ItemCreate != nil {
 			s.deps.ItemCreate.GiveItem(player.Session, player, fish, 1)
 		}
+		s.deps.ItemFlow.Record(player, reasonFishing, "")
 		s.deps.Log.Debug("釣到魚",
 			zap.String("player", player.Name),
 			zap.Int32("itemID", fish),

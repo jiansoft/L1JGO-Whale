@@ -320,6 +320,7 @@ func (s *PrivateShopSystem) sellable(owner *world.PlayerInfo, item *world.InvIte
 
 // TransferItem 從來源玩家背包移動物品到目標玩家背包。
 func (s *PrivateShopSystem) TransferItem(from, to *world.PlayerInfo, item *world.InvItem, count int32) {
+	defer s.recordFlow(from, to, reasonShopItem)
 	info := s.deps.Items.Get(item.ItemID)
 
 	if item.Stackable && item.Count > count {
@@ -354,8 +355,15 @@ func (s *PrivateShopSystem) TransferItem(from, to *world.PlayerInfo, item *world
 	}
 }
 
+// recordFlow 記錄雙方的背包變動，並互相標明對象。
+func (s *PrivateShopSystem) recordFlow(a, b *world.PlayerInfo, reason string) {
+	s.deps.ItemFlow.Record(a, reason, b.Name)
+	s.deps.ItemFlow.Record(b, reason, a.Name)
+}
+
 // TransferGold 轉移金幣。
 func (s *PrivateShopSystem) TransferGold(from, to *world.PlayerInfo, amount int32) {
+	defer s.recordFlow(from, to, reasonShopGold)
 	// 從來源扣除
 	fromAdena := from.Inv.FindByItemID(world.AdenaItemID)
 	if fromAdena == nil {

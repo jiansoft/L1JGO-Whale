@@ -22,6 +22,13 @@ type Config struct {
 	Debug       DebugConfig       `toml:"debug"`
 	Logging     LoggingConfig     `toml:"logging"`
 	RateLimit   RateLimitConfig   `toml:"rate_limit"`
+	ItemFlow    ItemFlowConfig    `toml:"item_flow"`
+}
+
+// ItemFlowConfig 是道具流向紀錄的設定。
+type ItemFlowConfig struct {
+	Enabled       bool `toml:"enabled"`
+	RetentionDays int  `toml:"retention_days"` // 保留天數，0 = 永久保留
 }
 
 type PersistenceConfig struct {
@@ -274,6 +281,7 @@ func defaults() *Config {
 			Level:  "info",
 			Format: "console",
 		},
+		ItemFlow: ItemFlowConfig{Enabled: true, RetentionDays: 90},
 		RateLimit: RateLimitConfig{
 			Enabled:                true,
 			LoginAttemptsPerMinute: 10,

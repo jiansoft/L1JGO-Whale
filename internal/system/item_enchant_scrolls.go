@@ -175,6 +175,7 @@ func (s *ItemUseSystem) accessoryEnchant(sess *net.Session, player *world.Player
 			}
 		}
 		player.Inv.RemoveItem(target.ObjectID, target.Count)
+		s.deps.ItemFlow.Record(player, reasonEnchantBreak, "")
 		handler.SendRemoveInventoryItem(sess, target.ObjectID)
 		s.consumeScroll(sess, player, scroll)
 		player.Dirty = true

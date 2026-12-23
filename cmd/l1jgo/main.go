@@ -16,6 +16,7 @@ import (
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/dialog"
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/itemflow"
 	gonet "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
@@ -621,6 +622,9 @@ func run() error {
 		CastleRepo:       castleRepo,
 		Dialogs:          dialogManager,
 	}
+	if cfg.ItemFlow.Enabled {
+		deps.ItemFlow = itemflow.New(persist.NewItemFlowRepo(db), log, cfg.ItemFlow.RetentionDays)
+	}
 	handler.RegisterAll(pktReg, deps)
 	handler.SetShowNpcID(cfg.Debug.ShowNpcID)
 	// 註冊 YAML 對話的 live dialog renderer（必須在 deps 建構後）
@@ -667,6 +671,7 @@ func run() error {
 	// （透過 Runner.TickPhase 在系統 tick 之間只跑 Phase 0，消除 0~200ms 的輸入延遲）
 	inputSys := system.NewInputSystem(netServer, pktReg, sessStore, cfg.Network.MaxPacketsPerTick, accountRepo, charRepo, itemRepo, buffRepo, worldState, mapDataTable, petRepo, log)
 	inputSys.SetLogins(deps.Logins)
+	inputSys.SetItemFlow(deps.ItemFlow)
 	runner.Register(inputSys)
 	deps.WorldLeaver = inputSys // 切換角色與斷線共用離開世界的流程
 	// Phase 1: Event dispatch (double-buffer swap + deliver previous tick's events)
@@ -865,6 +870,9 @@ func run() error {
 	// Phase 5: Persistence (auto-save interval from config)
 	persistSys := system.NewPersistenceSystem(worldState, charRepo, itemRepo, buffRepo, walRepo, log, cfg.Persistence.BatchIntervalTicks)
 	runner.Register(persistSys)
+	if deps.ItemFlow != nil {
+		runner.Register(system.NewItemFlowSystem(deps.ItemFlow, worldState))
+	}
 	// Phase 6: Cleanup
 	runner.Register(system.NewCleanupSystem(ecsWorld))
 
@@ -908,6 +916,7 @@ func run() error {
 			log.Info("收到關閉信號", zap.String("signal", sig.String()))
 			// Save all players before stopping
 			persistSys.SaveAllPlayers()
+			deps.ItemFlow.Close()
 			netServer.Shutdown()
 			log.Info("伺服器已停止")
 			return nil

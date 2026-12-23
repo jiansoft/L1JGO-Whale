@@ -1,0 +1,39 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <div>
+    <h1>{{.C.Name}} 的道具流向</h1>
+    <div class="page-sub">背包每次增減的時間與原因，由新到舊；箭、藥水、金幣等可堆疊道具每分鐘合併成一筆</div>
+  </div>
+  <span class="pill gold">顯示 {{len .Rows}} 筆{{if .Truncated}}（上限 {{.Limit}}）{{end}}</span>
+</div>
+
+<form class="toolbar" action="/characters/{{.C.ID}}/itemflow" method="get">
+  <input type="search" name="q" value="{{.Q}}" placeholder="輸入道具名稱篩選…">
+  <button type="submit">篩選</button>
+  {{if .Q}}<a class="btn-ghost" href="/characters/{{.C.ID}}/itemflow">清除條件</a>{{end}}
+  <a class="btn-ghost" href="/characters/{{.C.ID}}">返回角色</a>
+</form>
+
+<section class="card">
+  <table>
+    <thead>
+      <tr><th>時間</th><th>道具</th><th class="r">增減</th><th class="r">剩餘</th><th>原因</th><th>對象</th><th>地點</th></tr>
+    </thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td>{{.At.Local.Format "2006-01-02 15:04:05"}}</td>
+        <td><b>{{if and .Enchant .Delta}}{{printf "%+d" .Enchant}} {{end}}{{.Name}}</b> <span class="mut">#{{.ObjID}}</span></td>
+        <td class="r">{{.Change}}</td>
+        <td class="r">{{num .After}}</td>
+        <td>{{.Reason}}</td>
+        <td>{{if .Other}}{{.Other}}{{else}}<span class="mut">—</span>{{end}}</td>
+        <td>{{if or .X .Y}}{{.Map}} ({{.X}}, {{.Y}}){{else}}<span class="mut">—</span>{{end}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="7" class="mut">沒有符合的紀錄</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</section>
+{{end}}{{end}}

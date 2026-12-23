@@ -298,6 +298,12 @@ func (s *ItemGroundSystem) PickupItem(sess *net.Session, player *world.PlayerInf
 		}
 	}
 
+	from := "" // 撿起來會換成新的道具編號，記下原本的編號才能往回追
+	if gndItem.Item != nil {
+		from = fmt.Sprintf("原道具編號 %d", gndItem.Item.ObjectID)
+	}
+	s.deps.ItemFlow.Record(player, reasonPickup, from)
+
 	if wasExisting {
 		handler.SendItemCountUpdate(sess, invItem)
 	} else {

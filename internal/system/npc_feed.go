@@ -74,6 +74,7 @@ func (s *ItemUseSystem) dropFed(killer *world.PlayerInfo, npc *world.NpcInfo) {
 	for itemID, count := range npc.Fed {
 		if count > 0 {
 			s.giveDropToPlayer(killer, data.DropItem{ItemID: itemID}, count)
+			s.deps.ItemFlow.Record(killer, reasonDrop, npc.Name)
 		}
 	}
 	npc.Fed = nil
