@@ -693,40 +693,20 @@ func (s *SummonSystem) liberateSummon(sum *world.SummonInfo) {
 	}
 
 	// 在召喚獸位置建立新 NPC
-	npcID := world.NextNpcID()
-	npc := &world.NpcInfo{
-		ID:                npcID,
-		NpcID:             sum.NpcID,
-		Impl:              "L1Monster",
-		GfxID:             tmpl.GfxID,
-		Name:              tmpl.Name,
-		NameID:            tmpl.NameID,
-		Level:             sum.Level,
-		HP:                sum.HP,
-		MaxHP:             sum.MaxHP,
-		MP:                sum.MP,
-		MaxMP:             sum.MaxMP,
-		AC:                sum.AC,
-		STR:               sum.STR,
-		DEX:               sum.DEX,
-		MR:                sum.MR,
-		Undead:            tmpl.Undead,
-		UndeadType:        tmpl.UndeadType,
-		TurnUndeadable:    tmpl.EffectiveTurnUndeadable(),
-		TurnUndeadableSet: true,
-		Hard:              tmpl.Hard,
-		PoisonAtk:         tmpl.PoisonAtk,
-		Exp:               0, // 釋放的 NPC 不給經驗
-		Lawful:            sum.Lawful,
-		Size:              sum.Size,
-		AtkDmg:            sum.AtkDmg,
-		Ranged:            sum.Ranged,
-		X:                 sum.X,
-		Y:                 sum.Y,
-		MapID:             sum.MapID,
-		ShowID:            sum.ShowID,
-		Heading:           sum.Heading,
-	}
+	npc := world.NewNpc(tmpl, sum.X, sum.Y, sum.MapID, sum.Heading, s.deps.SprTable)
+	npc.Impl = "L1Monster"
+	npc.ShowID = sum.ShowID
+	npc.SpawnX, npc.SpawnY, npc.SpawnMapID = 0, 0, 0
+	npc.Level = sum.Level
+	npc.HP, npc.MaxHP = sum.HP, sum.MaxHP
+	npc.MP, npc.MaxMP = sum.MP, sum.MaxMP
+	npc.AC, npc.STR, npc.DEX, npc.MR = sum.AC, sum.STR, sum.DEX, sum.MR
+	npc.AtkDmg, npc.Ranged = sum.AtkDmg, sum.Ranged
+	npc.Lawful, npc.Size = sum.Lawful, sum.Size
+	npc.HitBonus, npc.DmgBonus = 0, 0
+	npc.Exp = 0 // 釋放的 NPC 不給經驗
+	npc.Agro = false
+	npc.Family, npc.AgroFamily = "", 0
 
 	ws.AddNpc(npc)
 	nearby = companionViewersAt(ws, npc.X, npc.Y, npc.MapID, npc.ShowID)

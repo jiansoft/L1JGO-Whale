@@ -99,6 +99,7 @@ type NpcInfo struct {
 	UndeadType        int16
 	TurnUndeadable    bool
 	TurnUndeadableSet bool
+	EraseImmune       bool // 緩速、魔力奪取、地面障礙、風之枷鎖無效
 	Hard              bool
 	CantResurrect     bool
 	Agro              bool // true = aggressive, attacks players on sight
@@ -116,6 +117,11 @@ type NpcInfo struct {
 	WindRes           int16 // 風抗
 	EarthRes          int16 // 地抗
 	WeakAttr          int16 // 害怕屬性 bitmask：1=地, 2=火, 4=水, 8=風
+	DamageReduction   int32 // 每次受到的物理傷害固定減少的點數
+	HitBonus          int16 // 普攻命中加成（等級有範圍的怪物抽到高等時）
+	DmgBonus          int16 // 普攻傷害加成
+	HPRegen           NpcRegen
+	MPRegen           NpcRegen
 	WeaponRequired    int32 // 副本武器需求：玩家右手裝備 item_id 必須等於此值才能造成傷害（0=不限）
 
 	// Spawn data for respawning

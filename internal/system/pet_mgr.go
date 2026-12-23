@@ -248,35 +248,13 @@ func (s *PetSystem) DismissPet(pet *world.PetInfo, player *world.PlayerInfo) {
 	// 在寵物位置生成野生 NPC
 	tmpl := s.deps.Npcs.Get(pet.NpcID)
 	if tmpl != nil {
-		npc := &world.NpcInfo{
-			ID:         world.NextNpcID(),
-			NpcID:      pet.NpcID,
-			Impl:       tmpl.Impl,
-			GfxID:      tmpl.GfxID,
-			Name:       tmpl.Name,
-			NameID:     tmpl.NameID,
-			Level:      pet.Level,
-			HP:         pet.HP,
-			MaxHP:      pet.MaxHP,
-			MP:         pet.MP,
-			MaxMP:      pet.MaxMP,
-			AC:         tmpl.AC,
-			STR:        tmpl.STR,
-			DEX:        tmpl.DEX,
-			Exp:        tmpl.Exp,
-			Lawful:     tmpl.Lawful,
-			Size:       tmpl.Size,
-			MR:         tmpl.MR,
-			Hard:       tmpl.Hard,
-			PoisonAtk:  tmpl.PoisonAtk,
-			X:          pet.X,
-			Y:          pet.Y,
-			MapID:      pet.MapID,
-			ShowID:     pet.ShowID,
-			SpawnX:     pet.X,
-			SpawnY:     pet.Y,
-			SpawnMapID: pet.MapID,
-		}
+		npc := world.NewNpc(tmpl, pet.X, pet.Y, pet.MapID, 0, s.deps.SprTable)
+		npc.ShowID = pet.ShowID
+		npc.Level = pet.Level
+		npc.HP, npc.MaxHP = pet.HP, pet.MaxHP
+		npc.MP, npc.MaxMP = pet.MP, pet.MaxMP
+		npc.Agro = false
+		npc.Family, npc.AgroFamily = "", 0
 		ws.AddNpc(npc)
 		for _, viewer := range nearby {
 			handler.SendNpcPack(viewer.Session, npc)

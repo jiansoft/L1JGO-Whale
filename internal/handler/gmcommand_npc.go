@@ -4,7 +4,6 @@ import (
 	"math/rand"
 	"strconv"
 
-	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -43,74 +42,9 @@ func gmSpawn(sess *net.Session, player *world.PlayerInfo, args []string, deps *D
 		x := player.X + int32(rand.Intn(5)) - 2
 		y := player.Y + int32(rand.Intn(5)) - 2
 
-		atkSpeed := tmpl.AtkSpeed
-		moveSpeed := tmpl.PassiveSpeed
-		if deps.SprTable != nil {
-			gfx := int(tmpl.GfxID)
-			if tmpl.AtkSpeed != 0 {
-				if v := deps.SprTable.GetAttackSpeed(gfx, data.ActAttack); v > 0 {
-					atkSpeed = int16(v)
-				}
-			}
-			if tmpl.PassiveSpeed != 0 {
-				if v := deps.SprTable.GetMoveSpeed(gfx, data.ActWalk); v > 0 {
-					moveSpeed = int16(v)
-				}
-			}
-		}
-
-		npc := &world.NpcInfo{
-			ID:                world.NextNpcID(),
-			NpcID:             tmpl.NpcID,
-			Impl:              tmpl.Impl,
-			GfxID:             tmpl.GfxID,
-			Name:              tmpl.Name,
-			NameID:            tmpl.NameID,
-			Level:             tmpl.Level,
-			X:                 x,
-			Y:                 y,
-			MapID:             player.MapID,
-			Heading:           int16(rand.Intn(8)),
-			HP:                tmpl.HP,
-			MaxHP:             tmpl.HP,
-			MP:                tmpl.MP,
-			MaxMP:             tmpl.MP,
-			AC:                tmpl.AC,
-			STR:               tmpl.STR,
-			DEX:               tmpl.DEX,
-			Intel:             tmpl.INT,
-			Exp:               tmpl.Exp,
-			Lawful:            tmpl.Lawful,
-			Size:              tmpl.Size,
-			MR:                tmpl.MR,
-			Undead:            tmpl.Undead,
-			UndeadType:        tmpl.UndeadType,
-			TurnUndeadable:    tmpl.EffectiveTurnUndeadable(),
-			TurnUndeadableSet: true,
-			Hard:              tmpl.Hard,
-			Agro:              tmpl.Agro,
-			Family:            tmpl.Family,
-			AgroFamily:        tmpl.AgroFamily,
-			AtkDmg:            int32(tmpl.Level) + int32(tmpl.STR)/3,
-			Ranged:            tmpl.Ranged,
-			AtkSpeed:          atkSpeed,
-			AtkMagicSpeed:     tmpl.AtkMagicSpeed,
-			SubMagicSpeed:     tmpl.SubMagicSpeed,
-			MoveSpeed:         moveSpeed,
-			PoisonAtk:         tmpl.PoisonAtk,
-			FireRes:           tmpl.FireRes,
-			WaterRes:          tmpl.WaterRes,
-			WindRes:           tmpl.WindRes,
-			EarthRes:          tmpl.EarthRes,
-			WeakAttr:          tmpl.WeakAttr,
-			WeaponRequired:    tmpl.WeaponRequired,
-			SpawnX:            x,
-			SpawnY:            y,
-			SpawnMapID:        player.MapID,
-			ShowID:            player.ShowID, // 召喚在 GM 所在的副本
-			RespawnDelay:      0,             // GM-spawned: no respawn
-			Summoned:          true,
-		}
+		npc := world.NewNpc(tmpl, x, y, player.MapID, int16(rand.Intn(8)), deps.SprTable)
+		npc.ShowID = player.ShowID // 召喚在 GM 所在的副本
+		npc.Summoned = true
 		deps.World.AddNpc(npc)
 
 		// Broadcast to nearby players

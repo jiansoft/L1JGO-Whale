@@ -320,7 +320,7 @@ func (s *SkillSystem) calcFoeSlayerPlayerHitDamage(caster, target *world.PlayerI
 		AttackerDEX:     int(caster.Dex),
 		AttackerWeapon:  s.foeSlayerWeaponDamage(caster, "small"),
 		AttackerHitMod:  int(caster.HitMod),
-		AttackerDmgMod:  int(caster.DmgMod),
+		AttackerDmgMod:  int(caster.DmgMod) + attrWeaponBonusToPlayer(caster, target),
 		TargetAC:        int(target.AC),
 		TargetLevel:     int(target.Level),
 		TargetMR:        0,
@@ -347,7 +347,7 @@ func (s *SkillSystem) calcFoeSlayerNpcHitDamage(caster *world.PlayerInfo, npc *w
 	if targetSize == "" {
 		targetSize = "small"
 	}
-	result := s.deps.Scripting.CalcMeleeAttack(scripting.CombatContext{
+	ctx := scripting.CombatContext{
 		AttackerLevel:   int(caster.Level),
 		AttackerSTR:     int(caster.Str),
 		AttackerBaseSTR: calcPlayerBaseStrLikeJava(caster),
@@ -359,7 +359,9 @@ func (s *SkillSystem) calcFoeSlayerNpcHitDamage(caster *world.PlayerInfo, npc *w
 		TargetLevel:     int(npc.Level),
 		TargetMR:        int(npc.MR),
 		TargetClassType: -1,
-	})
+	}
+	applyWeaponBonusToNpc(&ctx, caster, npc, s.deps.Items)
+	result := s.deps.Scripting.CalcMeleeAttack(ctx)
 	if !result.IsHit || result.Damage <= 0 {
 		return 0
 	}
@@ -368,7 +370,7 @@ func (s *SkillSystem) calcFoeSlayerNpcHitDamage(caster *world.PlayerInfo, npc *w
 		damage = int32(float64(damage) * 1.58)
 	}
 	damage += dragonKnightWeaknessFoeSlayerBonus(caster, npc.ID)
-	return damage
+	return reduceNpcPhysicalDamage(npc, damage)
 }
 
 func (s *SkillSystem) foeSlayerWeaponDamage(caster *world.PlayerInfo, targetSize string) int {

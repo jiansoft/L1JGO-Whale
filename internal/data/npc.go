@@ -7,6 +7,16 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// 不死系種類，NpcTemplate.UndeadType 的值（Java: npc.undead）。
+const (
+	UndeadNone       = 0
+	UndeadNormal     = 1
+	UndeadDemon      = 2 // 惡魔系
+	UndeadBoss       = 3
+	UndeadNoWeakness = 4 // 銀製與祝福武器沒有加成
+	UndeadSilverOnly = 5 // 不是不死系，但怕銀製武器
+)
+
 // NpcTemplate holds static data for an NPC type loaded from YAML.
 type NpcTemplate struct {
 	NpcID          int32  `yaml:"npc_id"`
@@ -34,8 +44,9 @@ type NpcTemplate struct {
 	SubMagicSpeed  int16  `yaml:"sub_magic_speed"`
 	PassiveSpeed   int16  `yaml:"passive_speed"`
 	Undead         bool   `yaml:"undead"`
-	UndeadType     int16  `yaml:"undead_type"`
+	UndeadType     int16  `yaml:"undead_type"` // 不死系種類，見 Undead*
 	TurnUndeadable *bool  `yaml:"turn_undeadable"`
+	EraseImmune    bool   `yaml:"erase_immune"` // 緩速、魔力奪取、地面障礙、風之枷鎖無效
 	Agro           bool   `yaml:"agro"`
 	Family         string `yaml:"family"`
 	AgroFamily     int16  `yaml:"agro_family"`
@@ -49,6 +60,22 @@ type NpcTemplate struct {
 	EarthRes       int16  `yaml:"earth_res"`  // 地抗
 	WeakAttr       int16  `yaml:"weak_attr"`  // 害怕屬性 bitmask：1=地, 2=火, 4=水, 8=風
 	LightSize      int16  `yaml:"light_size"` // 光源半徑（0=無光源）
+
+	DamageReduction int32 `yaml:"damage_reduction"` // 每次受到的物理傷害固定減少的點數
+
+	// 自動回復：每隔 interval 毫秒回復一次，沒滿血魔就會持續回復
+	HPR         int32 `yaml:"hpr"`
+	HPRInterval int   `yaml:"hpr_interval"`
+	MPR         int32 `yaml:"mpr"`
+	MPRInterval int   `yaml:"mpr_interval"`
+
+	// 等級範圍：每次出生從 level～random_level 抽一個等級，其他數值按比例落在各自的範圍內（0=固定）
+	RandomLevel  int16 `yaml:"random_level"`
+	RandomHP     int32 `yaml:"random_hp"`
+	RandomMP     int32 `yaml:"random_mp"`
+	RandomAC     int16 `yaml:"random_ac"`
+	RandomLawful int32 `yaml:"random_lawful"`
+	RandomExp    bool  `yaml:"random_exp"` // 經驗值改為 等級² + 1
 
 	// WeaponRequired 副本怪武器需求：玩家必須裝備指定 item_id 的右手武器才能造成傷害（0=不要求）。
 	// 對應火龍窟副本「必須裝備真死亡騎士烈炎之劍」機制；範圍涵蓋玩家近戰、技能、武器 proc。

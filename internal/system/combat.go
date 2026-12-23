@@ -210,6 +210,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		TargetClassType: -1, // NPC 沒有職業
 	}
 	applyDarkElfWeaponChance(&ctx, player, s.deps.Items)
+	applyWeaponBonusToNpc(&ctx, player, npc, s.deps.Items)
 	result := s.deps.Scripting.CalcMeleeAttack(ctx)
 
 	damage := int32(result.Damage)
@@ -261,6 +262,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		// 娃娃技能觸發（Java: L1AttackPc 迴圈 getDolls → startDollSkill）
 		damage += processDollSkillProc(player, npc, nearby, s.deps)
 	}
+	damage = reduceNpcPhysicalDamage(npc, damage)
 
 	// 副本武器需求檢查（火龍窟「必須裝備真死亡騎士烈炎之劍才能傷敵」）：
 	// 玩家右手武器 item_id 不符 NPC.WeaponRequired 時所有傷害歸 0，但仍播放動畫。
@@ -550,7 +552,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		AttackerBaseDEX:   calcPlayerBaseDexLikeJava(player),
 		AttackerArrowDmg:  arrowDmg,
 		AttackerBowHitMod: int(player.BowHitMod),
-		AttackerBowDmgMod: int(player.BowDmgMod),
+		AttackerBowDmgMod: int(player.BowDmgMod) + rangedWeaponBonusToNpc(player, arrow, npc, s.deps.Items),
 		TargetAC:          int(npc.AC),
 		TargetLevel:       int(npc.Level),
 		TargetMR:          int(npc.MR),
@@ -583,6 +585,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		// 娃娃技能觸發（Java: L1AttackPc 迴圈 getDolls → startDollSkill）
 		damage += processDollSkillProc(player, npc, nearby, s.deps)
 	}
+	damage = reduceNpcPhysicalDamage(npc, damage)
 
 	// 廣播遠程攻擊動畫（含箭矢投射物）
 	handler.SendArrowAttackPacket(player.Session, player.CharID, npc.ID, damage, player.Heading,

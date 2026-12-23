@@ -105,74 +105,8 @@ func (s *ItemUseSystem) useCreateMonsterWand(sess *net.Session, player *world.Pl
 	spawnX := player.X + int32(rand.Intn(3)) - 1
 	spawnY := player.Y + int32(rand.Intn(3)) - 1
 
-	// 取得動作速度
-	atkSpeed := tmpl.AtkSpeed
-	moveSpeed := tmpl.PassiveSpeed
-	if s.deps.SprTable != nil {
-		gfx := int(tmpl.GfxID)
-		if tmpl.AtkSpeed != 0 {
-			if v := s.deps.SprTable.GetAttackSpeed(gfx, data.ActAttack); v > 0 {
-				atkSpeed = int16(v)
-			}
-		}
-		if tmpl.PassiveSpeed != 0 {
-			if v := s.deps.SprTable.GetMoveSpeed(gfx, data.ActWalk); v > 0 {
-				moveSpeed = int16(v)
-			}
-		}
-	}
-
-	mob := &world.NpcInfo{
-		ID:                world.NextNpcID(),
-		NpcID:             tmpl.NpcID,
-		Impl:              tmpl.Impl,
-		GfxID:             tmpl.GfxID,
-		Name:              tmpl.Name,
-		NameID:            tmpl.NameID,
-		Level:             tmpl.Level,
-		X:                 spawnX,
-		Y:                 spawnY,
-		MapID:             player.MapID,
-		Heading:           int16(rand.Intn(8)),
-		HP:                tmpl.HP,
-		MaxHP:             tmpl.HP,
-		MP:                tmpl.MP,
-		MaxMP:             tmpl.MP,
-		AC:                tmpl.AC,
-		STR:               tmpl.STR,
-		DEX:               tmpl.DEX,
-		Intel:             tmpl.INT,
-		Exp:               tmpl.Exp,
-		Lawful:            tmpl.Lawful,
-		Size:              tmpl.Size,
-		MR:                tmpl.MR,
-		Undead:            tmpl.Undead,
-		UndeadType:        tmpl.UndeadType,
-		TurnUndeadable:    tmpl.EffectiveTurnUndeadable(),
-		TurnUndeadableSet: true,
-		Hard:              tmpl.Hard,
-		CantResurrect:     tmpl.CantResurrect,
-		Agro:              tmpl.Agro,
-		Family:            tmpl.Family,
-		AgroFamily:        tmpl.AgroFamily,
-		AtkDmg:            int32(tmpl.Level) + int32(tmpl.STR)/3,
-		Ranged:            tmpl.Ranged,
-		AtkSpeed:          atkSpeed,
-		AtkMagicSpeed:     tmpl.AtkMagicSpeed,
-		SubMagicSpeed:     tmpl.SubMagicSpeed,
-		MoveSpeed:         moveSpeed,
-		PoisonAtk:         tmpl.PoisonAtk,
-		FireRes:           tmpl.FireRes,
-		WaterRes:          tmpl.WaterRes,
-		WindRes:           tmpl.WindRes,
-		EarthRes:          tmpl.EarthRes,
-		WeakAttr:          tmpl.WeakAttr,
-		WeaponRequired:    tmpl.WeaponRequired,
-		SpawnX:            spawnX,
-		SpawnY:            spawnY,
-		SpawnMapID:        player.MapID,
-		Summoned:          true,
-	}
+	mob := world.NewNpc(tmpl, spawnX, spawnY, player.MapID, int16(rand.Intn(8)), s.deps.SprTable)
+	mob.Summoned = true
 
 	s.deps.World.AddNpc(mob)
 	if s.deps.MapData != nil {

@@ -172,3 +172,15 @@ func TestPhysicalSkill(t *testing.T) {
 		t.Fatal("floorDiv 要向下取整")
 	}
 }
+
+func TestAttrEnchantDamage(t *testing.T) {
+	for _, tt := range []struct{ level, resist, want int }{
+		{0, 0, 0}, {1, 0, 1}, {2, 0, 3}, {3, 0, 5},
+		{1, -50, 1}, {2, -50, 4}, {3, -50, 7}, // 打到害怕的屬性
+		{3, 50, 2}, {3, 100, 0}, {3, 200, 0},
+	} {
+		if got := AttrEnchantDamage(tt.level, tt.resist); got != tt.want {
+			t.Errorf("%d 階、抗性 %d：%d，應為 %d", tt.level, tt.resist, got, tt.want)
+		}
+	}
+}
