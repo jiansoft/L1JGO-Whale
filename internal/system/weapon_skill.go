@@ -112,11 +112,11 @@ func processWeaponSkillAoE(player *world.PlayerInfo, primaryTarget *world.NpcInf
 
 func processWeaponSkillAoEFrom(player *world.PlayerInfo, centerX, centerY int32, mapID int16, primaryTarget *world.NpcInfo, baseDmg float64, area int, attr int, nearby []*world.PlayerInfo, deps *handler.Deps) {
 	ws := deps.World
-	npcs := ws.GetNearbyNpcs(centerX, centerY, mapID)
+	npcs := ws.GetNearbyNpcsInShow(centerX, centerY, mapID, player.ShowID)
 
 	for _, target := range npcs {
 		// 排除主目標（由主攻擊處理）和已死亡的
-		if target.ID == primaryTarget.ID || target.Dead {
+		if target.ID == primaryTarget.ID || target.Dead || npcNeverHurt(target) {
 			continue
 		}
 		// 距離檢查
@@ -201,7 +201,7 @@ func calcWeaponSkillDmgReduction(caster *world.PlayerInfo, target *world.NpcInfo
 	case attrWind:
 		resist = int(target.WindRes)
 	}
-	return weaponMagicReduction(caster, int(target.MR), resist, dmg)
+	return weaponMagicReduction(caster, target.CurrentMR(), resist, dmg)
 }
 
 // weaponMagicReduction 依目標的魔防與屬性抗性計算武器魔法減傷（Java: L1WeaponSkill.calcDamageReduction）。

@@ -204,9 +204,9 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		AttackerWeapon:  weaponDmg,
 		AttackerHitMod:  int(player.HitMod),
 		AttackerDmgMod:  int(player.DmgMod),
-		TargetAC:        int(npc.AC),
+		TargetAC:        npc.CurrentAC(),
 		TargetLevel:     int(npc.Level),
-		TargetMR:        int(npc.MR),
+		TargetMR:        npc.CurrentMR(),
 		TargetClassType: -1, // NPC 沒有職業
 	}
 	applyDarkElfWeaponChance(&ctx, player, s.deps.Items)
@@ -378,7 +378,7 @@ func (s *CombatSystem) tryNpcCounterBarrierAgainstPlayerLikeJava(player *world.P
 
 func (s *CombatSystem) reflectNpcCounterBarrierDamageToPlayerLikeJava(player *world.PlayerInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo) bool {
 	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 10710))
-	cbDmg := int32(((int(npc.STR) + int(npc.Level)) << 1) * 3 / 2)
+	cbDmg := int32(((npc.CurrentSTR() + int(npc.Level)) << 1) * 3 / 2)
 	cbDmg = applyImmuneToHarmDamage(player, cbDmg)
 	if cbDmg <= 0 {
 		return true
@@ -553,9 +553,9 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		AttackerArrowDmg:  arrowDmg,
 		AttackerBowHitMod: int(player.BowHitMod),
 		AttackerBowDmgMod: int(player.BowDmgMod) + rangedWeaponBonusToNpc(player, arrow, npc, s.deps.Items),
-		TargetAC:          int(npc.AC),
+		TargetAC:          npc.CurrentAC(),
 		TargetLevel:       int(npc.Level),
-		TargetMR:          int(npc.MR),
+		TargetMR:          npc.CurrentMR(),
 		TargetClassType:   -1, // NPC 沒有職業
 	}
 	result := s.deps.Scripting.CalcRangedAttack(ctx)
@@ -697,9 +697,9 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 		AttackerWeapon:  weaponDmg,
 		AttackerHitMod:  int(player.HitMod),
 		AttackerDmgMod:  int(player.DmgMod),
-		TargetAC:        int(npc.AC),
+		TargetAC:        npc.CurrentAC(),
 		TargetLevel:     int(npc.Level),
-		TargetMR:        int(npc.MR),
+		TargetMR:        npc.CurrentMR(),
 		TargetClassType: -1,
 	}
 	applyDarkElfWeaponChance(&ctx, player, s.deps.Items)
@@ -887,12 +887,7 @@ func applyWeaponDrain(player *world.PlayerInfo, npc *world.NpcInfo) {
 	}
 	// MP 吸取
 	if player.DrainDiceMP > 0 && world.RandInt(100)+1 <= player.DrainDiceMP {
-		drain := int32(player.DrainSuckingMP)
-		if drain > npc.MP {
-			drain = npc.MP
-		}
-		if drain > 0 {
-			npc.MP -= drain
+		if drain := npc.DrainMana(int32(player.DrainSuckingMP)); drain > 0 {
 			player.MP += drain
 			if player.MP > player.MaxMP {
 				player.MP = player.MaxMP

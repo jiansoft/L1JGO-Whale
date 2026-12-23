@@ -13,6 +13,7 @@ const (
 	gfxBalrogAlly int32 = 6034  // 友好度任務的變身：炎魔陣營的怪物不會攻擊
 	gfxYaheeAlly  int32 = 6035  // 友好度任務的變身：火焰之影陣營的怪物不會攻擊
 	classPrince   int16 = 0
+	classWizard   int16 = 3
 	classDarkElf  int16 = 4
 	classIllusion int16 = 6
 	npcAbandonedA int32 = 46070 // 被拋棄的魔族

@@ -231,14 +231,7 @@ func (s *SkillSystem) resurrectNpcWithHP(npc *world.NpcInfo, hp int32) bool {
 	npc.AttackTimer = 0
 	npc.MoveTimer = 0
 	npc.StuckTicks = 0
-	npc.Paralyzed = false
-	npc.Sleeped = false
-	npc.WeaponBroken = false
-	npc.ActiveDebuffs = nil
-	npc.PoisonDmgAmt = 0
-	npc.PoisonDmgTimer = 0
-	npc.PoisonAttackerSID = 0
-	removeShapeChangeFromNpc(npc)
+	resetNpcStatus(npc)
 	s.deps.World.OccupyEntity(npc.MapID, npc.X, npc.Y, npc.ID)
 	return true
 }

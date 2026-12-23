@@ -70,7 +70,7 @@ func sendNpcPack(sess *gonet.Session, npc *world.NpcInfo) {
 	w.WriteC(world.NpcActionStatus(npc))
 	w.WriteC(byte(npc.Heading))
 	w.WriteC(0)
-	w.WriteC(0)
+	w.WriteC(npc.SpeedState())
 	w.WriteD(npc.Exp)
 	w.WriteH(0)
 	w.WriteS(npc.NameID)

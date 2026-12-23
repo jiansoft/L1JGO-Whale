@@ -23,6 +23,8 @@ func transformNpc(npc *world.NpcInfo, nearby []*world.PlayerInfo, deps *handler.
 	npc.ApplyTemplate(tmpl, deps.SprTable)
 	npc.PolyOriginalGfxID = 0 // 中了變形術也一起蓋掉，到期時不能換回舊外型
 	delete(npc.ActiveDebuffs, handler.SkillShapeChange)
+	npc.ElementalFallDownAttr = 0 // 抗性已經換成新模板的，到期時不能再加回來
+	delete(npc.ActiveDebuffs, skillElementalFallDown)
 	npc.MobSkillUseCounts, npc.MobSkillDelayTicks, npc.MobSkillTypeDelayTicks = nil, nil, nil
 	npc.Teleported = false
 	for _, viewer := range nearby {

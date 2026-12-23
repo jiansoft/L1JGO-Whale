@@ -55,7 +55,7 @@ var npcWeakness = map[int32]int32{
 
 // npcImmuneToPlayer 檢查玩家（或玩家的同伴）現在傷不了這個 NPC。
 func npcImmuneToPlayer(player *world.PlayerInfo, npc *world.NpcInfo) bool {
-	if npcDamageBlockedBySkm0LikeJava(npc) {
+	if npcNeverHurt(npc) || npcDamageBlockedBySkm0LikeJava(npc) {
 		return true
 	}
 	weakness, ok := npcWeakness[npc.NpcID]

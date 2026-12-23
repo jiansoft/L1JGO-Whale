@@ -95,12 +95,9 @@ func (s *NpcAISystem) tickGuardAI(npc *world.NpcInfo) {
 					setNpcAtkCooldown(npc)
 				}
 			}
-		} else {
-			if npc.MoveTimer <= 0 {
-				npcMoveToward(s.world, npc, target.X, target.Y, s.deps.MapData)
-				moveTicks := calcNpcMoveTicks(npc)
-				npc.MoveTimer = moveTicks
-			}
+		} else if npc.MoveTimer <= 0 && !darknessBlocksChase(npc, target) {
+			npcMoveToward(s.world, npc, target.X, target.Y, s.deps.MapData)
+			npc.MoveTimer = calcNpcMoveTicks(npc)
 		}
 		return
 	}

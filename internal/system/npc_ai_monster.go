@@ -343,7 +343,7 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 				npc.MoveTimer = calcNpcMoveTicks(npc)
 			}
 		case "move_toward":
-			if target != nil {
+			if target != nil && !darknessBlocksChase(npc, target) {
 				npcMoveToward(s.world, npc, target.X, target.Y, s.deps.MapData)
 				npc.MoveTimer = calcNpcMoveTicks(npc)
 			}

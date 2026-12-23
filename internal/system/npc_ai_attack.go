@@ -54,7 +54,7 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 		prob := 25 + int(target.Level) - int(npc.Level) + 33
 		if world.RandInt(100)+1 <= prob {
 			// 計算反彈傷害（Java: calcCounterBarrierDamage — NPC 版本：(STR + Level) << 1）
-			cbDmg := int32((int(npc.STR) + int(npc.Level)) << 1)
+			cbDmg := int32((npc.CurrentSTR() + int(npc.Level)) << 1)
 			// 套用設定倍率（Java: ConfigSkill.COUNTER_BARRIER_DMG = 1.5）
 			cbDmg = cbDmg * 3 / 2
 			if cbDmg > 0 {
@@ -298,8 +298,8 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 					SkillLevel:      skill.SkillLevel,
 					Attr:            skill.Attr,
 					AttackerLevel:   int(npc.Level),
-					AttackerSTR:     int(npc.STR),
-					AttackerDEX:     int(npc.DEX),
+					AttackerSTR:     npc.CurrentSTR(),
+					AttackerDEX:     npc.CurrentDEX(),
 					TargetAC:        int(p.AC),
 					TargetLevel:     int(p.Level),
 					TargetMR:        int(handler.TotalMR(p)),
@@ -337,8 +337,8 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 				SkillLevel:      skill.SkillLevel,
 				Attr:            skill.Attr,
 				AttackerLevel:   int(npc.Level),
-				AttackerSTR:     int(npc.STR),
-				AttackerDEX:     int(npc.DEX),
+				AttackerSTR:     npc.CurrentSTR(),
+				AttackerDEX:     npc.CurrentDEX(),
 				TargetAC:        int(target.AC),
 				TargetLevel:     int(target.Level),
 				TargetMR:        int(handler.TotalMR(target)),

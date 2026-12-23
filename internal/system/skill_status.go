@@ -1,6 +1,7 @@
 package system
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/l1jgo/server/internal/data"
@@ -510,14 +511,10 @@ func (s *SkillSystem) executeNpcDebuffSkill(sess *net.Session, player *world.Pla
 	if skill.SkillID != 87 {
 		handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, byte(skill.ActionID)))
 	}
-	if npc.EraseImmune && blockedByEraseImmune(skill.SkillID) {
-		s.sendCastFail(sess)
-		return
-	}
-
 	switch skill.SkillID {
-	case 23: // 能量感測 — Java: 依 NPC weakAttr bitmask 廣播地/火/水/風弱點特效
-		if npc.Impl != "L1Monster" {
+	case 23: // 能量感測：顯示怪物的弱點屬性
+		if npc.Impl != "L1Monster" || npc.WeakAttr == 0 {
+			handler.SendServerMessage(sess, 79) // 沒有任何事情發生。
 			return
 		}
 		broadcastWeakElementalEffects(npc, nearby)
@@ -525,329 +522,168 @@ func (s *SkillSystem) executeNpcDebuffSkill(sess *net.Session, player *world.Pla
 	case handler.SkillShapeChange: // Owner: skill_polymorph.go
 		s.executeShapeChangeNpc(sess, player, skill, npc, nearby)
 
+	case 87: // 衝擊之暈 — 需要雙手劍
+		s.shockStunNpc(sess, player, skill, npc, nearby)
+
+	case 112: // 破壞盔甲 — Java: ARMOR_BREAK.java 對怪物/召喚/寵物
+		s.breakNpcArmor(sess, player, skill, npc, nearby)
+
 	case 133: // 弱化屬性 — Owner: skill_elemental.go
 		if player.ElfAttr == 0 {
 			handler.SendServerMessage(sess, 79)
 			return
 		}
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 32
-		}
-		applyElementalFallDownToNpc(player, npc, dur)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("弱化屬性  施法者=%s  NPC=%s  屬性=%d  持續=%d秒", player.Name, npc.Name, player.ElfAttr, dur))
+		s.castNpcStatus(sess, player, skill, npc, nearby, func(target *world.NpcInfo, seconds int) {
+			applyElementalFallDownToNpc(player, target, seconds)
+		})
 
-	case 27: // 壞物術 — Owner: skill_weapon.go；NPC 近戰傷害減半，直到相消術清除
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		npc.WeaponBroken = true
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("壞物術  施法者=%s  NPC=%s", player.Name, npc.Name))
+	case 27: // 壞物術 — Owner: skill_weapon.go；怪物近戰傷害減半，直到相消術清除
+		s.castNpcStatus(sess, player, skill, npc, nearby, func(target *world.NpcInfo, _ int) {
+			target.WeaponBroken = true
+		})
 
-	case 87: // 衝擊之暈 — 需要雙手劍
-		s.queueShockStunOnAction(sess, npc.ID)
-		// Java `L1SkillUse.isTargetFailure()` 對 L1TowerInstance / L1DoorInstance 回傳 true，
-		// TYPE_PROBABILITY 流程在 iter 階段就 remove，沒有清睡眠、解 ERASE_MAGIC、
-		// 概率判定、套用 87 或送 4434；onAction 仍會在迴圈外觸發。
-		if shockStunNpcProbabilityTargetFailure(npc) {
-			return
-		}
-		clearShockStunNpcSleepEffects(npc)
-		clearShockStunNpcEraseMagic(npc)
-		if s.shockStunSafetyZoneBlocked(sess, player.MapID, player.X, player.Y, npc.MapID, npc.X, npc.Y) {
-			return
-		}
-		if npc.HasDebuff(50) || npc.HasDebuff(157) {
-			return
-		}
-		if !s.hasTwoHandSwordEquipped(player) {
-			handler.SendSystemMessage(sess, "請使用雙手劍")
-			return
-		}
-		if npc.HasDebuff(87) {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 4434))
-			return
-		}
-		if !s.checkShockStunNpcSuccess(player, npc) {
-			return
-		}
-		dur := shockStunDurationSeconds()
-		if player.AccessLevel >= 200 {
-			handler.SendNormalChat(sess, 0, fmt.Sprintf("此次衝暈秒數為%d秒..只有GM看的到", dur))
-		}
-		if npc.Impl == "L1Monster" || npc.Impl == "L1Summon" || npc.Impl == "L1Pet" {
-			npc.Paralyzed = true
-		}
-		npc.AddDebuff(87, dur*5)
-		stunSkill := *skill
-		stunSkill.BuffDuration = dur
-		s.spawnGroundEffect(player, &stunSkill, shockStunEffectNpcID, world.GroundEffectShockStun, npc.X, npc.Y)
-		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 4434))
-		s.deps.Log.Info(fmt.Sprintf("衝擊之暈  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
+	case npcEarthBindSkillID: // 大地屏障 — 凍結 + 灰色色調，1～12 秒
+		s.castNpcStatus(sess, player, skill, npc, nearby, func(target *world.NpcInfo, _ int) {
+			target.Paralyzed = true
+			target.AddDebuff(npcEarthBindSkillID, (1+world.RandInt(12))*statusTicksPerSec)
+			handler.BroadcastToPlayers(nearby, handler.BuildPoison(target.ID, 2))
+		})
 
-	case 157: // 大地屏障 — 凍結 + 灰色色調
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := 1 + world.RandInt(12)
-		npc.Paralyzed = true
-		npc.AddDebuff(157, dur*5)
-		handler.BroadcastToPlayers(nearby, handler.BuildPoison(npc.ID, 2))
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("大地屏障  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
+	case skillFogOfSleep, 103, 212: // 沉睡之霧、暗黑盲咒、幻想：都用沉睡之霧的狀態計時
+		s.castNpcStatus(sess, player, skill, npc, nearby, func(target *world.NpcInfo, seconds int) {
+			target.Sleeped = true
+			target.AddDebuff(skillFogOfSleep, seconds*statusTicksPerSec)
+		})
 
-	case 103: // 暗黑盲咒
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
+	case skillMummyCurse: // 木乃伊的詛咒 — 先變灰 5 秒，之後才麻痺
+		if npc.Paralyzed || npc.HasDebuff(skillMummyCurse) || npc.HasDebuff(skillMummyParalysis) {
 			return
 		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 3
-		}
-		npc.Sleeped = true
-		npc.AddDebuff(66, dur*5)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("暗黑盲咒  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
+		s.castNpcStatus(sess, player, skill, npc, nearby, func(target *world.NpcInfo, _ int) {
+			target.AddDebuff(skillMummyCurse, 5*statusTicksPerSec)
+			handler.BroadcastToPlayers(nearby, handler.BuildPoison(target.ID, 2))
+		})
 
-	case 66: // 沉睡之霧
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 10
-		}
-		npc.Sleeped = true
-		npc.AddDebuff(66, dur*5)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("沉睡之霧  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
+	case skillPoisonCurse: // 毒咒 — 每 3 秒 5 點，持續 30 秒（Java: L1DamagePoison.doInfection）
+		s.castNpcStatus(sess, player, skill, npc, nearby, func(target *world.NpcInfo, _ int) {
+			if applyDamagePoisonToNpc(target, sess.ID, 5, s.deps) {
+				target.AddDebuff(skillPoisonCurse, 30*statusTicksPerSec)
+			}
+		})
 
-	case 212: // 幻想 — Java skillmode/PHANTASM.java:27-28 對 NPC `setSkillEffect(66, integer*1000) + setSleeped(true)`
-		// 使用 FOG_OF_SLEEPING(66) 作為實際 debuff key 對齊 Java 行為（npc.hasSkillEffect(66) 可被
-		// 其他系統正確命中）。NPC MR 機率走 generic `checkNpcMRResist`，與 Java
-		// `L1MagicPc.calcProbabilityMagic case PHANTASM` ConfigIllusionstSkill 5/10/15
-		// 公式有差異，屬 broader gap。
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 5
-		}
-		npc.Sleeped = true
-		npc.AddDebuff(66, dur*5)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("幻想  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
+	case 29, 76, 152: // 緩速術、集體緩速術、地面障礙
+		s.castNpcStatus(sess, player, skill, npc, nearby, func(target *world.NpcInfo, seconds int) {
+			setNpcSpeed(target, skill.SkillID, seconds, nearby)
+		})
 
-	case 217: // 恐慌 — Java skillmode/PANIC.java:32-39 對 NPC `addStr/Con/Dex/Wis/Int(-1) + setSkillEffect(217, integer*1000)`
-		// Go NPC 模型只有 STR/DEX 無 Con/Wis/Intel，且既有 NPC debuff 系統採 marker-only
-		// 不修改 NPC stat（參考 skill 56 DISEASE 同模式），只註冊 debuff 標記讓
-		// npc.HasDebuff(217) 可被其他系統查詢。實際 stat -1 屬 broader gap，需先建立
-		// NPC stat mutation/revert 機制才能完整對齊。
-		// NPC MR 機率走 generic `checkNpcMRResist`，與 Java `L1MagicNpc.calcProbabilityMagic
-		// case PANIC` 的 `Random.nextInt(11)+20 + (atkLvl-defLvl)*2 * leverage/10` 公式
-		// 不同屬 broader gap。
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 64
-		}
-		npc.AddDebuff(217, dur*5)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("恐慌  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
-
-	case 33: // 木乃伊詛咒（NPC 版）— 階段一：灰色延遲
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		if npc.Paralyzed || npc.HasDebuff(33) || npc.HasDebuff(4001) {
-			return
-		}
-		npc.AddDebuff(33, 25)
-		handler.BroadcastToPlayers(nearby, handler.BuildPoison(npc.ID, 2))
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("木乃伊詛咒(階段一)  施法者=%s  NPC=%s  延遲=5秒", player.Name, npc.Name))
-
-	case 11: // 毒咒 — 對 NPC 施加傷害毒（Java: L1DamagePoison.doInfection, 3000ms, 5dmg）
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		if !applyDamagePoisonToNpc(npc, sess.ID, 5, s.deps) {
-			return
-		}
-		AddPlayerHateLikeJava(ws, npc, player, 1)
-		npc.AddDebuff(11, 150) // 30 秒 = 150 ticks
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("毒咒  施法者=%s  NPC=%s  持續=30秒  每次=5傷害", player.Name, npc.Name))
-
-	case 29, 76, 152: // 緩速系列
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 64
-		}
-		npc.AddDebuff(skill.SkillID, dur*5)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("緩速術  施法者=%s  NPC=%s  技能=%d  持續=%d秒", player.Name, npc.Name, skill.SkillID, dur))
-
-	// 冰矛圍籬（50）、冰雪颶風（80）不是 buff 目標，凍結在 skill_damage.go 攻擊流程處理。
-
-	case 47: // 弱化術 — NPC debuff（Java: DMG-5, HIT-1）
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 64
-		}
-		npc.AddDebuff(47, dur*5)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("弱化術  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
-
-	case 56: // 疾病術 — NPC debuff（Java: DMG-6, AC+12）
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 64
-		}
-		npc.AddDebuff(56, dur*5)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("疾病術  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
-
-	case 112: // 破壞盔甲（NPC debuff）— Java: ARMOR_BREAK.java 對怪物/召喚/寵物
-		if !s.calcArmorBreakProbNpc(player, npc) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 8
-		}
-		// 移除舊效果 → 重新套用
-		npc.AddDebuff(112, dur*5) // 8 秒 = 40 ticks
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		handler.SendGlobalChat(sess, 9, "\\f2破壞盔甲 施放成功!")
-		s.deps.Log.Info(fmt.Sprintf("破壞盔甲  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
-
-	case 173, 174: // 污濁之水 / 精準射擊 — Java 對 NPC 目標 setSkillEffect(skillID, duration)
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
-			s.sendCastFail(sess)
-			return
-		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 192
-		}
-		npc.AddDebuff(skill.SkillID, dur*5)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("妖精 NPC debuff  施法者=%s  NPC=%s  技能=%d  持續=%d秒", player.Name, npc.Name, skill.SkillID, dur))
-
-	case 167: // 風之枷鎖 — Java WIND_SHACKLE.start(NPC) 對 cha=L1NpcInstance 走 setSkillEffect(167, integer*1000)
+	case 167: // 風之枷鎖 — 已經中了就不再擲骰
 		if npc.HasDebuff(167) {
-			if skill.CastGfx > 0 {
-				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-			}
-			return // Java：hasSkillEffect(167) 已存在則略過
+			s.showNpcSkillEffect(npc, skill, nearby)
+			return
 		}
-		if !s.checkNpcMRResist(player, npc, skill.SkillID) {
+		s.markNpcStatus(sess, player, skill, npc, nearby)
+
+	case 20, skillDarkness, 47, 56, skillSilence, 71, skillEraseMagic, 173, 174, 183, 188, 193, 217:
+		// 闇盲咒術、黑闇之影、弱化術、疾病術、魔法封印、藥水霜化術、魔法消除、污濁之水、
+		// 精準射擊、護衛毀滅、恐懼無助、驚悚死神、恐慌：效果由讀取狀態的地方計算，見 world.NpcInfo
+		s.markNpcStatus(sess, player, skill, npc, nearby)
+
+	case 39: // 魔力奪取
+		if npc.Impl != "L1Monster" || !s.rollNpcStatus(player, npc, skill) {
 			s.sendCastFail(sess)
 			return
 		}
-		dur := skill.BuffDuration
-		if dur <= 0 {
-			dur = 16
-		}
-		npc.AddDebuff(167, dur*5)
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
-		s.deps.Log.Info(fmt.Sprintf("風之枷鎖  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
+		s.drainNpcMana(sess, player, npc)
+		s.showNpcSkillEffect(npc, skill, nearby)
 
-	case 44: // 魔法相消術 — 解除 NPC 所有 debuff + 狀態（Java: CANCELLATION.java:158-167）
-		// 清除所有 debuffs
-		for debuffID := range npc.ActiveDebuffs {
-			if s.deps.Scripting.IsNonCancellable(int(debuffID)) {
-				continue
-			}
-			delete(npc.ActiveDebuffs, debuffID)
+	case 43: // 加速術；商人這類 NPC 沒有狀態計時，加速了不會恢復，只播特效
+		if !npcNeverHurt(npc) {
+			setNpcSpeed(npc, skill.SkillID, cmp.Or(skill.BuffDuration, defaultStatusSecs), nearby)
 		}
-		hadNpcPoly := npc.PolyOriginalGfxID != 0
-		clearNpcCancellationState(npc)
-		// 清除所有視覺效果（毒色/灰色）
-		handler.BroadcastToPlayers(nearby, handler.BuildPoison(npc.ID, 0))
-		if hadNpcPoly {
-			for _, viewer := range nearby {
-				handler.SendChangeShape(viewer.Session, npc.ID, npc.GfxID, 0)
-			}
-		}
-		// 施法特效
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
-		}
+		s.showNpcSkillEffect(npc, skill, nearby)
+
+	case 9: // 解毒術
+		s.cureNpc(npc, skillPoisonCurse)
+		s.showNpcSkillEffect(npc, skill, nearby)
+
+	case 37: // 聖潔之光
+		s.cureNpc(npc, skillPoisonCurse, skillMummyCurse, skillMummyParalysis)
+		s.showNpcSkillEffect(npc, skill, nearby)
+
+	case 44: // 魔法相消術
+		s.cancelNpcStatus(npc, nearby)
+		s.showNpcSkillEffect(npc, skill, nearby)
 		s.deps.Log.Info(fmt.Sprintf("魔法相消術(NPC)  施法者=%s  NPC=%s", player.Name, npc.Name))
 
-	default:
-		if skill.CastGfx > 0 {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
+	default: // 冰矛圍籬（50）、冰雪颶風（80）的凍結在 skill_damage.go 攻擊流程處理
+		if skill.Type&skillTypeHeal != 0 {
+			s.healNpc(sess, player, skill, npc, nearby)
+			return
 		}
+		s.showNpcSkillEffect(npc, skill, nearby)
 	}
+}
+
+// shockStunNpc 對怪物施放衝擊之暈。
+func (s *SkillSystem) shockStunNpc(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo) {
+	s.queueShockStunOnAction(sess, npc.ID)
+	// Java `L1SkillUse.isTargetFailure()` 對 L1TowerInstance / L1DoorInstance 回傳 true，
+	// TYPE_PROBABILITY 流程在 iter 階段就 remove，沒有清睡眠、解 ERASE_MAGIC、
+	// 概率判定、套用 87 或送 4434；onAction 仍會在迴圈外觸發。
+	if shockStunNpcProbabilityTargetFailure(npc) {
+		return
+	}
+	clearShockStunNpcSleepEffects(npc)
+	clearShockStunNpcEraseMagic(npc)
+	if s.shockStunSafetyZoneBlocked(sess, player.MapID, player.X, player.Y, npc.MapID, npc.X, npc.Y) {
+		return
+	}
+	if npc.HasDebuff(50) || npc.HasDebuff(157) {
+		return
+	}
+	if !s.hasTwoHandSwordEquipped(player) {
+		handler.SendSystemMessage(sess, "請使用雙手劍")
+		return
+	}
+	if npc.HasDebuff(87) {
+		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 4434))
+		return
+	}
+	if !s.checkShockStunNpcSuccess(player, npc) {
+		return
+	}
+	dur := shockStunDurationSeconds()
+	if player.AccessLevel >= 200 {
+		handler.SendNormalChat(sess, 0, fmt.Sprintf("此次衝暈秒數為%d秒..只有GM看的到", dur))
+	}
+	if npc.Impl == "L1Monster" || npc.Impl == "L1Summon" || npc.Impl == "L1Pet" {
+		npc.Paralyzed = true
+	}
+	npc.AddDebuff(87, dur*5)
+	stunSkill := *skill
+	stunSkill.BuffDuration = dur
+	s.spawnGroundEffect(player, &stunSkill, shockStunEffectNpcID, world.GroundEffectShockStun, npc.X, npc.Y)
+	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 4434))
+	s.deps.Log.Info(fmt.Sprintf("衝擊之暈  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
+}
+
+// breakNpcArmor 對怪物施放破壞盔甲。
+func (s *SkillSystem) breakNpcArmor(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo) {
+	if !s.calcArmorBreakProbNpc(player, npc) {
+		s.sendCastFail(sess)
+		return
+	}
+	dur := cmp.Or(skill.BuffDuration, 8)
+	npc.AddDebuff(112, dur*statusTicksPerSec)
+	s.showNpcSkillEffect(npc, skill, nearby)
+	handler.SendGlobalChat(sess, 9, "\\f2破壞盔甲 施放成功!")
+	s.deps.Log.Info(fmt.Sprintf("破壞盔甲  施法者=%s  NPC=%s  持續=%d秒", player.Name, npc.Name, dur))
 }
 
 // blockedByEraseImmune 回報技能對免疫魔法消除的怪物是否必定失敗（Java: isTargetFailure 的 isErase）。
 func blockedByEraseImmune(skillID int32) bool {
 	switch skillID {
-	case 29, 39, 76, 152, 167: // 緩速術、魔力奪取、集體緩速術、地面障礙、風之枷鎖
+	case 29, 39, 76, 152, 153, 167: // 緩速術、魔力奪取、集體緩速術、地面障礙、魔法消除、風之枷鎖
 		return true
 	}
 	return false
@@ -866,21 +702,6 @@ func broadcastWeakElementalEffects(npc *world.NpcInfo, nearby []*world.PlayerInf
 	if npc.WeakAttr&weakElementalWind == weakElementalWind {
 		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 2168))
 	}
-}
-
-// checkNpcMRResist 檢查 NPC 魔法抗性。
-func (s *SkillSystem) checkNpcMRResist(caster *world.PlayerInfo, npc *world.NpcInfo, _ int32) bool {
-	if npcImmuneToPlayer(caster, npc) {
-		return false
-	}
-	prob := 50 + (int(caster.Level)-int(npc.Level))*5 + int(caster.Intel)*2 - int(npc.MR)
-	if prob < 5 {
-		prob = 5
-	}
-	if prob > 95 {
-		prob = 95
-	}
-	return world.RandInt(100) < prob
 }
 
 // playerDebuffSkills 需要對玩家目標進行 MR 抗性判定的 debuff 技能。

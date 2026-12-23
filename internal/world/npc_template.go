@@ -6,7 +6,8 @@ import (
 	"github.com/l1jgo/server/internal/data"
 )
 
-const tickMillis = 200 // 遊戲迴圈一個 tick 的毫秒數
+// TickMillis 是遊戲迴圈一個 tick 的毫秒數。
+const TickMillis = 200
 
 // NewNpc 依模板建立位於指定座標的 NPC，並把該座標記成出生點。
 // 所有生怪的地方都從這裡建立，模板新增欄位時只要改這一處。
@@ -120,7 +121,7 @@ func newNpcRegen(amount int32, intervalMillis int) NpcRegen {
 	if amount <= 0 || intervalMillis <= 0 {
 		return NpcRegen{}
 	}
-	return NpcRegen{Amount: amount, Interval: (intervalMillis + tickMillis - 1) / tickMillis}
+	return NpcRegen{Amount: amount, Interval: (intervalMillis + TickMillis - 1) / TickMillis}
 }
 
 // tick 推進一個 tick 並回傳新的數值；已經滿了就重新計時（Java 也是滿了就停掉計時器）。

@@ -47,6 +47,7 @@ func clearNpcCancellationState(npc *world.NpcInfo) {
 	npc.Paralyzed = false
 	npc.Sleeped = false
 	npc.WeaponBroken = false
+	removeElementalFallDownFromNpc(npc)
 	removeShapeChangeFromNpc(npc)
 }
 

@@ -6,49 +6,44 @@ import (
 
 // ---------- Shared utilities ----------
 
+const (
+	defaultNpcAttackMillis = 2000 // 模板沒有攻擊速度的怪物
+	defaultNpcMoveMillis   = 800  // 模板沒有移動速度的怪物
+	minNpcAttackTicks      = 3
+	minNpcMoveTicks        = 2
+)
+
+// npcAttackTicks 把一次攻擊或施法的毫秒數換成 tick，計入加速、緩速與風之枷鎖
+// （Java: L1NpcInstance.calcSleepTime）。
+func npcAttackTicks(npc *world.NpcInfo, millis int) int {
+	millis = npc.SpeedAdjusted(millis)
+	if npc.HasDebuff(167) {
+		millis += millis / 4
+	}
+	return max(minNpcAttackTicks, millis/world.TickMillis)
+}
+
 func setNpcAtkCooldown(npc *world.NpcInfo) {
-	atkCooldown := 10
-	if npc.AtkSpeed > 0 {
-		atkCooldown = int(npc.AtkSpeed) / 200
-		if atkCooldown < 3 {
-			atkCooldown = 3
-		}
+	millis := int(npc.AtkSpeed)
+	if millis <= 0 {
+		millis = defaultNpcAttackMillis
 	}
-	// Java L1NpcInstance.java:2629-2633：WIND_SHACKLE(167) 對 NPC ATTACK_SPEED/MAGIC_SPEED +25% sleepTime。
-	if npc.HasDebuff(167) {
-		atkCooldown += atkCooldown / 4
-	}
-	setNpcActionCooldown(npc, atkCooldown)
+	setNpcActionCooldown(npc, npcAttackTicks(npc, millis))
 }
 
-func setNpcAtkMagicCooldown(npc *world.NpcInfo) {
-	if npc.AtkMagicSpeed <= 0 {
+func setNpcAtkMagicCooldown(npc *world.NpcInfo) { setNpcMagicCooldown(npc, int(npc.AtkMagicSpeed)) }
+
+func setNpcSubMagicCooldown(npc *world.NpcInfo) { setNpcMagicCooldown(npc, int(npc.SubMagicSpeed)) }
+
+func setNpcMagicCooldown(npc *world.NpcInfo, millis int) {
+	if millis <= 0 {
 		setNpcAtkCooldown(npc)
 		return
 	}
-	cooldown := int(npc.AtkMagicSpeed) / 200
-	if cooldown < 3 {
-		cooldown = 3
+	if npc.Behavior.Brave { // 攻擊與移動的二段加速已經算在速度裡，施法沒有
+		millis -= millis / 4
 	}
-	if npc.HasDebuff(167) {
-		cooldown += cooldown / 4
-	}
-	setNpcActionCooldown(npc, cooldown)
-}
-
-func setNpcSubMagicCooldown(npc *world.NpcInfo) {
-	if npc.SubMagicSpeed <= 0 {
-		setNpcAtkCooldown(npc)
-		return
-	}
-	cooldown := int(npc.SubMagicSpeed) / 200
-	if cooldown < 3 {
-		cooldown = 3
-	}
-	if npc.HasDebuff(167) {
-		cooldown += cooldown / 4
-	}
-	setNpcActionCooldown(npc, cooldown)
+	setNpcActionCooldown(npc, npcAttackTicks(npc, millis))
 }
 
 func setNpcActionCooldown(npc *world.NpcInfo, cooldown int) {

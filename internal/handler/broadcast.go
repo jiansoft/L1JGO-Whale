@@ -260,10 +260,10 @@ func SendNpcPack(viewer *net.Session, npc *world.NpcInfo) {
 	w.WriteH(uint16(npc.GfxID))
 	w.WriteC(world.NpcActionStatus(npc))
 	w.WriteC(byte(npc.Heading))
-	w.WriteC(npc.LightSize) // light
-	w.WriteC(0)             // move speed
-	w.WriteD(npc.Exp)       // experience reward
-	w.WriteH(0)             // lawful
+	w.WriteC(npc.LightSize)    // light
+	w.WriteC(npc.SpeedState()) // move speed
+	w.WriteD(npc.Exp)          // experience reward
+	w.WriteH(0)                // lawful
 
 	// 除錯模式：名稱後附加 NpcID:GfxID
 	if showNpcID {
