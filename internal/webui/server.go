@@ -1,6 +1,6 @@
 // Package webui 是狀態網頁：直接讀 PostgreSQL 與遊戲目錄的資料檔，不連接遊戲行程。
-// 預設唯讀；設定管理密碼後多三個寫入功能：新增倉庫道具（additem.go）、
-// 修改角色能力值（editstats.go）與編輯 Buff（editbuffs.go）。
+// 預設唯讀；設定管理密碼後多了寫入功能：新增與刪除道具（additem.go）、
+// 補回遺失的道具（restoreitem.go）、修改角色能力值（editstats.go）與編輯 Buff（editbuffs.go）。
 package webui
 
 import (

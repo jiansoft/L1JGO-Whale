@@ -192,6 +192,7 @@ L1JGO-Whale/
 | `[character]` | 角色欄位數、自動建帳、刪除等待期 |
 | `[logging]` | 日誌等級與格式 |
 | `[item_flow]` | 道具流向紀錄 |
+| `[backup]` | 資料庫自動備份 |
 | `[rate_limit]` | 流量限制 |
 
 ## GM 指令

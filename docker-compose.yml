@@ -31,6 +31,7 @@ services:
       - "7002:7001"
     volumes:
       - ./emblem:/app/emblem                              # 血盟紋章持久化
+      - ./backups:/app/backups                            # 資料庫備份
       - ./config/server.docker.toml:/app/config/server.toml:ro  # Docker 版設定
     restart: unless-stopped
 

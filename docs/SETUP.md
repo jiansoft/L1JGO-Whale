@@ -279,6 +279,15 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `file_level` | `"info"` | 寫入檔案的最低等級 |
 | `file_retention_days` | `30` | 日誌檔保留天數，過期自動刪除；`0` 代表永久保留 |
 
+### [backup] 資料庫備份
+
+| 設定 | 預設值 | 說明 |
+|------|--------|------|
+| `enabled` | `true` | 自動備份資料庫，不需要另外安裝 PostgreSQL 工具 |
+| `dir` | `"backups"` | 備份目錄，檔名為 `l1jgo-日期-時間.zip`；檔案含帳號資料，不要公開 |
+| `interval` | `"24h"` | 備份間隔；啟動時若距離上次備份已超過間隔，會立刻備份 |
+| `keep_days` | `14` | 保留天數，過期自動刪除；`0` 代表永久保留，最新一份一定保留 |
+
 ### [item_flow] 道具流向紀錄
 
 | 設定 | 預設值 | 說明 |
@@ -286,7 +295,7 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `enabled` | `true` | 記錄玩家背包每次增減的時間、數量、原因、對象與地點 |
 | `retention_days` | `90` | 保留天數，過期自動刪除；`0` 代表永久保留 |
 
-在管理網頁的角色頁按「道具流向」查詢，也可以直接查 `item_flow` 資料表：
+在管理網頁的角色頁按「道具流向」查詢；設定管理密碼後可以直接補回減少的道具。也可以直接查 `item_flow` 資料表：
 
 ```sql
 SELECT created_at, item_name, delta, count_after, reason, other
@@ -332,15 +341,30 @@ FROM item_flow WHERE char_name = '角色名稱' ORDER BY created_at DESC, id DES
 
 ### Q: 如何備份資料？
 
-**A**: 備份 PostgreSQL 資料庫：
+**A**: 伺服器執行時每天自動備份到 `backups/`，保留 14 天（見 `[backup]` 設定）。要立刻備份一份：
 ```bash
-pg_dump -U postgres l1jgo > backup.sql
+l1jgo backup
 ```
 
-還原：
+還原前先關閉遊戲伺服器與管理網頁，再執行：
 ```bash
-psql -U postgres l1jgo < backup.sql
+l1jgo restore backups/l1jgo-20261223-120000.zip
 ```
+
+Docker 版：
+```bash
+docker compose stop l1jgo
+docker compose run --rm l1jgo ./l1jgo restore backups/l1jgo-20261223-120000.zip
+docker compose start l1jgo
+```
+
+- 指令讀取的設定檔和伺服器相同，用環境變數 `L1JGO_CONFIG` 指定。
+- 還原會先建立新的資料庫，成功後才換上；原本的資料庫改名為 `l1jgo_before_日期_時間` 保留，確認沒問題後再自行刪除。中途失敗時原本的資料庫不變。
+- 資料庫帳號需要建立資料庫的權限（`CREATEDB`）。
+- 舊版伺服器的備份可以還原到新版，會自動升級；新版的備份不能還原到舊版。
+- 備份的是最近一次存檔的內容，線上玩家最後幾分鐘的進度可能不在裡面。
+- 血盟紋章存在 `emblem/` 目錄，不在備份裡，搬家時要一起複製。
+- `backups/` 和資料庫在同一顆硬碟時，硬碟故障會一起遺失，建議定期複製到別的地方。
 
 ### Q: 如何查看詳細日誌？
 

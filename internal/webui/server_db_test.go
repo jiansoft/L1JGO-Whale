@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -231,6 +232,28 @@ func TestRunEndToEnd(t *testing.T) {
 	}
 	contains(get(flow, 200), "1,234", "5,678", "打怪掉落", "測試怪物", "(1, 2)", "3 → ", "強化失敗消失", ">-1<")
 	contains(get(flow+"?q="+url.QueryEscape("沒有這種道具"), 200), "沒有符合的紀錄")
+	// 補回：7 級道具被強化失敗弄不見，放回個人倉庫；同一筆只能一次
+	var flowID int64
+	if err := db.Pool.QueryRow(ctx, `SELECT id FROM item_flow WHERE obj_id = 503`).Scan(&flowID); err != nil {
+		t.Fatal(err)
+	}
+	restore := url.Values{"flow": {strconv.FormatInt(flowID, 10)}, "password": {"wrong"}, "q": {"金"}}
+	if loc := post(flow+"/restore", restore); !strings.Contains(loc, "msg=password") || !strings.Contains(loc, "q=") {
+		t.Fatalf("密碼錯誤 loc=%s", loc)
+	}
+	restore.Set("password", "e2e-admin")
+	for _, want := range []string{"msg=restored", "msg=gone"} {
+		if loc := post(flow+"/restore", restore); !strings.Contains(loc, want) {
+			t.Fatalf("補回 loc=%s，應為 %s", loc, want)
+		}
+	}
+	contains(get(flow+"?msg=restored", 200), "已放進個人倉庫", "已補回")
+	if loc := post(flow+"/restore", url.Values{"flow": {"x"}, "password": {"e2e-admin"}}); !strings.Contains(loc, "msg=input") {
+		t.Fatalf("編號錯誤 loc=%s", loc)
+	}
+	if got := post("/characters/999999/itemflow/restore", restore); !strings.HasPrefix(got, "404") {
+		t.Fatalf("不存在的角色 %s", got)
+	}
 	get("/characters/999999/itemflow", 404)
 	get("/characters/abc/itemflow", 404)
 	get("/characters/999999", 404)

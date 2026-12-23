@@ -14,10 +14,12 @@
   <a class="btn-ghost" href="/characters/{{.C.ID}}">返回角色</a>
 </form>
 
+{{if .Message}}<p class="flash {{if .OK}}ok{{else}}bad{{end}}" role="{{if .OK}}status{{else}}alert{{end}}">{{.Message}}</p>{{end}}
+
 <section class="card">
   <table>
     <thead>
-      <tr><th>時間</th><th>道具</th><th class="r">增減</th><th class="r">剩餘</th><th>原因</th><th>對象</th><th>地點</th></tr>
+      <tr><th>時間</th><th>道具</th><th class="r">增減</th><th class="r">剩餘</th><th>原因</th><th>對象</th><th>地點</th>{{if .Admin}}<th>補回</th>{{end}}</tr>
     </thead>
     <tbody>
       {{range .Rows}}
@@ -29,11 +31,35 @@
         <td>{{.Reason}}</td>
         <td>{{if .Other}}{{.Other}}{{else}}<span class="mut">—</span>{{end}}</td>
         <td>{{if or .X .Y}}{{.Map}} ({{.X}}, {{.Y}}){{else}}<span class="mut">—</span>{{end}}</td>
+        {{if $.Data.Admin}}<td>{{if .RestoredAt}}<span class="mut">已補回 {{.RestoredAt.Local.Format "01-02 15:04"}}</span>{{else if and .Lost .Known}}<button type="button" class="open-dlg" data-restore="{{.ID}}" data-restore-item="{{if .Enchant}}{{printf "%+d" .Enchant}} {{end}}{{.Name}}" data-restore-count="{{num .Lost}}" data-restore-reason="{{.Reason}}{{if .Other}}（{{.Other}}）{{end}}">補回</button>{{end}}</td>{{end}}
       </tr>
       {{else}}
-      <tr><td colspan="7" class="mut">沒有符合的紀錄</td></tr>
+      <tr><td colspan="{{if $.Data.Admin}}8{{else}}7{{end}}" class="mut">沒有符合的紀錄</td></tr>
       {{end}}
     </tbody>
   </table>
 </section>
+{{if .Admin}}
+<dialog class="modal" id="restore-dlg" aria-labelledby="restore-title">
+  <div class="modal-head">
+    <h2 id="restore-title">補回道具</h2>
+    <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
+  </div>
+  <form method="post" action="/characters/{{.C.ID}}/itemflow/restore">
+    <input type="hidden" name="flow">
+    <input type="hidden" name="q" value="{{.Q}}">
+    <p>把 <b data-restore-show="item"></b> × <b data-restore-show="count"></b> 放進個人倉庫。</p>
+    <p>當時減少的原因：<b data-restore-show="reason"></b></p>
+    <p class="flash warn">如果道具其實是存進倉庫、交易或賣掉，補回會多出一份。祝福狀態、屬性強化與剩餘次數沒有紀錄，會用道具的預設值。同一筆只能補回一次。</p>
+    <div class="form-grid">
+      <label class="wide">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" data-close>取消</button>
+      <button type="submit">確定補回</button>
+    </div>
+  </form>
+</dialog>
+<script src="/admin.js" defer></script>
+{{end}}
 {{end}}{{end}}

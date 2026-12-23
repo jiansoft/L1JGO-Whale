@@ -24,9 +24,18 @@ type Config struct {
 	Logging     LoggingConfig     `toml:"logging"`
 	RateLimit   RateLimitConfig   `toml:"rate_limit"`
 	ItemFlow    ItemFlowConfig    `toml:"item_flow"`
+	Backup      BackupConfig      `toml:"backup"`
 
 	// UnknownKeys 是設定檔裡伺服器不認得的名稱（拼錯或已改名），這些設定不會生效。
 	UnknownKeys []string `toml:"-"`
+}
+
+// BackupConfig 是資料庫自動備份的設定。
+type BackupConfig struct {
+	Enabled  bool          `toml:"enabled"`
+	Dir      string        `toml:"dir"`
+	Interval time.Duration `toml:"interval"`
+	KeepDays int           `toml:"keep_days"` // 保留天數，0 = 永久保留
 }
 
 // ItemFlowConfig 是道具流向紀錄的設定。
@@ -315,6 +324,7 @@ func defaults() *Config {
 			Format:            "console",
 		},
 		ItemFlow: ItemFlowConfig{Enabled: true, RetentionDays: 90},
+		Backup:   BackupConfig{Enabled: true, Dir: "backups", Interval: 24 * time.Hour, KeepDays: 14},
 		RateLimit: RateLimitConfig{
 			Enabled:                true,
 			LoginAttemptsPerMinute: 10,

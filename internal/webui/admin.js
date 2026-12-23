@@ -27,6 +27,21 @@
   }
 })();
 
+// 道具流向：補回視窗顯示所選的那一筆。
+(() => {
+  const dialog = document.getElementById("restore-dlg");
+  if (!dialog) return;
+  for (const button of document.querySelectorAll("[data-restore]")) {
+    button.addEventListener("click", () => {
+      dialog.querySelector("[name=flow]").value = button.dataset.restore;
+      dialog.querySelector("[data-restore-show=item]").textContent = button.dataset.restoreItem;
+      dialog.querySelector("[data-restore-show=count]").textContent = button.dataset.restoreCount;
+      dialog.querySelector("[data-restore-show=reason]").textContent = button.dataset.restoreReason;
+      dialog.showModal();
+    });
+  }
+})();
+
 // Buff 編輯視窗：即時檢查勾選衝突與取代提示，並在衝突卡片上標示紅框。
 (() => {
   const dialog = document.getElementById("buff-dlg");

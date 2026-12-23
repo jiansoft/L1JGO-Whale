@@ -53,6 +53,9 @@ func TestLoadRepoConfig(t *testing.T) {
 	if !cfg.Gameplay.DamageNumbers || cfg.Logging.FileDir != "logs" {
 		t.Fatalf("傷害數字與日誌檔 %v %+v", cfg.Gameplay.DamageNumbers, cfg.Logging)
 	}
+	if want := (BackupConfig{Enabled: true, Dir: "backups", Interval: 24 * time.Hour, KeepDays: 14}); cfg.Backup != want || defaults().Backup != want {
+		t.Fatalf("備份設定 %+v", cfg.Backup)
+	}
 	docker, err := Load("../../config/server.docker.toml")
 	if err != nil {
 		t.Fatal(err)
