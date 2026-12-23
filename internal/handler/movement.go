@@ -68,7 +68,9 @@ func HandleMove(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// 不以「伺服器處理間隔」丟棄步伐：InputSystem 一次輪詢會批次處理同一連線的多個封包，
 	// 處理間隔不等於客戶端送包間隔，丟棄合法步伐會讓伺服器座標落後、角色被拉回。
 	// Java C_MoveChar 的加速檢查只在判定要斷線（R_DISPOSED）時才中止；送包頻率由網路層 PPS 上限把關。
-	player.LastMoveTime = time.Now().UnixNano()
+	now := time.Now()
+	player.LastMoveTime = now.UnixNano()
+	watchMove(player, deps, now)
 
 	// 永遠使用伺服器端座標（安全性考量，所有語系統一）
 	curX := player.X

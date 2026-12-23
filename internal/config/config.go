@@ -199,6 +199,7 @@ type RateLimitConfig struct {
 	Enabled                bool `toml:"enabled"`
 	LoginAttemptsPerMinute int  `toml:"login_attempts_per_minute"` // 同一 IP 每分鐘可失敗的登入次數，0 = 不限制
 	PacketsPerSecond       int  `toml:"packets_per_second"`
+	AttackTolerance        int  `toml:"attack_tolerance"` // 攻擊頻率上限：理論攻速的百分比，超過的攻擊不算；0 = 不檢查，低於 100 以 100 計算
 }
 
 func Load(path string) (*Config, error) {
@@ -329,6 +330,7 @@ func defaults() *Config {
 			Enabled:                true,
 			LoginAttemptsPerMinute: 10,
 			PacketsPerSecond:       60,
+			AttackTolerance:        125,
 		},
 	}
 }

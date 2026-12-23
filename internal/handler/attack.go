@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"time"
+
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -91,7 +93,7 @@ func queueClientAttack(sess *net.Session, r *packet.Reader, deps *Deps, melee bo
 	x := int32(r.ReadH())
 	y := int32(r.ReadH())
 
-	if deps.Combat == nil {
+	if deps.Combat == nil || !allowAttack(player, deps, time.Now()) {
 		return
 	}
 	deps.Combat.QueueAttack(AttackRequest{

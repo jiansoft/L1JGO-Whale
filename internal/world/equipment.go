@@ -123,6 +123,7 @@ func IsTwoHanded(weaponType string) bool {
 
 // WeaponVisualID maps a weapon type string to the client's visual animation byte.
 // This byte is sent in S_CHANGE_DESC (opcode 119) and S_PUT_OBJECT (opcode 87).
+// 數值與 Java ItemTable._weaponId 相同，也是客戶端持該武器走路的動作編號，加 1 是攻擊動作。
 func WeaponVisualID(weaponType string) byte {
 	switch weaponType {
 	case "sword":
@@ -131,18 +132,20 @@ func WeaponVisualID(weaponType string) byte {
 		return 46
 	case "tohandsword":
 		return 50
-	case "bow":
+	case "bow", "singlebow":
 		return 20
-	case "spear", "singlespear":
+	case "spear", "singlespear", "chainsword":
 		return 24
 	case "blunt", "tohandblunt":
-		return 24
-	case "staff":
+		return 11
+	case "staff", "tohandstaff":
 		return 40
-	case "claw":
+	case "claw", "kiringku", "tohandkiringku":
 		return 58
 	case "edoryu":
 		return 54
+	case "gauntlet":
+		return 62
 	default:
 		return 0 // no weapon / fist
 	}

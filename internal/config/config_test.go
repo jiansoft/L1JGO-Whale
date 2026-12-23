@@ -47,7 +47,7 @@ func TestLoadRepoConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Network.MaxConnections != 2000 || cfg.Network.MaxConnectionsPerIP != 20 || cfg.RateLimit.LoginAttemptsPerMinute != 10 {
+	if cfg.Network.MaxConnections != 2000 || cfg.Network.MaxConnectionsPerIP != 20 || cfg.RateLimit.LoginAttemptsPerMinute != 10 || cfg.RateLimit.AttackTolerance != 125 || defaults().RateLimit.AttackTolerance != 125 {
 		t.Fatalf("連線與登入上限 %+v %+v", cfg.Network, cfg.RateLimit)
 	}
 	if !cfg.Gameplay.DamageNumbers || cfg.Logging.FileDir != "logs" {
