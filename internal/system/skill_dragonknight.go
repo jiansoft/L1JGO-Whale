@@ -355,9 +355,9 @@ func (s *SkillSystem) calcFoeSlayerNpcHitDamage(caster *world.PlayerInfo, npc *w
 		AttackerWeapon:  s.foeSlayerWeaponDamage(caster, targetSize),
 		AttackerHitMod:  int(caster.HitMod),
 		AttackerDmgMod:  int(caster.DmgMod),
-		TargetAC:        int(npc.AC),
+		TargetAC:        npc.CurrentAC(),
 		TargetLevel:     int(npc.Level),
-		TargetMR:        int(npc.MR),
+		TargetMR:        npc.CurrentMR(),
 		TargetClassType: -1,
 	}
 	applyWeaponBonusToNpc(&ctx, caster, npc, s.deps.Items)
@@ -474,12 +474,12 @@ func (s *SkillSystem) applyFoeSlayerPlayerStun(caster, target *world.PlayerInfo,
 }
 
 func (s *SkillSystem) applyFoeSlayerNpcStun(npc *world.NpcInfo, skill *data.SkillInfo, nearby []*world.PlayerInfo) {
-	if npc.HasDebuff(skillCopyShockStun) || !foeSlayerStunSuccess(skill) {
+	if npcNeverHurt(npc) || npc.HasDebuff(skillCopyShockStun) || !foeSlayerStunSuccess(skill) {
 		return
 	}
 	// Java skillmode/FOE_SLAYER.java:49-53 `else if Monster/Summon/Pet → setParalyzed(true)`：
 	// 只對 Monster/Summon/Pet 設 Paralyzed，Guardian/Guard/Tower 等其他 NPC 類型只設 COPY_SHOCK_STUN 計時器與 81162 效果，
-	// 不會觸發 setParalyzed（與 SHOCK_STUN NPC 目標處理對齊，見 skill_status.go:508）。
+	// 不會觸發 setParalyzed（與 SHOCK_STUN NPC 目標處理對齊，見 shockStunNpc）。
 	if npc.Impl == "L1Monster" || npc.Impl == "L1Summon" || npc.Impl == "L1Pet" {
 		npc.Paralyzed = true
 	}

@@ -2,6 +2,7 @@ package system
 
 import (
 	"math/rand"
+	"slices"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -156,10 +157,12 @@ func (s *NpcAISystem) executeNpcSelfSkill(npc *world.NpcInfo, skillID, gfxID, le
 		handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
 	}
 
-	// 自我加速：Haste 系列技能（Java: NPC 使用 speed-up 技能時設定移動倍率）
-	// 透過 debuff 機制暫存加速效果（正面效果也用 debuff 計時器管理）
-	if skill.BuffDuration > 0 {
-		npc.AddDebuff(int32(skillID), int(skill.BuffDuration)*5) // 秒 → ticks
+	switch {
+	case skill.BuffDuration <= 0:
+	case slices.Contains(world.NpcHasteSkills, skill.SkillID):
+		setNpcSpeed(npc, skill.SkillID, skill.BuffDuration, nearby)
+	default:
+		npc.AddDebuff(skill.SkillID, skill.BuffDuration*statusTicksPerSec)
 	}
 	return true
 }

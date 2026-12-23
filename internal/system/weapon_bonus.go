@@ -102,11 +102,11 @@ func reduceNpcPhysicalDamage(npc *world.NpcInfo, damage int32) int32 {
 func npcAttackContext(npc *world.NpcInfo, target *world.PlayerInfo) scripting.CombatContext {
 	return scripting.CombatContext{
 		AttackerLevel:  int(npc.Level),
-		AttackerSTR:    int(npc.STR),
-		AttackerDEX:    int(npc.DEX),
+		AttackerSTR:    npc.CurrentSTR(),
+		AttackerDEX:    npc.CurrentDEX(),
 		AttackerWeapon: int(npc.AtkDmg),
-		AttackerHitMod: int(npc.HitBonus),
-		AttackerDmgMod: int(npc.DmgBonus),
+		AttackerHitMod: npc.CurrentHitBonus(),
+		AttackerDmgMod: npc.CurrentDmgBonus(),
 		TargetAC:       int(target.AC),
 		TargetLevel:    int(target.Level),
 	}

@@ -18,7 +18,10 @@ const (
 	dragonEyeBirthSkillID     = int32(6688)
 	dragonEyeFigureSkillID    = int32(6689)
 	dragonEyeReductionGfxID   = int32(6320)
+	skillTypeProbability      = 1
 	skillTypeChange           = 2
+	skillTypeCurse            = 4
+	skillTypeHeal             = 16
 	skillTypeRestore          = 32
 	skillFinalBurn            = int32(108)
 )
@@ -297,7 +300,7 @@ func (s *SkillSystem) applySkillDamageToPlayer(sess *net.Session, player, target
 }
 
 func (s *SkillSystem) applyAreaSkillDamageToNpc(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo) {
-	if npcBlocksSkillTargetLikeJava(npc, skill.SkillID) {
+	if npcNeverHurt(npc) || npcBlocksSkillTargetLikeJava(npc, skill.SkillID) {
 		return
 	}
 	ctx := scripting.SkillDamageContext{
@@ -326,15 +329,16 @@ func (s *SkillSystem) applyAreaSkillDamageToNpc(sess *net.Session, player *world
 		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
 		AttackerMagicCrit:        int(player.MagicCritical),
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-		TargetAC:                 int(npc.AC),
+		TargetAC:                 npc.CurrentAC(),
 		TargetLevel:              int(npc.Level),
-		TargetMR:                 int(npc.MR),
+		TargetMR:                 npc.CurrentMR(),
 		TargetFireRes:            int(npc.FireRes),
 		TargetWaterRes:           int(npc.WaterRes),
 		TargetWindRes:            int(npc.WindRes),
 		TargetEarthRes:           int(npc.EarthRes),
 		TargetMP:                 int(npc.MP),
 	}
+	npc.RemoveDebuff(skillEraseMagic) // 魔法消除挨了攻擊魔法就解除，這一下仍以降低後的魔防計算
 	res := s.deps.Scripting.CalcSkillDamage(ctx)
 	dmg := int32(res.Damage)
 	if dmg < 0 {
@@ -580,9 +584,9 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
 			AttackerMagicCrit:        int(player.MagicCritical),
 			AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-			TargetAC:                 int(n.AC),
+			TargetAC:                 n.CurrentAC(),
 			TargetLevel:              int(n.Level),
-			TargetMR:                 int(n.MR),
+			TargetMR:                 n.CurrentMR(),
 			TargetFireRes:            int(n.FireRes),
 			TargetWaterRes:           int(n.WaterRes),
 			TargetWindRes:            int(n.WindRes),
@@ -621,7 +625,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 	if skill.SkillID == 17 {
 		lineNpcs := ws.GetNpcsAlongLine(player.X, player.Y, npc.X, npc.Y, player.MapID)
 		for _, other := range lineNpcs {
-			if other.ID == npc.ID || other.ShowID != player.ShowID {
+			if other.ID == npc.ID || other.ShowID != player.ShowID || npcNeverHurt(other) {
 				continue
 			}
 			if npcBlocksSkillTargetLikeJava(other, skill.SkillID) {
@@ -636,7 +640,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 	} else if skill.Area > 0 {
 		allNpcs := ws.GetNearbyNpcsInShow(npc.X, npc.Y, npc.MapID, player.ShowID)
 		for _, other := range allNpcs {
-			if other.ID == npc.ID || other.Dead {
+			if other.ID == npc.ID || other.Dead || npcNeverHurt(other) {
 				continue
 			}
 			if npcBlocksSkillTargetLikeJava(other, skill.SkillID) {
@@ -690,6 +694,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 	}
 
 	for i, t := range hits {
+		t.npc.RemoveDebuff(skillEraseMagic) // 魔法消除挨了攻擊魔法就解除，傷害已經算好了
 		hitsToApply := t.hitCount
 		if hitsToApply < 1 {
 			hitsToApply = 1
@@ -748,6 +753,9 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			// 浮動傷害數字（技能攻擊，魔防抵抗時顯示 MISS）
 			if player.AttackView {
 				handler.SendDamageNumbers(sess, t.npc.ID, dmg)
+			}
+			if npcNeverHurt(t.npc) {
+				continue // 血量本來就是 0，往下走會被當成打倒
 			}
 
 			t.npc.HP -= dmg
@@ -808,7 +816,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			if t.npc.Dead || t.npc.Paralyzed || t.npc.HasDebuff(22) || t.npc.HasDebuff(30) || t.npc.HasDebuff(50) || t.npc.HasDebuff(80) || t.npc.HasDebuff(194) {
 				continue
 			}
-			if s.checkNpcMRResist(player, t.npc, skill.SkillID) {
+			if s.rollNpcStatus(player, t.npc, skill) {
 				dur := skill.BuffDuration
 				if dur <= 0 {
 					switch skill.SkillID {
@@ -847,7 +855,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			if t.npc.HasDebuff(4000) {
 				continue
 			}
-			if s.checkNpcMRResist(player, t.npc, 192) {
+			if s.rollNpcStatus(player, t.npc, skill) {
 				bindSec := world.RandInt(4) + 1
 				if rem, ok := t.npc.ActiveDebuffs[192]; ok && rem > 0 {
 					bindSec += rem / 5
@@ -865,7 +873,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 	}
 
 	// 骷髏毀壞（208）：傷害後暈眩 NPC（Java `BONE_BREAK.start():31-36`）。
-	// PC→NPC 機率走 generic `checkNpcMRResist`（broader gap：Java 用 5/10/15 + INT/MR
+	// PC→NPC 機率走 `npcStatusChance`（broader gap：Java 用 5/10/15 + INT/MR
 	// config 預設皆 0、無 magichit），暫不個別化。命中後對 NPC `setParalyzed(true)` +
 	// `broadcastPacketAll(S_SkillSound(npcId, 13119))`「骷髏毀壞動畫」。
 	if skill.SkillID == 208 {
@@ -873,7 +881,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			if t.npc.Dead || t.npc.Paralyzed {
 				continue
 			}
-			if s.checkNpcMRResist(player, t.npc, 208) {
+			if s.rollNpcStatus(player, t.npc, skill) {
 				dur := world.RandInt(2) + 1 // 1-2 秒
 				t.npc.Paralyzed = true
 				t.npc.AddDebuff(208, dur*5)
@@ -889,7 +897,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 	// 都看 skillSilence(64)，202 不會啟動沉默語義。本步改為 64 對齊 Java；保留「已沉默不刷新」守衛。
 	if skill.SkillID == 202 {
 		for _, t := range hits {
-			if t.npc.Dead || t.npc.HasDebuff(64) {
+			if t.npc.Dead || npcNeverHurt(t.npc) || t.npc.HasDebuff(64) {
 				continue
 			}
 			dur := skill.BuffDuration

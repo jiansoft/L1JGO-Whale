@@ -26,7 +26,7 @@ func newNpcBehavior(tmpl *data.NpcTemplate) NpcBehavior {
 		TransformID:   tmpl.TransformID,
 		TransformGfx:  tmpl.TransformGfx,
 		PicksUpItems:  tmpl.PickupItem,
-		DigestTicks:   tmpl.DigestItem * 1000 / tickMillis,
+		DigestTicks:   tmpl.DigestItem * 1000 / TickMillis,
 		Teleports:     tmpl.Teleport,
 		Mimics:        tmpl.Doppel,
 		Brave:         tmpl.BraveSpeed,

@@ -73,6 +73,7 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 		if s.deps.Trap != nil {
 			s.deps.Trap.DetectTraps(sess, player)
 		}
+		s.revealBuriedNpcs(player)
 
 	case 44: // 魔法相消術（自身）
 		s.cancelAllBuffs(player)

@@ -33,9 +33,8 @@ func (s *SkillSystem) executeSelfAreaAttackSkill(sess *net.Session, player *worl
 		targets = append(targets, handler.RangeSkillTarget{ObjectID: target.CharID, Hit: applied > 0, Damage: applied})
 	}
 
-	nearbyNpcs := s.deps.World.GetNearbyNpcs(player.X, player.Y, player.MapID)
-	for _, npc := range nearbyNpcs {
-		if npc.Dead {
+	for _, npc := range s.deps.World.GetNearbyNpcsInShow(player.X, player.Y, player.MapID, player.ShowID) {
+		if npc.Dead || npcNeverHurt(npc) || npcBlocksSkillTargetLikeJava(npc, skill.SkillID) {
 			continue
 		}
 		if chebyshevDist(player.X, player.Y, npc.X, npc.Y) > int32(skill.Area) {
@@ -126,9 +125,9 @@ func (s *SkillSystem) calcSelfAreaSkillNpcDamage(player *world.PlayerInfo, npc *
 		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
 		AttackerMagicCrit:        int(player.MagicCritical),
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-		TargetAC:                 int(npc.AC),
+		TargetAC:                 npc.CurrentAC(),
 		TargetLevel:              int(npc.Level),
-		TargetMR:                 int(npc.MR),
+		TargetMR:                 npc.CurrentMR(),
 		TargetFireRes:            int(npc.FireRes),
 		TargetWaterRes:           int(npc.WaterRes),
 		TargetWindRes:            int(npc.WindRes),
@@ -161,6 +160,7 @@ func (s *SkillSystem) applySelfAreaSkillDamageToNpcNoVisual(sess *net.Session, p
 	if player.AttackView {
 		handler.SendDamageNumbers(sess, npc.ID, dmg)
 	}
+	npc.RemoveDebuff(skillEraseMagic) // 魔法消除挨了攻擊魔法就解除，傷害已經算好了
 	npc.HP -= dmg
 	if npc.HP < 0 {
 		npc.HP = 0
@@ -177,7 +177,7 @@ func (s *SkillSystem) applySelfAreaSkillDamageToNpcNoVisual(sess *net.Session, p
 	}
 
 	if skill.SkillID == 80 && !npc.Paralyzed && !npc.HasDebuff(50) && !npc.HasDebuff(80) {
-		if s.checkNpcMRResist(player, npc, skill.SkillID) {
+		if s.rollNpcStatus(player, npc, skill) {
 			dur := skill.BuffDuration
 			if dur <= 0 {
 				dur = 16

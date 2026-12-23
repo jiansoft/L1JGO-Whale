@@ -52,7 +52,7 @@ func TestBossesNeedStatusToHurt(t *testing.T) {
 	for npcID, status := range npcWeakness {
 		boss := &world.NpcInfo{NpcID: npcID}
 		p.ActiveBuffs = nil
-		if !npcImmuneToPlayer(p, boss) || !npcImmuneToPlayer(nil, boss) || w.skill.checkNpcMRResist(p, boss, 0) {
+		if !npcImmuneToPlayer(p, boss) || !npcImmuneToPlayer(nil, boss) || w.skill.rollNpcStatus(p, boss, w.deps.Skills.Get(29)) {
 			t.Errorf("%d 沒有狀態時傷不了", npcID)
 		}
 		p.AddBuff(&world.ActiveBuff{SkillID: status, TicksLeft: 100})

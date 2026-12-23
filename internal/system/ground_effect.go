@@ -146,7 +146,7 @@ func (s *GroundEffectSystem) applyCubePulse(effect *world.GroundEffect) {
 	}
 
 	for _, npc := range s.world.GetNearbyNpcsInShow(effect.X, effect.Y, effect.MapID, effect.ShowID) {
-		if npc == nil || npc.Dead || npc.Impl == "L1Effect" {
+		if npc == nil || npc.Dead || npcNeverHurt(npc) {
 			continue
 		}
 		if chebyshevDist(effect.X, effect.Y, npc.X, npc.Y) > 3 {
@@ -411,7 +411,7 @@ func (s *GroundEffectSystem) applyFireWallDamage(effect *world.GroundEffect) {
 	}
 
 	for _, npc := range s.world.GetNearbyNpcsInShow(effect.X, effect.Y, effect.MapID, effect.ShowID) {
-		if npc == nil || npc.Dead || npc.Impl == "L1Effect" {
+		if npc == nil || npc.Dead || npcNeverHurt(npc) {
 			continue
 		}
 		if chebyshevDist(effect.X, effect.Y, npc.X, npc.Y) > 1 {

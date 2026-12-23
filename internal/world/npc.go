@@ -185,6 +185,7 @@ type NpcInfo struct {
 	WeaponBroken  bool          // 壞物術狀態；Java L1NpcInstance.isWeaponBreaked()
 	ActiveDebuffs map[int32]int // skillID → 剩餘 ticks（NPC 不需 stat delta，只需計時）
 
+	ManaDrained           int32 // 玩家已經從這隻怪物吸走多少魔力，見 DrainMana
 	ElementalFallDownAttr int16 // 弱化屬性降低的屬性：1=地, 2=火, 4=水, 8=風
 	PolyOriginalGfxID     int32 // 變形術作用於 NPC 時保存原始 GFX，0=未變形
 

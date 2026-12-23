@@ -294,7 +294,7 @@ func (s *ItemUseSystem) usePolyMorphWand(sess *net.Session, player *world.Player
 		}
 
 		// 成功率（Java: probability = 3*(攻LV-防LV) + 100 - 防MR）
-		prob := 3*int(player.Level-npc.Level) + 100 - int(npc.MR)
+		prob := 3*int(player.Level-npc.Level) + 100 - npc.CurrentMR()
 		if rand.Intn(100)+1 > prob {
 			handler.SendServerMessage(sess, 79) // 失敗
 		} else {

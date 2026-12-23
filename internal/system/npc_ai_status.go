@@ -72,8 +72,8 @@ func removeNpcDebuffEffect(npc *world.NpcInfo, skillID int32, ws *world.State) {
 		for _, viewer := range nearby {
 			handler.SendChangeShape(viewer.Session, npc.ID, npc.GfxID, 0)
 		}
-	case 29, 76, 152: // 緩速系列 — NPC debuff 到期
-		// 速度恢復由 calcNpcMoveTicks 自動處理（不再有 slow debuff → 不翻倍）
+	case 29, 76, 152, 43, 54: // 緩速、加速 — 間隔會自動恢復，畫面要另外通知
+		broadcastNpcSpeed(npc, 0, nearby)
 	case cubeStatusQuakeEnemy: // 立方：地裂 — 解除短暫束縛
 		npc.Paralyzed = false
 	case 11: // 毒咒 — 清除傷害毒
@@ -105,21 +105,13 @@ func removeNpcDebuffEffect(npc *world.NpcInfo, skillID int32, ws *world.State) {
 	}
 }
 
-// calcNpcMoveTicks 計算 NPC 移動間隔 tick 數。
-// 緩速 debuff（29/76/152）時移動間隔翻倍。
+// calcNpcMoveTicks 計算 NPC 移動間隔 tick 數，計入加速與緩速。
 func calcNpcMoveTicks(npc *world.NpcInfo) int {
-	moveTicks := 4
-	if npc.MoveSpeed > 0 {
-		moveTicks = int(npc.MoveSpeed) / 200
-		if moveTicks < 2 {
-			moveTicks = 2
-		}
+	millis := int(npc.MoveSpeed)
+	if millis <= 0 {
+		millis = defaultNpcMoveMillis
 	}
-	// 緩速術效果：移動間隔翻倍（Java: moveSpeed 設為 2 = slow）
-	if npc.HasDebuff(29) || npc.HasDebuff(76) || npc.HasDebuff(152) {
-		moveTicks *= 2
-	}
-	return moveTicks
+	return max(minNpcMoveTicks, npc.SpeedAdjusted(millis)/world.TickMillis)
 }
 
 // tickNpcPoison 處理 NPC 的法術中毒效果（Java L1DamagePoison 對 NPC）。

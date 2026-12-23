@@ -52,7 +52,7 @@ func (s *NpcAISystem) executeNpcPhysicalSkill(npc *world.NpcInfo, target *world.
 		damage := int32(res.Damage)
 		if leverage > 0 {
 			// yiwei mobskill type 1 可用 leverage 覆寫物理技能倍率。
-			damage = int32(npc.STR) * int32(leverage) / 10
+			damage = int32(npc.CurrentSTR()*leverage/10 + npc.StatusDamage())
 		}
 		damage = max(1, npcNightDamage(npc, damage, world.GameTimeNow().IsNight()))
 		damage = applyImmuneToHarmDamage(hitTarget, damage)

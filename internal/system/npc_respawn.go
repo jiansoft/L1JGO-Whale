@@ -68,6 +68,8 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 		return
 	}
 
+	resetNpcStatus(npc) // 要在套用模板之前，否則弱化屬性會還原到新的抗性上
+	npc.ManaDrained = 0
 	npc.Dead = false
 	npc.HP = npc.MaxHP
 	npc.MP = npc.MaxMP
@@ -75,7 +77,7 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 		tmpl := s.deps.Npcs.Get(cmp.Or(npc.BornNpcID, npc.NpcID))
 		switch {
 		case tmpl == nil:
-		case tmpl.NpcID != npc.NpcID || npc.Mimicking: // 變身過的怪物、模仿玩家的變形怪要變回來
+		case tmpl.NpcID != npc.NpcID || npc.Mimicking || npc.GfxID != tmpl.GfxID: // 變身過的怪物、模仿玩家的變形怪要變回來
 			npc.ApplyTemplate(tmpl, s.deps.SprTable)
 		case tmpl.RandomLevel > 0:
 			npc.RollStats(tmpl) // 等級有範圍的怪物每次重生重新抽
@@ -98,14 +100,7 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 	npc.AttackTimer = 0
 	npc.MoveTimer = 0
 	npc.StuckTicks = 0
-	npc.Paralyzed = false
-	npc.Sleeped = false
-	npc.ActiveDebuffs = nil
-	npc.PoisonDmgAmt = 0
-	npc.PoisonDmgTimer = 0
-	npc.PoisonAttackerSID = 0
 	ApplyNpcInitialHideLikeJava(npc)
-	removeShapeChangeFromNpc(npc)
 
 	// 重置聊天計時器（重生後重新觸發出現聊天）
 	StopNpcChat(npc)

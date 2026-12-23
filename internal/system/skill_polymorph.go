@@ -57,7 +57,7 @@ func (s *SkillSystem) executeShapeChangeNpc(sess *net.Session, caster *world.Pla
 	if npc.Level >= 50 || shapeChangeBlockedNpcIDs[npc.NpcID] {
 		return
 	}
-	if !shapeChangeProbability(caster, npc.Level, npc.MR) {
+	if !shapeChangeProbability(caster, npc.Level, int16(npc.CurrentMR())) {
 		s.sendCastFail(sess)
 		return
 	}

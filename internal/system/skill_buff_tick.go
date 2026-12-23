@@ -208,6 +208,8 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 				return
 			}
 			target = other
+		} else if skill.Type&(skillTypeProbability|skillTypeCurse) != 0 {
+			return // 目標已經死亡或離開，詛咒不能落到施法者自己身上
 		}
 	}
 	if skill.SkillID == 87 && target.CharID != player.CharID && isGMInvisible(target) {
