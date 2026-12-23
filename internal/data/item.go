@@ -185,6 +185,9 @@ type ItemInfo struct {
 	SuckingMP int // 每次觸發吸取的 MP 量
 
 	// Meta
+	WeightReduction int // 負重上限增加的百分比（Java: weight_reduction）
+	MagicDmgMod     int // 武器的魔法傷害加成（Java: magicdmgmodifier）
+
 	SafeEnchant  int
 	Graded       bool // 可用飾品強化卷軸（Java armor.grade != -1）
 	Grade        int  // 飾品等級：0=上等 1=中等 2=初等（Graded 為真時有意義）
@@ -337,6 +340,7 @@ type weaponEntry struct {
 	RegistSustain   int    `yaml:"regist_sustain"`
 	RegistBlind     int    `yaml:"regist_blind"`
 	DoubleDmgChance int    `yaml:"double_dmg_chance"`
+	MagicDmgMod     int    `yaml:"magic_dmg_modifier"`
 	HasteItem       bool   `yaml:"haste_item"`
 	DiceHP          int    `yaml:"dice_hp"`
 	SuckingHP       int    `yaml:"sucking_hp"`
@@ -419,6 +423,7 @@ func loadWeapons(t *ItemTable, path string) error {
 			RegistSustain:   w.RegistSustain,
 			RegistBlind:     w.RegistBlind,
 			DoubleDmgChance: w.DoubleDmgChance,
+			MagicDmgMod:     w.MagicDmgMod,
 			HasteItem:       w.HasteItem,
 			DiceHP:          w.DiceHP,
 			SuckingHP:       w.SuckingHP,
@@ -477,6 +482,7 @@ type armorEntry struct {
 	RegistSustain   int    `yaml:"regist_sustain"`
 	RegistBlind     int    `yaml:"regist_blind"`
 	DmgReduction    int    `yaml:"dmg_reduction"`
+	WeightReduction int    `yaml:"weight_reduction"`
 	DoubleDmgChance int    `yaml:"double_dmg_chance"`
 	Greater         int    `yaml:"greater"`
 	HasteItem       bool   `yaml:"haste_item"`
@@ -554,6 +560,7 @@ func loadArmors(t *ItemTable, path string) error {
 			RegistSustain:   a.RegistSustain,
 			RegistBlind:     a.RegistBlind,
 			DmgReduction:    a.DmgReduction,
+			WeightReduction: a.WeightReduction,
 			DoubleDmgChance: a.DoubleDmgChance,
 			Greater:         a.Greater,
 			HasteItem:       a.HasteItem,

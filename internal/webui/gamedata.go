@@ -49,6 +49,8 @@ type itemTemplate struct {
 	RegistSustain   int    `yaml:"regist_sustain"`
 	RegistBlind     int    `yaml:"regist_blind"`
 	HasteItem       bool   `yaml:"haste_item"`
+	WeightReduction int    `yaml:"weight_reduction"`
+	MagicDmgMod     int    `yaml:"magic_dmg_modifier"`
 	MinLevel        int    `yaml:"min_level"`
 	MaxLevel        int    `yaml:"max_level"`
 	UseRoyal        bool   `yaml:"use_royal"`

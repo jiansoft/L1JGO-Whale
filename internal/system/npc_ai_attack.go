@@ -315,6 +315,10 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 					TargetAC:        int(p.AC),
 					TargetLevel:     int(p.Level),
 					TargetMR:        int(handler.TotalMR(p)),
+					TargetFireRes:   int(p.FireRes),
+					TargetWaterRes:  int(p.WaterRes),
+					TargetWindRes:   int(p.WindRes),
+					TargetEarthRes:  int(p.EarthRes),
 				}
 				res := s.deps.Scripting.CalcSkillDamage(sctx)
 				dmg := int32(res.Damage)
@@ -350,6 +354,10 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 				TargetAC:        int(target.AC),
 				TargetLevel:     int(target.Level),
 				TargetMR:        int(handler.TotalMR(target)),
+				TargetFireRes:   int(target.FireRes),
+				TargetWaterRes:  int(target.WaterRes),
+				TargetWindRes:   int(target.WindRes),
+				TargetEarthRes:  int(target.EarthRes),
 			}
 			res := s.deps.Scripting.CalcSkillDamage(sctx)
 			damage := int32(res.Damage)
@@ -406,7 +414,7 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 			return true
 		}
 		// 透過 SkillManager 套用 buff/debuff 效果（麻痺、睡眠、減速等）
-		if s.deps.Skill != nil {
+		if s.deps.Skill != nil && !resistsMonsterStatus(target, skill.SkillID) {
 			s.deps.Skill.ApplyNpcDebuff(target, skill)
 		}
 	}

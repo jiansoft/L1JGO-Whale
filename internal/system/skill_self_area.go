@@ -122,6 +122,7 @@ func (s *SkillSystem) calcSelfAreaSkillNpcDamage(player *world.PlayerInfo, npc *
 		AttackerFullSP:           calcPlayerSPLikeJava(player),
 		AttackerDmgMod:           int(player.DmgMod),
 		AttackerHitMod:           int(player.HitMod),
+		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
 		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
 		AttackerMagicCrit:        int(player.MagicCritical),
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),

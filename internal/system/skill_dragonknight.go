@@ -29,6 +29,7 @@ func calcDragonKnightDebuffProbability(caster, target *world.PlayerInfo, skill *
 	}
 	levelDiff := int(caster.Level - target.Level)
 	probability := int(float64(skill.ProbabilityDice)/10.0*float64(levelDiff)) + skill.ProbabilityValue
+	probability -= statusResist(target, skill.SkillID)
 	if probability < 0 {
 		return 0
 	}
