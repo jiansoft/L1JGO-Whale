@@ -221,6 +221,7 @@ func MaxWeight(str, con int16) int32 {
 // Java: L1PcInstance.getMaxWeight() — weightReductionByMagic = 180（buff 14 / 218）+ Doll_Weight 系列。
 func PlayerMaxWeight(p *PlayerInfo) int32 {
 	base := MaxWeight(p.Str, p.Con)
+	base += base * int32(p.EquipWeightPct) / 100
 	if p.HasBuff(14) || p.HasBuff(218) {
 		base += 180
 	}

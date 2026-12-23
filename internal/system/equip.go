@@ -365,9 +365,9 @@ func (s *EquipSystem) RecalcEquipStats(sess *net.Session, player *world.PlayerIn
 	handler.SendAbilityScores(sess, player)
 	handler.SendMagicStatus(sess, byte(player.SP), uint16(player.MR))
 
-	// 力量/體質變化時更新負重上限
+	// 力量、體質或裝備的負重加成變化時更新負重上限
 	neo := player.EquipBonuses
-	if neo.AddStr != old.AddStr || neo.AddCon != old.AddCon {
+	if neo.AddStr != old.AddStr || neo.AddCon != old.AddCon || neo.WeightReduction != old.WeightReduction {
 		handler.SendWeightUpdate(sess, player)
 	}
 }
@@ -569,6 +569,8 @@ func applyEquipStats(player *world.PlayerInfo, items *data.ItemTable, armorSets 
 	player.RegistSustain += int16(neo.RegistSustain - old.RegistSustain)
 	player.RegistBlind += int16(neo.RegistBlind - old.RegistBlind)
 
+	player.EquipWeightPct += int16(neo.WeightReduction - old.WeightReduction)
+
 	// 武器吸血/吸魔
 	player.DrainDiceHP += neo.DiceHP - old.DiceHP
 	player.DrainSuckingHP += neo.SuckingHP - old.SuckingHP
@@ -659,6 +661,7 @@ func calcEquipStats(player *world.PlayerInfo, items *data.ItemTable, armorSets *
 
 		// 傷害減免
 		stats.DmgReduction += info.DmgReduction
+		stats.WeightReduction += info.WeightReduction
 
 		// 武器吸血/吸魔
 		stats.DiceHP += info.DiceHP

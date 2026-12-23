@@ -192,6 +192,8 @@ type PlayerInfo struct {
 	// 額外負重加成（MISS-P1-006）— 來自魔法娃娃等系統，獨立於 buff 14/218。
 	// 對應 Java Doll_Weight 系列。PlayerMaxWeight 會疊加此值。
 	WeightBonus int32
+	// 裝備增加的負重上限百分比（Java: getWeightReduction），只套用在力量與體質算出的基礎負重。
+	EquipWeightPct int16
 	// 額外負重百分比（Java add_weightUP）。值 4 代表最大負重 +4%。
 	WeightBonusPct int16
 

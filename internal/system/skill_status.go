@@ -907,15 +907,42 @@ var playerDebuffSkills = map[int32]bool{
 //	prob = 50 + (casterLevel - targetLevel) * 3 + casterINT - targetMR
 //	clamp(prob, 10, 90)
 //	success = rand(100) < prob
-func (s *SkillSystem) checkPlayerMRResist(caster, target *world.PlayerInfo) bool {
-	prob := 50 + (int(caster.Level)-int(target.Level))*3 + int(caster.Intel) - int(handler.TotalMR(target))
-	if prob < 10 {
-		prob = 10
+//
+// 目標對該技能的狀態耐性直接從機率扣除，連保底的 10 也會扣。
+func (s *SkillSystem) checkPlayerMRResist(caster, target *world.PlayerInfo, skillID int32) bool {
+	return world.RandInt(100) < playerStatusProbability(caster, target, skillID)
+}
+
+func playerStatusProbability(caster, target *world.PlayerInfo, skillID int32) int {
+	resist := statusResist(target, skillID)
+	prob := 50 + (int(caster.Level)-int(target.Level))*3 + int(caster.Intel) - int(handler.TotalMR(target)) - resist
+	return min(max(prob, 10-resist, 0), 90)
+}
+
+// statusResist 是目標對某個狀態技能的耐性（Java: L1Magic.calcProbability 末段「状態異常に対する耐性」）。
+// 昏迷耐性由衝擊之暈與骷髏毀壞各自的機率公式處理。
+func statusResist(target *world.PlayerInfo, skillID int32) int {
+	switch skillID {
+	case 157: // 大地屏障
+		return int(target.RegistSustain)
+	case 33: // 木乃伊詛咒
+		return int(target.RegistStone)
+	case 66, 212: // 沉睡之霧、幻想
+		return int(target.RegistSleep)
+	case 50, 80, 194: // 冰矛圍籬、冰雪颶風、寒冰噴吐
+		return int(target.RegistFreeze)
+	case 20, 40, 103: // 闇盲咒術、黑闇之影、暗黑盲咒
+		return int(target.RegistBlind)
+	default:
+		return 0
 	}
-	if prob > 90 {
-		prob = 90
-	}
-	return world.RandInt(100) < prob
+}
+
+// resistsMonsterStatus 判定玩家是否以耐性擋下怪物施放的狀態。
+// 怪物的狀態技能沒有其他失敗條件，所以耐性就是擋下的機率（%）。
+func resistsMonsterStatus(target *world.PlayerInfo, skillID int32) bool {
+	resist := statusResist(target, skillID)
+	return resist > 0 && world.RandInt(100) < resist
 }
 
 // calcArmorBreakProb 破壞盔甲對玩家目標的機率判定。

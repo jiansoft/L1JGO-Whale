@@ -437,6 +437,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 6
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 2
@@ -1650,6 +1651,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 1
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 1
@@ -1915,6 +1917,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 1
     dmg_modifier: 0
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2028,6 +2031,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 4
     dmg_modifier: 3
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2178,6 +2182,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 5
     dmg_modifier: 2
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2215,6 +2220,7 @@ weapons:
     use_illusionist: false
     hit_modifier: -1
     dmg_modifier: 5
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2364,6 +2370,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 4
     dmg_modifier: 0
+    haste_item: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2515,6 +2522,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 0
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2552,6 +2560,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 5
     dmg_modifier: 0
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2860,6 +2869,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 0
+    can_be_damaged: true
     double_dmg_chance: 25
     add_str: 0
     add_con: 0
@@ -3203,6 +3213,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 1
+    haste_item: true
     double_dmg_chance: 25
     add_str: 0
     add_con: 0
@@ -4404,6 +4415,7 @@ weapons:
     use_illusionist: true
     hit_modifier: -3
     dmg_modifier: 0
+    haste_item: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -4815,6 +4827,7 @@ weapons:
     use_illusionist: true
     hit_modifier: 0
     dmg_modifier: 0
+    magic_dmg_modifier: 1
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -4852,6 +4865,7 @@ weapons:
     use_illusionist: true
     hit_modifier: 0
     dmg_modifier: 0
+    magic_dmg_modifier: 3
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5444,6 +5458,7 @@ weapons:
     use_illusionist: true
     hit_modifier: 0
     dmg_modifier: 0
+    haste_item: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5592,6 +5607,7 @@ weapons:
     use_illusionist: true
     hit_modifier: 0
     dmg_modifier: 0
+    haste_item: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -6197,6 +6213,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 3
+    haste_item: true
     double_dmg_chance: 33
     add_str: 0
     add_con: 0
@@ -6940,6 +6957,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 4
+    haste_item: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -8166,6 +8184,7 @@ weapons:
     use_illusionist: true
     hit_modifier: 0
     dmg_modifier: 0
+    haste_item: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -9175,6 +9194,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 5
     dmg_modifier: 5
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -9212,6 +9232,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 5
     dmg_modifier: 5
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -9249,6 +9270,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 5
     dmg_modifier: 5
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -9323,6 +9345,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 3
+    can_be_damaged: true
     double_dmg_chance: 25
     add_str: 0
     add_con: 0
@@ -9585,6 +9608,7 @@ weapons:
     use_illusionist: true
     hit_modifier: 5
     dmg_modifier: 0
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -9997,6 +10021,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 1
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -10034,6 +10059,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 1
+    can_be_damaged: true
     add_str: 1
     add_con: 0
     add_dex: 0
@@ -10146,6 +10172,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 5
     dmg_modifier: 0
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 2
@@ -11745,6 +11772,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 1
     dmg_modifier: 0
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -11896,6 +11924,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 0
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -11933,6 +11962,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 1
     dmg_modifier: 5
+    can_be_damaged: true
     add_str: 0
     add_con: 0
     add_dex: 0

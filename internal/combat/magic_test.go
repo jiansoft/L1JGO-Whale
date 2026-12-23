@@ -51,10 +51,34 @@ func TestApplyMRDefense(t *testing.T) {
 }
 
 func TestAttrResistance(t *testing.T) {
-	ctx := SkillDamageContext{TargetEarthRes: 30, TargetFireRes: -50, TargetWaterRes: 10, TargetWindRes: 0}
-	for attr, want := range map[int]float64{attrEarth: 3, attrFire: 5, attrWater: 1, attrWind: 0, 16: 0, 0: 0} {
+	ctx := SkillDamageContext{TargetEarthRes: 100, TargetFireRes: -50, TargetWaterRes: 10, TargetWindRes: 3}
+	for attr, want := range map[int]float64{attrEarth: 1, attrFire: -0.5, attrWater: 3.0 / 32, attrWind: 0, 16: 0, 0: 0} {
 		if got := AttrResistance(attr, ctx); got != want {
-			t.Errorf("屬性 %d 減傷 %v want %v（負抗性也算減傷）", attr, got, want)
+			t.Errorf("屬性 %d 減傷 %v want %v", attr, got, want)
+		}
+	}
+}
+
+// 武器的魔法加成要和骰子一起乘上係數；火抗 50 讓係數少一半，負火抗則增加傷害。
+func TestMagicDamageWeaponBonusAndResistance(t *testing.T) {
+	base := SkillDamageContext{DamageValue: 100, SkillLevel: 10, Attr: attrFire, AttackerINT: 12, AttackerBaseINT: 12}
+	damage := func(change func(*SkillDamageContext)) int {
+		ctx := base
+		change(&ctx)
+		return MagicDamage(ctx).Damage
+	}
+	for name, tt := range map[string]struct {
+		change func(*SkillDamageContext)
+		want   int
+	}{
+		"沒有加成":     {func(*SkillDamageContext) {}, 109}, // 係數 1 + 1*3/32
+		"武器加成 100": {func(c *SkillDamageContext) { c.AttackerWeaponMagicDmg = 100 }, 218},
+		"火抗 50":    {func(c *SkillDamageContext) { c.TargetFireRes = 50 }, 59},
+		"火抗 -50":   {func(c *SkillDamageContext) { c.TargetFireRes = -50 }, 159},
+		"水抗不影響火魔法": {func(c *SkillDamageContext) { c.TargetWaterRes = 50 }, 109},
+	} {
+		if got := damage(tt.change); got != tt.want {
+			t.Errorf("%s：傷害 %d，應為 %d", name, got, tt.want)
 		}
 	}
 }
@@ -84,8 +108,8 @@ func TestMagicDamageFormula(t *testing.T) {
 	if got := MagicDamage(ctx).Damage; got != 54 {
 		t.Fatalf("基本魔法傷害 %d want 54", got)
 	}
-	// 火抗 50 → 係數 1 - 5 + ... < 0 → 0 → 最低 1。
-	ctx.Attr, ctx.TargetFireRes = attrFire, 50
+	// 火抗 200 → 係數 1 - 2 + ... < 0 → 0 → 最低 1。
+	ctx.Attr, ctx.TargetFireRes = attrFire, 200
 	if got := MagicDamage(ctx).Damage; got != 1 {
 		t.Fatalf("係數 0 時傷害最低 1，got %d", got)
 	}

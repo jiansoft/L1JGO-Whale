@@ -587,6 +587,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_freeze: 8
     bless: 1
     tradeable: true
     min_level: 0
@@ -1771,6 +1772,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_stun: 9
     bless: 1
     tradeable: true
     min_level: 45
@@ -1993,6 +1995,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -2178,6 +2181,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -2252,6 +2256,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -2622,6 +2627,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -3880,6 +3886,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 50
     bless: 1
     tradeable: true
     min_level: 0
@@ -3991,6 +3998,9 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: -10
+    defense_water: 10
+    regist_freeze: 40
     bless: 1
     tradeable: true
     min_level: 0
@@ -4509,6 +4519,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 50
     bless: 1
     tradeable: true
     min_level: 0
@@ -4620,6 +4631,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 50
     bless: 1
     tradeable: true
     min_level: 0
@@ -5212,6 +5224,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 50
     bless: 1
     tradeable: true
     min_level: 0
@@ -5545,6 +5558,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 20
     bless: 1
     tradeable: true
     min_level: 0
@@ -5656,6 +5670,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 20
     bless: 1
     tradeable: true
     min_level: 0
@@ -6137,6 +6152,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 4
     bless: 1
     tradeable: true
     min_level: 0
@@ -6211,6 +6227,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_freeze: 8
     bless: 1
     tradeable: true
     min_level: 0
@@ -6248,6 +6265,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 4
     bless: 1
     tradeable: true
     min_level: 0
@@ -6322,6 +6340,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 4
     bless: 1
     tradeable: true
     min_level: 0
@@ -6470,6 +6489,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 4
     bless: 1
     tradeable: true
     min_level: 0
@@ -6766,6 +6786,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 4
     bless: 1
     tradeable: true
     min_level: 0
@@ -8172,6 +8193,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_stone: 30
     bless: 1
     tradeable: true
     min_level: 0
@@ -8246,6 +8268,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_stone: 20
     bless: 1
     tradeable: true
     min_level: 0
@@ -8655,6 +8678,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_stun: 3
     bless: 1
     tradeable: true
     min_level: 45
@@ -10094,6 +10118,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 30
     bless: 1
     tradeable: true
     min_level: 0
@@ -10246,6 +10271,7 @@ armors:
     dmg_modifier: 1
     bow_hit_modifier: 0
     bow_dmg_modifier: 1
+    regist_sleep: 8
     bless: 1
     tradeable: true
     min_level: 0
@@ -10436,6 +10462,11 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: -10
+    defense_water: -10
+    defense_wind: -10
+    defense_earth: -10
+    regist_stone: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -10626,6 +10657,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 30
     bless: 1
     tradeable: true
     min_level: 0
@@ -10702,6 +10734,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 30
     bless: 1
     tradeable: true
     min_level: 0
@@ -10778,6 +10811,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 30
     bless: 1
     tradeable: true
     min_level: 0
@@ -11271,6 +11305,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 40
     bless: 1
     tradeable: true
     min_level: 0
@@ -11385,6 +11420,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 50
     bless: 1
     tradeable: true
     min_level: 0
@@ -11423,6 +11459,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 20
     bless: 1
     tradeable: true
     min_level: 0
@@ -12356,6 +12393,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_stone: 20
     bless: 1
     tradeable: false
     min_level: 0
@@ -13503,6 +13541,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_stun: 3
     bless: 1
     tradeable: false
     min_level: 0
@@ -14059,6 +14098,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_stun: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -14097,6 +14137,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_sustain: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -14657,6 +14698,10 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 3
+    defense_water: 3
+    defense_wind: 3
+    defense_earth: 3
     bless: 1
     tradeable: true
     min_level: 0
@@ -14956,6 +15001,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 5
     bless: 1
     tradeable: false
     min_level: 0
@@ -14994,6 +15040,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 5
     bless: 1
     tradeable: false
     min_level: 0
@@ -15032,6 +15079,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 5
     bless: 1
     tradeable: false
     min_level: 0
@@ -15070,6 +15118,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 5
     bless: 1
     tradeable: false
     min_level: 0
@@ -15108,6 +15157,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 10
     bless: 1
     tradeable: false
     min_level: 0
@@ -15146,6 +15196,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 10
     bless: 1
     tradeable: false
     min_level: 0
@@ -15184,6 +15235,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 10
     bless: 1
     tradeable: false
     min_level: 0
@@ -15222,6 +15274,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 10
     bless: 1
     tradeable: false
     min_level: 0
@@ -15260,6 +15313,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 15
+    regist_stone: 1
     bless: 1
     tradeable: false
     min_level: 0
@@ -15298,6 +15353,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 15
+    regist_freeze: 1
     bless: 1
     tradeable: false
     min_level: 0
@@ -15336,6 +15393,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 15
+    regist_stun: 1
     bless: 1
     tradeable: false
     min_level: 0
@@ -15374,6 +15433,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 15
+    regist_sleep: 1
     bless: 1
     tradeable: false
     min_level: 0
@@ -15412,6 +15473,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 20
+    regist_stone: 1
     bless: 1
     tradeable: false
     min_level: 0
@@ -15450,6 +15513,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 20
+    regist_freeze: 1
     bless: 1
     tradeable: false
     min_level: 0
@@ -15488,6 +15553,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 20
+    regist_stun: 2
     bless: 1
     tradeable: false
     min_level: 0
@@ -15526,6 +15593,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 20
+    regist_sleep: 1
     bless: 1
     tradeable: false
     min_level: 0
@@ -17029,6 +17098,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 2
     bless: 1
     tradeable: false
     min_level: 50
@@ -17067,6 +17137,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 5
     bless: 1
     tradeable: false
     min_level: 51
@@ -17105,6 +17176,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 10
     bless: 1
     tradeable: false
     min_level: 52
@@ -17512,6 +17584,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -17549,6 +17622,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -17586,6 +17660,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -18255,6 +18330,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_sustain: 7
     bless: 1
     tradeable: true
     min_level: 0
@@ -18514,6 +18590,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_sustain: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -18551,6 +18628,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_sustain: 8
     bless: 1
     tradeable: true
     min_level: 0
@@ -18588,6 +18666,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 8
     bless: 1
     tradeable: true
     min_level: 0
@@ -18625,6 +18704,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 8
+    defense_water: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -18662,6 +18743,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 8
+    defense_wind: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -18699,6 +18782,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 8
+    defense_fire: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -18736,6 +18821,8 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 8
+    defense_earth: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -18773,6 +18860,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -18810,6 +18898,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -18847,6 +18936,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -18884,6 +18974,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -18921,6 +19012,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -18958,6 +19050,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -18995,6 +19088,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -19526,6 +19620,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_sleep: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -19564,6 +19659,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 30
     bless: 1
     tradeable: true
     min_level: 0
@@ -20193,6 +20289,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_freeze: 8
     bless: 0
     tradeable: true
     min_level: 0
@@ -20452,6 +20549,9 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: -10
+    defense_water: 10
+    regist_freeze: 40
     bless: 0
     tradeable: true
     min_level: 0
@@ -21206,6 +21306,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 30
     bless: 0
     tradeable: true
     min_level: 0
@@ -21244,6 +21345,7 @@ armors:
     dmg_modifier: 3
     bow_hit_modifier: 0
     bow_dmg_modifier: 3
+    regist_sleep: 8
     bless: 0
     tradeable: true
     min_level: 0
@@ -21282,6 +21384,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 30
     bless: 0
     tradeable: true
     min_level: 0
@@ -21320,6 +21423,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 30
     bless: 0
     tradeable: true
     min_level: 0
@@ -21358,6 +21462,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 30
     bless: 0
     tradeable: true
     min_level: 0
@@ -21700,6 +21805,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 40
     bless: 0
     tradeable: true
     min_level: 0
@@ -21776,6 +21882,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 50
     bless: 0
     tradeable: true
     min_level: 0
@@ -21814,6 +21921,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    weight_reduction: 20
     bless: 0
     tradeable: true
     min_level: 0
@@ -22409,6 +22517,11 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: -10
+    defense_water: -10
+    defense_wind: -10
+    defense_earth: -10
+    regist_stone: 5
     bless: 2
     tradeable: true
     min_level: 0
@@ -23446,6 +23559,10 @@ armors:
     dmg_modifier: 2
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 5
+    defense_water: 5
+    defense_wind: 5
+    defense_earth: 5
     bless: 1
     tradeable: true
     min_level: 0
@@ -23890,6 +24007,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 20
     bless: 1
     tradeable: true
     min_level: 0
@@ -23927,6 +24045,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 20
     bless: 1
     tradeable: true
     min_level: 0
@@ -59299,6 +59418,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_earth: 10
     bless: 0
     tradeable: true
     min_level: 0
@@ -59336,6 +59456,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_water: 10
     bless: 0
     tradeable: true
     min_level: 0
@@ -59373,6 +59494,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_wind: 10
     bless: 0
     tradeable: true
     min_level: 0
@@ -59410,6 +59532,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    defense_fire: 10
     bless: 0
     tradeable: true
     min_level: 0
@@ -62703,6 +62826,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_stone: 10
     bless: 1
     tradeable: true
     min_level: 0
@@ -62740,6 +62864,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    regist_stun: 10
     bless: 1
     tradeable: true
     min_level: 0

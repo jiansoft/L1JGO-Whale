@@ -27,6 +27,7 @@ type SkillDamageContext struct {
 	AttackerDmgMod           int
 	AttackerHitMod           int
 	AttackerWeapon           int // 武器最大傷害（0 = 空手）
+	AttackerWeaponMagicDmg   int // 武器的魔法傷害加成，和骰子一起乘上智力係數
 	AttackerHP               int
 	AttackerMaxHP            int
 	AttackerMagicLevel       int // 相容欄位；新路徑使用 AttackerTrueSP
@@ -85,7 +86,7 @@ func SkillDamage(ctx SkillDamageContext) SkillDamageResult {
 // MagicDamage 是魔法傷害（原 calc_magic_damage，對應 Java L1Magic.calcMagicDiceDamage）。
 func MagicDamage(ctx SkillDamageContext) SkillDamageResult {
 	// 一、基礎傷害與骰子
-	damage := ctx.DamageValue
+	damage := ctx.DamageValue + ctx.AttackerWeaponMagicDmg
 	if ctx.DamageDice > 0 && ctx.DamageDiceCount > 0 {
 		for range ctx.DamageDiceCount {
 			damage += random(1, ctx.DamageDice)
@@ -171,8 +172,10 @@ func mindBreak(ctx SkillDamageContext) SkillDamageResult {
 	return SkillDamageResult{Damage: damage, DrainMP: mindBreakDrainMP, HitCount: 1}
 }
 
-// AttrResistance 是魔法屬性減傷比例：|抗性| / 10（Java L1MagicMode.calcAttrResistance）。
-// 正負抗性都算減傷；無屬性或光屬性回傳 0。
+// AttrResistance 是魔法屬性減傷比例，大約是抗性的百分之一（l1j-tw L1Magic.calcAttrResistance）；
+// 負抗性會增加傷害，無屬性或光屬性回傳 0。
+//
+// 舊 Lua 版是 |抗性| / 10：抗性 10 就幾乎免疫，負抗性也算減傷。
 func AttrResistance(attr int, ctx SkillDamageContext) float64 {
 	var resist int
 	switch attr {
@@ -187,7 +190,7 @@ func AttrResistance(attr int, ctx SkillDamageContext) float64 {
 	default:
 		return 0
 	}
-	return math.Abs(float64(resist)) / 10.0
+	return math.Trunc(0.32*float64(resist)) / 32
 }
 
 // ApplyMRDefense 套用目標 MR 減傷（Java L1MagicPc.calcMrDefense，玩家施法公式）。

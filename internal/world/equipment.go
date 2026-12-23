@@ -185,6 +185,8 @@ type EquipStats struct {
 	// 傷害減免
 	DmgReduction int
 
+	WeightReduction int // 負重上限增加的百分比
+
 	// 武器吸血/吸魔（Java: ItemPowerTable）
 	DiceHP    int // HP 吸取機率 (0-100%)
 	SuckingHP int // HP 吸取量

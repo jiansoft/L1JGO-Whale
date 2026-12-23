@@ -242,7 +242,7 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 		if skill.SkillID == 87 {
 			success = s.checkShockStunPlayerSuccess(player, target)
 		} else {
-			success = s.checkPlayerMRResist(player, target)
+			success = s.checkPlayerMRResist(player, target, skill.SkillID)
 		}
 		if !success {
 			if skill.SkillID != 87 {

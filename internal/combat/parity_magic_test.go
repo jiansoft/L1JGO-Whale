@@ -97,11 +97,8 @@ func TestParitySkillDamage(t *testing.T) {
 			TargetAC:                 in.between(-120, 15),
 			TargetLevel:              in.between(1, 99),
 			TargetMR:                 in.between(-20, 220),
-			TargetFireRes:            in.between(-100, 100),
-			TargetWaterRes:           in.between(-100, 100),
-			TargetWindRes:            in.between(-100, 100),
-			TargetEarthRes:           in.between(-100, 100),
-			TargetMP:                 in.between(0, 500),
+			// 屬性抗性留 0：公式已刻意改成 l1j-tw 的版本，見 TestAttrResistance。
+			TargetMP: in.between(0, 500),
 		}
 		// 一部分用 0 觸發 true_sp/full_sp 的後備值與物理技能路徑。
 		if i%5 == 0 {

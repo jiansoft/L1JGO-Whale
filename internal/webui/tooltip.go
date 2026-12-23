@@ -108,6 +108,7 @@ func buildTooltip(t itemTemplate, enchant, bless int16, notes string) *tooltip {
 		{"命中", t.HitModifier}, {"額外傷害", t.DmgModifier},
 		{"力量", t.AddStr}, {"敏捷", t.AddDex}, {"體質", t.AddCon}, {"精神", t.AddWis}, {"智力", t.AddInt}, {"魅力", t.AddCha},
 		{"HP", t.AddHP}, {"MP", t.AddMP}, {"HP 回復", t.AddHPR}, {"MP 回復", t.AddMPR}, {"魔攻 SP", t.AddSP}, {"魔防 MR", t.MDef},
+		{"負重上限 %", t.WeightReduction}, {"魔法傷害", t.MagicDmgMod},
 		{"火抗", t.DefFire}, {"水抗", t.DefWater}, {"風抗", t.DefWind}, {"地抗", t.DefEarth},
 		{"暈眩耐性", t.RegistStun}, {"石化耐性", t.RegistStone}, {"睡眠耐性", t.RegistSleep},
 		{"寒冰耐性", t.RegistFreeze}, {"支撐耐性", t.RegistSustain}, {"闇黑耐性", t.RegistBlind},

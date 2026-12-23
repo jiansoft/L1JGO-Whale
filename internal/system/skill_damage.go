@@ -229,6 +229,7 @@ func (s *SkillSystem) buildPlayerSkillDamageContext(player, target *world.Player
 		AttackerHitMod:           int(player.HitMod),
 		AttackerHP:               int(player.HP),
 		AttackerMaxHP:            int(player.MaxHP),
+		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
 		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
 		AttackerMagicCrit:        int(player.MagicCritical),
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
@@ -321,6 +322,7 @@ func (s *SkillSystem) applyAreaSkillDamageToNpc(sess *net.Session, player *world
 		AttackerHitMod:           int(player.HitMod),
 		AttackerHP:               int(player.HP),
 		AttackerMaxHP:            int(player.MaxHP),
+		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
 		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
 		AttackerMagicCrit:        int(player.MagicCritical),
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
@@ -574,6 +576,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			AttackerWeapon:           weaponDmg,
 			AttackerHP:               int(player.HP),
 			AttackerMaxHP:            int(player.MaxHP),
+			AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
 			AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
 			AttackerMagicCrit:        int(player.MagicCritical),
 			AttackerOriginalMagicHit: int(player.OriginalMagicHit),
@@ -973,4 +976,16 @@ func canTurnUndeadNpc(npc *world.NpcInfo) bool {
 		return npc.TurnUndeadable
 	}
 	return npc.Undead
+}
+
+// weaponMagicDmgMod 是裝備中武器的魔法傷害加成，例如橡木魔法杖（Java: getMagicDmgModifier）。
+func weaponMagicDmgMod(player *world.PlayerInfo, items *data.ItemTable) int {
+	wpn := player.Equip.Weapon()
+	if wpn == nil || items == nil {
+		return 0
+	}
+	if info := items.Get(wpn.ItemID); info != nil {
+		return info.MagicDmgMod
+	}
+	return 0
 }
