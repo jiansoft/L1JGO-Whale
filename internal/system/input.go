@@ -32,6 +32,7 @@ type InputSystem struct {
 	hauntedHouse handler.HauntedHouseManager // 鬼屋副本（斷線時移除成員）
 	polyRace     handler.PolyRaceManager     // 寵物競速（斷線時退出比賽）
 	questWorld   handler.QuestWorldManager   // 任務副本（斷線時移除成員 — MISS-P0-003）
+	logins       *handler.LoginWorker        // 背景登入驗證（每次輪詢時完成已驗證好的登入）
 }
 
 func NewInputSystem(
@@ -63,6 +64,9 @@ func NewInputSystem(
 		petRepo:     petRepo,
 	}
 }
+
+// SetLogins 設定背景登入驗證器。
+func (s *InputSystem) SetLogins(logins *handler.LoginWorker) { s.logins = logins }
 
 // SetPolyRace 設定寵物競速管理器（斷線時退出比賽用）。
 func (s *InputSystem) SetPolyRace(race handler.PolyRaceManager) { s.polyRace = race }
@@ -101,6 +105,10 @@ doneNew:
 		}
 	}
 doneDead:
+
+	if s.logins != nil {
+		s.logins.Poll()
+	}
 
 	// Drain packets from each session (up to maxPerTick per session)
 	for id, sess := range s.store.Raw() {

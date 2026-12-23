@@ -627,10 +627,11 @@ func run() error {
 	handler.SetDialogManagerForLive(deps)
 
 	// 7. Create network server
-	pktPerSec := 0
+	pktPerSec, loginsPerMin := 0, 0
 	if cfg.RateLimit.Enabled {
-		pktPerSec = cfg.RateLimit.PacketsPerSecond
+		pktPerSec, loginsPerMin = cfg.RateLimit.PacketsPerSecond, cfg.RateLimit.LoginAttemptsPerMinute
 	}
+	deps.Logins = handler.NewLoginWorker(deps, loginsPerMin)
 	netServer, err := gonet.NewServer(
 		cfg.Network.BindAddress,
 		cfg.Network.InQueueSize,
@@ -642,6 +643,7 @@ func run() error {
 		return fmt.Errorf("net server: %w", err)
 	}
 	netServer.SetTimeouts(cfg.Network.WriteTimeout, cfg.Network.LoginTimeout)
+	netServer.SetConnLimits(cfg.Network.MaxConnections, cfg.Network.MaxConnectionsPerIP)
 	// 綁定監聽埠後、開始接受連線前，取得在線狀態租約並清除上次當機殘留的「在線」旗標。
 	// 先綁埠：同一台機器重複啟動時第二個行程會在綁埠失敗，不會動到資料庫。
 	onlineCtx, stopOnline := context.WithTimeout(context.Background(), 10*time.Second)
@@ -664,6 +666,7 @@ func run() error {
 	// Phase 0: Input — 註冊到 Runner，並由 inputPoll 以 2ms 頻率高頻驅動
 	// （透過 Runner.TickPhase 在系統 tick 之間只跑 Phase 0，消除 0~200ms 的輸入延遲）
 	inputSys := system.NewInputSystem(netServer, pktReg, sessStore, cfg.Network.MaxPacketsPerTick, accountRepo, charRepo, itemRepo, buffRepo, worldState, mapDataTable, petRepo, log)
+	inputSys.SetLogins(deps.Logins)
 	runner.Register(inputSys)
 	deps.WorldLeaver = inputSys // 切換角色與斷線共用離開世界的流程
 	// Phase 1: Event dispatch (double-buffer swap + deliver previous tick's events)

@@ -30,6 +30,8 @@ out_queue_size = 2048          # 每個連線的輸出佇列大小（傳送時�
 max_packets_per_tick = 32      # 每 tick 每連線最大處理封包數
 write_timeout = "10s"          # 寫入逾時
 login_timeout = "5m"           # 連線後必須登入的期限，逾時斷線（"0s"=不限制）
+max_connections = 2000         # 同時連線總數上限（0=不限制）
+max_connections_per_ip = 20    # 單一 IP 的同時連線上限（0=不限制）；網咖或共用外網 IP 請調高
 
 # ── 倍率設定 ────────────────────────────────────────────────
 [rates]
@@ -109,5 +111,5 @@ format = "console"             # 輸出格式："json" 或 "console"
 # ── 流量限制設定 ────────────────────────────────────────────
 [rate_limit]
 enabled = true                 # 啟用流量限制
-login_attempts_per_minute = 10 # 每分鐘最大登入嘗試次數
+login_attempts_per_minute = 10 # 同一 IP 每分鐘可登入失敗的次數，超過就斷線（0=不限制）
 packets_per_second = 120       # 每秒最大封包數

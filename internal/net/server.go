@@ -17,6 +17,9 @@ const (
 	maxAcceptDelay = time.Second
 )
 
+// refusedLogInterval 為拒絕連線的日誌間隔，避免遭大量連線時洗版。
+const refusedLogInterval = 10 * time.Second
+
 // Server 負責監聽 TCP 連線並建立 Session。
 // 新建立與已斷開的連線皆透過非阻塞 channel 交由遊戲主迴圈（InputSystem）統一納管，確保主迴圈無鎖化。
 type Server struct {
@@ -32,6 +35,7 @@ type Server struct {
 
 	writeTimeout time.Duration
 	loginTimeout time.Duration
+	limiter      connLimiter
 }
 
 // NewServer 建立並綁定 TCP 監聽伺服器。
@@ -51,8 +55,14 @@ func NewServer(bindAddr string, inSize, outSize, pktPerSec int, log *zap.Logger)
 		closeCh:   make(chan struct{}),
 
 		writeTimeout: defaultWriteTimeout,
+		limiter:      connLimiter{byIP: make(map[string]int)},
 	}
 	return s, nil
+}
+
+// SetConnLimits 設定同時連線總數與單一 IP 的連線上限，須在 AcceptLoop 之前呼叫；不大於 0 代表不限制。
+func (s *Server) SetConnLimits(total, perIP int) {
+	s.limiter.maxTotal, s.limiter.maxPerIP = total, perIP
 }
 
 // SetTimeouts 設定單次寫入期限與連線後必須登入的期限，須在 AcceptLoop 之前呼叫。
@@ -67,6 +77,8 @@ func (s *Server) SetTimeouts(write, login time.Duration) {
 // AcceptLoop 於獨立 goroutine 持續接受新連線、完成初始握手封包發送，並將 Session 推入 newConns。
 func (s *Server) AcceptLoop() {
 	var delay time.Duration
+	var refused int
+	var refusedLogAt time.Time
 	for {
 		conn, err := s.listener.Accept()
 		if err != nil {
@@ -87,6 +99,17 @@ func (s *Server) AcceptLoop() {
 		}
 		delay = 0
 
+		ip := hostOf(conn.RemoteAddr().String())
+		if !s.limiter.acquire(ip) {
+			_ = conn.Close()
+			refused++
+			if now := time.Now(); !now.Before(refusedLogAt) {
+				s.log.Warn("連線數已達上限，拒絕新連線", zap.String("ip", ip), zap.Int("拒絕次數", refused))
+				refused, refusedLogAt = 0, now.Add(refusedLogInterval)
+			}
+			continue
+		}
+
 		// 關閉 Nagle 演算法以降低小封包（移動、戰鬥）傳送延遲；
 		// 同時啟用 TCP KeepAlive，避免客戶端網路異常斷開（無 FIN/RST）時造成 readLoop 永久阻塞洩漏。
 		if tc, ok := conn.(*net.TCPConn); ok {
@@ -96,6 +119,7 @@ func (s *Server) AcceptLoop() {
 		}
 
 		id := s.nextID.Add(1)
+		conn = &limitedConn{Conn: conn, release: func() { s.limiter.release(ip) }}
 		sess := NewSession(conn, id, s.inSize, s.outSize, s.pktPerSec, s.log)
 		sess.writeTimeout, sess.loginTimeout = s.writeTimeout, s.loginTimeout
 		sess.Start()

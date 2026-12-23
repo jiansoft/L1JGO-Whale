@@ -240,6 +240,8 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `max_packets_per_tick` | `32` | 每 tick 每連線最大封包數 |
 | `write_timeout` | `"10s"` | 寫入逾時 |
 | `login_timeout` | `"5m"` | 連線後必須登入的期限，逾時斷線；`"0s"` 代表不限制 |
+| `max_connections` | `2000` | 同時連線總數上限；`0` 代表不限制 |
+| `max_connections_per_ip` | `20` | 單一 IP 的同時連線上限；`0` 代表不限制。網咖或共用外網 IP 請調高；Docker 版設定檔為 `0` |
 
 ### [rates] 倍率設定
 
@@ -279,7 +281,7 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | 設定 | 預設值 | 說明 |
 |------|--------|------|
 | `enabled` | `true` | 啟用流量限制 |
-| `login_attempts_per_minute` | `10` | 每分鐘最大登入嘗試次數 |
+| `login_attempts_per_minute` | `10` | 同一 IP 每分鐘可登入失敗的次數（自動建立帳號也計入），超過就斷線；`0` 代表不限制。Docker 版設定檔為 `60` |
 | `packets_per_second` | `60` | 每秒最大封包數 |
 
 ---

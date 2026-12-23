@@ -93,8 +93,10 @@ func TestRepositories(t *testing.T) {
 	if !accounts.ValidatePassword(acc.PasswordHash, "pw-123456") || accounts.ValidatePassword(acc.PasswordHash, "wrong") {
 		t.Fatal("密碼驗證錯誤")
 	}
-	ok(t, accounts.UpdateLastActive(ctx, "tester", "10.0.0.1"), accounts.SetOnline(ctx, "tester", true),
-		accounts.UpdateWarehousePassword(ctx, "tester", 1234))
+	if !must[bool](t)(accounts.MarkOnline(ctx, "tester", "10.0.0.1")) || must[bool](t)(accounts.MarkOnline(ctx, "tester", "10.0.0.2")) {
+		t.Fatal("只有第一次可以標記上線")
+	}
+	ok(t, accounts.UpdateWarehousePassword(ctx, "tester", 1234))
 	loaded := must[*AccountRow](t)(accounts.Load(ctx, "tester"))
 	if !loaded.Online || loaded.WarehousePassword != 1234 || loaded.IP != "10.0.0.1" {
 		t.Fatalf("帳號=%+v", loaded)
@@ -486,7 +488,7 @@ func TestRepositoriesReportErrors(t *testing.T) {
 	_, _, loadAll := clans.LoadAll(ctx)
 	_, _, _, _, offline := clans.LoadOfflineCharClan(ctx, "x")
 	for i, err := range []error{
-		drop(accounts.Load(ctx, "x")), drop(accounts.Create(ctx, "x", "y", "", "")), accounts.SetOnline(ctx, "x", true),
+		drop(accounts.Load(ctx, "x")), drop(accounts.Create(ctx, "x", "y", "", "")), accounts.SetOnline(ctx, "x", true), drop(accounts.MarkOnline(ctx, "x", "")),
 		drop(chars.LoadByAccount(ctx, "x")), drop(chars.LoadByName(ctx, "x")), drop(chars.NameExists(ctx, "x")),
 		drop(chars.CountByAccount(ctx, "x")), drop(chars.CleanExpiredDeletions(ctx, "x")), drop(chars.LoadBookmarks(ctx, "x")),
 		drop(chars.LoadKnownSpells(ctx, "x")), drop(chars.LoadCharConfig(ctx, 1)), drop(chars.LoadMapTimes(ctx, "x")),

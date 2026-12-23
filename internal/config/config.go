@@ -69,6 +69,9 @@ type NetworkConfig struct {
 	MaxPacketsPerTick int           `toml:"max_packets_per_tick"`
 	WriteTimeout      time.Duration `toml:"write_timeout"`
 	LoginTimeout      time.Duration `toml:"login_timeout"` // 連線後必須登入的期限，0 = 不限制
+
+	MaxConnections      int `toml:"max_connections"`        // 同時連線總數上限，0 = 不限制
+	MaxConnectionsPerIP int `toml:"max_connections_per_ip"` // 單一 IP 的同時連線上限，0 = 不限制
 }
 
 type RatesConfig struct {
@@ -166,7 +169,7 @@ type LoggingConfig struct {
 
 type RateLimitConfig struct {
 	Enabled                bool `toml:"enabled"`
-	LoginAttemptsPerMinute int  `toml:"login_attempts_per_minute"`
+	LoginAttemptsPerMinute int  `toml:"login_attempts_per_minute"` // 同一 IP 每分鐘可失敗的登入次數，0 = 不限制
 	PacketsPerSecond       int  `toml:"packets_per_second"`
 }
 
@@ -204,6 +207,9 @@ func defaults() *Config {
 			MaxPacketsPerTick: 32,
 			WriteTimeout:      10 * time.Second,
 			LoginTimeout:      5 * time.Minute,
+
+			MaxConnections:      2000,
+			MaxConnectionsPerIP: 20,
 		},
 		Persistence: PersistenceConfig{
 			BatchIntervalTicks: 1500,   // 5 minutes at 200ms/tick
