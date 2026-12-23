@@ -81,6 +81,42 @@ func TestItemPowerBonusMultiplierGreaterThanOne(t *testing.T) {
 }
 
 // TestItemPowerNilSafe nil rule 不應 panic。
+// 正式資料的三種臂甲：+5、+7、+9 各一段。
+func TestBracerTiers(t *testing.T) {
+	tbl, err := LoadItemPowerTable("../../data/yaml/item_power.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		itemID int32
+		stat   ItemPowerStatKind
+		unit   int
+	}{{300429, ItemPowerStatHP, 25}, {300430, ItemPowerStatDmgReduce, 1}, {300431, ItemPowerStatSP, 1}} {
+		rules := tbl.Get(tt.itemID)
+		if len(rules) != 1 || rules[0].Stat != tt.stat {
+			t.Fatalf("%d 的規則 %v", tt.itemID, rules)
+		}
+		for enchant, steps := range map[int]int{0: 0, 4: 0, 5: 1, 6: 1, 7: 2, 8: 2, 9: 3, 12: 3} {
+			if got := rules[0].Bonus(enchant); got != steps*tt.unit {
+				t.Errorf("%d +%d 加成 %d，應為 %d", tt.itemID, enchant, got, steps*tt.unit)
+			}
+		}
+	}
+}
+
+func TestItemPowerTierValidation(t *testing.T) {
+	for name, r := range map[string]ItemPowerRule{
+		"和線性欄位混用": {PerEnchant: 1, Tiers: []ItemPowerTier{{5, 1}}},
+		"沒有由低到高":  {Tiers: []ItemPowerTier{{7, 1}, {5, 2}}},
+		"加成為零":    {Tiers: []ItemPowerTier{{5, 0}}},
+	} {
+		r.ItemID, r.Stat = 1, ItemPowerStatHP
+		if validateItemPowerRule(&r) == nil {
+			t.Errorf("%s 應被拒絕", name)
+		}
+	}
+}
+
 func TestItemPowerNilSafe(t *testing.T) {
 	var r *ItemPowerRule
 	if got := r.Bonus(5); got != 0 {

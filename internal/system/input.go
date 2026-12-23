@@ -188,6 +188,22 @@ doneDead:
 	})
 }
 
+// KickAccount 讓一個帳號的所有連線斷線（包含停在選角畫面的），回傳斷了幾條。
+// 存檔與下線由之後的斷線流程處理。
+func (s *InputSystem) KickAccount(account string) (kicked int) {
+	s.store.ForEach(func(sess *net.Session) {
+		if sess.AccountName != account || sess.IsClosed() {
+			return
+		}
+		if sess.State() == packet.StateInWorld {
+			handler.SendServerMessage(sess, 64) // 與世界的連線已中斷。
+		}
+		sess.CloseAfterFlush()
+		kicked++
+	})
+	return kicked
+}
+
 // handleDisconnect cleans up when a session closes:
 // removes from world state, broadcasts S_REMOVE_OBJECT, saves position, marks offline.
 func (s *InputSystem) handleDisconnect(sess *net.Session) {

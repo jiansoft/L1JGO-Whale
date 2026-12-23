@@ -166,7 +166,7 @@ func (s *NpcAISystem) executeNpcSelfSkill(npc *world.NpcInfo, skillID, gfxID, le
 
 // executeNpcSummon 處理 NPC 召喚小怪（type 3 技能）。
 // Java 參考：L1MobSkillUseSpawn — 在施法者附近隨機位置生成指定 NPC。
-// 被召喚的怪物不掉落物品（Java: _storeDroped = true），但這裡簡化為普通怪物。
+// 被召喚的怪物不掉落物品（Java: set_storeDroped(true)），死後也不重生。
 func (s *NpcAISystem) executeNpcSummon(npc *world.NpcInfo, summonID int32, summonMin, summonMax, gfxID int) bool {
 	if npc != nil && npc.MapID == 93 {
 		return false
@@ -220,6 +220,7 @@ func (s *NpcAISystem) executeNpcSummon(npc *world.NpcInfo, summonID int32, summo
 		}
 
 		summonNpc := newRuntimeNpcFromTemplate(tmpl, sx, sy, npc.MapID, 0, npc.ShowID, 0, s.deps.SprTable)
+		summonNpc.Summoned, summonNpc.NoDrop = true, true
 
 		s.world.AddNpc(summonNpc)
 		summoned++

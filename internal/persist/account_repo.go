@@ -81,11 +81,23 @@ func (r *AccountRepo) ValidatePassword(hash string, rawPassword string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(rawPassword)) == nil
 }
 
-// MarkOnline 將帳號標記為上線並更新最後活動時間；帳號已在線上時不變並回傳 false。
+// SetBanned 封鎖或解除封鎖帳號。
+func (r *AccountRepo) SetBanned(ctx context.Context, name string, banned bool) error {
+	_, err := r.db.Pool.Exec(ctx, `UPDATE accounts SET banned = $2 WHERE name = $1`, name, banned)
+	return err
+}
+
+// BannedOnline 列出已封鎖但仍在線上的帳號。
+func (r *AccountRepo) BannedOnline(ctx context.Context) ([]string, error) {
+	rows, _ := r.db.Pool.Query(ctx, `SELECT name FROM accounts WHERE banned AND online`) // 錯誤由 CollectRows 回報
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// MarkOnline 將帳號標記為上線並更新最後活動時間；帳號已在線上或已封鎖時不變並回傳 false。
 // 檢查與標記是同一句 SQL，兩條連線同時登入同一帳號時只有一條會成功。
 func (r *AccountRepo) MarkOnline(ctx context.Context, name, ip string) (bool, error) {
 	tag, err := r.db.Pool.Exec(ctx,
-		`UPDATE accounts SET online = TRUE, last_active = NOW(), ip = $2 WHERE name = $1 AND NOT online`,
+		`UPDATE accounts SET online = TRUE, last_active = NOW(), ip = $2 WHERE name = $1 AND NOT online AND NOT banned`,
 		name, ip,
 	)
 	if err != nil {

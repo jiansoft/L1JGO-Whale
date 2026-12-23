@@ -8431,6 +8431,7 @@ armors:
     dmg_modifier: 0
     bow_hit_modifier: 0
     bow_dmg_modifier: 0
+    dmg_reduction: 2
     bless: 1
     tradeable: true
     min_level: 0

@@ -112,12 +112,12 @@ func (s *PersistenceSystem) finishRound() {
 	}
 }
 
-// SaveAllPlayers 立即存檔所有在線玩家（忽略變更標記），供關機時使用。
+// SaveAllPlayers 立即存檔所有在線玩家（忽略變更標記），供關機與遊戲邏輯異常時使用。
 // 全部成功才把 WAL 標成已處理。
 func (s *PersistenceSystem) SaveAllPlayers() {
 	failed := false
 	s.world.AllPlayers(func(p *world.PlayerInfo) {
-		if _, err := s.savePlayer(p, false); err != nil {
+		if !s.saveForShutdown(p) {
 			failed = true
 		}
 	})
@@ -171,6 +171,18 @@ func (s *PersistenceSystem) savePlayer(p *world.PlayerInfo, dirtyOnly bool) (wro
 	}
 	p.Dirty = false
 	return true, nil
+}
+
+// saveForShutdown 存一位玩家並回報是否成功。資料損壞到會 panic 時只放棄這一位，其他人照常存檔。
+func (s *PersistenceSystem) saveForShutdown(p *world.PlayerInfo) (ok bool) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			s.log.Error("角色資料異常，無法存檔", zap.String("name", p.Name), zap.Any("panic", rec))
+			ok = false
+		}
+	}()
+	_, err := s.savePlayer(p, false)
+	return err == nil
 }
 
 // inventoryFingerprint 摘要會寫進資料庫的背包內容與裝備欄位置。

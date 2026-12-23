@@ -117,6 +117,14 @@ func HandleGMCommand(sess *net.Session, player *world.PlayerInfo, text string, d
 		gmSlotExpand2(sess, args)
 	case "time":
 		gmTime(sess, player, args, deps)
+	case "announce":
+		gmAnnounce(sess, player, strings.TrimSpace(strings.TrimSpace(text[1:])[len(parts[0]):]), deps)
+	case "shutdown":
+		gmShutdown(sess, player, args, deps)
+	case "kick":
+		gmKick(sess, player, args, deps)
+	case "ban", "unban":
+		gmBan(sess, player, args, cmd == "ban", deps)
 	default:
 		gmMsg(sess, "\\f3未知的GM指令: ."+cmd+"  輸入 .help 查看指令列表")
 	}
@@ -156,6 +164,10 @@ func gmHelp(sess *net.Session) {
 	gmMsg(sess, ".who  — 列出線上玩家")
 	gmMsg(sess, ".goto <玩家名>  — 傳送到玩家身邊")
 	gmMsg(sess, ".recall <玩家名>  — 召喚玩家到身邊")
+	gmMsg(sess, ".announce <內容>  — 全服公告")
+	gmMsg(sess, ".shutdown <分鐘>  — 倒數關閉伺服器 (.shutdown cancel 取消)")
+	gmMsg(sess, ".kick <玩家名>  — 讓玩家斷線")
+	gmMsg(sess, ".ban <角色名|帳號>  — 封鎖帳號並斷線 (.unban 解除)")
 	gmMsg(sess, ".exp <數值>  — 給予經驗值")
 	gmMsg(sess, ".class <0-6>  — 變更職業外觀")
 	gmMsg(sess, ".rez [玩家名]  — 復活(自己或指定玩家)")

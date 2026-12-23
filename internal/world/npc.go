@@ -138,7 +138,8 @@ type NpcInfo struct {
 
 	// State
 	Dead               bool
-	Summoned           bool // 道具召喚的怪物，屍體消失後從世界移除
+	Summoned           bool // 臨時召喚的怪物（道具、陷阱、怪物技能、GM），屍體消失後從世界移除
+	NoDrop             bool // 不掉落模板設定的道具（Java: _storeDroped）；吃下或撿走的道具仍會掉
 	LifeTicks          int  // 召喚的怪物剩餘時間，0 代表不會自己消失
 	DeleteTimer        int  // ticks until S_RemoveObject is sent (Java: NPC_DELETION_TIME, default 10s = 50 ticks)
 	RespawnTimer       int  // ticks remaining until respawn

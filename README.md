@@ -206,7 +206,10 @@ L1JGO-Whale/
 | `.hp/mp <n>` | 設定 HP/MP |
 | `.move <x> <y> <map>` | 傳送到座標 |
 | `.item <id> [count] [enchant]` | 生成道具 |
-| `.kick <name>` | 踢出玩家 |
+| `.announce <text>` | 全服公告 |
+| `.shutdown <minutes>` | 倒數關閉伺服器，`.shutdown cancel` 取消 |
+| `.kick <name>` | 讓玩家斷線 |
+| `.ban <name>` / `.unban <name>` | 封鎖／解除封鎖帳號（角色名或帳號） |
 | `.kill` | 擊殺目標 |
 | `.heal` | 回滿 HP/MP |
 | `.speed <n>` | 設定移動速度 |

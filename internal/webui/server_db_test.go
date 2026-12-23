@@ -319,6 +319,14 @@ func TestRunEndToEnd(t *testing.T) {
 		t.Fatalf("不存在的角色 %s", got)
 	}
 
+	// 封鎖與解除
+	for _, step := range []struct{ ban, msg, page string }{{"1", "kmsg=banned", "帳號已封鎖"}, {"0", "kmsg=unbanned", "封鎖帳號"}} {
+		if loc := post(hero+"/ban", url.Values{"ban": {step.ban}, "password": {"e2e-admin"}}); !strings.Contains(loc, step.msg) {
+			t.Fatalf("封鎖 loc=%s", loc)
+		}
+		contains(get(hero+"?"+step.msg, 200), step.page)
+	}
+
 	// 角色在線上時拒絕修改
 	if _, err := db.Pool.Exec(t.Context(), `UPDATE accounts SET online = TRUE`); err != nil {
 		t.Fatal(err)
