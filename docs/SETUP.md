@@ -276,6 +276,22 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `level` | `"info"` | 日誌等級：debug, info, warn, error |
 | `format` | `"console"` | 輸出格式：console 或 json |
 
+### [item_flow] 道具流向紀錄
+
+| 設定 | 預設值 | 說明 |
+|------|--------|------|
+| `enabled` | `true` | 記錄玩家背包每次增減的時間、數量、原因、對象與地點 |
+| `retention_days` | `90` | 保留天數，過期自動刪除；`0` 代表永久保留 |
+
+在管理網頁的角色頁按「道具流向」查詢，也可以直接查 `item_flow` 資料表：
+
+```sql
+SELECT created_at, item_name, delta, count_after, reason, other
+FROM item_flow WHERE char_name = '角色名稱' ORDER BY created_at DESC, id DESC LIMIT 100;
+```
+
+箭、藥水、金幣等可堆疊道具，相同原因與對象每分鐘合併成一筆。紀錄分批寫入，伺服器當機時最多遺失最後約一分鐘。
+
 ### [rate_limit] 流量限制
 
 | 設定 | 預設值 | 說明 |

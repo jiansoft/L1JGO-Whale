@@ -294,6 +294,7 @@ func processDiceDagger(player *world.PlayerInfo, npc *world.NpcInfo, nearby []*w
 	wpn := player.Equip.Weapon()
 	if wpn != nil {
 		player.Inv.RemoveItem(wpn.ObjectID, 1)
+		deps.ItemFlow.Record(player, reasonWeaponEffect, npc.Name)
 		handler.SendRemoveInventoryItem(player.Session, wpn.ObjectID)
 		player.Equip.Set(world.SlotWeapon, nil)
 		handler.SendServerMessage(player.Session, 158) // "%0 消失了。"

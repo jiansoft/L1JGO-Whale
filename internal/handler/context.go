@@ -5,6 +5,7 @@ import (
 	"github.com/l1jgo/server/internal/core/event"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/dialog"
+	"github.com/l1jgo/server/internal/itemflow"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
@@ -41,6 +42,7 @@ type Deps struct {
 	SprTable         *data.SprTable
 	WarehouseRepo    *persist.WarehouseRepo
 	WALRepo          *persist.WALRepo
+	ItemFlow         *itemflow.Recorder // 道具流向紀錄；nil = 不記錄
 	ClanRepo         *persist.ClanRepo
 	AllianceRepo     *persist.AllianceRepo
 	BuffRepo         *persist.BuffRepo

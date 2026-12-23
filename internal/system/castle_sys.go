@@ -431,6 +431,7 @@ func (s *CastleSystem) distributeWarGifts(castleID int32, ci *handler.CastleInfo
 			// 發送取得物品訊息。
 			handler.SendServerMessageArgs(p.Session, 403, item.Name)
 		}
+		s.deps.ItemFlow.Record(p, reasonCastleGift, "")
 	})
 
 	if s.deps.Log != nil {

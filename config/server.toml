@@ -108,6 +108,11 @@ show_npc_id = true             # NPC 名稱旁顯示 NPC ID 和 GFX ID（開發�
 level = "debug"                 # 日誌等級：debug, info, warn, error
 format = "console"             # 輸出格式："json" 或 "console"
 
+# ── 道具流向紀錄 ────────────────────────────────────────────
+[item_flow]
+enabled = true                 # 記錄背包每次增減的時間、原因與對象（管理網頁的角色頁可查）
+retention_days = 90            # 保留天數，過期自動刪除（0=永久保留）
+
 # ── 流量限制設定 ────────────────────────────────────────────
 [rate_limit]
 enabled = true                 # 啟用流量限制

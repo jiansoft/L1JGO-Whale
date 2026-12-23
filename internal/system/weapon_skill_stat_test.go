@@ -91,7 +91,7 @@ func TestDiceDaggerWeaponSkillDoesNotDamageNpcLikeYiweiWSK001(t *testing.T) {
 		weapon := player.Inv.AddItemWithID(int32(7000+i), 2, 1, "骰子匕首", 0, 0, false, 1)
 		player.Equip.Set(world.SlotWeapon, weapon)
 
-		dmg := processDiceDagger(player, npc, nil, nil)
+		dmg := processDiceDagger(player, npc, nil, &handler.Deps{})
 		removed := true
 		for _, item := range player.Inv.Items {
 			if item.ObjectID == weapon.ObjectID {

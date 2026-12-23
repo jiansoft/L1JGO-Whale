@@ -528,6 +528,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		} else {
 			handler.SendItemCountUpdate(player.Session, arrow)
 		}
+		s.deps.ItemFlow.Record(player, reasonShoot, "")
 	}
 
 	// 弓不算傷害，傷害骰只有箭矢（Java calLongRageDamage 的 add_dmg）

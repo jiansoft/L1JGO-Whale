@@ -169,13 +169,27 @@ func (s *WarehouseSystem) HandleWarehouseOp(sess *net.Session, r *packet.Reader,
 
 	if isDeposit {
 		s.handleWarehouseDeposit(sess, r, count, player, whType)
+		s.deps.ItemFlow.Record(player, reasonDeposit, warehouseLabel(whType))
 	} else {
 		s.handleWarehouseWithdraw(sess, r, count, player, whType)
+		s.deps.ItemFlow.Record(player, reasonWithdraw, warehouseLabel(whType))
 	}
 
 	// 血盟倉庫操作完成後解除鎖定（Java: clan.setWarehouseUsingChar(0)）
 	if whType == handler.WhTypeClan {
 		s.releaseClanWarehouseLock(player)
+	}
+}
+
+// warehouseLabel 是道具流向紀錄裡的倉庫名稱。
+func warehouseLabel(whType int16) string {
+	switch whType {
+	case handler.WhTypeClan:
+		return "血盟倉庫"
+	case handler.WhTypeElf:
+		return "精靈倉庫"
+	default:
+		return "個人倉庫"
 	}
 }
 

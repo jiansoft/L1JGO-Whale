@@ -266,6 +266,9 @@ func TestPGRemoveBag(t *testing.T) {
 	if err != nil || n != 2 {
 		t.Fatalf("只該刪掉自己背包未裝備的 2 列（裝備中與別的角色不動）n=%d err=%v", n, err)
 	}
+	if count(`SELECT count(*) FROM item_flow WHERE char_id = 1 AND delta < 0 AND char_name <> '' AND reason = '管理網頁刪除'`) != 2 {
+		t.Fatal("網頁刪除的道具要留下流向紀錄")
+	}
 	if count(`SELECT count(*) FROM character_items WHERE id IN (102, 104)`) != 2 {
 		t.Fatal("裝備中的道具與別的角色的道具被誤刪")
 	}
