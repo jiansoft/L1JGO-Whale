@@ -27,7 +27,11 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	start := run
+	if args := os.Args[1:]; len(args) > 0 {
+		start = func() error { return runCommand(args, os.Stdin, os.Stdout) }
+	}
+	if err := start(); err != nil {
 		fmt.Fprintf(os.Stderr, "fatal: %v\n", err)
 		os.Exit(1)
 	}
@@ -92,10 +96,7 @@ func printReady(msg string) {
 
 func run() (runErr error) {
 	// 1. Load config
-	cfgPath := "config/server.toml"
-	if p := os.Getenv("L1JGO_CONFIG"); p != "" {
-		cfgPath = p
-	}
+	cfgPath := configPath()
 	cfg, err := config.Load(cfgPath)
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
@@ -881,6 +882,9 @@ func run() (runErr error) {
 	}
 	// Phase 6: Cleanup
 	runner.Register(system.NewCleanupSystem(ecsWorld))
+
+	// 在背景定期備份資料庫；放在關閉連線池之前停止
+	defer startBackups(cfg.Backup, db, log)()
 
 	// 9. Start game loop
 	shutdownCh := make(chan os.Signal, 1)

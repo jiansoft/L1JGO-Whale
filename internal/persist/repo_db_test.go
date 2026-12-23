@@ -464,6 +464,40 @@ func testWAL(t *testing.T, ctx context.Context, db *DB, from, to *CharacterRow) 
 	}
 }
 
+// 分兩段升級的結果要停在指定版本，之後能繼續升到最新。
+func TestMigrateTo(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+	latest := must[int64](t)(LatestMigration())
+	version := func() (v int64) {
+		t.Helper()
+		if err := db.Pool.QueryRow(ctx, `SELECT max(version_id) FROM goose_db_version`).Scan(&v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	if got := version(); got != latest {
+		t.Fatalf("RunMigrations 後版本 %d，應為 %d", got, latest)
+	}
+	// 重建成空的 schema，只升到一半
+	for _, sql := range []string{`DROP SCHEMA ` + testSchema + ` CASCADE`, `CREATE SCHEMA ` + testSchema} {
+		if _, err := db.Pool.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, want := range []int64{30, latest} {
+		ok(t, MigrateTo(ctx, db.Pool, want))
+		if got := version(); got != want {
+			t.Fatalf("版本 %d，應為 %d", got, want)
+		}
+	}
+	// 已經更新的不會降級
+	ok(t, MigrateTo(ctx, db.Pool, 30))
+	if got := version(); got != latest {
+		t.Fatalf("不可降級，版本 %d", got)
+	}
+}
+
 // 連線池關閉後，每個操作都要把錯誤往上回報，不可吞掉。
 func TestRepositoriesReportErrors(t *testing.T) {
 	dsn := os.Getenv("L1JGO_TEST_DSN")

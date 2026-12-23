@@ -99,6 +99,7 @@ type fakeWarehouse struct {
 	removeN     int64
 	stats       []map[string]int64
 	buffs       []buffChange
+	lost        lostItem
 	err         error
 }
 

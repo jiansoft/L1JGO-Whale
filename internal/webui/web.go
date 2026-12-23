@@ -174,6 +174,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /characters", a.handle(a.characterList))
 	mux.HandleFunc("GET /characters/{id}", a.handle(a.characterDetail))
 	mux.HandleFunc("GET /characters/{id}/itemflow", a.handle(a.characterItemFlow))
+	mux.HandleFunc("POST /characters/{id}/itemflow/restore", a.restoreItem)
 	mux.HandleFunc("GET /clans", a.handle(a.clanList))
 	mux.HandleFunc("GET /items", a.handle(a.itemList))
 	mux.HandleFunc("GET /items/{id}", a.handle(a.itemDetail))
