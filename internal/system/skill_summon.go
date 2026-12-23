@@ -465,6 +465,7 @@ func (s *SummonSystem) ExecuteTamingMonster(sess *net.Session, player *world.Pla
 	}
 
 	// 移除原始 NPC + 解鎖格子
+	dropHeldItems(s.deps, npc)
 	npc.Dead = true
 	ws.NpcDied(npc)
 	nearby := companionViewersAt(ws, npc.X, npc.Y, npc.MapID, npc.ShowID)
@@ -705,8 +706,7 @@ func (s *SummonSystem) liberateSummon(sum *world.SummonInfo) {
 	npc.Lawful, npc.Size = sum.Lawful, sum.Size
 	npc.HitBonus, npc.DmgBonus = 0, 0
 	npc.Exp = 0 // 釋放的 NPC 不給經驗
-	npc.Agro = false
-	npc.Family, npc.AgroFamily = "", 0
+	npc.Pacify()
 
 	ws.AddNpc(npc)
 	nearby = companionViewersAt(ws, npc.X, npc.Y, npc.MapID, npc.ShowID)

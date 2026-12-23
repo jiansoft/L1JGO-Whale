@@ -12,55 +12,46 @@ const tickMillis = 200 // 遊戲迴圈一個 tick 的毫秒數
 // 所有生怪的地方都從這裡建立，模板新增欄位時只要改這一處。
 // sprTable 可以是 nil，此時速度直接用模板的數值。
 func NewNpc(tmpl *data.NpcTemplate, x, y int32, mapID, heading int16, sprTable *data.SprTable) *NpcInfo {
-	atkSpeed, moveSpeed := npcSpeeds(tmpl, sprTable)
 	npc := &NpcInfo{
-		ID:                NextNpcID(),
-		NpcID:             tmpl.NpcID,
-		Impl:              tmpl.Impl,
-		GfxID:             tmpl.GfxID,
-		LightSize:         byte(tmpl.LightSize),
-		Name:              tmpl.Name,
-		NameID:            tmpl.NameID,
-		X:                 x,
-		Y:                 y,
-		MapID:             mapID,
-		Heading:           heading,
-		Size:              tmpl.Size,
-		Undead:            tmpl.Undead,
-		UndeadType:        tmpl.UndeadType,
-		TurnUndeadable:    tmpl.EffectiveTurnUndeadable(),
-		TurnUndeadableSet: true,
-		EraseImmune:       tmpl.EraseImmune,
-		Hard:              tmpl.Hard,
-		CantResurrect:     tmpl.CantResurrect,
-		Agro:              tmpl.Agro,
-		Family:            tmpl.Family,
-		AgroFamily:        tmpl.AgroFamily,
-		Ranged:            tmpl.Ranged,
-		AtkSpeed:          atkSpeed,
-		AtkMagicSpeed:     tmpl.AtkMagicSpeed,
-		SubMagicSpeed:     tmpl.SubMagicSpeed,
-		MoveSpeed:         moveSpeed,
-		PoisonAtk:         tmpl.PoisonAtk,
-		FireRes:           tmpl.FireRes,
-		WaterRes:          tmpl.WaterRes,
-		WindRes:           tmpl.WindRes,
-		EarthRes:          tmpl.EarthRes,
-		WeakAttr:          tmpl.WeakAttr,
-		DamageReduction:   tmpl.DamageReduction,
-		WeaponRequired:    tmpl.WeaponRequired,
-		HPRegen:           newNpcRegen(tmpl.HPR, tmpl.HPRInterval),
-		MPRegen:           newNpcRegen(tmpl.MPR, tmpl.MPRInterval),
-		SpawnX:            x,
-		SpawnY:            y,
-		SpawnMapID:        mapID,
+		ID: NextNpcID(), BornNpcID: tmpl.NpcID,
+		X: x, Y: y, MapID: mapID, Heading: heading,
+		SpawnX: x, SpawnY: y, SpawnMapID: mapID,
 	}
-	npc.RollStats(tmpl)
+	npc.ApplyTemplate(tmpl, sprTable)
 	return npc
 }
 
+// ApplyTemplate 套用模板的外型、能力與行為，並補滿血魔。位置、出生點、仇恨與異常狀態不變，
+// 所以也用在怪物被打倒後變成另一種怪物。
+func (n *NpcInfo) ApplyTemplate(tmpl *data.NpcTemplate, sprTable *data.SprTable) {
+	n.NpcID, n.Impl, n.Name = tmpl.NpcID, tmpl.Impl, tmpl.Name
+	n.RestoreLook(tmpl, sprTable)
+	n.LightSize, n.Size = byte(tmpl.LightSize), tmpl.Size
+	n.Undead, n.UndeadType = tmpl.Undead, tmpl.UndeadType
+	n.TurnUndeadable, n.TurnUndeadableSet = tmpl.EffectiveTurnUndeadable(), true
+	n.EraseImmune, n.Hard, n.CantResurrect = tmpl.EraseImmune, tmpl.Hard, tmpl.CantResurrect
+	n.Agro, n.Family, n.AgroFamily = tmpl.Agro, tmpl.Family, tmpl.AgroFamily
+	n.Ranged, n.PoisonAtk = tmpl.Ranged, tmpl.PoisonAtk
+	n.AtkMagicSpeed, n.SubMagicSpeed = tmpl.AtkMagicSpeed, tmpl.SubMagicSpeed
+	n.FireRes, n.WaterRes, n.WindRes, n.EarthRes = tmpl.FireRes, tmpl.WaterRes, tmpl.WindRes, tmpl.EarthRes
+	n.WeakAttr, n.DamageReduction, n.WeaponRequired = tmpl.WeakAttr, tmpl.DamageReduction, tmpl.WeaponRequired
+	n.HPRegen = newNpcRegen(tmpl.HPR, tmpl.HPRInterval)
+	n.MPRegen = newNpcRegen(tmpl.MPR, tmpl.MPRInterval)
+	n.Behavior = newNpcBehavior(tmpl)
+	n.RollStats(tmpl)
+}
+
 // npcSpeeds 是攻擊與移動一次的毫秒數，以外型動畫的長度為準；模板寫 0 代表不會攻擊或移動。
+// 二段加速的怪物快四分之一。
 func npcSpeeds(tmpl *data.NpcTemplate, sprTable *data.SprTable) (atk, move int16) {
+	atk, move = spriteSpeeds(tmpl, sprTable)
+	if tmpl.BraveSpeed {
+		atk, move = atk-atk/4, move-move/4
+	}
+	return atk, move
+}
+
+func spriteSpeeds(tmpl *data.NpcTemplate, sprTable *data.SprTable) (atk, move int16) {
 	atk, move = tmpl.AtkSpeed, tmpl.PassiveSpeed
 	if sprTable == nil {
 		return atk, move

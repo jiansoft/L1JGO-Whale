@@ -1,6 +1,7 @@
 package system
 
 import (
+	"cmp"
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
@@ -71,7 +72,12 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 	npc.HP = npc.MaxHP
 	npc.MP = npc.MaxMP
 	if s.deps != nil && s.deps.Npcs != nil {
-		if tmpl := s.deps.Npcs.Get(npc.NpcID); tmpl != nil && tmpl.RandomLevel > 0 {
+		tmpl := s.deps.Npcs.Get(cmp.Or(npc.BornNpcID, npc.NpcID))
+		switch {
+		case tmpl == nil:
+		case tmpl.NpcID != npc.NpcID || npc.Mimicking: // 變身過的怪物、模仿玩家的變形怪要變回來
+			npc.ApplyTemplate(tmpl, s.deps.SprTable)
+		case tmpl.RandomLevel > 0:
 			npc.RollStats(tmpl) // 等級有範圍的怪物每次重生重新抽
 		}
 	}
@@ -84,6 +90,9 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 	npc.HateList = nil // 清空仇恨列表
 	npc.CompanionHate = nil
 	npc.Fed = nil
+	npc.Held = nil
+	npc.PickupID = 0
+	npc.Teleported = false
 	npc.Stock = nil
 	npc.RefillAt = time.Time{}
 	npc.AttackTimer = 0

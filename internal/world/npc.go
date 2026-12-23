@@ -41,7 +41,7 @@ func NpcActionStatus(npc *NpcInfo) byte {
 	case NpcHiddenFly, NpcHiddenIce, NpcHiddenShellman:
 		return 4
 	default:
-		return 0
+		return npc.WeaponStatus
 	}
 }
 
@@ -69,10 +69,12 @@ type Chaser struct {
 // Accessed only from the game loop goroutine — no locks.
 type NpcInfo struct {
 	Fed               map[int32]int32 // 玩家餵給怪物的道具與數量，打倒牠時取回
+	Held              []HeldItem      // 怪物從地上撿走的道具，打倒牠會掉回地上
 	Stock             map[int32]int32 // 守護神還能給出的材料
 	RefillAt          time.Time       // 材料給完後可以補滿的時間
 	ID                int32           // unique object ID (from NextNpcID)
 	NpcID             int32           // template ID
+	BornNpcID         int32           // 出生時的模板；被打倒後變身的怪物重生時要變回來
 	Impl              string          // L1Monster, L1Merchant, L1Guard, etc.
 	GfxID             int32
 	LightSize         byte // 光源半徑（路燈 NPC 用，0=無光源）
@@ -123,6 +125,7 @@ type NpcInfo struct {
 	HPRegen           NpcRegen
 	MPRegen           NpcRegen
 	WeaponRequired    int32 // 副本武器需求：玩家右手裝備 item_id 必須等於此值才能造成傷害（0=不限）
+	Behavior          NpcBehavior
 
 	// Spawn data for respawning
 	SpawnX       int32
@@ -160,6 +163,12 @@ type NpcInfo struct {
 	AttackTimer   int              // ticks until next attack (cooldown)
 	MoveTimer     int              // ticks until next move towards target
 	StuckTicks    int              // consecutive ticks blocked by another entity (for stuck detection)
+	Docile        bool             // 不主動攻擊任何人，見 Pacify
+	Teleported    bool             // 已經用過第一次瞬移
+	Mimicking     bool             // 變形怪正在模仿玩家
+	WeaponStatus  byte             // 手上拿著武器時的動作狀態（變形怪模仿玩家時），0=空手
+	PickupID      int32            // 正要去撿的地上道具，0=沒有
+	PickupSteps   int              // 還願意為這件道具走幾步
 
 	MobSkillUseCounts      map[int]int // mobskill act_no -> successful uses (Java: _skillUseCount)
 	MobSkillDelayTicks     map[int]int // mobskill act_no -> remaining reuseDelay ticks

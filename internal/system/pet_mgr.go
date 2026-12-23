@@ -253,8 +253,7 @@ func (s *PetSystem) DismissPet(pet *world.PetInfo, player *world.PlayerInfo) {
 		npc.Level = pet.Level
 		npc.HP, npc.MaxHP = pet.HP, pet.MaxHP
 		npc.MP, npc.MaxMP = pet.MP, pet.MaxMP
-		npc.Agro = false
-		npc.Family, npc.AgroFamily = "", 0
+		npc.Pacify()
 		ws.AddNpc(npc)
 		for _, viewer := range nearby {
 			handler.SendNpcPack(viewer.Session, npc)
@@ -1087,6 +1086,7 @@ func (s *PetSystem) takeWildNpc(npc *world.NpcInfo) {
 		if s.deps.MapData != nil {
 			s.deps.MapData.SetImpassable(npc.MapID, npc.X, npc.Y, false)
 		}
+		dropHeldItems(s.deps, npc)
 		s.deps.World.RemoveNpc(npc.ID)
 		return
 	}

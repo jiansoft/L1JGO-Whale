@@ -171,8 +171,7 @@ func (s *DragonDoorSystem) SpawnKeeper(sess *net.Session, player *world.PlayerIn
 	npc := world.NewNpc(tmpl, x, y, player.MapID, 5, s.deps.SprTable) // 動態生成：不重生
 	npc.Impl = impl
 	npc.ShowID = player.ShowID
-	npc.Agro = false // 門衛不主動攻擊，也不幫同族
-	npc.Family, npc.AgroFamily = "", 0
+	npc.Pacify()
 	s.ws.AddNpc(npc)
 
 	// 廣播給附近玩家

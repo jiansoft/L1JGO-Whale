@@ -14,7 +14,12 @@ import (
 // handleNpcDeath 處理 NPC 死亡：動畫、經驗、重生計時。
 // 回傳 NpcKillResult 供 CombatSystem 發出事件。
 func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*world.PlayerInfo, deps *handler.Deps) *handler.NpcKillResult {
+	if transformNpc(npc, nearby, deps) {
+		return nil
+	}
 	npc.Dead = true
+	npc.AggroTarget = 0
+	dropHeldItems(deps, npc)
 
 	// 守護塔死亡 → 生成王冠（Java: L1TowerInstance.Death）
 	if npc.Impl == "L1Tower" && deps.Castle != nil {

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"math"
 	"sync/atomic"
 
 	"github.com/l1jgo/server/internal/data"
@@ -283,6 +284,14 @@ func SendNpcPack(viewer *net.Session, npc *world.NpcInfo) {
 	w.WriteC(0xFF)                     // reserved
 	w.WriteC(0x00)                     // reserved
 	viewer.Send(w.Bytes())
+	SendNpcBrave(viewer, npc)
+}
+
+// SendNpcBrave 告訴客戶端這隻怪物有二段加速，沒有就不送；客戶端才會用加速後的動作速度。
+func SendNpcBrave(viewer *net.Session, npc *world.NpcInfo) {
+	if npc.Behavior.Brave {
+		sendBravePacket(viewer, npc.ID, 1, math.MaxUint16)
+	}
 }
 
 // SendNpcDeadPack 發送 S_PUT_OBJECT（status=8）讓客戶端以屍體姿態顯示死亡 NPC。

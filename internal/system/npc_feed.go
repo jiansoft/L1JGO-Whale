@@ -34,11 +34,7 @@ func feedRecipe(product int32, materials ...int32) data.NpcScriptMake {
 
 // FeedNpc 把材料交給怪物。怪物不需要這項道具時回傳 false，道具留在玩家身上。
 func (s *NpcScriptSystem) FeedNpc(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, item *world.InvItem, count int32) bool {
-	recipes := npcFeeds[npc.NpcID]
-	wants := guardianTrades[npc.NpcID].from == item.ItemID || slices.ContainsFunc(recipes, func(m data.NpcScriptMake) bool {
-		return slices.ContainsFunc(m.Materials, func(mat data.NpcScriptItem) bool { return mat.ItemID == item.ItemID })
-	})
-	if !wants {
+	if guardianTrades[npc.NpcID].from != item.ItemID && !npcRefines(npc.NpcID, item.ItemID) {
 		return false
 	}
 	count = min(max(count, 1), item.Count)
@@ -50,12 +46,24 @@ func (s *NpcScriptSystem) FeedNpc(sess *net.Session, player *world.PlayerInfo, n
 	}
 	player.Dirty = true
 	handler.SendWeightUpdate(sess, player)
+	eatItem(npc, itemID, count)
+	return true
+}
 
+// npcRefines 回報這項道具是不是怪物配方的材料。
+func npcRefines(npcID, itemID int32) bool {
+	return slices.ContainsFunc(npcFeeds[npcID], func(m data.NpcScriptMake) bool {
+		return slices.ContainsFunc(m.Materials, func(mat data.NpcScriptItem) bool { return mat.ItemID == itemID })
+	})
+}
+
+// eatItem 讓怪物吃下道具，材料湊齊就在體內變成成品。
+func eatItem(npc *world.NpcInfo, itemID, count int32) {
 	if npc.Fed == nil {
 		npc.Fed = make(map[int32]int32)
 	}
 	npc.Fed[itemID] += count
-	for _, m := range recipes {
+	for _, m := range npcFeeds[npc.NpcID] {
 		product := m.Items[0].ItemID
 		short := func(mat data.NpcScriptItem) bool { return npc.Fed[mat.ItemID] < mat.Amount }
 		if npc.Fed[product] > 0 || slices.ContainsFunc(m.Materials, short) {
@@ -66,7 +74,6 @@ func (s *NpcScriptSystem) FeedNpc(sess *net.Session, player *world.PlayerInfo, n
 		}
 		npc.Fed[product] = 1
 	}
-	return true
 }
 
 // dropFed 把怪物肚子裡的道具交給打倒牠的玩家。

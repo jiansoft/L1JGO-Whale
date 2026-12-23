@@ -1,6 +1,7 @@
 package system
 
 import (
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
@@ -72,7 +73,6 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 						hpData := handler.BuildHpMeter(npc.ID, 0)
 						handler.BroadcastToPlayers(nearby, hpData)
 						handleNpcDeath(npc, target, nearby, s.deps)
-						npc.AggroTarget = 0
 						return
 					}
 					// 廣播 NPC HP 條
@@ -95,7 +95,6 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 			hpData := handler.BuildHpMeter(npc.ID, 0)
 			handler.BroadcastToPlayers(nearby, hpData)
 			handleNpcDeath(npc, target, nearby, s.deps)
-			npc.AggroTarget = 0
 			return
 		}
 		hpRatio := int16(0)
@@ -105,7 +104,7 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 		handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
 	}
 
-	atkData := buildNpcAttack(npc.ID, target.CharID, damage, npc.Heading)
+	atkData := buildNpcAttackWithAction(npc.ID, target.CharID, damage, npc.Heading, int(npc.WeaponStatus)+data.ActAttack)
 	handler.BroadcastToPlayers(nearby, atkData)
 
 	if damage <= 0 {

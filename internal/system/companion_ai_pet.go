@@ -272,7 +272,7 @@ func (s *CompanionAISystem) petAttackTarget(pet *world.PetInfo) {
 
 		if master != nil {
 			handleNpcDeath(targetNpc, master, nearby, s.deps)
-		} else {
+		} else if !transformNpc(targetNpc, nearby, s.deps) {
 			// 主人離線：僅做基礎死亡處理
 			targetNpc.Dead = true
 			ws.NpcDied(targetNpc)

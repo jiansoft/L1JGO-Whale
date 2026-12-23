@@ -87,6 +87,7 @@ func sendNpcPack(sess *gonet.Session, npc *world.NpcInfo) {
 	w.WriteC(0xFF)
 	w.WriteC(0x00)
 	sess.Send(w.Bytes())
+	handler.SendNpcBrave(sess, npc)
 }
 
 // buildNpcUseAttackSkill 建構 NPC 技能攻擊封包位元組（不發送）。
