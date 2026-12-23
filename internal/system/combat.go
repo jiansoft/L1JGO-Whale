@@ -397,7 +397,7 @@ func (s *CombatSystem) reflectNpcCounterBarrierDamageToPlayerLikeJava(player *wo
 
 func isCounterBarrierMeleeWeaponLikeJava(weaponType string) bool {
 	switch weaponType {
-	case "bow", "singlebow", "claw", "kiringku", "tohandkiringku":
+	case "bow", "singlebow", "gauntlet", "kiringku", "tohandkiringku":
 		return false
 	default:
 		return true
@@ -807,8 +807,8 @@ func damageEquippedWeaponDurability(player *world.PlayerInfo, deps *handler.Deps
 	// Java `L1AttackPc.damagePcWeaponDurability()` 第 3400-3410 行排除三類武器：
 	//   _weaponType == 0（赤手）/ == 20（弓）/ == 62（鐵手甲），三者皆 return 不做破壞判定。
 	// Go category 過濾已涵蓋赤手（無 weapon equipped），bow 對應 weaponType 20，
-	// claw 對應 weaponType 62（鐵手甲），兩者於 PvP 對 buff 89 目標皆不應損壞攻擊者武器。
-	if pvp && (itemInfo.Type == "bow" || itemInfo.Type == "claw") {
+	// gauntlet 對應 weaponType 62，兩者於 PvP 對 buff 89 目標皆不應損壞攻擊者武器；鋼爪是 58，會損壞。
+	if pvp && isRangedWeaponType(itemInfo.Type) {
 		return
 	}
 	if player.HasBuff(175) {
