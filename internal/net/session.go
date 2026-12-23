@@ -83,6 +83,9 @@ func NewSession(conn net.Conn, id uint64, inSize, outSize, pktPerSec int, log *z
 	return s
 }
 
+// RemoteIP 回傳不含埠號的來源 IP。
+func (s *Session) RemoteIP() string { return hostOf(s.IP) }
+
 // State 回傳連線目前的協定階段狀態。
 func (s *Session) State() packet.SessionState {
 	return packet.SessionState(s.state.Load())

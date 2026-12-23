@@ -36,6 +36,9 @@ func TestLoadRepoConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if cfg.Network.MaxConnections != 2000 || cfg.Network.MaxConnectionsPerIP != 20 || cfg.RateLimit.LoginAttemptsPerMinute != 10 {
+		t.Fatalf("連線與登入上限 %+v %+v", cfg.Network, cfg.RateLimit)
+	}
 	if cfg.Gameplay.WarTime != 2*time.Hour || cfg.Gameplay.WarInterval != 96*time.Hour {
 		t.Fatalf("攻城時間設定 %v / %v", cfg.Gameplay.WarTime, cfg.Gameplay.WarInterval)
 	}

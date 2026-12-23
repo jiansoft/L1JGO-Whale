@@ -81,12 +81,17 @@ func (r *AccountRepo) ValidatePassword(hash string, rawPassword string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(rawPassword)) == nil
 }
 
-func (r *AccountRepo) UpdateLastActive(ctx context.Context, name, ip string) error {
-	_, err := r.db.Pool.Exec(ctx,
-		`UPDATE accounts SET last_active = NOW(), ip = $2 WHERE name = $1`,
+// MarkOnline 將帳號標記為上線並更新最後活動時間；帳號已在線上時不變並回傳 false。
+// 檢查與標記是同一句 SQL，兩條連線同時登入同一帳號時只有一條會成功。
+func (r *AccountRepo) MarkOnline(ctx context.Context, name, ip string) (bool, error) {
+	tag, err := r.db.Pool.Exec(ctx,
+		`UPDATE accounts SET online = TRUE, last_active = NOW(), ip = $2 WHERE name = $1 AND NOT online`,
 		name, ip,
 	)
-	return err
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 func (r *AccountRepo) SetOnline(ctx context.Context, name string, online bool) error {

@@ -16,6 +16,7 @@ import (
 // Deps holds shared dependencies injected into all packet handlers.
 type Deps struct {
 	AccountRepo      *persist.AccountRepo
+	Logins           *LoginWorker // 背景驗證帳密；nil = 在主迴圈直接驗證（測試用）
 	CharRepo         *persist.CharacterRepo
 	ItemRepo         *persist.ItemRepo
 	Config           *config.Config

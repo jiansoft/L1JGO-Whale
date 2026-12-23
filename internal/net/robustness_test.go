@@ -13,13 +13,16 @@ import (
 	"go.uber.org/zap"
 )
 
-func newTestServer(t *testing.T, write, login time.Duration) *Server {
+func newTestServer(t *testing.T, write, login time.Duration, setup ...func(*Server)) *Server {
 	t.Helper()
 	srv, err := NewServer("127.0.0.1:0", 8, 64, 0, zap.NewNop())
 	if err != nil {
 		t.Fatal(err)
 	}
 	srv.SetTimeouts(write, login)
+	for _, f := range setup {
+		f(srv)
+	}
 	go srv.AcceptLoop()
 	t.Cleanup(srv.Shutdown)
 	return srv

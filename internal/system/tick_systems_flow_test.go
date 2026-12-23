@@ -152,6 +152,11 @@ func TestInputSystemSessionLifecycle(t *testing.T) {
 	in := NewInputSystem(srv, reg, store, 8, f.deps.AccountRepo, f.deps.CharRepo, f.deps.ItemRepo, f.deps.BuffRepo,
 		f.deps.World, f.deps.MapData, nil, f.deps.Log)
 	in.Phase()
+	f.deps.Logins = handler.NewLoginWorker(f.deps, 0)
+	in.SetLogins(f.deps.Logins)
+	if _, err := f.deps.AccountRepo.Create(t.Context(), "bg", "pw-123456", "", ""); err != nil {
+		t.Fatal(err)
+	}
 
 	conn, err := net.Dial("tcp", srv.Addr().String())
 	if err != nil {
@@ -176,6 +181,14 @@ func TestInputSystemSessionLifecycle(t *testing.T) {
 	sess.InQueue <- []byte{packet.C_OPCODE_VERSION}
 	sess.InQueue <- []byte{0xFE} // 未註冊的 opcode
 	waitFor("處理封包", func() bool { return got == 1 })
+
+	// 密碼在背景驗證，由 InputSystem 輪詢完成登入
+	sess.SetState(packet.StateVersionOK)
+	handler.HandleAuthDirect(sess, packet.NewReader([]byte("\x77bg\x00pw-123456\x00")), f.deps)
+	if sess.AccountName != "" {
+		t.Fatal("驗證不可在主迴圈完成")
+	}
+	waitFor("背景登入", func() bool { return sess.AccountName == "bg" && sess.State() == packet.StateAuthenticated })
 
 	_ = conn.Close()
 	waitFor("斷線清理", func() bool { return store.Len() == 0 })
