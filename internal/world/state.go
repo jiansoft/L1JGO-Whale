@@ -175,6 +175,9 @@ type PlayerInfo struct {
 
 	LastMoveTime int64 // time.Now().UnixNano() of last accepted move (0 = no throttle)
 
+	AttackGate ActionGate // 攻擊頻率上限
+	MoveGate   ActionGate // 移動頻率統計（只記錄，不阻擋）
+
 	AmmoItemID  int32 // 玩家選擇的箭或飛刀，0=用背包裡的第一種
 	TempCharGfx int32 // 0=use ClassID; >0=current polymorph GFX sprite
 	PolyID      int32 // current polymorph poly_id (for equip/skill checks; 0=not polymorphed)

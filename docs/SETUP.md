@@ -311,6 +311,7 @@ FROM item_flow WHERE char_name = '角色名稱' ORDER BY created_at DESC, id DES
 | `enabled` | `true` | 啟用流量限制 |
 | `login_attempts_per_minute` | `10` | 同一 IP 每分鐘可登入失敗的次數（自動建立帳號也計入），超過就斷線；`0` 代表不限制。Docker 版設定檔為 `60` |
 | `packets_per_second` | `60` | 每秒最大封包數 |
+| `attack_tolerance` | `125` | 攻擊頻率上限：理論攻速的百分比，超過的攻擊不算；`0` = 不檢查。GM 不受限制；移動太快只寫日誌，不阻擋 |
 
 ---
 
