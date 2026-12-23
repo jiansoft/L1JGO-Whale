@@ -144,8 +144,10 @@ func TestEquipment(t *testing.T) {
 	if EquipClientIndex(SlotNone) != 0 || !IsAccessorySlot(SlotRing4) || IsAccessorySlot(SlotHelm) {
 		t.Error("飾品判斷錯誤")
 	}
-	for weapon, want := range map[string]byte{"sword": 4, "dagger": 46, "tohandsword": 50, "bow": 20, "spear": 24,
-		"blunt": 24, "staff": 40, "claw": 58, "edoryu": 54, "": 0} {
+	// Java ItemTable._weaponId
+	for weapon, want := range map[string]byte{"sword": 4, "dagger": 46, "tohandsword": 50, "bow": 20, "singlebow": 20,
+		"spear": 24, "singlespear": 24, "chainsword": 24, "blunt": 11, "tohandblunt": 11, "staff": 40, "tohandstaff": 40,
+		"claw": 58, "kiringku": 58, "tohandkiringku": 58, "edoryu": 54, "gauntlet": 62, "": 0} {
 		if WeaponVisualID(weapon) != want {
 			t.Errorf("%q 外觀=%d", weapon, WeaponVisualID(weapon))
 		}

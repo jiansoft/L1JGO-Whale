@@ -64,6 +64,9 @@ func TestEveryWeaponKindAgainstEveryTargetKind(t *testing.T) {
 			p.Equip.Set(world.SlotWeapon, wpn)
 			wpn.Equipped = true
 			p.CurrentWeapon = world.WeaponVisualID(info.Type)
+			if p.CurrentWeapon == 0 {
+				t.Fatalf("%s（%s）沒有外觀編號，畫面上會像空手", info.Name, info.Type)
+			}
 			arrows := give(t, w.deps, p, 40743, 50)
 			sting := give(t, w.deps, p, 40736, 50)
 

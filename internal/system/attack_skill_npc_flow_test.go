@@ -53,14 +53,25 @@ func TestAttackSkillsOnNpcs(t *testing.T) {
 		t.Error("沒拿指定武器時魔法也不應造成傷害")
 	}
 
-	// 三重矢：拿弓有箭時射出三箭並扣箭
-	bow := give(t, w.deps, p, findWearable(t, w.deps.Items, "bow").ItemID, 1)
-	p.Equip.Set(world.SlotWeapon, bow)
-	bow.Equipped, p.CurrentWeapon = true, 20 // 20 = 弓
-	give(t, w.deps, p, 40743, 100)
+	// 三重矢：拿弓或單手弓、有箭時射出三箭並扣箭；鐵手甲不是弓，不能施放
+	arrows := give(t, w.deps, p, 40743, 100)
 	target := mob(4, 2)
-	cast(132, target, 1)
-	if got := p.Inv.FindByItemID(40743).Count; got != 97 {
-		t.Errorf("三重矢應用掉 3 支箭，剩 %d", got)
+	for _, tt := range []struct {
+		typ    string
+		itemID int32
+		want   int32 // 用掉的箭
+	}{{"bow", 172, 3}, {"singlebow", 179, 3}, {"gauntlet", 193, 0}} {
+		info := w.deps.Items.Get(tt.itemID)
+		if info.Type != tt.typ {
+			t.Fatalf("道具 %d 的類型是 %s，不是 %s", tt.itemID, info.Type, tt.typ)
+		}
+		weapon := give(t, w.deps, p, tt.itemID, 1)
+		p.Equip.Set(world.SlotWeapon, weapon)
+		weapon.Equipped, p.CurrentWeapon = true, world.WeaponVisualID(info.Type)
+		before := arrows.Count
+		cast(132, target, 1)
+		if used := before - arrows.Count; used != tt.want {
+			t.Errorf("%s：三重矢用掉 %d 支箭，應為 %d", tt.typ, used, tt.want)
+		}
 	}
 }
