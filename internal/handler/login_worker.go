@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/l1jgo/server/internal/guard"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/persist"
 	"go.uber.org/zap"
@@ -93,9 +94,10 @@ func (w *LoginWorker) submit(req loginRequest) {
 
 func (w *LoginWorker) verify(req loginRequest) {
 	w.slots <- struct{}{}
-	res := loginResult{req: req}
+	// 驗證發生異常時當成登入失敗；名額與結果一定要交還，否則這條連線再也不能登入
+	res := loginResult{req: req, reason: req.wrongPassCode()}
 	if !req.sess.IsClosed() { // 排隊時就斷線的不必再算
-		res = verifyLogin(w.deps, req)
+		guard.Run(w.deps.Log, "登入驗證", func() { res = verifyLogin(w.deps, req) })
 	}
 	<-w.slots
 	w.done <- res

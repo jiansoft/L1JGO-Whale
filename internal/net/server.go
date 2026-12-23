@@ -5,6 +5,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/l1jgo/server/internal/guard"
 	"go.uber.org/zap"
 )
 
@@ -110,28 +111,35 @@ func (s *Server) AcceptLoop() {
 			continue
 		}
 
-		// 關閉 Nagle 演算法以降低小封包（移動、戰鬥）傳送延遲；
-		// 同時啟用 TCP KeepAlive，避免客戶端網路異常斷開（無 FIN/RST）時造成 readLoop 永久阻塞洩漏。
-		if tc, ok := conn.(*net.TCPConn); ok {
-			_ = tc.SetNoDelay(true)
-			_ = tc.SetKeepAlive(true)
-			_ = tc.SetKeepAlivePeriod(2 * time.Minute)
+		limited := &limitedConn{Conn: conn, release: func() { s.limiter.release(ip) }}
+		if !guard.Run(s.log, "建立連線", func() { s.startSession(limited) }) {
+			_ = limited.Close()
 		}
+	}
+}
 
-		id := s.nextID.Add(1)
-		conn = &limitedConn{Conn: conn, release: func() { s.limiter.release(ip) }}
-		sess := NewSession(conn, id, s.inSize, s.outSize, s.pktPerSec, s.log)
-		sess.writeTimeout, sess.loginTimeout = s.writeTimeout, s.loginTimeout
-		sess.Start()
+// startSession 為一條新連線建立 Session 並交給遊戲主迴圈。
+func (s *Server) startSession(conn *limitedConn) {
+	// 關閉 Nagle 演算法以降低小封包（移動、戰鬥）傳送延遲；
+	// 同時啟用 TCP KeepAlive，避免客戶端網路異常斷開（無 FIN/RST）時造成 readLoop 永久阻塞洩漏。
+	if tc, ok := conn.Conn.(*net.TCPConn); ok {
+		_ = tc.SetNoDelay(true)
+		_ = tc.SetKeepAlive(true)
+		_ = tc.SetKeepAlivePeriod(2 * time.Minute)
+	}
 
-		s.log.Info("玩家連線", zap.Uint64("session", id), zap.String("ip", sess.IP))
+	id := s.nextID.Add(1)
+	sess := NewSession(conn, id, s.inSize, s.outSize, s.pktPerSec, s.log)
+	sess.writeTimeout, sess.loginTimeout = s.writeTimeout, s.loginTimeout
+	sess.Start()
 
-		select {
-		case s.newConns <- sess:
-		default:
-			s.log.Warn("連線佇列已滿，拒絕新連線", zap.Uint64("session", id))
-			sess.Close()
-		}
+	s.log.Info("玩家連線", zap.Uint64("session", id), zap.String("ip", sess.IP))
+
+	select {
+	case s.newConns <- sess:
+	default:
+		s.log.Warn("連線佇列已滿，拒絕新連線", zap.Uint64("session", id))
+		sess.Close()
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/l1jgo/server/internal/guard"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
@@ -240,7 +241,8 @@ func (r *Recorder) Close() {
 // write 是背景寫入迴圈，同時負責清除過期紀錄；batches 關閉後結束。
 func (r *Recorder) write() {
 	defer close(r.done)
-	r.purge()
+	purge := func() { guard.Run(r.log, "清除過期的道具流向紀錄", r.purge) }
+	purge()
 	ticker := time.NewTicker(purgeInterval)
 	defer ticker.Stop()
 	for {
@@ -249,9 +251,9 @@ func (r *Recorder) write() {
 			if !ok {
 				return
 			}
-			r.insert(rows)
+			guard.Run(r.log, "寫入道具流向紀錄", func() { r.insert(rows) })
 		case <-ticker.C:
-			r.purge()
+			purge()
 		}
 	}
 }

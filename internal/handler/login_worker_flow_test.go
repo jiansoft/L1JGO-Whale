@@ -119,6 +119,21 @@ func TestLoginWorkerIgnoresRepeatsAndDisconnects(t *testing.T) {
 	}
 }
 
+// 驗證發生異常時當成登入失敗，同一條連線之後仍可登入，驗證名額也不會被佔住。
+func TestLoginWorkerSurvivesPanic(t *testing.T) {
+	deps := workerDeps(t, 0, "hero")
+	repo := deps.AccountRepo
+	deps.AccountRepo = persist.NewAccountRepo(nil) // 沒有資料庫，查詢會 panic
+	var sess *l1net.Session
+	for id := range uint64(6) { // 比同時驗證的上限多
+		sess = login(t, deps, id+1, "hero", "pw-123456")
+		waitLogin(t, deps.Logins, func() bool { return loginReason(sess) == 8 })
+	}
+	deps.AccountRepo = repo
+	handler.HandleAuthDirect(sess, request("hero", "pw-123456"), deps)
+	waitLogin(t, deps.Logins, func() bool { return sess.AccountName == "hero" })
+}
+
 // 兩條連線同時登入同一帳號，只有一條會成功。
 func TestLoginWorkerSameAccountRace(t *testing.T) {
 	deps := workerDeps(t, 0, "hero")

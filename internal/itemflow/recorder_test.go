@@ -199,6 +199,49 @@ func TestWriteRetriesAndPurges(t *testing.T) {
 }
 
 // 資料庫卡住時不可拖住主迴圈；暫存太多才捨棄。
+// panicStore 第一次清除與第一次寫入都會 panic。
+type panicStore struct {
+	fakeStore
+	purges, inserts int
+}
+
+func (s *panicStore) Purge(ctx context.Context, before time.Time) (int64, error) {
+	if s.purges++; s.purges == 1 {
+		panic("清除異常")
+	}
+	return s.fakeStore.Purge(ctx, before)
+}
+
+func (s *panicStore) Insert(ctx context.Context, rows []persist.ItemFlowRow) error {
+	if s.inserts++; s.inserts == 1 {
+		panic("寫入異常")
+	}
+	return s.fakeStore.Insert(ctx, rows)
+}
+
+// 寫入發生異常只損失那一批，之後的紀錄照常寫入，關閉時也不會卡住。
+func TestWriterSurvivesPanic(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		core, logs := observer.New(zap.ErrorLevel)
+		st := &panicStore{}
+		r := New(st, zap.New(core), 30)
+		sword := &world.InvItem{ObjectID: 1, ItemID: 35, Name: "劍", Count: 1}
+		p := hero(sword)
+		r.Baseline(p)
+		for range 2 {
+			sword.EnchantLvl++
+			r.Record(p, "強化", "")
+			time.Sleep(rowInterval + time.Second)
+			r.Update()
+			synctest.Wait()
+		}
+		r.Close()
+		if st.count() != 1 || logs.FilterMessage("背景工作發生異常").Len() != 2 {
+			t.Fatalf("應寫入第二批，得到 %d 筆；日誌 %v", st.count(), logs.All())
+		}
+	})
+}
+
 func TestSlowStoreDoesNotBlock(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		core, logs := observer.New(zap.ErrorLevel)

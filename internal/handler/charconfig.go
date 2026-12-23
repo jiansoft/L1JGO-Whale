@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/l1jgo/server/internal/guard"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"go.uber.org/zap"
@@ -45,16 +46,17 @@ func HandleCharConfig(sess *net.Session, r *packet.Reader, deps *Deps) {
 	copy(blob[4:], configData)
 
 	// Save to DB asynchronously (non-blocking for game loop)
-	go func(charID int32, b []byte) {
+	charID := player.CharID
+	go guard.Run(deps.Log, "儲存角色設定", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
-		if err := deps.CharRepo.SaveCharConfig(ctx, charID, b); err != nil {
+		if err := deps.CharRepo.SaveCharConfig(ctx, charID, blob); err != nil {
 			deps.Log.Error("儲存角色設定失敗",
 				zap.Int32("charID", charID),
 				zap.Error(err),
 			)
 		}
-	}(player.CharID, blob)
+	})
 }
 
 // sendCharConfig sends S_CharacterConfig (opcode 250, sub-type 41) — hotkey/UI config.

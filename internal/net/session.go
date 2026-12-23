@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/l1jgo/server/internal/guard"
 	"github.com/l1jgo/server/internal/net/packet"
 	"go.uber.org/zap"
 )
@@ -124,8 +125,9 @@ func (s *Session) Start() {
 		_ = s.conn.SetReadDeadline(time.Now().Add(s.loginTimeout))
 	}
 
-	go s.readLoop()
-	go s.writeLoop()
+	// 兩個迴圈結束時都會關閉連線，所以異常只會讓這一條連線斷線。
+	go guard.Run(s.log, "讀取連線", s.readLoop)
+	go guard.Run(s.log, "寫入連線", s.writeLoop)
 }
 
 // Send 將待發送封包暫存至本 tick 的輸出緩衝區（outBuf）。

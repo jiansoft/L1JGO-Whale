@@ -32,7 +32,20 @@ func TestBeginOnlineState(t *testing.T) {
 		t.Fatalf("第二個伺服器要拿到 ErrOnlineStateOwned，got %v", err)
 	}
 
+	// 正常關閉時清除在線旗標，不必等下次啟動；沒拿到租約的伺服器不可清除。
+	countOnline := func() (n int) {
+		t.Helper()
+		ok(t, db.Pool.QueryRow(ctx, `SELECT count(*) FROM accounts WHERE online`).Scan(&n))
+		return n
+	}
+	ok(t, repo.SetOnline(ctx, "stale1", true))
+	if _, _, err := repo.BeginOnlineState(ctx); !errors.Is(err, ErrOnlineStateOwned) || countOnline() != 1 {
+		t.Fatalf("第二個伺服器不可動到在線狀態，剩 %d err=%v", countOnline(), err)
+	}
 	ok(t, lease.Close(ctx), lease.Close(ctx))
+	if n := countOnline(); n != 0 {
+		t.Fatalf("關閉後仍有 %d 個帳號在線", n)
+	}
 	var nilLease *OnlineLease
 	ok(t, nilLease.Close(ctx))
 
