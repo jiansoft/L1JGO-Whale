@@ -340,6 +340,23 @@ var attrWeak = []struct {
 
 var poisonKinds = map[byte]string{1: "傷害毒", 2: "沉默毒", 4: "麻痺毒"}
 
+var undeadKinds = map[int16]string{
+	data.UndeadNormal: "不死系", data.UndeadDemon: "惡魔系", data.UndeadBoss: "不死系",
+	data.UndeadNoWeakness: "不死系（不怕銀製與祝福武器）", data.UndeadSilverOnly: "怕銀製武器",
+}
+
+// valueRange 顯示固定數值，或「最低～最高」；high 為 0 代表沒有範圍。
+func valueRange(low, high int32) string {
+	if high == 0 {
+		return formatNumber(low)
+	}
+	return formatNumber(low) + "～" + formatNumber(high)
+}
+
+func regenText(amount int32, intervalMillis int) string {
+	return fmt.Sprintf("每 %g 秒 %s", float64(intervalMillis)/1000, formatNumber(amount))
+}
+
 func respawnText(sec int) string {
 	switch {
 	case sec <= 0:
@@ -363,12 +380,25 @@ func (a *app) monsterDetail(_ context.Context, r *http.Request) (string, view, e
 	}
 	p := monsterPage{Gfx: a.monsterGfx(m), ID: m.NpcID, Name: m.Name, Level: m.Level, Boss: m.Boss}
 	line := func(label string, v any) { p.Stats = append(p.Stats, tipLine{label, fmt.Sprint(v)}) }
-	line("等級", m.Level)
-	line("HP", formatNumber(m.HP))
-	line("MP", formatNumber(m.MP))
-	line("防禦 AC", m.AC)
+	line("等級", valueRange(int32(m.Level), int32(m.RandomLevel)))
+	line("HP", valueRange(m.HP, m.RandomHP))
+	line("MP", valueRange(m.MP, m.RandomMP))
+	if m.HPR > 0 {
+		line("自動回血", regenText(m.HPR, m.HPRInterval))
+	}
+	if m.MPR > 0 {
+		line("自動回魔", regenText(m.MPR, m.MPRInterval))
+	}
+	line("防禦 AC", valueRange(int32(m.AC), int32(m.RandomAC)))
 	line("魔防 MR", m.MR)
-	line("經驗值", formatNumber(m.Exp))
+	if m.DamageReduction > 0 {
+		line("物理傷害減免", m.DamageReduction)
+	}
+	if m.RandomExp {
+		line("經驗值", "等級 × 等級 ＋ 1")
+	} else {
+		line("經驗值", formatNumber(m.Exp))
+	}
 	line("正義值", m.Lawful)
 	line("力量／敏捷／體質", fmt.Sprintf("%d／%d／%d", m.STR, m.DEX, m.CON))
 	line("精神／智力", fmt.Sprintf("%d／%d", m.WIS, m.INT))
@@ -408,8 +438,9 @@ func (a *app) monsterDetail(_ context.Context, r *http.Request) (string, view, e
 		on   bool
 		text string
 	}{
-		{m.Boss, "Boss"}, {m.Agro, "主動攻擊"}, {m.Undead, "不死系"}, {m.Tameable, "可馴服"},
-		{m.CantResurrect, "無法復活"}, {m.Hard, "堅硬"},
+		{m.Boss, "Boss"}, {m.Agro, "主動攻擊"}, {m.Undead && undeadKinds[m.UndeadType] == "", "不死系"},
+		{undeadKinds[m.UndeadType] != "", undeadKinds[m.UndeadType]}, {m.Tameable, "可馴服"},
+		{m.CantResurrect, "無法復活"}, {m.Hard, "堅硬"}, {m.EraseImmune, "緩速與吸魔無效"},
 	} {
 		if f.on {
 			p.Flags = append(p.Flags, f.text)

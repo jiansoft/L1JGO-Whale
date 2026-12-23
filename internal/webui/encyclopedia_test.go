@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -65,6 +66,19 @@ func TestEncyclopediaPagesWithRealData(t *testing.T) {
 	// 哥布林（45008）：有掉落、有出沒點，掉落的金幣要連到道具頁
 	if code, body := get("/monsters/45008"); code != 200 || !strings.Contains(body, "哥布林") || !strings.Contains(body, `href="/items/40308"`) || !strings.Contains(body, "出沒地點") {
 		t.Fatalf("怪物頁 code=%d", code)
+	}
+	// 閃電球（45549）等級有範圍，有回復與減免的怪物也要列出來
+	if _, body := get("/monsters/45549"); !strings.Contains(body, "7～50") || !strings.Contains(body, "等級 × 等級") || !strings.Contains(body, "緩速與吸魔無效") {
+		t.Error("怪物頁沒有顯示等級範圍")
+	}
+	for _, m := range gd.cat.monsters {
+		if m.HPR > 0 && m.MPR > 0 && m.DamageReduction > 0 {
+			_, body := get("/monsters/" + strconv.Itoa(int(m.NpcID)))
+			if !strings.Contains(body, "自動回血") || !strings.Contains(body, "自動回魔") || !strings.Contains(body, "物理傷害減免") {
+				t.Errorf("%s 的頁面沒有顯示回復或減免", m.Name)
+			}
+			break
+		}
 	}
 	// 金幣頁要列出掉落的怪物並連回怪物頁
 	if code, body := get("/items/40308"); code != 200 || !strings.Contains(body, `href="/monsters/45008"`) {

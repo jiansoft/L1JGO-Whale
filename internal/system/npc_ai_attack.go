@@ -30,19 +30,13 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 
 	npc.Heading = calcNpcHeading(npc.X, npc.Y, target.X, target.Y)
 
-	res := s.deps.Scripting.CalcNpcMelee(scripting.CombatContext{
-		AttackerLevel:  int(npc.Level),
-		AttackerSTR:    int(npc.STR),
-		AttackerDEX:    int(npc.DEX),
-		AttackerWeapon: int(npc.AtkDmg),
-		TargetAC:       int(target.AC),
-		TargetLevel:    int(target.Level),
-	})
+	res := s.deps.Scripting.CalcNpcMelee(npcAttackContext(npc, target))
 
 	damage := int32(res.Damage)
 	if !res.IsHit || damage < 0 {
 		damage = 0
 	}
+	damage = npcNightDamage(npc, damage, world.GameTimeNow().IsNight())
 	damage = applyNpcWeaponBreakDamage(npc, damage)
 	damage = applyImmuneToHarmDamage(target, damage)
 	damage = applyReductionArmorDamage(target, damage, false)
@@ -165,20 +159,15 @@ func (s *NpcAISystem) npcRangedAttack(npc *world.NpcInfo, target *world.PlayerIn
 		targetDodge = int(calcPlayerErLikeYiwei(target))
 	}
 
-	res := s.deps.Scripting.CalcNpcRanged(scripting.CombatContext{
-		AttackerLevel:  int(npc.Level),
-		AttackerSTR:    int(npc.STR),
-		AttackerDEX:    int(npc.DEX),
-		AttackerWeapon: int(npc.AtkDmg),
-		TargetAC:       int(target.AC),
-		TargetLevel:    int(target.Level),
-		TargetDodge:    targetDodge,
-	})
+	ctx := npcAttackContext(npc, target)
+	ctx.TargetDodge = targetDodge
+	res := s.deps.Scripting.CalcNpcRanged(ctx)
 
 	damage := int32(res.Damage)
 	if !res.IsHit || damage < 0 {
 		damage = 0
 	}
+	damage = npcNightDamage(npc, damage, world.GameTimeNow().IsNight())
 	damage = applyNpcWeaponBreakDamage(npc, damage)
 	damage = applyImmuneToHarmDamage(target, damage)
 	damage = applyReductionArmorDamage(target, damage, false)

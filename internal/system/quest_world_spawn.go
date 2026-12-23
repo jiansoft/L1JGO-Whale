@@ -37,73 +37,15 @@ func buildDungeonNpc(deps *handler.Deps, tmpl *data.NpcTemplate, x, y int32, map
 		return nil
 	}
 
-	atkSpeed := tmpl.AtkSpeed
-	moveSpeed := tmpl.PassiveSpeed
-	if deps != nil && deps.SprTable != nil {
-		gfx := int(tmpl.GfxID)
-		if tmpl.AtkSpeed != 0 {
-			if v := deps.SprTable.GetAttackSpeed(gfx, data.ActAttack); v > 0 {
-				atkSpeed = int16(v)
-			}
-		}
-		if tmpl.PassiveSpeed != 0 {
-			if v := deps.SprTable.GetMoveSpeed(gfx, data.ActWalk); v > 0 {
-				moveSpeed = int16(v)
-			}
-		}
+	var sprTable *data.SprTable
+	if deps != nil {
+		sprTable = deps.SprTable
 	}
-
-	return &world.NpcInfo{
-		ID:                world.NextNpcID(),
-		NpcID:             tmpl.NpcID,
-		Impl:              tmpl.Impl,
-		GfxID:             tmpl.GfxID,
-		LightSize:         byte(tmpl.LightSize),
-		Name:              tmpl.Name,
-		NameID:            tmpl.NameID,
-		Level:             tmpl.Level,
-		X:                 x,
-		Y:                 y,
-		MapID:             mapID,
-		Heading:           heading,
-		HP:                tmpl.HP,
-		MaxHP:             tmpl.HP,
-		MP:                tmpl.MP,
-		MaxMP:             tmpl.MP,
-		AC:                tmpl.AC,
-		STR:               tmpl.STR,
-		DEX:               tmpl.DEX,
-		Intel:             tmpl.INT,
-		Exp:               tmpl.Exp,
-		Lawful:            tmpl.Lawful,
-		Size:              tmpl.Size,
-		MR:                tmpl.MR,
-		Undead:            tmpl.Undead,
-		UndeadType:        tmpl.UndeadType,
-		TurnUndeadable:    tmpl.EffectiveTurnUndeadable(),
-		TurnUndeadableSet: true,
-		Hard:              tmpl.Hard,
-		CantResurrect:     tmpl.CantResurrect,
-		Agro:              tmpl.Agro,
-		Family:            tmpl.Family,
-		AgroFamily:        tmpl.AgroFamily,
-		AtkDmg:            int32(tmpl.Level) + int32(tmpl.STR)/3,
-		Ranged:            tmpl.Ranged,
-		AtkSpeed:          atkSpeed,
-		AtkMagicSpeed:     tmpl.AtkMagicSpeed,
-		SubMagicSpeed:     tmpl.SubMagicSpeed,
-		MoveSpeed:         moveSpeed,
-		PoisonAtk:         tmpl.PoisonAtk,
-		FireRes:           tmpl.FireRes,
-		WaterRes:          tmpl.WaterRes,
-		WindRes:           tmpl.WindRes,
-		EarthRes:          tmpl.EarthRes,
-		WeakAttr:          tmpl.WeakAttr,
-		WeaponRequired:    tmpl.WeaponRequired,
-		RespawnDelay:      0, // 副本 NPC 不自動重生
-		ShowID:            showID,
-		Transient:         true,
-	}
+	npc := world.NewNpc(tmpl, x, y, mapID, heading, sprTable)
+	npc.SpawnX, npc.SpawnY, npc.SpawnMapID = 0, 0, 0
+	npc.ShowID = showID
+	npc.Transient = true
+	return npc
 }
 
 // spawnRound 執行單一 Round 的所有 spawn 規則。

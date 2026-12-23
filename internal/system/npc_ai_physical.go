@@ -4,7 +4,6 @@ import (
 	"math"
 
 	"github.com/l1jgo/server/internal/handler"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -41,14 +40,7 @@ func (s *NpcAISystem) executeNpcPhysicalSkill(npc *world.NpcInfo, target *world.
 		if hitTarget == nil {
 			continue
 		}
-		res := s.deps.Scripting.CalcNpcMelee(scripting.CombatContext{
-			AttackerLevel:  int(npc.Level),
-			AttackerSTR:    int(npc.STR),
-			AttackerDEX:    int(npc.DEX),
-			AttackerWeapon: int(npc.AtkDmg),
-			TargetAC:       int(hitTarget.AC),
-			TargetLevel:    int(hitTarget.Level),
-		})
+		res := s.deps.Scripting.CalcNpcMelee(npcAttackContext(npc, hitTarget))
 
 		if !res.IsHit {
 			if hitTarget.CharID == target.CharID {
@@ -62,9 +54,7 @@ func (s *NpcAISystem) executeNpcPhysicalSkill(npc *world.NpcInfo, target *world.
 			// yiwei mobskill type 1 可用 leverage 覆寫物理技能倍率。
 			damage = int32(npc.STR) * int32(leverage) / 10
 		}
-		if damage < 1 {
-			damage = 1
-		}
+		damage = max(1, npcNightDamage(npc, damage, world.GameTimeNow().IsNight()))
 		damage = applyImmuneToHarmDamage(hitTarget, damage)
 		damage = applyReductionArmorDamage(hitTarget, damage, false)
 

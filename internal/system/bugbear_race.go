@@ -213,7 +213,7 @@ func (s *BugBearRaceSystem) spawnRunners() {
 			continue
 		}
 		x, y := int32(33522-i*2), int32(32861+i*2)
-		npc := newNpcFromTemplate(tmpl, x, y, raceMapID, raceSegmentHeading[0], s.deps.SprTable)
+		npc := world.NewNpc(tmpl, x, y, raceMapID, raceSegmentHeading[0], s.deps.SprTable)
 		npc.NameID = fmt.Sprintf("#%d %s", n+1, tmpl.NameID)
 		interval := 2 * time.Duration(npc.MoveSpeed) * time.Millisecond // Java spawnOne 移動速度 ×2
 		if interval <= 0 {

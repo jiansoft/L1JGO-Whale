@@ -234,7 +234,7 @@ func (w *fullWorld) npc(t *testing.T, npcID, x, y int32) *world.NpcInfo {
 	if tmpl == nil {
 		t.Fatalf("NPC 表沒有 %d", npcID)
 	}
-	n := newNpcFromTemplate(tmpl, x, y, sweepMap, 0, w.deps.SprTable)
+	n := world.NewNpc(tmpl, x, y, sweepMap, 0, w.deps.SprTable)
 	w.deps.World.AddNpc(n)
 	return n
 }

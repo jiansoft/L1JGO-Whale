@@ -27,6 +27,7 @@ func (s *NpcRespawnSystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
 func (s *NpcRespawnSystem) Update(_ time.Duration) {
 	for _, npc := range s.world.NpcList() {
 		if !npc.Dead {
+			npc.TickRegen()
 			expireSummoned(s.deps, npc)
 			continue
 		}
@@ -69,6 +70,11 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 	npc.Dead = false
 	npc.HP = npc.MaxHP
 	npc.MP = npc.MaxMP
+	if s.deps != nil && s.deps.Npcs != nil {
+		if tmpl := s.deps.Npcs.Get(npc.NpcID); tmpl != nil && tmpl.RandomLevel > 0 {
+			npc.RollStats(tmpl) // 等級有範圍的怪物每次重生重新抽
+		}
+	}
 	npc.X = spawnX
 	npc.Y = spawnY
 	npc.MapID = npc.SpawnMapID
@@ -171,7 +177,7 @@ func (s *NpcRespawnSystem) respawnMobGroup(leader *world.NpcInfo, group *data.Mo
 
 // createMinion 從模板建立隊員 NPC。
 func (s *NpcRespawnSystem) createMinion(tmpl *data.NpcTemplate, x, y int32, leader *world.NpcInfo) *world.NpcInfo {
-	mob := newNpcFromTemplate(tmpl, x, y, leader.MapID, leader.Heading, s.deps.SprTable)
+	mob := world.NewNpc(tmpl, x, y, leader.MapID, leader.Heading, s.deps.SprTable)
 	mob.SpawnX = leader.SpawnX
 	mob.SpawnY = leader.SpawnY
 	mob.SpawnMapID = leader.SpawnMapID
@@ -179,74 +185,4 @@ func (s *NpcRespawnSystem) createMinion(tmpl *data.NpcTemplate, x, y int32, lead
 	mob.ShowID = leader.ShowID
 	ApplyNpcMinionHideLikeJava(mob, leader)
 	return mob
-}
-
-// newNpcFromTemplate 依 NPC 模板建立位於指定座標的 NPC。
-func newNpcFromTemplate(tmpl *data.NpcTemplate, x, y int32, mapID, heading int16, sprTable *data.SprTable) *world.NpcInfo {
-	atkSpeed := tmpl.AtkSpeed
-	moveSpeed := tmpl.PassiveSpeed
-	if sprTable != nil {
-		gfx := int(tmpl.GfxID)
-		if tmpl.AtkSpeed != 0 {
-			if v := sprTable.GetAttackSpeed(gfx, data.ActAttack); v > 0 {
-				atkSpeed = int16(v)
-			}
-		}
-		if tmpl.PassiveSpeed != 0 {
-			if v := sprTable.GetMoveSpeed(gfx, data.ActWalk); v > 0 {
-				moveSpeed = int16(v)
-			}
-		}
-	}
-	return &world.NpcInfo{
-		ID:                world.NextNpcID(),
-		NpcID:             tmpl.NpcID,
-		Impl:              tmpl.Impl,
-		GfxID:             tmpl.GfxID,
-		LightSize:         byte(tmpl.LightSize),
-		Name:              tmpl.Name,
-		NameID:            tmpl.NameID,
-		Level:             tmpl.Level,
-		X:                 x,
-		Y:                 y,
-		MapID:             mapID,
-		Heading:           heading,
-		HP:                tmpl.HP,
-		MaxHP:             tmpl.HP,
-		MP:                tmpl.MP,
-		MaxMP:             tmpl.MP,
-		AC:                tmpl.AC,
-		STR:               tmpl.STR,
-		DEX:               tmpl.DEX,
-		Intel:             tmpl.INT,
-		Exp:               tmpl.Exp,
-		Lawful:            tmpl.Lawful,
-		Size:              tmpl.Size,
-		MR:                tmpl.MR,
-		Undead:            tmpl.Undead,
-		UndeadType:        tmpl.UndeadType,
-		TurnUndeadable:    tmpl.EffectiveTurnUndeadable(),
-		TurnUndeadableSet: true,
-		Hard:              tmpl.Hard,
-		CantResurrect:     tmpl.CantResurrect,
-		Agro:              tmpl.Agro,
-		Family:            tmpl.Family,
-		AgroFamily:        tmpl.AgroFamily,
-		AtkDmg:            int32(tmpl.Level) + int32(tmpl.STR)/3,
-		Ranged:            tmpl.Ranged,
-		AtkSpeed:          atkSpeed,
-		AtkMagicSpeed:     tmpl.AtkMagicSpeed,
-		SubMagicSpeed:     tmpl.SubMagicSpeed,
-		MoveSpeed:         moveSpeed,
-		PoisonAtk:         tmpl.PoisonAtk,
-		FireRes:           tmpl.FireRes,
-		WaterRes:          tmpl.WaterRes,
-		WindRes:           tmpl.WindRes,
-		EarthRes:          tmpl.EarthRes,
-		WeakAttr:          tmpl.WeakAttr,
-		WeaponRequired:    tmpl.WeaponRequired,
-		SpawnX:            x,
-		SpawnY:            y,
-		SpawnMapID:        mapID,
-	}
 }

@@ -510,6 +510,10 @@ func (s *SkillSystem) executeNpcDebuffSkill(sess *net.Session, player *world.Pla
 	if skill.SkillID != 87 {
 		handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, byte(skill.ActionID)))
 	}
+	if npc.EraseImmune && blockedByEraseImmune(skill.SkillID) {
+		s.sendCastFail(sess)
+		return
+	}
 
 	switch skill.SkillID {
 	case 23: // 能量感測 — Java: 依 NPC weakAttr bitmask 廣播地/火/水/風弱點特效
@@ -838,6 +842,15 @@ func (s *SkillSystem) executeNpcDebuffSkill(sess *net.Session, player *world.Pla
 			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
 		}
 	}
+}
+
+// blockedByEraseImmune 回報技能對免疫魔法消除的怪物是否必定失敗（Java: isTargetFailure 的 isErase）。
+func blockedByEraseImmune(skillID int32) bool {
+	switch skillID {
+	case 29, 39, 76, 152, 167: // 緩速術、魔力奪取、集體緩速術、地面障礙、風之枷鎖
+		return true
+	}
+	return false
 }
 
 func broadcastWeakElementalEffects(npc *world.NpcInfo, nearby []*world.PlayerInfo) {

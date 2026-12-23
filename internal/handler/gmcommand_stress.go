@@ -4,7 +4,6 @@ import (
 	"math/rand"
 	"strconv"
 
-	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -54,23 +53,6 @@ func gmStressTest(sess *net.Session, player *world.PlayerInfo, args []string, de
 		return
 	}
 
-	// 查詢動畫速度（只查一次，所有 NPC 共用）
-	atkSpeed := tmpl.AtkSpeed
-	moveSpeed := tmpl.PassiveSpeed
-	if deps.SprTable != nil {
-		gfx := int(tmpl.GfxID)
-		if tmpl.AtkSpeed != 0 {
-			if v := deps.SprTable.GetAttackSpeed(gfx, data.ActAttack); v > 0 {
-				atkSpeed = int16(v)
-			}
-		}
-		if tmpl.PassiveSpeed != 0 {
-			if v := deps.SprTable.GetMoveSpeed(gfx, data.ActWalk); v > 0 {
-				moveSpeed = int16(v)
-			}
-		}
-	}
-
 	gmMsgf(sess, "開始生成 %d 隻 %s（半徑 %d 格）...", count, tmpl.Name, radius)
 
 	spawned := 0
@@ -91,55 +73,7 @@ func gmStressTest(sess *net.Session, player *world.PlayerInfo, args []string, de
 			}
 		}
 
-		npc := &world.NpcInfo{
-			ID:                world.NextNpcID(),
-			NpcID:             tmpl.NpcID,
-			Impl:              tmpl.Impl,
-			GfxID:             tmpl.GfxID,
-			Name:              tmpl.Name,
-			NameID:            tmpl.NameID,
-			Level:             tmpl.Level,
-			X:                 x,
-			Y:                 y,
-			MapID:             player.MapID,
-			Heading:           int16(rand.Intn(8)),
-			HP:                tmpl.HP,
-			MaxHP:             tmpl.HP,
-			MP:                tmpl.MP,
-			MaxMP:             tmpl.MP,
-			AC:                tmpl.AC,
-			STR:               tmpl.STR,
-			DEX:               tmpl.DEX,
-			Intel:             tmpl.INT,
-			Exp:               tmpl.Exp,
-			Lawful:            tmpl.Lawful,
-			Size:              tmpl.Size,
-			MR:                tmpl.MR,
-			Undead:            tmpl.Undead,
-			UndeadType:        tmpl.UndeadType,
-			TurnUndeadable:    tmpl.EffectiveTurnUndeadable(),
-			TurnUndeadableSet: true,
-			Hard:              tmpl.Hard,
-			Agro:              tmpl.Agro,
-			Family:            tmpl.Family,
-			AgroFamily:        tmpl.AgroFamily,
-			AtkDmg:            int32(tmpl.Level) + int32(tmpl.STR)/3,
-			Ranged:            tmpl.Ranged,
-			AtkSpeed:          atkSpeed,
-			AtkMagicSpeed:     tmpl.AtkMagicSpeed,
-			SubMagicSpeed:     tmpl.SubMagicSpeed,
-			MoveSpeed:         moveSpeed,
-			PoisonAtk:         tmpl.PoisonAtk,
-			FireRes:           tmpl.FireRes,
-			WaterRes:          tmpl.WaterRes,
-			WindRes:           tmpl.WindRes,
-			EarthRes:          tmpl.EarthRes,
-			WeakAttr:          tmpl.WeakAttr,
-			SpawnX:            x,
-			SpawnY:            y,
-			SpawnMapID:        player.MapID,
-			RespawnDelay:      0, // 壓力測試：不重生
-		}
+		npc := world.NewNpc(tmpl, x, y, player.MapID, int16(rand.Intn(8)), deps.SprTable) // 不重生
 		deps.World.AddNpc(npc)
 		spawned++
 	}

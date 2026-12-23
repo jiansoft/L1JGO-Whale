@@ -70,7 +70,7 @@ func (s *TimeSpawnSystem) spawn(i int) {
 		if !ok {
 			continue
 		}
-		npc := newNpcFromTemplate(tmpl, x, y, sp.MapID, 0, s.deps.SprTable)
+		npc := world.NewNpc(tmpl, x, y, sp.MapID, 0, s.deps.SprTable)
 		npc.RespawnDelay = sp.RespawnDelay
 		ApplyNpcSpawnRule(npc, rule)
 		ApplyNpcInitialHideLikeJava(npc)

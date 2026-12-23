@@ -15,7 +15,6 @@ import (
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
-	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
@@ -163,72 +162,17 @@ func (s *DragonDoorSystem) SpawnKeeper(sess *net.Session, player *world.PlayerIn
 	x := player.X
 	y := player.Y
 
-	// 解析動畫速度
-	atkSpeed := tmpl.AtkSpeed
-	moveSpeed := tmpl.PassiveSpeed
-	if s.deps.SprTable != nil {
-		gfx := int(tmpl.GfxID)
-		if tmpl.AtkSpeed != 0 {
-			if v := s.deps.SprTable.GetAttackSpeed(gfx, data.ActAttack); v > 0 {
-				atkSpeed = int16(v)
-			}
-		}
-		if tmpl.PassiveSpeed != 0 {
-			if v := s.deps.SprTable.GetMoveSpeed(gfx, data.ActWalk); v > 0 {
-				moveSpeed = int16(v)
-			}
-		}
-	}
-
 	// 走路型用 "L1DragonKeeper"（NpcAISystem 會跳過），戰鬥型用 "L1Monster"（正常 AI）
 	impl := "L1DragonKeeper"
 	if !profile.walking {
 		impl = "L1Monster"
 	}
 
-	npc := &world.NpcInfo{
-		ID:                world.NextNpcID(),
-		NpcID:             tmpl.NpcID,
-		Impl:              impl,
-		GfxID:             tmpl.GfxID,
-		Name:              tmpl.Name,
-		NameID:            tmpl.NameID,
-		Level:             tmpl.Level,
-		X:                 x,
-		Y:                 y,
-		MapID:             player.MapID,
-		Heading:           5,
-		HP:                tmpl.HP,
-		MaxHP:             tmpl.HP,
-		MP:                tmpl.MP,
-		MaxMP:             tmpl.MP,
-		AC:                tmpl.AC,
-		STR:               tmpl.STR,
-		DEX:               tmpl.DEX,
-		Intel:             tmpl.INT,
-		Exp:               tmpl.Exp,
-		Lawful:            tmpl.Lawful,
-		Size:              tmpl.Size,
-		MR:                tmpl.MR,
-		Undead:            tmpl.Undead,
-		UndeadType:        tmpl.UndeadType,
-		TurnUndeadable:    tmpl.EffectiveTurnUndeadable(),
-		TurnUndeadableSet: true,
-		Hard:              tmpl.Hard,
-		CantResurrect:     tmpl.CantResurrect,
-		Agro:              false, // 門衛不主動攻擊
-		AtkDmg:            int32(tmpl.Level) + int32(tmpl.STR)/3,
-		Ranged:            tmpl.Ranged,
-		AtkSpeed:          atkSpeed,
-		AtkMagicSpeed:     tmpl.AtkMagicSpeed,
-		SubMagicSpeed:     tmpl.SubMagicSpeed,
-		MoveSpeed:         moveSpeed,
-		ShowID:            player.ShowID,
-		SpawnX:            x,
-		SpawnY:            y,
-		SpawnMapID:        player.MapID,
-		RespawnDelay:      0, // 動態生成：不重生
-	}
+	npc := world.NewNpc(tmpl, x, y, player.MapID, 5, s.deps.SprTable) // 動態生成：不重生
+	npc.Impl = impl
+	npc.ShowID = player.ShowID
+	npc.Agro = false // 門衛不主動攻擊，也不幫同族
+	npc.Family, npc.AgroFamily = "", 0
 	s.ws.AddNpc(npc)
 
 	// 廣播給附近玩家

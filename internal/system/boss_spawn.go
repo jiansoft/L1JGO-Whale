@@ -152,7 +152,7 @@ func (s *BossSpawnSystem) spawn(slot *bossSlot, now time.Time) {
 		if !ok || (!sp.RespawnScreen && len(s.world.GetNearbyPlayersInShow(x, y, mapID, 0, 0)) > 0) {
 			break
 		}
-		npc := newNpcFromTemplate(tmpl, x, y, mapID, sp.Heading, s.deps.SprTable)
+		npc := world.NewNpc(tmpl, x, y, mapID, sp.Heading, s.deps.SprTable)
 		ApplyNpcSpawnRule(npc, rule)
 		ApplyNpcInitialHideLikeJava(npc)
 		npc.MobGroupID = sp.GroupID
@@ -197,7 +197,7 @@ func (s *BossSpawnSystem) spawnGroup(leader *world.NpcInfo) []*world.NpcInfo {
 			if !ok {
 				continue
 			}
-			mob := newNpcFromTemplate(tmpl, x, y, leader.MapID, leader.Heading, s.deps.SprTable)
+			mob := world.NewNpc(tmpl, x, y, leader.MapID, leader.Heading, s.deps.SprTable)
 			mob.IsMinion = true
 			mob.GroupInfo = info
 			ApplyNpcMinionHideLikeJava(mob, leader)

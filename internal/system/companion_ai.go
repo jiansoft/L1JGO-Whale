@@ -239,6 +239,7 @@ func (s *CompanionAISystem) summonAttackTarget(sum *world.SummonInfo) {
 	if dmg < 1 {
 		dmg = 1
 	}
+	dmg = reduceNpcPhysicalDamage(targetNpc, dmg)
 	if npcImmuneToPlayer(ws.GetByCharID(sum.OwnerCharID), targetNpc) {
 		dmg = 0
 	}

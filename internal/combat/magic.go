@@ -190,7 +190,21 @@ func AttrResistance(attr int, ctx SkillDamageContext) float64 {
 	default:
 		return 0
 	}
+	return resistRate(resist)
+}
+
+// resistRate 是屬性抗性換算成的減傷比例，負抗性回傳負值（傷害增加）。
+func resistRate(resist int) float64 {
 	return math.Trunc(0.32*float64(resist)) / 32
+}
+
+// AttrEnchantDamage 是武器屬性強化的額外傷害：1～3 階各為 1、3、5 點，再依目標的屬性抗性增減
+// （l1j-tw L1Attack.calcAttrEnchantDmg）。
+func AttrEnchantDamage(level, resist int) int {
+	if level <= 0 {
+		return 0
+	}
+	return max(0, int(float64(2*level-1)*(1-resistRate(resist))))
 }
 
 // ApplyMRDefense 套用目標 MR 減傷（Java L1MagicPc.calcMrDefense，玩家施法公式）。

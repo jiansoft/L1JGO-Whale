@@ -204,6 +204,7 @@ func (s *CompanionAISystem) petAttackTarget(pet *world.PetInfo) {
 	if dmg < 1 {
 		dmg = 1
 	}
+	dmg = reduceNpcPhysicalDamage(targetNpc, dmg)
 	if npcImmuneToPlayer(ws.GetByCharID(pet.OwnerCharID), targetNpc) {
 		dmg = 0
 	}
