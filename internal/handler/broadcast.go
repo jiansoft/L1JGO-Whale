@@ -367,6 +367,15 @@ func BuildAttackPacket(attackerID, targetID, damage int32, heading int16) []byte
 }
 
 func BuildAttackPacketWithAction(attackerID, targetID, damage int32, heading int16, actionID byte) []byte {
+	return buildAttackPacket(attackerID, targetID, damage, heading, actionID, 0)
+}
+
+// SendMeleeAttackPacket 送出玩家近戰攻擊動畫；effect 是黑妖武器的特效（combat.EffectClaw 等，0 = 沒有）。
+func SendMeleeAttackPacket(viewer *net.Session, attackerID, targetID, damage int32, heading int16, effect byte) {
+	viewer.Send(buildAttackPacket(attackerID, targetID, damage, heading, 1, effect))
+}
+
+func buildAttackPacket(attackerID, targetID, damage int32, heading int16, actionID, effect byte) []byte {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_ATTACK)
 	w.WriteC(actionID)
 	w.WriteD(attackerID)
@@ -374,7 +383,7 @@ func BuildAttackPacketWithAction(attackerID, targetID, damage int32, heading int
 	w.WriteH(uint16(damage))
 	w.WriteC(byte(heading))
 	w.WriteD(0)
-	w.WriteC(0)
+	w.WriteC(effect)
 	return w.Bytes()
 }
 

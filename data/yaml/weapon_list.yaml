@@ -2590,6 +2590,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2627,6 +2628,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 3
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2665,6 +2667,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 1
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2703,6 +2706,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 1
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2741,6 +2745,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 1
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2779,6 +2784,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2816,6 +2822,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2853,6 +2860,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2891,6 +2899,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2928,6 +2937,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 2
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -2965,6 +2975,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -3002,6 +3013,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -3039,6 +3051,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 1
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -3076,6 +3089,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -3113,6 +3127,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -3150,6 +3165,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 4
     dmg_modifier: 3
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -3187,6 +3203,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 1
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -3224,6 +3241,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 8
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5685,6 +5703,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 0
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5722,6 +5741,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 1
     dmg_modifier: 0
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5759,6 +5779,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 1
     dmg_modifier: 0
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5796,6 +5817,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 2
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5833,6 +5855,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 1
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5870,6 +5893,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 2
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5907,6 +5931,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 2
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5944,6 +5969,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 0
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -5981,6 +6007,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 10
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 2
@@ -6018,6 +6045,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 0
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -6055,6 +6083,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 3
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -6092,6 +6121,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 8
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -6129,6 +6159,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 5
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -6166,6 +6197,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 3
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -6203,6 +6235,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 5
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -7722,6 +7755,7 @@ weapons:
     use_illusionist: false
     hit_modifier: -5
     dmg_modifier: 4
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -8620,6 +8654,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 5
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -8657,6 +8692,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 6
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -8916,6 +8952,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 4
     dmg_modifier: 10
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -9286,6 +9323,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 3
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -9698,6 +9736,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 1
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 2
@@ -11970,6 +12009,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 3
     dmg_modifier: 0
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -12007,6 +12047,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 4
     dmg_modifier: 3
+    double_dmg_chance: 25
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -12454,6 +12495,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 0
     dmg_modifier: 2
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -12491,6 +12533,7 @@ weapons:
     use_illusionist: false
     hit_modifier: 2
     dmg_modifier: 5
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0
@@ -12787,6 +12830,7 @@ weapons:
     use_illusionist: false
     hit_modifier: -5
     dmg_modifier: 4
+    double_dmg_chance: 33
     add_str: 0
     add_con: 0
     add_dex: 0

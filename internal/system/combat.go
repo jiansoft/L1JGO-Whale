@@ -209,6 +209,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		TargetMR:        int(npc.MR),
 		TargetClassType: -1, // NPC 沒有職業
 	}
+	applyDarkElfWeaponChance(&ctx, player, s.deps.Items)
 	result := s.deps.Scripting.CalcMeleeAttack(ctx)
 
 	damage := int32(result.Damage)
@@ -232,8 +233,8 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 	}
 
 	// 破壞盔甲傷害倍率（Java: L1AttackPc.java:732-736 — `_weaponType != 20 && _weaponType != 62` 才套用 1.58x，
-	// 即排除 bow(20) 與 claw(62)；對應 ConfigSkill.ARMOR_BREAK_DMG=1.58）。
-	if damage > 0 && npc.HasDebuff(112) && weaponType != "bow" && weaponType != "claw" {
+	// 即排除弓(20) 與鐵手甲(62)，鋼爪是 58；對應 ConfigSkill.ARMOR_BREAK_DMG=1.58）。
+	if damage > 0 && npc.HasDebuff(112) && !isRangedWeaponType(weaponType) {
 		damage = int32(float64(damage) * 1.58)
 	}
 	damage = darkElfPhysicalDamage(player, damage, weaponType)
@@ -277,8 +278,11 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 	}
 
 	// 廣播攻擊動畫
+	if damage <= 0 {
+		result.Effect = 0
+	}
 	for _, viewer := range nearby {
-		handler.SendAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading)
+		handler.SendMeleeAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, result.Effect)
 	}
 
 	// 浮動傷害數字（GFX 12266-12315 數字 / 12316 MISS）
@@ -393,7 +397,7 @@ func (s *CombatSystem) reflectNpcCounterBarrierDamageToPlayerLikeJava(player *wo
 
 func isCounterBarrierMeleeWeaponLikeJava(weaponType string) bool {
 	switch weaponType {
-	case "bow", "singlebow", "claw", "kiringku", "tohandkiringku":
+	case "bow", "singlebow", "gauntlet", "kiringku", "tohandkiringku":
 		return false
 	default:
 		return true
@@ -695,6 +699,7 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 		TargetMR:        int(npc.MR),
 		TargetClassType: -1,
 	}
+	applyDarkElfWeaponChance(&ctx, player, s.deps.Items)
 	result := s.deps.Scripting.CalcMeleeAttack(ctx)
 
 	damage := int32(result.Damage)
@@ -706,7 +711,7 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 
 	// 廣播攻擊動畫
 	for _, viewer := range nearby {
-		handler.SendAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading)
+		handler.SendMeleeAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, result.Effect)
 	}
 
 	// 命中時播放木人受傷動畫（Java: S_DoActionGFX action=2）
@@ -729,6 +734,26 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 	}
 
 	return nil
+}
+
+// applyDarkElfWeaponChance 填入裝備中的雙刀或鋼爪的特殊機率（Java: L1Attack.calcWeponDamage）。
+// 鋼爪只對黑妖有效，雙刀不限職業。
+func applyDarkElfWeaponChance(ctx *scripting.CombatContext, player *world.PlayerInfo, items *data.ItemTable) {
+	wpn := player.Equip.Weapon()
+	if wpn == nil {
+		return
+	}
+	info := items.Get(wpn.ItemID)
+	if info == nil {
+		return
+	}
+	switch {
+	case info.Type == "claw" && player.ClassType == 4: // 黑暗精靈
+		ctx.MaxHitChance = info.DoubleDmgChance
+	case info.Type == "edoryu":
+		ctx.DoubleHitChance = info.DoubleDmgChance
+		ctx.WeaponDmgMod = itemDmgMod(info, wpn) + max(0, int(wpn.EnchantLvl))
+	}
 }
 
 // isAttackableNpc 判斷 NPC 是否可被攻擊（會受到傷害）。
@@ -782,8 +807,8 @@ func damageEquippedWeaponDurability(player *world.PlayerInfo, deps *handler.Deps
 	// Java `L1AttackPc.damagePcWeaponDurability()` 第 3400-3410 行排除三類武器：
 	//   _weaponType == 0（赤手）/ == 20（弓）/ == 62（鐵手甲），三者皆 return 不做破壞判定。
 	// Go category 過濾已涵蓋赤手（無 weapon equipped），bow 對應 weaponType 20，
-	// claw 對應 weaponType 62（鐵手甲），兩者於 PvP 對 buff 89 目標皆不應損壞攻擊者武器。
-	if pvp && (itemInfo.Type == "bow" || itemInfo.Type == "claw") {
+	// gauntlet 對應 weaponType 62，兩者於 PvP 對 buff 89 目標皆不應損壞攻擊者武器；鋼爪是 58，會損壞。
+	if pvp && isRangedWeaponType(itemInfo.Type) {
 		return
 	}
 	if player.HasBuff(175) {
