@@ -149,7 +149,7 @@ L1JGO-Whale/
 ├── cmd/
 │   ├── l1jgo/main.go          # 遊戲伺服器進入點
 │   ├── l1jgo-web/             # Web 狀態與管理介面進入點
-│   └── ...                    # 資料轉換與壓測工具（portalconv、sprconv、sqlconv、teleconv、testbot）
+│   └── ...                    # 資料轉換與壓測工具（portalconv、sprconv、sqlconv、teleconv、testbot）；testbot 也能當陪玩機器人，見 docs/companions.md
 ├── config/server.toml         # 伺服器設定檔
 ├── data/yaml/                 # 靜態遊戲資料（YAML）
 ├── internal/
