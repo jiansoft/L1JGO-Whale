@@ -221,12 +221,12 @@ func TestPetCommandsItemsAndEvolution(t *testing.T) {
 	if pet.HP != pet.MaxHP {
 		t.Error("回復不可超過上限")
 	}
-	pet.MoveSpeed = 0
+	pet.Statuses = nil
 	green := give(t, f.deps, f.owner, 40013, 2)
 	f.pets.GiveToPet(sess, f.owner, pet, green)
 	f.pets.GiveToPet(sess, f.owner, pet, green)
-	if pet.MoveSpeed != 1 || total(f.owner, 40013) != 1 {
-		t.Errorf("綠水 速度=%d 剩 %d", pet.MoveSpeed, total(f.owner, 40013))
+	if pet.SpeedState() != world.NpcSpeedHaste || total(f.owner, 40013) != 1 {
+		t.Errorf("綠水 速度=%d 剩 %d", pet.SpeedState(), total(f.owner, 40013))
 	}
 	f.give(t, pet, 40064) // 一般食物：吃掉
 	f.give(t, pet, tooth) // 牧羊犬不可裝備

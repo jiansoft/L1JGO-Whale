@@ -12,7 +12,6 @@ import (
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
-	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
@@ -518,15 +517,12 @@ func (s *PetSystem) GiveToPet(sess *net.Session, player *world.PlayerInfo, pet *
 
 	// 加速藥水 — 消耗後給予寵物加速效果（Java: L1NpcInstance.useItem USEITEM_HASTE）
 	if dur, ok := petHastePotions[invItem.ItemID]; ok {
-		if pet.MoveSpeed == 1 {
+		if pet.SpeedState() == world.NpcSpeedHaste {
 			return // 已有加速效果，不重複使用
 		}
 		consumePlayerItem(sess, player, invItem, 1)
-		pet.MoveSpeed = 1 // 加速狀態
-		pet.Dirty = true
 		// 廣播加速封包 + 音效（Java: S_SkillHaste + S_SkillSound(191)）
-		hasteData := buildPetHastePacket(pet.ID, 1, uint16(dur))
-		handler.BroadcastToVisiblePlayers(s.deps.World, pet.X, pet.Y, pet.MapID, 0, pet.ShowID, hasteData)
+		setNpcSpeed(petBody(pet), world.StatusHastePotion, dur, companionViewersAt(s.deps.World, pet.X, pet.Y, pet.MapID, pet.ShowID))
 		effectData := handler.BuildSkillEffect(pet.ID, 191) // 加速音效
 		handler.BroadcastToVisiblePlayers(s.deps.World, pet.X, pet.Y, pet.MapID, 0, pet.ShowID, effectData)
 		return
@@ -575,16 +571,6 @@ func consumePlayerItem(sess *net.Session, player *world.PlayerInfo, invItem *wor
 	} else {
 		handler.SendItemCountUpdate(sess, invItem)
 	}
-}
-
-// buildPetHastePacket 建構 S_SkillHaste（opcode 255）封包位元組。
-// 用於廣播寵物加速效果給附近所有玩家。
-func buildPetHastePacket(petID int32, speedType byte, duration uint16) []byte {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_SPEED)
-	w.WriteD(petID)
-	w.WriteC(speedType)
-	w.WriteH(duration)
-	return w.Bytes()
 }
 
 // petNoEquipNpcIDs 不能裝備物品的寵物 NPC ID（Java 硬編碼列表）。

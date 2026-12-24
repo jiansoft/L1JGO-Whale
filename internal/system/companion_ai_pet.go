@@ -81,7 +81,7 @@ func (s *CompanionAISystem) tickPets() {
 					if td > 1 && pet.MoveTimer <= 0 {
 						s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, target.X, target.Y,
 							func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
-						pet.MoveTimer = 2
+						pet.MoveTimer = calcNpcMoveTicks(petBody(pet))
 					}
 				}
 				break
@@ -96,7 +96,7 @@ func (s *CompanionAISystem) tickPets() {
 			if dist > 2 && pet.MoveTimer <= 0 {
 				s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, master.X, master.Y,
 					func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
-				pet.MoveTimer = 2
+				pet.MoveTimer = calcNpcMoveTicks(petBody(pet))
 			}
 
 		case world.PetStatusDefensive:
@@ -107,7 +107,7 @@ func (s *CompanionAISystem) tickPets() {
 			if dist > 2 && pet.MoveTimer <= 0 {
 				s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, master.X, master.Y,
 					func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
-				pet.MoveTimer = 2
+				pet.MoveTimer = calcNpcMoveTicks(petBody(pet))
 			}
 
 		case world.PetStatusExtend:
@@ -117,7 +117,7 @@ func (s *CompanionAISystem) tickPets() {
 				awayY := pet.Y + (pet.Y - master.Y)
 				s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, awayX, awayY,
 					func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
-				pet.MoveTimer = 3
+				pet.MoveTimer = calcNpcMoveTicks(petBody(pet))
 			}
 
 		case world.PetStatusAlert:
@@ -126,7 +126,7 @@ func (s *CompanionAISystem) tickPets() {
 			if homeDist > 1 && pet.AggroTarget == 0 && pet.MoveTimer <= 0 {
 				s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, pet.HomeX, pet.HomeY,
 					func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
-				pet.MoveTimer = 2
+				pet.MoveTimer = calcNpcMoveTicks(petBody(pet))
 			}
 			if pet.AggroTarget == 0 {
 				s.petScanForTarget(pet)
@@ -143,7 +143,7 @@ func (s *CompanionAISystem) tickPets() {
 			} else if pet.MoveTimer <= 0 {
 				s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, master.X, master.Y,
 					func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
-				pet.MoveTimer = 1
+				pet.MoveTimer = calcNpcMoveTicks(petBody(pet))
 			}
 		}
 	})
@@ -202,7 +202,7 @@ func (s *CompanionAISystem) petAttackTarget(pet *world.PetInfo) {
 	if pet.MoveTimer <= 0 {
 		s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, target.x, target.y,
 			func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
-		pet.MoveTimer = 2
+		pet.MoveTimer = calcNpcMoveTicks(petBody(pet))
 	}
 }
 
@@ -248,7 +248,7 @@ func (s *CompanionAISystem) petAttackPetTarget(pet *world.PetInfo) {
 		sendCompanionHpMeter(master.Session, pet.ID, pet.HP, pet.MaxHP)
 	}
 
-	pet.AttackTimer = companionAttackTicks(int(pet.AtkSpeed), pet.MoveSpeed == 1)
+	pet.AttackTimer = companionAttackTicks(int(pet.AtkSpeed), pet.SpeedState() == world.NpcSpeedHaste)
 }
 
 // savePetToDB saves pet state to database (fire-and-forget with short timeout).
