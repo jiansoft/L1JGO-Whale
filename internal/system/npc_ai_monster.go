@@ -231,7 +231,7 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 			if !canUseMobSkill {
 				continue
 			}
-			used := false
+			used, mp := false, npc.MP
 			if cmd.CompanionTargetID != 0 {
 				used = s.executeNpcCompanionSkillLikeJava(npc, s.world.GetNpc(cmd.CompanionTargetID), cmd.SkillID, cmd.GfxID, cmd.Leverage)
 			} else if cmd.ChangeTarget == 2 {
@@ -252,6 +252,9 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 				case foe != nil:
 					used = s.useSkillOnCompanion(npc, foe, cmd)
 				}
+			}
+			if used && cmd.SkillType == 2 {
+				npc.MP = max(0, mp-mobSkillCost(s.deps, npc.NpcID, cmd))
 			}
 			s.recordMobSkillSuccess(npc, cmd, used)
 			if !used && foe != nil {
