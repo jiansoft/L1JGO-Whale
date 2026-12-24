@@ -245,6 +245,8 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 				switch {
 				case skillTarget != nil && cmd.SkillType == 1:
 					used = s.executeNpcPhysicalSkill(npc, skillTarget, cmd.ActID, cmd.GfxID, cmd.Leverage, cmd.Range, cmd.AreaWidth, cmd.AreaHeight)
+				case skillTarget != nil && cmd.SkillID == mobSkillPoisonMist:
+					used = s.npcPoisonMist(npc, skillTarget, cmd)
 				case skillTarget != nil:
 					used = s.executeNpcSkill(npc, skillTarget, cmd.SkillID, cmd.ActID, cmd.GfxID, cmd.Leverage)
 				case foe != nil:

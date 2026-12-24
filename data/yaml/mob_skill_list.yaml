@@ -98922,3 +98922,1921 @@ mob_skills:
           summon_min: 1
           summon_max: 3
           poly_id: 0
+    - mob_id: 45099
+      skills:
+        - act_no: 0
+          name: 安普長老-落石術
+          type: 2
+          mp_consume: 25
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 16
+          skill_area: 0
+          gfx_id: 1161
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 45103
+      skills:
+        - act_no: 0
+          name: 污濁蘑菇-毒霧
+          type: 2
+          mp_consume: 10
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 20011
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 45172
+      skills:
+        - act_no: 0
+          name: 魔蝙蝠-超音波
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 2
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 3417
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 45219
+      skills:
+        - act_no: 0
+          name: 魔蝙蝠-超音波(待調整)
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 2
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 3417
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 45550
+      skills:
+        - act_no: 0
+          name: 黑長者-龍捲風
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -4
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 53
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 黑長者-靈光箭
+          type: 2
+          mp_consume: 0
+          trigger_random: 70
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 3
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 20001
+          skill_area: 1
+          gfx_id: 2546
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46082
+      skills:
+        - act_no: 0
+          name: 巡邏兵 1-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46083
+      skills:
+        - act_no: 0
+          name: 巡邏兵 2-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46084
+      skills:
+        - act_no: 0
+          name: 巡邏兵 3-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46085
+      skills:
+        - act_no: 0
+          name: 巡邏兵 4-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46086
+      skills:
+        - act_no: 0
+          name: 巡邏兵 5-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46087
+      skills:
+        - act_no: 0
+          name: 巡邏兵 6-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46088
+      skills:
+        - act_no: 0
+          name: 巡邏兵 7-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46089
+      skills:
+        - act_no: 0
+          name: 巡邏兵 8-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46090
+      skills:
+        - act_no: 0
+          name: 巡邏兵 9-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46091
+      skills:
+        - act_no: 0
+          name: 哨兵-火焰之陣
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 2527
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46093
+      skills:
+        - act_no: 0
+          name: 被拋棄的魔族-黑暗氣息
+          type: 2
+          mp_consume: 20
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 20002
+          skill_area: 3
+          gfx_id: 2510
+          act_id: 19
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 被拋棄的魔族-燃燒的火球
+          type: 2
+          mp_consume: 0
+          trigger_random: 60
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 25
+          skill_area: 0
+          gfx_id: 4579
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46094
+      skills:
+        - act_no: 0
+          name: 被拋棄的魔族-地裂術
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 45
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46095
+      skills:
+        - act_no: 0
+          name: 被拋棄的魔族-黑暗氣息
+          type: 2
+          mp_consume: 20
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 30
+          skill_id: 20001
+          skill_area: 1
+          gfx_id: 4655
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46096
+      skills:
+        - act_no: 0
+          name: 死亡的司祭-呼喚傳送術
+          type: 2
+          mp_consume: 10
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 5
+          trigger_count: 1
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 20009
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 死亡的司祭-光球:闇
+          type: 2
+          mp_consume: 10
+          trigger_random: 60
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 4696
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46129
+      skills:
+        - act_no: 0
+          name: 雪人-actid30
+          type: 1
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -1
+          trigger_count: 0
+          change_target: 0
+          range: 1
+          area_width: 0
+          area_height: 0
+          leverage: 11
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 46140
+      skills:
+        - act_no: 0
+          name: 冰之女王侍女-冰錐
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 38
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81081
+      skills:
+        - act_no: 1
+          name: 法利昂的信奉者-物攻
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -1
+          trigger_count: 0
+          change_target: 3
+          range: 1
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 0
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 0
+          name: 法利昂的信奉者-光箭
+          type: 2
+          mp_consume: 5
+          trigger_random: 60
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 4
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81233
+      skills:
+        - act_no: 0
+          name: 巨大強化白螞蟻-噴射毒液
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 15
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 6306
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81312
+      skills:
+        - act_no: 0
+          name: 路西爾斯-火之矛
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 30
+          skill_id: 15
+          skill_area: 0
+          gfx_id: 1776
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81313
+      skills:
+        - act_no: 0
+          name: 塞維斯-火之矛
+          type: 2
+          mp_consume: 20
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 30
+          skill_id: 15
+          skill_area: 0
+          gfx_id: 6791
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81314
+      skills:
+        - act_no: 0
+          name: 食腐獸-腐蝕毒液
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -8
+          trigger_count: 0
+          change_target: 0
+          range: 8
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 20003
+          skill_area: 0
+          gfx_id: 5445
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 食腐獸-觸手攻擊
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 3
+          trigger_count: 0
+          change_target: 0
+          range: 3
+          area_width: 0
+          area_height: 0
+          leverage: 11
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81315
+      skills:
+        - act_no: 0
+          name: 翼龍-龍捲風
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -4
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 53
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81323
+      skills:
+        - act_no: 0
+          name: 神官奇諾-闇黑波動
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 100
+          skill_id: 20002
+          skill_area: 3
+          gfx_id: 2510
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 神官奇諾-靈光箭
+          type: 2
+          mp_consume: 0
+          trigger_random: 60
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 25
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 2546
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 2
+          name: 神官奇諾-召喚奇諾之賢者
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 50
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 81329
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+    - mob_id: 81324
+      skills:
+        - act_no: 0
+          name: 神官奇諾-闇黑波動
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 100
+          skill_id: 20002
+          skill_area: 3
+          gfx_id: 2510
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 神官奇諾-靈光箭
+          type: 2
+          mp_consume: 0
+          trigger_random: 60
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 25
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 2546
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 2
+          name: 神官奇諾-召喚奇諾之賢者
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 50
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 81329
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+    - mob_id: 81325
+      skills:
+        - act_no: 0
+          name: 神官奇諾-闇黑波動
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 100
+          skill_id: 20002
+          skill_area: 3
+          gfx_id: 2510
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 神官奇諾-靈光箭
+          type: 2
+          mp_consume: 0
+          trigger_random: 60
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 25
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 2546
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 2
+          name: 神官奇諾-召喚奇諾之賢者
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 50
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 81329
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+    - mob_id: 81326
+      skills:
+        - act_no: 0
+          name: 神官奇諾-闇黑波動
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 100
+          skill_id: 20002
+          skill_area: 3
+          gfx_id: 2510
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 神官奇諾-靈光箭
+          type: 2
+          mp_consume: 0
+          trigger_random: 60
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 25
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 2546
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 2
+          name: 神官奇諾-召喚奇諾之賢者
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 50
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 81329
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+    - mob_id: 81331
+      skills:
+        - act_no: 0
+          name: 奇諾之監視者-木乃伊的詛咒
+          type: 2
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 2
+          change_target: 0
+          range: 3
+          area_width: 0
+          area_height: 0
+          leverage: 15
+          skill_id: 33
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81332
+      skills:
+        - act_no: 0
+          name: 被遺棄的肉身-毒咒
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 11
+          skill_area: 0
+          gfx_id: 2510
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81333
+      skills:
+        - act_no: 0
+          name: 被遺棄的肉身-束縛術
+          type: 2
+          mp_consume: 30
+          trigger_random: 30
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -4
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 20010
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81336
+      skills:
+        - act_no: 0
+          name: 高潔的意志戰士-地面震裂
+          type: 2
+          mp_consume: 20
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 70
+          skill_area: 2
+          gfx_id: 7300
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 高潔的意志戰士-actid18
+          type: 1
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -1
+          trigger_count: 0
+          change_target: 0
+          range: 1
+          area_width: 0
+          area_height: 0
+          leverage: 11
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81337
+      skills:
+        - act_no: 0
+          name: 高潔的意志鬥士-火焰之舞
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 70
+          skill_area: 0
+          gfx_id: 2510
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 高潔的意志鬥士-燃燒的火球
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 25
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 2
+          name: 高潔的意志鬥士-燃燒的火球
+          type: 2
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 4
+          trigger_count: 0
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 25
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81338
+      skills:
+        - act_no: 0
+          name: 高潔的意志鬥士-火焰之舞
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 70
+          skill_area: 0
+          gfx_id: 2510
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 高潔的意志鬥士-燃燒的火球
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 25
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 2
+          name: 高潔的意志鬥士-燃燒的火球
+          type: 2
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 4
+          trigger_count: 0
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 25
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81339
+      skills:
+        - act_no: 0
+          name: 高潔的意志鬥士-火焰之舞
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 70
+          skill_area: 0
+          gfx_id: 2510
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 高潔的意志鬥士-燃燒的火球
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 25
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 2
+          name: 高潔的意志鬥士-燃燒的火球
+          type: 2
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 4
+          trigger_count: 0
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 25
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81340
+      skills:
+        - act_no: 0
+          name: 高潔的意志鬥士-火焰之舞
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 70
+          skill_area: 0
+          gfx_id: 2510
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 高潔的意志鬥士-燃燒的火球
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 25
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 2
+          name: 高潔的意志鬥士-燃燒的火球
+          type: 2
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 4
+          trigger_count: 0
+          change_target: 3
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 25
+          skill_area: 0
+          gfx_id: 0
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 81341
+      skills:
+        - act_no: 0
+          name: 再生之祭壇-黑暗落雷
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -10
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 40
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 5524
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 再生之祭壇-召喚高潔意志的守護者
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 50
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 81342
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+        - act_no: 2
+          name: 再生之祭壇-召喚高潔意志的守護者
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 30
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 81343
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+    - mob_id: 81343
+      skills:
+        - act_no: 0
+          name: 高潔意志的守護者-迴旋斬
+          type: 2
+          mp_consume: 30
+          trigger_random: 40
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 35
+          skill_id: 20002
+          skill_area: 3
+          gfx_id: 2510
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95006
+      skills:
+        - act_no: 0
+          name: 提卡爾 艾庫卡伊拉-突擊
+          type: 1
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -2
+          trigger_count: 0
+          change_target: 0
+          range: 2
+          area_width: 0
+          area_height: 0
+          leverage: 11
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95007
+      skills:
+        - act_no: 0
+          name: 提卡爾 艾庫卡伊拉-突擊
+          type: 1
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -2
+          trigger_count: 0
+          change_target: 0
+          range: 2
+          area_width: 0
+          area_height: 0
+          leverage: 11
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95008
+      skills:
+        - act_no: 0
+          name: 提卡爾 艾庫巴拉-毒液
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 7116
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95009
+      skills:
+        - act_no: 0
+          name: 提卡爾 艾庫巴拉-毒液
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 7116
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95010
+      skills:
+        - act_no: 0
+          name: 提卡爾 艾庫艾托-光球
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 7191
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95011
+      skills:
+        - act_no: 0
+          name: 提卡爾 艾庫艾托-光球
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 20
+          skill_id: 20001
+          skill_area: 0
+          gfx_id: 7191
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95014
+      skills:
+        - act_no: 0
+          name: 提卡爾 薩德司卡-地面錘擊(待調整)
+          type: 1
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 11
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95015
+      skills:
+        - act_no: 0
+          name: 提卡爾 薩德司卡-地面錘擊(待調整)
+          type: 1
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -2
+          trigger_count: 0
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 11
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 30
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95016
+      skills:
+        - act_no: 0
+          name: 提卡爾 薩德提歐-彩虹雷電
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 17
+          skill_area: 0
+          gfx_id: 2510
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 95017
+      skills:
+        - act_no: 0
+          name: 提卡爾 薩德提歐-彩虹雷電
+          type: 2
+          mp_consume: 0
+          trigger_random: 50
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -6
+          trigger_count: 0
+          change_target: 0
+          range: 6
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 17
+          skill_area: 0
+          gfx_id: 2510
+          act_id: 18
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 97000
+      skills:
+        - act_no: 0
+          name: 哥布林-物攻
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -1
+          trigger_count: 0
+          change_target: 0
+          range: 1
+          area_width: 0
+          area_height: 0
+          leverage: 4
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 0
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 97001
+      skills:
+        - act_no: 0
+          name: 妖魔-物攻
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -1
+          trigger_count: 0
+          change_target: 0
+          range: 1
+          area_width: 0
+          area_height: 0
+          leverage: 4
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 0
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 97002
+      skills:
+        - act_no: 0
+          name: 地靈-物攻
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -1
+          trigger_count: 0
+          change_target: 0
+          range: 1
+          area_width: 0
+          area_height: 0
+          leverage: 4
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 0
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 97003
+      skills:
+        - act_no: 0
+          name: 妖魔弓箭手-物攻
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 2
+          trigger_count: 0
+          change_target: 0
+          range: 10
+          area_width: 0
+          area_height: 0
+          leverage: 4
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 0
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+        - act_no: 1
+          name: 妖魔弓箭手-物攻
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -1
+          trigger_count: 0
+          change_target: 0
+          range: 1
+          area_width: 0
+          area_height: 0
+          leverage: 5
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 0
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 97004
+      skills:
+        - act_no: 0
+          name: 狼人-物攻
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -1
+          trigger_count: 0
+          change_target: 0
+          range: 1
+          area_width: 0
+          area_height: 0
+          leverage: 4
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 0
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0
+    - mob_id: 97005
+      skills:
+        - act_no: 0
+          name: 妖魔鬥士-物攻
+          type: 1
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -1
+          trigger_count: 0
+          change_target: 0
+          range: 1
+          area_width: 0
+          area_height: 0
+          leverage: 4
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 0
+          summon_id: 0
+          summon_min: 0
+          summon_max: 0
+          poly_id: 0

@@ -43,6 +43,8 @@ const (
 	mobSkillKirtasBarrier2          int32 = 11059
 	mobSkillKirtasBarrier1          int32 = 11060
 	mobSkillLindviorSkySpiked       int32 = 11061
+	mobSkillPoisonMist                    = 20011 // 毒霧
+	poisonMistNpc                   int32 = 93002
 	mobSkillKirtasBarrierTicks            = 1 << 30
 )
 
