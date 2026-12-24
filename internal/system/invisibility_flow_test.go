@@ -65,6 +65,7 @@ func TestInvisCloakFlow(t *testing.T) {
 		state("重穿", true, true)
 
 		// 受傷現身，斗篷還在身上；沒有時限，不會自己到期
+		w.deps.World.RemoveNpc(mob.ID) // 被打過的怪物會還手，打中就會現身
 		w.tick(5)
 		state("過了一秒", true, true)
 		hurtPlayer(w.deps, p, 0)
@@ -81,7 +82,6 @@ func TestInvisCloakFlow(t *testing.T) {
 		}
 		w.deps.World.RemovePlayer(p.SessionID)
 		w.deps.World.RemovePlayer(viewer.SessionID)
-		w.deps.World.RemoveNpc(mob.ID)
 	}
 }
 
