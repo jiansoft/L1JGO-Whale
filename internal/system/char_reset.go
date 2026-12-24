@@ -253,9 +253,10 @@ func (s *CharResetSystem) resetLevelUp(player *world.PlayerInfo, levels int) boo
 		player.ResetTempLevel++
 		player.Level = player.ResetTempLevel
 
-		result := s.deps.Scripting.CalcLevelUp(int(player.ClassType), int(player.ResetStats.Con), int(player.ResetStats.Wis))
-		player.ResetStats.MaxHP += int32(result.HP)
-		player.ResetStats.MaxMP += int32(result.MP)
+		stats := &player.ResetStats
+		result := s.deps.Scripting.CalcLevelUpWithin(int(player.ClassType), int(stats.Con), int(stats.Wis), int(stats.MaxHP), int(stats.MaxMP))
+		stats.MaxHP += int32(result.HP)
+		stats.MaxMP += int32(result.MP)
 	}
 	showResetStats(player)
 	return true

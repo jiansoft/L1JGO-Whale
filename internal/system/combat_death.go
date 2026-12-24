@@ -237,10 +237,11 @@ func syncLevelWithExp(player *world.PlayerInfo, deps *handler.Deps) int16 {
 	}
 	gap := newLevel - player.Level
 
-	// 升級（Java levelUp）：每級以 Lua 擲骰 HP/MP 成長
+	// 升級（Java levelUp）：每級擲骰 HP/MP 成長，基礎值不超過職業上限
 	for newLevel > player.Level {
 		player.Level++
-		result := deps.Scripting.CalcLevelUp(int(player.ClassType), int(player.Con), int(player.Wis))
+		base := handler.BaseStats(player)
+		result := deps.Scripting.CalcLevelUpWithin(int(player.ClassType), int(player.Con), int(player.Wis), int(base.MaxHP), int(base.MaxMP))
 		player.MaxHP += int32(result.HP)
 		player.MaxMP += int32(result.MP)
 		player.HP = player.MaxHP // 升級時滿血

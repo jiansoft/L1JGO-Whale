@@ -22,6 +22,30 @@ type LevelUpResult struct {
 	MP int
 }
 
+// maxVitals 是各職業靠升級能到的 HP/MP 上限，不含裝備與狀態的加成（l1j-tw charsettings.properties）。
+var maxVitals = map[int]LevelUpResult{
+	0: {1400, 800},
+	1: {2000, 600},
+	2: {1400, 900},
+	3: {1000, 1200},
+	4: {1400, 900},
+	5: {1800, 600},
+	6: {1100, 1100},
+}
+
+// LevelUpWithin 計算一次升級的增量，基礎值加上去不超過職業上限；已經超過的不再增加，也不扣回。
+func LevelUpWithin(classType, con, wis, baseMaxHP, baseMaxMP int) LevelUpResult {
+	gain := LevelUp(classType, con, wis)
+	limit, ok := maxVitals[classType]
+	if !ok {
+		return gain
+	}
+	return LevelUpResult{
+		HP: max(0, min(gain.HP, limit.HP-baseMaxHP)),
+		MP: max(0, min(gain.MP, limit.MP-baseMaxMP)),
+	}
+}
+
 // LevelUp 計算一次升級的 HP/MP 增量（Java CalcStat.calcStatHp / calcStatMp）。
 // 先擲 HP 再擲 MP，順序與舊 Lua 的橋接相同。
 func LevelUp(classType, con, wis int) LevelUpResult {

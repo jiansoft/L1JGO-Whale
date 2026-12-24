@@ -62,7 +62,7 @@ func TestEditStats(t *testing.T) {
 			a := newAddApp(t, fake)
 			a.data.exp = exp
 			a.owner = func(context.Context, int32) (character, error) { return statChar, nil }
-			a.levelUp = func(_, con, _ int16) (int, int) { return int(con), 3 }
+			a.levelUp = func(_, con, _ int16, _, _ int64) (int, int) { return int(con), 3 }
 
 			r := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:8080/characters/7/stats", strings.NewReader(tt.form.Encode()))
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
