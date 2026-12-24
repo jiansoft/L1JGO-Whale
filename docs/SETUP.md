@@ -269,6 +269,23 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `delete_7_days_min_level` | `5` | 等待刪除的最低等級 |
 | `client_language_code` | `"MS950"` | 客戶端文字編碼 |
 
+### [gameplay] 聊天等級限制
+
+| 設定 | 預設值 | 說明 |
+|------|--------|------|
+| `world_chat_min_level` | `30` | 世界與交易頻道的最低等級；`0` 代表不限制 |
+| `whisper_min_level` | `5` | 密語的最低等級；`0` 代表不限制 |
+
+GM 不受限制。`[gameplay]` 的其他設定請看 `config/server.toml` 裡的說明。
+
+### [announcement] 公告
+
+| 設定 | 預設值 | 說明 |
+|------|--------|------|
+| `login` | `[]` | 登入時依序顯示的公告，例如 `["歡迎來到伺服器", "週三早上例行維護"]` |
+| `cycle` | `[]` | 全服輪流播放的公告，每次播一則 |
+| `cycle_minutes` | `10` | 播放間隔（分鐘）；`0` 代表不播放 |
+
 ### [logging] 日誌設定
 
 | 設定 | 預設值 | 說明 |

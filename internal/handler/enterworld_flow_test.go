@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
 )
 
@@ -42,6 +43,7 @@ func TestEnterWorldAccessLevel(t *testing.T) {
 				t.Fatal(err)
 			}
 
+			deps.Config.Announcement.Login = []string{"歡迎光臨", "週三維護"}
 			sess := newSession(t, uint64(i+1))
 			sess.AccountName = c.name
 			handler.HandleEnterWorld(sess, request(c.name), deps)
@@ -52,7 +54,12 @@ func TestEnterWorldAccessLevel(t *testing.T) {
 			if p.AccessLevel != c.want {
 				t.Fatalf("權限=%d，預期 %d", p.AccessLevel, c.want)
 			}
-			drain(sess)
+			out := drain(sess)
+			for _, line := range deps.Config.Announcement.Login {
+				if !contains(out, packet.S_OPCODE_MESSAGE, packet.EncodeString(line)) {
+					t.Errorf("登入後沒看到公告 %s", line)
+				}
+			}
 			isGM := c.want >= 200
 			if got := handler.HandleGMCommand(sess, p, ".help", deps); got != isGM {
 				t.Fatalf("HandleGMCommand=%v，預期 %v", got, isGM)

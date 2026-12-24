@@ -91,8 +91,12 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 		if player.Silenced && player.AccessLevel < 200 {
 			return
 		}
+		if refuseLowLevel(sess, player, deps.Config.Gameplay.WorldChatMinLevel, 195) {
+			return
+		}
 		// World/Global chat requires food and costs food (configurable)
 		if player.Food < int16(deps.Config.Gameplay.WorldChatMinFood) {
+			SendServerMessage(sess, 462) // 太餓了，不能說話
 			return
 		}
 		player.Food -= int16(deps.Config.Gameplay.WorldChatFoodCost)
@@ -102,17 +106,20 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 		msg := fmt.Sprintf("[%s] %s", player.Name, text)
 		sendGlobalChat(sess, ChatWorld, msg)
 		deps.World.AllPlayers(func(other *world.PlayerInfo) {
-			if other.SessionID != sess.ID && !IsExcluded(other, player.Name) {
+			if other.SessionID != sess.ID && listens(other, player, other.ChannelsOff.World) {
 				sendGlobalChat(other.Session, ChatWorld, msg)
 			}
 		})
 
 	case ChatTrade:
+		if refuseLowLevel(sess, player, deps.Config.Gameplay.WorldChatMinLevel, 195) {
+			return
+		}
 		// Trade chat: all players via S_MESSAGE (opcode 243)
 		msg := fmt.Sprintf("[%s] %s", player.Name, text)
 		sendGlobalChat(sess, ChatTrade, msg)
 		deps.World.AllPlayers(func(other *world.PlayerInfo) {
-			if other.SessionID != sess.ID && !IsExcluded(other, player.Name) {
+			if other.SessionID != sess.ID && listens(other, player, other.ChannelsOff.Trade) {
 				sendGlobalChat(other.Session, ChatTrade, msg)
 			}
 		})
@@ -120,7 +127,7 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 	case ChatClan:
 		// Clan chat: send to all online clan members
 		sendToClan(player, fmt.Sprintf("{%s} %s", player.Name, text), ChatClan, deps, func(m *world.PlayerInfo) bool {
-			return !IsExcluded(m, player.Name)
+			return listens(m, player, m.ChannelsOff.Clan)
 		})
 
 	case ChatOfficer:
@@ -149,7 +156,7 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 		msg := fmt.Sprintf("((%s)) %s", player.Name, text)
 		for _, memberID := range party.Members {
 			member := deps.World.GetByCharID(memberID)
-			if member != nil && !IsExcluded(member, player.Name) {
+			if member != nil && listens(member, player, member.ChannelsOff.Party) {
 				sendGlobalChat(member.Session, ChatParty, msg)
 			}
 		}
@@ -204,15 +211,24 @@ func HandleWhisper(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	if refuseLowLevel(sess, player, deps.Config.Gameplay.WhisperMinLevel, 404) {
+		return
+	}
+
 	target := deps.World.GetByName(targetName)
 	if target == nil {
-		sendServerMessage(sess, 73) // "Character not found"
+		sendServerMessageArgs(sess, 73, targetName) // %0 不在線上。
 		return
 	}
 
 	// Exclude check: target has blocked sender
 	if IsExcluded(target, player.Name) {
 		SendServerMessageStr(sess, 117, target.Name) // "%0 斷絕你的密語。"
+		return
+	}
+
+	if target.ChannelsOff.Whisper {
+		SendServerMessageStr(sess, 205, target.Name) // %0 目前關閉悄悄話。
 		return
 	}
 
