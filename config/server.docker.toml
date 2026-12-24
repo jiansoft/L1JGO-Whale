@@ -32,6 +32,7 @@ out_queue_size = 2048          # 每個連線的輸出佇列大小（傳送時�
 max_packets_per_tick = 32      # 每 tick 每連線最大處理封包數
 write_timeout = "10s"          # 寫入逾時
 login_timeout = "5m"           # 連線後必須登入的期限，逾時斷線（"0s"=不限制）
+idle_timeout = "0s"            # 多久沒有操作就斷線，例如 "15m"（"0s"=不檢查）；擺攤中的玩家除外
 max_connections = 2000         # 同時連線總數上限（0=不限制）
 max_connections_per_ip = 0     # 單一 IP 的同時連線上限（0=不限制）；Docker 可能讓所有玩家顯示成同一個 IP，所以預設關閉
 
@@ -111,6 +112,12 @@ file_retention_days = 30       # 日誌檔保留天數，過期自動刪除（0=
 [item_flow]
 enabled = true                 # 記錄背包每次增減的時間、原因與對象（管理網頁的角色頁可查）
 retention_days = 90            # 保留天數，過期自動刪除（0=永久保留）
+
+# ── 聊天紀錄 ────────────────────────────────────────────────
+[chat_log]
+enabled = false                # 把玩家的發言寫進資料庫的 chat_log 資料表
+whispers = false               # 是否連密語一起記錄（enabled = true 時才有作用）
+retention_days = 30            # 保留天數，過期自動刪除（0=永久保留）
 
 # ── 資料庫備份 ────────────────────────────────────────────
 [backup]

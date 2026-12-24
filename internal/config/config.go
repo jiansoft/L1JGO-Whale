@@ -24,6 +24,7 @@ type Config struct {
 	Logging      LoggingConfig      `toml:"logging"`
 	RateLimit    RateLimitConfig    `toml:"rate_limit"`
 	ItemFlow     ItemFlowConfig     `toml:"item_flow"`
+	ChatLog      ChatLogConfig      `toml:"chat_log"`
 	Backup       BackupConfig       `toml:"backup"`
 	Announcement AnnouncementConfig `toml:"announcement"`
 
@@ -42,6 +43,13 @@ type BackupConfig struct {
 // ItemFlowConfig 是道具流向紀錄的設定。
 type ItemFlowConfig struct {
 	Enabled       bool `toml:"enabled"`
+	RetentionDays int  `toml:"retention_days"` // 保留天數，0 = 永久保留
+}
+
+// ChatLogConfig 是聊天紀錄的設定。
+type ChatLogConfig struct {
+	Enabled       bool `toml:"enabled"`
+	Whispers      bool `toml:"whispers"`       // 是否連密語一起記錄
 	RetentionDays int  `toml:"retention_days"` // 保留天數，0 = 永久保留
 }
 
@@ -90,6 +98,8 @@ type NetworkConfig struct {
 	MaxPacketsPerTick int           `toml:"max_packets_per_tick"`
 	WriteTimeout      time.Duration `toml:"write_timeout"`
 	LoginTimeout      time.Duration `toml:"login_timeout"` // 連線後必須登入的期限，0 = 不限制
+
+	IdleTimeout time.Duration `toml:"idle_timeout"` // 多久沒有操作就斷線，0 = 不檢查
 
 	MaxConnections      int `toml:"max_connections"`        // 同時連線總數上限，0 = 不限制
 	MaxConnectionsPerIP int `toml:"max_connections_per_ip"` // 單一 IP 的同時連線上限，0 = 不限制
@@ -342,6 +352,7 @@ func defaults() *Config {
 			Format:            "console",
 		},
 		ItemFlow:     ItemFlowConfig{Enabled: true, RetentionDays: 90},
+		ChatLog:      ChatLogConfig{RetentionDays: 30},
 		Announcement: AnnouncementConfig{CycleMinutes: 10},
 		Backup:       BackupConfig{Enabled: true, Dir: "backups", Interval: 24 * time.Hour, KeepDays: 14},
 		RateLimit: RateLimitConfig{

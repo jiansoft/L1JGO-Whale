@@ -27,6 +27,9 @@ func TestLoad(t *testing.T) {
 	if cfg.Gameplay.WorldChatMinLevel != 30 || cfg.Gameplay.WhisperMinLevel != 5 || cfg.Announcement.CycleMinutes != 10 || len(cfg.Announcement.Login)+len(cfg.Announcement.Cycle) != 0 {
 		t.Fatalf("聊天等級與公告的預設值 %+v %+v", cfg.Gameplay, cfg.Announcement)
 	}
+	if cfg.Network.IdleTimeout != 0 || cfg.ChatLog != (ChatLogConfig{RetentionDays: 30}) {
+		t.Fatalf("閒置斷線與聊天紀錄預設關閉 %v %+v", cfg.Network.IdleTimeout, cfg.ChatLog)
+	}
 	if err := os.WriteFile(path, []byte("[announcement]\nlogin = [\"歡迎\"]\ncycle = [\"一\", \"二\"]\ncycle_minutes = 3\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -64,6 +67,9 @@ func TestLoadRepoConfig(t *testing.T) {
 	}
 	if want := (BackupConfig{Enabled: true, Dir: "backups", Interval: 24 * time.Hour, KeepDays: 14}); cfg.Backup != want || defaults().Backup != want {
 		t.Fatalf("備份設定 %+v", cfg.Backup)
+	}
+	if cfg.Network.IdleTimeout != 0 || cfg.ChatLog != defaults().ChatLog {
+		t.Fatalf("閒置斷線與聊天紀錄 %v %+v", cfg.Network.IdleTimeout, cfg.ChatLog)
 	}
 	docker, err := Load("../../config/server.docker.toml")
 	if err != nil {

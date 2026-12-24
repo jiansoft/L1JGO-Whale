@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/l1jgo/server/internal/chatlog"
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/core/ecs"
 	"github.com/l1jgo/server/internal/core/event"
@@ -643,6 +644,9 @@ func run() (runErr error) {
 	if cfg.ItemFlow.Enabled {
 		deps.ItemFlow = itemflow.New(persist.NewItemFlowRepo(db), log, cfg.ItemFlow.RetentionDays)
 	}
+	if cfg.ChatLog.Enabled {
+		deps.ChatLog = chatlog.New(persist.NewChatLogRepo(db), log, cfg.ChatLog.Whispers, cfg.ChatLog.RetentionDays)
+	}
 	handler.RegisterAll(pktReg, deps)
 	handler.SetShowNpcID(cfg.Debug.ShowNpcID)
 	// 註冊 YAML 對話的 live dialog renderer（必須在 deps 建構後）
@@ -702,6 +706,7 @@ func run() (runErr error) {
 	inputSys := system.NewInputSystem(netServer, pktReg, sessStore, cfg.Network.MaxPacketsPerTick, accountRepo, charRepo, itemRepo, buffRepo, worldState, mapDataTable, petRepo, log)
 	inputSys.SetLogins(deps.Logins)
 	inputSys.SetItemFlow(deps.ItemFlow)
+	inputSys.SetIdleTimeout(cfg.Network.IdleTimeout)
 	runner.Register(inputSys)
 	deps.WorldLeaver = inputSys // 切換角色與斷線共用離開世界的流程
 	deps.Sessions = inputSys
@@ -960,6 +965,7 @@ func run() (runErr error) {
 
 	defer netServer.Shutdown()
 	defer deps.ItemFlow.Close()
+	defer deps.ChatLog.Close()
 	err = gameLoop{
 		runner: runner, tickRate: cfg.Network.TickRate, signals: shutdownCh, shutdown: shutdownSys.Done(), log: log,
 		goodbye: func() {

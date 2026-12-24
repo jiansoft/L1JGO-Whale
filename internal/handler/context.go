@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"github.com/l1jgo/server/internal/chatlog"
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/core/event"
 	"github.com/l1jgo/server/internal/data"
@@ -46,6 +47,7 @@ type Deps struct {
 	WarehouseRepo    *persist.WarehouseRepo
 	WALRepo          *persist.WALRepo
 	ItemFlow         *itemflow.Recorder // 道具流向紀錄；nil = 不記錄
+	ChatLog          *chatlog.Recorder  // 聊天紀錄；nil = 不記錄
 	ClanRepo         *persist.ClanRepo
 	AllianceRepo     *persist.AllianceRepo
 	BuffRepo         *persist.BuffRepo

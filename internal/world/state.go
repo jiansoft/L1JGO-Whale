@@ -258,6 +258,8 @@ type PlayerInfo struct {
 	ShopChat          []byte             // 商店標語（Big5 原始位元組）
 	ShopTradingLocked bool               // true = 有人正在購買中，防止併發
 	ShopPartnerCount  int                // 對方商店的商品數量快取（Java: partnersPrivateShopItemCount）
+	ChatLines         int                // 洗頻檢查：從 ChatSince 起說了幾句
+	ChatSince         time.Time          // 洗頻檢查：第一句的時間
 	NoAskMassTeleport bool               // true=關閉集體傳送詢問；false=Java 預設會詢問
 
 	// 光源（Java turnOnOffLight: 0=無光, 14=日光術, 最大值=角色周圍亮光圈半徑）
@@ -670,6 +672,8 @@ func (g *EntityGrid) OccupantAt(mapID int16, x, y int32) int32 {
 // State tracks all players and NPCs currently in-world.
 // Single-goroutine access only (game loop).
 type State struct {
+	WorldChatOff bool // GM 關閉全體聊天（世界與交易頻道）
+
 	bySession map[uint64]*PlayerInfo // SessionID → PlayerInfo
 	byCharID  map[int32]*PlayerInfo  // CharID → PlayerInfo
 	byName    map[string]*PlayerInfo // CharName → PlayerInfo

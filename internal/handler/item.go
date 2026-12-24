@@ -55,6 +55,7 @@ const (
 	SkillStatusBluePotion       int32 = 1002 // 藍色藥水 (MP regen boost)
 	SkillStatusUnderwaterBreath int32 = 1003 // 伊娃的祝福 (underwater breathing)
 	SkillStatusWisdomPotion     int32 = 1004 // 慎重藥水 (SP +2)
+	SkillStatusChatBan          int32 = 1005 // 禁言
 	SkillStatusElfBrave         int32 = 1016 // 精靈餅乾 (brave type 3, atk speed 1.15x)
 	SkillStatusRiBrave          int32 = 1017 // 生命之樹果實 (DK/IL brave)
 	SkillStatusThirdSpeed       int32 = 1027 // 三段加速 (char speed 1.15x)

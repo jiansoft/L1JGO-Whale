@@ -135,8 +135,9 @@ func (s *SkillSystem) ClearAllBuffsOnDeath(target *world.PlayerInfo) {
 		return
 	}
 	for skillID, buff := range target.ActiveBuffs {
-		if skillID == bloodstainAntharas || skillID == bloodstainFafurion {
-			continue // 死亡洗不掉，否則馬上能再進副本
+		switch skillID {
+		case bloodstainAntharas, bloodstainFafurion, handler.SkillStatusChatBan:
+			continue // 死亡洗不掉，否則馬上能再進副本或說話
 		}
 		s.revertBuffStats(target, buff)
 		delete(target.ActiveBuffs, skillID)

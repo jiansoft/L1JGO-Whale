@@ -193,6 +193,7 @@ L1JGO-Whale/
 | `[announcement]` | 登入公告與定時公告 |
 | `[logging]` | 日誌等級與格式 |
 | `[item_flow]` | 道具流向紀錄 |
+| `[chat_log]` | 聊天紀錄（預設關閉） |
 | `[backup]` | 資料庫自動備份 |
 | `[rate_limit]` | 流量限制 |
 
@@ -213,6 +214,8 @@ L1JGO-Whale/
 | `.announce <text>` | 全服公告 |
 | `.shutdown <minutes>` | 倒數關閉伺服器，`.shutdown cancel` 取消 |
 | `.kick <name>` | 讓玩家斷線 |
+| `.chatng <name> <minutes>` | 禁言，`0` 代表解除 |
+| `.chat [on\|off]` | 開關全體聊天（世界與交易頻道），沒有參數時顯示目前狀態 |
 | `.ban <name>` / `.unban <name>` | 封鎖／解除封鎖帳號（角色名或帳號） |
 | `.banip [ip\|name] [reason]` / `.unbanip <ip>` | 封鎖／解除封鎖 IP，可用 `1.2.3.*` 封鎖整段；沒有參數時列出名單 |
 | `.kill` | 擊殺目標 |

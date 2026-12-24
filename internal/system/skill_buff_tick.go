@@ -75,6 +75,10 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 				p.WisdomTicks = 0
 			}
 
+			if skillID == handler.SkillStatusChatBan {
+				handler.SendChatAllowed(p.Session)
+			}
+
 			// 負重強化到期：更新負重顯示
 			if skillID == 14 {
 				handler.SendWeightUpdate(p.Session, p)

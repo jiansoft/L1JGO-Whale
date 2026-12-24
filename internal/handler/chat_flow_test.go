@@ -14,6 +14,7 @@ func TestChatChannelsReachTheRightPeople(t *testing.T) {
 		drain(leader.Session)
 		drain(member.Session)
 		drain(outsider.Session)
+		p.ChatLines = 0 // 這裡不測洗頻禁言
 		handler.HandleChat(p.Session, request(kind, text), deps)
 	}
 	got := func(p *world.PlayerInfo) bool { return len(drain(p.Session)) > 0 }

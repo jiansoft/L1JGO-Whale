@@ -117,6 +117,10 @@ func HandleGMCommand(sess *net.Session, player *world.PlayerInfo, text string, d
 		gmSlotExpand2(sess, args)
 	case "time":
 		gmTime(sess, player, args, deps)
+	case "chatng":
+		gmChatBan(sess, player, args, deps)
+	case "chat":
+		gmWorldChat(sess, player, args, deps)
 	case "cleaning":
 		gmCleaning(player, deps)
 	case "partyrecall":
@@ -201,6 +205,8 @@ func gmHelp(sess *net.Session) {
 	gmMsg(sess, ".announce <內容>  — 全服公告")
 	gmMsg(sess, ".shutdown <分鐘>  — 倒數關閉伺服器 (.shutdown cancel 取消)")
 	gmMsg(sess, ".kick <玩家名>  — 讓玩家斷線")
+	gmMsg(sess, ".chatng <玩家名> <分鐘>  — 禁言(0=解除)")
+	gmMsg(sess, ".chat [on|off]  — 開關全體聊天(世界與交易頻道)")
 	gmMsg(sess, ".ban <角色名|帳號>  — 封鎖帳號並斷線 (.unban 解除)")
 	gmMsg(sess, ".banip [IP|角色名|帳號] [原因]  — 封鎖 IP (.unbanip 解除，沒有參數時列出名單)")
 	gmMsg(sess, ".exp <數值>  — 給予經驗值")

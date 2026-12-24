@@ -240,6 +240,7 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `max_packets_per_tick` | `32` | 每 tick 每連線最大封包數 |
 | `write_timeout` | `"10s"` | 寫入逾時 |
 | `login_timeout` | `"5m"` | 連線後必須登入的期限，逾時斷線；`"0s"` 代表不限制 |
+| `idle_timeout` | `"0s"` | 多久沒有操作就斷線，例如 `"15m"`；`"0s"` 代表不檢查。擺攤中的玩家除外；掛著釣魚或停在選角畫面也算沒有操作 |
 | `max_connections` | `2000` | 同時連線總數上限；`0` 代表不限制 |
 | `max_connections_per_ip` | `20` | 單一 IP 的同時連線上限；`0` 代表不限制。網咖或共用外網 IP 請調高；Docker 版設定檔為 `0` |
 
@@ -329,6 +330,25 @@ FROM item_flow WHERE char_name = '角色名稱' ORDER BY created_at DESC, id DES
 ```
 
 箭、藥水、金幣等可堆疊道具，相同原因與對象每分鐘合併成一筆。紀錄分批寫入，伺服器當機時最多遺失最後約一分鐘。
+
+### [chat_log] 聊天紀錄
+
+| 設定 | 預設值 | 說明 |
+|------|--------|------|
+| `enabled` | `false` | 把玩家的發言寫進資料庫 |
+| `whispers` | `false` | 是否連密語一起記錄；`enabled` 為 `true` 時才有作用 |
+| `retention_days` | `30` | 保留天數，過期自動刪除；`0` 代表永久保留 |
+
+只記錄真的送出去的發言，不含 GM 指令。用資料庫工具查詢 `chat_log` 資料表：
+
+```sql
+SELECT created_at, char_name, channel, target_name, text
+FROM chat_log WHERE char_name = '角色名稱' ORDER BY created_at DESC LIMIT 100;
+```
+
+`channel`：0 一般、1 密語、2 大喊、3 世界、4 血盟、11 隊伍、12 交易、13 幹部、15 聯盟、17 盟主公告。紀錄約每 5 秒寫入一次，伺服器當機時最多遺失最後幾秒。
+
+洗頻自動禁言（2 秒內說到第 4 句，禁言 2 分鐘）不需要設定，GM 不受限制。
 
 ### [rate_limit] 流量限制
 

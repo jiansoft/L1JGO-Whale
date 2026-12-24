@@ -55,6 +55,9 @@ func TestParityBuffEffects(t *testing.T) {
 			}
 		}
 		want := callLegacy(L, "is_non_cancellable", lua.LNumber(id)) == lua.LTrue
+		if id == 1005 { // 刻意不同：舊版沒有禁言
+			want = true
+		}
 		if got := IsNonCancellable(id); got != want {
 			t.Fatalf("is_non_cancellable(%d)：Go=%v Lua=%v", id, got, want)
 		}
