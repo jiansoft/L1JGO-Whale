@@ -15,15 +15,15 @@ type Runner struct {
 	onSlowTick    func(SlowTick)
 }
 
-// SlowTick 描述一次超時的完整 tick，附上最花時間的 System 方便直接定位瓶頸。
+// SlowTick 描述一次超時的 tick 或單一階段，附上最花時間的 System 方便直接定位瓶頸。
 type SlowTick struct {
-	Total        time.Duration // 整個 tick 的耗時
+	Total        time.Duration // 整個 tick 或階段的耗時
 	Slowest      string        // 最慢 System 的型別名稱
 	SlowestPhase Phase         // 最慢 System 所在階段
 	SlowestSpent time.Duration // 最慢 System 的耗時
 }
 
-// OnSlowTick 設定超時回呼：完整 tick 耗時超過 threshold 時呼叫 fn。
+// OnSlowTick 設定超時回呼：完整 tick 或 TickPhase 耗時超過 threshold 時呼叫 fn。
 // fn 在遊戲迴圈的 goroutine 上同步執行，不可做耗時工作。
 func (r *Runner) OnSlowTick(threshold time.Duration, fn func(SlowTick)) {
 	r.slowThreshold = threshold
@@ -43,11 +43,16 @@ func (r *Runner) Register(s System) {
 
 func (r *Runner) Tick(dt time.Duration) {
 	r.ensureSorted()
+	r.run(r.systems, dt)
+}
+
+// run 依序執行 systems，超時就回報。
+func (r *Runner) run(systems []System, dt time.Duration) {
 	var slowest System
 	var slowestSpent time.Duration
 	start := time.Now()
 	last := start
-	for _, s := range r.systems {
+	for _, s := range systems {
 		s.Update(dt)
 		now := time.Now()
 		if spent := now.Sub(last); slowest == nil || spent > slowestSpent {
@@ -68,11 +73,15 @@ func (r *Runner) Tick(dt time.Duration) {
 // 讓封包處理延遲從 0~200ms 降至 0~2ms，同時保持架構合規。
 func (r *Runner) TickPhase(phase Phase, dt time.Duration) {
 	r.ensureSorted()
-	for _, s := range r.systems {
-		if s.Phase() == phase {
-			s.Update(dt)
-		}
+	first := 0
+	for first < len(r.systems) && r.systems[first].Phase() < phase {
+		first++
 	}
+	end := first
+	for end < len(r.systems) && r.systems[end].Phase() == phase {
+		end++
+	}
+	r.run(r.systems[first:end], dt)
 }
 
 func (r *Runner) ensureSorted() {

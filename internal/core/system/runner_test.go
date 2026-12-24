@@ -55,6 +55,20 @@ func TestRunnerReportsSlowTickWithSlowestSystem(t *testing.T) {
 	}
 }
 
+// 輸入階段在兩個 tick 之間單獨執行，卡住時也要回報，而且只算那個階段的 System。
+func TestRunnerReportsSlowPhase(t *testing.T) {
+	runner := NewRunner()
+	runner.Register(sleeper{PhaseInput, 20 * time.Millisecond})
+	runner.Register(sleeper{PhaseUpdate, 40 * time.Millisecond})
+	var got []SlowTick
+	runner.OnSlowTick(10*time.Millisecond, func(s SlowTick) { got = append(got, s) })
+	runner.TickPhase(PhaseInput, 0)
+	runner.TickPhase(PhaseCleanup, 0) // 沒有這個階段的 System
+	if len(got) != 1 || got[0].SlowestPhase != PhaseInput || got[0].Total >= 40*time.Millisecond {
+		t.Fatalf("應只回報輸入階段一次，got=%+v", got)
+	}
+}
+
 func TestRunnerStaysQuietWithinThreshold(t *testing.T) {
 	runner := NewRunner()
 	called := false
