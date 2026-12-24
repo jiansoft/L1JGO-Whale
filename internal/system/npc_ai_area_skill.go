@@ -1,7 +1,10 @@
 package system
 
 import (
+	"cmp"
+
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -267,6 +270,30 @@ func (s *NpcAISystem) executeNpcAreaPoisonLikeJava(npc *world.NpcInfo, summonID 
 		actionID = 1
 	}
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(npc.ID, byte(actionID)))
+	return true
+}
+
+// npcPoisonMist 在怪物前方 3×3 的格子放出毒雲 10 秒（Java: L1SkillUse 的 case 20011）。
+func (s *NpcAISystem) npcPoisonMist(npc *world.NpcInfo, target *world.PlayerInfo, cmd scripting.AICommand) bool {
+	skill := s.deps.Skills.Get(mobSkillPoisonMist)
+	if skill == nil || !npcSkillPlayerTargetAllowedLikeJava(npc, target) || target.AbsoluteBarrier ||
+		!npcSkillTargetInRangeLikeJava(npc, target, skill.Ranged) || consumeNpcSilenceForMobSkillLikeJava(npc) {
+		return false
+	}
+	for _, sk := range s.deps.MobSkills.Get(npc.NpcID) {
+		if sk.ActNo == cmd.ActNo { // 技能本身不耗魔力，要扣怪物技能表指定的量，否則會無限連放
+			npc.MP = max(0, npc.MP-int32(sk.MpConsume))
+		}
+	}
+	npc.Heading = calcNpcHeading(npc.X, npc.Y, target.X, target.Y)
+	handler.BroadcastToPlayers(s.npcNearbyPlayersLikeJava(npc), handler.BuildActionGfx(npc.ID, byte(cmp.Or(cmd.ActID, skill.ActionID))))
+	dx, dy := npcHeadingDX[npc.Heading], npcHeadingDY[npc.Heading]
+	for ahead := int32(1); ahead <= 3; ahead++ {
+		for side := int32(-1); side <= 1; side++ {
+			spawnNpcGroundEffectLikeJava(s.world, s.deps.Npcs, npc, 0, poisonMistNpc, world.GroundEffectPoisonCloud,
+				npc.X+ahead*dx-side*dy, npc.Y+ahead*dy+side*dx, 10*groundEffectTickSec)
+		}
+	}
 	return true
 }
 

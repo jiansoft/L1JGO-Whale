@@ -15,6 +15,7 @@ const (
 	cubeBalanceDamageIntervalTicks = 25
 	poisonCloudIntervalTicks       = 5
 	poisonCloudDamage              = 100
+	poisonMistDamage               = 20 // 一般怪物的毒霧（Java: L1EffectInstance.PoisonTimer）
 	cubeStatusTicks                = 40
 
 	cubeStatusIgnitionAlly  int32 = 1018
@@ -449,6 +450,10 @@ func (s *GroundEffectSystem) applyFireWallDamage(effect *world.GroundEffect) {
 }
 
 func (s *GroundEffectSystem) applyPoisonCloudDamage(effect *world.GroundEffect) {
+	damage := int16(poisonCloudDamage)
+	if effect.NpcID == poisonMistNpc {
+		damage = poisonMistDamage
+	}
 	nearby := s.world.GetNearbyPlayersInShow(effect.X, effect.Y, effect.MapID, 0, effect.ShowID)
 	for _, target := range nearby {
 		if target == nil || target.Dead || isGMInvisible(target) {
@@ -457,7 +462,7 @@ func (s *GroundEffectSystem) applyPoisonCloudDamage(effect *world.GroundEffect) 
 		if target.X != effect.X || target.Y != effect.Y {
 			continue
 		}
-		applyDamagePoisonToPlayer(target, 0, poisonCloudDamage, s.deps)
+		applyDamagePoisonToPlayer(target, 0, damage, s.deps)
 	}
 }
 
