@@ -27,7 +27,7 @@ import (
 // buildDungeonNpc 依模板建立副本內 Transient NPC。
 // 對應 Java L1Spawn.doSpawn → 設定 _showId + 直接加入世界。
 //
-// 與 createMinion / SpawnKeeper 不同處：
+// 與 createMinion 不同處：
 //   - Transient=true
 //   - ShowID=showID（AOI 隔離標籤）
 //   - RespawnDelay=0（副本 NPC 不重生，全由 Round 引擎控制）

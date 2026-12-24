@@ -358,12 +358,14 @@ type ShutdownManager interface {
 	Cancel() bool
 }
 
-// DragonDoorManager 龍門系統管理器。由 system.DragonDoorSystem 實作。
-type DragonDoorManager interface {
-	// GetAvailableCounts 取得各類型門衛可用名額（安塔瑞斯、法利昂、林德拜爾）。
-	GetAvailableCounts() (a, b, c int)
-	// SpawnKeeper 在玩家位置生成指定類型的門衛 NPC。
-	SpawnKeeper(sess *net.Session, player *world.PlayerInfo, npcID int32)
+// DragonSlayerManager 管理屠龍副本；由 system.DragonSlayerSystem 實作。
+type DragonSlayerManager interface {
+	// FreeGates 回報安塔瑞斯、法利昂、林德拜爾、巴拉卡斯有沒有空的副本。
+	FreeGates() [4]bool
+	// OpenPortal 消耗一把龍之鑰匙，在玩家面前開啟龍之門扉。
+	OpenPortal(sess *net.Session, player *world.PlayerInfo, gate int32)
+	// Talk 處理點擊龍之門扉、棲息地出入口與巨龍谷入口。
+	Talk(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo)
 }
 
 // QuestWorldManager 任務副本世界管理器（MISS-P0-003）。由 system.QuestWorldSystem 實作。

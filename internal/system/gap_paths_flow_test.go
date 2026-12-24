@@ -4,7 +4,6 @@ package system
 
 import (
 	"testing"
-	"time"
 
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
@@ -162,39 +161,5 @@ func TestNpcPolymorphSkill(t *testing.T) {
 	}
 	if dead.PolyID != 0 {
 		t.Fatal("死亡玩家不應變形")
-	}
-}
-
-// 走路型門衛：抵達目的地才停下，死亡直接結束。
-func TestDragonDoorKeeperWalks(t *testing.T) {
-	w := newFullWorld(t)
-	p := w.player(t, 1, "甲")
-	w.inField(t, p)
-	s := NewDragonDoorSystem(w.deps.World, w.deps)
-	npc := w.npc(t, 45005, p.X+1, p.Y+1)
-	k := &keeperEntry{npcObjID: npc.ID, npcID: 70932, lifetime: 1000}
-	for _, c := range []struct {
-		speed  int16
-		dx, dy int32
-	}{{0, 6, 2}, {200, -6, -2}, {1000, 1, -8}} {
-		npc.MoveSpeed = c.speed
-		k.arrived, k.moveTimer = false, 0
-		k.profile.targetX, k.profile.targetY = npc.X+c.dx, npc.Y+c.dy
-		for range 400 {
-			if k.arrived {
-				break
-			}
-			s.tickWalkingKeeper(k, npc)
-			s.Update(200 * time.Millisecond)
-		}
-		if k.moveTimer < 0 {
-			t.Fatalf("移動冷卻異常：%d", k.moveTimer)
-		}
-		w.drain()
-	}
-	npc.Dead, k.arrived = true, false
-	s.tickWalkingKeeper(k, npc)
-	if !k.arrived {
-		t.Fatal("死亡門衛應結束移動")
 	}
 }

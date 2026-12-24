@@ -6,6 +6,7 @@ import (
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/system"
 )
 
 // 龍之鑰匙在攻城戰區域內回「沒有任何事情發生」（79），不開龍門選單。
@@ -16,6 +17,7 @@ func TestDragonKeyRefusedInWarArea(t *testing.T) {
 		t.Fatal(err)
 	}
 	deps.Castles = castles
+	deps.DragonSlayer = system.NewDragonSlayerSystem(deps)
 	p, sess := newPlayer(t, deps, 1, "甲")
 	key := give(t, deps, p, 47010, 1)
 	p.MapID, p.X, p.Y = 4, 33100, 32730 // 肯特城攻城範圍

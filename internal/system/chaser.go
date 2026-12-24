@@ -85,13 +85,10 @@ func chaserHit(player *world.PlayerInfo, targetID int32, deps *handler.Deps) boo
 	}
 	if npc != nil {
 		dmg := calcWeaponSkillDmgReduction(player, npc, chaserDamage(player), chaser.attr)
-		if npcImmuneToPlayer(player, npc) {
-			dmg = 0
-		}
 		nearby := deps.World.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 		handler.BroadcastToPlayers(nearby, buildEffectLocation(npc.X, npc.Y, chaser.gfx))
 		handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(npc.ID, 2))
-		if hurt := min(int32(dmg), npc.HP-1); hurt > 0 {
+		if hurt := min(playerDamageToNpc(player, npc, int32(dmg)), npc.HP-1); hurt > 0 {
 			npc.HP -= hurt
 			AddPlayerHateLikeJava(deps.World, npc, player, hurt)
 			handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, int16(npc.HP*100/max(npc.MaxHP, 1))))

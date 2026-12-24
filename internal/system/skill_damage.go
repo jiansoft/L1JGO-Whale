@@ -350,9 +350,7 @@ func (s *SkillSystem) applyAreaSkillDamageToNpc(sess *net.Session, player *world
 	if npcRejectsDamageWhileHiddenLikeJava(npc) {
 		dmg = 0
 	}
-	if dmg > 0 && npcImmuneToPlayer(player, npc) {
-		dmg = 0
-	}
+	dmg = playerDamageToNpc(player, npc, dmg)
 	if dmg > 0 && !(skill.DamageValue == 0 && skill.DamageDice == 0) {
 		dmg = s.applyNpcKirtasMirrorMagicDamageLikeJava(player, npc, dmg, nearby)
 	}
@@ -721,9 +719,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			if blockDmg || npcRejectsDamageWhileHiddenLikeJava(t.npc) {
 				dmg = 0
 			}
-			if dmg > 0 && npcImmuneToPlayer(player, t.npc) {
-				dmg = 0
-			}
+			dmg = playerDamageToNpc(player, t.npc, dmg)
 			if dmg > 0 && !isPhysicalSkill {
 				dmg = s.applyNpcKirtasMirrorMagicDamageLikeJava(player, t.npc, dmg, nearby)
 			}

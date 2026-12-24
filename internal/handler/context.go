@@ -86,7 +86,7 @@ type Deps struct {
 	PolyRace         PolyRaceManager     // 寵物競速（filled after PolyRaceSystem is created）
 	Town             TownManager         // 村莊居民（filled after TownSystem is created）
 	Towns            *data.TownTable     // 村莊的落點與 NPC
-	DragonDoor       DragonDoorManager   // filled after DragonDoorSystem is created
+	DragonSlayer     DragonSlayerManager // filled after DragonSlayerSystem is created
 	QuestWorld       QuestWorldManager   // filled after QuestWorldSystem is created (MISS-P0-003)
 	WorldLeaver      WorldLeaver         // 離開世界的收拾與存檔（filled after InputSystem is created）
 	Sessions         SessionManager      // 踢人與封鎖（filled after InputSystem is created）

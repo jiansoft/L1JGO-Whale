@@ -144,9 +144,7 @@ func (s *SkillSystem) applySelfAreaSkillDamageToNpcNoVisual(sess *net.Session, p
 	if dmg < 0 {
 		dmg = 0
 	}
-	if dmg > 0 && npcImmuneToPlayer(player, npc) {
-		dmg = 0
-	}
+	dmg = playerDamageToNpc(player, npc, dmg)
 	if dmg > 0 && !(skill.DamageValue == 0 && skill.DamageDice == 0) {
 		dmg = s.applyNpcKirtasMirrorMagicDamageLikeJava(player, npc, dmg, nearby)
 	}

@@ -724,6 +724,9 @@ func sendRestoredBuffIcons(player *world.PlayerInfo, deps *Deps) {
 	}
 	sess := player.Session
 	for _, buff := range player.ActiveBuffs {
+		if SendBloodstain(sess, buff.SkillID, buff.TicksLeft/300) {
+			continue // 長達三天，秒數放不進一般圖示的欄位
+		}
 		remainSec := uint16(buff.TicksLeft / 5)
 		if remainSec == 0 {
 			continue

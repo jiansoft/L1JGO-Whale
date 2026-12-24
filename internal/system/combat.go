@@ -223,9 +223,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		harvestGuardian(s.deps, player, npc, time.Now())
 		damage = 0
 	}
-	if damage > 0 && npcImmuneToPlayer(player, npc) {
-		damage = 0
-	}
+	damage = playerDamageToNpc(player, npc, damage)
 	if s.tryNpcCounterBarrierAgainstPlayerLikeJava(player, npc, weaponType, damage, nearby) {
 		damage = 0
 	}
@@ -564,9 +562,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 	if !result.IsHit {
 		damage = 0
 	}
-	if damage > 0 && npcImmuneToPlayer(player, npc) {
-		damage = 0
-	}
+	damage = playerDamageToNpc(player, npc, damage)
 	damage = strikerGaleRangedDamageToNpc(npc, damage)
 	// 黑妖燃燒鬥志（102）：Java L1AttackPc.BuffDmgUp 在 calcNpcDamage 涵蓋近戰與遠程，
 	// 弓矢攻擊命中時 15% 機率 1.5x 傷害；DOUBLE_BREAK 由 doubleBreakChance("bow")=0 自然排除。

@@ -192,12 +192,15 @@ func (s *SkillSystem) CancelAllBuffs(target *world.PlayerInfo) {
 	s.cancelAllBuffs(target)
 }
 
-// ClearAllBuffsOnDeath implements handler.SkillManager — 死亡時清除所有 buff（含不可取消的）。
+// ClearAllBuffsOnDeath implements handler.SkillManager — 死亡時清除所有 buff（含不可取消的），只保留龍之血痕。
 func (s *SkillSystem) ClearAllBuffsOnDeath(target *world.PlayerInfo) {
 	if target.ActiveBuffs == nil {
 		return
 	}
 	for skillID, buff := range target.ActiveBuffs {
+		if skillID == bloodstainAntharas || skillID == bloodstainFafurion {
+			continue // 死亡洗不掉，否則馬上能再進副本
+		}
 		s.revertBuffStats(target, buff)
 		delete(target.ActiveBuffs, skillID)
 		s.cancelBuffIcon(target, skillID)

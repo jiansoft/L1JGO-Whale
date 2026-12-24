@@ -95,6 +95,11 @@ func HandleNpcTalk(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	if npc.Impl == "L1DragonPortal" && deps.DragonSlayer != nil {
+		deps.DragonSlayer.Talk(sess, player, npc)
+		return
+	}
+
 	// 欄位開放專家 史奈普：客戶端沒有他的對話頁，點擊直接詢問是否開通下一個戒指欄
 	if npc.NpcID == slotNpcID {
 		action := "a"

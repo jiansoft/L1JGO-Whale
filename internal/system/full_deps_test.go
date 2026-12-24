@@ -187,7 +187,7 @@ func newFullWorld(t *testing.T) *fullWorld {
 	deps.Summon = NewSummonSystem(deps)
 	deps.MapTimer = NewMapTimerSystem(deps.World, deps)
 	deps.HauntedHouse = NewHauntedHouseSystem(deps.World, deps)
-	deps.DragonDoor = NewDragonDoorSystem(deps.World, deps)
+	deps.DragonSlayer = NewDragonSlayerSystem(deps)
 	deps.Ranking = NewRankingSystem(deps.World, deps)
 	deps.Fishing = NewFishingSystem(deps)
 	w.npcAI = NewNpcAISystem(deps.World, deps)

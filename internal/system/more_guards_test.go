@@ -17,13 +17,6 @@ func TestEquipAndDoorGuardsWithoutWorld(t *testing.T) {
 	e.sendWeaponBraveClearToAll(p)
 	e.sendHasteItemSpeedToAll(nil, p, 1, 10)
 	(&EquipSystem{}).sendWeaponBraveClearToAll(p)
-
-	d := &DragonDoorSystem{deps: &handler.Deps{}}
-	d.SpawnKeeper(nil, p, 1)
-	a, b, c := d.GetAvailableCounts()
-	if a < 0 || b < 0 || c < 0 {
-		t.Errorf("可用數量不可為負：%d %d %d", a, b, c)
-	}
 }
 
 func TestCompanionHpMeterRatio(t *testing.T) {
