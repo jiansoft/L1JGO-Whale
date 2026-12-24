@@ -46,6 +46,11 @@ func TestGiveItemRefusals(t *testing.T) {
 	offer(npcObj, potion.ObjectID)
 	keep("不是馴服道具")
 
+	deps.World.AddFurnitureNpc(potion.ObjectID, 901)
+	offer(npcObj, potion.ObjectID)
+	keep("還擺著的家具")
+	deps.World.RemoveFurnitureNpc(potion.ObjectID)
+
 	p.X = 32000
 	offer(npcObj, potion.ObjectID)
 	keep("太遠")

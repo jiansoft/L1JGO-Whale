@@ -201,6 +201,16 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 		"teleporturlh", "teleporturli", "teleporturlj", "teleporturlk":
 		handleTeleportURLGeneric(sess, npc.NpcID, objID, action, deps)
 
+	// 寵物保管所
+	case "depositnpc":
+		if deps.PetLife != nil {
+			deps.PetLife.DepositPets(player)
+		}
+	case "withdrawnpc":
+		if deps.PetLife != nil {
+			deps.PetLife.OpenPetList(sess, player, objID)
+		}
+
 	// Warehouse — 個人帳號倉庫
 	case "retrieve":
 		deps.Warehouse.OpenWarehouse(sess, player, objID, WhTypePersonal)

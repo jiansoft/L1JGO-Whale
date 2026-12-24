@@ -2,6 +2,8 @@ package persist
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // PetRow represents a persisted pet record keyed by amulet item object ID.
@@ -43,6 +45,17 @@ func (r *PetRepo) LoadByItemObjID(ctx context.Context, itemObjID int32) (*PetRow
 		return nil, err
 	}
 	return &p, nil
+}
+
+// LoadByItemObjIDs 一次讀取多個項圈的寵物，沒有寵物的項圈會略過。
+func (r *PetRepo) LoadByItemObjIDs(ctx context.Context, itemObjIDs []int32) ([]PetRow, error) {
+	rows, err := r.db.Pool.Query(ctx,
+		`SELECT item_obj_id, obj_id, npc_id, name, level, hp, hpmax, mp, mpmax, exp, lawful
+		 FROM character_pets WHERE item_obj_id = ANY($1) ORDER BY item_obj_id`, itemObjIDs)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[PetRow])
 }
 
 // Save inserts or updates a pet record (upsert by item_obj_id).

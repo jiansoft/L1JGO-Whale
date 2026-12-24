@@ -240,6 +240,8 @@ type MailManager interface {
 	SendMail(sess *net.Session, player *world.PlayerInfo, receiverName string, rawText []byte)
 	// SendClanMail 寄出血盟信件給全體盟員。
 	SendClanMail(sess *net.Session, player *world.PlayerInfo, clanName string, rawText []byte)
+	// SendLetter 用信紙寄信，寄出後消耗一張。
+	SendLetter(sess *net.Session, player *world.PlayerInfo, paper *world.InvItem, receiver string, rawText []byte)
 	// DeleteMail 刪除單封信件。
 	DeleteMail(sess *net.Session, player *world.PlayerInfo, mailID int32, subtype byte)
 	// MoveToStorage 搬移信件至保管箱。
@@ -292,6 +294,12 @@ type PetLifecycleManager interface {
 	DismissPet(pet *world.PetInfo, player *world.PlayerInfo)
 	// CollectPet 收回寵物至項圈（儲存 DB）。
 	CollectPet(pet *world.PetInfo, player *world.PlayerInfo)
+	// DepositPets 把身邊的寵物全部收回項圈（寵物保管所）。
+	DepositPets(player *world.PlayerInfo)
+	// OpenPetList 顯示可以領取的寵物（寵物保管所）。
+	OpenPetList(sess *net.Session, player *world.PlayerInfo, npcObjID int32)
+	// WithdrawPets 領出指定項圈的寵物並收費（寵物保管所）。
+	WithdrawPets(sess *net.Session, player *world.PlayerInfo, collarIDs []int32)
 	// PetDie 處理寵物死亡（經驗懲罰、動畫）。
 	PetDie(pet *world.PetInfo)
 	// AddPetExp 增加寵物經驗值並處理升級。

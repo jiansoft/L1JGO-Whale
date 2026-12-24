@@ -344,6 +344,14 @@ func copyWarehouseCacheState(dst *world.InvItem, wc *world.WarehouseCache) {
 	dst.RemainTime = wc.RemainTime
 }
 
+// warehouseLimit 回傳倉庫最多能放幾種道具，0 代表不限制。
+func (s *WarehouseSystem) warehouseLimit(whType int16) int {
+	if whType == handler.WhTypeClan {
+		return s.deps.Config.Gameplay.WarehouseClanLimit
+	}
+	return s.deps.Config.Gameplay.WarehousePersonalLimit
+}
+
 // handleWarehouseDeposit 將物品從玩家背包移至倉庫。
 func (s *WarehouseSystem) handleWarehouseDeposit(sess *net.Session, r *packet.Reader, count int, player *world.PlayerInfo, whType int16) {
 	if count <= 0 || count > 100 {
@@ -434,6 +442,12 @@ nextOrder:
 				}
 				continue
 			}
+		}
+
+		// 沒有同種道具可以疊時才會多佔一格（Java: L1Inventory.checkAddItemToWarehouse）
+		if limit := s.warehouseLimit(whType); limit > 0 && len(player.WarehouseItems) >= limit {
+			handler.SendServerMessage(sess, 75) // 沒有多餘的空間可以儲存。
+			break
 		}
 
 		// 新增倉庫物品

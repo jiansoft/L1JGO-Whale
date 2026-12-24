@@ -58,6 +58,7 @@ type Deps struct {
 	BoardRepo        *persist.BoardRepo
 	MailRepo         *persist.MailRepo
 	PetRepo          *persist.PetRepo
+	Furniture        *persist.FurnitureRepo // 擺在盟屋的家具
 	PetTypes         *data.PetTypeTable
 	PetItems         *data.PetItemTable
 	Dolls            *data.DollTable

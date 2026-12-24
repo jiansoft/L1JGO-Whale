@@ -70,14 +70,64 @@ func (s *MailSystem) ReadMail(sess *net.Session, player *world.PlayerInfo, mailI
 
 // SendMail 寄出一封一般信件。
 func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, receiverName string, rawText []byte) {
+	s.sendMail(sess, player, receiverName, rawText, nil)
+}
+
+// SendLetter 用信紙寄信，不收金幣，寄出後消耗一張；血盟的信紙寄給指定血盟的全體盟員。
+// Java（C_ItemUSe writeLetter、writeClanLetter）是把一張寫好的信紙交給對方，
+// 但 3.80C 客戶端只能在信箱裡閱讀，所以直接送進信箱。
+func (s *MailSystem) SendLetter(sess *net.Session, player *world.PlayerInfo, paper *world.InvItem, receiver string, rawText []byte) {
+	if paper.ItemID != handler.ClanLetterPaper {
+		s.sendMail(sess, player, receiver, rawText, paper)
+		return
+	}
+	clan := s.deps.World.Clans.GetClanByName(receiver)
+	if clan == nil {
+		handler.SendServerMessage(sess, 434) // 沒有收信者。
+		return
+	}
+	s.sendClanMail(sess, player, clan, rawText, paper)
+}
+
+// payPostage 收取寄信的代價：有信紙就消耗一張，沒有就扣金幣。
+func (s *MailSystem) payPostage(sess *net.Session, player *world.PlayerInfo, paper *world.InvItem) {
+	if paper == nil {
+		chargeMailFee(sess, player, int32(s.deps.Config.Gameplay.MailSendCost))
+		return
+	}
+	consumePlayerItem(sess, player, paper, 1)
+	player.Dirty = true
+}
+
+// canPayPostage 檢查付不付得起寄信費，用信紙寄不收金幣。
+func (s *MailSystem) canPayPostage(sess *net.Session, player *world.PlayerInfo, paper *world.InvItem) bool {
+	if paper == nil && player.Inv.GetAdena() < int32(s.deps.Config.Gameplay.MailSendCost) {
+		handler.SendServerMessage(sess, 189) // "金幣不足。"
+		return false
+	}
+	return true
+}
+
+// sendMailResult 回報寄信結果。用信紙寄信時沒有開著信件視窗，改用系統訊息。
+func sendMailResult(sess *net.Session, paper *world.InvItem, success bool) {
+	switch {
+	case paper == nil:
+		handler.SendMailResult(sess, 0x20, success)
+	case success:
+		handler.SendServerMessage(sess, 1239) // 已將信件送出了。
+	default:
+		handler.SendServerMessage(sess, 3082) // 信件遭阻擋無法寄出
+	}
+}
+
+// sendMail 寄出一封一般信件，paper 是用來寫信的信紙，從信箱寄出時為 nil。
+func (s *MailSystem) sendMail(sess *net.Session, player *world.PlayerInfo, receiverName string, rawText []byte, paper *world.InvItem) {
 	// 解析主旨與內文
 	subject, content := parseMailText(rawText)
 
 	// 寄信費在信件寫入成功後才收，伺服器端故障不讓玩家損失金幣。
-	// Java C_Mail 是先扣款再查收件人，查無此人與信箱已滿照樣收費，這裡保留。
-	cost := int32(s.deps.Config.Gameplay.MailSendCost)
-	if player.Inv.GetAdena() < cost {
-		handler.SendServerMessage(sess, 189) // "金幣不足。"
+	// Java C_Mail 是先扣款再查收件人，查無此人與信箱已滿照樣收費，這裡保留；信紙則是寄出才消耗。
+	if !s.canPayPostage(sess, player, paper) {
 		return
 	}
 
@@ -95,12 +145,14 @@ func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, recei
 		charRow, err := s.deps.CharRepo.LoadByName(ctx, receiverName)
 		if err != nil {
 			s.deps.Log.Error("查詢收件人失敗", zap.Error(err))
-			handler.SendMailResult(sess, 0x20, false)
+			sendMailResult(sess, paper, false)
 			return
 		}
 		if charRow == nil {
-			chargeMailFee(sess, player, cost)
-			handler.SendServerMessage(sess, 109) // "沒有這個人。"
+			if paper == nil {
+				s.payPostage(sess, player, nil)
+			}
+			handler.SendServerMessageArgs(sess, 109, receiverName) // 沒有叫%0的人。
 			return
 		}
 		receiverCharID = charRow.ID
@@ -110,12 +162,16 @@ func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, recei
 	count, err := s.deps.MailRepo.CountByInbox(ctx, receiverCharID, handler.MailTypeNormal)
 	if err != nil {
 		s.deps.Log.Error("查詢收件箱數量失敗", zap.Error(err))
-		handler.SendMailResult(sess, 0x20, false)
+		sendMailResult(sess, paper, false)
 		return
 	}
 	if count >= s.deps.Config.Gameplay.MailMaxPerBox {
-		chargeMailFee(sess, player, cost)
-		handler.SendMailResult(sess, 0x20, false)
+		if paper == nil {
+			s.payPostage(sess, player, nil)
+			sendMailResult(sess, nil, false)
+		} else {
+			handler.SendServerMessage(sess, 1261) // 信箱已滿，無法再收信件。
+		}
 		return
 	}
 
@@ -135,7 +191,7 @@ func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, recei
 	senderMailID, err := s.deps.MailRepo.Write(ctx, senderMail)
 	if err != nil {
 		s.deps.Log.Error("寫入寄件備份失敗", zap.Error(err))
-		handler.SendMailResult(sess, 0x20, false)
+		sendMailResult(sess, paper, false)
 		return
 	}
 
@@ -153,11 +209,11 @@ func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, recei
 	receiverMailID, err := s.deps.MailRepo.Write(ctx, receiverMail)
 	if err != nil {
 		s.deps.Log.Error("寫入收件信失敗", zap.Error(err))
-		handler.SendMailResult(sess, 0x20, false)
+		sendMailResult(sess, paper, false)
 		return
 	}
 
-	chargeMailFee(sess, player, cost)
+	s.payPostage(sess, player, paper)
 
 	// 通知寄件者（備份）
 	handler.SendMailNotify(sess, player.Name, senderMailID, true, subject)
@@ -172,7 +228,7 @@ func (s *MailSystem) SendMail(sess *net.Session, player *world.PlayerInfo, recei
 	s.deps.Log.Info(fmt.Sprintf("信件寄出  寄件=%s  收件=%s  senderID=%d  receiverID=%d",
 		player.Name, receiverName, senderMailID, receiverMailID))
 
-	handler.SendMailResult(sess, 0x20, true)
+	sendMailResult(sess, paper, true)
 }
 
 // DeleteMail 刪除單封信件。
@@ -331,9 +387,12 @@ func (s *MailSystem) SendClanMail(sess *net.Session, player *world.PlayerInfo, c
 	if clan == nil || clan.ClanName != clanName {
 		return
 	}
-	cost := int32(s.deps.Config.Gameplay.MailSendCost)
-	if player.Inv.GetAdena() < cost {
-		handler.SendServerMessage(sess, 189) // 金幣不足
+	s.sendClanMail(sess, player, clan, rawText, nil)
+}
+
+// sendClanMail 把信寄給血盟的每一位盟員，paper 是用來寫信的信紙，從信箱寄出時為 nil。
+func (s *MailSystem) sendClanMail(sess *net.Session, player *world.PlayerInfo, clan *world.ClanInfo, rawText []byte, paper *world.InvItem) {
+	if !s.canPayPostage(sess, player, paper) {
 		return
 	}
 
@@ -367,7 +426,10 @@ func (s *MailSystem) SendClanMail(sess *net.Session, player *world.PlayerInfo, c
 		}
 	}
 	if sent > 0 {
-		chargeMailFee(sess, player, cost)
+		s.payPostage(sess, player, paper)
 	}
-	s.deps.Log.Info(fmt.Sprintf("血盟信件寄出  寄件=%s  血盟=%s  收件人數=%d", player.Name, clanName, sent))
+	if paper != nil {
+		sendMailResult(sess, paper, sent > 0)
+	}
+	s.deps.Log.Info(fmt.Sprintf("血盟信件寄出  寄件=%s  血盟=%s  收件人數=%d", player.Name, clan.ClanName, sent))
 }

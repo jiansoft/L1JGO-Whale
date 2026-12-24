@@ -276,7 +276,16 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `world_chat_min_level` | `30` | 世界與交易頻道的最低等級；`0` 代表不限制 |
 | `whisper_min_level` | `5` | 密語的最低等級；`0` 代表不限制 |
 
-GM 不受限制。`[gameplay]` 的其他設定請看 `config/server.toml` 裡的說明。
+GM 不受限制。
+
+### [gameplay] 倉庫上限
+
+| 設定 | 預設值 | 說明 |
+|------|--------|------|
+| `warehouse_personal_limit` | `150` | 個人、精靈與角色專屬倉庫最多放幾種道具；`0` 代表不限制 |
+| `warehouse_clan_limit` | `200` | 血盟倉庫最多放幾種道具；`0` 代表不限制 |
+
+`[gameplay]` 的其他設定請看 `config/server.toml` 裡的說明。
 
 ### [announcement] 公告
 

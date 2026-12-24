@@ -60,13 +60,19 @@ func HandleGiveItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 
 	// 寵物項圈保護 — 不可給出正在使用的寵物項圈（Java: pet collar check）
-	if isPetCollar(invItem.ItemID) {
+	if IsPetCollar(invItem.ItemID) {
 		for _, pet := range deps.World.GetPetsByOwner(player.CharID) {
 			if pet.ItemObjID == invItem.ObjectID {
 				sendServerMessage(sess, 210) // 不可轉移
 				return
 			}
 		}
+	}
+
+	// 還擺在盟屋的家具要先收回來，否則會被寵物吃掉
+	if deps.World.GetFurnitureNpc(invItem.ObjectID) != 0 {
+		sendServerMessage(sess, 66) // 已經使用中。
+		return
 	}
 
 	// 目標是自己的寵物 → 委派給 PetLife

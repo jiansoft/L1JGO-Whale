@@ -1,7 +1,11 @@
 package handler
 
 import (
+	"context"
+	"time"
+
 	"github.com/l1jgo/server/internal/net"
+	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
@@ -108,46 +112,22 @@ func HandleFurnitureUse(sess *net.Session, player *world.PlayerInfo, invItem *wo
 	}
 
 	// 生成家具 NPC
-	spawnFurnitureNpc(sess, player, invItem.ObjectID, npcTemplateID, deps)
+	spawnFurnitureNpc(player, invItem.ObjectID, npcTemplateID, deps)
 }
 
-// spawnFurnitureNpc 在玩家位置生成家具 NPC。
-func spawnFurnitureNpc(sess *net.Session, player *world.PlayerInfo, itemObjID, npcTemplateID int32, deps *Deps) {
-	tmpl := deps.Npcs.Get(npcTemplateID)
-	if tmpl == nil {
-		deps.Log.Warn("家具 NPC 模板不存在", zap.Int32("npcID", npcTemplateID))
+// spawnFurnitureNpc 在玩家面前擺出家具並存檔。
+func spawnFurnitureNpc(player *world.PlayerInfo, itemObjID, npcTemplateID int32, deps *Deps) {
+	f := persist.Furniture{ItemObjID: itemObjID, NpcID: npcTemplateID, X: player.X, Y: player.Y, MapID: player.MapID}
+	if player.Heading == 0 {
+		f.Y--
+	} else if player.Heading == 2 {
+		f.X++
+	}
+	npc := addFurniture(f, player.ShowID, deps)
+	if npc == nil {
 		return
 	}
-	x, y := player.X, player.Y
-	if player.Heading == 0 {
-		y--
-	} else if player.Heading == 2 {
-		x++
-	}
-
-	npc := &world.NpcInfo{
-		ID:                 world.NextNpcID(),
-		NpcID:              tmpl.NpcID,
-		Impl:               "L1FurnitureInstance",
-		GfxID:              tmpl.GfxID,
-		Name:               tmpl.Name,
-		NameID:             tmpl.NameID,
-		Level:              tmpl.Level,
-		X:                  x,
-		Y:                  y,
-		MapID:              player.MapID,
-		Heading:            0,
-		HP:                 tmpl.HP,
-		MaxHP:              tmpl.HP,
-		MP:                 tmpl.MP,
-		MaxMP:              tmpl.MP,
-		ShowID:             player.ShowID,
-		FurnitureItemObjID: itemObjID,
-		RespawnDelay:       0, // 不重生
-	}
-
-	deps.World.AddNpc(npc)
-	deps.World.AddFurnitureNpc(itemObjID, npc.ID)
+	storeFurniture(deps, itemObjID, func(ctx context.Context) error { return deps.Furniture.Save(ctx, f) })
 
 	nearby := deps.World.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 	for _, viewer := range nearby {
@@ -161,8 +141,68 @@ func spawnFurnitureNpc(sess *net.Session, player *world.PlayerInfo, itemObjID, n
 	)
 }
 
-// removeFurnitureNpc 移除家具 NPC。
+// RestoreFurniture 在啟動時把家具擺回原位，回傳擺了幾件（Java: FurnitureSpawnTable）。
+func RestoreFurniture(ctx context.Context, deps *Deps) (int, error) {
+	list, err := deps.Furniture.LoadAll(ctx)
+	if err != nil {
+		return 0, err
+	}
+	placed := 0
+	for _, f := range list {
+		if addFurniture(f, 0, deps) != nil {
+			placed++
+		}
+	}
+	return placed, nil
+}
+
+// storeFurniture 更新家具的存檔；失敗只記錄，影響是重啟後位置不對，要重新擺。
+func storeFurniture(deps *Deps, itemObjID int32, write func(ctx context.Context) error) {
+	if deps.Furniture == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := write(ctx); err != nil {
+		deps.Log.Error("家具存檔失敗", zap.Int32("itemObjID", itemObjID), zap.Error(err))
+	}
+}
+
+// addFurniture 把家具放進世界，模板不存在時回傳 nil。
+func addFurniture(f persist.Furniture, showID int32, deps *Deps) *world.NpcInfo {
+	tmpl := deps.Npcs.Get(f.NpcID)
+	if tmpl == nil {
+		deps.Log.Warn("家具 NPC 模板不存在", zap.Int32("npcID", f.NpcID))
+		return nil
+	}
+	npc := &world.NpcInfo{
+		ID:                 world.NextNpcID(),
+		NpcID:              tmpl.NpcID,
+		Impl:               "L1FurnitureInstance",
+		GfxID:              tmpl.GfxID,
+		Name:               tmpl.Name,
+		NameID:             tmpl.NameID,
+		Level:              tmpl.Level,
+		X:                  f.X,
+		Y:                  f.Y,
+		MapID:              f.MapID,
+		Heading:            0,
+		HP:                 tmpl.HP,
+		MaxHP:              tmpl.HP,
+		MP:                 tmpl.MP,
+		MaxMP:              tmpl.MP,
+		ShowID:             showID,
+		FurnitureItemObjID: f.ItemObjID,
+		RespawnDelay:       0, // 不重生
+	}
+	deps.World.AddNpc(npc)
+	deps.World.AddFurnitureNpc(f.ItemObjID, npc.ID)
+	return npc
+}
+
+// removeFurnitureNpc 移除家具 NPC 與存檔。
 func removeFurnitureNpc(npcObjID, itemObjID int32, deps *Deps) {
+	storeFurniture(deps, itemObjID, func(ctx context.Context) error { return deps.Furniture.Delete(ctx, itemObjID) })
 	npc := deps.World.GetNpc(npcObjID)
 	if npc == nil {
 		deps.World.RemoveFurnitureNpc(itemObjID)

@@ -49,7 +49,7 @@ func TestSpawnFurnitureNpcUsesYiweiFacingTileAndSameShowLikeJava(t *testing.T) {
 		Log:   zap.NewNop(),
 	}
 
-	spawnFurnitureNpc(player.Session, player, 7101, 80109, deps)
+	spawnFurnitureNpc(player, 7101, 80109, deps)
 
 	npcObjID := ws.GetFurnitureNpc(7101)
 	npc := ws.GetNpc(npcObjID)

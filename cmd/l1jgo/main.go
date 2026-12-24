@@ -603,6 +603,7 @@ func run() (runErr error) {
 		BoardRepo:        boardRepo,
 		MailRepo:         mailRepo,
 		PetRepo:          petRepo,
+		Furniture:        persist.NewFurnitureRepo(db),
 		PetTypes:         petTypeTable,
 		PetItems:         petItemTable,
 		Dolls:            dollTable,
@@ -878,6 +879,15 @@ func run() (runErr error) {
 		}
 	}
 	deps.DragonSlayer = dragonSlayerSys
+	{
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		placed, err := handler.RestoreFurniture(ctx, deps)
+		cancel()
+		if err != nil {
+			return fmt.Errorf("load furniture: %w", err)
+		}
+		log.Info("盟屋家具已擺回原位", zap.Int("數量", placed))
+	}
 	runner.Register(dragonSlayerSys)
 	runner.Register(system.NewNpcChatSystem(worldState, deps))
 	runner.Register(system.NewGroundItemSystem(worldState))

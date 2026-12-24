@@ -146,6 +146,51 @@ func TestWarehouseRejectsInvalidRequests(t *testing.T) {
 	}
 }
 
+// 倉庫滿了不能再放新的道具，但能疊的仍可放；已經超過上限的道具不受影響，0 代表不限制。
+func TestWarehouseLimit(t *testing.T) {
+	s, deps := newWarehouseFlow(t)
+	deps.Config.Gameplay.WarehousePersonalLimit = 2
+	p, sess := newFlowPlayer(t, deps, 1, "甲")
+	potion := give(t, deps, p, itemPotion, 10)
+	var daggers []*world.InvItem
+	for range 3 {
+		daggers = append(daggers, give(t, deps, p, itemDagger, 1))
+	}
+	put := func(items ...*world.InvItem) {
+		t.Helper()
+		values := make([]int32, 0, 2*len(items))
+		for _, it := range items {
+			values = append(values, it.ObjectID, 1)
+		}
+		s.HandleWarehouseOp(sess, dwords(values...), opDeposit, len(items), p)
+	}
+	put(potion, daggers[0])
+	drainSkillTestPackets(sess)
+	put(daggers[1])
+	if total(p, itemDagger) != 2 || !hasServerMessage(drainSkillTestPackets(sess), 75) {
+		t.Fatalf("滿了要拒絕並說明，背包匕首=%d", total(p, itemDagger))
+	}
+	put(potion)
+	if cached(p, itemPotion).Count != 2 {
+		t.Fatal("能疊的道具不受上限影響")
+	}
+	deps.Config.Gameplay.WarehousePersonalLimit = 1
+	put(daggers[1])
+	if total(p, itemDagger) != 2 || len(p.WarehouseItems) != 2 {
+		t.Fatal("已經超過上限的道具要保留，也不能再放")
+	}
+	deps.Config.Gameplay.WarehousePersonalLimit = 0
+	put(daggers[1], daggers[2])
+	if total(p, itemDagger) != 0 {
+		t.Fatal("0 代表不限制")
+	}
+
+	deps.Config.Gameplay.WarehouseClanLimit = 3
+	if personal, clan := s.warehouseLimit(handler.WhTypeElf), s.warehouseLimit(handler.WhTypeClan); personal != 0 || clan != 3 {
+		t.Fatalf("精靈倉庫用個人上限、血盟倉庫另外設定：%d %d", personal, clan)
+	}
+}
+
 func TestElfAndCharacterWarehouses(t *testing.T) {
 	s, deps := newWarehouseFlow(t)
 	p, sess := newFlowPlayer(t, deps, 1, "甲")

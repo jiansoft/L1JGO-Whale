@@ -73,6 +73,8 @@ mail_max_per_box = 40              # 每類信箱上限
 clan_alliance = true               # 允許血盟君主聯合血盟（Java ClanAlliance）
 warehouse_personal_fee = 30        # 個人倉庫提領費（金幣）
 warehouse_elf_fee = 2              # 精靈倉庫提領費（秘銀數量）
+warehouse_personal_limit = 150     # 個人、精靈與角色專屬倉庫最多放幾種道具（0=不限制）
+warehouse_clan_limit = 200         # 血盟倉庫最多放幾種道具（0=不限制）
 repair_cost_per_durability = 200   # 修理費用（每點耐久金幣）
 world_chat_min_food = 6            # 世界頻道最低飽食度
 world_chat_food_cost = 5           # 世界頻道消耗飽食度

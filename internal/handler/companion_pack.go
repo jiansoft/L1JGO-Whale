@@ -412,19 +412,6 @@ func sendPetEquipUpdate(sess *net.Session, pet *world.PetInfo, equipMode byte, e
 	sess.Send(w.Bytes())
 }
 
-// sendPetList sends S_PetList (opcode 83) listing available pet amulets for withdrawal.
-// Java: S_PetList uses S_OPCODE_SELECTLIST with price constant 0x46.
-func sendPetList(sess *net.Session, amulets []*world.InvItem) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_SELECTLIST)
-	w.WriteD(0x46) // price constant (always 0x46 for pets)
-	w.WriteH(uint16(len(amulets)))
-	for _, item := range amulets {
-		w.WriteD(item.ObjectID)
-		w.WriteC(1) // count (always 1 per amulet)
-	}
-	sess.Send(w.Bytes())
-}
-
 // sendSelectTarget sends S_SelectTarget (opcode 54) to client.
 // Prompts the client to enter target selection mode for pet attack command.
 // Java: S_SelectTarget — D(petID) C(0) C(0) C(0).

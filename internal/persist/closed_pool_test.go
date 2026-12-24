@@ -76,6 +76,8 @@ func TestRepositoriesReportClosedPool(t *testing.T) {
 		"信件讀取":     func() error { _, e := NewMailRepo(closed).LoadByInbox(ctx, 1, 0); return e },
 		"寵物讀取":     func() error { _, e := NewPetRepo(closed).LoadByItemObjID(ctx, 1); return e },
 		"寵物存檔":     func() error { return NewPetRepo(closed).Save(ctx, &PetRow{}) },
+		"寵物清單":     func() error { _, e := NewPetRepo(closed).LoadByItemObjIDs(ctx, []int32{1}); return e },
+		"家具讀取":     func() error { _, e := NewFurnitureRepo(closed).LoadAll(ctx); return e },
 		"任務讀取":     func() error { _, e := NewQuestRepo(closed).LoadAll(ctx, 1); return e },
 		"賽跑讀取":     func() error { _, e := NewRaceRepo(closed).LoadAll(ctx); return e },
 		"倉庫讀取":     func() error { _, e := wh.Load(ctx, "x", 3); return e },

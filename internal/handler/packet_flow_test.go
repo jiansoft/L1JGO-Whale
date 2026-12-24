@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -338,6 +339,9 @@ func (s *mailSpy) SendMail(_ *l1net.Session, _ *world.PlayerInfo, to string, _ [
 }
 func (s *mailSpy) SendClanMail(_ *l1net.Session, _ *world.PlayerInfo, name string, _ []byte) {
 	s.add("clan:" + name)
+}
+func (s *mailSpy) SendLetter(_ *l1net.Session, _ *world.PlayerInfo, _ *world.InvItem, to string, text []byte) {
+	s.add(fmt.Sprintf("letter:%s:%d", to, len(text)))
 }
 func (s *mailSpy) DeleteMail(*l1net.Session, *world.PlayerInfo, int32, byte)    { s.add("delete") }
 func (s *mailSpy) MoveToStorage(*l1net.Session, *world.PlayerInfo, int32, byte) { s.add("store") }
