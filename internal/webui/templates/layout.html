@@ -77,7 +77,7 @@ header.topbar{
 nav.topnav{display:flex;align-items:center;gap:6px}
 nav.topnav a{
   position:relative;display:inline-flex;align-items:center;gap:7px;
-  padding:8px 14px;border-radius:7px;
+  padding:8px 10px;border-radius:7px;white-space:nowrap;
   color:var(--mut);font-weight:600;font-size:14px;letter-spacing:.03em;
   border:1px solid transparent;transition:all .16s ease;
 }
@@ -235,6 +235,7 @@ tbody tr{transition:background .12s ease}
 tbody tr:hover td{background:rgba(207,167,88,.045)}
 table.kv td:first-child{color:var(--mut);width:40%}
 table.kv td:last-child{white-space:normal}
+table.bans td:nth-child(2){white-space:normal;width:100%}
 .mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}.gold-txt{color:var(--gold-hi)}.sky-txt{color:var(--sky)}
 
 /* 血量 / 魔力 / 經驗 / 分布進度條 */
@@ -566,6 +567,7 @@ html:has(dialog[open]){overflow:hidden}
   .c-exp{grid-area:exp}.c-map{grid-area:map}.c-clan{grid-area:clan;justify-self:end}.c-st{grid-area:st}
   table.chars td.c-exp::before{content:"經驗 ";color:var(--mut);font-size:12px}
   .topbar-in{padding:10px 14px}
+  nav.topnav{flex-wrap:wrap}
   .meta-stamp{margin-left:0;width:100%;justify-content:center}
   main{padding:16px 14px 36px}
   .grid{grid-template-columns:1fr}
@@ -590,6 +592,7 @@ html:has(dialog[open]){overflow:hidden}
       <a href="/items" {{if eq .Nav "items"}}class="on"{{end}}>道具圖鑑</a>
       <a href="/monsters" {{if eq .Nav "monsters"}}class="on"{{end}}>怪物圖鑑</a>
       <a href="/skills" {{if eq .Nav "skills"}}class="on"{{end}}>魔法技能</a>
+      {{if .Admin}}<a href="/ipbans" {{if eq .Nav "ipbans"}}class="on"{{end}}>封鎖 IP</a>{{end}}
     </nav>
     <span class="meta-stamp"><i></i>查詢 {{.Now}} · 唯讀快照（約 5 分鐘自動存檔）</span>
   </div>

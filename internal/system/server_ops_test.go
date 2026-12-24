@@ -3,11 +3,13 @@ package system
 import (
 	"context"
 	"errors"
+	"net/netip"
 	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/l1jgo/server/internal/ipban"
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
@@ -94,7 +96,10 @@ func TestShutdownCountdown(t *testing.T) {
 	s.Phase()
 }
 
-type kickRecorder struct{ accounts []string }
+type kickRecorder struct {
+	accounts []string
+	ips      ipban.List
+}
 
 func (k *kickRecorder) KickAccount(account string) int {
 	k.accounts = append(k.accounts, account)
@@ -104,20 +109,26 @@ func (k *kickRecorder) KickAccount(account string) int {
 	return 1
 }
 
+func (k *kickRecorder) BlockIPs(list ipban.List) int {
+	k.ips = list
+	return len(list)
+}
+
 func TestBanWatch(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		core, logs := observer.New(zapcore.InfoLevel)
 		kicks := &kickRecorder{}
 		down := errors.New("資料庫中斷")
+		ips := ipban.List{netip.MustParsePrefix("1.2.3.4/32")}
 		results := []struct {
-			accounts []string
-			err      error
-		}{{nil, nil}, {nil, down}, {nil, down}, {[]string{"壞人", "已離線"}, nil}, {nil, down}}
+			bans Bans
+			err  error
+		}{{Bans{}, nil}, {Bans{}, down}, {Bans{}, down}, {Bans{[]string{"壞人", "已離線"}, ips}, nil}, {Bans{}, down}}
 		calls := 0
-		s := NewBanWatchSystem(kicks, func(context.Context) ([]string, error) {
+		s := NewBanWatchSystem(kicks, func(context.Context) (Bans, error) {
 			r := results[min(calls, len(results)-1)]
 			calls++
-			return r.accounts, r.err
+			return r.bans, r.err
 		}, zap.New(core))
 		s.Phase()
 
@@ -131,8 +142,11 @@ func TestBanWatch(t *testing.T) {
 		if !slices.Equal(kicks.accounts, []string{"壞人", "已離線"}) {
 			t.Fatalf("斷線的帳號 %v", kicks.accounts)
 		}
-		if warn, info := logs.FilterLevelExact(zapcore.WarnLevel).Len(), logs.FilterLevelExact(zapcore.InfoLevel).Len(); warn != 2 || info != 1 {
-			t.Fatalf("每次中斷只記一次（應 2 次，得 %d），只記錄真的斷線的（應 1 次，得 %d）", warn, info)
+		if !slices.Equal(kicks.ips, ips) {
+			t.Fatalf("查詢失敗時要沿用原本封鎖的 IP，得到 %v", kicks.ips)
+		}
+		if warn, info := logs.FilterLevelExact(zapcore.WarnLevel).Len(), logs.FilterLevelExact(zapcore.InfoLevel).Len(); warn != 2 || info != 2 {
+			t.Fatalf("每次中斷只記一次（應 2 次，得 %d），只記錄真的斷線的（帳號與 IP 各 1 次，得 %d）", warn, info)
 		}
 	})
 }
@@ -141,11 +155,11 @@ func TestBanWatch(t *testing.T) {
 func TestBanWatchSurvivesPanic(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		kicks, calls := &kickRecorder{}, 0
-		s := NewBanWatchSystem(kicks, func(context.Context) ([]string, error) {
+		s := NewBanWatchSystem(kicks, func(context.Context) (Bans, error) {
 			if calls++; calls == 1 {
 				panic("查詢異常")
 			}
-			return []string{"壞人"}, nil
+			return Bans{Accounts: []string{"壞人"}}, nil
 		}, zap.NewNop())
 		stop := s.Start()
 		time.Sleep(2*banCheckInterval + time.Second)
@@ -160,9 +174,9 @@ func TestBanWatchSurvivesPanic(t *testing.T) {
 
 // 主迴圈已停止、沒有人接收結果，或查詢進行到一半時，停止都不可卡住。
 func TestBanWatchStopsWhileBusy(t *testing.T) {
-	for name, fetch := range map[string]func(context.Context) ([]string, error){
-		"結果沒人接收": func(context.Context) ([]string, error) { return []string{"a"}, nil },
-		"查詢中":    func(ctx context.Context) ([]string, error) { <-ctx.Done(); return nil, ctx.Err() },
+	for name, fetch := range map[string]func(context.Context) (Bans, error){
+		"結果沒人接收": func(context.Context) (Bans, error) { return Bans{Accounts: []string{"a"}}, nil },
+		"查詢中":    func(ctx context.Context) (Bans, error) { <-ctx.Done(); return Bans{}, ctx.Err() },
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -196,6 +210,45 @@ func TestKickAccount(t *testing.T) {
 	}
 	if n := s.KickAccount("壞人"); n != 0 {
 		t.Fatalf("已斷線的不重複處理，得到 %d", n)
+	}
+}
+
+// 封鎖 IP 時，已經連上的（包含還沒登入的）都要斷線。
+func TestBlockIPs(t *testing.T) {
+	store := l1net.NewSessionStore()
+	add := func(id uint64, ip string) *l1net.Session {
+		sess := newSkillTestSession(t, id)
+		sess.IP = ip
+		store.Add(sess)
+		return sess
+	}
+	first, second, other := add(1, "1.2.3.4:50001"), add(2, "1.2.3.4:50002"), add(3, "1.2.3.5:50001")
+	s := &InputSystem{store: store, netServer: &l1net.Server{}}
+	if n := s.BlockIPs(nil); n != 0 {
+		t.Fatalf("空名單不可踢人，得到 %d", n)
+	}
+	if n := s.BlockIPs(ipban.List{netip.MustParsePrefix("1.2.3.4/32")}); n != 2 || !first.IsClosed() || !second.IsClosed() || other.IsClosed() {
+		t.Fatalf("只斷開封鎖的 IP，得到 %d", n)
+	}
+}
+
+func TestFetchBans(t *testing.T) {
+	db := newFlowDB(t)
+	ctx := t.Context()
+	accounts, ips := persist.NewAccountRepo(db), persist.NewIPBanRepo(db)
+	if _, err := accounts.Create(ctx, "bad", "pw-123456", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(accounts.SetOnline(ctx, "bad", true), accounts.SetBanned(ctx, "bad", true),
+		ips.Add(ctx, netip.MustParsePrefix("1.2.3.0/24"), "", "")); err != nil {
+		t.Fatal(err)
+	}
+	bans, err := FetchBans(accounts, ips)(ctx)
+	if err != nil || !slices.Equal(bans.Accounts, []string{"bad"}) || !bans.IPs.Contains("1.2.3.9") {
+		t.Fatalf("封鎖名單 %+v %v", bans, err)
+	}
+	if _, err := FetchBans(persist.NewAccountRepo(closedDB(t)), ips)(ctx); err == nil {
+		t.Fatal("查詢失敗要回報")
 	}
 }
 

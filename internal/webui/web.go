@@ -157,7 +157,7 @@ func newApp(logger *slog.Logger, cfg config, serverName string, st *store, gd *g
 	if st != nil {
 		a.owner = st.character
 	}
-	for _, page := range []string{"overview", "characters", "character", "itemflow", "clans", "items", "item", "monsters", "monster", "skills"} {
+	for _, page := range []string{"overview", "characters", "character", "itemflow", "clans", "items", "item", "monsters", "monster", "skills", "ipbans"} {
 		t, err := template.New("layout.html").Funcs(funcs).
 			ParseFS(templateFS, "templates/layout.html", "templates/"+page+".html")
 		if err != nil {
@@ -190,6 +190,8 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /characters/{id}/stats", a.editStats)
 	mux.HandleFunc("POST /characters/{id}/buffs", a.editBuffs)
 	mux.HandleFunc("POST /characters/{id}/ban", a.editBan)
+	mux.HandleFunc("GET /ipbans", a.handle(a.ipBanList))
+	mux.HandleFunc("POST /ipbans", a.editIPBan)
 	mux.HandleFunc("GET /admin.js", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		_, _ = w.Write(adminJS)
@@ -252,6 +254,7 @@ func (a *app) icon(w http.ResponseWriter, r *http.Request) {
 
 type view struct {
 	Title, ServerName, Nav string
+	Admin                  bool // 已啟用管理功能
 	Refresh                int
 	Now                    string
 	Data                   any
@@ -269,7 +272,7 @@ func (a *app) handle(fn func(context.Context, *http.Request) (string, view, erro
 			return
 		}
 		if err == nil {
-			v.ServerName, v.Now = a.serverName, time.Now().Format("2006-01-02 15:04:05")
+			v.ServerName, v.Now, v.Admin = a.serverName, time.Now().Format("2006-01-02 15:04:05"), a.writer != nil
 			var buf bytes.Buffer
 			if err = a.pages[page].Execute(&buf, v); err == nil {
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")

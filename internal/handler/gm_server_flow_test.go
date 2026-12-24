@@ -1,11 +1,14 @@
 package handler_test
 
 import (
+	"fmt"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/ipban"
 	"github.com/l1jgo/server/internal/persist"
 )
 
@@ -18,6 +21,8 @@ func (f *fakeShutdown) Schedule(after time.Duration) { f.after, f.active = after
 func (f *fakeShutdown) Cancel() bool                 { was := f.active; f.active = false; return was }
 
 type fakeSessions struct{ kicked []string }
+
+func (f *fakeSessions) BlockIPs(ipban.List) int { return 0 }
 
 func (f *fakeSessions) KickAccount(account string) int {
 	f.kicked = append(f.kicked, account)
@@ -151,5 +156,75 @@ func TestGMBanCommand(t *testing.T) {
 	deps.AccountRepo = persist.NewAccountRepo(db)
 	if !banned("bad") {
 		t.Fatal("資料庫錯誤時不可變更")
+	}
+}
+
+func TestGMBanIPCommand(t *testing.T) {
+	db := newFlowDB(t)
+	deps, gm, sess := newGMFlow(t)
+	sess.IP = "9.9.9.9:50000"
+	deps.AccountRepo, deps.CharRepo, deps.IPBans = persist.NewAccountRepo(db), persist.NewCharacterRepo(db), persist.NewIPBanRepo(db)
+	ctx := t.Context()
+	for name, ip := range map[string]string{"bad": "1.2.3.4:50001", "never": "", "neighbor": "9.9.9.9:50002"} {
+		if _, err := deps.AccountRepo.Create(ctx, name, "pw-123456", ip, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := deps.CharRepo.Create(ctx, &persist.CharacterRow{AccountName: "bad", Name: "離線角色", Level: 1}); err != nil {
+		t.Fatal(err)
+	}
+	banned := func(want ...string) {
+		t.Helper()
+		list, err := deps.IPBans.IPs(ctx)
+		if err != nil || len(list) != len(want) {
+			t.Fatalf("名單 %v %v，應為 %v", list, err, want)
+		}
+		for _, ip := range want {
+			if !list.Contains(ip) {
+				t.Fatalf("名單 %v 缺少 %s", list, ip)
+			}
+		}
+	}
+	run := func(cmd string) string {
+		handler.HandleGMCommand(sess, gm, cmd, deps)
+		return string(joinPackets(drain(sess)))
+	}
+
+	// 找不到、沒有登入紀錄、範圍太大、GM 自己正在用的 IP
+	for _, cmd := range []string{".banip nobody", ".banip never", ".banip 1.*", ".banip 9.9.9.9", ".banip 9.9.*", ".banip neighbor"} {
+		run(cmd)
+		banned()
+	}
+	run(".banip 離線角色 bot user")
+	run(".banip 5.6.7.*")
+	banned("1.2.3.4", "5.6.7.8")
+	if out := run(".banip"); !strings.Contains(out, "1.2.3.4") || !strings.Contains(out, "bot user") || !strings.Contains(out, "5.6.7.0/24") {
+		t.Fatalf("名單 %q", out)
+	}
+	for _, cmd := range []string{".unbanip", ".unbanip x", ".unbanip 8.8.8.8", ".unbanip 5.6.7.8"} {
+		run(cmd)
+		banned("1.2.3.4", "5.6.7.8")
+	}
+	run(".unbanip 5.6.7.*")
+	banned("1.2.3.4")
+
+	for i := range 20 {
+		if err := deps.IPBans.Add(ctx, netip.MustParsePrefix(fmt.Sprintf("10.0.0.%d/32", i)), "", ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if out := run(".banip"); strings.Contains(out, "1.2.3.4") || strings.Count(out, "10.0.0.") != 20 {
+		t.Fatalf("只列出最新的 20 筆：%q", out)
+	}
+
+	deps.IPBans = persist.NewIPBanRepo(closedDB(t))
+	for _, cmd := range []string{".banip", ".banip 1.2.3.5", ".unbanip 1.2.3.4"} {
+		if out := run(cmd); out == "" {
+			t.Fatalf("%s 資料庫錯誤要告訴 GM", cmd)
+		}
+	}
+	deps.IPBans = persist.NewIPBanRepo(db)
+	if list, err := deps.IPBans.IPs(ctx); err != nil || len(list) != 21 {
+		t.Fatalf("資料庫錯誤時不可變更：%v %v", list, err)
 	}
 }

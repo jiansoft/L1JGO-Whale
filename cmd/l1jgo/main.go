@@ -142,6 +142,7 @@ func run() (runErr error) {
 
 	// 4. Create repositories
 	accountRepo := persist.NewAccountRepo(db)
+	ipBanRepo := persist.NewIPBanRepo(db)
 	charRepo := persist.NewCharacterRepo(db)
 	itemRepo := persist.NewItemRepo(db)
 	warehouseRepo := persist.NewWarehouseRepo(db)
@@ -560,6 +561,7 @@ func run() (runErr error) {
 	}
 	deps := &handler.Deps{
 		AccountRepo:      accountRepo,
+		IPBans:           ipBanRepo,
 		CharRepo:         charRepo,
 		ItemRepo:         itemRepo,
 		Config:           cfg,
@@ -661,6 +663,7 @@ func run() (runErr error) {
 	// 先綁埠：同一台機器重複啟動時第二個行程會在綁埠失敗，不會動到資料庫。
 	onlineCtx, stopOnline := context.WithTimeout(context.Background(), 10*time.Second)
 	onlineLease, staleOnline, err := accountRepo.BeginOnlineState(onlineCtx)
+	bannedIPs, ipErr := ipBanRepo.IPs(onlineCtx)
 	stopOnline()
 	if err != nil {
 		netServer.Shutdown()
@@ -673,6 +676,11 @@ func run() (runErr error) {
 			log.Warn("清除在線狀態失敗，下次啟動時會再清除", zap.Error(err))
 		}
 	}()
+	if ipErr != nil {
+		netServer.Shutdown()
+		return fmt.Errorf("load ip bans: %w", ipErr)
+	}
+	netServer.SetBannedIPs(bannedIPs)
 	if staleOnline > 0 {
 		log.Info("已清除上次未正常離線的帳號在線狀態", zap.Int64("帳號數", staleOnline))
 	}
@@ -694,7 +702,7 @@ func run() (runErr error) {
 	deps.Shutdown = shutdownSys
 	runner.Register(shutdownSys)
 	runner.Register(system.NewAnnounceSystem(worldState, cfg.Announcement))
-	banWatch := system.NewBanWatchSystem(inputSys, accountRepo.BannedOnline, log)
+	banWatch := system.NewBanWatchSystem(inputSys, system.FetchBans(accountRepo, ipBanRepo), log)
 	runner.Register(banWatch)
 	// Phase 1: Event dispatch (double-buffer swap + deliver previous tick's events)
 	runner.Register(system.NewEventDispatchSystem(eventBus))

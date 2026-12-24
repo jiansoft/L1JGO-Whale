@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -80,7 +81,10 @@ type adminWriter interface {
 	removeBag(ctx context.Context, charID int32, ids []int32) (int64, error)
 	restoreFlow(ctx context.Context, owner character, flowID int64, build func(lostItem) (warehouseAdd, error)) error
 	setStats(ctx context.Context, charID int32, changes map[string]int64) error
-	setBanned(ctx context.Context, account string, banned bool) error
+	setBanned(ctx context.Context, account string, banned, withIP bool) error
+	ipBans(ctx context.Context) ([]ipBan, error)
+	banIP(ctx context.Context, ip netip.Prefix, reason string) error
+	unbanIP(ctx context.Context, ip netip.Prefix) (bool, error)
 	setBuffs(ctx context.Context, charID int32, change buffChange) error
 }
 
@@ -421,23 +425,28 @@ func (a *app) checkAdminPassword(given string) bool {
 	return false
 }
 
-// adminRequest 是寫入請求的共同前置檢查：功能已啟用、角色編號與表單可解析。
-func (a *app) adminRequest(w http.ResponseWriter, r *http.Request) (int32, bool) {
+// adminForm 是寫入請求的共同前置檢查：功能已啟用、表單可解析。
+func (a *app) adminForm(w http.ResponseWriter, r *http.Request) bool {
 	if a.writer == nil {
 		http.NotFound(w, r)
-		return 0, false
+		return false
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "表單格式錯誤", http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
+// adminRequest 是針對一個角色的寫入請求：除了 adminForm 的檢查，角色編號也要能解析。
+func (a *app) adminRequest(w http.ResponseWriter, r *http.Request) (int32, bool) {
 	charID, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
 	if err != nil {
 		http.NotFound(w, r)
 		return 0, false
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "表單格式錯誤", http.StatusBadRequest)
-		return 0, false
-	}
-	return int32(charID), true
+	return int32(charID), a.adminForm(w, r)
 }
 
 // wantsJSON 表示請求來自頁面上的腳本（批次新增視窗），結果以 JSON 回覆，錯誤時清單才不會被洗掉。

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/guard"
+	"github.com/l1jgo/server/internal/ipban"
 	"go.uber.org/zap"
 )
 
@@ -37,6 +38,7 @@ type Server struct {
 	writeTimeout time.Duration
 	loginTimeout time.Duration
 	limiter      connLimiter
+	banned       atomic.Pointer[ipban.List]
 }
 
 // NewServer 建立並綁定 TCP 監聽伺服器。
@@ -64,6 +66,20 @@ func NewServer(bindAddr string, inSize, outSize, pktPerSec int, log *zap.Logger)
 // SetConnLimits 設定同時連線總數與單一 IP 的連線上限，須在 AcceptLoop 之前呼叫；不大於 0 代表不限制。
 func (s *Server) SetConnLimits(total, perIP int) {
 	s.limiter.maxTotal, s.limiter.maxPerIP = total, perIP
+}
+
+// SetBannedIPs 更新封鎖的 IP，之後的連線立刻套用；可在執行中呼叫。
+func (s *Server) SetBannedIPs(list ipban.List) { s.banned.Store(&list) }
+
+// admit 佔用一個連線名額；不能連線時回傳原因。
+func (s *Server) admit(ip string) (refusal string) {
+	if list := s.banned.Load(); list != nil && list.Contains(ip) {
+		return "IP 已被封鎖"
+	}
+	if !s.limiter.acquire(ip) {
+		return "連線數已達上限"
+	}
+	return ""
 }
 
 // SetTimeouts 設定單次寫入期限與連線後必須登入的期限，須在 AcceptLoop 之前呼叫。
@@ -101,11 +117,11 @@ func (s *Server) AcceptLoop() {
 		delay = 0
 
 		ip := hostOf(conn.RemoteAddr().String())
-		if !s.limiter.acquire(ip) {
+		if refusal := s.admit(ip); refusal != "" {
 			_ = conn.Close()
 			refused++
 			if now := time.Now(); !now.Before(refusedLogAt) {
-				s.log.Warn("連線數已達上限，拒絕新連線", zap.String("ip", ip), zap.Int("拒絕次數", refused))
+				s.log.Warn(refusal+"，拒絕新連線", zap.String("ip", ip), zap.Int("拒絕次數", refused))
 				refused, refusedLogAt = 0, now.Add(refusedLogInterval)
 			}
 			continue
