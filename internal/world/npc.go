@@ -144,6 +144,8 @@ type NpcInfo struct {
 	SpawnLocY2   int32
 	SpawnAvoidPC bool
 	SpawnScreen  bool
+	RoamLimit    int32 // 走到離出生點超過這個距離就傳回去，0 = 不限
+	StandStill   bool  // 沒有目標時站著不動
 
 	// State
 	Dead               bool

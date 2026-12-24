@@ -350,7 +350,9 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 				npc.MoveTimer = calcNpcMoveTicks(npc)
 			}
 		case "wander":
-			npcWander(s.world, npc, cmd.Dir, s.deps.MapData)
+			if !npc.StandStill {
+				npcWander(s.world, npc, cmd.Dir, s.deps.MapData)
+			}
 		case "lose_aggro":
 			npc.AggroTarget = 0
 		}
