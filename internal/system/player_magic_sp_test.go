@@ -51,19 +51,6 @@ func TestPlayerSpellPowerIncludesMagicLevelMagicBonusAndExtraSPLikeJava(t *testi
 	}
 }
 
-func TestMindBreakDamageUsesFullJavaSP(t *testing.T) {
-	caster := &world.PlayerInfo{
-		ClassType: 6,  // 幻術師
-		Level:     60, // magic level 10
-		Intel:     18, // magic bonus 3
-		SP:        2,
-	}
-
-	if got, want := calcMindBreakDamage(caster), int32(57); got != want {
-		t.Fatalf("心靈破壞應使用 Java getSp()*3.8，got=%d want=%d", got, want)
-	}
-}
-
 func TestPlayerBaseStatsSubtractEquipmentAndBuffsLikeJava(t *testing.T) {
 	player := &world.PlayerInfo{
 		Str:   30,

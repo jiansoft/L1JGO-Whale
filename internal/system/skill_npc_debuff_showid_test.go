@@ -194,6 +194,7 @@ func TestSkillNpcWindShackleExistingDebuffSendsYiweiEffectWithoutRefresh(t *test
 }
 
 func TestSkillNpcElementalDebuffsApplyToNpcLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	tests := []struct {
 		name    string
 		skillID int32

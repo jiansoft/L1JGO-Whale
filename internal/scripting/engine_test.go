@@ -40,7 +40,7 @@ func TestEngineBridges(t *testing.T) {
 		}
 	}
 
-	skill := e.CalcSkillDamage(SkillDamageContext{SkillID: 4, DamageValue: 20, DamageDice: 6, DamageDiceCount: 2, SkillLevel: 1, AttackerLevel: 50, AttackerINT: 18, AttackerSP: 3, AttackerMagicLevel: 5, TargetMR: 10})
+	skill := e.CalcSkillDamage(SkillDamageContext{SkillID: 4, DamageValue: 20, DamageDice: 6, DamageDiceCount: 2, SkillLevel: 1, AttackerLevel: 50, AttackerINT: 18, AttackerSP: 3, TargetMR: 10})
 	if skill.Damage < 0 || skill.HitCount < 1 {
 		t.Errorf("技能傷害=%+v", skill)
 	}

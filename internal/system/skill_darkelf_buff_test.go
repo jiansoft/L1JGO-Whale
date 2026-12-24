@@ -88,7 +88,7 @@ func TestSkillDarkElfBuffBurningSpiritAndDoubleBreakAreProcFlags(t *testing.T) {
 }
 
 func TestSkillDarkElfBuffDarkBlindUsesSleepEffect66(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 103)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,

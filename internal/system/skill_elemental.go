@@ -152,10 +152,8 @@ func (s *SkillSystem) applyAreaOfSilence(caster *world.PlayerInfo, skill *data.S
 		duration = 16
 	}
 	for _, target := range nearby {
-		if target == nil || target.CharID == caster.CharID || target.Dead {
-			continue
-		}
-		if playerDebuffSkills[skillAreaOfSilence] && !s.checkPlayerMRResist(caster, target, skillAreaOfSilence) {
+		if target == nil || target.CharID == caster.CharID || target.Dead || isGMInvisible(target) ||
+			!s.rollPlayerStatus(caster, target, skill) {
 			continue
 		}
 		old := target.RemoveBuff(skillAreaOfSilence)

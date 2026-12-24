@@ -489,13 +489,13 @@ func TestPlayerSkillsOnCompanion(t *testing.T) {
 	if got := cast(blast.SkillID, f.mob.ID); got.pet+got.summon+got.own != 0 || got.mob == 0 {
 		t.Errorf("以怪物為目標的範圍魔法不應傷到寵物：%+v", got)
 	}
-	// 以自己為中心的範圍魔法
-	pet.HP, f.rivalPet.HP = pet.MaxHP, f.rivalPet.MaxHP
+	// 以自己為中心的範圍魔法只打怪物，不會波及別人的寵物
+	pet.HP, f.rivalPet.HP, f.mob.HP = pet.MaxHP, f.rivalPet.MaxHP, f.mob.MaxHP
 	clear(pet.Statuses)
 	f.skill.executeSelfAreaAttackSkill(rival.Session, rival, f.deps.Skills.Get(npcFreezingBlizzardID), ws.GetNearbyPlayersInShow(rival.X, rival.Y, rival.MapID, 0, 0))
 	f.drain()
-	if pet.HP == pet.MaxHP || pet.Statuses[npcFreezingBlizzardID] == 0 || f.rivalPet.HP != f.rivalPet.MaxHP {
-		t.Errorf("冰雪颶風：寵物 HP %d 狀態 %v 自己的寵物 HP %d", pet.HP, pet.Statuses, f.rivalPet.HP)
+	if pet.HP != pet.MaxHP || len(pet.Statuses) != 0 || f.rivalPet.HP != f.rivalPet.MaxHP || f.mob.HP == f.mob.MaxHP {
+		t.Errorf("冰雪颶風：寵物 HP %d 狀態 %v 自己的寵物 HP %d 怪物 HP %d", pet.HP, pet.Statuses, f.rivalPet.HP, f.mob.HP)
 	}
 
 	// 附帶狀態
@@ -523,16 +523,24 @@ func TestPlayerSkillsOnCompanion(t *testing.T) {
 	if got := cast(skillFinalBurn, pet.ID); got.pet != 100 {
 		t.Errorf("會心一擊傷害 %d，應為 800÷8", got.pet)
 	}
-	if got, want := cast(skillMindBreak, pet.ID), calcMindBreakDamage(rival)/8; got.pet != want {
-		t.Errorf("心靈破壞傷害 %d，應為 %d", got.pet, want)
+	pet.MR, pet.MP, rival.Wis = 0, 8, 100
+	drained := cast(skillMindBreak, pet.ID)
+	if pet.MP != 3 {
+		t.Errorf("心靈破壞應吸走 5 點魔力，剩 %d", pet.MP)
 	}
-	if got := cast(skillJoyOfPain, pet.ID); got.pet != 0 {
-		t.Errorf("疼痛的歡愉不應直接造成傷害：%d", got.pet)
+	if dry := cast(skillMindBreak, pet.ID); pet.MP != 3 || drained.pet-dry.pet < 40 {
+		t.Errorf("魔力不足時少了精神的傷害：%d，有魔力時 %d", dry.pet, drained.pet)
 	}
+	rival.HP, rival.MaxHP = 200, 1000
+	if got := cast(skillJoyOfPain, pet.ID); got.pet != 20 {
+		t.Errorf("疼痛的歡愉傷害 %d，應為損失的 800÷5÷8", got.pet)
+	}
+	rival.HP, rival.MaxHP = 30000, 30000
 
 	// 三重矢、屠宰者
 	wield(t, f.deps, rival, testBow)
 	arrows := give(t, f.deps, rival, testArrow, 30)
+	pet.HP = pet.MaxHP
 	strikeUntil(t, func() { arrows.Count = 30; cast(132, pet.ID) }, func() bool { return pet.HP < pet.MaxHP })
 	if arrows.Count != 27 {
 		t.Errorf("三重矢用掉 %d 支箭", 30-arrows.Count)

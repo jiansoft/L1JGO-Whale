@@ -11,7 +11,7 @@ func TestSkillDragonKnightStatusResistFearAppliesDodgePenaltyOnly(t *testing.T) 
 	ws := world.NewState()
 	// Java skillmode/RESIST_FEAR.java:18 `if (!cha.hasSkillEffect(188) && cha instanceof L1PcInstance)` 對 PC 目標套用 dodge_down+5。
 	// 走自我施放路徑：skill_buff.go:940 的 MR 抗性閘對 `caster.CharID == target.CharID` 自動跳過，
-	// 與 playerDebuffSkills[188] 新增的 MR 機率（50±）解耦，避免測試變成概率性。
+	// 與擲骰的成功率解耦，避免測試變成概率性。
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
 		Session:   newSkillTestSession(t, 1),
@@ -45,6 +45,7 @@ func TestSkillDragonKnightStatusResistFearAppliesDodgePenaltyOnly(t *testing.T) 
 }
 
 func TestSkillDragonKnightStatusThunderGrabBindsPlayerTarget(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,

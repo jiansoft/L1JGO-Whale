@@ -9,22 +9,16 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
-func disablePlayerDebuffMRForStatusTest(t *testing.T, skillIDs ...int32) {
+// fixStatusRoll 固定狀態技能擲出的數字：0 一定成功（成功率大於 0 時），99 一定失敗。
+func fixStatusRoll(t *testing.T, roll int) {
 	t.Helper()
-	previous := make(map[int32]bool, len(skillIDs))
-	for _, skillID := range skillIDs {
-		previous[skillID] = playerDebuffSkills[skillID]
-		playerDebuffSkills[skillID] = false
-	}
-	t.Cleanup(func() {
-		for _, skillID := range skillIDs {
-			playerDebuffSkills[skillID] = previous[skillID]
-		}
-	})
+	old := statusRoll
+	statusRoll = func(int) int { return roll }
+	t.Cleanup(func() { statusRoll = old })
 }
 
 func TestSkillStatusCancelCurseBlindRegistersBuffAndRemoveCurseClearsIt(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 20)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -69,7 +63,7 @@ func TestSkillStatusCancelCurseBlindRegistersBuffAndRemoveCurseClearsIt(t *testi
 }
 
 func TestSkillStatusCurseBlindUsesFloatingEyePacketType(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 20)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -235,6 +229,7 @@ func TestSkillStatusCancelNpcKeepsShockStunDebuffLikeJava(t *testing.T) {
 // 本測試補上玩家目標的對等回歸，鎖定 Go `cancelAllBuffs` 透過 `IsNonCancellable(87)`
 // 同樣略過 87 buff，但仍會解除其他可相消 buff。
 func TestSkillStatusCancelPlayerKeepsShockStunBuffLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -309,7 +304,7 @@ func TestSkillStatusCancelHasteOnSlowedTargetOnlyCancelsSlow(t *testing.T) {
 }
 
 func TestSkillStatusCancelSlowOnHastedTargetOnlyCancelsHaste(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 29)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,

@@ -7,42 +7,6 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
-// TestSkillIllusionistControlBoneBreakProbabilityMatchesJava 對齊 Java
-// `L1MagicPc.calcProbabilityMagic` `case BONE_BREAK`（L1MagicPc:584-599）+ PC→PC
-// `case BONE_BREAK: probability -= RegistStun`（L1MagicPc:958-961）+
-// `ConfigIllusionstSkill` 預設值（BONE_BREAK_1=5、_2=10、_3=15、_INT=0、_MR=0）。
-func TestSkillIllusionistControlBoneBreakProbabilityMatchesJava(t *testing.T) {
-	caster := &world.PlayerInfo{Level: 50, Intel: 30}
-	target := &world.PlayerInfo{Level: 1}
-	if got := calcBoneBreakPlayerProbability(caster, target); got != 5 {
-		t.Fatalf("caster>target 應為 BONE_BREAK_1=5，實際 %d", got)
-	}
-	target.Level = 50
-	if got := calcBoneBreakPlayerProbability(caster, target); got != 10 {
-		t.Fatalf("caster==target 應為 BONE_BREAK_2=10，實際 %d", got)
-	}
-	caster.Level = 1
-	if got := calcBoneBreakPlayerProbability(caster, target); got != 15 {
-		t.Fatalf("caster<target 應為 BONE_BREAK_3=15，實際 %d", got)
-	}
-	// INT/MR 預設 config 為 0，所以對機率沒有影響。
-	caster.Intel = 999
-	target.MR = 999
-	if got := calcBoneBreakPlayerProbability(caster, target); got != 15 {
-		t.Fatalf("INT/MR 在預設 config 不應影響機率，實際 %d", got)
-	}
-	// PC→PC RegistStun 直接扣（L1MagicPc:958-961）。
-	target.RegistStun = 3
-	if got := calcBoneBreakPlayerProbability(caster, target); got != 12 {
-		t.Fatalf("RegistStun=3 應 15-3=12，實際 %d", got)
-	}
-	// 機率下限 0。
-	target.RegistStun = 100
-	if got := calcBoneBreakPlayerProbability(caster, target); got != 0 {
-		t.Fatalf("極高 RegistStun 應 clamp 至 0，實際 %d", got)
-	}
-}
-
 // TestSkillIllusionistControlBoneBreakAppliesStunNotParalysis 對齊 Java
 // `BONE_BREAK.start():29` `S_Paralysis(5, true)` —— TYPE_STUN (logical 5) 對應
 // wire byte 0x16（StunApply），並非 ParalysisApply(0x02)。
@@ -140,88 +104,33 @@ func TestSkillIllusionistControlBoneBreakBroadcastsOnlySameShowLikeJava(t *testi
 	}
 }
 
-func TestSkillIllusionistControlJoyOfPainCastPrimesCasterWithoutDamagingTarget(t *testing.T) {
+func TestJoyOfPainHurtsByCasterWounds(t *testing.T) {
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 1,
-		Session:   newSkillTestSession(t, 1),
-		CharID:    1001,
-		Name:      "caster",
-		X:         100,
-		Y:         100,
-		MapID:     4,
-		HP:        50,
-		MaxHP:     100,
+		SessionID: 1, Session: newSkillTestSession(t, 1), CharID: 1001, Name: "caster", X: 100, Y: 100, MapID: 4, HP: 200, MaxHP: 1000,
 	})
 	target := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "target",
-		X:         101,
-		Y:         100,
-		MapID:     4,
-		HP:        100,
-		MaxHP:     100,
+		SessionID: 2, Session: newSkillTestSession(t, 2), CharID: 1002, Name: "target", X: 101, Y: 100, MapID: 4, MR: 150,
 	})
 	s := newSkillTestSystem(t, ws)
-	skill := &data.SkillInfo{
-		SkillID:  218,
-		Target:   "attack",
-		Type:     64,
-		Ranged:   2,
-		ActionID: 19,
-		CastGfx:  6528,
-	}
+	skill := &data.SkillInfo{SkillID: skillJoyOfPain, Target: "attack", Type: 64, Ranged: 2, ActionID: 19, CastGfx: 6528}
 
-	s.executeAttackSkillOnPlayer(caster.Session, caster, skill, target)
-
-	if target.HP != 100 {
-		t.Fatalf("疼痛的歡愉施放時不應直接傷害目標，HP=%d", target.HP)
-	}
-	buff := caster.GetBuff(218)
-	if buff == nil || buff.TicksLeft != 16*5 {
-		t.Fatalf("疼痛的歡愉應給施法者 16 秒狀態，buff=%v", buff)
-	}
-}
-
-func TestSkillIllusionistControlJoyOfPainBacklashDamagesCasterOnce(t *testing.T) {
-	ws := world.NewState()
-	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 1,
-		Session:   newSkillTestSession(t, 1),
-		CharID:    1001,
-		Name:      "caster",
-		X:         100,
-		Y:         100,
-		MapID:     4,
-		HP:        100,
-		MaxHP:     100,
-	})
-	caster.AddBuff(&world.ActiveBuff{SkillID: 218, TicksLeft: 16 * 5})
-	target := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "target",
-		X:         101,
-		Y:         100,
-		MapID:     4,
-		HP:        50,
-		MaxHP:     100,
-	})
-	s := newSkillTestSystem(t, ws)
-	skill := &data.SkillInfo{SkillID: 1, ActionID: 18}
-
-	s.applySkillDamageToPlayer(caster.Session, caster, target, skill, 5, []*world.PlayerInfo{caster, target})
-
-	if target.HP != 45 {
-		t.Fatalf("原本傷害仍應套用到目標，HP=%d", target.HP)
-	}
-	if caster.HP != 90 {
-		t.Fatalf("疼痛的歡愉應依目標既有失血量反傷施法者 10，HP=%d", caster.HP)
-	}
-	if caster.HasBuff(218) {
-		t.Fatalf("疼痛的歡愉反傷後應移除一次性狀態，buff=%v", caster.GetBuff(218))
+	for _, tt := range []struct {
+		name string
+		buff int32 // 目標身上的狀態
+		want int32
+	}{
+		{"損失 800 的五分之一，不看抗魔", 0, 160},
+		{"聖結界不減傷", 68, 160},
+		{"大地屏障中不會受傷", npcEarthBindSkillID, 0},
+	} {
+		target.HP, target.MaxHP, target.ActiveBuffs = 500, 500, nil
+		if tt.buff != 0 {
+			target.AddBuff(&world.ActiveBuff{SkillID: tt.buff, TicksLeft: 100})
+		}
+		s.executeAttackSkillOnPlayer(caster.Session, caster, skill, target)
+		if got := 500 - target.HP; got != tt.want || caster.HP != 200 || caster.HasBuff(skillJoyOfPain) {
+			t.Errorf("%s：傷害 %d，應為 %d；施法者 HP %d", tt.name, got, tt.want, caster.HP)
+		}
 	}
 }

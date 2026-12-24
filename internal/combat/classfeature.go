@@ -21,7 +21,7 @@ func ACDefenseMax(classType, ac int) int {
 	return 0
 }
 
-// MagicLevel 是各職業隨等級的魔法等級（Java: getMagicLevel）。
+// MagicLevel 是各職業隨等級的魔法等級（l1j-tw L1*ClassFeature.getMagicLevel）。
 func MagicLevel(classType, level int) int {
 	if level <= 0 {
 		return 0
@@ -34,13 +34,13 @@ func MagicLevel(classType, level int) int {
 	case 2:
 		return min(6, level/8)
 	case 3:
-		return min(13, level/4)
+		return min(10, level/4)
 	case 4:
 		return min(2, level/12)
 	case 5:
 		return min(4, level/9)
 	case 6:
-		return min(10, level/6)
+		return min(6, level/8)
 	}
 	return 0
 }

@@ -369,8 +369,7 @@ func (s *SummonSystem) ExecuteTamingMonster(sess *net.Session, player *world.Pla
 		return
 	}
 
-	// 只對 L1Monster 有效
-	if npc.Impl != "L1Monster" {
+	if !s.monsterInReach(player, skill, npc) {
 		handler.SendServerMessage(sess, msgInvalidTarget)
 		return
 	}
@@ -393,6 +392,11 @@ func (s *SummonSystem) ExecuteTamingMonster(sess *net.Session, player *world.Pla
 	// 所有驗證通過 — 消耗資源
 	s.deps.Skill.ConsumeSkillResources(sess, player, skill)
 	s.broadcastSummonCastVisual(player, skill, npc.ID)
+	if !npcStatusLands(ws, player, npc, skill) {
+		handler.SendServerMessage(sess, skillMsgCastFail)
+		AddPlayerHateLikeJava(ws, npc, player, 1)
+		return
+	}
 
 	// 從 NPC 建立召喚獸
 	sum := &world.SummonInfo{
@@ -471,14 +475,22 @@ var zombieByWizardLevel = []struct {
 	{52, 127, 81188},
 }
 
+// monsterInReach 回報迷魅術、造屍術能不能對這隻怪物施放：要在同一個畫面，會被牆擋住的魔法中間還不能有牆。
+func (s *SummonSystem) monsterInReach(player *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo) bool {
+	return npc.Impl == "L1Monster" && npc.MapID == player.MapID && npc.ShowID == player.ShowID &&
+		statusReaches(skill, player.X, player.Y, npc.X, npc.Y) &&
+		(skill.Type&skillTypeRestore != 0 || s.deps.MapData == nil ||
+			s.deps.MapData.HasLineOfSight(player.MapID, player.X, player.Y, npc.X, npc.Y))
+}
+
 // ExecuteCreateZombie 處理技能 41（創造殭屍）。
 // 將死亡 NPC 屍體復活為不死召喚獸。
 func (s *SummonSystem) ExecuteCreateZombie(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, targetID int32) {
 	ws := s.deps.World
 
-	// 目標必須是死亡的 NPC
+	// 目標必須是還沒消失的怪物屍體
 	npc := ws.GetNpc(targetID)
-	if npc == nil || !npc.Dead {
+	if npc == nil || !corpsePending(npc) || !s.monsterInReach(player, skill, npc) {
 		handler.SendServerMessage(sess, msgInvalidTarget)
 		return
 	}
@@ -538,17 +550,13 @@ func (s *SummonSystem) ExecuteCreateZombie(sess *net.Session, player *world.Play
 	}
 	sum.UseTemplate(tmpl, s.deps.SprTable)
 
-	// 移除屍體
-	nearby := companionViewersAt(ws, npc.X, npc.Y, npc.MapID, npc.ShowID)
-	for _, viewer := range nearby {
-		handler.SendRemoveObject(viewer.Session, npc.ID)
-	}
+	npc.DeleteTimer = 1 // 屍體用掉了，下一個 tick 就會消失
 
 	// 加入召喚獸
 	ws.AddSummon(sum)
 
 	masterName := player.Name
-	nearby = companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID)
+	nearby := companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID)
 	for _, viewer := range nearby {
 		isOwner := viewer.CharID == player.CharID
 		handler.SendSummonPack(viewer.Session, sum, isOwner, masterName)

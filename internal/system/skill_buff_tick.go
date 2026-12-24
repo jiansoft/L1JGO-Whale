@@ -1,6 +1,8 @@
 package system
 
 import (
+	"slices"
+
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
@@ -74,7 +76,7 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 			}
 
 			// 負重強化到期：更新負重顯示
-			if skillID == 14 || skillID == 218 {
+			if skillID == 14 {
 				handler.SendWeightUpdate(p.Session, p)
 			}
 
@@ -190,17 +192,7 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 	target := player
 	if targetID != 0 && targetID != player.CharID {
 		if other := ws.GetByCharID(targetID); other != nil {
-			if other.MapID != player.MapID || other.Dead || (skill.SkillID == 87 && other.ShowID != player.ShowID) {
-				return
-			}
-			maxRange := int32(20)
-			if skill.SkillID == 87 {
-				maxRange = shockStunRange(skill)
-			}
-			if chebyshevDist(player.X, player.Y, other.X, other.Y) > maxRange {
-				return
-			}
-			if skill.SkillID == 87 && s.shockStunLineOfSightBlocked(player, other.X, other.Y) {
+			if !s.canTargetPlayer(sess, player, other, skill) {
 				return
 			}
 			target = other
@@ -208,53 +200,14 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 			return // 目標已經死亡或離開，詛咒不能落到施法者自己身上
 		}
 	}
-	if skill.SkillID == 87 && target.CharID != player.CharID && isGMInvisible(target) {
-		return
-	}
-	if skill.SkillID == 87 && target.CharID != player.CharID && target.AbsoluteBarrier {
-		return
-	}
-
-	// 魔法屏障攔截：對其他玩家施放非豁免技能時，檢查目標是否有 Counter Magic（buff 31）
-	if target.CharID != player.CharID && s.tryCounterMagic(target, skill.SkillID) {
-		// 技能被抵消，仍播放施法動畫但不產生效果
-		nearby := s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID)
-		handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, byte(skill.ActionID)))
-		return
-	}
-	if skill.SkillID == 87 && target.CharID != player.CharID {
-		s.queueShockStunOnAction(sess, target.CharID)
-		s.clearShockStunSleepEffects(target)
-		s.clearShockStunEraseMagic(target)
-		if s.shockStunSafetyZoneBlocked(sess, player.MapID, player.X, player.Y, target.MapID, target.X, target.Y) {
-			return
-		}
-		if target.HasBuff(50) || target.HasBuff(157) {
-			return
-		}
-	}
-
-	// 玩家 debuff MR 抗性判定：對其他玩家施放 debuff 時必須通過 MR 檢查
-	if target.CharID != player.CharID && playerDebuffSkills[skill.SkillID] {
-		success := false
-		if skill.SkillID == 87 {
-			success = s.checkShockStunPlayerSuccess(player, target)
-		} else {
-			success = s.checkPlayerMRResist(player, target, skill.SkillID)
-		}
-		if !success {
-			if skill.SkillID != 87 {
-				s.sendCastFail(sess)
-			}
-			if skill.SkillID == 87 {
+	if target.CharID != player.CharID {
+		if slices.Contains(harmfulStatuses, skill.SkillID) {
+			if !s.statusLands(sess, player, target, skill) {
 				return
 			}
-			// 仍播放施法動畫（Java: 一般 debuff miss 會播放動畫）
+		} else if s.tryCounterMagic(target, skill.SkillID) { // 被魔法屏障抵消，只有施法的動作
 			nearby := s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID)
 			handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, byte(skill.ActionID)))
-			if skill.CastGfx > 0 {
-				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, skill.CastGfx))
-			}
 			return
 		}
 	}
@@ -321,8 +274,7 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 		}
 
 	case 33: // 木乃伊詛咒 — 對玩家施加詛咒麻痺
-		if target.CharID != player.CharID && !target.Paralyzed && target.CurseType == 0 &&
-			!target.HasBuff(157) && !target.HasBuff(50) && !target.HasBuff(80) {
+		if target.CharID != player.CharID && !target.Paralyzed && target.CurseType == 0 && !playerEncased(target) {
 			target.CurseType = 1
 			target.CurseTicksLeft = 25
 			BroadcastPlayerPoison(target, 2, s.deps)
@@ -350,31 +302,26 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 		return
 
 	case 39: // 魔力奪取
-		drain := int32(5 + world.RandInt(10))
-		if target.MP >= drain {
-			target.MP -= drain
-			player.MP += drain
-			if player.MP > player.MaxMP {
-				player.MP = player.MaxMP
-			}
-			sendMpUpdate(target.Session, target)
+		if drained := takePlayerMana(target, manaDrainAmount(player)); drained > 0 && target.CharID != player.CharID {
+			player.MP = min(player.MP+drained, player.MaxMP)
 			sendMpUpdate(sess, player)
+			s.CancelInvisibility(target)
+			s.markAggressor(player, target)
 		}
 
 	case 44: // 魔法相消術 — 解除目標所有 buff + 毒 + 詛咒
-		if target != nil {
-			CurePoison(target, s.deps)
-			CureCurseParalysis(target, s.deps)
-			s.cancelAllBuffs(target)
-		}
+		CurePoison(target, s.deps)
+		CureCurseParalysis(target, s.deps)
+		s.cancelAllBuffs(target)
 		// 施法時自身也解除隱身（Java: if srcpc.isInvisble() → srcpc.delInvis()）
 		s.CancelInvisibility(player)
-		if target != nil {
-			if skill.CastGfx > 0 {
-				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, skill.CastGfx))
-			}
-			s.sendYiweiPostCastStatusRefresh(target)
+		if target.CharID != player.CharID && !s.allied(player, target) {
+			s.markAggressor(player, target)
 		}
+		if skill.CastGfx > 0 {
+			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, skill.CastGfx))
+		}
+		s.sendYiweiPostCastStatusRefresh(target)
 		return
 
 	case 71: // 藥水霜化術 — 通知目標無法使用藥水
@@ -437,10 +384,6 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 		// Java: ARMOR_BREAK.java — 自定義機率系統，非標準 MR 判定
 		if target.CharID == player.CharID {
 			return // 不可對自己施放
-		}
-		if !s.calcArmorBreakProb(player, target) {
-			s.sendCastFail(sess)
-			return
 		}
 		// 移除舊的破壞盔甲效果（Java: killSkillEffectTimer + 重新 setSkillEffect）
 		if target.HasBuff(112) {

@@ -8,7 +8,7 @@ import (
 )
 
 func TestSkillElementalDynamicElementalFallDownUsesCasterElfAttr(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 133)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,

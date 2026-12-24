@@ -215,7 +215,7 @@ func (s *ItemUseSystem) useLightningWand(sess *net.Session, player *world.Player
 				return
 			}
 			// 安全區檢查
-			if s.deps.MapData != nil && s.deps.MapData.IsSafetyZone(targetPlayer.MapID, targetPlayer.X, targetPlayer.Y) {
+			if eitherInSafetyZone(s.deps, targetPlayer.MapID, player.X, player.Y, targetPlayer.X, targetPlayer.Y) {
 				// 安全區內不可攻擊
 			} else {
 				sendWandAction()

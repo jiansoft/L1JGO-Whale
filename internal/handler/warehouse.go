@@ -202,18 +202,14 @@ func HandleWarehousePassword(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	// 等級限制（Java: pc.getLevel() >= 5）
-	if player.Level < 5 {
+	npc := deps.World.GetNpc(npcObjID)
+	if !nearNpc(player, npc) || player.Level < 5 { // 等級限制（Java: pc.getLevel() >= 5）
 		return
 	}
 
 	switch whType {
 	case 1: // 個人倉庫
 		// Java: NPC 60028 對精靈用 S_RetrieveElfList，其餘用 S_RetrieveList
-		npc := deps.World.GetNpc(npcObjID)
-		if npc == nil {
-			return
-		}
 		if npc.NpcID == 60028 && player.ClassType == 2 { // 精靈種族
 			deps.Warehouse.OpenWarehouse(sess, player, npcObjID, WhTypeElf)
 		} else {

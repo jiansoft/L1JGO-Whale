@@ -87,7 +87,7 @@ func TestDeathPenaltyByCause(t *testing.T) {
 		{"自殺", func() { death.KillPlayerBy(victim, victim) }, natural},
 		{"攻擊魔法", func() { skills.applySkillDamageToPlayer(killer.Session, killer, victim, bolt, 50, nil) }, all},
 		{"自身範圍魔法", func() {
-			skills.applySelfAreaSkillDamageToPlayerNoVisual(killer.Session, killer, victim, bolt, 50, nil)
+			skills.hurtPlayerWithSkill(killer.Session, killer, victim, 50)
 		}, all},
 		{"屠宰者", func() { skills.applyFoeSlayerPlayerDamage(killer.Session, killer, victim, 50) }, all},
 		{"中毒", func() {

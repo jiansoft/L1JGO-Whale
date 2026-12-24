@@ -13,21 +13,12 @@ func legacySkillDamage(L *lua.LState, ctx SkillDamageContext) SkillDamageResult 
 		"id": ctx.SkillID, "damage_value": ctx.DamageValue, "damage_dice": ctx.DamageDice,
 		"damage_dice_count": ctx.DamageDiceCount, "skill_level": ctx.SkillLevel, "attr": ctx.Attr,
 	}))
-	trueSP := ctx.AttackerTrueSP
-	if trueSP == 0 && ctx.AttackerMagicLevel != 0 {
-		trueSP = ctx.AttackerMagicLevel
-	}
-	fullSP := ctx.AttackerFullSP
-	if fullSP == 0 {
-		fullSP = trueSP + ctx.AttackerSP
-	}
 	tbl.RawSetString("attacker", luaFields(L, map[string]int{
 		"level": ctx.AttackerLevel, "str": ctx.AttackerSTR, "base_str": ctx.AttackerBaseSTR,
 		"dex": ctx.AttackerDEX, "base_dex": ctx.AttackerBaseDEX, "intel": ctx.AttackerINT,
 		"base_int": ctx.AttackerBaseINT, "wis": ctx.AttackerWIS, "sp": ctx.AttackerSP,
-		"true_sp": trueSP, "full_sp": fullSP, "dmg_mod": ctx.AttackerDmgMod, "hit_mod": ctx.AttackerHitMod,
+		"dmg_mod": ctx.AttackerDmgMod, "hit_mod": ctx.AttackerHitMod,
 		"weapon_dmg": ctx.AttackerWeapon, "hp": ctx.AttackerHP, "max_hp": ctx.AttackerMaxHP,
-		"magic_level": ctx.AttackerMagicLevel, "magic_critical": ctx.AttackerMagicCrit,
 		"original_magic_hit": ctx.AttackerOriginalMagicHit,
 	}))
 	tbl.RawSetString("target", luaFields(L, map[string]int{
@@ -52,7 +43,7 @@ func legacySkillDamage(L *lua.LState, ctx SkillDamageContext) SkillDamageResult 
 
 func TestParityIntTables(t *testing.T) {
 	L := legacyLua(t)
-	for name, tbl := range map[string]*[maxIndex + 1]int{"INT_CRIT": &intCrit, "INT_MAGIC_HIT": &intMagicHit} {
+	for name, tbl := range map[string]*[maxIndex + 1]int{"INT_MAGIC_HIT": &intMagicHit} {
 		for i := -5; i <= maxIndex+10; i++ {
 			want := int(lua.LVAsNumber(callLegacy(L, "table_lookup", L.GetGlobal(name), lua.LNumber(i))))
 			if got := lookup(tbl, i); got != want {
@@ -66,14 +57,15 @@ func TestParitySkillDamage(t *testing.T) {
 	L := legacyLua(t)
 	mrFixed := 0
 	in := newInputs()
-	skillIDs := []int{1, 4, 10, 17, 22, 25, 34, 38, 45, 46, 53, 58, 62, 74, 77, 108, 132, 184, 187, 192, 203, 207, 208, 218}
+	// 1～6 級魔法的爆擊、究極光裂術（77）、心靈破壞（207）與疼痛的歡愉（218）已刻意改成 l1j-tw 的公式，見 magic_test.go。
+	skillIDs := []int{1, 4, 10, 17, 22, 25, 34, 38, 45, 46, 53, 58, 62, 74, 108, 132, 184, 187, 192, 203, 208}
 	for i := range parityCases * 2 {
 		ctx := SkillDamageContext{
 			SkillID:                  skillIDs[in.r.Intn(len(skillIDs))],
 			DamageValue:              in.between(-5, 60),
 			DamageDice:               in.between(-2, 20),
 			DamageDiceCount:          in.between(-2, 8),
-			SkillLevel:               in.between(0, 10),
+			SkillLevel:               []int{0, 7, 8, 9, 10}[in.r.Intn(5)],
 			Attr:                     []int{0, 1, 2, 4, 8, 16, 3}[in.r.Intn(7)],
 			AttackerLevel:            in.between(1, 99),
 			AttackerSTR:              in.between(-5, 135),
@@ -84,14 +76,11 @@ func TestParitySkillDamage(t *testing.T) {
 			AttackerBaseINT:          in.between(-3, 60),
 			AttackerWIS:              in.between(0, 60),
 			AttackerSP:               in.between(-10, 40),
-			AttackerTrueSP:           in.between(-2, 20),
-			AttackerFullSP:           in.between(-20, 60),
 			AttackerDmgMod:           in.between(-30, 40),
 			AttackerHitMod:           in.between(-20, 40),
 			AttackerWeapon:           in.between(-2, 40),
 			AttackerHP:               in.between(1, 2000),
 			AttackerMaxHP:            in.between(1, 2000),
-			AttackerMagicLevel:       in.between(-1, 13),
 			AttackerMagicCrit:        in.between(-5, 30),
 			AttackerOriginalMagicHit: in.between(-5, 10),
 			TargetAC:                 in.between(-120, 15),
@@ -100,11 +89,7 @@ func TestParitySkillDamage(t *testing.T) {
 			// 屬性抗性留 0：公式已刻意改成 l1j-tw 的版本，見 TestAttrResistance。
 			TargetMP: in.between(0, 500),
 		}
-		// 一部分用 0 觸發 true_sp/full_sp 的後備值與物理技能路徑。
-		if i%5 == 0 {
-			ctx.AttackerTrueSP, ctx.AttackerFullSP = 0, 0
-		}
-		if i%3 == 0 {
+		if i%3 == 0 { // 一部分走物理技能的公式
 			ctx.DamageValue, ctx.DamageDice = 0, 0
 		}
 		l, g, ln, gn := sameRandomPath(int64(i),

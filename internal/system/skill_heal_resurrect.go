@@ -313,19 +313,26 @@ func (s *SkillSystem) healCompanion(sess *net.Session, player *world.PlayerInfo,
 	// 廣播施法動畫
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, byte(skill.ActionID)))
 
-	// 計算治療量
 	if skill.DamageValue > 0 || skill.DamageDice > 0 {
-		heal := int32(s.deps.Scripting.CalcHeal(skill.DamageValue, skill.DamageDice, skill.DamageDiceCount, int(player.Intel), int(player.Lawful), 10))
-		heal = applyNpcMagicHealingModifiersLikeJava(c.body, heal) // 污濁之水讓治療減半
-		if heal > 0 && *c.hp < c.maxHP {
-			*c.hp = min(*c.hp+heal, c.maxHP)
-			// 發送 HP 條更新給主人
-			handler.SendPetHpMeter(sess, c.id, *c.hp, c.maxHP)
-		}
+		s.restoreCompanion(player, skill, c)
 	}
 
 	// 效果 GFX
 	if skill.CastGfx > 0 {
 		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(c.id, skill.CastGfx))
+	}
+}
+
+// rollHeal 擲骰決定治癒魔法這一次的治療量。
+func (s *SkillSystem) rollHeal(player *world.PlayerInfo, skill *data.SkillInfo) int32 {
+	return int32(s.deps.Scripting.CalcHeal(skill.DamageValue, skill.DamageDice, skill.DamageDiceCount, int(player.Intel), int(player.Lawful), 10))
+}
+
+// restoreCompanion 補自己的寵物或召喚獸的血，並更新主人看到的血條。
+func (s *SkillSystem) restoreCompanion(player *world.PlayerInfo, skill *data.SkillInfo, c *companion) {
+	heal := applyNpcMagicHealingModifiersLikeJava(c.body, s.rollHeal(player, skill)) // 污濁之水讓治療減半
+	if heal > 0 && *c.hp < c.maxHP {
+		*c.hp = min(*c.hp+heal, c.maxHP)
+		handler.SendPetHpMeter(player.Session, c.id, *c.hp, c.maxHP)
 	}
 }

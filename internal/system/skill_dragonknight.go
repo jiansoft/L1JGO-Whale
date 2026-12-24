@@ -10,33 +10,11 @@ import (
 
 const skillThunderGrab = int32(192)
 
+// applyDragonKnightBindAttackEffect 奪命之雷打中玩家後，擲骰決定能不能把人束縛住。
 func (s *SkillSystem) applyDragonKnightBindAttackEffect(caster, target *world.PlayerInfo, skill *data.SkillInfo) {
-	if caster == nil || target == nil || skill == nil || target.Dead {
-		return
-	}
-	if skill.SkillID == skillThunderGrab && checkDragonKnightDebuffSuccess(caster, target, skill) {
+	if !target.Dead && skill.SkillID == skillThunderGrab && s.rollPlayerStatus(caster, target, skill) {
 		s.applyThunderGrabBind(caster, target)
 	}
-}
-
-func checkDragonKnightDebuffSuccess(caster, target *world.PlayerInfo, skill *data.SkillInfo) bool {
-	return world.RandInt(100) < calcDragonKnightDebuffProbability(caster, target, skill)
-}
-
-func calcDragonKnightDebuffProbability(caster, target *world.PlayerInfo, skill *data.SkillInfo) int {
-	if caster == nil || target == nil || skill == nil {
-		return 0
-	}
-	levelDiff := int(caster.Level - target.Level)
-	probability := int(float64(skill.ProbabilityDice)/10.0*float64(levelDiff)) + skill.ProbabilityValue
-	probability -= statusResist(target, skill.SkillID)
-	if probability < 0 {
-		return 0
-	}
-	if probability > 100 {
-		return 100
-	}
-	return probability
 }
 
 func (s *SkillSystem) applyThunderGrabBind(caster, target *world.PlayerInfo) {
@@ -113,47 +91,6 @@ const thunderGrabEffectNpcID = int32(81182)
 
 const skillFreezingBreath = int32(194)
 const freezingBreathEffectNpcID = int32(81168)
-
-func (s *SkillSystem) applyDragonKnightFreezeAttackEffect(caster, target *world.PlayerInfo, skill *data.SkillInfo) {
-	if caster == nil || target == nil || skill == nil || target.Dead {
-		return
-	}
-	if skill.SkillID != skillFreezingBreath {
-		return
-	}
-	if checkDragonKnightDebuffSuccess(caster, target, skill) {
-		s.applyFreezingBreathFreeze(caster, target, skill)
-	}
-	s.CancelInvisibility(target)
-}
-
-func (s *SkillSystem) applyFreezingBreathFreeze(caster, target *world.PlayerInfo, skill *data.SkillInfo) {
-	if target.Paralyzed || target.HasBuff(50) || target.HasBuff(80) || target.HasBuff(30) || target.HasBuff(157) || target.HasBuff(skillFreezingBreath) {
-		return
-	}
-	dur := skill.BuffDuration + 1
-	if dur <= 0 {
-		dur = 4
-	}
-	buff := &world.ActiveBuff{
-		SkillID:      skillFreezingBreath,
-		TicksLeft:    dur * 5,
-		SetParalyzed: true,
-	}
-	old := target.AddBuff(buff)
-	if old != nil {
-		s.revertBuffStats(target, old)
-	}
-	target.Paralyzed = true
-	handler.SendParalysis(target.Session, handler.FreezeApply)
-	broadcastPlayerPoison(target, 2, s.deps)
-
-	// Java `L1SkillUse:2225 spawnEffect(81168, time, pc.X, pc.Y, mapId, _user, 0)` —
-	// 在目標位置生成 81168 視覺地面效果（冰矛圍籬）存活 dur 秒，非單純 S_SkillSound。
-	if caster != nil {
-		s.spawnFreezingBreathGroundEffect(caster, target.X, target.Y, target.MapID, int(dur))
-	}
-}
 
 // spawnFreezingBreathGroundEffect 在指定位置生成 81168 視覺地面效果，存活時間 = durSec 秒。
 // 對齊 Java `L1SpawnUtil.spawnEffect(81168, time, x, y, mapId, _user, 0)`。
@@ -274,6 +211,12 @@ func (s *SkillSystem) executeFoeSlayerOnPlayer(sess *net.Session, caster *world.
 		return
 	}
 	defer clearDragonKnightWeakness(caster)
+	if s.inSafetyZone(caster, target) || playerDamageBlockedBySkm0LikeJava(target) { // 只有動作，打不痛
+		for range foeSlayerHitCount {
+			s.broadcastFoeSlayerAttack(caster, target.CharID, 0, nearby)
+		}
+		return
+	}
 	// Java skillmode/FOE_SLAYER.java:27-34 `for (int i = 0; i < 3; i++) { cha.onAction(srcpc); }` 三次攻擊無論目標死亡與否都跑完，
 	// 隨後不論目標死活都廣播 7020/12119 並嘗試 COPY_SHOCK_STUN（dead target 的 setParalyzed 為 no-op，但 buff 仍會被 setSkillEffect）。
 	for range foeSlayerHitCount {
@@ -310,7 +253,7 @@ func (s *SkillSystem) executeFoeSlayerOnNpc(sess *net.Session, caster *world.Pla
 }
 
 func (s *SkillSystem) calcFoeSlayerPlayerHitDamage(caster, target *world.PlayerInfo) int32 {
-	if s.deps == nil || s.deps.Scripting == nil || target.AbsoluteBarrier {
+	if s.deps == nil || s.deps.Scripting == nil {
 		return 0
 	}
 	result := s.deps.Scripting.CalcMeleeAttack(scripting.CombatContext{

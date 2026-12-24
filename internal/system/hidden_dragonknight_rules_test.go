@@ -113,9 +113,9 @@ func TestDragonKnightPassiveRules(t *testing.T) {
 		t.Error("束縛最多 4 秒")
 	}
 	frozen := w.player(t, 3, "丙")
-	sys.applyFreezingBreathFreeze(attacker, frozen, &data.SkillInfo{BuffDuration: -5})
-	sys.applyFreezingBreathFreeze(attacker, frozen, &data.SkillInfo{BuffDuration: 8})
-	if !frozen.Paralyzed || frozen.GetBuff(skillFreezingBreath).TicksLeft != 20 {
+	sys.freezePlayer(attacker, frozen, &data.SkillInfo{SkillID: skillFreezingBreath, BuffDuration: 3})
+	sys.freezePlayer(attacker, frozen, &data.SkillInfo{SkillID: npcIceLanceSkillID, BuffDuration: 16})
+	if !frozen.Paralyzed || frozen.GetBuff(skillFreezingBreath).TicksLeft != 15 || frozen.HasBuff(npcIceLanceSkillID) {
 		t.Error("已凍結時不重複套用")
 	}
 	w.drain()

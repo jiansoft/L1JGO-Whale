@@ -34,7 +34,7 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 	res := s.deps.Scripting.CalcNpcMelee(npcAttackContext(npc, target))
 
 	damage := int32(res.Damage)
-	if !res.IsHit || damage < 0 {
+	if !res.IsHit || damage < 0 || playerEncased(target) {
 		damage = 0
 	}
 	damage = npcNightDamage(npc, damage, world.GameTimeNow().IsNight())
@@ -161,7 +161,7 @@ func (s *NpcAISystem) npcRangedAttack(npc *world.NpcInfo, target *world.PlayerIn
 	res := s.deps.Scripting.CalcNpcRanged(ctx)
 
 	damage := int32(res.Damage)
-	if !res.IsHit || damage < 0 {
+	if !res.IsHit || damage < 0 || playerEncased(target) {
 		damage = 0
 	}
 	damage = npcNightDamage(npc, damage, world.GameTimeNow().IsNight())
@@ -284,6 +284,9 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 			damage = applyImmuneToHarmDamage(target, damage)
 			damage = applyReductionArmorDamage(target, damage, false)
 			damage = applyDragonEyeMagicDamageReductionLikeYiwei(target, damage, world.RandInt(100), nearby)
+			if playerEncased(target) {
+				damage = 0
+			}
 			if skill.SkillID == mobSkillLindviorSkySpiked {
 				broadcastNpcLindviorSkySpikedEffectLikeJava(npc, target.X, target.Y, nearby)
 			}
@@ -368,7 +371,7 @@ func (s *NpcAISystem) npcAreaMagic(npc *world.NpcInfo, skill *data.SkillInfo, le
 		return chebyshev32(x, y, tx, ty) <= int32(skill.Area) && (skill.Through || s.npcSeesPoint(npc, tx, ty))
 	}
 	for _, p := range nearby {
-		if !npcSkillPlayerTargetAllowedLikeJava(npc, p) || p.AbsoluteBarrier || !reaches(p.X, p.Y) {
+		if !npcSkillPlayerTargetAllowedLikeJava(npc, p) || playerDamageBlockedBySkm0LikeJava(p) || !reaches(p.X, p.Y) {
 			continue
 		}
 		if skill.SkillID == mobSkillLindviorSkySpiked {

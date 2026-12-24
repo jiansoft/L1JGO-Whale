@@ -54,7 +54,7 @@ func (s *NpcAISystem) executeNpcPhysicalSkill(npc *world.NpcInfo, target *world.
 // npcPhysicalSkillDamage 計算物理技能對玩家的傷害，以及有沒有打中。
 func (s *NpcAISystem) npcPhysicalSkillDamage(npc *world.NpcInfo, target *world.PlayerInfo, leverage int) (damage int32, hit bool) {
 	res := s.deps.Scripting.CalcNpcMelee(npcAttackContext(npc, target))
-	if !res.IsHit || target.AbsoluteBarrier {
+	if !res.IsHit || playerDamageBlockedBySkm0LikeJava(target) {
 		return 0, false
 	}
 	if leverage > 0 {

@@ -1,6 +1,8 @@
 package system
 
 import (
+	"cmp"
+
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
@@ -23,6 +25,9 @@ const (
 	skillTypeCurse            = 4
 	skillTypeHeal             = 16
 	skillTypeRestore          = 32
+	skillTurnUndead           = int32(18)
+	skillHealAll              = int32(49)
+	skillCounterDetection     = int32(72)
 	skillFinalBurn            = int32(108)
 )
 
@@ -31,15 +36,12 @@ func npcDamageBlockedBySkm0LikeJava(npc *world.NpcInfo) bool {
 		(npc.HasDebuff(npcAbsoluteBarrierSkillID) ||
 			npc.HasDebuff(npcIceLanceSkillID) ||
 			npc.HasDebuff(npcEarthBindSkillID) ||
-			npc.HasDebuff(npcFreezingBlizzardID))
+			npc.HasDebuff(npcFreezingBlizzardID) ||
+			npc.HasDebuff(skillFreezingBreath))
 }
 
 func playerDamageBlockedBySkm0LikeJava(player *world.PlayerInfo) bool {
-	return player != nil &&
-		(player.AbsoluteBarrier ||
-			player.HasBuff(npcIceLanceSkillID) ||
-			player.HasBuff(npcEarthBindSkillID) ||
-			player.HasBuff(npcFreezingBlizzardID))
+	return player != nil && (player.AbsoluteBarrier || playerEncased(player))
 }
 
 func applyDragonEyeMagicDamageReductionLikeYiwei(target *world.PlayerInfo, damage int32, roll int, nearby []*world.PlayerInfo) int32 {
@@ -94,7 +96,8 @@ func (s *SkillSystem) canSkillReachTarget(caster *world.PlayerInfo, skill *data.
 }
 
 func (s *SkillSystem) executeAttackSkillOnPlayer(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, target *world.PlayerInfo) {
-	if target == nil || target.Dead || target.MapID != player.MapID || target.ShowID != player.ShowID {
+	if target == nil || target.CharID == player.CharID || target.Dead || isGMInvisible(target) ||
+		target.MapID != player.MapID || target.ShowID != player.ShowID {
 		return
 	}
 
@@ -102,7 +105,8 @@ func (s *SkillSystem) executeAttackSkillOnPlayer(sess *net.Session, player *worl
 		return
 	}
 
-	if !s.canSkillReachTarget(player, skill, target.MapID, target.X, target.Y) {
+	// 起死回生術對玩家無效
+	if skill.SkillID == skillTurnUndead || !s.canSkillReachTarget(player, skill, target.MapID, target.X, target.Y) {
 		s.sendCastFail(sess)
 		return
 	}
@@ -145,7 +149,8 @@ func (s *SkillSystem) spreadAttackSkill(sess *net.Session, player *world.PlayerI
 		return chebyshevDist(x, y, tx, ty) <= int32(skill.Area) && s.canSkillReachTarget(player, skill, mapID, tx, ty)
 	}
 	for _, other := range nearby {
-		if other.CharID != player.CharID && other.CharID != mainID && !other.Dead && reaches(other.MapID, other.X, other.Y) {
+		if other.CharID != player.CharID && other.CharID != mainID && !other.Dead && !isGMInvisible(other) &&
+			!s.inSafetyZone(player, other) && reaches(other.MapID, other.X, other.Y) {
 			s.strikePlayerWithSkill(sess, player, skill, other, nearby)
 		}
 	}
@@ -159,22 +164,24 @@ func (s *SkillSystem) spreadAttackSkill(sess *net.Session, player *world.PlayerI
 	}
 }
 
-// strikePlayerWithSkill 讓攻擊魔法打中一個玩家：傷害、吸血與附帶狀態。
+// strikePlayerWithSkill 讓攻擊魔法打中一個玩家：傷害、吸血與附帶狀態。有一方在安全區時只有畫面，沒有作用。
 func (s *SkillSystem) strikePlayerWithSkill(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, p *world.PlayerInfo, nearby []*world.PlayerInfo) {
-	if p.CharID != player.CharID && s.tryCounterMagic(p, skill.SkillID) {
+	if s.inSafetyZone(player, p) {
+		showAttackSkill(player, p, skill, 0, nearby)
+		return
+	}
+	if s.tryCounterMagic(p, skill.SkillID) {
 		return
 	}
 	res := s.deps.Scripting.CalcSkillDamage(s.buildPlayerSkillDamageContext(player, p, skill))
 	dmg := int32(res.Damage)
-	if skill.SkillID == skillJoyOfPain {
-		s.applyJoyOfPainReady(player)
-		dmg = 0
-	} else if skill.SkillID == skillFinalBurn {
+	if skill.SkillID == skillFinalBurn {
 		dmg = player.MP
-	} else if skill.SkillID == skillMindBreak {
-		dmg = calcMindBreakDamage(player)
-		applyMindBreakMPDrain(p)
 	}
+	if !playerDamageBlockedBySkm0LikeJava(p) {
+		takePlayerMana(p, int32(res.DrainMP))
+	}
+	s.clearShockStunEraseMagic(p) // 魔法消除挨了攻擊魔法就解除
 	hitCount := res.HitCount
 	if hitCount < 1 {
 		hitCount = 1
@@ -194,9 +201,9 @@ func (s *SkillSystem) strikePlayerWithSkill(sess *net.Session, player *world.Pla
 		sendHpUpdate(sess, player)
 	}
 	s.applyIllusionistStatusAttackEffect(p, skill)
-	s.applyIllusionistControlAttackEffect(player, p, skill)
+	s.applyIllusionistControlAttackEffect(p, skill)
 	s.applyDragonKnightBindAttackEffect(player, p, skill)
-	s.applyDragonKnightFreezeAttackEffect(player, p, skill)
+	s.freezePlayerWithSkill(player, p, skill)
 }
 
 func (s *SkillSystem) buildPlayerSkillDamageContext(player, target *world.PlayerInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
@@ -216,15 +223,12 @@ func (s *SkillSystem) buildPlayerSkillDamageContext(player, target *world.Player
 		AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
 		AttackerWIS:              int(player.Wis),
 		AttackerSP:               int(player.SP),
-		AttackerTrueSP:           calcPlayerTrueSPLikeJava(player),
-		AttackerFullSP:           calcPlayerSPLikeJava(player),
 		AttackerDmgMod:           int(player.DmgMod),
 		AttackerHitMod:           int(player.HitMod),
 		AttackerHP:               int(player.HP),
 		AttackerMaxHP:            int(player.MaxHP),
 		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
-		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
-		AttackerMagicCrit:        int(player.MagicCritical),
+		AttackerMagicCrit:        magicCritChance(player),
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
 		TargetAC:                 int(target.AC),
 		TargetLevel:              int(target.Level),
@@ -237,22 +241,22 @@ func (s *SkillSystem) buildPlayerSkillDamageContext(player, target *world.Player
 	}
 }
 
-func (s *SkillSystem) applySkillDamageToPlayer(sess *net.Session, player, target *world.PlayerInfo, skill *data.SkillInfo, dmg int32, nearby []*world.PlayerInfo) int32 {
-	if dmg < 0 {
-		dmg = 0
-	}
-	if target.AbsoluteBarrier {
-		dmg = 0
-	}
-	dmg = applyImmuneToHarmDamage(target, dmg)
-	dmg = applyReductionArmorDamage(target, dmg, false)
-	dmg = applyDragonEyeMagicDamageReductionLikeYiwei(target, dmg, world.RandInt(100), nearby)
-	dmg = s.applyCounterMirrorMagicDamage(player, target, dmg, world.RandInt(100), nearby)
+// magicCritChance 是玩家的攻擊魔法爆擊率（%），基本是一成（Java: L1Magic.calcMagicDiceDamage）。
+func magicCritChance(player *world.PlayerInfo) int {
+	const base = 10
+	return base + int(player.MagicCritical)
+}
 
-	gfxID := int32(skill.CastGfx)
-	if gfxID <= 0 {
-		gfxID = int32(skill.ActionID)
-	}
+// applySkillDamageToPlayer 讓攻擊魔法打中玩家一下：扣掉減傷、播放畫面、扣血，回傳造成的傷害。
+func (s *SkillSystem) applySkillDamageToPlayer(sess *net.Session, player, target *world.PlayerInfo, skill *data.SkillInfo, dmg int32, nearby []*world.PlayerInfo) int32 {
+	dmg = s.reduceSkillDamage(player, target, skill, dmg, nearby)
+	showAttackSkill(player, target, skill, dmg, nearby)
+	return s.hurtPlayerWithSkill(sess, player, target, dmg)
+}
+
+// showAttackSkill 播放攻擊魔法打中玩家的畫面。
+func showAttackSkill(player, target *world.PlayerInfo, skill *data.SkillInfo, dmg int32, nearby []*world.PlayerInfo) {
+	gfxID := cmp.Or(max(0, skill.CastGfx), int32(skill.ActionID))
 	useType := byte(6)
 	if skill.Area > 0 {
 		useType = 8
@@ -262,22 +266,33 @@ func (s *SkillSystem) applySkillDamageToPlayer(sess *net.Session, player, target
 			int16(dmg), player.Heading, gfxID, useType,
 			player.X, player.Y, target.X, target.Y)
 	}
+}
 
+// reduceSkillDamage 是攻擊魔法扣掉玩家身上各種減傷之後的傷害。疼痛的歡愉不受減傷影響，但是屏障與鏡反射擋得住。
+func (s *SkillSystem) reduceSkillDamage(player, target *world.PlayerInfo, skill *data.SkillInfo, dmg int32, nearby []*world.PlayerInfo) int32 {
+	if dmg <= 0 || playerDamageBlockedBySkm0LikeJava(target) {
+		return 0
+	}
+	if skill.SkillID != skillJoyOfPain {
+		dmg = applyImmuneToHarmDamage(target, dmg)
+		dmg = applyReductionArmorDamage(target, dmg, false)
+		dmg = applyDragonEyeMagicDamageReductionLikeYiwei(target, dmg, world.RandInt(100), nearby)
+	}
+	return s.applyCounterMirrorMagicDamage(player, target, dmg, world.RandInt(100), nearby)
+}
+
+// hurtPlayerWithSkill 結算攻擊魔法對玩家的傷害：變粉名、叫醒、扣血與死亡，回傳造成的傷害。
+func (s *SkillSystem) hurtPlayerWithSkill(sess *net.Session, player, target *world.PlayerInfo, dmg int32) int32 {
 	if player.AttackView {
 		handler.SendDamageNumbers(sess, target.CharID, dmg)
 	}
 	if dmg <= 0 {
 		return 0
 	}
-	if s.deps.PvP != nil {
-		s.deps.PvP.TriggerPinkName(player, target)
-	}
-
+	s.markAggressor(player, target)
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)
 	}
-
-	s.applyJoyOfPainBacklash(player, target, nearby)
 
 	hurtPlayer(s.deps, target, dmg)
 	if target.HP <= 0 {
@@ -463,16 +478,13 @@ func (s *SkillSystem) skillContextOnNpc(player *world.PlayerInfo, npc *world.Npc
 		AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
 		AttackerWIS:              int(player.Wis),
 		AttackerSP:               int(player.SP),
-		AttackerTrueSP:           calcPlayerTrueSPLikeJava(player),
-		AttackerFullSP:           calcPlayerSPLikeJava(player),
 		AttackerDmgMod:           int(player.DmgMod),
 		AttackerHitMod:           int(player.HitMod),
 		AttackerWeapon:           weaponDmg,
 		AttackerHP:               int(player.HP),
 		AttackerMaxHP:            int(player.MaxHP),
 		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
-		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
-		AttackerMagicCrit:        int(player.MagicCritical),
+		AttackerMagicCrit:        magicCritChance(player),
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
 		TargetAC:                 npc.CurrentAC(),
 		TargetLevel:              int(npc.Level),
@@ -524,7 +536,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 	player.Heading = CalcHeading(player.X, player.Y, npc.X, npc.Y)
 
 	// 起死回生術 (18)：對不死族 NPC 機率即死
-	if skill.SkillID == 18 {
+	if skill.SkillID == skillTurnUndead {
 		s.executeTurnUndead(sess, player, skill, npc)
 		return
 	}
@@ -555,19 +567,10 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 
 	res := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, npc, skill))
 
-	// 心靈破壞（207）：特殊傷害公式 SP × 3.8（Java: MIND_BREAK.java）
-	if skill.SkillID == 207 {
-		res.Damage = int(float64(calcPlayerSPLikeJava(player)) * 3.8)
-		res.DrainMP = 5 // 強制扣除目標 5 MP
-	}
 	if skill.SkillID == skillFinalBurn {
 		res.Damage = int(player.MP)
 		res.HitCount = 1
 		res.DrainMP = 0
-	}
-	if skill.SkillID == skillJoyOfPain {
-		s.applyJoyOfPainReady(player)
-		res.Damage = 0
 	}
 
 	hits := []hitTarget{{npc: npc, dmg: int32(res.Damage), hitCount: res.HitCount, drainMP: int32(res.DrainMP)}}
@@ -717,12 +720,8 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 				BreakNpcSleep(t.npc, ws)
 			}
 
-			// Mind Break: Java 會扣 5 MP，目標不足時扣到 0。
-			if h == 0 && t.drainMP > 0 {
-				t.npc.MP -= t.drainMP
-				if t.npc.MP < 0 {
-					t.npc.MP = 0
-				}
+			if h == 0 {
+				t.npc.MP = max(0, t.npc.MP-t.drainMP)
 			}
 
 			// 技能傷害累加仇恨
@@ -879,26 +878,7 @@ func (s *SkillSystem) executeTurnUndead(sess *net.Session, player *world.PlayerI
 		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, skill.CastGfx))
 	}
 
-	// 機率判定（Java: calcProbabilityMagic → default 分支）
-	// diceCount = max(magicBonus + magicLevel, 1)
-	// probability = sum of diceCount rolls of d7
-	// 成功條件: probability >= random(1~100)
-	magicLevel := int(player.Level) / 4 // 簡化：施法者等級 / 4
-	magicBonus := int(player.Intel) - 12
-	if magicBonus < 0 {
-		magicBonus = 0
-	}
-	diceCount := magicLevel + magicBonus
-	if diceCount < 1 {
-		diceCount = 1
-	}
-	probability := 0
-	for i := 0; i < diceCount; i++ {
-		probability += world.RandInt(7) + 1 // 1~7
-	}
-	rnd := world.RandInt(100) + 1 // 1~100
-	if probability < rnd {
-		// 失敗
+	if !s.rollNpcStatus(player, npc, skill) {
 		s.sendCastFail(sess)
 		return
 	}

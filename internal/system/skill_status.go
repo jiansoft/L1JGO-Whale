@@ -359,61 +359,6 @@ func (s *SkillSystem) shockStunSafetyZoneBlocked(sess *net.Session, casterMap in
 	return false
 }
 
-func (s *SkillSystem) checkShockStunPlayerSuccess(caster, target *world.PlayerInfo) bool {
-	return world.RandInt(100) < shockStunPlayerProbability(caster, target)
-}
-
-func shockStunPlayerProbability(caster, target *world.PlayerInfo) int {
-	if caster == nil || target == nil {
-		return 0
-	}
-	prob := 10
-	attackLevel := caster.Level + caster.StunLevel
-	if attackLevel > target.Level {
-		prob = 40
-	} else if attackLevel == target.Level {
-		prob = 30
-	}
-	prob += shockStunBaseIntMagicHit(caster)
-	prob += int(caster.OriginalMagicHit)
-	prob += shockStunIntMagicHit(caster.Intel)
-	prob -= int(target.RegistStun)
-	if prob < 0 {
-		return 0
-	}
-	if prob > 100 {
-		return 100
-	}
-	return prob
-}
-
-func (s *SkillSystem) checkShockStunNpcSuccess(caster *world.PlayerInfo, npc *world.NpcInfo) bool {
-	return world.RandInt(100) < shockStunNpcProbability(caster, npc)
-}
-
-func shockStunNpcProbability(caster *world.PlayerInfo, npc *world.NpcInfo) int {
-	if caster == nil || npc == nil {
-		return 0
-	}
-	prob := 10
-	attackLevel := caster.Level + caster.StunLevel
-	if attackLevel > npc.Level {
-		prob = 40
-	} else if attackLevel == npc.Level {
-		prob = 30
-	}
-	prob += shockStunBaseIntMagicHit(caster)
-	prob += int(caster.OriginalMagicHit)
-	prob += shockStunIntMagicHit(caster.Intel)
-	if prob < 0 {
-		return 0
-	}
-	if prob > 100 {
-		return 100
-	}
-	return prob
-}
-
 func shockStunIntMagicHit(intel int16) int {
 	if intel < 23 || intel > 127 {
 		return 0
@@ -484,23 +429,22 @@ func (s *SkillSystem) executeNpcDebuffSkill(sess *net.Session, player *world.Pla
 		return
 	}
 
-	dist := chebyshevDist(player.X, player.Y, npc.X, npc.Y)
-	if skill.SkillID == 87 {
+	if skill.SkillID == skillShockStun {
 		if shockStunRejectedNpcTargetBeforeConsume(npc) || shockStunHiddenNpcTargetBlocked(npc) {
 			return
 		}
-		if dist > shockStunRange(skill) {
+		if chebyshevDist(player.X, player.Y, npc.X, npc.Y) > shockStunRange(skill) {
 			return
 		}
 		if s.shockStunLineOfSightBlocked(player, npc.X, npc.Y) {
 			return
 		}
 	} else {
-		maxRange := int32(skill.Ranged)
-		if maxRange <= 0 {
-			maxRange = 10
+		if !statusReaches(skill, player.X, player.Y, npc.X, npc.Y) {
+			return
 		}
-		if dist > maxRange+2 {
+		if !s.canSkillReachTarget(player, skill, npc.MapID, npc.X, npc.Y) {
+			s.sendCastFail(sess)
 			return
 		}
 	}
@@ -653,7 +597,7 @@ func (s *SkillSystem) shockStunNpc(sess *net.Session, player *world.PlayerInfo, 
 		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 4434))
 		return
 	}
-	if !s.checkShockStunNpcSuccess(player, npc) {
+	if !s.rollNpcStatus(player, npc, skill) {
 		return
 	}
 	dur := shockStunDurationSeconds()
@@ -673,7 +617,7 @@ func (s *SkillSystem) shockStunNpc(sess *net.Session, player *world.PlayerInfo, 
 
 // breakNpcArmor 對怪物施放破壞盔甲。
 func (s *SkillSystem) breakNpcArmor(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo) {
-	if !s.calcArmorBreakProbNpc(player, npc) {
+	if !s.rollNpcStatus(player, npc, skill) {
 		s.sendCastFail(sess)
 		return
 	}
@@ -708,59 +652,11 @@ func broadcastWeakElementalEffects(npc *world.NpcInfo, nearby []*world.PlayerInf
 	}
 }
 
-// playerDebuffSkills 需要對玩家目標進行 MR 抗性判定的 debuff 技能。
-// 這些技能對其他玩家施放時，必須通過魔法抗性檢查才能命中。
-var playerDebuffSkills = map[int32]bool{
-	11:  true, // 毒咒
-	20:  true, // 闇盲咒術
-	27:  true, // 壞物術
-	29:  true, // 緩速術
-	33:  true, // 木乃伊詛咒
-	40:  true, // 黑闇之影
-	47:  true, // 弱化術
-	56:  true, // 疾病術
-	66:  true, // 沉睡之霧
-	71:  true, // 藥水霜化術
-	76:  true, // 集體緩速術
-	87:  true, // 衝擊之暈
-	103: true, // 暗黑盲咒
-	133: true, // 弱化屬性
-	152: true, // 究極緩速術
-	153: true, // 魔法消除（Java L1MagicPc.calcProbabilityMagic case ERASE_MAGIC 用 ConfigElfSkill 5/10/15 + INT/MR；Go 走 generic checkPlayerMRResist 屬 broader gap）
-	157: true, // 大地屏障
-	161: true, // 封印禁地
-	167: true, // 風之枷鎖
-	173: true, // 污濁之水
-	174: true, // 精準射擊
-	183: true, // 護衛毀滅（Java L1MagicNpc.calcProbabilityMagic case GUARD_BRAKE 標準等級差公式；只對 PC 套用 AC+10）
-	188: true, // 恐懼無助（Java L1MagicNpc.calcProbabilityMagic case RESIST_FEAR 與 GUARD_BRAKE 共用標準等級差公式；只對 PC 套用 dodge_down+5）
-	193: true, // 驚悚死神（Java L1MagicNpc.calcProbabilityMagic case HORROR_OF_DEATH 與 GUARD_BRAKE/RESIST_FEAR/THUNDER_GRAB 共用標準等級差公式；對 PC addStr(-3)+addInt(-3)）
-	212: true, // 幻想（Java L1MagicPc.calcProbabilityMagic case PHANTASM 用 ConfigIllusionstSkill 5/10/15 + RegistSleep；Go 用 generic checkPlayerMRResist 屬 broader gap）
-	217: true, // 恐慌（Java L1MagicPc.calcProbabilityMagic 對 PANIC 走 default 含 probabilityDice+magichit+baseInt-getTargetMr；Go 用 generic checkPlayerMRResist 屬 broader gap）
-}
-
-// checkPlayerMRResist 對玩家目標的魔法抗性判定（debuff 用）。
-// 簡化版公式（Java L1MagicPc.calcProbabilityMagic 的核心概念）：
-//
-//	prob = 50 + (casterLevel - targetLevel) * 3 + casterINT - targetMR
-//	clamp(prob, 10, 90)
-//	success = rand(100) < prob
-//
-// 目標對該技能的狀態耐性直接從機率扣除，連保底的 10 也會扣。
-func (s *SkillSystem) checkPlayerMRResist(caster, target *world.PlayerInfo, skillID int32) bool {
-	return world.RandInt(100) < playerStatusProbability(caster, target, skillID)
-}
-
-func playerStatusProbability(caster, target *world.PlayerInfo, skillID int32) int {
-	resist := statusResist(target, skillID)
-	prob := 50 + (int(caster.Level)-int(target.Level))*3 + int(caster.Intel) - int(handler.TotalMR(target)) - resist
-	return min(max(prob, 10-resist, 0), 90)
-}
-
 // statusResist 是目標對某個狀態技能的耐性（Java: L1Magic.calcProbability 末段「状態異常に対する耐性」）。
-// 昏迷耐性由衝擊之暈與骷髏毀壞各自的機率公式處理。
 func statusResist(target *world.PlayerInfo, skillID int32) int {
 	switch skillID {
+	case skillShockStun:
+		return 2 * int(target.RegistStun)
 	case 157: // 大地屏障
 		return int(target.RegistSustain)
 	case 33: // 木乃伊詛咒
@@ -783,71 +679,14 @@ func resistsMonsterStatus(target *world.PlayerInfo, skillID int32) bool {
 	return resist > 0 && world.RandInt(100) < resist
 }
 
-// calcArmorBreakProb 破壞盔甲對玩家目標的機率判定。
-// Java: L1MagicPc.calcProbabilityMagic(ARMOR_BREAK) — 非標準 MR 判定，使用等級比較系統。
-// 攻擊者等級 > 防禦者 → 60%；相等 → 40%；攻擊者 < 防禦者 → 20%
-// 加上 7.6 magichit `(INT-20)/3` 與 BaseInt 加成（25-44: +(BaseInt-15)/10, 45+: +5）。
-func (s *SkillSystem) calcArmorBreakProb(caster, target *world.PlayerInfo) bool {
-	atkLv := int(caster.Level)
-	defLv := int(target.Level)
-
-	var prob int
-	if atkLv > defLv {
-		prob = 60
-	} else if atkLv == defLv {
-		prob = 40
-	} else {
-		prob = 20
+// armorBreakChance 是破壞盔甲的成功率（%），只看等級高低與智力，不看魔防。
+func armorBreakChance(caster *world.PlayerInfo, targetLevel int16) int {
+	chance := 40
+	switch {
+	case caster.Level > targetLevel:
+		chance = 60
+	case caster.Level < targetLevel:
+		chance = 20
 	}
-
-	// Java `L1MagicPc.java:738-744`：先加 magichit（7.6 智力魔法命中），再加 BaseInt 加成。
-	// BaseInt 必須排除裝備與 buff 加成，與 `_pc.getBaseInt()` 對齊。
-	prob += shockStunIntMagicHit(caster.Intel)
-	prob += shockStunBaseIntMagicHit(caster)
-
-	if prob < 1 {
-		prob = 1
-	}
-	return world.RandInt(100) < prob
-}
-
-// calcArmorBreakProbNpc 破壞盔甲對 NPC 目標的機率判定。
-// 與玩家版本相同的機率系統，但使用 NPC 等級。
-func (s *SkillSystem) calcArmorBreakProbNpc(caster *world.PlayerInfo, npc *world.NpcInfo) bool {
-	atkLv := int(caster.Level)
-	defLv := int(npc.Level)
-
-	var prob int
-	if atkLv > defLv {
-		prob = 60
-	} else if atkLv == defLv {
-		prob = 40
-	} else {
-		prob = 20
-	}
-
-	prob += shockStunIntMagicHit(caster.Intel)
-	prob += shockStunBaseIntMagicHit(caster)
-
-	if prob < 1 {
-		prob = 1
-	}
-	return world.RandInt(100) < prob
-}
-
-func armorBreakProbabilityByLevel(attackLevel, defenseLevel, baseInt int) int {
-	var prob int
-	if attackLevel > defenseLevel {
-		prob = 60
-	} else if attackLevel == defenseLevel {
-		prob = 40
-	} else {
-		prob = 20
-	}
-	if baseInt >= 25 && baseInt <= 44 {
-		prob += (baseInt - 15) / 10
-	} else if baseInt >= 45 {
-		prob += 5
-	}
-	return prob
+	return chance + shockStunIntMagicHit(caster.Intel) + shockStunBaseIntMagicHit(caster)
 }

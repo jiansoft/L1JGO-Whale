@@ -207,7 +207,7 @@ func TestSkillClanShockStunGmReceivesJavaDurationMessage(t *testing.T) {
 // case：非 GM caster 施放 87 成功時也不收到 GM 秒數訊息，鎖定 Go 不會誤把
 // GM 訊息廣播給所有 caster（避免 `srcpc.isGm()` 退化為「成功就送」）。
 func TestSkillClanShockStunNonGmCasterDoesNotReceiveDurationMessageLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:   1,
@@ -360,6 +360,7 @@ func TestSkillClanShockStunGmReceivesJavaDurationMessageForNpcTarget(t *testing.
 // `NonGmCasterDoesNotReceiveDurationMessageLikeJava`（玩家目標版）配對完成
 // 兩種目標的 negative 覆蓋。
 func TestSkillClanShockStunNonGmCasterDoesNotReceiveDurationMessageForNpcTargetLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -511,6 +512,7 @@ func TestSkillClanShockStunPlayerExistingBuffDoesNotRefreshButSendsJavaTargetGfx
 }
 
 func TestSkillClanShockStunPlayerCasterDoesNotParalyzeGuardNpcLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -566,6 +568,7 @@ func TestSkillClanShockStunPlayerCasterDoesNotParalyzeGuardNpcLikeJava(t *testin
 // L1Guard / L1Guardian 已有 negative 排除測試。本測試補上 L1Pet 的 positive 包含案例，
 // 鎖定 Go `executeNpcDebuffSkill` case 87 對 `Impl == "L1Pet"` 同時套 87 debuff、81162 效果與 setParalyzed(true)。
 func TestSkillClanShockStunPlayerCasterParalyzesPetNpcLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -625,6 +628,7 @@ func TestSkillClanShockStunPlayerCasterParalyzesPetNpcLikeJava(t *testing.T) {
 // 本測試補上 L1Summon 鎖定 Go `executeNpcDebuffSkill` case 87 對 `Impl == "L1Summon"`
 // 同時套 87 debuff、81162 效果與 setParalyzed(true)，完成 Java 第 53-57 行三類 positive 全覆蓋。
 func TestSkillClanShockStunPlayerCasterParalyzesSummonNpcLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -684,6 +688,7 @@ func TestSkillClanShockStunPlayerCasterParalyzesSummonNpcLikeJava(t *testing.T) 
 // L1Guard 已有 TestSkillClanShockStunPlayerCasterDoesNotParalyzeGuardNpcLikeJava 鎖定；
 // 本測試補上 L1Guardian 同樣不被玩家施放路徑 setParalyzed 的回歸。
 func TestSkillClanShockStunPlayerCasterDoesNotParalyzeGuardianNpcLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -933,7 +938,7 @@ func TestSkillClanShockStunPlayerQueuesJavaOnActionMelee(t *testing.T) {
 // 把 81162 spawn 在 npc.X/npc.Y 而非 player caster 座標。caster (100,100) 與
 // NPC target (104,100) 分開 4 格嚴格驗證。
 func TestSkillClanShockStunPlayerCasterNpcTargetEffectSpawnsAtTargetCoordsLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -985,7 +990,7 @@ func TestSkillClanShockStunPlayerCasterNpcTargetEffectSpawnsAtTargetCoordsLikeJa
 // （player caster 座標）。與 NPC single + AOE 版配對，完成三條路徑的座標精確驗證。
 // 鎖定 Go `applyShockStunToPlayer` 不會把 81162 spawn 在 caster 座標。
 func TestSkillClanShockStunPlayerCasterEffectSpawnsAtTargetCoordsLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -1284,7 +1289,7 @@ func TestSkillClanShockStunNpcQueuesJavaOnActionMelee(t *testing.T) {
 }
 
 func TestSkillClanShockStunPlayerTriggersPinkNameLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -1324,7 +1329,7 @@ func TestSkillClanShockStunPlayerTriggersPinkNameLikeJava(t *testing.T) {
 // Counter Magic (buff 31) 不會抵擋 SHOCK_STUN，目標的 CM buff 不會被消耗，
 // SHOCK_STUN 應正常套用。Go `counterMagicExempt[87] = true` 已存在，本測試補上鎖定。
 func TestSkillClanShockStunPlayerBypassesCounterMagicLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -1401,41 +1406,6 @@ func TestSkillClanShockStunPlayerExistingBuffDoesNotTriggerPinkNameLikeJava(t *t
 
 	if pvp.called != 0 {
 		t.Fatalf("Java 目標已有 87 時 L1PinkName.onAction 不應被再次觸發（整段被 !hasSkillEffect(87) 跳過），called=%d", pvp.called)
-	}
-}
-
-func TestSkillClanShockStunPlayerSuccessUsesJavaImpactHaloRate(t *testing.T) {
-	rand.Seed(1)
-	ws := world.NewState()
-	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 1,
-		Session:   newSkillTestSession(t, 1),
-		CharID:    1001,
-		Name:      "knight",
-		X:         100,
-		Y:         100,
-		MapID:     4,
-		Level:     60,
-	})
-	target := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "target",
-		X:         101,
-		Y:         100,
-		MapID:     4,
-		Level:     50,
-	})
-	s := newSkillTestSystem(t, ws)
-	attachShockStunItemTable(t, s)
-	caster.Equip.Set(world.SlotWeapon, &world.InvItem{ObjectID: 5001, ItemID: 16, Equipped: true})
-	skill := &data.SkillInfo{SkillID: 87, BuffDuration: 6, Target: "buff", ActionID: 19, CastGfx: 4434}
-
-	s.executeBuffSkill(caster.Session, caster, skill, target.CharID)
-
-	if target.HasBuff(87) || target.Paralyzed {
-		t.Fatalf("Java SHOCK_STUN 高等玩家成功率基準為 IMPACT_HALO_1=40，不應使用 Go 一般公式 80%%，buff=%v Paralyzed=%v", target.GetBuff(87), target.Paralyzed)
 	}
 }
 
@@ -1626,7 +1596,7 @@ func TestSkillClanShockStunRangeFailureDoesNotConsumeMpLikeJava(t *testing.T) {
 }
 
 func TestSkillClanShockStunPlayerTargetBehindWallDoesNotConsumeMpLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -1682,7 +1652,7 @@ func TestSkillClanShockStunPlayerTargetBehindWallDoesNotConsumeMpLikeJava(t *tes
 }
 
 func TestSkillClanShockStunNpcTargetBehindWallDoesNotConsumeMpLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -1741,7 +1711,7 @@ func TestSkillClanShockStunNpcTargetBehindWallDoesNotConsumeMpLikeJava(t *testin
 }
 
 func TestSkillClanShockStunPlayerTargetDifferentShowIDDoesNotConsumeMpLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -1795,7 +1765,7 @@ func TestSkillClanShockStunPlayerTargetDifferentShowIDDoesNotConsumeMpLikeJava(t
 }
 
 func TestSkillClanShockStunNpcTargetDifferentShowIDDoesNotConsumeMpLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -1852,6 +1822,7 @@ func TestSkillClanShockStunNpcTargetDifferentShowIDDoesNotConsumeMpLikeJava(t *t
 }
 
 func TestSkillClanShockStunNpcHiddenTargetDoesNotConsumeMpLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	for _, tc := range []struct {
 		name   string
 		hidden int
@@ -1918,7 +1889,7 @@ func TestSkillClanShockStunNpcHiddenTargetDoesNotConsumeMpLikeJava(t *testing.T)
 }
 
 func TestSkillClanShockStunNpcHiddenTargetDirectPathReturnsBeforeOnActionLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -1971,6 +1942,7 @@ func TestSkillClanShockStunNpcHiddenTargetDirectPathReturnsBeforeOnActionLikeJav
 }
 
 func TestSkillClanShockStunNpcRejectedTargetDoesNotConsumeMpLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	for _, tc := range []struct {
 		name  string
 		impl  string
@@ -2041,6 +2013,7 @@ func TestSkillClanShockStunNpcRejectedTargetDoesNotConsumeMpLikeJava(t *testing.
 }
 
 func TestSkillClanShockStunNpcRejectedTargetDirectPathReturnsBeforeOnActionLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	for _, tc := range []struct {
 		name  string
 		impl  string
@@ -2395,115 +2368,8 @@ func TestSkillClanShockStunNpcTargetClearsEraseMagicLikeJava(t *testing.T) {
 	}
 }
 
-func TestSkillClanShockStunPlayerSuccessIgnoresMRWhenJavaImpactHaloMRZero(t *testing.T) {
-	caster := &world.PlayerInfo{Level: 60, Intel: 18}
-	target := &world.PlayerInfo{Level: 50, MR: 100}
-
-	if got := shockStunPlayerProbability(caster, target); got != 40 {
-		t.Fatalf("Java 預設 IMPACT_HALO_MR=0，SHOCK_STUN 不應扣 MR，got=%d want=40", got)
-	}
-}
-
-// Java `L1MagicPc.calcProbabilityMagic()` 第 949-961 行 `case PC_PC: case SHOCK_STUN:`
-// 明確執行 `probability -= _targetPc.getRegistStun()`。既有測試覆蓋 NPC 施放對玩家
-// RegistStun（`TestSkillClanShockStunNpcCasterUsesJavaStunResistProbability` 走端到端
-// integration），本步補上 PC_PC 路徑的 unit 級回歸：`shockStunPlayerProbability`
-// 對 target.RegistStun 直接做 1:1 扣除，避免未來改成乘倍率或忽略。
-func TestSkillClanShockStunPlayerProbabilitySubtractsRegistStunLikeJava(t *testing.T) {
-	caster := &world.PlayerInfo{Level: 60, Intel: 0}
-	target := &world.PlayerInfo{Level: 50, RegistStun: 10}
-
-	// Java PC_PC 計算：caster Level 60 > target Level 50 → IMPACT_HALO_1 = 40
-	// + INT 0 → 任何 INT 加成皆 0
-	// - target.RegistStun 10
-	// = 40 - 10 = 30
-	if got := shockStunPlayerProbability(caster, target); got != 30 {
-		t.Fatalf("Java PC_PC SHOCK_STUN 應從機率減去 target.getRegistStun()，got=%d want=30 (40 - 10)", got)
-	}
-}
-
-// Java L1MagicPc.calcProbabilityMagic() case SHOCK_STUN 第 649-651 行：
-//
-//	if (ConfigSkill.IMPACT_HALO_INT > 0) { probability += IMPACT_HALO_INT * _pc.getInt(); }
-//
-// yiwei `各職業技能相關設置.properties` `IMPACT_HALO_INT = 0`，整個 if block 被略過。
-// 既有 `IgnoresMRWhenJavaImpactHaloMRZero` 對齊 IMPACT_HALO_MR=0；本測試補上 INT
-// 對等的回歸：高 INT 只走 `BaseInt 純 INT 加成` 與 `L1AttackList.INTH` 表格，
-// 不應再被任何 `IMPACT_HALO_INT * INT` 線性倍率影響。
-func TestSkillClanShockStunPlayerSuccessIgnoresIntMultiplierWhenJavaImpactHaloIntZero(t *testing.T) {
-	caster := &world.PlayerInfo{Level: 50, Intel: 127}
-	target := &world.PlayerInfo{Level: 50}
-	npc := &world.NpcInfo{Level: 50}
-
-	// 同等級 → IMPACT_HALO_2 = 30
-	// + BaseInt 45+ → +5
-	// + IntMagicHit (127-20)/3 = 35
-	// + OriginalMagicHit 0 - RegistStun 0
-	// 預期 = 30 + 5 + 35 = 70；任何 `IMPACT_HALO_INT * 127` 倍率都會把結果推高並封頂於 100。
-	if got := shockStunPlayerProbability(caster, target); got != 70 {
-		t.Fatalf("Java IMPACT_HALO_INT=0，高 INT 玩家目標成功率不應有額外倍率，got=%d want=70", got)
-	}
-	if got := shockStunNpcProbability(caster, npc); got != 70 {
-		t.Fatalf("Java IMPACT_HALO_INT=0，高 INT NPC 目標成功率不應有額外倍率，got=%d want=70", got)
-	}
-}
-
-func TestSkillClanShockStunPlayerSuccessUsesJavaStunLevel(t *testing.T) {
-	caster := &world.PlayerInfo{Level: 49, StunLevel: 2}
-	target := &world.PlayerInfo{Level: 50}
-
-	if got := shockStunPlayerProbability(caster, target); got != 40 {
-		t.Fatalf("Java SHOCK_STUN 會以攻方 Level + StunLevel 判定高低等成功率，got=%d want=40", got)
-	}
-}
-
-func TestSkillClanShockStunPlayerSuccessUsesJavaOriginalMagicHit(t *testing.T) {
-	caster := &world.PlayerInfo{Level: 50, OriginalMagicHit: 3}
-	target := &world.PlayerInfo{Level: 50}
-	npc := &world.NpcInfo{Level: 50}
-
-	if got := shockStunPlayerProbability(caster, target); got != 33 {
-		t.Fatalf("Java SHOCK_STUN 玩家目標成功率會加 getOriginalMagicHit，got=%d want=33", got)
-	}
-	if got := shockStunNpcProbability(caster, npc); got != 33 {
-		t.Fatalf("Java SHOCK_STUN NPC 目標成功率會加 getOriginalMagicHit，got=%d want=33", got)
-	}
-}
-
-func TestSkillClanShockStunPlayerSuccessUsesJavaIntMagicHitTable(t *testing.T) {
-	caster := &world.PlayerInfo{Level: 50, Intel: 23}
-	target := &world.PlayerInfo{Level: 50}
-	npc := &world.NpcInfo{Level: 50}
-
-	if got := shockStunPlayerProbability(caster, target); got != 31 {
-		t.Fatalf("Java SHOCK_STUN 玩家目標成功率會加 L1AttackList.INTH 的 INT 魔法命中，got=%d want=31", got)
-	}
-	if got := shockStunNpcProbability(caster, npc); got != 31 {
-		t.Fatalf("Java SHOCK_STUN NPC 目標成功率會加 L1AttackList.INTH 的 INT 魔法命中，got=%d want=31", got)
-	}
-}
-
-func TestSkillClanShockStunPlayerSuccessUsesJavaBaseIntForPureIntBonus(t *testing.T) {
-	caster := &world.PlayerInfo{
-		Level: 50,
-		Intel: 25,
-		EquipBonuses: world.EquipStats{
-			AddInt: 7,
-		},
-	}
-	target := &world.PlayerInfo{Level: 50}
-	npc := &world.NpcInfo{Level: 50}
-
-	if got := shockStunPlayerProbability(caster, target); got != 31 {
-		t.Fatalf("Java SHOCK_STUN 純 INT 加成使用 getBaseInt，不應把裝備 INT 算入純 INT 加成，got=%d want=31", got)
-	}
-	if got := shockStunNpcProbability(caster, npc); got != 31 {
-		t.Fatalf("Java SHOCK_STUN NPC 目標純 INT 加成使用 getBaseInt，不應把裝備 INT 算入純 INT 加成，got=%d want=31", got)
-	}
-}
-
 func TestSkillClanShockStunPlayerMissDoesNotSendTargetEffect(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 99)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -2533,7 +2399,7 @@ func TestSkillClanShockStunPlayerMissDoesNotSendTargetEffect(t *testing.T) {
 	s.executeBuffSkill(caster.Session, caster, skill, target.CharID)
 
 	if target.HasBuff(87) || target.Paralyzed {
-		t.Fatalf("測試前提錯誤：此 seed 應讓 SHOCK_STUN miss，buff=%v Paralyzed=%v", target.GetBuff(87), target.Paralyzed)
+		t.Fatalf("沒有擲中就不應暈眩，buff=%v Paralyzed=%v", target.GetBuff(87), target.Paralyzed)
 	}
 	casterPackets := drainSkillTestPackets(caster.Session)
 	targetPackets := drainSkillTestPackets(target.Session)
@@ -2548,8 +2414,8 @@ func TestSkillClanShockStunPlayerMissDoesNotSendTargetEffect(t *testing.T) {
 	}
 }
 
-func TestSkillClanShockStunNpcSuccessUsesJavaImpactHaloRate(t *testing.T) {
-	rand.Seed(1)
+func TestSkillClanShockStunNpcMissSendsNothing(t *testing.T) {
+	fixStatusRoll(t, 99)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -2582,7 +2448,7 @@ func TestSkillClanShockStunNpcSuccessUsesJavaImpactHaloRate(t *testing.T) {
 	s.executeBuffSkill(caster.Session, caster, skill, npc.ID)
 
 	if npc.HasDebuff(87) || npc.Paralyzed {
-		t.Fatalf("Java SHOCK_STUN 對 NPC 目標也以 IMPACT_HALO_1=40 為基準，不應使用 Go 一般 NPC 公式 95%%，debuff=%v Paralyzed=%v", npc.HasDebuff(87), npc.Paralyzed)
+		t.Fatalf("沒有擲中就不應暈眩，debuff=%v Paralyzed=%v", npc.HasDebuff(87), npc.Paralyzed)
 	}
 	casterPackets := drainSkillTestPackets(caster.Session)
 	if hasServerMessage(casterPackets, skillMsgCastFail) {
@@ -2590,15 +2456,6 @@ func TestSkillClanShockStunNpcSuccessUsesJavaImpactHaloRate(t *testing.T) {
 	}
 	if hasActionGfxPacket(casterPackets, caster.CharID, 19) {
 		t.Fatal("Java SHOCK_STUN NPC 目標 miss 時 sendGrfx 會在 _targetList.size()==0 直接 return，不應送施法者 S_DoActionGFX")
-	}
-}
-
-func TestSkillClanShockStunNpcSuccessIgnoresMRWhenJavaImpactHaloMRZero(t *testing.T) {
-	caster := &world.PlayerInfo{Level: 60, Intel: 18}
-	npc := &world.NpcInfo{Level: 50, MR: 100}
-
-	if got := shockStunNpcProbability(caster, npc); got != 40 {
-		t.Fatalf("Java 預設 IMPACT_HALO_MR=0，SHOCK_STUN NPC 成功率不應扣 MR，got=%d want=40", got)
 	}
 }
 
@@ -2900,7 +2757,7 @@ func TestSkillClanShockStunPlayerSuccessUsesJavaFixedTargetGfx(t *testing.T) {
 }
 
 func TestSkillClanShockStunPlayerTargetGfxBroadcastsFromTargetLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -3031,7 +2888,7 @@ func TestSkillClanShockStunPlayerTargetIceLanceBlocksLikeJava(t *testing.T) {
 }
 
 func TestSkillClanShockStunPlayerTargetAbsoluteBarrierBlocksLikeJava(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 87)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -3418,6 +3275,7 @@ func TestSkillClanShockStunNpcTargetIceLanceBlocksLikeJava(t *testing.T) {
 }
 
 func TestSkillClanShockStunNpcCreatesJavaEffectNpc(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -3477,6 +3335,7 @@ func TestSkillClanShockStunNpcCreatesJavaEffectNpc(t *testing.T) {
 }
 
 func TestSkillClanShockStunNpcSuccessUsesJavaFixedTargetGfx(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -5510,7 +5369,7 @@ func TestSkillClanRunClanConsumesMpEvenOnRejectionLikeJava(t *testing.T) {
 }
 
 func TestSkillClanShockStunShockStunRequiresTwoHandSwordForNpcTarget(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -5561,7 +5420,7 @@ func TestSkillClanShockStunShockStunRequiresTwoHandSwordForNpcTarget(t *testing.
 }
 
 func TestSkillClanShockStunShockStunRequiresTwoHandSwordForPlayerTarget(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 87)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -5583,7 +5442,7 @@ func TestSkillClanShockStunShockStunRequiresTwoHandSwordForPlayerTarget(t *testi
 	})
 	s := newSkillTestSystem(t, ws)
 	attachShockStunItemTable(t, s)
-	skill := &data.SkillInfo{SkillID: 87, BuffDuration: 6, Target: "buff", ActionID: 19, CastGfx: 4434}
+	skill := &data.SkillInfo{SkillID: 87, BuffDuration: 6, ProbabilityValue: 50, Target: "buff", ActionID: 19, CastGfx: 4434}
 
 	s.executeBuffSkill(caster.Session, caster, skill, target.CharID)
 	if target.HasBuff(87) || target.Paralyzed {
@@ -5609,7 +5468,7 @@ func TestSkillClanShockStunShockStunRequiresTwoHandSwordForPlayerTarget(t *testi
 // （不套 87、不送目標 4434、不 spawnEffect、仍送「請使用雙手劍」），與玩家
 // 目標的 `OneHandSwordRejectedLikeJava` 配對。
 func TestSkillClanShockStunOneHandSwordRejectedForNpcTargetLikeJava(t *testing.T) {
-	rand.Seed(1)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,
@@ -5661,7 +5520,7 @@ func TestSkillClanShockStunOneHandSwordRejectedForNpcTargetLikeJava(t *testing.T
 // 雙手劍」。鎖定 Go `hasTwoHandSwordEquipped` 對 `type=sword` 嚴格回傳 false，
 // 避免未來把判斷誤改為「有劍即可」（type 字串包含 "sword" 寬鬆比對）。
 func TestSkillClanShockStunOneHandSwordRejectedLikeJava(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 87)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -5684,7 +5543,7 @@ func TestSkillClanShockStunOneHandSwordRejectedLikeJava(t *testing.T) {
 	s := newSkillTestSystem(t, ws)
 	attachShockStunItemTable(t, s)
 	caster.Equip.Set(world.SlotWeapon, &world.InvItem{ObjectID: 5001, ItemID: 15, Equipped: true})
-	skill := &data.SkillInfo{SkillID: 87, BuffDuration: 6, Target: "buff", ActionID: 19, CastGfx: 4434}
+	skill := &data.SkillInfo{SkillID: 87, BuffDuration: 6, ProbabilityValue: 50, Target: "buff", ActionID: 19, CastGfx: 4434}
 
 	s.executeBuffSkill(caster.Session, caster, skill, target.CharID)
 
