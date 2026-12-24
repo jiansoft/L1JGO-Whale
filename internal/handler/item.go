@@ -64,33 +64,6 @@ const (
 	SkillCurseBlind  int32 = 10 // CURSE_BLIND — blind curse effect
 )
 
-// canClassUse checks if a player's class can use the given item.
-// ClassType: 0=Prince, 1=Knight, 2=Elf, 3=Wizard, 4=DarkElf, 5=DragonKnight, 6=Illusionist
-func canClassUse(classType int16, info *data.ItemInfo) bool {
-	// If no class flags are set at all, item is usable by everyone
-	if !info.UseRoyal && !info.UseKnight && !info.UseElf && !info.UseMage &&
-		!info.UseDarkElf && !info.UseDragonKnight && !info.UseIllusionist {
-		return true
-	}
-	switch classType {
-	case 0:
-		return info.UseRoyal
-	case 1:
-		return info.UseKnight
-	case 2:
-		return info.UseElf
-	case 3:
-		return info.UseMage
-	case 4:
-		return info.UseDarkElf
-	case 5:
-		return info.UseDragonKnight
-	case 6:
-		return info.UseIllusionist
-	}
-	return false
-}
-
 // checkLevelRestriction checks min/max level requirements. Returns true if OK.
 func checkLevelRestriction(sess *net.Session, playerLevel int16, info *data.ItemInfo) bool {
 	if info.MinLevel > 0 && int(playerLevel) < info.MinLevel {
@@ -262,13 +235,6 @@ func HandleUseItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 // ---------- 裝備系統委派（穿脫 + 屬性計算委派 EquipSystem） ----------
 
-// unequipSlot 脫下指定欄位的裝備。委派給 EquipSystem。
-func unequipSlot(sess *net.Session, player *world.PlayerInfo, slot world.EquipSlot, deps *Deps) {
-	if deps.Equip != nil {
-		deps.Equip.UnequipSlot(sess, player, slot)
-	}
-}
-
 // recalcEquipStats 重新計算裝備屬性並發送更新封包。委派給 EquipSystem。
 func recalcEquipStats(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	if deps.Equip != nil {
@@ -316,19 +282,6 @@ func buildViewName(item *world.InvItem, itemInfo *data.ItemInfo) string {
 		name += fmt.Sprintf(" [%d時%d分]", minutes/60, minutes%60)
 	}
 	return name
-}
-
-// sendServerMessageS sends S_ServerMessage (opcode 71) with string arguments.
-// Java: new S_ServerMessage(msgID, arg1, arg2, ...)
-// Wire format: [H msgID][C argCount][S arg1][S arg2]...
-func sendServerMessageS(sess *net.Session, msgID uint16, args ...string) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_MESSAGE_CODE)
-	w.WriteH(msgID)
-	w.WriteC(byte(len(args)))
-	for _, arg := range args {
-		w.WriteS(arg)
-	}
-	sess.Send(w.Bytes())
 }
 
 // broadcastVisualUpdate sends S_CHANGE_DESC (opcode 119) to self + nearby players.

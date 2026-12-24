@@ -22,42 +22,6 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestCnShopSellRefusals(t *testing.T) {
-	deps := newServerDeps(t)
-	deps.Items = itemsWithCnCurrency(t)
-	p, sess := newPlayer(t, deps, 1, "甲")
-	npcAt(deps, 7200, 70001, "L1Cn", p)
-	open := func() int {
-		handler.HandleNpcAction(sess, request(int32(7200), "sell"), deps)
-		return len(drain(sess))
-	}
-	deps.ShopCn = nil
-	open()
-	var err error
-	deps.ShopCn, err = data.LoadShopCn(tempYAML(t, "shop_cn.yaml", `
-- npc_id: 70001
-  items:
-    - {item_id: 40010, selling_price: 10, pack_count: 1}
-    - {item_id: 35, selling_price: 100}
-`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if open() == 0 {
-		t.Fatal("空背包應回覆不收購")
-	}
-	sword := give(t, deps, p, 35, 1)
-	sword.Equipped = true
-	sealed := give(t, deps, p, 35, 1)
-	sealed.Bless = 128
-	give(t, deps, p, world.AdenaItemID, 100)
-	give(t, deps, p, handler.CnCurrencyItemID, 5)
-	give(t, deps, p, 20010, 1)
-	if open() == 0 || total(p, 35) != 2 {
-		t.Fatal("沒有可回收物品時應回覆不收購")
-	}
-}
-
 func TestShopResultGuards(t *testing.T) {
 	deps := newServerDeps(t)
 	p, sess := newPlayer(t, deps, 1, "甲")

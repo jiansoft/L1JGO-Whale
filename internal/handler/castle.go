@@ -2,7 +2,6 @@ package handler
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -321,31 +320,4 @@ func handleCastleGateClose(sess *net.Session, player *world.PlayerInfo, deps *De
 			}
 		}
 	}
-}
-
-// SendWarTime 發送 S_WarTime 封包（opcode 231）— 攻城戰時間設定 UI。
-// Java: S_WarTime.java — 1997/01/01 17:00 為基點，每個 time 單位 = 182 分鐘。
-func SendWarTime(sess *net.Session, warTime time.Time) {
-	// 基點：1997/01/01 17:00 UTC+8
-	baseCal := time.Date(1997, 1, 1, 17, 0, 0, 0, warTime.Location())
-	diff := warTime.Sub(baseCal)
-
-	// 減去 1200 分鐘的誤差修正（Java: diff -= 1200 * 60 * 1000）
-	diff -= 1200 * time.Minute
-
-	// 轉為分鐘，每個 time 單位 = 182 分鐘
-	minutes := int32(diff.Minutes())
-	timeUnit := minutes / 182
-
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_WARTIME)
-	w.WriteH(6) // 選項數量（最多 6）
-	w.WriteS("GMT+8")
-	w.WriteC(0)
-	w.WriteC(0)
-	w.WriteC(0)
-	for i := int32(0); i < 6; i++ {
-		w.WriteD(timeUnit - i)
-		w.WriteC(0)
-	}
-	sess.Send(w.Bytes())
 }

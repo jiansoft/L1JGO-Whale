@@ -137,13 +137,6 @@ func BuildRemoveObject(charID int32) []byte {
 	return w.Bytes()
 }
 
-// sendMoveObject sends S_MOVE_OBJECT (opcode 10) to animate PC movement.
-// Sends the PREVIOUS position + heading — client calculates destination.
-// Java S_MoveCharPacket constructor 1: [C op][D id][H locX][H locY][C heading][H 0]
-func sendMoveObject(viewer *net.Session, charID int32, prevX, prevY int32, heading int16) {
-	viewer.Send(BuildMoveObject(charID, prevX, prevY, heading))
-}
-
 // BuildMoveObject 建構玩家移動封包位元組（不發送）。
 // 用於廣播場景：序列化一次、發送多次。
 func BuildMoveObject(charID int32, prevX, prevY int32, heading int16) []byte {
@@ -154,12 +147,6 @@ func BuildMoveObject(charID int32, prevX, prevY int32, heading int16) []byte {
 	w.WriteC(byte(heading))
 	w.WriteH(0)
 	return w.Bytes()
-}
-
-// sendChangeHeading sends S_CHANGEHEADING (opcode 122) — direction change to nearby players.
-// Format: [D objectId][C heading]
-func sendChangeHeading(viewer *net.Session, charID int32, heading int16) {
-	viewer.Send(BuildChangeHeading(charID, heading))
 }
 
 // BuildChangeHeading 建構方向變更封包位元組（不發送）。
@@ -910,14 +897,6 @@ func SendShowDrop(sess *net.Session, dropType byte, amount int32) {
 	sess.Send(BuildShowDrop(dropType, amount))
 }
 
-// SendPacketBoxHpMsg 發送 S_PacketBoxHpMsg（「你覺得舒服多了」恢復提示）。
-// Java: S_PacketBoxHpMsg — opcode 250, sub 31 (MSG_FEEL_GOOD)。
-func SendPacketBoxHpMsg(sess *net.Session) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
-	w.WriteC(31) // MSG_FEEL_GOOD
-	sess.Send(w.Bytes())
-}
-
 // BuildPacketBoxDk 建構龍騎士弱點曝光階段封包。
 // Java: S_PacketBoxDk — [C opcode=250][C 75][C level]，level 0 清除，1-3 顯示階段。
 func SendWeaponEnchantIcon(sess *net.Session, iconType int16, durationSec uint16, show bool) {
@@ -1011,31 +990,6 @@ func BroadcastToVisiblePlayers(ws *world.State, x, y int32, mapID int16, exclude
 	}
 	nearby := ws.GetNearbyPlayersInShow(x, y, mapID, excludeSession, showID)
 	BroadcastToPlayers(nearby, data)
-}
-
-// SendGmMessage 發送 GM 訊息到指定 session。
-// Java: S_ToGmMessage — 使用 S_OPCODE_NPCSHOUT(161), type=0, npcID=0, \fY 黃色文字前綴。
-func SendGmMessage(sess *net.Session, info string) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_NPCSHOUT)
-	w.WriteC(0) // type=0
-	w.WriteD(0) // npcID=0
-	w.WriteS("\\fY" + info)
-	sess.Send(w.Bytes())
-}
-
-// BroadcastToGMs 廣播訊息給所有線上 GM（AccessLevel >= 200）。
-// 封包格式同 SendGmMessage，序列化一次、發送多次。
-func BroadcastToGMs(ws *world.State, info string) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_NPCSHOUT)
-	w.WriteC(0) // type=0
-	w.WriteD(0) // npcID=0
-	w.WriteS("\\fY" + info)
-	data := w.Bytes()
-	ws.AllPlayers(func(p *world.PlayerInfo) {
-		if p.AccessLevel >= 200 {
-			p.Session.Send(data)
-		}
-	})
 }
 
 // lightItemRange 照明道具的光源半徑（Java L1Item.getLightRange）：燈 11、燈籠與魔法燈籠 14、蠟燭 8，其他 0。

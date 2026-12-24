@@ -565,24 +565,10 @@ type NpcServiceManager interface {
 	FireSmithCraft(sess *net.Session, player *world.PlayerInfo, recipe *data.FireSmithRecipe, plusItemObjID int32, plusItemCount int32)
 }
 
-// ShopCnManager 處理天寶幣商城交易邏輯。由 system.ShopCnSystem 實作。
-type ShopCnManager interface {
-	// BuyCnItem 購買天寶幣商城物品（扣幣+給物品）。
-	BuyCnItem(sess *net.Session, player *world.PlayerInfo, cnItem *data.ShopCnItem, buyCount, actualCount int32)
-	// SellCnItem 回收物品換天寶幣（移除物品+給幣）。
-	SellCnItem(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, sellCount, recyclePrice int32)
-}
-
 // ItemCreateManager 處理統一給物品流程。由 system.ItemCreateSystem 實作。
 type ItemCreateManager interface {
 	// GiveItem 給玩家物品，處理堆疊、背包格數、負重與封包通知。
 	GiveItem(sess *net.Session, player *world.PlayerInfo, itemID, count int32) (*world.InvItem, bool)
-}
-
-// PowerItemManager 處理強化物品購買邏輯。由 system.PowerItemSystem 實作。
-type PowerItemManager interface {
-	// BuyPowerItem 購買強化物品（扣金幣+給物品含屬性）。
-	BuyPowerItem(sess *net.Session, player *world.PlayerInfo, pItem *data.PowerShopItem)
 }
 
 // SpellShopManager 處理魔法商店購買邏輯。由 system.SpellShopSystem 實作。

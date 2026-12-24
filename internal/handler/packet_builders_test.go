@@ -7,7 +7,6 @@ import (
 	"encoding/binary"
 	stdnet "net"
 	"testing"
-	"time"
 
 	"github.com/l1jgo/server/internal/data"
 	gonet "github.com/l1jgo/server/internal/net"
@@ -62,20 +61,15 @@ func TestPacketBuilders(t *testing.T) {
 		{"寵物背包", packet.S_OPCODE_RETRIEVE_LIST, d32(7003), func() { sendPetInventory(sess, pet) }},
 		{"寵物選單", 0, nil, func() { sendPetCtrlMenu(sess, pet, true); sendPetCtrlMenu(sess, pet, false) }},
 		{"寵物血量", 0, d32(pet.ID), func() { sendPetHpMeter(sess, pet.ID, 40, 50); sendPetHpMeter(sess, pet.ID, 1, 0) }},
-		{"召喚獸血量", 0, d32(7005), func() { sendSummonHpMeter(sess, 7005, 40, 50); sendSummonHpMeter(sess, 7005, 1, 0) }},
 		{"寵物裝備", 0, nil, func() { sendPetEquipUpdate(sess, pet, 1, 1) }},
 		{"領取寵物", packet.S_OPCODE_RETRIEVE_LIST, d32(amulet.ObjectID), func() { SendPetList(sess, 7003, []PetListEntry{{amulet, "項圈"}}) }},
 		{"選擇目標", 54, d32(pet.ID), func() { sendSelectTarget(sess, pet.ID) }},
-		{"同伴移動", 0, d32(pet.ID), func() { sendCompanionMove(sess, pet.ID, 1, 2, 3) }},
-		{"攻城時間", 0, nil, func() { SendWarTime(sess, time.Date(2026, 12, 20, 20, 0, 0, 0, time.Local)) }},
 		{"無時限圖示", 0, nil, func() { SendNoneTimeIcon(sess, true, 3); SendNoneTimeIcon(sess, false, 3) }},
 		{"武器附魔圖示", 0, nil, func() { SendWeaponEnchantIcon(sess, 1, 300, true); SendWeaponEnchantIcon(sess, 1, 0, false) }},
 		{"風之枷鎖", 0, d32(p.CharID), func() { SendWindShackle(sess, p.CharID, 16) }},
 		{"新手圖示", 0, nil, func() { SendNoviceIcon(sess, true); SendNoviceIcon(sess, false) }},
-		{"召喚清單", 0, d32(p.CharID), func() { SendShowSummonList(sess, p.CharID) }},
 		{"變身清單", 0, d32(p.CharID), func() { sendShowPolyList(sess, p.CharID) }},
 		{"NPC 聊天", 0, d32(9004), func() { SendNpcChatPacket(sess, 9004, "你好") }},
-		{"GM 訊息", 0, nil, func() { SendGmMessage(sess, "注意") }},
 		{"信件", 0, d32(9005), func() {
 			SendMailContent(sess, 9005, 0, []byte("內容"))
 			SendMailResult(sess, 0, true)
@@ -86,7 +80,6 @@ func TestPacketBuilders(t *testing.T) {
 		}},
 		{"龍門", 0, d32(9006), func() { sendDragonGate(sess, 9006, [4]bool{true, false, true}) }},
 		{"光環圖示", 0, nil, func() { sendIconAura(sess, 1, 60) }},
-		{"附帶參數訊息", packet.S_OPCODE_MESSAGE_CODE, nil, func() { sendServerMessageS(sess, 79, "甲", "乙") }},
 		{"交易物品", 0, nil, func() { sendTradeAddItem(sess, 10, "劍", 1, 0) }},
 		{"數量輸入", 0, d32(9007), func() { sendInputAmount(sess, 9007, 10, "craft0") }},
 	}
@@ -157,7 +150,7 @@ func TestSmallHelpers(t *testing.T) {
 	if dx, dy := HeadingOffset(99); dx != 0 || dy != -1 {
 		t.Errorf("非法朝向應視為 0：(%d,%d)", dx, dy)
 	}
-	if ChebyshevDist(0, 0, 3, -7) != 7 || chebyshevDist(5, 5, 2, 4) != 3 {
+	if chebyshevDist(5, 5, 2, 4) != 3 {
 		t.Error("距離計算錯誤")
 	}
 	if parseInt32(" 42 ") != 42 || parseInt32("x") != 0 {
@@ -173,28 +166,6 @@ func TestSmallHelpers(t *testing.T) {
 		t.Error("限時地圖群組")
 	}
 	_ = isShipScheduleOpen(shipGroupA) || isShipScheduleOpen(shipGroupB)
-
-	knightOnly := &data.ItemInfo{UseKnight: true}
-	everyone := &data.ItemInfo{}
-	for class := int16(0); class <= 7; class++ {
-		if !canClassUse(class, everyone) {
-			t.Errorf("職業 %d 應能使用不限職業的道具", class)
-		}
-		if got := canClassUse(class, knightOnly); got != (class == 1) {
-			t.Errorf("職業 %d 使用騎士道具=%v", class, got)
-		}
-	}
-}
-
-func TestBroadcastToGMs(t *testing.T) {
-	ws := world.NewState()
-	gm, player := builderSession(t, 1), builderSession(t, 2)
-	ws.AddPlayer(&world.PlayerInfo{SessionID: 1, Session: gm, CharID: 1, Name: "管理員", AccessLevel: 200, Known: world.NewKnownEntities(), Inv: world.NewInventory()})
-	ws.AddPlayer(&world.PlayerInfo{SessionID: 2, Session: player, CharID: 2, Name: "玩家", Known: world.NewKnownEntities(), Inv: world.NewInventory()})
-	BroadcastToGMs(ws, "異常")
-	if len(sent(gm)) == 0 || len(sent(player)) != 0 {
-		t.Error("只有 GM 應收到通知")
-	}
 }
 
 // S_SelectTarget 對齊 Java：opcode 54，D(objId) 後接三個 0。

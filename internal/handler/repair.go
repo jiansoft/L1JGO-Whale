@@ -57,7 +57,7 @@ func HandleSelectList(sess *net.Session, r *packet.Reader, deps *Deps) {
 	itemObjID := r.ReadD()
 	npcObjID := r.ReadD()
 
-	// npcObjID == 0 means personal shop (not implemented)
+	// npcObjID == 0 不是任何 NPC
 	if npcObjID == 0 {
 		return
 	}

@@ -205,19 +205,3 @@ func sendDoorTilesAll(door *world.DoorInfo, deps *Deps) {
 //     西邊界：(tx-1, ty) 的 east bit   → 阻擋從西方(heading 2)進入
 //
 // rejectMove（第二層）只是安全網，理論上不應該觸發。
-
-// ChebyshevDist returns Chebyshev (chessboard) distance between two points.
-func ChebyshevDist(x1, y1, x2, y2 int32) int32 {
-	dx := x1 - x2
-	if dx < 0 {
-		dx = -dx
-	}
-	dy := y1 - y2
-	if dy < 0 {
-		dy = -dy
-	}
-	if dx > dy {
-		return dx
-	}
-	return dy
-}

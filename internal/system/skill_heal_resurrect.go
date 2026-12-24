@@ -1,8 +1,6 @@
 package system
 
 import (
-	"fmt"
-
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
@@ -165,49 +163,6 @@ func (s *SkillSystem) executeResurrection(sess *net.Session, player *world.Playe
 		effData := handler.BuildSkillEffect(player.CharID, skill.CastGfx)
 		handler.BroadcastToPlayers(nearby, effData)
 	}
-}
-
-// resurrectPlayer 復活死亡玩家，HP/MP 依復活技能定義。
-func (s *SkillSystem) resurrectPlayer(target *world.PlayerInfo, caster *world.PlayerInfo, skill *data.SkillInfo) {
-	target.Dead = false
-
-	eff := s.deps.Scripting.GetResurrectEffect(int(skill.SkillID))
-	if eff != nil {
-		if eff.FixedHP == -1 {
-			target.HP = int32(caster.Level)
-		} else if eff.FixedHP > 0 {
-			target.HP = int32(eff.FixedHP)
-		} else {
-			target.HP = int32(float64(target.MaxHP) * eff.HPRatio)
-			target.MP = int32(float64(target.MaxMP) * eff.MPRatio)
-		}
-	} else {
-		target.HP = int32(target.Level)
-	}
-
-	if target.HP < 1 {
-		target.HP = 1
-	}
-	if target.HP > target.MaxHP {
-		target.HP = target.MaxHP
-	}
-	if target.MP > target.MaxMP {
-		target.MP = target.MaxMP
-	}
-
-	sendHpUpdate(target.Session, target)
-	sendMpUpdate(target.Session, target)
-	handler.SendPlayerStatus(target.Session, target)
-	handler.SendPutObject(target.Session, target)
-
-	nearbyTarget := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
-	for _, viewer := range nearbyTarget {
-		if viewer.SessionID != target.SessionID && viewer.CanSee(target) {
-			handler.ShowPlayer(viewer, target, s.deps.World)
-		}
-	}
-
-	s.deps.Log.Info(fmt.Sprintf("玩家復活  目標=%s  施法者=%s  技能ID=%d", target.Name, caster.Name, skill.SkillID))
 }
 
 // ========================================================================

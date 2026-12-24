@@ -1,7 +1,6 @@
 package system
 
 import (
-	"fmt"
 	"sort"
 	"time"
 
@@ -99,15 +98,6 @@ func (s *RankingSystem) GetDeathRanking() []handler.RankingEntry {
 // GetWealthRanking 取得財富 TOP10。
 func (s *RankingSystem) GetWealthRanking() []handler.RankingEntry {
 	return trimEntries(s.wealthRanking[:])
-}
-
-// FormatEntries 將排名資料格式化為 "name,value" 字串陣列（供 NPC HTML 顯示）。
-func FormatEntries(entries []handler.RankingEntry) []string {
-	result := make([]string, len(entries))
-	for i, e := range entries {
-		result[i] = fmt.Sprintf("%s,%d", e.Name, e.Value)
-	}
-	return result
 }
 
 // --- 內部排名計算 ---

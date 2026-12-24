@@ -70,18 +70,6 @@ func TestWriterReaderRoundTrip(t *testing.T) {
 	}
 }
 
-func TestPooledWriter(t *testing.T) {
-	first := AcquireWriter(7)
-	first.WriteD(1)
-	out := first.BytesAndRelease()
-	second := AcquireWriter(8)
-	second.WriteD(2)
-	second.BytesAndRelease()
-	if out[0] != 7 || out[1] != 1 {
-		t.Fatalf("回收 Writer 不可改到已取出的資料 %v", out)
-	}
-}
-
 func TestEncoding(t *testing.T) {
 	t.Cleanup(func() { InitEncoding("MS950") })
 	big5 := EncodeString("中文")
@@ -145,10 +133,10 @@ func TestWriterPaddingAllAlignments(t *testing.T) {
 			}
 		}
 	}
-	// 超大 Writer 不放回池、空字串 EncodeString、ReadBytes(<=0)、長中文字串解碼與 Debug 日誌路徑
-	big := AcquireWriter(1)
+	// 超大封包、空字串 EncodeString、ReadBytes(<=0)、長中文字串解碼與 Debug 日誌路徑
+	big := NewWriterWithOpcode(1)
 	big.WriteBytes(make([]byte, 2048))
-	if out := big.BytesAndRelease(); len(out)%8 != 0 {
+	if out := big.Bytes(); len(out)%8 != 0 {
 		t.Fatal("超大封包補齊失敗")
 	}
 	if EncodeString("") != nil || EncodeString("ascii")[0] != 'a' {
@@ -177,10 +165,10 @@ func TestEncodingConcurrentSafety(t *testing.T) {
 		go func(id int) {
 			defer wg.Done()
 			for range 100 {
-				w := AcquireWriter(byte(id))
+				w := NewWriterWithOpcode(byte(id))
 				w.WriteS("ascii_token_$117")
 				w.WriteS("安塔瑞斯的力量與傳送控制戒指")
-				raw := w.BytesAndRelease()
+				raw := w.Bytes()
 				r := NewReader(raw)
 				if r.ReadS() != "ascii_token_$117" || r.ReadS() != "安塔瑞斯的力量與傳送控制戒指" {
 					t.Error("併發編解碼結果錯誤")
@@ -212,20 +200,20 @@ func BenchmarkRegistryDispatch(b *testing.B) {
 func BenchmarkWriterASCII(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
-		w := AcquireWriter(S_OPCODE_CHANGE_ITEM_DESC)
+		w := NewWriterWithOpcode(S_OPCODE_CHANGE_ITEM_DESC)
 		w.WriteD(10001)
 		w.WriteS("+9 $117")
-		_ = w.BytesAndRelease()
+		_ = w.Bytes()
 	}
 }
 
 func BenchmarkWriterCJK(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
-		w := AcquireWriter(S_OPCODE_CHANGE_ITEM_DESC)
+		w := NewWriterWithOpcode(S_OPCODE_CHANGE_ITEM_DESC)
 		w.WriteD(10001)
 		w.WriteS("+9 安塔瑞斯的力量 ($117)")
-		_ = w.BytesAndRelease()
+		_ = w.Bytes()
 	}
 }
 

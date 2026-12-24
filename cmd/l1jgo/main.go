@@ -784,10 +784,6 @@ func run() (runErr error) {
 	deps.Warehouse = system.NewWarehouseSystem(deps)
 	// PvP 系統（直接呼叫，非 Phase 系統）
 	deps.PvP = system.NewPvPSystem(deps)
-	// 天寶幣商城系統（直接呼叫，非 Phase 系統）
-	deps.ShopCnMgr = system.NewShopCnSystem(deps)
-	// 強化物品購買系統（直接呼叫，非 Phase 系統）
-	deps.PowerItemMgr = system.NewPowerItemSystem(deps)
 	// 魔法商店系統（直接呼叫，非 Phase 系統）
 	deps.SpellShopMgr = system.NewSpellShopSystem(deps)
 	// GM 命令系統（直接呼叫，非 Phase 系統）

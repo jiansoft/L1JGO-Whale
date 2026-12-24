@@ -35,14 +35,9 @@ func HandleBuySell(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 	npc := deps.World.GetNpc(npcObjID)
 
-	// 強化物品商店與寵物保管所共用類型 12 的清單視窗
+	// 寵物保管所
 	if resultType == 12 {
-		if !nearNpc(player, npc) {
-			return
-		}
-		if deps.PowerItems != nil && len(deps.PowerItems.Get(npc.NpcID)) > 0 {
-			handlePowerItemBuy(sess, r, count, player, npc, deps)
-		} else {
+		if nearNpc(player, npc) {
 			handlePetWithdraw(sess, r, count, player, deps)
 		}
 		return
@@ -79,17 +74,6 @@ func HandleBuySell(sess *net.Session, r *packet.Reader, deps *Deps) {
 			case 1:
 				HandlePrivateShopSell(sess, r, count, player, shopPlayer, deps)
 			}
-		}
-		return
-	}
-
-	// 寄賣商城 NPC 路由
-	if npc.Impl == "L1Cn" {
-		switch resultType {
-		case 0:
-			handleCnBuyResult(sess, r, count, player, npc, deps)
-		case 1:
-			handleCnSellResult(sess, r, count, player, npc, deps)
 		}
 		return
 	}

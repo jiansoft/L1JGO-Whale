@@ -260,65 +260,6 @@ func TestSkillResurrectionCastBroadcastsOnlySameShowLikeJava(t *testing.T) {
 	}
 }
 
-func TestSkillResurrectPlayerBroadcastsOnlySameShowLikeJava(t *testing.T) {
-	ws := world.NewState()
-	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 1,
-		Session:   newSkillTestSession(t, 1),
-		CharID:    1001,
-		Name:      "caster",
-		X:         100,
-		Y:         100,
-		MapID:     4,
-		ShowID:    50,
-		Level:     50,
-	})
-	target := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "dead",
-		X:         101,
-		Y:         100,
-		MapID:     4,
-		ShowID:    50,
-		Dead:      true,
-		HP:        0,
-		MaxHP:     100,
-		MaxMP:     50,
-	})
-	sameViewer := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 3,
-		Session:   newSkillTestSession(t, 3),
-		CharID:    1003,
-		Name:      "same-viewer",
-		X:         102,
-		Y:         100,
-		MapID:     4,
-		ShowID:    50,
-	})
-	otherViewer := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 4,
-		Session:   newSkillTestSession(t, 4),
-		CharID:    1004,
-		Name:      "other-viewer",
-		X:         102,
-		Y:         101,
-		MapID:     4,
-		ShowID:    51,
-	})
-	s := newSkillTestSystem(t, ws)
-
-	s.resurrectPlayer(target, caster, &data.SkillInfo{SkillID: 61})
-
-	if !hasPutObjectPacket(drainSkillTestPackets(sameViewer.Session), target.CharID) {
-		t.Fatal("同 ShowID 玩家應收到復活玩家 put object")
-	}
-	if hasPutObjectPacket(drainSkillTestPackets(otherViewer.Session), target.CharID) {
-		t.Fatal("不同 ShowID 玩家不應收到復活玩家 put object")
-	}
-}
-
 func TestSkillResurrectPetBroadcastsOnlySameShowLikeJava(t *testing.T) {
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{

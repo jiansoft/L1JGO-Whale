@@ -32,31 +32,15 @@ type BoxAllItem struct {
 	Broadcast bool  `yaml:"broadcast"`
 }
 
-// BoxKeyItem 鑰匙開啟寶箱的物品定義。
-type BoxKeyItem struct {
-	KeyItemID int32 `yaml:"key_item_id"`
-	BoxItemID int32 `yaml:"box_item_id"`
-	GetItemID int32 `yaml:"get_item_id"`
-	RandomInt int32 `yaml:"random_int"`
-	Random    int32 `yaml:"random"`
-	MinCount  int32 `yaml:"min_count"`
-	MaxCount  int32 `yaml:"max_count"`
-	Broadcast bool  `yaml:"broadcast"`
-	Bless     int8  `yaml:"bless"`
-	Enchant   int8  `yaml:"enchant"`
-}
-
 type itemBoxFile struct {
 	Items []BoxItem    `yaml:"items"`
 	All   []BoxAllItem `yaml:"all_items"`
-	Keys  []BoxKeyItem `yaml:"key_items"`
 }
 
 // ItemBoxTable 寶箱物品資料表。
 type ItemBoxTable struct {
 	boxMap map[int32][]BoxItem    // box_item_id → 隨機抽取列表
 	allMap map[int32][]BoxAllItem // box_item_id → 全給列表
-	keyMap map[int32][]BoxKeyItem // key_item_id → 鑰匙開啟列表
 }
 
 // GetBox 取得隨機寶箱的可掉落物品列表。
@@ -69,14 +53,9 @@ func (t *ItemBoxTable) GetBoxAll(boxItemID int32) []BoxAllItem {
 	return t.allMap[boxItemID]
 }
 
-// GetBoxKey 取得鑰匙開啟的物品列表。
-func (t *ItemBoxTable) GetBoxKey(keyItemID int32) []BoxKeyItem {
-	return t.keyMap[keyItemID]
-}
-
 // Count 回傳寶箱種類數。
 func (t *ItemBoxTable) Count() int {
-	return len(t.boxMap) + len(t.allMap) + len(t.keyMap)
+	return len(t.boxMap) + len(t.allMap)
 }
 
 // RollBox 從隨機寶箱中抽取一個物品。
@@ -122,7 +101,6 @@ func LoadItemBoxTable(path string) (*ItemBoxTable, error) {
 			return &ItemBoxTable{
 				boxMap: make(map[int32][]BoxItem),
 				allMap: make(map[int32][]BoxAllItem),
-				keyMap: make(map[int32][]BoxKeyItem),
 			}, nil
 		}
 		return nil, fmt.Errorf("read item_box: %w", err)
@@ -134,16 +112,12 @@ func LoadItemBoxTable(path string) (*ItemBoxTable, error) {
 	t := &ItemBoxTable{
 		boxMap: make(map[int32][]BoxItem),
 		allMap: make(map[int32][]BoxAllItem),
-		keyMap: make(map[int32][]BoxKeyItem),
 	}
 	for _, item := range f.Items {
 		t.boxMap[item.BoxItemID] = append(t.boxMap[item.BoxItemID], item)
 	}
 	for _, item := range f.All {
 		t.allMap[item.BoxItemID] = append(t.allMap[item.BoxItemID], item)
-	}
-	for _, item := range f.Keys {
-		t.keyMap[item.KeyItemID] = append(t.keyMap[item.KeyItemID], item)
 	}
 	return t, nil
 }

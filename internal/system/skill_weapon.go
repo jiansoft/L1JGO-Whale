@@ -96,13 +96,6 @@ func (s *SkillSystem) executeArmorEnchant(sess *net.Session, player *world.Playe
 	handler.SendServerMessageArgs(sess, 161, invItem.Name, "$245", "$247")
 }
 
-// executeWeaponEnchant 處理擬似魔法武器（skill 12）和暗影之牙（skill 107）— 武器強化 buff。
-// Java: targetID = 背包物品 ObjectID。檢查物品是否為武器（type2=1），
-// 是 → 套用武器強化 buff + icon；否 → 訊息 79。
-func (s *SkillSystem) executeWeaponEnchant(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, itemObjID int32) {
-	s.executeTargetedWeaponEnchant(sess, player, skill, itemObjID)
-}
-
 // executeCreateMagicalWeapon 處理創造魔法武器（skill 73）— 武器強化 +1。
 // Java: 僅可對 safe_enchant > 0 且 enchant_level == 0 的武器使用。
 // Go 簡化：驗證物品為武器即可，完整強化邏輯待後續實作。

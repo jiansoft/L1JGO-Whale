@@ -140,7 +140,7 @@ func TestItemRelatedTables(t *testing.T) {
 	eachKey(t, "drop", drops.drops, drops.Count(), func(k int32) bool { return len(drops.Get(k)) > 0 })
 
 	boxes := load(t, LoadItemBoxTable, "item_box.yaml")
-	if boxes.Count() != len(boxes.boxMap)+len(boxes.allMap)+len(boxes.keyMap) || boxes.Count() == 0 {
+	if boxes.Count() != len(boxes.boxMap)+len(boxes.allMap) || boxes.Count() == 0 {
 		t.Fatal("寶箱數量不對")
 	}
 	for id, list := range boxes.boxMap {
@@ -152,11 +152,6 @@ func TestItemRelatedTables(t *testing.T) {
 	for id := range boxes.allMap {
 		if len(boxes.GetBoxAll(id)) == 0 {
 			t.Fatalf("全給寶箱 %d 是空的", id)
-		}
-	}
-	for id := range boxes.keyMap {
-		if len(boxes.GetBoxKey(id)) == 0 {
-			t.Fatalf("鑰匙寶箱 %d 是空的", id)
 		}
 	}
 	if boxes.RollBox(-1) != nil {
@@ -365,51 +360,6 @@ func TestNpcRelatedTables(t *testing.T) {
 		return p.IsWeapon() != p.IsArmor()
 	})
 
-	cn, err := LoadShopCn("../../data")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for npcID := range cn.byNpcID {
-		for _, it := range cn.Get(npcID) {
-			if !cn.IsCnItem(it.ItemID) {
-				t.Fatalf("商城道具 %d 未標記", it.ItemID)
-			}
-			cn.GetRecyclePrice(it.ItemID)
-		}
-	}
-	var nilCn *ShopCnTable
-	if nilCn.Get(1) != nil || nilCn.IsCnItem(1) || nilCn.GetRecyclePrice(1) != 0 {
-		t.Fatal("nil 表應安全回傳零值")
-	}
-
-	powerShop, err := LoadPowerItems("../../data")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for npcID := range powerShop.byNpcID {
-		if len(powerShop.Get(npcID)) == 0 {
-			t.Fatalf("強化商店 %d 是空的", npcID)
-		}
-	}
-}
-
-func TestCnRecyclePrice(t *testing.T) {
-	for _, tt := range []struct {
-		buy, sell, pack, want int32
-	}{
-		{buy: 50, sell: 100, pack: 0, want: 50},
-		{buy: 50, sell: 100, pack: 10, want: 5},
-		{buy: 50, sell: 1, pack: 10, want: 0},
-		{sell: 100, pack: 0, want: 50},
-		{sell: 100, pack: 10, want: 5},
-		{sell: 1, pack: 10, want: 0},
-		{want: 0},
-	} {
-		item := &ShopCnItem{PurchasingPrice: tt.buy, SellingPrice: tt.sell, PackCount: tt.pack}
-		if got := calcCnRecyclePrice(item); got != tt.want {
-			t.Errorf("%+v → %d want %d", tt, got, tt.want)
-		}
-	}
 }
 
 func TestWorldTables(t *testing.T) {
@@ -732,16 +682,7 @@ func TestOptionalTables(t *testing.T) {
 	}
 
 	// 檔案不存在視為空表
-	empty := t.TempDir()
-	cn, err := LoadShopCn(empty)
-	if err != nil || cn.IsCnItem(1) {
-		t.Fatalf("缺檔應為空表 err=%v", err)
-	}
-	shop, err := LoadPowerItems(empty)
-	if err != nil || len(shop.Get(1)) != 0 {
-		t.Fatalf("缺檔應為空表 err=%v", err)
-	}
-	missing := filepath.Join(empty, "none.yaml")
+	missing := filepath.Join(t.TempDir(), "none.yaml")
 	if vip, err := LoadItemVIPTable(missing); err != nil || vip.Count() != 0 {
 		t.Fatalf("VIP 缺檔應為空表 err=%v", err)
 	}
@@ -750,26 +691,12 @@ func TestOptionalTables(t *testing.T) {
 	}
 
 	// 有內容
-	write("shop_cn.yaml", "- npc_id: 7\n  items:\n    - {item_id: 40010, selling_price: 100}\n    - {item_id: 40011}\n")
-	cn, err = LoadShopCn(dir)
-	if err != nil || len(cn.Get(7)) != 2 || !cn.IsCnItem(40011) || cn.GetRecyclePrice(40010) != 50 || cn.GetRecyclePrice(40011) != 0 {
-		t.Fatalf("商城資料錯誤 err=%v", err)
-	}
-	write("power_items.yaml", "- npc_id: 8\n  items: [{item_id: 1, price: 10, enchant_level: 7}]\n")
-	shop, err = LoadPowerItems(dir)
-	if err != nil || len(shop.Get(8)) != 1 || shop.Get(8)[0].EnchantLvl != 7 {
-		t.Fatalf("強化商店錯誤 err=%v", err)
-	}
-	var nilShop *PowerItemTable
-	if nilShop.Get(8) != nil {
-		t.Fatal("nil 表應回傳 nil")
-	}
 	vip, err := LoadItemVIPTable(write("vip.yaml", "items:\n  - {item_id: 5, add_hp: 100}\n"))
 	if err != nil || vip.Count() != 1 || vip.Get(5).AddHP != 100 || vip.Get(6) != nil {
 		t.Fatalf("VIP 資料錯誤 err=%v", err)
 	}
-	box, err := LoadItemBoxTable(write("box.yaml", "items: [{box_item_id: 1}]\nall_items: [{box_item_id: 2}]\nkey_items: [{key_item_id: 3}]\n"))
-	if err != nil || box.Count() != 3 || len(box.GetBoxKey(3)) != 1 || len(box.GetBoxAll(2)) != 1 {
+	box, err := LoadItemBoxTable(write("box.yaml", "items: [{box_item_id: 1}]\nall_items: [{box_item_id: 2}]\n"))
+	if err != nil || box.Count() != 2 || len(box.GetBoxAll(2)) != 1 {
 		t.Fatalf("寶箱資料錯誤 err=%v", err)
 	}
 	making, err := LoadItemMakingTable(write("make.yaml", "recipes:\n  - {npc_id: 9, action: a2}\n  - {npc_id: 9, action: B}\n  - {npc_id: 9, action: '?'}\n  - {npc_id: 9, action: A}\n  - {npc_id: 9, action: a1}\n"))

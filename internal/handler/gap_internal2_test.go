@@ -69,14 +69,11 @@ func TestHandlerEntryPointsTolerateMissingSubsystems(t *testing.T) {
 
 	cancelAllBuffs(p, deps)
 	TickPlayerBuffs(p, deps)
-	unequipSlot(sess, p, world.SlotWeapon, deps)
 	recalcEquipStats(sess, p, deps)
 	RecalcEquipStats(sess, p, deps)
 	GiveDrops(p, &world.NpcInfo{ID: 1}, deps)
 	handleItemUpgrade(sess, p, &data.ItemUpgrade{}, deps)
 	handleNpcPoly(sess, p, 1, deps)
-	sendSpeedToAll(p, deps, 1, 10)
-	sendBraveToAll(p, deps, 1, 10)
 	SendItemNameUpdate(sess, &world.InvItem{ItemID: 1}, nil)
 	sendAddSingleSkill(sess, &data.SkillInfo{SkillLevel: 0})
 	sendAddSingleSkill(sess, &data.SkillInfo{SkillLevel: 99})
@@ -148,30 +145,6 @@ func TestTeleportActionWithoutDestinationOrService(t *testing.T) {
 	if len(sent(sess)) != 0 {
 		t.Fatal("沒有服務系統時不應送出封包")
 	}
-}
-
-// 沒有載入寄賣商城資料時，買賣入口一律回應「不賣」或直接略過。
-func TestCnShopWithoutCatalogue(t *testing.T) {
-	ws := world.NewState()
-	deps := &Deps{World: ws, Log: zap.NewNop()}
-	sess := builderSession(t, 1)
-	p := &world.PlayerInfo{CharID: 1, SessionID: 1, Session: sess, Inv: world.NewInventory()}
-	ws.AddPlayer(p)
-	npc := &world.NpcInfo{ID: 5, NpcID: 70001}
-
-	handleCnShopBuy(sess, 70001, 5, deps)
-	handleCnShopSell(sess, 70001, 5, deps)
-	if n := len(sent(sess)); n != 2 {
-		t.Fatalf("應回應兩次「不賣」，實際 %d 個封包", n)
-	}
-	r := packet.NewReader(packet.NewWriterWithOpcode(0).RawBytes())
-	handleCnBuyResult(sess, r, 1, p, npc, deps)
-	handleCnSellResult(sess, r, 1, p, npc, deps)
-	if len(sent(sess)) != 0 {
-		t.Fatal("沒有商城資料時不應有回應")
-	}
-	// 沒有登入的連線也一樣
-	handleCnShopBuy(builderSession(t, 9), 70001, 5, deps)
 }
 
 // 對話動作的執行端：缺少依賴時回報失敗；扣道具只拿未穿戴且數量足夠的；已註冊的處理器會被呼叫。

@@ -105,22 +105,6 @@ func SendSummonMenu(sess *net.Session, sum *world.SummonInfo) {
 	sendSummonMenu(sess, sum)
 }
 
-// sendSummonHpMeter sends S_HP_METER (opcode 237) for a summon — only to master.
-// Java: S_HPMeter only sent to the summon's owner.
-func sendSummonHpMeter(sess *net.Session, summonID int32, hp, maxHP int32) {
-	ratio := int16(0xFF)
-	if maxHP > 0 {
-		ratio = int16(hp * 100 / maxHP)
-		if ratio > 100 {
-			ratio = 100
-		}
-	}
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_HP_METER)
-	w.WriteD(summonID)
-	w.WriteC(byte(ratio))
-	sess.Send(w.Bytes())
-}
-
 // ========================================================================
 //  Doll packets — Java: S_NPCPack_Doll
 // ========================================================================
@@ -435,17 +419,6 @@ func sendSelectTarget(sess *net.Session, petID int32) {
 // ========================================================================
 //  Shared companion packet helpers
 // ========================================================================
-
-// sendCompanionMove sends S_MOVE_OBJECT (opcode 10) for a companion entity.
-// Java S_MoveCharPacket constructor 2 (NPC/AI): [C op][D id][H locX][H locY][C heading]
-func sendCompanionMove(viewer *net.Session, objID int32, prevX, prevY int32, heading int16) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_MOVE_OBJECT)
-	w.WriteD(objID)
-	w.WriteH(uint16(prevX))
-	w.WriteH(uint16(prevY))
-	w.WriteC(byte(heading))
-	viewer.Send(w.Bytes())
-}
 
 // sendCompanionEffect sends S_SkillSoundGFX (opcode 55) for a companion entity.
 // Used for summon sound (169 = disappear), doll sounds (5935 = summon, 5936 = unsummon).

@@ -335,8 +335,6 @@ type PlayerInfo struct {
 	// 火神精煉：當玩家開啟精煉介面時，記住 NPC 物件 ID，以便 C_Result 攔截。
 	// 0 = 未開啟精煉介面。
 	FireSmithNpcObjID     int32
-	CnShopNpcID           int32 // 最近瀏覽的寄賣商城 NPC ID（購買時用於查詢商品）
-	PowerItemNpcID        int32 // 最近瀏覽的強化物品商店 NPC ID
 	PendingAuctionHouseID int32 // 拍賣出價待處理的小屋 ID（0=無）
 
 	// 出售小屋：S_SellHouse 發送後的待處理狀態（Java agsell 流程）

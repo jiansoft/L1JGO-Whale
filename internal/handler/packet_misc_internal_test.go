@@ -23,15 +23,12 @@ func TestSmallNoticePackets(t *testing.T) {
 		"傷害數字":   func() { SendDamageNumbers(sess, 2, 1234) },
 		"精準目標":   func() { SendTrueTarget(sess, 2, 1, "集火") },
 		"弱點階段":   func() { SendPacketBoxDk(sess, 2) },
-		"舒服多了":   func() { SendPacketBoxHpMsg(sess) },
 		"告示板":    func() { SendItemBoard(sess, 1, "內容") },
 		"回憶藥水":   func() { SendCharResetElixir(sess, 5) },
 		"限時地圖":   func() { SendMapTimer(sess, 90) },
 		"信件音效":   func() { SendMailSound(sess, 1) },
 		"道具顏色":   func() { sendItemColor(sess, item.ObjectID, 0) },
 		"道具名稱":   func() { sendItemNameUpdate(sess, item, info) },
-		"勇敢廣播":   func() { sendBraveToAll(p, deps, 1, 10) },
-		"加速廣播":   func() { sendSpeedToAll(p, deps, 1, 10) },
 	} {
 		send()
 		if len(sent(sess)) == 0 {

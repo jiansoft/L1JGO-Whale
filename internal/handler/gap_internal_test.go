@@ -64,18 +64,3 @@ func TestCharConfigAndMailListPackets(t *testing.T) {
 		t.Fatalf("信件列表封包：%d", len(got))
 	}
 }
-
-func TestStartLiveDialogNeedsKnownRenderer(t *testing.T) {
-	sess := builderSession(t, 1)
-	p := &world.PlayerInfo{Session: sess}
-	RegisterLiveDialogRenderer("test_live", func(*world.PlayerInfo) string { return "內容" })
-	StartLiveDialog(nil, p, 1, "test_live", 1, 10)
-	StartLiveDialog(sess, p, 1, "no_such_key", 1, 10)
-	if p.LiveDialog != nil || len(sent(sess)) != 0 {
-		t.Fatal("不應開啟對話")
-	}
-	StartLiveDialog(sess, p, 1, "test_live", 1, 10)
-	if p.LiveDialog == nil || p.LiveDialog.ExpiresAt-p.LiveDialog.NextRefreshAt != 9 || len(sent(sess)) != 1 {
-		t.Fatalf("對話狀態：%+v", p.LiveDialog)
-	}
-}

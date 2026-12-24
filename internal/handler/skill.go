@@ -168,29 +168,6 @@ func RemoveBuffAndRevert(target *world.PlayerInfo, skillID int32, deps *Deps) {
 //  Handler 內部共用輔助函式（death.go 等使用）
 // ========================================================================
 
-// cancelBuffIcon 取消 buff 圖示（發送 duration=0）。供 death.go 使用。
-func cancelBuffIcon(target *world.PlayerInfo, skillID int32, deps *Deps) {
-	sendBuffIcon(target, skillID, 0, deps)
-}
-
-// sendSpeedToAll 向自己和附近玩家發送速度封包。供 death.go 使用。
-func sendSpeedToAll(target *world.PlayerInfo, deps *Deps, speedType byte, duration uint16) {
-	sendSpeedPacket(target.Session, target.CharID, speedType, duration)
-	nearby := deps.World.GetNearbyPlayers(target.X, target.Y, target.MapID, target.SessionID)
-	for _, other := range nearby {
-		sendSpeedPacket(other.Session, target.CharID, speedType, 0)
-	}
-}
-
-// sendBraveToAll 向自己和附近玩家發送勇敢封包。供 death.go 使用。
-func sendBraveToAll(target *world.PlayerInfo, deps *Deps, braveType byte, duration uint16) {
-	sendBravePacket(target.Session, target.CharID, braveType, duration)
-	nearby := deps.World.GetNearbyPlayers(target.X, target.Y, target.MapID, target.SessionID)
-	for _, other := range nearby {
-		sendBravePacket(other.Session, target.CharID, braveType, 0)
-	}
-}
-
 // ========================================================================
 //  Buff 圖示封包（enterworld.go 使用）
 // ========================================================================

@@ -66,20 +66,6 @@ func HandleFishClick(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 }
 
-// FinishFishing 結束釣魚狀態。委派給 FishingSystem。
-func FinishFishing(player *world.PlayerInfo, sendMsg bool, deps *Deps) {
-	if deps.Fishing != nil {
-		deps.Fishing.StopFishing(player, sendMsg)
-	}
-}
-
-// TickFishing 每 tick 更新釣魚計時器。委派給 FishingSystem。
-func TickFishing(player *world.PlayerInfo, deps *Deps) {
-	if deps.Fishing != nil {
-		deps.Fishing.Tick(player)
-	}
-}
-
 // --- 封包建構函式 ---
 
 // SendFishingAction 發送釣魚動作封包。Exported for system package usage.

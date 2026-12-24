@@ -2,14 +2,11 @@ package main
 
 import (
 	"context"
-	"math/rand"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
-	"github.com/l1jgo/server/internal/system"
 	"github.com/l1jgo/server/internal/world"
-	"go.uber.org/zap"
 )
 
 func loadAlliances(ctx context.Context, mgr *handler.AllianceManager, repo *persist.AllianceRepo) (int, error) {
@@ -102,107 +99,11 @@ func loadInnRooms(ctx context.Context, innRepo *persist.InnRepo) (map[int32]map[
 	return result, nil
 }
 
-// spawnNpcs creates NPC instances from spawn list and adds them to world state.
-// sprTable may be nil (speeds fall back to YAML template values).
-func spawnNpcs(ws *world.State, npcTable *data.NpcTable, spawns []data.SpawnEntry, maps *data.MapDataTable, sprTable *data.SprTable, mobGroups *data.MobGroupTable, log *zap.Logger) int {
-	total := 0
-	for _, spawn := range spawns {
-		tmpl := npcTable.Get(spawn.NpcID)
-		if tmpl == nil {
-			log.Warn("生成: 未知的 NPC ID", zap.Int32("npc_id", spawn.NpcID))
-			continue
-		}
-		for i := 0; i < spawn.Count; i++ {
-			x := spawn.X
-			y := spawn.Y
-			// spread: "point" → 精確座標，無隨機偏移（NPC、Boss）
-			if spawn.Spread != "point" {
-				rx := spawn.RandomX
-				ry := spawn.RandomY
-				// 多隻怪物同座標時，按數量比例自動套用隨機範圍避免聚堆
-				if rx == 0 && ry == 0 && spawn.Count > 1 {
-					rx = int32(spawn.Count)
-					if rx > 25 {
-						rx = 25
-					}
-					ry = rx
-				}
-				if rx > 0 {
-					x += int32(rand.Intn(int(rx*2+1))) - rx
-				}
-				if ry > 0 {
-					y += int32(rand.Intn(int(ry*2+1))) - ry
-				}
-			}
-
-			leader := createNpcFromTemplate(tmpl, x, y, spawn.MapID, spawn.Heading, spawn.RespawnDelay, sprTable)
-			system.ApplyNpcInitialHideLikeJava(leader)
-			leader.MobGroupID = spawn.MobGroupID
-			ws.AddNpc(leader)
-			if maps != nil {
-				maps.SetImpassable(leader.MapID, leader.X, leader.Y, true)
-			}
-			total++
-
-			// 群體生成（Java: L1MobGroupSpawn.doSpawn）
-			if spawn.MobGroupID > 0 && mobGroups != nil {
-				group := mobGroups.Get(spawn.MobGroupID)
-				if group != nil {
-					total += spawnMobGroup(ws, leader, group, npcTable, maps, sprTable)
-				}
-			}
-		}
-	}
-	return total
-}
-
 // createNpcFromTemplate 從模板建立會在 respawnDelay 秒後重生的 NPC。
 func createNpcFromTemplate(tmpl *data.NpcTemplate, x, y int32, mapID, heading int16, respawnDelay int, sprTable *data.SprTable) *world.NpcInfo {
 	npc := world.NewNpc(tmpl, x, y, mapID, heading, sprTable)
 	npc.RespawnDelay = respawnDelay
 	return npc
-}
-
-// spawnMobGroup 生成怪物群體的隊員。
-// Java: L1MobGroupSpawn.doSpawn — 在 leader 周圍 ±2 格生成 minion。
-func spawnMobGroup(ws *world.State, leader *world.NpcInfo, group *data.MobGroup, npcTable *data.NpcTable, maps *data.MapDataTable, sprTable *data.SprTable) int {
-	groupInfo := &world.MobGroupInfo{
-		Leader:             leader,
-		Members:            []*world.NpcInfo{leader},
-		RemoveGroupOnDeath: group.RemoveGroupIfLeaderDie,
-	}
-	leader.GroupInfo = groupInfo
-
-	spawned := 0
-	for _, minion := range group.Minions {
-		if minion.NpcID == 0 || minion.Count == 0 {
-			continue
-		}
-		mTmpl := npcTable.Get(minion.NpcID)
-		if mTmpl == nil {
-			continue
-		}
-		for j := 0; j < minion.Count; j++ {
-			// Java: leader 座標 ±2 格（random.nextInt(5) - 2）
-			mx := leader.X + int32(rand.Intn(5)) - 2
-			my := leader.Y + int32(rand.Intn(5)) - 2
-
-			mob := createNpcFromTemplate(mTmpl, mx, my, leader.MapID, leader.Heading, 0, sprTable)
-			mob.IsMinion = true       // 隊員不獨立重生
-			mob.GroupInfo = groupInfo // 回指群體資訊
-			mob.SpawnX = leader.SpawnX
-			mob.SpawnY = leader.SpawnY
-			mob.SpawnMapID = leader.SpawnMapID
-
-			ws.AddNpc(mob)
-			if maps != nil {
-				maps.SetImpassable(mob.MapID, mob.X, mob.Y, true)
-			}
-			groupInfo.Members = append(groupInfo.Members, mob)
-			spawned++
-		}
-	}
-	return spawned
 }
 
 // spawnDoors creates door instances from door spawn data and adds them to world state.

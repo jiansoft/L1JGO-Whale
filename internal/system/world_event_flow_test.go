@@ -39,9 +39,6 @@ func TestRankingBoards(t *testing.T) {
 	if s.GetKillRanking()[0].Value != 12 || s.GetDeathRanking()[0].Value != 12 || s.GetWealthRanking()[0].Value != 1200 {
 		t.Fatal("擊殺、死亡、財富榜")
 	}
-	if got := FormatEntries(s.GetWealthRanking()); got[0] != "玩家L,1200" {
-		t.Fatalf("格式 %v", got[0])
-	}
 }
 
 func TestHauntedHouse(t *testing.T) {

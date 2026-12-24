@@ -13,8 +13,6 @@ func TestBroadcastWrappersSendPackets(t *testing.T) {
 		"SendPoison":            func() { SendPoison(sess, 7, 1) },
 		"SendActionGfx":         func() { SendActionGfx(sess, 7, 3) },
 		"SendAttackPacket":      func() { SendAttackPacket(sess, 7, 8, 9, 2) },
-		"sendMoveObject":        func() { sendMoveObject(sess, 7, 1, 2, 3) },
-		"sendChangeHeading":     func() { sendChangeHeading(sess, 7, 3) },
 		"SendIconShield":        func() { SendIconShield(sess, 10, 1) },
 		"SendIconStrup":         func() { SendIconStrup(sess, 10, 18, 1) },
 		"SendIconDexup":         func() { SendIconDexup(sess, 10, 18, 1) },
