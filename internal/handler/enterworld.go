@@ -438,6 +438,10 @@ func loadInventoryFromDB(player *world.PlayerInfo, deps *Deps) error {
 				if itemInfo == nil {
 					continue
 				}
+				// 伺服器在副本進行中關閉時來不及刪除副本專用道具；登入一定不在副本裡，直接不載入
+				if deps.QuestWorld != nil && deps.QuestWorld.IsDungeonItem(row.ItemID) {
+					continue
+				}
 				stackable := itemInfo.Stackable || row.ItemID == world.AdenaItemID
 				invItem := player.Inv.AddItemWithID(
 					row.ObjID, // preserve persisted ObjectID for shortcut bar stability (0 → generate new)

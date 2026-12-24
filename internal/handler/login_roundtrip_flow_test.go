@@ -67,6 +67,10 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	equip.Set(world.SlotWeapon, sword)
 	armor := put(20016, 1)
 	armor.Bless, armor.EnchantLvl = 0, 4
+	// 火龍窟專用的武器：伺服器在副本進行中關閉時會被存下來
+	const dungeonSword = 850
+	put(dungeonSword, 1)
+	deps.QuestWorld = system.NewQuestWorldSystem(deps.World, must[*data.DungeonTable](t)(data.LoadDungeonTable("../../data/yaml/quest_dungeons.yaml")), deps)
 	if err := deps.ItemRepo.SaveInventory(ctx, row.ID, bag, &equip); err != nil {
 		t.Fatal(err)
 	}
@@ -166,6 +170,9 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	}
 	if a := p.Inv.FindByObjectID(armor.ObjectID); a == nil || a.Bless != 0 || a.EnchantLvl != 4 || a.Equipped {
 		t.Errorf("防具未完整還原：%+v", a)
+	}
+	if n := total(p, dungeonSword); n != 0 {
+		t.Errorf("副本專用武器登入後應消失，還有 %d 把", n)
 	}
 	if total(p, world.AdenaItemID) != 12345 || p.Inv.FindByObjectID(adena.ObjectID) == nil {
 		t.Errorf("金幣=%d", total(p, world.AdenaItemID))

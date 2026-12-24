@@ -65,6 +65,20 @@ func TestLoginRelocationRealData(t *testing.T) {
 	}
 }
 
+// 任務副本在離線時就結束，登入時要回到副本的離開地點，否則會留在空的副本裡。
+func TestLoginRelocationCoversQuestDungeons(t *testing.T) {
+	table := load(t, LoadLoginRelocationTable, "getback_restart.yaml")
+	for _, def := range load(t, LoadDungeonTable, "quest_dungeons.yaml").All() {
+		if def.ID == 1001 { // 只有 GM 能進的框架驗證副本
+			continue
+		}
+		exit := def.Exit.TeleportTo
+		if got, ok := table.Get(def.MapID); !ok || got.X != exit.X || got.Y != exit.Y || got.MapID != exit.MapID {
+			t.Errorf("%s（地圖 %d）的登入位置=%+v，應為 %+v", def.Name, def.MapID, got, exit)
+		}
+	}
+}
+
 func TestTimeSpawnActive(t *testing.T) {
 	spawns, err := LoadTimeSpawns(realData + "time_spawn.yaml")
 	if err != nil {

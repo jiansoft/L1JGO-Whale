@@ -125,6 +125,7 @@ type DragonSlayerSystem struct {
 	runs        [len(dragonLairs) * lairsPerDragon]*dragonRun // nil 代表可以開啟
 	valley      *world.NpcInfo
 	valleyTicks int
+	store       dragonStore // nil 代表不保存進度
 }
 
 // NewDragonSlayerSystem 建立屠龍副本系統。
@@ -141,6 +142,7 @@ func (s *DragonSlayerSystem) Update(time.Duration) {
 		if s.valleyTicks--; s.valleyTicks <= 0 {
 			s.despawn(s.valley)
 			s.valley = nil
+			s.forget(valleySlot)
 		}
 	}
 	for _, run := range s.runs {
@@ -222,6 +224,7 @@ func (s *DragonSlayerSystem) OpenPortal(sess *net.Session, player *world.PlayerI
 	}
 	s.deps.NpcSvc.ConsumeItem(sess, player, key.ObjectID, 1)
 	s.runs[slot] = &dragonRun{lair: lair, slot: slot, portal: portal, life: portalLifeTicks}
+	s.remember(int16(slot), 0, portal, portalLifeTicks)
 	s.deps.Log.Info(fmt.Sprintf("開啟龍之門扉  角色=%s  副本=%s  編號=%d", player.Name, lair.name, slot))
 }
 
@@ -330,9 +333,11 @@ func (s *DragonSlayerSystem) dragonSlain(run *dragonRun) {
 	dragon := run.dragon
 	run.dragon = nil
 	if run.stage++; run.stage < len(run.lair.dragons) {
+		s.remember(int16(run.slot), run.stage, run.portal, run.life)
 		s.playStage(run)
 		return
 	}
+	s.forget(int16(run.slot))
 	for _, p := range s.deps.World.GetNearbyPlayersInShowRange(dragon.X, dragon.Y, dragon.MapID, 0, dragon.ShowID, bloodstainRange) {
 		handler.SendServerMessage(p.Session, run.lair.lastWords)
 		applyBless(s.deps, p, run.lair.bloodstain, bloodstainSeconds)
@@ -359,6 +364,7 @@ func (s *DragonSlayerSystem) finish(run *dragonRun) {
 func (s *DragonSlayerSystem) openValley(*dragonRun) {
 	if s.valley == nil {
 		s.valley, s.valleyTicks = s.spawn(valleyPortalNpc, 33726, 32506, 4, 0), valleyLifeTicks
+		s.remember(valleySlot, 0, s.valley, s.valleyTicks)
 	}
 }
 
@@ -372,6 +378,7 @@ func (s *DragonSlayerSystem) closePortal(run *dragonRun) {
 // closeLair 關門、送走所有人並清空副本，過一陣子才能重新開啟（Java: resetDragonSlayer）。
 func (s *DragonSlayerSystem) closeLair(run *dragonRun) {
 	s.closePortal(run)
+	s.forget(int16(run.slot))
 	mapID := run.mapID()
 	for _, p := range s.players(mapID) {
 		if p.Dead {
