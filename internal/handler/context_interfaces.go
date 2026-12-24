@@ -182,6 +182,8 @@ type ClanManager interface {
 	HealMember(sess *net.Session, player *world.PlayerInfo, addHP int32)
 	// UploadEmblem 上傳盟徽。
 	UploadEmblem(sess *net.Session, player *world.PlayerInfo, emblemData []byte)
+	// SetEmblemVisible 開關盟徽顯示，只有盟主可以用。
+	SetEmblemVisible(player *world.PlayerInfo, visible bool)
 	// DownloadEmblem 下載盟徽。
 	DownloadEmblem(sess *net.Session, emblemID int32)
 }

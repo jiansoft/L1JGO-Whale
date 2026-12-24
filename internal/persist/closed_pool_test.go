@@ -50,6 +50,7 @@ func TestRepositoriesReportClosedPool(t *testing.T) {
 		"血盟階級":     func() error { return clans.UpdateMemberRank(ctx, 1, 1, 1) },
 		"離線角色血盟":   func() error { _, _, _, _, e := clans.LoadOfflineCharClan(ctx, "x"); return e },
 		"盟徽":       func() error { return clans.UpdateEmblemID(ctx, 1, 1) },
+		"盟徽顯示":     func() error { return clans.UpdateEmblemStatus(ctx, 1, 1) },
 		"最大盟徽":     func() error { _, e := clans.MaxEmblemID(ctx); return e },
 		"血盟城堡":     func() error { return clans.UpdateHasCastle(ctx, 1, 1) },
 		"血盟小屋":     func() error { return clans.UpdateHasHouse(ctx, 1, 1) },

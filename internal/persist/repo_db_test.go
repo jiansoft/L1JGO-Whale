@@ -270,13 +270,13 @@ func testClans(t *testing.T, ctx context.Context, db *DB, leader, member *Charac
 	}
 	ok(t, clans.AddMember(ctx, id, "鯨盟", member.ID, member.Name, 7),
 		clans.UpdateAnnouncement(ctx, id, []byte("公告")), clans.UpdateMemberNotes(ctx, id, member.ID, []byte("備註")),
-		clans.UpdateMemberRank(ctx, id, member.ID, 9), clans.UpdateEmblemID(ctx, id, 55), clans.UpdateHasCastle(ctx, id, 4))
+		clans.UpdateMemberRank(ctx, id, member.ID, 9), clans.UpdateEmblemID(ctx, id, 55), clans.UpdateEmblemStatus(ctx, id, 0), clans.UpdateHasCastle(ctx, id, 4))
 	if err := clans.AddMember(ctx, id, "鯨盟", member.ID, member.Name, 7); err == nil {
 		t.Fatal("重複成員應失敗")
 	}
 	list, members, err := clans.LoadAll(ctx)
 	ok(t, err)
-	if len(list) != 1 || list[0].EmblemID != 55 || list[0].HasCastle != 4 || string(list[0].Announcement) != "公告" || len(members) != 2 {
+	if len(list) != 1 || list[0].EmblemID != 55 || list[0].EmblemStatus != 0 || list[0].HasCastle != 4 || string(list[0].Announcement) != "公告" || len(members) != 2 {
 		t.Fatalf("血盟=%+v 成員=%+v", list, members)
 	}
 	charID, clanID, name, rank, err := clans.LoadOfflineCharClan(ctx, member.Name)

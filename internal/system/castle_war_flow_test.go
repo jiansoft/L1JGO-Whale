@@ -35,7 +35,7 @@ func newSiege(t *testing.T) *siege {
 		p.ClanID, p.ClanRank = int32(100+i), world.ClanRankPrince
 		clan := &world.ClanInfo{
 			ClanID: p.ClanID, ClanName: p.Name + "盟", LeaderID: p.CharID, LeaderName: p.Name,
-			EmblemStatus: 1, Members: map[int32]*world.ClanMember{},
+			EmblemID: 1, Members: map[int32]*world.ClanMember{},
 		}
 		w.deps.World.Clans.AddClan(clan)
 		w.deps.World.Clans.AddMember(clan.ClanID, &world.ClanMember{CharID: p.CharID, CharName: p.Name})
@@ -88,11 +88,11 @@ func TestDeclareWarRequirements(t *testing.T) {
 	if declare() != 0 {
 		t.Fatal("非盟主不可宣戰")
 	}
-	s.red.LeaderID, s.red.EmblemStatus = s.attacker.CharID, 0
+	s.red.LeaderID, s.red.EmblemID = s.attacker.CharID, 0
 	if declare() != 0 {
 		t.Fatal("沒有盟徽不可宣戰")
 	}
-	s.red.EmblemStatus = 1
+	s.red.EmblemID = 1 // 有盟徽就好，關閉顯示也能宣戰
 	s.war.DeclareWar(s.attacker.Session, s.attacker, "不存在")
 	s.war.DeclareWar(s.attacker.Session, s.attacker, s.red.ClanName)
 	if declare() != 0 {

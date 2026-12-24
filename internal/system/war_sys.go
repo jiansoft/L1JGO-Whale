@@ -43,8 +43,8 @@ func (s *WarSystem) DeclareWar(sess *net.Session, player *world.PlayerInfo, targ
 		return
 	}
 
-	// 驗證：需要盟徽
-	if attackClan.EmblemStatus == 0 {
+	// 驗證：需要盟徽（關閉顯示不影響宣戰）
+	if attackClan.EmblemID == 0 {
 		handler.SendServerMessage(sess, 1041) // 需要設定盟徽
 		return
 	}
