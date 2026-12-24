@@ -119,7 +119,7 @@ func (a *app) deriveStats(c character, changes map[string]int64, adjust bool) {
 			}
 			hp, mp := int64(c.MaxHP), int64(c.MaxMP)
 			for range to - from {
-				h, m := a.levelUp(c.ClassType, con, wis)
+				h, m := a.levelUp(c, con, wis)
 				hp += sign * int64(h)
 				mp += sign * int64(m)
 			}

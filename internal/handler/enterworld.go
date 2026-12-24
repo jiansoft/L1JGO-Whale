@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -137,6 +138,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		AttackView:   damageNumbersEnabled(deps), // Java: is_attack_view 預設啟用浮動傷害數字
 		Inv:          world.NewInventory(),
 	}
+	player.SetInitial(charcalc.InitialStatsFrom(ch.InitialStats))
 	if player.Food >= 225 { // 已經吃飽的，從登入開始累積生存吶喊（Java: setCryOfSurvivalTime）
 		player.FoodFullTime = time.Now().Unix()
 	}
@@ -235,7 +237,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	loadAndSendCharConfig(sess, ch.ID, deps)
 
 	// 11b. S_CharResetInfo (opcode 64, sub-type 0x04) — 角色屬性配點資訊
-	sendCharResetInfo(sess, ch, player, deps)
+	SendInitialGrowth(sess, player)
 
 	// 12. 血盟資訊
 	if player.ClanID > 0 {
@@ -672,6 +674,10 @@ func loadAndRestoreBuffs(player *world.PlayerInfo, deps *Deps, rows []persist.Bu
 			SetMoveSpeed:  row.SetMoveSpeed,
 			SetBraveSpeed: row.SetBraveSpeed,
 		}
+		switch buff.SkillID {
+		case 90, 111, 160: // 舊紀錄把遠距離迴避存成近距離迴避
+			buff.DeltaDodge = 0
+		}
 
 		player.AddBuff(buff)
 
@@ -786,42 +792,24 @@ func loadAndSendCharConfig(sess *net.Session, charID int32, deps *Deps) {
 	}
 }
 
-// sendCharResetInfo 發送 S_CharResetInfo（opcode 64, sub-type 0x04）。
-// Java: C_LoginToServer line 303，告知客戶端角色屬性配點增加量。
-// 格式：nibble-packed，每 byte 高 4 位 + 低 4 位各一項屬性增加值。
-func sendCharResetInfo(sess *net.Session, ch *persist.CharacterRow, player *world.PlayerInfo, deps *Deps) {
-	if deps.Scripting == nil {
+// SendInitialGrowth 告訴客戶端創角時各項能力比職業預設值多多少，能力視窗的加成說明就是看這個
+// （S_CharResetInfo，opcode 64 子類型 4）。沒有紀錄的舊角色都是 0。
+func SendInitialGrowth(sess *net.Session, player *world.PlayerInfo) {
+	class := charcalc.CreateData(int(player.ClassType))
+	if class == nil {
 		return
 	}
-	classData := deps.Scripting.GetCharCreateData(int(ch.ClassType))
-	if classData == nil {
-		return
+	pair := func(high int16, highBase int, low int16, lowBase int) byte { // 高 4 位與低 4 位各放一項
+		return byte(min(max(int(high)-highBase, 0), 15)<<4 | min(max(int(low)-lowBase, 0), 15))
 	}
-
-	// ch.Str 等是 DB 中的基礎值（不含裝備/buff），減去職業最低值得出配點增量
-	clamp := func(v int) byte {
-		if v < 0 {
-			return 0
-		}
-		if v > 15 {
-			return 15
-		}
-		return byte(v)
-	}
-	upStr := clamp(int(ch.Str) - classData.BaseSTR)
-	upInt := clamp(int(ch.Intel) - classData.BaseINT)
-	upWis := clamp(int(ch.Wis) - classData.BaseWIS)
-	upDex := clamp(int(ch.Dex) - classData.BaseDEX)
-	upCon := clamp(int(ch.Con) - classData.BaseCON)
-	upCha := clamp(int(ch.Cha) - classData.BaseCHA)
-
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHARSYNACK) // opcode 64
-	w.WriteC(0x04)                                              // sub-type: 屬性增加資訊
-	w.WriteC((upInt << 4) | upStr)
-	w.WriteC((upDex << 4) | upWis)
-	w.WriteC((upCha << 4) | upCon)
-	w.WriteC(0x00) // Java: S_CharResetInfo 尾部填充
-	w.WriteH(0x00) // Java: S_CharResetInfo 尾部填充
+	s := player.Initial
+	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHARSYNACK)
+	w.WriteC(0x04)
+	w.WriteC(pair(s.Int, class.BaseINT, s.Str, class.BaseSTR))
+	w.WriteC(pair(s.Dex, class.BaseDEX, s.Wis, class.BaseWIS))
+	w.WriteC(pair(s.Cha, class.BaseCHA, s.Con, class.BaseCON))
+	w.WriteC(0)
+	w.WriteH(0)
 	sess.Send(w.Bytes())
 }
 

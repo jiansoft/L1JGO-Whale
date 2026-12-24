@@ -5,7 +5,6 @@ import (
 
 	"github.com/l1jgo/server/internal/combat"
 	"github.com/l1jgo/server/internal/net/packet"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -37,8 +36,8 @@ func TestApplyDarkElfWeaponChance(t *testing.T) {
 		weaponMod     int
 	}{
 		{name: "雙刀含強化與魔法附加", class: 4, item: world.InvItem{ItemID: edoryu, EnchantLvl: 7, DmgByMagic: 5, DmgMagicExpiry: 10}, twice: 25, weaponMod: 12},
-		{name: "魔法附加已過期、強化為負", class: 4, item: world.InvItem{ItemID: edoryu, EnchantLvl: -2, DmgByMagic: 5}, twice: 25},
-		{name: "黑妖鋼爪", class: 4, item: world.InvItem{ItemID: claw, EnchantLvl: 7}, maxHit: 33},
+		{name: "魔法附加已過期、強化為負", class: 4, item: world.InvItem{ItemID: edoryu, EnchantLvl: -2, DmgByMagic: 5}, twice: 25, weaponMod: -2},
+		{name: "黑妖鋼爪", class: 4, item: world.InvItem{ItemID: claw, EnchantLvl: 7}, maxHit: 33, weaponMod: 7},
 		{name: "其他職業拿鋼爪", class: 1, item: world.InvItem{ItemID: claw}},
 		{name: "一般武器", class: 4, item: world.InvItem{ItemID: sword}},
 		{name: "沒有資料的武器", class: 4, item: world.InvItem{ItemID: 1 << 30}},
@@ -51,9 +50,8 @@ func TestApplyDarkElfWeaponChance(t *testing.T) {
 			if tt.item.ItemID != 0 {
 				p.Equip.Set(world.SlotWeapon, &tt.item)
 			}
-			var ctx scripting.CombatContext
-			applyDarkElfWeaponChance(&ctx, p, w.deps.Items)
-			if ctx.MaxHitChance != tt.maxHit || ctx.DoubleHitChance != tt.twice || ctx.WeaponDmgMod != tt.weaponMod {
+			ctx, _ := newPlayerStrike(p, w.deps.Items, false)
+			if ctx.MaxHitChance != tt.maxHit || ctx.DoubleHitChance != tt.twice || ctx.WeaponBonus != tt.weaponMod {
 				t.Fatalf("得到 %+v", ctx)
 			}
 		})
@@ -124,7 +122,7 @@ func TestArmorBreakBoostsClawButNotGauntlet(t *testing.T) {
 			w.inField(t, p)
 			w.deps.World.UpdatePosition(enemy.SessionID, p.X+1, p.Y, p.MapID, 0)
 			p.Equip.Set(world.SlotWeapon, &world.InvItem{ItemID: tt.itemID, Count: 1, Equipped: true})
-			p.DmgMod, p.HitMod = 1000, 500 // 固定加成遠大於武器骰子，才能從傷害看出倍率
+			p.DmgMod, p.HitMod, p.BowDmgMod, p.BowHitMod = 1000, 500, 1000, 500 // 固定加成遠大於武器骰子，才能從傷害看出倍率
 			npc := &world.NpcInfo{
 				ID: world.NextNpcID(), NpcID: 45008, Impl: "L1Monster", Size: "small", Level: 1, AC: 10,
 				HP: 1 << 30, MaxHP: 1 << 30, X: p.X, Y: p.Y + 1, MapID: p.MapID,
@@ -145,6 +143,12 @@ func TestArmorBreakBoostsClawButNotGauntlet(t *testing.T) {
 				if best < 900 || (best > 1400) != tt.boosted {
 					t.Errorf("打%s最大傷害 %d，倍率應生效=%v", target, best, tt.boosted)
 				}
+			}
+			if tt.itemID == 193 { // 鐵手甲丟飛刀
+				give(t, w.deps, p, 40738, 1000)
+				check("怪物", &npc.HP, func() { w.combat.processRangedAttackForPlayer(p, npc.ID) })
+				check("玩家", &enemy.HP, func() { NewPvPSystem(w.deps).HandlePvPFarAttack(p, enemy) })
+				return
 			}
 			check("怪物", &npc.HP, func() { w.combat.processMeleeAttack(p.SessionID, npc.ID) })
 			check("玩家", &enemy.HP, func() { NewPvPSystem(w.deps).HandlePvPAttack(p, enemy) })

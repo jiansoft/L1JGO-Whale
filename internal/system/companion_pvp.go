@@ -61,18 +61,13 @@ func (s *CombatSystem) attackCompanion(player *world.PlayerInfo, targetID int32,
 		if !ok {
 			return
 		}
-		if result := s.deps.Scripting.CalcRangedAttack(s.rangedContextOnNpc(player, body, arrow)); result.IsHit {
-			damage = strikerGaleRangedDamageToNpc(body, int32(result.Damage))
-		}
+		damage = int32(shotAtNpc(s.deps, player, body, arrow).Attack().Damage)
 	} else {
-		ctx, held := s.meleeContextOnNpc(player, body)
+		strike, held := meleeOnNpc(player, body, s.deps.Items)
 		weaponType = held
-		if result := s.deps.Scripting.CalcMeleeAttack(ctx); result.IsHit {
-			damage, effect = armorBreakDamage(body, int32(result.Damage), weaponType), result.Effect
-		}
+		damage, effect = swing(player, strike, held, c.id, body.CurrentMR(), nearby)
+		damage = armorBreakDamage(body, damage, held)
 	}
-	damage = darkElfPhysicalDamage(player, damage, weaponType)
-	damage = elfMeleeDamage(player, damage, weaponType)
 	damage = braveAuraDamage(player, damage)
 	damage = applyDollRandomDamageAdd(player, damage)
 	if damage > 0 {
@@ -138,7 +133,6 @@ func (s *SkillSystem) executeAttackSkillOnCompanion(sess *net.Session, player *w
 	case skillFoeSlayer:
 		defer clearDragonKnightWeakness(player)
 		body := c.fullBody(s.deps.Npcs)
-		before := *c.hp
 		for range foeSlayerHitCount {
 			damage := s.skillDamageAllowed(player, c, s.calcFoeSlayerNpcHitDamage(player, body))
 			s.broadcastFoeSlayerAttack(player, c.id, damage, nearby)
@@ -146,9 +140,6 @@ func (s *SkillSystem) executeAttackSkillOnCompanion(sess *net.Session, player *w
 		}
 		woundCompanion(s.deps, c, player.CharID, s.skillDamageAllowed(player, c, foeSlayerRandomBonus(skill)))
 		s.broadcastFoeSlayerEffects(player.CharID, c.id, nearby)
-		if *c.hp > 0 && *c.hp < before {
-			s.applyFoeSlayerNpcStun(body, skill, nearby)
-		}
 		companionsJoin(s.deps.World, player, c.id)
 		return
 	}
@@ -189,11 +180,8 @@ func (s *SkillSystem) strikeCompanionWithSkill(sess *net.Session, player *world.
 // hurtCompanionWithSkill 結算攻擊魔法對寵物或召喚獸的傷害、吸血與附帶狀態，回傳造成的傷害。
 func (s *SkillSystem) hurtCompanionWithSkill(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, c *companion, nearby []*world.PlayerInfo) int32 {
 	body := c.fullBody(s.deps.Npcs)
-	result := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, body, skill))
+	result := s.skillDamageOnNpc(player, body, skill)
 	damage := int32(result.Damage)
-	if skill.SkillID == skillFinalBurn {
-		damage = player.MP
-	}
 	damage = s.skillDamageAllowed(player, c, damage*int32(max(1, result.HitCount)))
 	if player.AttackView {
 		handler.SendDamageNumbers(sess, c.id, damage)

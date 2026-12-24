@@ -1,254 +1,211 @@
 package combat
 
 import (
-	"math/rand"
+	"math"
 	"testing"
 )
 
-func TestStatTablesMatchYiweiAttackList(t *testing.T) {
-	cases := []struct {
+func TestStatTables(t *testing.T) {
+	for _, tt := range []struct {
 		name string
 		tbl  *[maxIndex + 1]int
-		stat int
-		want int
+		want map[int]int
 	}{
-		{"STR_HIT", &strHit, 7, 4}, {"STR_HIT", &strHit, 8, 5}, {"STR_HIT", &strHit, 18, 12},
-		{"STR_DMG", &strDmg, 9, 2}, {"STR_DMG", &strDmg, 18, 7},
-		{"STR_CRIT", &strCrit, 39, 0}, {"STR_CRIT", &strCrit, 40, 1}, {"STR_CRIT", &strCrit, 127, 9},
-		{"DEX_HIT", &dexHit, 7, -3}, {"DEX_HIT", &dexHit, 18, 8},
-		{"DEX_DMG", &dexDmg, 8, 2}, {"DEX_DMG", &dexDmg, 18, 6},
-		{"STR_HIT", &strHit, 10, 6}, {"STR_DMG", &strDmg, 10, 3}, {"STR_DMG", &strDmg, 12, 4},
-		{"DEX_HIT", &dexHit, 8, -2}, {"DEX_HIT", &dexHit, 20, 10}, {"DEX_DMG", &dexDmg, 9, 3}, {"DEX_DMG", &dexDmg, 12, 4},
-		{"STR_CRIT", &strCrit, 50, 2}, {"DEX_CRIT", &dexCrit, 39, 0}, {"DEX_CRIT", &dexCrit, 40, 1}, {"DEX_CRIT", &dexCrit, 50, 2},
-		{"INT_MAGIC_HIT", &intMagicHit, 22, 0}, {"INT_MAGIC_HIT", &intMagicHit, 23, 1}, {"INT_MAGIC_HIT", &intMagicHit, 26, 2},
-	}
-	for _, c := range cases {
-		if got := c.tbl[c.stat]; got != c.want {
-			t.Errorf("%s[%d]=%d，want %d", c.name, c.stat, got, c.want)
-		}
-	}
-	if lookup(&strHit, -1) != strHit[0] || lookup(&strHit, 500) != strHit[maxIndex] {
-		t.Error("超出範圍的索引要夾在表的兩端")
-	}
-	for stat, want := range map[int]int{24: 0, 25: 1, 34: 1, 35: 2, 44: 2, 45: 5, 99: 5} {
-		if got := pureStatBonus(stat); got != want {
-			t.Errorf("pureStatBonus(%d)=%d，want %d", stat, got, want)
-		}
-	}
-}
-
-func TestACDefenseByClass(t *testing.T) {
-	for class, want := range map[int]int{0: 6, 1: 15, 2: 10, 3: 6, 4: 10, 5: 10, 6: 7, 7: 0, -1: 0} {
-		if got := ACDefenseMax(class, 30); got != want {
-			t.Errorf("職業 %d 的 AC 防禦上限=%d，want %d", class, got, want)
-		}
-	}
-	if ACDefense(1, 10) != 0 {
-		t.Error("AC 10 沒有 AC 防禦")
-	}
-	// 騎士 AC -20 → 正規化 30 → 上限 15，結果落在 [1, 15]（max(1, 15/8)=1 起跳）。
-	for range 2000 {
-		if d := ACDefense(1, -20); d < 1 || d > 15 {
-			t.Fatalf("騎士 AC -20 的防禦值 %d 超出 [1, 15]", d)
-		}
-	}
-	if MagicLevel(3, 52) != 10 || MagicLevel(1, 99) != 1 || MagicLevel(0, 0) != 0 {
-		t.Error("魔法等級計算錯誤")
-	}
-}
-
-// hitOnly 重複攻擊直到命中為止（d20 擲 1 必定落空），回傳命中的結果。
-func hitOnly(t *testing.T, attack func() CombatResult) CombatResult {
-	t.Helper()
-	for range 1000 {
-		if r := attack(); r.IsHit {
-			return r
-		}
-	}
-	t.Fatal("1000 次攻擊都沒有命中")
-	return CombatResult{}
-}
-
-func TestRollHitFumbleAndCritical(t *testing.T) {
-	// d20 擲 1 必定落空（fumble）、擲 20 必定命中（critical），與命中值無關。
-	rand.Seed(3)
-	const n = 20000
-	miss, hit := 0, 0
-	for range n {
-		if !rollHit(500, -100) {
-			miss++
-		}
-		if rollHit(-500, 100) {
-			hit++
-		}
-	}
-	if miss < n*4/100 || miss > n*6/100 {
-		t.Fatalf("命中值極高時只有擲 1 會落空（約 5%%），got %d/%d", miss, n)
-	}
-	if hit < n*4/100 || hit > n*6/100 {
-		t.Fatalf("命中值極低時只有擲 20 會命中（約 5%%），got %d/%d", hit, n)
-	}
-}
-
-func TestMeleeCriticalDoublesWeaponDamage(t *testing.T) {
-	rand.Seed(1)
-	ctx := CombatContext{AttackerLevel: 99, AttackerSTR: 127, AttackerBaseSTR: 50, AttackerWeapon: 10, AttackerHitMod: 500, TargetAC: 10, TargetClassType: -1}
-	normalMax := 10 + strDmg[127] + 5
-	crit := 0
-	const n = 20000
-	for range n {
-		r := hitOnly(t, func() CombatResult { return MeleeAttack(ctx) })
-		if r.Damage > normalMax {
-			if r.Damage != 20+strDmg[127]+5 {
-				t.Fatalf("暴擊傷害應為武器最大值兩倍：%d", r.Damage)
+		{"力量命中", &strHit, map[int]int{-1: -2, 0: -2, 1: -2, 8: -2, 9: -1, 11: 0, 18: 3, 26: 6, 27: 7, 44: 12, 45: 13, 59: 17, 60: 17, 500: 17}},
+		{"敏捷命中", &dexHit, map[int]int{1: -2, 6: -2, 7: -1, 10: 0, 11: 1, 18: 4, 19: 5, 30: 16, 33: 19, 45: 23, 46: 23, 60: 28, 127: 28}},
+		{"力量傷害", &strDmg, map[int]int{0: -6, 1: -5, 10: -1, 18: 3, 22: 5, 23: 6, 28: 7, 29: 8, 32: 9, 33: 10, 34: 11, 36: 11, 37: 12, 127: 34}},
+		{"敏捷傷害", &dexDmg, map[int]int{0: 0, 14: 0, 15: 1, 18: 4, 20: 4, 21: 5, 24: 5, 25: 6, 34: 9, 36: 9, 37: 10, 127: 32}},
+	} {
+		for stat, want := range tt.want {
+			if got := lookup(tt.tbl, stat); got != want {
+				t.Errorf("%s[%d]=%d，應為 %d", tt.name, stat, got, want)
 			}
-			crit++
-		}
-	}
-	// STR 127 暴擊率 9%，原始 STR 50 再 +1 → 10%。
-	if crit < n*8/100 || crit > n*12/100 {
-		t.Fatalf("暴擊次數 %d 不在 10%% 附近", crit)
-	}
-
-	ctx.AttackerSTR, ctx.AttackerBaseSTR = 10, 10
-	for range 2000 {
-		if d := MeleeAttack(ctx).Damage; d > 10+strDmg[10] {
-			t.Fatalf("STR 10 沒有暴擊，傷害 %d 超過一般上限", d)
 		}
 	}
 }
 
-// 黑妖武器：鋼爪提高打出最大傷害的機率，雙刀有機率讓武器本身的傷害加倍。
-func TestMeleeDarkElfWeapons(t *testing.T) {
-	rand.Seed(1)
-	const n = 20000
-	base := CombatContext{AttackerLevel: 99, AttackerSTR: 10, AttackerWeapon: 10, AttackerHitMod: 500, AttackerDmgMod: 9, TargetAC: 10, TargetClassType: -1}
-	flat := strDmg[10] + base.AttackerDmgMod
-	near := func(name string, got int, want float64) {
-		t.Helper()
-		if ratio := float64(got) / n; ratio < want-0.02 || ratio > want+0.02 {
-			t.Errorf("%s 比例 %.3f，應約 %.3f", name, ratio, want)
+func TestClassFeatures(t *testing.T) {
+	for _, tt := range []struct{ class, defense, hit, melee, bow int }{
+		{0, 10, 12, 0, 0}, {1, 15, 20, 6, 0}, {2, 10, 12, 0, 6}, {3, 6, 0, 0, 0},
+		{4, 7, 20, 6, 0}, {5, 10, 20, 6, 0}, {6, 10, 12, 0, 0}, {7, 0, 0, 0, 0}, {-1, 0, 0, 0, 0},
+	} {
+		got := [...]int{ACDefenseMax(tt.class, 30), classHitBonus(tt.class, 60), classDmgBonus(tt.class, 60, false), classDmgBonus(tt.class, 60, true)}
+		if want := [...]int{tt.defense, tt.hit, tt.melee, tt.bow}; got != want {
+			t.Errorf("職業 %d 的防禦上限、命中、近戰與射擊傷害=%v，應為 %v", tt.class, got, want)
 		}
 	}
+	if ACDefense(1, 10) != 0 || ACDefense(1, 15) != 0 {
+		t.Error("防禦 10 以上沒有減傷")
+	}
+	low, high := math.MaxInt, 0
+	for range 5000 {
+		d := ACDefense(1, -20)
+		low, high = min(low, d), max(high, d)
+	}
+	if low != 0 || high != 15 {
+		t.Errorf("騎士防禦 -20 的減傷是 %d～%d，應為 0～15", low, high)
+	}
+}
+
+const strikes = 20000
+
+// rateOf 是重複很多次之後 ok 成立的比例（%）。
+func rateOf(ok func() bool) float64 {
+	n := 0
+	for range strikes {
+		if ok() {
+			n++
+		}
+	}
+	return float64(n) * 100 / strikes
+}
+
+func near(t *testing.T, name string, got, want, tolerance float64) {
+	t.Helper()
+	if math.Abs(got-want) > tolerance {
+		t.Errorf("%s是 %.1f，應約 %.1f", name, got, want)
+	}
+}
+
+func TestRollHit(t *testing.T) {
+	for _, tt := range []struct {
+		name               string
+		hit, defense, evad int
+		want               float64
+	}{
+		{"命中再高，擲 1 也會失手", 500, 0, 0, 95},
+		{"命中再低，擲 20 也會打中", -500, 0, 0, 5},
+		{"攻擊值要大於防禦值", 0, 10, 0, 50},
+		{"迴避 5 讓擲 6 以下都失手，也擲不出必中的 20", 500, 0, 5, 70},
+		{"負的迴避更容易被打中", 0, 10, -5, 75},
+	} {
+		near(t, tt.name, rateOf(func() bool { return RollHit(tt.hit, tt.defense, tt.evad) }), tt.want, 1.5)
+	}
+}
+
+func TestStrikeHitRate(t *testing.T) {
+	base := PlayerStrike{Class: 3, Level: 10, STR: 11, DEX: 9, WeaponDice: 10, WeaponBonus: 10, TargetAC: 0} // 能力值沒有加減命中
+	for _, tt := range []struct {
+		name   string
+		change func(*PlayerStrike)
+		want   float64
+	}{
+		{"沒有加成", func(*PlayerStrike) {}, 50},
+		{"命中加成", func(s *PlayerStrike) { s.Hit = 4 }, 70},
+		{"力量與敏捷都算命中", func(s *PlayerStrike) { s.STR, s.DEX = 18, 18 }, 85},
+		{"職業命中", func(s *PlayerStrike) { s.Class = 1 }, 65},
+		{"射擊也看力量", func(s *PlayerStrike) { s.Ranged, s.STR = true, 18 }, 65},
+		{"怪物的負防禦是固定值", func(s *PlayerStrike) { s.TargetAC = -5 }, 25},
+		{"玩家的負防禦要擲骰", func(s *PlayerStrike) { s.TargetAC, s.TargetIsPlayer = -6, true }, 25}, // 防禦 11～19，平均少 5 格
+		{"迴避 5", func(s *PlayerStrike) { s.TargetDodge = 5 }, 25},
+		{"遠距離迴避 40%", func(s *PlayerStrike) { s.TargetER = 40 }, 30},
+		{"遠距離迴避 100%", func(s *PlayerStrike) { s.TargetER = 100 }, 0},
+		{"奇古獸必中", func(s *PlayerStrike) { s.Sure, s.TargetAC, s.TargetER = true, -100, 100 }, 100},
+	} {
+		s := base
+		tt.change(&s)
+		near(t, tt.name, rateOf(func() bool { return s.Attack().IsHit }), tt.want, 1.5)
+	}
+}
+
+func TestStrikeDamage(t *testing.T) {
+	sure := PlayerStrike{Sure: true, Class: 3, Level: 60, STR: 11, DEX: 14, WeaponDice: 6} // 力量 11 傷害 0
+	for _, tt := range []struct {
+		name      string
+		change    func(*PlayerStrike)
+		low, high int
+	}{
+		{"武器骰", func(*PlayerStrike) {}, 1, 6},
+		{"力量 18", func(s *PlayerStrike) { s.STR = 18 }, 4, 9},
+		{"騎士每 10 級多 1 點", func(s *PlayerStrike) { s.Class = 1 }, 7, 12},
+		{"各種加成", func(s *PlayerStrike) { s.WeaponBonus, s.AttrBonus, s.DmgMod = 7, 5, 3 }, 16, 21},
+		{"烈焰之魂取最大值", func(s *PlayerStrike) { s.MaxDice = true }, 6, 6},
+		{"空手只有 1～2，其他加成都不算", func(s *PlayerStrike) { s.Fist, s.DmgMod = true, 50 }, 1, 2},
+		{"箭矢骰，弓本身不擲", func(s *PlayerStrike) { s.Ranged, s.AmmoDice = true, 4 }, 1, 4},
+		{"敏捷 18 與妖精的等級加成", func(s *PlayerStrike) { s.Ranged, s.AmmoDice, s.DEX, s.Class = true, 4, 18, 2 }, 11, 14},
+		{"沒有箭矢傷害只剩加成", func(s *PlayerStrike) { s.Ranged, s.DmgMod = true, 9 }, 9, 9},
+		{"防禦沒有減少傷害", func(s *PlayerStrike) { s.TargetIsPlayer, s.TargetAC = true, -100 }, 1, 6},
+	} {
+		s := sure
+		tt.change(&s)
+		low, high := math.MaxInt, 0
+		for range 2000 {
+			r := s.Attack()
+			low, high = min(low, r.Damage), max(high, r.Damage)
+		}
+		if low != tt.low || high != tt.high {
+			t.Errorf("%s：傷害 %d～%d，應為 %d～%d", tt.name, low, high, tt.low, tt.high)
+		}
+	}
+
+	sure.DmgMod = -50
+	if r := sure.Attack(); r != (CombatResult{}) {
+		t.Errorf("傷害被扣到 0 以下算沒打中：%+v", r)
+	}
+}
+
+func TestStrikeWeaponChances(t *testing.T) {
+	base := PlayerStrike{Sure: true, Class: 3, STR: 11, WeaponDice: 10, WeaponBonus: 6, AttrBonus: 5, DmgMod: 3}
 
 	claw := base
 	claw.MaxHitChance = 33
-	maxed := 0
-	for range n {
-		r := hitOnly(t, func() CombatResult { return MeleeAttack(claw) })
-		if isMax := r.Damage == 10+flat; isMax != (r.Effect == EffectClaw) || r.Damage > 10+flat {
-			t.Fatalf("爪痕特效應只在最大傷害時出現：%+v", r)
+	near(t, "鋼爪打出最大傷害的機率", rateOf(func() bool {
+		r := claw.Attack()
+		if (r.Damage == 24) != (r.Effect == EffectClaw) {
+			t.Fatalf("爪痕只在最大傷害時出現：%+v", r)
 		}
-		if r.Effect == EffectClaw {
-			maxed++
-		}
-	}
-	near("鋼爪最大傷害", maxed, 0.33+0.67*0.1) // 機率觸發，加上自然擲出最大值
+		return r.Effect == EffectClaw
+	}), 33+67*0.1, 1.5)
 
 	edoryu := base
-	edoryu.DoubleHitChance, edoryu.WeaponDmgMod = 25, 6 // 其餘 3 點來自別的裝備
-	doubled := 0
-	for range n {
-		r := hitOnly(t, func() CombatResult { return MeleeAttack(edoryu) })
-		if r.Effect != EffectDoubleHit {
-			if r.Damage > 10+flat {
-				t.Fatalf("沒有雙擊時傷害過高：%+v", r)
-			}
-			continue
+	edoryu.DoubleHitChance = 25
+	near(t, "雙刀雙擊的機率", rateOf(func() bool {
+		r := edoryu.Attack()
+		if doubled := r.Effect == EffectDoubleHit; doubled && (r.Damage < 22 || r.Damage > 40 || r.Damage%2 != 0) || !doubled && r.Damage > 24 {
+			t.Fatalf("雙擊只加倍武器骰與武器加成：%+v", r)
 		}
-		doubled++
-		if low, high := 2*(1+6)+strDmg[10]+3, 2*(10+6)+strDmg[10]+3; r.Damage < low || r.Damage > high || (r.Damage-low)%2 != 0 {
-			t.Fatalf("雙擊只加倍武器傷害，應在 %d~%d：%+v", low, high, r)
-		}
-	}
-	near("雙刀雙擊", doubled, 0.25)
+		return r.Effect == EffectDoubleHit
+	}), 25, 1.5)
 
-	if r := hitOnly(t, func() CombatResult { return MeleeAttack(base) }); r.Effect != 0 {
-		t.Errorf("一般武器沒有特效：%+v", r)
-	}
-	edoryu.DoubleHitChance, edoryu.WeaponDmgMod, edoryu.AttackerDmgMod = 100, -50, -50
-	if r := hitOnly(t, func() CombatResult { return MeleeAttack(edoryu) }); r.Damage != 1 {
-		t.Errorf("武器傷害為負時雙擊不可倒扣：%+v", r)
-	}
+	broken := base
+	broken.MaxDice, broken.DoubleBreakChance = true, 33
+	near(t, "雙重破壞的機率", rateOf(func() bool {
+		switch d := broken.Attack().Damage; d {
+		case 24:
+			return false
+		case 45: // (10+6+5)×2+3
+			return true
+		default:
+			t.Fatalf("雙重破壞連屬性傷害一起加倍，傷害 %d", d)
+			return false
+		}
+	}), 33, 1.5)
 }
 
-func TestMeleeFistAndMinimumDamage(t *testing.T) {
-	ctx := CombatContext{AttackerLevel: 99, AttackerSTR: 10, AttackerHitMod: 500, AttackerDmgMod: -100, TargetAC: 10, TargetClassType: -1}
-	for range 500 {
-		if r := hitOnly(t, func() CombatResult { return MeleeAttack(ctx) }); r.Damage != 1 {
-			t.Fatalf("命中後傷害至少 1：%+v", r)
+// 用 l1j-tw 的公式另外算出來的命中率與平均傷害，確認整條公式接起來是對的。
+func TestStrikeAverage(t *testing.T) {
+	knight := PlayerStrike{Class: 1, Level: 50, STR: 18, DEX: 12, WeaponDice: 14, WeaponBonus: 7, Hit: 3, TargetIsPlayer: true}
+	total := func(s PlayerStrike) float64 {
+		sum := 0
+		for range strikes {
+			sum += s.Attack().Damage
 		}
-		if r := MeleeAttack(ctx); !r.IsHit && r.Damage != 0 {
-			t.Fatalf("沒命中傷害為 0：%+v", r)
-		}
+		return float64(sum) / strikes
 	}
-	ctx.AttackerDmgMod = 0
-	for range 500 {
-		if d := hitOnly(t, func() CombatResult { return MeleeAttack(ctx) }).Damage; d < 1+strDmg[10] || d > 4+strDmg[10] {
-			t.Fatalf("空手以 1d4 計算：%d", d)
-		}
-	}
-	// 打玩家時扣 AC 防禦；騎士 AC -100 會把傷害扣到只剩 1。
-	ctx.TargetClassType, ctx.TargetAC = 1, -100
-	for range 500 {
-		if d := hitOnly(t, func() CombatResult { return MeleeAttack(ctx) }).Damage; d != 1 {
-			t.Fatalf("扣 AC 防禦後傷害仍至少 1：%d", d)
-		}
-	}
-}
-
-func TestRangedCriticalAndEvasion(t *testing.T) {
-	rand.Seed(2)
-	ctx := RangedCombatContext{AttackerLevel: 99, AttackerDEX: 127, AttackerBaseDEX: 50, AttackerArrowDmg: 10, AttackerBowHitMod: 500, TargetAC: 10, TargetClassType: -1}
-	maxSeen := 0
-	for range 5000 {
-		maxSeen = max(maxSeen, RangedAttack(ctx).Damage)
-	}
-	if want := 10 + dexDmg[127] + 5; maxSeen != want {
-		t.Fatalf("遠程暴擊取弓的最大傷害，最高傷害應為 %d，got %d", want, maxSeen)
-	}
-
-	ctx.TargetDodge = 3000
-	for range 500 {
-		if RangedAttack(ctx).IsHit {
-			t.Fatal("ER 3000 應全部閃避")
-		}
-	}
-
-	ctx.TargetDodge = 0
-}
-
-// Java 的弓箭傷害：弓不算傷害，傷害骰只有箭矢（add_dmg，沒有箭矢資料時為 0 就不擲、不加傷害），
-// 命中、屬性加成與 AC 防禦照常。舊 Lua 在弓傷害為 0 時會出錯並固定回傳「命中、傷害 1」。
-func TestRangedArrowDamageLikeJava(t *testing.T) {
-	base := RangedCombatContext{AttackerLevel: 99, AttackerDEX: 18, AttackerBowHitMod: 500, TargetAC: 10, TargetClassType: -1}
-	// 沒有箭矢傷害：只剩 DEX 加成
-	for _, arrow := range []int{0, -5} {
-		ctx := base
-		ctx.AttackerArrowDmg = arrow
-		for range 200 {
-			if r := hitOnly(t, func() CombatResult { return RangedAttack(ctx) }); r.Damage != dexDmg[18] {
-				t.Fatalf("箭傷害 %d 不擲骰，傷害應為 DEX 加成 %d，got %d", arrow, dexDmg[18], r.Damage)
+	average := func(s PlayerStrike) (want float64) { // 逐一列舉 d20 與防禦骰
+		rate := s.Level + 3 + 1 + s.Level/3 + s.Hit - 10
+		sides := -s.TargetAC * 3 / 2
+		for d20 := 1; d20 <= 20; d20++ {
+			for def := 1; def <= sides; def++ {
+				if d20 == 20 || d20 > 1 && d20+rate > 10+def {
+					want++
+				}
 			}
 		}
+		return want / float64(20*sides) * (7.5 + 7 + 3 + 5)
 	}
-	// 箭傷害 6：傷害為 1~6 加 DEX 加成，且每個點數都會出現
-	ctx := base
-	ctx.AttackerArrowDmg = 6
-	seen := map[int]bool{}
-	for range 3000 {
-		d := hitOnly(t, func() CombatResult { return RangedAttack(ctx) }).Damage
-		if d < 1+dexDmg[18] || d > 6+dexDmg[18] {
-			t.Fatalf("傷害 %d 超出箭矢骰範圍", d)
-		}
-		seen[d] = true
-	}
-	if len(seen) != 6 {
-		t.Fatalf("傷害點數應涵蓋 1~6 全部六種，got %d 種", len(seen))
-	}
-	// 弓傷害修正（裝備與 buff）仍相加
-	ctx.AttackerBowDmgMod = 100
-	if d := hitOnly(t, func() CombatResult { return RangedAttack(ctx) }).Damage; d < 100 {
-		t.Fatalf("弓傷害修正應相加：%d", d)
+	for _, ac := range []int{-40, -70, -100} {
+		knight.TargetAC = ac
+		near(t, "50 級騎士的平均傷害", total(knight), average(knight), 0.4)
 	}
 }

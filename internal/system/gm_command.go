@@ -3,6 +3,7 @@ package system
 import (
 	"strings"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
@@ -24,7 +25,7 @@ func (s *GMCommandSystem) SetLevel(sess *net.Session, player *world.PlayerInfo, 
 	player.Level = int16(level)
 	player.Exp = int32(s.deps.Scripting.ExpForLevel(level))
 
-	baseHP, baseMP := calcBaseHPMP(player.ClassType, player.Level, player.Con, player.Wis, s.deps)
+	baseHP, baseMP := calcBaseHPMP(player.ClassType, player.Level, player.Con, player.Wis, player.InitBonus, s.deps)
 	player.MaxHP = baseHP
 	player.MaxMP = baseMP
 	player.HP = player.MaxHP
@@ -253,12 +254,12 @@ func (s *GMCommandSystem) AdjustLawful(sess *net.Session, player *world.PlayerIn
 }
 
 // calcBaseHPMP 計算指定等級的基礎 HP/MP（透過 Lua 重複升級計算）。
-func calcBaseHPMP(classType int16, level int16, con, wis int16, deps *handler.Deps) (int32, int32) {
+func calcBaseHPMP(classType int16, level int16, con, wis int16, bonus charcalc.InitialBonus, deps *handler.Deps) (int32, int32) {
 	hp := int32(deps.Scripting.CalcInitHP(int(classType), int(con)))
 	mp := int32(deps.Scripting.CalcInitMP(int(classType), int(wis)))
 
 	for lv := int16(2); lv <= level; lv++ {
-		result := deps.Scripting.CalcLevelUp(int(classType), int(con), int(wis))
+		result := deps.Scripting.CalcLevelUp(int(classType), int(con), int(wis), bonus)
 		hp += int32(result.HP)
 		mp += int32(result.MP)
 	}

@@ -1,116 +1,65 @@
 package combat
 
-// 屬性加成表（原 scripts/core/tables.lua），索引 0..maxIndex。
-// 表的產生方式與舊 Lua 迴圈逐行對應。
+// 力量與敏捷的加成表（l1j-tw L1Attack），索引就是能力值，超出範圍取兩端。
 const maxIndex = 127
 
 var (
-	strHit  [maxIndex + 1]int
-	strDmg  [maxIndex + 1]int
-	strCrit [maxIndex + 1]int
-	dexHit  [maxIndex + 1]int
-	dexDmg  [maxIndex + 1]int
-	dexCrit [maxIndex + 1]int
+	strHit = expand([]int{
+		-2, -2, -2, -2, -2, -2, -2, -2, -1, -1, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6,
+		7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11, 11, 12, 12, 12,
+		13, 13, 13, 14, 14, 14, 15, 15, 15, 16, 16, 16, 17, 17, 17,
+	})
+	dexHit = expand([]int{
+		-2, -2, -2, -2, -2, -2, -1, -1, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+		17, 18, 19, 19, 19, 20, 20, 20, 21, 21, 21, 22, 22, 22, 23,
+		23, 23, 24, 24, 24, 25, 25, 25, 26, 26, 26, 27, 27, 27, 28,
+	})
+	strDmg = accumulate(-6, func(str int) bool {
+		switch {
+		case str <= 22, str >= 29 && str <= 32:
+			return str%2 == 1
+		case str <= 28:
+			return str%3 == 2
+		case str <= 34:
+			return true
+		}
+		return str%4 == 1
+	})
+	dexDmg = accumulate(0, func(dex int) bool {
+		switch {
+		case dex <= 14:
+			return false
+		case dex <= 18, dex == 21:
+			return true
+		case dex <= 23:
+			return false
+		case dex <= 35:
+			return dex%3 == 1
+		}
+		return dex%4 == 1
+	})
 )
 
-func init() {
-	// STR_HIT
-	for i := 0; i <= 7; i++ {
-		strHit[i] = 4
+// expand 把從能力值 1 開始列的表展開成完整的表，超過就沿用最後一格。
+func expand(from1 []int) (tbl [maxIndex + 1]int) {
+	for i := range tbl {
+		tbl[i] = from1[min(max(i-1, 0), len(from1)-1)]
 	}
-	v := 4
-	for i := 8; i <= maxIndex; i++ {
-		if i%3 == 0 || i%3 == 2 {
-			v++
-		}
-		strHit[i] = v
-	}
-
-	// STR_DMG
-	for i := 0; i <= 9; i++ {
-		strDmg[i] = 2
-	}
-	v = 2
-	for i := 10; i <= maxIndex; i++ {
-		if i%2 == 0 {
-			v++
-		}
-		strDmg[i] = v
-	}
-
-	// STR_CRIT / DEX_CRIT（40 以上：floor((x-30)/10)）
-	for i := 40; i <= maxIndex; i++ {
-		strCrit[i] = (i - 30) / 10
-		dexCrit[i] = (i - 30) / 10
-	}
-
-	// DEX_HIT
-	for i := 0; i <= 7; i++ {
-		dexHit[i] = -3
-	}
-	v = -3
-	for i := 8; i <= maxIndex; i++ {
-		v++
-		dexHit[i] = v
-	}
-
-	// DEX_DMG
-	for i := 0; i <= 8; i++ {
-		dexDmg[i] = 2
-	}
-	v = 2
-	for i := 9; i <= maxIndex; i++ {
-		if i%3 == 0 {
-			v++
-		}
-		dexDmg[i] = v
-	}
+	return tbl
 }
 
-// lookup 等同 Lua 的 table_lookup：索引夾在 [0, maxIndex]。
+// accumulate 從 start 開始，能力值每遇到 up 成立就加 1。
+func accumulate(start int, up func(stat int) bool) (tbl [maxIndex + 1]int) {
+	for i := range tbl {
+		if up(i) {
+			start++
+		}
+		tbl[i] = start
+	}
+	return tbl
+}
+
+// lookup 查表，索引夾在 [0, maxIndex]。
 func lookup(tbl *[maxIndex + 1]int, index int) int {
-	if index < 0 {
-		index = 0
-	}
-	if index > maxIndex {
-		index = maxIndex
-	}
-	return tbl[index]
-}
-
-// pureStatBonus 等同 Lua 的 pure_stat_bonus：原始屬性 25~44 每 10 點 +1，45 以上 +5。
-func pureStatBonus(stat int) int {
-	if stat >= 25 && stat <= 44 {
-		return (stat - 15) / 10 // stat >= 25，無負數，等同 math.floor
-	}
-	if stat >= 45 {
-		return 5
-	}
-	return 0
-}
-
-// applyEREvasion 等同 Lua 的 apply_er_evasion：命中後再以 ER 閃避判定一次。
-func applyEREvasion(isHit bool, dodge int) bool {
-	if !isHit {
-		return false
-	}
-	if dodge <= 0 {
-		return true
-	}
-	return random(1, 3000) > dodge
-}
-
-var (
-	intMagicHit [maxIndex + 1]int
-)
-
-func init() {
-	// INT_MAGIC_HIT：23 起每逢 x%3==2 +1
-	v := 0
-	for i := 23; i <= maxIndex; i++ {
-		if i%3 == 2 {
-			v++
-		}
-		intMagicHit[i] = v
-	}
+	return tbl[min(max(index, 0), maxIndex)]
 }

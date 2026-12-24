@@ -183,7 +183,7 @@ func TestSinkHiddenNpcAppearsWhenRevealSkillHitsLikeJava(t *testing.T) {
 	s := &SkillSystem{deps: combat.deps}
 
 	s.executeAttackSkill(player.Session, player, &data.SkillInfo{
-		SkillID:         194,
+		SkillID:         skillCounterDetection,
 		Ranged:          5,
 		DamageValue:     1,
 		DamageDice:      1,
@@ -193,7 +193,7 @@ func TestSinkHiddenNpcAppearsWhenRevealSkillHitsLikeJava(t *testing.T) {
 	packets := drainSkillTestPackets(player.Session)
 
 	if npc.HiddenStatus != world.NpcHiddenNone {
-		t.Fatalf("Java 194/213 類揭露技能命中 SINK hidden 時應 appearOnGround，HiddenStatus=%d", npc.HiddenStatus)
+		t.Fatalf("強力無所遁形術命中 SINK hidden 時應 appearOnGround，HiddenStatus=%d", npc.HiddenStatus)
 	}
 	if npc.AggroTarget != player.SessionID {
 		t.Fatalf("揭露 hidden NPC 後應鎖定施法者，AggroTarget=%d", npc.AggroTarget)

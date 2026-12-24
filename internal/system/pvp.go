@@ -2,7 +2,6 @@ package system
 
 import (
 	"github.com/l1jgo/server/internal/handler"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -15,39 +14,6 @@ type PvPSystem struct {
 // NewPvPSystem 建立 PvP 系統。
 func NewPvPSystem(deps *handler.Deps) *PvPSystem {
 	return &PvPSystem{deps: deps}
-}
-
-func buildPvPMeleeCombatContext(attacker, target *world.PlayerInfo, weaponDmg int) scripting.CombatContext {
-	return scripting.CombatContext{
-		AttackerLevel:   int(attacker.Level),
-		AttackerSTR:     int(attacker.Str),
-		AttackerBaseSTR: calcPlayerBaseStrLikeJava(attacker),
-		AttackerDEX:     int(attacker.Dex),
-		AttackerWeapon:  weaponDmg,
-		AttackerHitMod:  int(attacker.HitMod),
-		AttackerDmgMod:  int(attacker.DmgMod) + attrWeaponBonusToPlayer(attacker, target),
-		TargetAC:        int(target.AC),
-		TargetLevel:     int(target.Level),
-		TargetMR:        0,
-		TargetClassType: int(target.ClassType),
-	}
-}
-
-func buildPvPRangedCombatContext(attacker, target *world.PlayerInfo, arrowDmg int) scripting.RangedCombatContext {
-	return scripting.RangedCombatContext{
-		AttackerLevel:     int(attacker.Level),
-		AttackerSTR:       int(attacker.Str),
-		AttackerDEX:       int(attacker.Dex),
-		AttackerBaseDEX:   calcPlayerBaseDexLikeJava(attacker),
-		AttackerArrowDmg:  arrowDmg,
-		AttackerBowHitMod: int(attacker.BowHitMod),
-		AttackerBowDmgMod: int(attacker.BowDmgMod) + attrWeaponBonusToPlayer(attacker, target),
-		TargetAC:          int(target.AC),
-		TargetLevel:       int(target.Level),
-		TargetMR:          0,
-		TargetClassType:   int(target.ClassType),
-		TargetDodge:       int(calcPlayerErLikeYiwei(target)),
-	}
 }
 
 // HandlePvPAttack 處理近戰 PvP 攻擊。
@@ -87,26 +53,9 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 
 	s.triggerPinkName(attacker, target)
 
-	// 近戰傷害計算
-	weaponDmg := 4 // 空手
-	weaponType := ""
-	if wpn := attacker.Equip.Weapon(); wpn != nil {
-		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
-			weaponType = info.Type
-			if info.DmgSmall > 0 {
-				weaponDmg = info.DmgSmall
-			}
-		}
-	}
-
-	ctx := buildPvPMeleeCombatContext(attacker, target, weaponDmg)
-	applyDarkElfWeaponChance(&ctx, attacker, s.deps.Items)
-	result := s.deps.Scripting.CalcMeleeAttack(ctx)
-
-	damage := int32(result.Damage)
-	if !result.IsHit {
-		damage = 0
-	}
+	nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
+	strike, weaponType := meleeOnPlayer(attacker, target, s.deps.Items)
+	damage, effect := swing(attacker, strike, weaponType, target.CharID, int(handler.TotalMR(target)), nearby)
 	if damage > 0 {
 		s.applyDragonKnightWeaknessFromMelee(attacker, target.CharID)
 	}
@@ -125,14 +74,9 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	if damage > 0 && target.HasBuff(112) && !isRangedWeaponType(weaponType) {
 		damage = int32(float64(damage) * 1.58)
 	}
-	damage = darkElfPhysicalDamage(attacker, damage, weaponType)
-	damage = elfMeleeDamage(attacker, damage, weaponType)
 	damage = braveAuraDamage(attacker, damage)
 	damage = applyDollRandomDamageAdd(attacker, damage)
-	damage = applyImmuneToHarmDamage(target, damage)
-	damage = applyReductionArmorDamage(target, damage, true)
-
-	nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
+	damage = guardPlayer(target, damage)
 
 	// 燃燒擊砍（182）：一次性 +10 + 廣播 S_EffectLocation + 消耗 buff（Java L1AttackPc.calcBuffDamage:2434-2438）
 	if damage > 0 {
@@ -178,10 +122,10 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	}
 
 	if damage <= 0 {
-		result.Effect = 0
+		effect = 0
 	}
 	for _, viewer := range nearby {
-		handler.SendMeleeAttackPacket(viewer.Session, attacker.CharID, target.CharID, damage, attacker.Heading, result.Effect)
+		handler.SendMeleeAttackPacket(viewer.Session, attacker.CharID, target.CharID, damage, attacker.Heading, effect)
 	}
 
 	// 浮動傷害數字（PvP 近戰）
@@ -285,16 +229,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	}
 	s.deps.ItemFlow.Record(attacker, reasonShoot, "")
 
-	arrowDmg := arrowDamageLikeJava(s.deps, arrow, 0, nil)
-
-	ctx := buildPvPRangedCombatContext(attacker, target, arrowDmg)
-	result := s.deps.Scripting.CalcRangedAttack(ctx)
-
-	damage := int32(result.Damage)
-	if !result.IsHit {
-		damage = 0
-	}
-	damage = strikerGaleRangedDamage(target, damage)
+	damage := int32(shotAtPlayer(s.deps, attacker, target, arrow).Attack().Damage)
 	// 精準目標（skill 113）增傷（Java: L1AttackPc.java:1509-1511 + 1580-1584）：
 	// calcPcDamage 涵蓋近戰與遠程，兩段同條件 _targetPc.hasSkillEffect(TRUE_TARGET)。
 	//   line 1509: dmg *= ConfigSkill.STRIKER_DMG (1.2)
@@ -303,13 +238,9 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 		damage = int32(float64(damage) * 1.2)
 		damage = int32(float64(damage) * (float64(attacker.Level)/1500.0 + 1.01))
 	}
-	// 黑妖燃燒鬥志（102）：Java L1AttackPc.BuffDmgUp 在 calcPcDamage 涵蓋近戰與遠程，
-	// 弓矢攻擊命中時 15% 機率 1.5x 傷害；DOUBLE_BREAK 由 doubleBreakChance("bow")=0 自然排除。
-	damage = darkElfPhysicalDamage(attacker, damage, "bow")
 	damage = braveAuraDamage(attacker, damage)
 	damage = applyDollRandomDamageAdd(attacker, damage)
-	damage = applyImmuneToHarmDamage(target, damage)
-	damage = applyReductionArmorDamage(target, damage, true)
+	damage = guardPlayer(target, damage)
 
 	handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, damage, attacker.Heading,
 		attacker.X, attacker.Y, target.X, target.Y)

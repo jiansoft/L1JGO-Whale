@@ -631,7 +631,7 @@ func calcEquipStats(player *world.PlayerInfo, items *data.ItemTable, armorSets *
 		stats.AC += info.AC
 		switch {
 		case i == world.SlotWeapon:
-			enchant := max(0, int(invItem.EnchantLvl))
+			enchant := int(invItem.EnchantLvl)
 			hit, dmg = hit+enchant/2, dmg+enchant
 		case !world.IsAccessorySlot(i):
 			stats.AC -= int(invItem.EnchantLvl)

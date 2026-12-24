@@ -44,6 +44,9 @@ func TestParityBuffEffects(t *testing.T) {
 		for _, lv := range []int{-7, 0, 1, 4, 5, 9, 49, 50, 52, 99, 120} {
 			want := legacyBuffEffect(L, id, lv)
 			got := BuffEffectFor(id, lv)
+			if id == 90 || id == 111 || id == 160 { // 刻意不同：這三個只提高遠距離迴避，不算近距離迴避
+				want.Dodge = 0
+			}
 			if !reflect.DeepEqual(got, want) {
 				t.Fatalf("get_buff_effect(%d,%d)：\nGo =%+v\nLua=%+v", id, lv, got, want)
 			}

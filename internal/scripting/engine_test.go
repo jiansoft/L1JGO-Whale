@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"go.uber.org/zap"
 )
 
@@ -17,30 +18,7 @@ func newRepoEngine(t *testing.T) *Engine {
 func TestEngineBridges(t *testing.T) {
 	e := newRepoEngine(t)
 
-	melee := CombatContext{AttackerLevel: 50, AttackerSTR: 18, AttackerBaseSTR: 18, AttackerDEX: 12, AttackerWeapon: 20, AttackerHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
-	ranged := RangedCombatContext{AttackerLevel: 50, AttackerSTR: 12, AttackerDEX: 18, AttackerBaseDEX: 18, AttackerArrowDmg: 20, AttackerBowHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
-	for name, calc := range map[string]func() CombatResult{
-		"近戰":   func() CombatResult { return e.CalcMeleeAttack(melee) },
-		"遠程":   func() CombatResult { return e.CalcRangedAttack(ranged) },
-		"怪物近戰": func() CombatResult { return e.CalcNpcMelee(melee) },
-		"怪物遠程": func() CombatResult { return e.CalcNpcRanged(melee) },
-	} {
-		hits := 0
-		for range 200 {
-			r := calc()
-			if r.Damage < 0 {
-				t.Fatalf("%s 傷害為負", name)
-			}
-			if r.IsHit && r.Damage > 0 {
-				hits++
-			}
-		}
-		if hits == 0 {
-			t.Errorf("%s 高命中值卻從未造成傷害", name)
-		}
-	}
-
-	skill := e.CalcSkillDamage(SkillDamageContext{SkillID: 4, DamageValue: 20, DamageDice: 6, DamageDiceCount: 2, SkillLevel: 1, AttackerLevel: 50, AttackerINT: 18, AttackerSP: 3, TargetMR: 10})
+	skill := e.CalcSkillDamage(SkillDamageContext{SkillID: 4, DamageValue: 20, DamageDice: 6, DamageDiceCount: 2, SkillLevel: 1, AttackerINT: 18, AttackerSP: 3, TargetMR: 10})
 	if skill.Damage < 0 || skill.HitCount < 1 {
 		t.Errorf("技能傷害=%+v", skill)
 	}
@@ -56,7 +34,7 @@ func TestEngineBridges(t *testing.T) {
 		if e.CalcInitHP(class, data.BaseCON) <= 0 || e.CalcInitMP(class, data.BaseWIS) <= 0 {
 			t.Errorf("職業 %d 初始 HP/MP 應大於 0", class)
 		}
-		if up := e.CalcLevelUp(class, 18, 18); up.HP <= 0 || up.MP < 0 {
+		if up := e.CalcLevelUp(class, 18, 18, charcalc.InitialBonus{}); up.HP <= 0 || up.MP < 0 {
 			t.Errorf("職業 %d 升級=%+v", class, up)
 		}
 		if e.GetHPRegenInterval(50, class) <= 0 {

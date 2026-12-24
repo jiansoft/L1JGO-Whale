@@ -107,7 +107,7 @@ func TestSkillBuffCurePoisonSendsYiweiPostCastStatusRefresh(t *testing.T) {
 	if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 		t.Fatalf("yiwei sendGrfx 解毒術後會送 S_OwnCharStatus 給 PC 目標，packets=%v", packets)
 	}
-	if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(player)) {
+	if !hasYiweiUpdateERPacket(packets, int16(playerER(player))) {
 		t.Fatalf("yiwei sendGrfx 解毒術後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", packets)
 	}
 }
@@ -158,7 +158,7 @@ func TestSkillBuffHolyLightSendsYiweiEffectAndPostCastStatusRefresh(t *testing.T
 	if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 		t.Fatalf("yiwei sendGrfx 聖潔之光後會送 S_OwnCharStatus 給 PC 目標，packets=%v", packets)
 	}
-	if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(player)) {
+	if !hasYiweiUpdateERPacket(packets, int16(playerER(player))) {
 		t.Fatalf("yiwei sendGrfx 聖潔之光後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", packets)
 	}
 }
@@ -218,7 +218,7 @@ func TestSkillBuffCurseBlindSendsYiweiEffectAndPostCastStatusRefresh(t *testing.
 			if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 				t.Fatalf("yiwei sendGrfx 技能 %d 後會送 S_OwnCharStatus 給 PC 目標，packets=%v", tt.skillID, packets)
 			}
-			if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(player)) {
+			if !hasYiweiUpdateERPacket(packets, int16(playerER(player))) {
 				t.Fatalf("yiwei sendGrfx 技能 %d 後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", tt.skillID, packets)
 			}
 		})
@@ -271,7 +271,7 @@ func TestSkillBuffCancellationSendsYiweiEffectAndPostCastStatusRefresh(t *testin
 	if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 		t.Fatalf("yiwei sendGrfx 魔法相消術後會送 S_OwnCharStatus 給 PC 目標，packets=%v", packets)
 	}
-	if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(player)) {
+	if !hasYiweiUpdateERPacket(packets, int16(playerER(player))) {
 		t.Fatalf("yiwei sendGrfx 魔法相消術後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", packets)
 	}
 }
@@ -346,7 +346,7 @@ func TestSkillBuffSleepAliasesSendYiweiEffectAndPostCastStatusRefresh(t *testing
 			if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 				t.Fatalf("yiwei sendGrfx 技能 %d 後會送 S_OwnCharStatus 給 PC 目標，packets=%v", tt.skillID, packets)
 			}
-			if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(target)) {
+			if !hasYiweiUpdateERPacket(packets, int16(playerER(target))) {
 				t.Fatalf("yiwei sendGrfx 技能 %d 後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", tt.skillID, packets)
 			}
 		})
@@ -410,7 +410,7 @@ func TestSkillBuffElementalFallDownSendsYiweiPostCastStatusRefresh(t *testing.T)
 	if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 		t.Fatalf("yiwei sendGrfx 弱化屬性後會送 S_OwnCharStatus 給 PC 目標，packets=%v", packets)
 	}
-	if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(target)) {
+	if !hasYiweiUpdateERPacket(packets, int16(playerER(target))) {
 		t.Fatalf("yiwei sendGrfx 弱化屬性後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", packets)
 	}
 }
@@ -468,12 +468,13 @@ func TestSkillBuffEarthBindSendsYiweiPostCastStatusRefresh(t *testing.T) {
 	if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 		t.Fatalf("yiwei sendGrfx 大地屏障後會送 S_OwnCharStatus 給 PC 目標，packets=%v", packets)
 	}
-	if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(target)) {
+	if !hasYiweiUpdateERPacket(packets, int16(playerER(target))) {
 		t.Fatalf("yiwei sendGrfx 大地屏障後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", packets)
 	}
 }
 
 func TestSkillBuffArmorBreakSendsYiweiPostCastStatusRefresh(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -526,7 +527,7 @@ func TestSkillBuffArmorBreakSendsYiweiPostCastStatusRefresh(t *testing.T) {
 	if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 		t.Fatalf("yiwei sendGrfx 破壞盔甲後會送 S_OwnCharStatus 給 PC 目標，packets=%v", packets)
 	}
-	if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(target)) {
+	if !hasYiweiUpdateERPacket(packets, int16(playerER(target))) {
 		t.Fatalf("yiwei sendGrfx 破壞盔甲後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", packets)
 	}
 }
@@ -618,7 +619,7 @@ func TestSkillBuffOppositeMoveSpeedSendsYiweiPostCastStatusRefresh(t *testing.T)
 			if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 				t.Fatalf("yiwei sendGrfx 相反速度技能後會送 S_OwnCharStatus 給 PC 目標，packets=%v", packets)
 			}
-			if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(target)) {
+			if !hasYiweiUpdateERPacket(packets, int16(playerER(target))) {
 				t.Fatalf("yiwei sendGrfx 相反速度技能後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", packets)
 			}
 		})
@@ -844,7 +845,7 @@ func TestSkillBuffWindShackleSendsYiweiEffectAndPostCastStatusRefresh(t *testing
 			if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 				t.Fatalf("yiwei sendGrfx 風之枷鎖後會送 S_OwnCharStatus 給 PC 目標，packets=%v", packets)
 			}
-			if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(target)) {
+			if !hasYiweiUpdateERPacket(packets, int16(playerER(target))) {
 				t.Fatalf("yiwei sendGrfx 風之枷鎖後會送 S_PacketBox.UPDATE_ER 給 PC 目標，packets=%v", packets)
 			}
 		})
@@ -890,7 +891,7 @@ func TestSkillBuffSendsYiweiPostCastStatusRefreshToTarget(t *testing.T) {
 	if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 		t.Fatalf("yiwei sendGrfx 目標補助魔法後會送 S_OwnCharStatus 給目標，packets=%v", packets)
 	}
-	if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(target)) {
+	if !hasYiweiUpdateERPacket(packets, int16(playerER(target))) {
 		t.Fatalf("yiwei sendGrfx 目標補助魔法後會送 S_PacketBox.UPDATE_ER 給目標，packets=%v", packets)
 	}
 }
@@ -1062,12 +1063,12 @@ func TestSkillBuffDressEvasionUsesJavaUpdateERPacket(t *testing.T) {
 
 	s.applyBuffEffect(player, &data.SkillInfo{SkillID: 111, BuffDuration: 960})
 
-	// dark elf level 52 => 13, DEX 18 => 9, DRESS_EVASION => 18.
-	assertDressEvasionUpdateERPacket(t, drainSkillTestPackets(player.Session), 40)
+	// 黑暗妖精 52 級 8、敏捷 18 多 5、閃避提升 12
+	assertDressEvasionUpdateERPacket(t, drainSkillTestPackets(player.Session), 25)
 
 	s.removeBuffAndRevert(player, 111)
 
-	assertDressEvasionUpdateERPacket(t, drainSkillTestPackets(player.Session), 22)
+	assertDressEvasionUpdateERPacket(t, drainSkillTestPackets(player.Session), 13)
 }
 
 func assertDressEvasionUpdateERPacket(t *testing.T, packets [][]byte, wantER int16) {
@@ -1228,46 +1229,6 @@ func TestSkillBuffImmuneToHarmHelperHalvesPhysicalDamage(t *testing.T) {
 
 	if damage != 10 {
 		t.Fatalf("聖結界共用 helper 應將物理/魔法傷害向下減半，got=%d", damage)
-	}
-}
-
-// Java REDUCTION_ARMOR(88, 增幅防禦) 在 5 條傷害路徑都做 flat 傷害減免：
-// `L1AttackPc.java:1617-1620` (PvP physical) 為 `dmg -= (max(targetLvl,50)-50)/5 + 10`，
-// `L1AttackNpc.java:437-440` (NPC→PC physical) / `L1MagicPc.java:1148,1296` / `L1MagicNpc.java:357`
-// 為 `dmg -= (max(targetLvl,50)-50)/5 + 1`。Go 原本誤實作為 `ac = -4` Lua buff（完全不同機制），
-// 本步補上 `applyReductionArmorDamage` helper 並先套用至 `npcMeleeAttack` (NPC→PC physical)。
-// 測試覆蓋公式三個關鍵點：等級 50 邊界（floor）、+1/+10 路徑差、無 buff 不影響。
-func TestSkillBuffReductionArmorDamageHelperMatchesJavaFormula(t *testing.T) {
-	// 無 buff 88：不減免
-	clean := &world.PlayerInfo{Level: 60}
-	if got := applyReductionArmorDamage(clean, 100, false); got != 100 {
-		t.Fatalf("無 buff 88 不應減免，got=%d", got)
-	}
-
-	// Level 50，NPC→PC physical：(50-50)/5 + 1 = 1 → 100-1=99
-	lvl50 := &world.PlayerInfo{Level: 50}
-	lvl50.AddBuff(&world.ActiveBuff{SkillID: 88, TicksLeft: 100})
-	if got := applyReductionArmorDamage(lvl50, 100, false); got != 99 {
-		t.Fatalf("Level 50 NPC→PC physical 應扣 1（(50-50)/5+1=1），got=%d", got)
-	}
-
-	// Level 50，PvP physical：(50-50)/5 + 10 = 10 → 100-10=90
-	if got := applyReductionArmorDamage(lvl50, 100, true); got != 90 {
-		t.Fatalf("Level 50 PvP physical 應扣 10（(50-50)/5+10=10），got=%d", got)
-	}
-
-	// Level 75，NPC→PC physical：(75-50)/5 + 1 = 6 → 100-6=94
-	lvl75 := &world.PlayerInfo{Level: 75}
-	lvl75.AddBuff(&world.ActiveBuff{SkillID: 88, TicksLeft: 100})
-	if got := applyReductionArmorDamage(lvl75, 100, false); got != 94 {
-		t.Fatalf("Level 75 NPC→PC physical 應扣 6（(75-50)/5+1=6），got=%d", got)
-	}
-
-	// Level 30（< 50）走 Java `Math.max(level, 50)` floor：等同 Level 50
-	lvl30 := &world.PlayerInfo{Level: 30}
-	lvl30.AddBuff(&world.ActiveBuff{SkillID: 88, TicksLeft: 100})
-	if got := applyReductionArmorDamage(lvl30, 100, false); got != 99 {
-		t.Fatalf("Level 30 應 floor 至 50（Java Math.max），扣 1，got=%d", got)
 	}
 }
 

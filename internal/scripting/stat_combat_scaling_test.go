@@ -13,97 +13,23 @@ func newStatCombatTestEngine(t *testing.T) *Engine {
 	return engine
 }
 
-func TestMagicDamageMrDefenseUsesIntMagicHitLikeYiwei(t *testing.T) {
+// 魔法命中抵銷目標的抗魔，只看創角智力，與目前的智力無關。
+func TestMagicHitOffsetsResistance(t *testing.T) {
 	engine := newStatCombatTestEngine(t)
 	ctx := SkillDamageContext{
-		SkillID:         10,
-		DamageValue:     100,
-		DamageDice:      0,
-		DamageDiceCount: 0,
-		SkillLevel:      7,
-		AttackerINT:     23,
-		AttackerBaseINT: 23,
-		TargetMR:        80,
+		SkillID:          10,
+		DamageValue:      100,
+		DamageDice:       0,
+		DamageDiceCount:  0,
+		SkillLevel:       7,
+		AttackerINT:      23,
+		AttackerMagicHit: 20,
+		TargetMR:         80,
 	}
 
 	got := engine.CalcSkillDamage(ctx)
-	if got.Damage != 123 {
-		t.Fatalf("yiwei calcMrDefense 會用 INT_MAGIC_HIT 抵銷 MR：INT23/MR80 got=%d want=123", got.Damage)
-	}
-}
-
-func TestMagicDamageMrDefenseUsesOriginalMagicHitLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := SkillDamageContext{
-		SkillID:                  10,
-		DamageValue:              100,
-		DamageDice:               0,
-		DamageDiceCount:          0,
-		SkillLevel:               7,
-		AttackerINT:              23,
-		AttackerBaseINT:          23,
-		AttackerOriginalMagicHit: 20,
-		TargetMR:                 80,
-	}
-
-	got := engine.CalcSkillDamage(ctx)
-	if got.Damage != 144 {
-		t.Fatalf("yiwei calcMrDefense 會用 OriginalMagicHit 抵銷 MR：INT23+Original20/MR80 got=%d want=144", got.Damage)
-	}
-}
-
-func TestMeleeDamageUsesStrengthLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := CombatContext{
-		AttackerLevel:  50,
-		AttackerSTR:    10,
-		AttackerWeapon: 1,
-		AttackerHitMod: 80,
-		TargetAC:       10,
-	}
-
-	rand.Seed(23)
-	lowStr := engine.CalcMeleeAttack(ctx)
-	if !lowStr.IsHit {
-		t.Fatal("高命中測試前提失敗：低 STR 近戰應命中")
-	}
-
-	ctx.AttackerSTR = 20
-	rand.Seed(23)
-	highStr := engine.CalcMeleeAttack(ctx)
-	if !highStr.IsHit {
-		t.Fatal("高命中測試前提失敗：高 STR 近戰應命中")
-	}
-	if highStr.Damage <= lowStr.Damage {
-		t.Fatalf("yiwei 近戰傷害應吃 STR_DMG，low=%d high=%d", lowStr.Damage, highStr.Damage)
-	}
-}
-
-func TestMeleeDamageUsesBaseStrengthBonusLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := CombatContext{
-		AttackerLevel:   50,
-		AttackerSTR:     25,
-		AttackerBaseSTR: 24,
-		AttackerWeapon:  1,
-		AttackerHitMod:  80,
-		TargetAC:        10,
-	}
-
-	rand.Seed(23)
-	base24 := engine.CalcMeleeAttack(ctx)
-	if !base24.IsHit {
-		t.Fatal("測試前提錯誤：Base STR 24 近戰應命中")
-	}
-
-	ctx.AttackerBaseSTR = 25
-	rand.Seed(23)
-	base25 := engine.CalcMeleeAttack(ctx)
-	if !base25.IsHit {
-		t.Fatal("測試前提錯誤：Base STR 25 近戰應命中")
-	}
-	if base25.Damage <= base24.Damage {
-		t.Fatalf("yiwei 近戰傷害應吃 Base STR 25+ 純能力加成，base24=%d base25=%d", base24.Damage, base25.Damage)
+	if got.Damage != 142 { // 203 × (100−30)%
+		t.Fatalf("魔法命中 20 對抗魔 80 的傷害 %d，應為 142", got.Damage)
 	}
 }
 
@@ -153,124 +79,5 @@ func TestMagicDamageUsesIntAndExtraSPLikeYiwei(t *testing.T) {
 	extraSP := engine.CalcSkillDamage(ctx)
 	if extraSP.Damage <= low.Damage {
 		t.Fatalf("yiwei 攻擊魔法傷害應吃額外 SP 係數，low=%d extraSP=%d", low.Damage, extraSP.Damage)
-	}
-}
-
-func TestMagicDamageUsesBaseIntDamageBonusLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := SkillDamageContext{
-		SkillID:         10,
-		DamageValue:     100,
-		DamageDice:      10,
-		DamageDiceCount: 0,
-		SkillLevel:      7,
-		AttackerINT:     25,
-		AttackerBaseINT: 24,
-		TargetMR:        0,
-	}
-
-	base24 := engine.CalcSkillDamage(ctx)
-	ctx.AttackerBaseINT = 25
-	base25 := engine.CalcSkillDamage(ctx)
-	if base25.Damage <= base24.Damage {
-		t.Fatalf("yiwei 攻擊魔法傷害應吃 Base INT 25+ 純能力加成，base24=%d base25=%d", base24.Damage, base25.Damage)
-	}
-}
-
-func TestRangedDamageUsesDexButNotStrengthLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := RangedCombatContext{
-		AttackerLevel:     50,
-		AttackerDEX:       20,
-		AttackerSTR:       10,
-		AttackerArrowDmg:  1,
-		AttackerBowHitMod: 80,
-		TargetAC:          10,
-	}
-
-	rand.Seed(23)
-	lowStr := engine.CalcRangedAttack(ctx)
-	if !lowStr.IsHit {
-		t.Fatal("測試前提錯誤：低 STR 遠攻應命中")
-	}
-
-	ctx.AttackerSTR = 50
-	rand.Seed(23)
-	highStr := engine.CalcRangedAttack(ctx)
-	if !highStr.IsHit {
-		t.Fatal("測試前提錯誤：高 STR 遠攻應命中")
-	}
-	if highStr.Damage != lowStr.Damage {
-		t.Fatalf("yiwei 遠距離傷害只吃 DEX_DMG/弓傷/箭傷，不應因 STR 變動；low=%d high=%d", lowStr.Damage, highStr.Damage)
-	}
-}
-
-func TestRangedAttackUsesTargetErEvasionLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-
-	ctx := RangedCombatContext{
-		AttackerLevel:     100,
-		AttackerDEX:       50,
-		AttackerBaseDEX:   50,
-		AttackerArrowDmg:  1,
-		AttackerBowHitMod: 100,
-		TargetAC:          10,
-		TargetClassType:   0,
-		TargetDodge:       3000,
-	}
-
-	rand.Seed(23)
-	got := engine.CalcRangedAttack(ctx)
-	if got.IsHit {
-		t.Fatalf("yiwei 遠距離攻擊命中後會再跑 calcErEvasion，ER=3000 應必定閃避：got hit damage=%d", got.Damage)
-	}
-}
-
-func TestNpcRangedAttackUsesTargetErEvasionLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-
-	ctx := CombatContext{
-		AttackerLevel:   100,
-		AttackerSTR:     10,
-		AttackerDEX:     50,
-		AttackerWeapon:  1,
-		AttackerHitMod:  100,
-		TargetAC:        10,
-		TargetClassType: 0,
-		TargetDodge:     3000,
-	}
-
-	rand.Seed(23)
-	got := engine.CalcNpcRanged(ctx)
-	if got.IsHit {
-		t.Fatalf("yiwei NPC 遠距離攻擊命中後會再跑 calcErEvasion，ER=3000 應必定閃避：got hit damage=%d", got.Damage)
-	}
-}
-
-func TestRangedDamageUsesBaseDexBonusLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := RangedCombatContext{
-		AttackerLevel:     50,
-		AttackerDEX:       25,
-		AttackerBaseDEX:   24,
-		AttackerArrowDmg:  1,
-		AttackerBowHitMod: 80,
-		TargetAC:          10,
-	}
-
-	rand.Seed(23)
-	base24 := engine.CalcRangedAttack(ctx)
-	if !base24.IsHit {
-		t.Fatal("測試前提錯誤：Base DEX 24 遠攻應命中")
-	}
-
-	ctx.AttackerBaseDEX = 25
-	rand.Seed(23)
-	base25 := engine.CalcRangedAttack(ctx)
-	if !base25.IsHit {
-		t.Fatal("測試前提錯誤：Base DEX 25 遠攻應命中")
-	}
-	if base25.Damage <= base24.Damage {
-		t.Fatalf("yiwei 遠攻傷害應吃 Base DEX 25+ 純能力加成，base24=%d base25=%d", base24.Damage, base25.Damage)
 	}
 }

@@ -105,7 +105,7 @@ func TestSkillSelfBuffSendsYiweiPostCastStatusRefresh(t *testing.T) {
 	if !hasOpcodePacket(packets, packet.S_OPCODE_STATUS) {
 		t.Fatalf("yiwei sendGrfx 補助魔法後會送 S_OwnCharStatus，packets=%v", packets)
 	}
-	if !hasYiweiUpdateERPacket(packets, calcPlayerErLikeYiwei(player)) {
+	if !hasYiweiUpdateERPacket(packets, int16(playerER(player))) {
 		t.Fatalf("yiwei sendGrfx 補助魔法後會送 S_PacketBox.UPDATE_ER，packets=%v", packets)
 	}
 }

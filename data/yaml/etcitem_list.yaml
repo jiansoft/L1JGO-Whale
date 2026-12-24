@@ -1788,7 +1788,7 @@ items:
     loc_x: 0
     loc_y: 0
     map_id: 0
-    bless: 0
+    bless: 1
     tradeable: true
     delay_id: 0
     delay_time: 0
@@ -2087,7 +2087,7 @@ items:
     loc_x: 0
     loc_y: 0
     map_id: 0
-    bless: 0
+    bless: 1
     tradeable: true
     delay_id: 0
     delay_time: 0
@@ -5336,7 +5336,7 @@ items:
     delay_time: 3000
     food_volume: 0
   - item_id: 40229
-    name: 魔法書(鋼鐵士氣)
+    name: 魔法書(閃亮之盾)
     item_type: spellbook
     use_type: normal
     material: paper
@@ -40582,7 +40582,7 @@ items:
     delay_time: 3000
     food_volume: 0
   - item_id: 49110
-    name: 龍騎士書板(衝擊之膚)
+    name: 龍騎士書板(岩漿之箭)
     item_type: spellbook
     use_type: normal
     material: gemstone
@@ -40697,7 +40697,7 @@ items:
     delay_time: 3000
     food_volume: 0
   - item_id: 49115
-    name: 龍騎士書板(寒冰噴吐)
+    name: 龍騎士書板(暴龍之眼)
     item_type: spellbook
     use_type: normal
     material: gemstone
@@ -40789,7 +40789,7 @@ items:
     delay_time: 3000
     food_volume: 0
   - item_id: 49119
-    name: 記憶水晶(暴擊)
+    name: 記憶水晶(粉碎能量)
     item_type: spellbook
     use_type: normal
     material: gemstone
@@ -41019,7 +41019,7 @@ items:
     delay_time: 3000
     food_volume: 0
   - item_id: 49129
-    name: 記憶水晶(武器破壞者)
+    name: 記憶水晶(隱身破壞者)
     item_type: spellbook
     use_type: normal
     material: gemstone

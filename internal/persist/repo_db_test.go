@@ -117,19 +117,23 @@ func TestRepositories(t *testing.T) {
 	}
 
 	chars := NewCharacterRepo(db)
-	hero := &CharacterRow{AccountName: "tester", Name: "勇者", Level: 10, HP: 100, MaxHP: 100, X: 1, Y: 2, MapID: 4}
+	hero := &CharacterRow{AccountName: "tester", Name: "勇者", Level: 10, HP: 100, MaxHP: 100, X: 1, Y: 2, MapID: 4, InitialStats: []int16{18, 12, 14, 9, 12, 10}}
 	other := &CharacterRow{AccountName: "tester", Name: "路人", Level: 1}
 	ok(t, chars.Create(ctx, hero), chars.Create(ctx, other))
 	if !must[bool](t)(chars.NameExists(ctx, "勇者")) || must[int](t)(chars.CountByAccount(ctx, "tester")) != 2 {
 		t.Fatal("角色查詢錯誤")
 	}
+	if got := must[*CharacterRow](t)(chars.LoadByName(ctx, "勇者")); !slices.Equal(got.InitialStats, hero.InitialStats) {
+		t.Fatalf("創角能力=%v", got.InitialStats)
+	}
 	hero.Level, hero.Exp, hero.Title, hero.ExpRes = 11, 5000, "稱號", 1
+	hero.InitialStats = []int16{16, 12, 16, 9, 12, 10}
 	ok(t, chars.SaveCharacter(ctx, hero), chars.SavePosition(ctx, "勇者", 30, 40, 4, 2))
 	got := must[*CharacterRow](t)(chars.LoadByName(ctx, "勇者"))
-	if got.Level != 11 || got.Exp != 5000 || got.Title != "稱號" || got.X != 30 || got.ExpRes != 1 {
+	if got.Level != 11 || got.Exp != 5000 || got.Title != "稱號" || got.X != 30 || got.ExpRes != 1 || !slices.Equal(got.InitialStats, hero.InitialStats) {
 		t.Fatalf("角色=%+v", got)
 	}
-	if list := must[[]CharacterRow](t)(chars.LoadByAccount(ctx, "tester")); len(list) != 2 || list[0].ID != hero.ID {
+	if list := must[[]CharacterRow](t)(chars.LoadByAccount(ctx, "tester")); len(list) != 2 || list[0].ID != hero.ID || !slices.Equal(list[0].InitialStats, hero.InitialStats) || len(list[1].InitialStats) != 0 {
 		t.Fatalf("帳號角色=%d", len(list))
 	}
 

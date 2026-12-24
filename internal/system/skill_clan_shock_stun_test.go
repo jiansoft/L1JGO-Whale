@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
@@ -363,16 +364,16 @@ func TestSkillClanShockStunNonGmCasterDoesNotReceiveDurationMessageForNpcTargetL
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "regular-player",
-		AccessLevel:      0,
-		Level:            99,
-		OriginalMagicHit: 100,
-		X:                100,
-		Y:                100,
-		MapID:            4,
+		SessionID:   1,
+		Session:     newSkillTestSession(t, 1),
+		CharID:      1001,
+		Name:        "regular-player",
+		AccessLevel: 0,
+		Level:       99,
+		InitBonus:   charcalc.InitialBonus{MagicHit: 100},
+		X:           100,
+		Y:           100,
+		MapID:       4,
 	})
 	npc := &world.NpcInfo{
 		ID:    world.NextNpcID(),
@@ -941,15 +942,15 @@ func TestSkillClanShockStunPlayerCasterNpcTargetEffectSpawnsAtTargetCoordsLikeJa
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "knight",
-		X:                100,
-		Y:                100,
-		MapID:            4,
-		Level:            99,
-		OriginalMagicHit: 100,
+		SessionID: 1,
+		Session:   newSkillTestSession(t, 1),
+		CharID:    1001,
+		Name:      "knight",
+		X:         100,
+		Y:         100,
+		MapID:     4,
+		Level:     99,
+		InitBonus: charcalc.InitialBonus{MagicHit: 100},
 	})
 	npc := &world.NpcInfo{
 		ID:    world.NextNpcID(),
@@ -993,15 +994,15 @@ func TestSkillClanShockStunPlayerCasterEffectSpawnsAtTargetCoordsLikeJava(t *tes
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "knight",
-		X:                100,
-		Y:                100,
-		MapID:            4,
-		Level:            99,
-		OriginalMagicHit: 100,
+		SessionID: 1,
+		Session:   newSkillTestSession(t, 1),
+		CharID:    1001,
+		Name:      "knight",
+		X:         100,
+		Y:         100,
+		MapID:     4,
+		Level:     99,
+		InitBonus: charcalc.InitialBonus{MagicHit: 100},
 	})
 	target := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:  2,
@@ -1599,18 +1600,18 @@ func TestSkillClanShockStunPlayerTargetBehindWallDoesNotConsumeMpLikeJava(t *tes
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "knight",
-		X:                100,
-		Y:                100,
-		MapID:            900,
-		Level:            99,
-		MP:               15,
-		MaxMP:            15,
-		OriginalMagicHit: 100,
-		KnownSpells:      []int32{87},
+		SessionID:   1,
+		Session:     newSkillTestSession(t, 1),
+		CharID:      1001,
+		Name:        "knight",
+		X:           100,
+		Y:           100,
+		MapID:       900,
+		Level:       99,
+		MP:          15,
+		MaxMP:       15,
+		InitBonus:   charcalc.InitialBonus{MagicHit: 100},
+		KnownSpells: []int32{87},
 	})
 	target := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 2,
@@ -1655,18 +1656,18 @@ func TestSkillClanShockStunNpcTargetBehindWallDoesNotConsumeMpLikeJava(t *testin
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "knight",
-		X:                100,
-		Y:                100,
-		MapID:            900,
-		Level:            99,
-		MP:               15,
-		MaxMP:            15,
-		OriginalMagicHit: 100,
-		KnownSpells:      []int32{87},
+		SessionID:   1,
+		Session:     newSkillTestSession(t, 1),
+		CharID:      1001,
+		Name:        "knight",
+		X:           100,
+		Y:           100,
+		MapID:       900,
+		Level:       99,
+		MP:          15,
+		MaxMP:       15,
+		InitBonus:   charcalc.InitialBonus{MagicHit: 100},
+		KnownSpells: []int32{87},
 	})
 	npc := &world.NpcInfo{
 		ID:    world.NextNpcID(),
@@ -1714,19 +1715,19 @@ func TestSkillClanShockStunPlayerTargetDifferentShowIDDoesNotConsumeMpLikeJava(t
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "knight",
-		X:                100,
-		Y:                100,
-		MapID:            4,
-		ShowID:           100,
-		Level:            99,
-		MP:               15,
-		MaxMP:            15,
-		OriginalMagicHit: 100,
-		KnownSpells:      []int32{87},
+		SessionID:   1,
+		Session:     newSkillTestSession(t, 1),
+		CharID:      1001,
+		Name:        "knight",
+		X:           100,
+		Y:           100,
+		MapID:       4,
+		ShowID:      100,
+		Level:       99,
+		MP:          15,
+		MaxMP:       15,
+		InitBonus:   charcalc.InitialBonus{MagicHit: 100},
+		KnownSpells: []int32{87},
 	})
 	target := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:  2,
@@ -1768,19 +1769,19 @@ func TestSkillClanShockStunNpcTargetDifferentShowIDDoesNotConsumeMpLikeJava(t *t
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "knight",
-		X:                100,
-		Y:                100,
-		MapID:            4,
-		ShowID:           100,
-		Level:            99,
-		MP:               15,
-		MaxMP:            15,
-		OriginalMagicHit: 100,
-		KnownSpells:      []int32{87},
+		SessionID:   1,
+		Session:     newSkillTestSession(t, 1),
+		CharID:      1001,
+		Name:        "knight",
+		X:           100,
+		Y:           100,
+		MapID:       4,
+		ShowID:      100,
+		Level:       99,
+		MP:          15,
+		MaxMP:       15,
+		InitBonus:   charcalc.InitialBonus{MagicHit: 100},
+		KnownSpells: []int32{87},
 	})
 	npc := &world.NpcInfo{
 		ID:     world.NextNpcID(),
@@ -1834,18 +1835,18 @@ func TestSkillClanShockStunNpcHiddenTargetDoesNotConsumeMpLikeJava(t *testing.T)
 			rand.Seed(1)
 			ws := world.NewState()
 			caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-				SessionID:        1,
-				Session:          newSkillTestSession(t, 1),
-				CharID:           1001,
-				Name:             "knight",
-				X:                100,
-				Y:                100,
-				MapID:            4,
-				Level:            99,
-				MP:               15,
-				MaxMP:            15,
-				OriginalMagicHit: 100,
-				KnownSpells:      []int32{87},
+				SessionID:   1,
+				Session:     newSkillTestSession(t, 1),
+				CharID:      1001,
+				Name:        "knight",
+				X:           100,
+				Y:           100,
+				MapID:       4,
+				Level:       99,
+				MP:          15,
+				MaxMP:       15,
+				InitBonus:   charcalc.InitialBonus{MagicHit: 100},
+				KnownSpells: []int32{87},
 			})
 			npc := &world.NpcInfo{
 				ID:           world.NextNpcID(),
@@ -1892,15 +1893,15 @@ func TestSkillClanShockStunNpcHiddenTargetDirectPathReturnsBeforeOnActionLikeJav
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "knight",
-		X:                100,
-		Y:                100,
-		MapID:            4,
-		Level:            99,
-		OriginalMagicHit: 100,
+		SessionID: 1,
+		Session:   newSkillTestSession(t, 1),
+		CharID:    1001,
+		Name:      "knight",
+		X:         100,
+		Y:         100,
+		MapID:     4,
+		Level:     99,
+		InitBonus: charcalc.InitialBonus{MagicHit: 100},
 	})
 	npc := &world.NpcInfo{
 		ID:            2001,
@@ -1959,18 +1960,18 @@ func TestSkillClanShockStunNpcRejectedTargetDoesNotConsumeMpLikeJava(t *testing.
 			rand.Seed(1)
 			ws := world.NewState()
 			caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-				SessionID:        1,
-				Session:          newSkillTestSession(t, 1),
-				CharID:           1001,
-				Name:             "knight",
-				X:                100,
-				Y:                100,
-				MapID:            4,
-				Level:            99,
-				MP:               15,
-				MaxMP:            15,
-				OriginalMagicHit: 100,
-				KnownSpells:      []int32{87},
+				SessionID:   1,
+				Session:     newSkillTestSession(t, 1),
+				CharID:      1001,
+				Name:        "knight",
+				X:           100,
+				Y:           100,
+				MapID:       4,
+				Level:       99,
+				MP:          15,
+				MaxMP:       15,
+				InitBonus:   charcalc.InitialBonus{MagicHit: 100},
+				KnownSpells: []int32{87},
 			})
 			npc := &world.NpcInfo{
 				ID:    world.NextNpcID(),
@@ -2030,15 +2031,15 @@ func TestSkillClanShockStunNpcRejectedTargetDirectPathReturnsBeforeOnActionLikeJ
 			rand.Seed(1)
 			ws := world.NewState()
 			caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-				SessionID:        1,
-				Session:          newSkillTestSession(t, 1),
-				CharID:           1001,
-				Name:             "knight",
-				X:                100,
-				Y:                100,
-				MapID:            4,
-				Level:            99,
-				OriginalMagicHit: 100,
+				SessionID: 1,
+				Session:   newSkillTestSession(t, 1),
+				CharID:    1001,
+				Name:      "knight",
+				X:         100,
+				Y:         100,
+				MapID:     4,
+				Level:     99,
+				InitBonus: charcalc.InitialBonus{MagicHit: 100},
 			})
 			npc := &world.NpcInfo{
 				ID:            world.NextNpcID(),
@@ -5372,15 +5373,15 @@ func TestSkillClanShockStunShockStunRequiresTwoHandSwordForNpcTarget(t *testing.
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "knight",
-		X:                100,
-		Y:                100,
-		MapID:            4,
-		Level:            99,
-		OriginalMagicHit: 100,
+		SessionID: 1,
+		Session:   newSkillTestSession(t, 1),
+		CharID:    1001,
+		Name:      "knight",
+		X:         100,
+		Y:         100,
+		MapID:     4,
+		Level:     99,
+		InitBonus: charcalc.InitialBonus{MagicHit: 100},
 	})
 	npc := &world.NpcInfo{
 		ID:    world.NextNpcID(),
@@ -5471,15 +5472,15 @@ func TestSkillClanShockStunOneHandSwordRejectedForNpcTargetLikeJava(t *testing.T
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "wrong-weapon-npc",
-		X:                100,
-		Y:                100,
-		MapID:            4,
-		Level:            99,
-		OriginalMagicHit: 100,
+		SessionID: 1,
+		Session:   newSkillTestSession(t, 1),
+		CharID:    1001,
+		Name:      "wrong-weapon-npc",
+		X:         100,
+		Y:         100,
+		MapID:     4,
+		Level:     99,
+		InitBonus: charcalc.InitialBonus{MagicHit: 100},
 	})
 	npc := &world.NpcInfo{
 		ID:    world.NextNpcID(),

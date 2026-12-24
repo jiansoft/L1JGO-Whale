@@ -4,7 +4,6 @@ import (
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -89,12 +88,11 @@ func (s *SkillSystem) spawnThunderGrabGroundEffect(caster *world.PlayerInfo, x, 
 
 const thunderGrabEffectNpcID = int32(81182)
 
-const skillFreezingBreath = int32(194)
 const freezingBreathEffectNpcID = int32(81168)
 
-// spawnFreezingBreathGroundEffect 在指定位置生成 81168 視覺地面效果，存活時間 = durSec 秒。
+// spawnIceBlock 在指定位置生成 81168 視覺地面效果，存活時間 = durSec 秒。
 // 對齊 Java `L1SpawnUtil.spawnEffect(81168, time, x, y, mapId, _user, 0)`。
-func (s *SkillSystem) spawnFreezingBreathGroundEffect(caster *world.PlayerInfo, x, y int32, mapID int16, durSec int) {
+func (s *SkillSystem) spawnIceBlock(caster *world.PlayerInfo, x, y int32, mapID int16, durSec int) {
 	if s.deps == nil || s.deps.Npcs == nil || s.deps.World == nil {
 		return
 	}
@@ -104,7 +102,7 @@ func (s *SkillSystem) spawnFreezingBreathGroundEffect(caster *world.PlayerInfo, 
 	}
 	effect := &world.GroundEffect{
 		ID:           world.NextGroundEffectID(),
-		SkillID:      skillFreezingBreath,
+		SkillID:      npcIceLanceSkillID,
 		NpcID:        freezingBreathEffectNpcID,
 		GfxID:        tpl.GfxID,
 		Type:         world.GroundEffectFreezingBreath,
@@ -127,13 +125,10 @@ func (s *SkillSystem) spawnFreezingBreathGroundEffect(caster *world.PlayerInfo, 
 }
 
 const (
-	skillFoeSlayer     = int32(187)
-	skillCopyShockStun = int32(508)
+	skillFoeSlayer = int32(187)
 
 	foeSlayerHitCount        = 3
 	foeSlayerDefaultBonusMax = 10
-	foeSlayerDefaultStunRate = 15
-	foeSlayerDefaultStunSec  = 30
 )
 
 const (
@@ -217,8 +212,7 @@ func (s *SkillSystem) executeFoeSlayerOnPlayer(sess *net.Session, caster *world.
 		}
 		return
 	}
-	// Java skillmode/FOE_SLAYER.java:27-34 `for (int i = 0; i < 3; i++) { cha.onAction(srcpc); }` 三次攻擊無論目標死亡與否都跑完，
-	// 隨後不論目標死活都廣播 7020/12119 並嘗試 COPY_SHOCK_STUN（dead target 的 setParalyzed 為 no-op，但 buff 仍會被 setSkillEffect）。
+	// 三段都會打完，不管目標中途有沒有倒下
 	for range foeSlayerHitCount {
 		damage := s.calcFoeSlayerPlayerHitDamage(caster, target)
 		s.broadcastFoeSlayerAttack(caster, target.CharID, damage, nearby)
@@ -229,7 +223,6 @@ func (s *SkillSystem) executeFoeSlayerOnPlayer(sess *net.Session, caster *world.
 		s.applyFoeSlayerPlayerDamage(sess, caster, target, bonus)
 	}
 	s.broadcastFoeSlayerEffects(caster.CharID, target.CharID, nearby)
-	s.applyFoeSlayerPlayerStun(caster, target, skill, nearby)
 }
 
 func (s *SkillSystem) executeFoeSlayerOnNpc(sess *net.Session, caster *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo) {
@@ -249,89 +242,37 @@ func (s *SkillSystem) executeFoeSlayerOnNpc(sess *net.Session, caster *world.Pla
 		s.applyFoeSlayerNpcDamage(sess, caster, npc, bonus, nearby)
 	}
 	s.broadcastFoeSlayerEffects(caster.CharID, npc.ID, nearby)
-	s.applyFoeSlayerNpcStun(npc, skill, nearby)
 }
 
 func (s *SkillSystem) calcFoeSlayerPlayerHitDamage(caster, target *world.PlayerInfo) int32 {
-	if s.deps == nil || s.deps.Scripting == nil {
+	strike, weaponType := meleeOnPlayer(caster, target, s.deps.Items)
+	nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
+	damage, _ := swing(caster, strike, weaponType, target.CharID, int(handler.TotalMR(target)), nearby)
+	if damage <= 0 {
 		return 0
 	}
-	result := s.deps.Scripting.CalcMeleeAttack(scripting.CombatContext{
-		AttackerLevel:   int(caster.Level),
-		AttackerSTR:     int(caster.Str),
-		AttackerBaseSTR: calcPlayerBaseStrLikeJava(caster),
-		AttackerDEX:     int(caster.Dex),
-		AttackerWeapon:  s.foeSlayerWeaponDamage(caster, "small"),
-		AttackerHitMod:  int(caster.HitMod),
-		AttackerDmgMod:  int(caster.DmgMod) + attrWeaponBonusToPlayer(caster, target),
-		TargetAC:        int(target.AC),
-		TargetLevel:     int(target.Level),
-		TargetMR:        0,
-	})
-	if !result.IsHit || result.Damage <= 0 {
-		return 0
-	}
-	damage := int32(result.Damage)
 	if target.HasBuff(112) {
 		damage = int32(float64(damage) * 1.58)
 	}
 	damage += dragonKnightWeaknessFoeSlayerBonus(caster, target.CharID)
-	return applyImmuneToHarmDamage(target, damage)
+	return guardPlayer(target, damage)
 }
 
 func (s *SkillSystem) calcFoeSlayerNpcHitDamage(caster *world.PlayerInfo, npc *world.NpcInfo) int32 {
 	if npcImmuneToPlayer(caster, npc) {
 		return 0
 	}
-	if s.deps == nil || s.deps.Scripting == nil {
+	strike, weaponType := meleeOnNpc(caster, npc, s.deps.Items)
+	nearby := s.deps.World.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
+	damage, _ := swing(caster, strike, weaponType, npc.ID, npc.CurrentMR(), nearby)
+	if damage <= 0 {
 		return 0
 	}
-	targetSize := npc.Size
-	if targetSize == "" {
-		targetSize = "small"
-	}
-	ctx := scripting.CombatContext{
-		AttackerLevel:   int(caster.Level),
-		AttackerSTR:     int(caster.Str),
-		AttackerBaseSTR: calcPlayerBaseStrLikeJava(caster),
-		AttackerDEX:     int(caster.Dex),
-		AttackerWeapon:  s.foeSlayerWeaponDamage(caster, targetSize),
-		AttackerHitMod:  int(caster.HitMod),
-		AttackerDmgMod:  int(caster.DmgMod),
-		TargetAC:        npc.CurrentAC(),
-		TargetLevel:     int(npc.Level),
-		TargetMR:        npc.CurrentMR(),
-		TargetClassType: -1,
-	}
-	applyWeaponBonusToNpc(&ctx, caster, npc, s.deps.Items)
-	result := s.deps.Scripting.CalcMeleeAttack(ctx)
-	if !result.IsHit || result.Damage <= 0 {
-		return 0
-	}
-	damage := int32(result.Damage)
 	if npc.HasDebuff(112) {
 		damage = int32(float64(damage) * 1.58)
 	}
 	damage += dragonKnightWeaknessFoeSlayerBonus(caster, npc.ID)
 	return reduceNpcPhysicalDamage(npc, damage)
-}
-
-func (s *SkillSystem) foeSlayerWeaponDamage(caster *world.PlayerInfo, targetSize string) int {
-	weaponDmg := 4
-	if caster == nil || caster.Equip.Weapon() == nil || s.deps == nil || s.deps.Items == nil {
-		return weaponDmg
-	}
-	info := s.deps.Items.Get(caster.Equip.Weapon().ItemID)
-	if info == nil {
-		return weaponDmg
-	}
-	if targetSize == "large" && info.DmgLarge > 0 {
-		return info.DmgLarge
-	}
-	if info.DmgSmall > 0 {
-		return info.DmgSmall
-	}
-	return weaponDmg
 }
 
 func (s *SkillSystem) applyFoeSlayerPlayerDamage(sess *net.Session, caster, target *world.PlayerInfo, damage int32) {
@@ -393,42 +334,6 @@ func (s *SkillSystem) applyFoeSlayerNpcDamage(sess *net.Session, caster *world.P
 	}
 }
 
-func (s *SkillSystem) applyFoeSlayerPlayerStun(caster, target *world.PlayerInfo, skill *data.SkillInfo, nearby []*world.PlayerInfo) {
-	if target.HasBuff(skillCopyShockStun) || !foeSlayerStunSuccess(skill) {
-		return
-	}
-	buff := &world.ActiveBuff{
-		SkillID:      skillCopyShockStun,
-		TicksLeft:    foeSlayerStunSeconds(skill) * 5,
-		SetParalyzed: true,
-	}
-	old := target.AddBuff(buff)
-	if old != nil {
-		s.revertBuffStats(target, old)
-	}
-	target.Paralyzed = true
-	handler.SendParalysis(target.Session, handler.StunApply)
-	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, 81162))
-	// Java skillmode/FOE_SLAYER.java:48 `L1PinkName.onAction(pc, srcpc)` — PC 目標被 COPY_SHOCK_STUN 命中時觸發粉紅名。
-	if s.deps != nil && s.deps.PvP != nil && caster != nil {
-		s.deps.PvP.TriggerPinkName(caster, target)
-	}
-}
-
-func (s *SkillSystem) applyFoeSlayerNpcStun(npc *world.NpcInfo, skill *data.SkillInfo, nearby []*world.PlayerInfo) {
-	if npcNeverHurt(npc) || npc.HasDebuff(skillCopyShockStun) || !foeSlayerStunSuccess(skill) {
-		return
-	}
-	// Java skillmode/FOE_SLAYER.java:49-53 `else if Monster/Summon/Pet → setParalyzed(true)`：
-	// 只對 Monster/Summon/Pet 設 Paralyzed，Guardian/Guard/Tower 等其他 NPC 類型只設 COPY_SHOCK_STUN 計時器與 81162 效果，
-	// 不會觸發 setParalyzed（與 SHOCK_STUN NPC 目標處理對齊，見 shockStunNpc）。
-	if npc.Impl == "L1Monster" || npc.Impl == "L1Summon" || npc.Impl == "L1Pet" {
-		npc.Paralyzed = true
-	}
-	npc.AddDebuff(skillCopyShockStun, foeSlayerStunSeconds(skill)*5)
-	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 81162))
-}
-
 func (s *SkillSystem) broadcastFoeSlayerAttack(caster *world.PlayerInfo, targetID int32, damage int32, nearby []*world.PlayerInfo) {
 	for _, viewer := range nearby {
 		handler.SendAttackPacket(viewer.Session, caster.CharID, targetID, damage, caster.Heading)
@@ -453,29 +358,6 @@ func foeSlayerRandomBonus(skill *data.SkillInfo) int32 {
 		return 0
 	}
 	return int32(world.RandInt(maxBonus) + 1)
-}
-
-func foeSlayerStunSuccess(skill *data.SkillInfo) bool {
-	chance := foeSlayerDefaultStunRate
-	if skill != nil && skill.ProbabilityValue > 0 {
-		chance = skill.ProbabilityValue
-	}
-	if chance <= 0 {
-		return false
-	}
-	if chance > 100 {
-		chance = 100
-	}
-	// Java skillmode/FOE_SLAYER.java:40 `_random.nextInt(100) <= FOE_SLAYER_RND`：
-	// 邊界為 inclusive，roll 0..FOE_SLAYER_RND 皆視為命中（預設 15 為 16/100=16% 機率）。
-	return world.RandInt(100) <= chance
-}
-
-func foeSlayerStunSeconds(skill *data.SkillInfo) int {
-	if skill != nil && skill.BuffDuration > 0 {
-		return skill.BuffDuration
-	}
-	return foeSlayerDefaultStunSec
 }
 
 const (

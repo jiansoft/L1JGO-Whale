@@ -3,7 +3,6 @@ package system
 import (
 	"testing"
 
-	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -43,60 +42,28 @@ func TestSkillDragonKnightWeaknessDragonKnightChainswordWeaknessProgressesAndRes
 	}
 }
 
+// 屠宰者三段都吃到弱點曝光的加成，打完弱點就清掉。
 func TestSkillDragonKnightWeaknessFoeSlayerConsumesWeaknessBonusAndClearsWeakness(t *testing.T) {
-	ws := world.NewState()
-	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "caster",
-		X:                100,
-		Y:                100,
-		MapID:            4,
-		Level:            70,
-		Str:              35,
-		DmgMod:           100,
-		HP:               100,
-		MaxHP:            100,
-		WeaknessLevel:    3,
-		WeaknessTargetID: 1002,
-	})
-	target := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "target",
-		X:         101,
-		Y:         100,
-		MapID:     4,
-		Level:     1,
-		HP:        1000,
-		MaxHP:     1000,
-	})
-	s := newSkillTestSystem(t, ws)
-	skill := &data.SkillInfo{
-		SkillID:    187,
-		Target:     "attack",
-		Type:       64,
-		Ranged:     2,
-		DamageDice: 1,
-		ActionID:   18,
+	d := newDuel(t)
+	resetPlayer(d.caster, 5)
+	wield(t, d.deps, d.caster, 272) // 鎖鏈劍
+	d.caster.HitMod = 500
+	d.target.AC = 10
+	skill := d.deps.Skills.Get(skillFoeSlayer)
+	most := func(weakness int16) (best int32) {
+		for range 30 {
+			d.target.HP, d.target.MaxHP = 30000, 30000
+			d.caster.WeaknessLevel, d.caster.WeaknessTargetID = weakness, d.target.CharID
+			d.skill.executeAttackSkillOnPlayer(d.caster.Session, d.caster, skill, d.target)
+			best = max(best, 30000-d.target.HP)
+			d.drain()
+			if d.caster.WeaknessLevel != 0 || d.caster.WeaknessTargetID != 0 {
+				t.Fatalf("第三段後應清除弱點，level=%d target=%d", d.caster.WeaknessLevel, d.caster.WeaknessTargetID)
+			}
+		}
+		return best
 	}
-
-	// 每一段都可能揮空，取打得最重的一次；沒有弱點加成時三段全中也到不了門檻。
-	lowest := target.MaxHP
-	for range 10 {
-		target.HP = target.MaxHP
-		caster.WeaknessLevel, caster.WeaknessTargetID = 3, target.CharID
-		s.executeAttackSkillOnPlayer(caster.Session, caster, skill, target)
-		lowest = min(lowest, target.HP)
-		drainSkillTestPackets(caster.Session)
-		drainSkillTestPackets(target.Session)
-	}
-	if lowest > 550 {
-		t.Fatalf("屠宰者應吃弱點 Lv3 的三段加傷，HP=%d", lowest)
-	}
-	if caster.WeaknessLevel != 0 || caster.WeaknessTargetID != 0 {
-		t.Fatalf("屠宰者第三段後應清除弱點，level=%d target=%d", caster.WeaknessLevel, caster.WeaknessTargetID)
+	if plain, weak := most(0), most(3); plain == 0 || weak-plain < 170 { // 每段多 60＋9，三段約 207
+		t.Fatalf("沒有弱點最多 %d，弱點三階最多 %d", plain, weak)
 	}
 }

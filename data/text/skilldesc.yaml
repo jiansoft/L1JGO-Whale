@@ -165,9 +165,9 @@ skills:
     desc: "喚黑暗落雷攻擊敵人，有一定機率束縛對方的雙腳。"
     kind: "變化"
     source: beanfun
-  - name: "寒冰噴吐"
-    target: "施法者本身周圍4格"
-    desc: "向前方敵人吐出強大的寒冰造成傷害，並有機率使對方結冰， 只有覺醒的狀態下才能使用。 (提高技能發動的成功機率)"
+  - name: "暴龍之眼"
+    target: "施法者本身周圍15格"
+    desc: "找出隱身的玩家與怪物，以及埋藏在地面上的陷阱。只有覺醒的狀態下才能使用。"
     kind: "變化"
     source: beanfun
   - name: "寒冰氣息"
@@ -340,9 +340,9 @@ skills:
     desc: "在持續時間內能該目標的視野變成黑暗。"
     kind: "詛咒"
     source: beanfun
-  - name: "暴擊"
+  - name: "粉碎能量"
     target: "其他玩家或非玩家操縱角色"
-    desc: "強擊目標並給予追加傷害"
+    desc: "集中混沌的氣息，給對方光線類的魔法傷害。"
     kind: "變化"
     source: beanfun
   - name: "暴風之眼"
@@ -375,9 +375,9 @@ skills:
     desc: "攻擊施法者四周 6格內的目標，召來閃電對目標上施以嚴重的損害"
     kind: "攻擊/風"
     source: beanfun
-  - name: "武器破壞者"
-    target: "其他玩家或非玩家操縱角色"
-    desc: "集中攻擊目標的手臂，造成目標短暫時間內攻擊力降低。"
+  - name: "隱身破壞者"
+    target: "施法者本身周圍15格"
+    desc: "找出隱身的玩家與怪物，以及埋藏在地面上的陷阱。"
     kind: "變化"
     source: beanfun
   - name: "毒咒"
@@ -437,7 +437,7 @@ skills:
     source: beanfun
   - name: "激勵士氣"
     target: "施法者及其所屬組隊成員"
-    desc: "能提升命中率及20%魔法防禦力，效果會與鋼鐵士氣相互抵銷"
+    desc: "能提升命中率及20%魔法防禦力，效果會與閃亮之盾相互抵銷"
     kind: "賦予"
     source: beanfun
   - name: "火焰武器"
@@ -645,9 +645,9 @@ skills:
     desc: "使用此技能必須裝備雙手的劍類武器，一定機率使目標暈眩，並造成傷害。"
     kind: "雙手劍技能"
     source: beanfun
-  - name: "衝擊之膚"
-    target: "施法者本身周圍2格"
-    desc: "射強力的閃電，造成周圍敵人的衝擊， 只有覺醒的狀態下才可以使用。 (些微調整技能的傷害力)"
+  - name: "岩漿之箭"
+    target: "10格內的玩家或非玩家操縱角色"
+    desc: "對敵人射出攻擊強大的龍之箭。"
     kind: "變化"
     source: beanfun
   - name: "衝擊士氣"
@@ -725,8 +725,8 @@ skills:
     desc: "將魔法所召喚或迷魅的怪物之中一個怪物釋放。"
     kind: "操作"
     source: beanfun
-  - name: "鋼鐵士氣"
-    target: "施法者、隊伍成員、血盟成員"
+  - name: "閃亮之盾"
+    target: "施法者"
     desc: "能提升8點防禦力。"
     kind: "賦予"
     source: beanfun

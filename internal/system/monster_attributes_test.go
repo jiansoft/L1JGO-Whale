@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/data"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -47,19 +46,17 @@ func TestWeaponBonusSources(t *testing.T) {
 	p, target := w.player(t, 1, "甲"), w.player(t, 2, "乙")
 	items := w.deps.Items
 	fireMob := &world.NpcInfo{WeakAttr: 2}
-	var ctx scripting.CombatContext
 
 	p.Equip.Set(world.SlotWeapon, nil)
-	applyWeaponBonusToNpc(&ctx, p, fireMob, items)
-	if ctx.AttackerDmgMod != 0 || attrWeaponBonusToPlayer(p, target) != 0 || rangedWeaponBonusToNpc(p, nil, fireMob, items) != 0 {
+	if s, _ := meleeOnNpc(p, fireMob, items); !s.Fist || s.WeaponBonus+s.AttrBonus != 0 || attrWeaponBonusToPlayer(p, target) != 0 || rangedWeaponBonusToNpc(p, nil, fireMob, items) != 0 {
 		t.Error("空手不應有加成")
 	}
 
 	const ironSword, silverArrow = 4, 40744
 	wpn := &world.InvItem{ItemID: ironSword, AttrEnchantKind: 2, AttrEnchantLevel: 3}
 	p.Equip.Set(world.SlotWeapon, wpn)
-	if applyWeaponBonusToNpc(&ctx, p, fireMob, items); ctx.AttackerDmgMod != 7 || ctx.WeaponDmgMod != 0 {
-		t.Errorf("三階火屬性打怕火的怪應多 7，得到 %d（雙擊加倍 %d）", ctx.AttackerDmgMod, ctx.WeaponDmgMod)
+	if s, _ := meleeOnNpc(p, fireMob, items); s.AttrBonus != 7 || s.WeaponBonus != 0 {
+		t.Errorf("三階火屬性打怕火的怪應多 7，得到 %d（雙擊加倍 %d）", s.AttrBonus, s.WeaponBonus)
 	}
 	if got := attrWeaponBonusToNpc(wpn, &world.NpcInfo{WeakAttr: 4}); got != 5 {
 		t.Errorf("打不怕火的怪應多 5，得到 %d", got)
@@ -104,19 +101,6 @@ func TestMonsterDamageReduction(t *testing.T) {
 	normal, reduced, immune := lost(0), lost(5), lost(10000)
 	if normal == 0 || reduced >= normal || immune != 0 {
 		t.Errorf("減免 0、5、10000 的總傷害：%d、%d、%d", normal, reduced, immune)
-	}
-}
-
-func TestMonsterNightDamageAndAttackBonus(t *testing.T) {
-	ghost := &world.NpcInfo{UndeadType: data.UndeadNormal, HitBonus: 4, DmgBonus: 6}
-	if got := npcNightDamage(ghost, 100, true); got != 110 {
-		t.Errorf("不死系夜晚傷害 %d，應為 110", got)
-	}
-	if npcNightDamage(ghost, 100, false) != 100 || npcNightDamage(&world.NpcInfo{}, 100, true) != 100 || npcNightDamage(ghost, 0, true) != 0 {
-		t.Error("白天、一般怪物與沒打中不應增加傷害")
-	}
-	if ctx := npcAttackContext(ghost, &world.PlayerInfo{}); ctx.AttackerHitMod != 4 || ctx.AttackerDmgMod != 6 {
-		t.Errorf("普攻加成沒有帶入 %+v", ctx)
 	}
 }
 

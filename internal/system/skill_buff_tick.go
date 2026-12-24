@@ -52,7 +52,7 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 				switch skillID {
 				case 87, 508:
 					handler.SendParalysis(p.Session, handler.StunRemove)
-				case 157, 50, 80, 30, 194:
+				case 157, 50, 80, 30:
 					handler.SendParalysis(p.Session, handler.FreezeRemove)
 					// 清除灰色色調
 					broadcastPlayerPoison(p, 0, s.deps)
@@ -97,7 +97,7 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 			// 精準射擊（技能 174）：到期後送出 UPDATE_ER 還原客戶端 ER 顯示
 			// 對齊 Java L1SkillStop case STRIKER_GALE。
 			if skillID == 174 {
-				handler.SendUpdateER(p.Session, calcPlayerErLikeYiwei(p))
+				handler.SendUpdateER(p.Session, int16(playerER(p)))
 			}
 
 			// 法利昂覺醒（190）到期時連帶清除 Physical Power（169）
@@ -118,7 +118,7 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 		} else if buff.SetParalyzed && buff.TicksLeft%25 == 0 {
 			// 3.80C 客戶端灰色色調會自動淡出，每 5 秒重發維持視覺
 			switch skillID {
-			case 157, 50, 80, 30, 194:
+			case 157, 50, 80, 30:
 				broadcastPlayerPoison(p, 2, s.deps)
 			}
 		}
@@ -202,6 +202,9 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 	}
 	if target.CharID != player.CharID {
 		if slices.Contains(harmfulStatuses, skill.SkillID) {
+			if skill.Area > 0 {
+				defer s.spreadStatus(sess, player, target, skill, target.X, target.Y)
+			}
 			if !s.statusLands(sess, player, target, skill) {
 				return
 			}
@@ -471,12 +474,9 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 	// 套用 buff 效果
 	s.applyBuffEffect(target, skill)
 
-	// 174 STRIKER_GALE：Java `L1PcInstance.getEr()` 第 3396-3398 行對持有 STRIKER_GALE 的玩家
-	// 直接 `return 0`，L1SkillUse2 第 1498 行通用 cast 路徑送出 `S_PacketBox(UPDATE_ER, getEr())`
-	// 使客戶端 ER 顯示變 0。Go 端 player.Dodge 為儲存值，無 getter override，需在 174 套用後
-	// 顯式送 UPDATE_ER(0)。對齊 Java 行為。
+	// 精準射擊讓遠距離迴避變成 0，畫面上的數字也要更新
 	if skill.SkillID == 174 && target.Session != nil {
-		handler.SendUpdateER(target.Session, calcPlayerErLikeYiwei(target))
+		handler.SendUpdateER(target.Session, int16(playerER(target)))
 	}
 
 	// 158 NATURES_TOUCH（生命之泉）：Java `L1SkillUse.java:2113-2118` 在恢復系技能清單

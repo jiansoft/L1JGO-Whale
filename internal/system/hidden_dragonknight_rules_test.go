@@ -97,12 +97,9 @@ func TestDragonKnightPassiveRules(t *testing.T) {
 		t.Errorf("反彈=%v 攻擊者 HP=%d", reflected, attacker.HP)
 	}
 
-	skill := &data.SkillInfo{DamageValue: 5, ProbabilityValue: 500, BuffDuration: 2}
+	skill := &data.SkillInfo{DamageValue: 5, ProbabilityValue: 500}
 	if n := foeSlayerRandomBonus(skill); n < 1 || n > 5 {
 		t.Errorf("隨機加成=%d", n)
-	}
-	if !foeSlayerStunSuccess(skill) || foeSlayerStunSeconds(skill) != 2 {
-		t.Error("機率超過 100 應必中")
 	}
 
 	sys := w.skill
@@ -113,9 +110,9 @@ func TestDragonKnightPassiveRules(t *testing.T) {
 		t.Error("束縛最多 4 秒")
 	}
 	frozen := w.player(t, 3, "丙")
-	sys.freezePlayer(attacker, frozen, &data.SkillInfo{SkillID: skillFreezingBreath, BuffDuration: 3})
+	sys.freezePlayer(attacker, frozen, &data.SkillInfo{SkillID: npcFreezingBlizzardID, BuffDuration: 3})
 	sys.freezePlayer(attacker, frozen, &data.SkillInfo{SkillID: npcIceLanceSkillID, BuffDuration: 16})
-	if !frozen.Paralyzed || frozen.GetBuff(skillFreezingBreath).TicksLeft != 15 || frozen.HasBuff(npcIceLanceSkillID) {
+	if !frozen.Paralyzed || frozen.GetBuff(npcFreezingBlizzardID).TicksLeft != 15 || frozen.HasBuff(npcIceLanceSkillID) {
 		t.Error("已凍結時不重複套用")
 	}
 	w.drain()

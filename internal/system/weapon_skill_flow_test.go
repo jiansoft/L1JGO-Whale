@@ -28,7 +28,11 @@ func TestWeaponSkillProcs(t *testing.T) {
 		}
 		w.drain()
 		switch weapon {
-		case 124, 270, 264, 203, 54:
+		case 270: // 奇古獸的魔法傷害就是普攻本身，不是額外傷害
+			if extra != 0 {
+				t.Errorf("奇古獸不應再有額外傷害：%d", extra)
+			}
+		case 124, 264, 203, 54:
 			if extra == 0 {
 				t.Errorf("武器 %d 300 下都沒有觸發額外傷害", weapon)
 			}

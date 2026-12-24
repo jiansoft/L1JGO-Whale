@@ -48,10 +48,11 @@ func TestSkillDarkElfBuffDressBuffsUseJavaValues(t *testing.T) {
 
 	s.applyBuffEffect(player, &data.SkillInfo{SkillID: 109, BuffDuration: 960})
 	s.applyBuffEffect(player, &data.SkillInfo{SkillID: 110, BuffDuration: 960})
+	before := playerER(player)
 	s.applyBuffEffect(player, &data.SkillInfo{SkillID: 111, BuffDuration: 960})
 
-	if player.Str != 15 || player.Dex != 16 || player.Dodge != 20 || player.AC != 10 {
-		t.Fatalf("黑妖提升技能應為 STR+3、DEX+3、ER/Dodge+18 且不改 AC，Str=%d Dex=%d Dodge=%d AC=%d",
+	if player.Str != 15 || player.Dex != 16 || player.Dodge != 2 || playerER(player)-before != 12 || player.AC != 10 {
+		t.Fatalf("黑妖提升技能應為 STR+3、DEX+3、遠距離迴避 +12，不改近距離迴避與防禦，Str=%d Dex=%d Dodge=%d AC=%d",
 			player.Str, player.Dex, player.Dodge, player.AC)
 	}
 }
@@ -78,12 +79,6 @@ func TestSkillDarkElfBuffBurningSpiritAndDoubleBreakAreProcFlags(t *testing.T) {
 	if !player.HasBuff(102) || !player.HasBuff(105) || player.SP != 3 || player.HitMod != 2 || player.DmgMod != 4 {
 		t.Fatalf("燃燒鬥志與雙重破壞應是觸發旗標，不應給固定數值，SP=%d Hit=%d Dmg=%d buff102=%v buff105=%v",
 			player.SP, player.HitMod, player.DmgMod, player.GetBuff(102), player.GetBuff(105))
-	}
-	if got := darkElfPhysicalDamageWithRolls(player, 100, "edoryu", 0, 0); got != 300 {
-		t.Fatalf("燃燒鬥志與雙重破壞同時觸發時應可連乘，got=%d", got)
-	}
-	if got := darkElfPhysicalDamageWithRolls(player, 100, "edoryu", 99, 99); got != 100 {
-		t.Fatalf("燃燒鬥志與雙重破壞未觸發時不應增傷，got=%d", got)
 	}
 }
 

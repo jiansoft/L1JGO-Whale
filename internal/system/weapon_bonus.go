@@ -3,7 +3,6 @@ package system
 import (
 	"github.com/l1jgo/server/internal/combat"
 	"github.com/l1jgo/server/internal/data"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -68,18 +67,6 @@ func attrWeaponBonusToPlayer(attacker, target *world.PlayerInfo) int {
 	return combat.AttrEnchantDamage(int(wpn.AttrEnchantLevel), int(resist))
 }
 
-// applyWeaponBonusToNpc 把武器對這隻怪物的額外傷害加進近戰計算。
-// 雙刀雙擊會連材質與祝福的部分一起加倍，屬性強化則不會（同 Java）。
-func applyWeaponBonusToNpc(ctx *scripting.CombatContext, player *world.PlayerInfo, npc *world.NpcInfo, items *data.ItemTable) {
-	wpn := player.Equip.Weapon()
-	if wpn == nil {
-		return
-	}
-	slayer := slayerWeaponBonus(items.Get(wpn.ItemID), npc)
-	ctx.WeaponDmgMod += slayer
-	ctx.AttackerDmgMod += slayer + attrWeaponBonusToNpc(wpn, npc)
-}
-
 // rangedWeaponBonusToNpc 是射箭的額外傷害：材質與祝福看箭矢，屬性強化看弓。沒有箭矢時（沙哈之弓）都看弓。
 func rangedWeaponBonusToNpc(player *world.PlayerInfo, arrow *world.InvItem, npc *world.NpcInfo, items *data.ItemTable) int {
 	wpn := player.Equip.Weapon()
@@ -96,26 +83,4 @@ func rangedWeaponBonusToNpc(player *world.PlayerInfo, arrow *world.InvItem, npc 
 // reduceNpcPhysicalDamage 扣掉怪物的物理傷害減免，最低為 0；魔法傷害不受影響（Java: calcNpcDamageReduction）。
 func reduceNpcPhysicalDamage(npc *world.NpcInfo, damage int32) int32 {
 	return max(0, damage-npc.DamageReduction)
-}
-
-// npcAttackContext 是怪物普攻玩家的計算資料。
-func npcAttackContext(npc *world.NpcInfo, target *world.PlayerInfo) scripting.CombatContext {
-	return scripting.CombatContext{
-		AttackerLevel:  int(npc.Level),
-		AttackerSTR:    npc.CurrentSTR(),
-		AttackerDEX:    npc.CurrentDEX(),
-		AttackerWeapon: int(npc.AtkDmg),
-		AttackerHitMod: npc.CurrentHitBonus(),
-		AttackerDmgMod: npc.CurrentDmgBonus(),
-		TargetAC:       int(target.AC),
-		TargetLevel:    int(target.Level),
-	}
-}
-
-// npcNightDamage 讓不死系在夜晚的物理傷害提高一成（Java: isUndeadDamage）。
-func npcNightDamage(npc *world.NpcInfo, damage int32, night bool) int32 {
-	if night && damage > 0 && npc.StrongerAtNight() {
-		return damage * 11 / 10
-	}
-	return damage
 }

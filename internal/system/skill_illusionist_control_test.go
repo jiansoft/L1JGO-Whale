@@ -36,7 +36,7 @@ func TestSkillIllusionistControlBoneBreakAppliesStunNotParalysis(t *testing.T) {
 	})
 	s := newSkillTestSystem(t, ws)
 	// 直接呼叫 applyBoneBreakParalysis 跳過機率檢查，驗證副作用：buff 注入 +
-	// Paralyzed flag + S_Paralysis(StunApply) + S_SkillSound(13119) 廣播。
+	// Paralyzed flag + S_Paralysis(StunApply) + S_SkillSound(boneBreakGfx) 廣播。
 	s.applyBoneBreakParalysis(target)
 
 	if !target.Paralyzed {
@@ -93,13 +93,13 @@ func TestSkillIllusionistControlBoneBreakBroadcastsOnlySameShowLikeJava(t *testi
 
 	s.applyBoneBreakParalysis(target)
 
-	if !hasSkillEffectPacket(drainSkillTestPackets(target.Session), target.CharID, 13119) {
+	if !hasSkillEffectPacket(drainSkillTestPackets(target.Session), target.CharID, boneBreakGfx) {
 		t.Fatal("yiwei sendPacketsAll 會把骷髏毀壞特效送給目標自己")
 	}
-	if !hasSkillEffectPacket(drainSkillTestPackets(sameShow.Session), target.CharID, 13119) {
+	if !hasSkillEffectPacket(drainSkillTestPackets(sameShow.Session), target.CharID, boneBreakGfx) {
 		t.Fatal("同 ShowID 玩家應收到骷髏毀壞目標特效")
 	}
-	if hasSkillEffectPacket(drainSkillTestPackets(otherShow.Session), target.CharID, 13119) {
+	if hasSkillEffectPacket(drainSkillTestPackets(otherShow.Session), target.CharID, boneBreakGfx) {
 		t.Fatal("不同 ShowID 玩家不應收到骷髏毀壞目標特效")
 	}
 }

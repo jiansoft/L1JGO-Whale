@@ -63,7 +63,6 @@ func (f *petFight) cast(skillID int32, target int32) [][]byte {
 // 玩家打寵物用打怪物的公式，最後只剩八分之一。
 func TestPlayerDamageToCompanionIsOneEighth(t *testing.T) {
 	f := newPetFight(t)
-	wield(t, f.deps, f.rival, testBow)
 	give(t, f.deps, f.rival, testArrow, 5000)
 	body := petBody(f.pet)
 	best := func(ranged bool, hit func()) (most int32) {
@@ -76,13 +75,14 @@ func TestPlayerDamageToCompanionIsOneEighth(t *testing.T) {
 		return most
 	}
 	for _, ranged := range []bool{false, true} {
+		wield(t, f.deps, f.rival, map[bool]int32{false: 35, true: testBow}[ranged])
 		var raw int
 		for range 300 {
 			if ranged {
-				raw = max(raw, f.deps.Scripting.CalcRangedAttack(f.combat.rangedContextOnNpc(f.rival, body, f.rival.Inv.FindByItemID(testArrow))).Damage)
+				raw = max(raw, shotAtNpc(f.deps, f.rival, body, f.rival.Inv.FindByItemID(testArrow)).Attack().Damage)
 			} else {
-				ctx, _ := f.combat.meleeContextOnNpc(f.rival, body)
-				raw = max(raw, f.deps.Scripting.CalcMeleeAttack(ctx).Damage)
+				s, _ := meleeOnNpc(f.rival, body, f.deps.Items)
+				raw = max(raw, s.Attack().Damage)
 			}
 		}
 		got := best(ranged, func() {
@@ -114,6 +114,7 @@ func TestPlayerAttacksCompanion(t *testing.T) {
 		return lost
 	}
 	rival.AttackView = true
+	wield(t, f.deps, rival, 35)
 	f.rivalPet.Status = world.PetStatusAggressive
 	mine := &world.SummonInfo{ID: world.NextNpcID(), OwnerCharID: rival.CharID, NpcID: 45005, HP: 10, MaxHP: 10,
 		Status: world.SummonAlert, X: rival.X, Y: rival.Y + 1, MapID: rival.MapID}
@@ -159,6 +160,7 @@ func TestPlayerAttacksCompanion(t *testing.T) {
 	if f.combat.processRangedAttackForPlayer(rival, pet.ID); pet.HP != before {
 		t.Error("沒有箭不能射")
 	}
+	wield(t, f.deps, rival, 35)
 	ownBefore := f.rivalPet.HP
 	for range 20 {
 		f.combat.processMeleeAttack(rival.SessionID, f.rivalPet.ID)
@@ -297,7 +299,8 @@ func TestCompanionFightsPlayer(t *testing.T) {
 	rival.AbsoluteBarrier = false
 
 	// 迴避率只對離得夠遠的遠程攻擊有用
-	rival.Dodge = 200
+	dex := rival.Dex
+	rival.Dex = 220 // 遠距離迴避 100% 以上
 	if _, high := attack(60); high == 0 {
 		t.Error("近戰不看迴避率")
 	}
@@ -314,7 +317,7 @@ func TestCompanionFightsPlayer(t *testing.T) {
 	if _, high := attack(60); high != 0 {
 		t.Error("遠程攻擊應被躲開")
 	}
-	rival.Dodge = 0
+	rival.Dex = dex
 	if _, high := attack(200); high == 0 {
 		t.Error("沒有全躲開時應打中")
 	}
@@ -499,7 +502,7 @@ func TestPlayerSkillsOnCompanion(t *testing.T) {
 	}
 
 	// 附帶狀態
-	for _, tt := range []struct{ skill, status int32 }{{30, 30}, {50, 50}, {194, 194}, {192, 192}, {208, 208}, {202, skillSilence}} {
+	for _, tt := range []struct{ skill, status int32 }{{30, 30}, {50, 50}, {192, 192}, {208, 208}, {202, skillSilence}} {
 		strikeUntil(t, func() { cast(tt.skill, pet.ID) }, func() bool { return pet.Statuses[tt.status] > 0 })
 		if pet.HP == pet.MaxHP {
 			t.Errorf("技能 %d 沒有造成傷害", tt.skill)
@@ -519,7 +522,7 @@ func TestPlayerSkillsOnCompanion(t *testing.T) {
 		t.Errorf("吸血鬼之吻：傷害 %d，HP %d", got.pet, rival.HP)
 	}
 	// 特殊公式
-	rival.MP = 800
+	pet.MR, rival.MP = 0, 800
 	if got := cast(skillFinalBurn, pet.ID); got.pet != 100 {
 		t.Errorf("會心一擊傷害 %d，應為 800÷8", got.pet)
 	}
@@ -548,9 +551,12 @@ func TestPlayerSkillsOnCompanion(t *testing.T) {
 	wield(t, f.deps, rival, testTwoHandSword)
 	rival.Equip.Set(world.SlotWeapon, rival.Inv.FindByItemID(testTwoHandSword))
 	rival.WeaknessLevel, rival.WeaknessTargetID = 3, pet.ID
-	strikeUntil(t, func() { cast(skillFoeSlayer, pet.ID) }, func() bool { return pet.Statuses[skillCopyShockStun] > 0 })
-	if pet.HP == pet.MaxHP {
-		t.Error("屠宰者沒有造成傷害")
+	hurt := false
+	for range 60 {
+		hurt = cast(skillFoeSlayer, pet.ID).pet > 0 || hurt
+	}
+	if !hurt || len(pet.Statuses) != 0 {
+		t.Errorf("屠宰者應造成傷害=%v，不應附帶狀態 %v", hurt, pet.Statuses)
 	}
 
 	// 打不到的

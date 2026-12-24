@@ -3,6 +3,7 @@ package system
 import (
 	"testing"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -11,19 +12,19 @@ func TestSkillReturnToNatureTargetsSingleSummonLikeJava(t *testing.T) {
 	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:        1,
-		Session:          newSkillTestSession(t, 1),
-		CharID:           1001,
-		Name:             "elf",
-		X:                100,
-		Y:                100,
-		MapID:            4,
-		ShowID:           10,
-		Level:            80,
-		MP:               100,
-		MaxMP:            100,
-		Intel:            25,
-		OriginalMagicHit: 100,
+		SessionID: 1,
+		Session:   newSkillTestSession(t, 1),
+		CharID:    1001,
+		Name:      "elf",
+		X:         100,
+		Y:         100,
+		MapID:     4,
+		ShowID:    10,
+		Level:     80,
+		MP:        100,
+		MaxMP:     100,
+		Intel:     25,
+		InitBonus: charcalc.InitialBonus{MagicHit: 100},
 		KnownSpells: []int32{
 			145,
 		},

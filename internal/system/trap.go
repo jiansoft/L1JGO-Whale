@@ -74,15 +74,15 @@ func (s *TrapSystem) TriggerTraps(sess *net.Session, player *world.PlayerInfo, t
 	}
 }
 
-// DetectTraps 處理 DETECTION / COUNTER_DETECTION 的畫面內陷阱偵測。
+// DetectTraps 解除畫面內、距離 reach 格以內的陷阱。
 // Java: WorldTrap.onDetection() → L1Trap.onDetection() → disableTrap()。
-func (s *TrapSystem) DetectTraps(sess *net.Session, player *world.PlayerInfo) {
+func (s *TrapSystem) DetectTraps(sess *net.Session, player *world.PlayerInfo, reach int32) {
 	if s == nil || s.deps == nil || s.deps.TrapMgr == nil || player == nil {
 		return
 	}
 	traps := s.deps.TrapMgr.GetTrapsInScreen(player.X, player.Y, player.MapID)
 	for _, trap := range traps {
-		if trap == nil || !trap.Alive {
+		if trap == nil || !trap.Alive || chebyshevDist(player.X, player.Y, trap.X, trap.Y) > reach {
 			continue
 		}
 		if trap.Template != nil && trap.Template.Detectionable && trap.Template.GfxID > 0 {

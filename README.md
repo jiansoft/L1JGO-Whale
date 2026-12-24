@@ -223,7 +223,7 @@ L1JGO-Whale/
 
 - **協議層**：完全遵循 3.80C 客戶端的封包格式、操作碼、欄位順序，不可更改
 - **架構層**：使用 Go 的 ECS + Event Bus 架構，與 Java 原始碼架構完全不同
-- **規則套件**：AI 決策、升級、道具、重生等數值邏輯都在 Go 的 `internal/*calc`、`internal/mobai`；原本的 Lua 版保留在各套件的 `testdata/legacy_lua`，由 parity 測試用同一個亂數種子逐筆比對，結果一致。刻意與舊 Lua 不同的只有已對齊 Java 的幾處：弓箭傷害、魔防減傷的整數運算、屬性防禦的減傷比例、怪物技能的觸發與選擇（l1j-tw `L1MobSkillUse`），差異都在測試中明確列出
+- **規則套件**：AI 決策、升級、道具、重生等數值邏輯都在 Go 的 `internal/*calc`、`internal/mobai`；原本的 Lua 版保留在各套件的 `testdata/legacy_lua`，由 parity 測試用同一個亂數種子逐筆比對，結果一致。刻意與舊 Lua 不同的只有已對齊 l1j-tw 的幾處：物理攻擊的命中與傷害、升級的創角加成、魔防減傷的整數運算、屬性防禦的減傷比例、怪物技能的觸發與選擇（l1j-tw `L1MobSkillUse`），差異都在測試中明確列出
 - **戰鬥公式**：命中、傷害、魔法、治療、Buff 表與 PK 懲罰在 `internal/combat`（Go），與原本的 Lua 版逐筆比對，除上述刻意對齊 Java 的差異外結果一致
 - **WAL 安全機制**：交易、商店等經濟操作使用 Write-Ahead Log，先寫 DB 再改記憶體，防止當機造成的經濟漏洞
 

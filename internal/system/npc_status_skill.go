@@ -68,8 +68,11 @@ func npcStatusLands(ws *world.State, caster *world.PlayerInfo, npc *world.NpcInf
 
 // npcStatusChance 是狀態技能對怪物的成功率（%），公式依技能分成三類（l1j-tw L1Magic.calcProbability）。
 func npcStatusChance(caster *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) int {
-	if skill.SkillID == skillArmorBreak {
+	switch skill.SkillID {
+	case skillArmorBreak:
 		return armorBreakChance(caster, npc.Level)
+	case skillConfusion, skillBoneBreak: // 不看等級與抗魔
+		return joltChance()
 	}
 	chance := rawStatusChance(playerStatusCaster(caster), int(npc.Level), npc.CurrentMR(), skill)
 	if skill.SkillID == skillTamingMonster {
@@ -103,7 +106,7 @@ func rawStatusChance(caster statusCaster, targetLevel, mr int, skill *data.Skill
 		return skill.ProbabilityValue + levelDiff*stunChancePerLevel + caster.bonus
 	}
 	dice := skill.ProbabilityDice
-	if dice <= 0 { // l1j-tw 沒有設定機率骰的技能：暗黑盲咒、岩牢、骷髏毀壞
+	if dice <= 0 { // l1j-tw 沒有設定機率骰的技能：暗黑盲咒、岩牢
 		return max(50+levelDiff*5+caster.intel*2-mr, 5)
 	}
 	roll := func(times, extra int) int {
@@ -292,10 +295,10 @@ func darknessHides(npc *world.NpcInfo, x, y int32) bool {
 	return npc.HasDebuff(skillDarkness) && chebyshev32(npc.X, npc.Y, x, y) >= darknessChaseRange
 }
 
-// revealBuriedNpcs 無所遁形術讓畫面內潛在地下的怪物現身。
-func (s *SkillSystem) revealBuriedNpcs(caster *world.PlayerInfo) {
+// revealBuriedNpcs 讓畫面內、距離 reach 格以內潛在地下的怪物現身。
+func (s *SkillSystem) revealBuriedNpcs(caster *world.PlayerInfo, reach int32) {
 	for _, npc := range s.deps.World.GetNearbyNpcsInShow(caster.X, caster.Y, caster.MapID, caster.ShowID) {
-		if !npc.Dead && npc.HiddenStatus == world.NpcHiddenSink {
+		if !npc.Dead && npc.HiddenStatus == world.NpcHiddenSink && chebyshevDist(caster.X, caster.Y, npc.X, npc.Y) <= reach {
 			npcAppearOnGroundLikeJava(npc, s.deps.World, caster)
 		}
 	}

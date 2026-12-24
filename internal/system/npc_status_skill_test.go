@@ -33,7 +33,7 @@ func TestNpcStatusChance(t *testing.T) {
 		return &world.PlayerInfo{ClassType: class, Level: level, Intel: 18}
 	}
 	lucky := caster(1, 60)
-	lucky.OriginalMagicHit = 2
+	lucky.InitBonus.MagicHit = 2
 	power := calcPlayerTrueSPLikeJava(caster(1, 60))
 	wizardPower := calcPlayerTrueSPLikeJava(caster(classWizard, 60))
 	// 骰子只有一面時，擲骰總和就等於骰數
@@ -68,11 +68,9 @@ func TestNpcStatusChance(t *testing.T) {
 func TestStatusSkillsWeakenMonsterUntilExpiry(t *testing.T) {
 	w, p, mob := statusWorld(t)
 	mob.AC, mob.MR, mob.STR, mob.DEX, mob.HitBonus, mob.DmgBonus = -20, 40, 30, 20, 5, 10
-	target := &world.PlayerInfo{}
 	type values struct{ ac, mr, str, dex, hit, dmg int }
 	current := func() values {
-		ctx := npcAttackContext(mob, target)
-		return values{mob.CurrentAC(), mob.CurrentMR(), ctx.AttackerSTR, ctx.AttackerDEX, ctx.AttackerHitMod, ctx.AttackerDmgMod}
+		return values{mob.CurrentAC(), mob.CurrentMR(), mob.CurrentSTR(), mob.CurrentDEX(), mob.CurrentHitBonus(), mob.CurrentDmgBonus()}
 	}
 	before := current()
 	for skillID, want := range map[int32]values{

@@ -43,6 +43,7 @@ func TestSkillEnchantWeaponStrengthHelmHalvesMpConsume(t *testing.T) {
 		MapID:       4,
 		MP:          20,
 		MaxMP:       20,
+		Intel:       12,
 		KnownSpells: []int32{12},
 	})
 	weapon := player.Inv.AddItemWithID(7001, 31, 1, "長劍", 0, 1000, false, 1)

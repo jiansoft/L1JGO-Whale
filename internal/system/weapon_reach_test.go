@@ -108,6 +108,7 @@ func TestMeleeReachFollowsWeaponRange(t *testing.T) {
 		if tt.item != 0 {
 			wield(t, d.deps, d.caster, tt.item)
 		}
+		fist := tt.item == 0 // 空手一下只有 1～2 點，打寵物除以 8 之後是 0
 		for _, dist := range []int32{1, tt.reach, tt.reach + 1, 8} {
 			x := duelX + dist
 			d.place(d.target, x, duelY)
@@ -119,10 +120,34 @@ func TestMeleeReachFollowsWeaponRange(t *testing.T) {
 				d.strike(d.caster, pet.ID, x, duelY, false)
 				d.strike(d.caster, mob.ID, x, duelY, false)
 			}
-			want := fmt.Sprint(dist <= tt.reach, dist <= tt.reach, dist <= tt.reach)
+			want := fmt.Sprint(dist <= tt.reach, dist <= tt.reach && !fist, dist <= tt.reach)
 			if got := fmt.Sprint(d.target.HP < 30000, pet.HP < 30000, mob.HP < 30000); got != want {
 				t.Errorf("%s %d 格：打中玩家、寵物、怪物=%s，應為 %s", tt.name, dist, got, want)
 			}
+		}
+	}
+}
+
+// 近戰或射擊看手上的武器，不看客戶端送哪一種攻擊封包。
+func TestWeaponDecidesAttackKind(t *testing.T) {
+	d := newDuel(t)
+	mob := d.npc(t, 45008, duelX+6, duelY)
+	for _, tt := range []struct {
+		name  string
+		item  int32
+		shoot bool
+		hurt  bool
+	}{{"拿劍送射擊封包", 35, true, false}, {"拿弓送近戰封包", testBow, false, true}, {"拿弓送射擊封包", testBow, true, true}} {
+		resetPlayer(d.caster, 1)
+		d.caster.HitMod, d.caster.BowHitMod = 100, 100
+		wield(t, d.deps, d.caster, tt.item)
+		give(t, d.deps, d.caster, testArrow, 100)
+		mob.HP, mob.MaxHP = 30000, 30000
+		for range 10 {
+			d.strike(d.caster, mob.ID, mob.X, mob.Y, tt.shoot)
+		}
+		if (mob.HP < mob.MaxHP) != tt.hurt {
+			t.Errorf("%s：6 格外的怪物剩 %d，應受傷=%v", tt.name, mob.HP, tt.hurt)
 		}
 	}
 }
