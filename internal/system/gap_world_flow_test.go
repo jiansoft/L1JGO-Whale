@@ -8,23 +8,23 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
-func TestPetDiesFromRetaliation(t *testing.T) {
+func TestPetDiesInCombat(t *testing.T) {
 	f := newPetFlow(t)
 	pet, _ := f.adopt(t, 45034)
 	mob := f.npc(t, 45005, pet.X+1, pet.Y)
 	mob.Level, mob.HP, mob.MaxHP, mob.AC = 80, 1_000_000, 1_000_000, 10
-	pet.Level, pet.STR, pet.DEX, pet.AtkDmg = 99, 127, 127, 50
 	pet.AC = 10
+	addCompanionHate(mob, f.owner.CharID, pet.ID, 1)
 	for range 200 {
 		if pet.Dead {
 			break
 		}
-		pet.HP, pet.AggroTarget = 1, mob.ID
-		f.compAI.petAttackTarget(pet)
+		pet.HP, mob.AttackTimer = 1, 0
+		f.npcAI.tickMonsterAI(mob)
 		f.drain()
 	}
 	if !pet.Dead || pet.HP > 0 {
-		t.Fatalf("反擊應讓寵物死亡：dead=%v hp=%d", pet.Dead, pet.HP)
+		t.Fatalf("怪物應打死寵物：dead=%v hp=%d", pet.Dead, pet.HP)
 	}
 
 	// 復活卷軸：活著的寵物不消耗，死亡的消耗一張

@@ -44,7 +44,7 @@ func TestSummonStatusBehaviour(t *testing.T) {
 	spawn := func(dx int32, status world.SummonStatus) *world.SummonInfo {
 		sum := &world.SummonInfo{
 			ID: world.NextNpcID(), OwnerCharID: p.CharID, NpcID: 45005, Level: 30,
-			HP: 500, MaxHP: 500, AtkDmg: 40, Ranged: 1, Status: status,
+			HP: 500, MaxHP: 500, STR: 60, AtkSpeed: 200, Ranged: 1, Status: status,
 			X: p.X + dx, Y: p.Y, MapID: p.MapID, HomeX: p.X + dx, HomeY: p.Y,
 		}
 		ws.AddSummon(sum)
@@ -169,7 +169,7 @@ func TestPetStatusBehaviour(t *testing.T) {
 	ws := w.deps.World
 	spawn := func(dx int32, status world.PetStatus) *world.PetInfo {
 		pet := &world.PetInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, NpcID: highWolf, Level: 30,
-			HP: 500, MaxHP: 500, AtkDmg: 40, Ranged: 1, Status: status,
+			HP: 500, MaxHP: 500, STR: 60, AtkSpeed: 200, Ranged: 1, Status: status,
 			X: p.X + dx, Y: p.Y, MapID: p.MapID, HomeX: p.X + dx, HomeY: p.Y}
 		ws.AddPet(pet)
 		return pet

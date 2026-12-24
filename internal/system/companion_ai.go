@@ -44,7 +44,10 @@ func (s *CompanionAISystem) tickSummons() {
 	// Collect IDs to avoid modifying map during iteration
 	var toRemove []int32
 	ws.AllSummons(func(sum *world.SummonInfo) {
-		if sum.Dead {
+		if sum.Dead { // 屍體等時間到就消失
+			if sum.TimerTicks--; sum.TimerTicks <= 0 {
+				toRemove = append(toRemove, sum.ID)
+			}
 			return
 		}
 
@@ -62,6 +65,10 @@ func (s *CompanionAISystem) tickSummons() {
 				toRemove = append(toRemove, sum.ID)
 				return
 			}
+		}
+
+		if sum.TickRegen() {
+			sendCompanionHpMeter(master.Session, sum.ID, sum.HP, sum.MaxHP)
 		}
 
 		// Decrement cooldowns
@@ -174,14 +181,8 @@ func (s *CompanionAISystem) tickSummons() {
 
 	// Remove expired/orphaned summons
 	for _, id := range toRemove {
-		sum := ws.RemoveSummon(id)
-		if sum == nil {
-			continue
-		}
-		nearby := companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID)
-		for _, viewer := range nearby {
-			sendCompanionSoundEffect(viewer.Session, sum.ID, 169) // death sound
-			sendCompanionRemove(viewer.Session, sum.ID)
+		if sum := ws.GetSummon(id); sum != nil {
+			removeSummon(ws, sum)
 		}
 	}
 }
@@ -198,7 +199,7 @@ func (s *CompanionAISystem) summonScanForTarget(sum *world.SummonInfo) {
 	nearby := s.world.GetNearbyNpcs(sum.X, sum.Y, sum.MapID)
 	var bestDist int32 = 999
 	for _, npc := range nearby {
-		if npc.Dead || npc.Impl != "L1Monster" {
+		if !companionCanAttack(npc) || npc.Impl != "L1Monster" {
 			continue
 		}
 		d := chebyshev32(sum.X, sum.Y, npc.X, npc.Y)
@@ -213,84 +214,19 @@ func (s *CompanionAISystem) summonScanForTarget(sum *world.SummonInfo) {
 func (s *CompanionAISystem) summonAttackTarget(sum *world.SummonInfo) {
 	ws := s.world
 	targetNpc := ws.GetNpc(sum.AggroTarget)
-	if targetNpc == nil || targetNpc.Dead {
+	if !companionCanAttack(targetNpc) {
 		sum.AggroTarget = 0
 		return
 	}
 
-	dist := chebyshev32(sum.X, sum.Y, targetNpc.X, targetNpc.Y)
-	if dist > int32(sum.Ranged) || dist > 1 && sum.Ranged <= 1 {
-		// Move toward target instead of attacking
-		if sum.MoveTimer <= 0 {
-			s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, targetNpc.X, targetNpc.Y,
-				func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
-			sum.MoveTimer = 2
-		}
+	if ticks := s.attackNpc(summonCompanion(sum), targetNpc); ticks > 0 {
+		sum.AttackTimer = ticks
 		return
 	}
-
-	// Calculate damage (simplified: AtkDmg ± random variance)
-	dmg := sum.AtkDmg
-	if dmg <= 0 {
-		dmg = int32(sum.Level)/2 + 1
-	}
-	variance := int32(world.RandInt(int(dmg/4+1))) - dmg/8
-	dmg += variance
-	if dmg < 1 {
-		dmg = 1
-	}
-	dmg = reduceNpcPhysicalDamage(targetNpc, dmg)
-	if npcImmuneToPlayer(ws.GetByCharID(sum.OwnerCharID), targetNpc) {
-		dmg = 0
-	}
-
-	if dmg > 0 {
-		targetNpc.HP -= dmg
-	}
-	heading := calcNpcHeading(sum.X, sum.Y, targetNpc.X, targetNpc.Y)
-
-	// 廣播攻擊動畫
-	nearby := companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID)
-	atkData := buildNpcAttack(sum.ID, targetNpc.ID, dmg, heading)
-	handler.BroadcastToPlayers(nearby, atkData)
-
-	// 傷害歸屬主人（仇恨累加到主人 SessionID）
-	master := ws.GetByCharID(sum.OwnerCharID)
-	if master != nil && dmg > 0 {
-		addCompanionHate(targetNpc, master, sum.ID, dmg)
-		sendCompanionHpMeter(master.Session, sum.ID, sum.HP, sum.MaxHP)
-	}
-
-	// 攻擊冷卻
-	atkCooldown := 10
-	if sum.AtkSpeed > 0 {
-		atkCooldown = int(sum.AtkSpeed) / 200
-		if atkCooldown < 3 {
-			atkCooldown = 3
-		}
-	}
-	sum.AttackTimer = atkCooldown
-
-	// NPC 死亡 → 統一走 handleNpcDeath（含經驗分配、掉落、善惡）
-	if targetNpc.HP <= 0 {
-		targetNpc.HP = 0
-		sum.AggroTarget = 0
-		if master != nil {
-			handleNpcDeath(targetNpc, master, nearby, s.deps)
-		} else if !transformNpc(targetNpc, nearby, s.deps) {
-			// 主人離線：僅做基礎死亡處理（無經驗/掉落）
-			targetNpc.Dead = true
-			ws.NpcDied(targetNpc)
-			targetNpc.DeleteTimer = 50
-			if targetNpc.RespawnDelay > 0 {
-				targetNpc.RespawnTimer = targetNpc.RespawnDelay * 5
-			}
-			ClearHateList(targetNpc)
-			for _, viewer := range nearby {
-				handler.SendActionGfx(viewer.Session, targetNpc.ID, 8)
-				handler.SendNpcDeadPack(viewer.Session, targetNpc)
-			}
-		}
+	if sum.MoveTimer <= 0 {
+		s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, targetNpc.X, targetNpc.Y,
+			func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
+		sum.MoveTimer = 2
 	}
 }
 

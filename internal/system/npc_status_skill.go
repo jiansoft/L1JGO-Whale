@@ -242,13 +242,17 @@ func resetNpcStatus(npc *world.NpcInfo) {
 // darknessBlocksChase 回報怪物是否因為黑闇之影而追不到目標，追不到就放棄牠
 // （l1j-tw L1NpcInstance.moveDirection）。
 func darknessBlocksChase(npc *world.NpcInfo, target *world.PlayerInfo) bool {
-	if !npc.HasDebuff(skillDarkness) || chebyshev32(npc.X, npc.Y, target.X, target.Y) < darknessChaseRange {
+	if !darknessHides(npc, target.X, target.Y) {
 		return false
 	}
 	RemoveHateTarget(npc, target.SessionID)
 	npc.AggroTarget = 0
 	npc.WanderDist = 0
 	return true
+}
+
+func darknessHides(npc *world.NpcInfo, x, y int32) bool {
+	return npc.HasDebuff(skillDarkness) && chebyshev32(npc.X, npc.Y, x, y) >= darknessChaseRange
 }
 
 // revealBuriedNpcs 無所遁形術讓畫面內潛在地下的怪物現身。

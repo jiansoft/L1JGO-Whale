@@ -113,7 +113,6 @@ func (s *PetSystem) UsePetCollar(sess *net.Session, player *world.PlayerInfo, in
 		ID:          world.NextNpcID(),
 		OwnerCharID: player.CharID,
 		ItemObjID:   invItem.ObjectID,
-		NpcID:       petRow.NpcID,
 		Name:        petRow.Name,
 		Level:       petRow.Level,
 		HP:          hp,
@@ -122,23 +121,14 @@ func (s *PetSystem) UsePetCollar(sess *net.Session, player *world.PlayerInfo, in
 		MaxMP:       maxMP,
 		Exp:         petRow.Exp,
 		Lawful:      petRow.Lawful,
-		GfxID:       tmpl.GfxID,
-		NameID:      tmpl.NameID,
-		MoveSpeed:   tmpl.PassiveSpeed,
 		X:           spawnX,
 		Y:           spawnY,
 		MapID:       player.MapID,
 		ShowID:      player.ShowID,
 		Heading:     player.Heading,
 		Status:      world.PetStatusRest,
-		AC:          tmpl.AC,
-		STR:         tmpl.STR,
-		DEX:         tmpl.DEX,
-		MR:          tmpl.MR,
-		AtkDmg:      tmpl.HP / 4,
-		AtkSpeed:    tmpl.AtkSpeed,
-		Ranged:      tmpl.Ranged,
 	}
+	pet.UseTemplate(tmpl, s.deps.SprTable)
 
 	// 註冊到世界
 	ws.AddPet(pet)
@@ -716,7 +706,6 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 		ID:          world.NextNpcID(),
 		OwnerCharID: player.CharID,
 		ItemObjID:   collarInfo.ObjectID,
-		NpcID:       npc.NpcID,
 		Name:        petName,
 		Level:       npc.Level,
 		HP:          npc.MaxHP,
@@ -725,23 +714,14 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 		MaxMP:       npc.MaxMP,
 		Exp:         750,
 		Lawful:      0,
-		GfxID:       tmpl.GfxID,
-		NameID:      tmpl.NameID,
-		MoveSpeed:   tmpl.PassiveSpeed,
 		X:           spawnX,
 		Y:           spawnY,
 		MapID:       player.MapID,
 		ShowID:      player.ShowID,
 		Heading:     player.Heading,
 		Status:      world.PetStatusRest,
-		AC:          tmpl.AC,
-		STR:         tmpl.STR,
-		DEX:         tmpl.DEX,
-		MR:          tmpl.MR,
-		AtkDmg:      tmpl.HP / 4,
-		AtkSpeed:    tmpl.AtkSpeed,
-		Ranged:      tmpl.Ranged,
 	}
+	pet.UseTemplate(tmpl, s.deps.SprTable)
 
 	// 註冊到世界
 	ws.AddPet(pet)
@@ -834,10 +814,15 @@ func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *
 		handler.SendRemoveObject(viewer.Session, pet.ID)
 	}
 
+	// 脫下所有寵物裝備（進化後屬性改變）
+	if pet.WeaponObjID != 0 {
+		s.unequipPetWeapon(pet)
+	}
+	if pet.ArmorObjID != 0 {
+		s.unequipPetArmor(pet)
+	}
+
 	// 變換寵物屬性 — Java: maxHP/2, maxMP/2, level=1, exp=0
-	pet.NpcID = petType.EvolvNpcID
-	pet.GfxID = newTmpl.GfxID
-	pet.NameID = newTmpl.NameID
 	pet.MaxHP = pet.MaxHP / 2
 	if pet.MaxHP < 1 {
 		pet.MaxHP = 1
@@ -848,21 +833,8 @@ func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *
 	pet.Level = 1
 	pet.Exp = 0
 	pet.ItemObjID = newCollar.ObjectID
-	pet.AC = newTmpl.AC
-	pet.STR = newTmpl.STR
-	pet.DEX = newTmpl.DEX
-	pet.MR = newTmpl.MR
-	pet.AtkDmg = newTmpl.HP / 4
-	pet.MoveSpeed = newTmpl.PassiveSpeed
+	pet.UseTemplate(newTmpl, s.deps.SprTable)
 	pet.Dirty = true
-
-	// 脫下所有寵物裝備（進化後屬性改變）
-	if pet.WeaponObjID != 0 {
-		s.unequipPetWeapon(pet)
-	}
-	if pet.ArmorObjID != 0 {
-		s.unequipPetArmor(pet)
-	}
 
 	// 儲存新 DB 記錄
 	if s.deps.PetRepo != nil {
@@ -1032,7 +1004,7 @@ func (s *PetSystem) equipPetArmor(pet *world.PetInfo, item *world.PetInvItem) {
 	pet.ArmorObjID = item.ObjectID
 	item.Equipped = true
 
-	pet.AC -= int16(info.AC)
+	pet.AC += int16(info.AC)
 
 	pet.AddStr += info.AddStr
 	pet.AddCon += info.AddCon
@@ -1062,7 +1034,7 @@ func (s *PetSystem) unequipPetArmor(pet *world.PetInfo) {
 	if equippedItem != nil && s.deps.PetItems != nil {
 		info := s.deps.PetItems.Get(equippedItem.ItemID)
 		if info != nil {
-			pet.AC += int16(info.AC)
+			pet.AC -= int16(info.AC)
 			pet.AddStr -= info.AddStr
 			pet.AddCon -= info.AddCon
 			pet.AddDex -= info.AddDex

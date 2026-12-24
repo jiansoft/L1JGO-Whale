@@ -31,12 +31,17 @@ type SummonInfo struct {
 	STR         int16
 	DEX         int16
 	MR          int16
-	AtkDmg      int32
+	AtkDmg      int32 // 解散後變回怪物時的攻擊力；召喚獸自己的傷害由等級與力量決定
 	AtkSpeed    int16 // attack animation speed (ms, 0 = default)
 	MoveSpd     int16 // passive/move speed (ms, 0 = default)
 	Ranged      int16 // attack range (1 = melee, >1 = ranged)
 	Lawful      int32
 	Size        string // "small" or "large"
+
+	DamageReduction int32 // 每次受到的物理傷害固定減少的點數
+	StrongerAtNight bool  // 不死系在夜晚打得比較痛
+	HPRegen         NpcRegen
+	MPRegen         NpcRegen
 
 	X       int32
 	Y       int32
@@ -47,7 +52,7 @@ type SummonInfo struct {
 	Status     SummonStatus // current AI behavior mode
 	Tamed      bool         // true if tamed monster (vs pure summon skill)
 	PetCost    int          // CHA cost for this summon (Java: petcost); default 6
-	TimerTicks int          // remaining ticks alive (3600s * 5 = 18000 ticks)
+	TimerTicks int          // remaining ticks alive (3600s * 5 = 18000 ticks)；死亡後是屍體剩下的時間
 
 	// AI state
 	AggroTarget   int32 // NPC object ID of hate target (0 = no target)

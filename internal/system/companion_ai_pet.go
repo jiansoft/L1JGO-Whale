@@ -29,6 +29,10 @@ func (s *CompanionAISystem) tickPets() {
 			return
 		}
 
+		if pet.TickRegen() {
+			sendCompanionHpMeter(master.Session, pet.ID, pet.HP, pet.MaxHP)
+		}
+
 		// Decrement cooldowns
 		if pet.AttackTimer > 0 {
 			pet.AttackTimer--
@@ -163,7 +167,7 @@ func (s *CompanionAISystem) petScanForTarget(pet *world.PetInfo) {
 	nearby := s.world.GetNearbyNpcs(pet.X, pet.Y, pet.MapID)
 	var bestDist int32 = 999
 	for _, npc := range nearby {
-		if npc.Dead || npc.Impl != "L1Monster" {
+		if !companionCanAttack(npc) || npc.Impl != "L1Monster" {
 			continue
 		}
 		d := chebyshev32(pet.X, pet.Y, npc.X, npc.Y)
@@ -178,116 +182,19 @@ func (s *CompanionAISystem) petScanForTarget(pet *world.PetInfo) {
 func (s *CompanionAISystem) petAttackTarget(pet *world.PetInfo) {
 	ws := s.world
 	targetNpc := ws.GetNpc(pet.AggroTarget)
-	if targetNpc == nil || targetNpc.Dead {
+	if !companionCanAttack(targetNpc) {
 		pet.AggroTarget = 0
 		return
 	}
 
-	dist := chebyshev32(pet.X, pet.Y, targetNpc.X, targetNpc.Y)
-	if dist > int32(pet.Ranged) || (dist > 1 && pet.Ranged <= 1) {
-		// Move toward target
-		if pet.MoveTimer <= 0 {
-			s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, targetNpc.X, targetNpc.Y,
-				func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
-			pet.MoveTimer = 2
-		}
+	if ticks := s.attackNpc(petCompanion(pet), targetNpc); ticks > 0 {
+		pet.AttackTimer = ticks
 		return
 	}
-
-	// Calculate damage (simplified)
-	dmg := pet.AtkDmg + int32(pet.DamageByWeapon)
-	if dmg <= 0 {
-		dmg = int32(pet.Level)/2 + 1
-	}
-	variance := int32(world.RandInt(int(dmg/4+1))) - dmg/8
-	dmg += variance
-	if dmg < 1 {
-		dmg = 1
-	}
-	dmg = reduceNpcPhysicalDamage(targetNpc, dmg)
-	if npcImmuneToPlayer(ws.GetByCharID(pet.OwnerCharID), targetNpc) {
-		dmg = 0
-	}
-
-	if dmg > 0 {
-		targetNpc.HP -= dmg
-	}
-	heading := calcNpcHeading(pet.X, pet.Y, targetNpc.X, targetNpc.Y)
-
-	// 廣播攻擊動畫
-	nearby := companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID)
-	petAtkData := buildNpcAttack(pet.ID, targetNpc.ID, dmg, heading)
-	handler.BroadcastToPlayers(nearby, petAtkData)
-
-	// 傷害歸屬主人（仇恨累加到主人 SessionID）
-	master := ws.GetByCharID(pet.OwnerCharID)
-	if master != nil && dmg > 0 {
-		addCompanionHate(targetNpc, master, pet.ID, dmg)
-	}
-
-	// NPC 反擊 — 簡化傷害計算
-	if dmg > 0 && targetNpc.HP > 0 {
-		retalDmg := int32(targetNpc.Level) / 2
-		if retalDmg < 1 {
-			retalDmg = 1
-		}
-		retalDmg += int32(world.RandInt(int(retalDmg/2 + 1)))
-		// 寵物 AC 減傷
-		acReduction := int32(-pet.AC) / 3
-		retalDmg -= acReduction
-		if retalDmg < 1 {
-			retalDmg = 1
-		}
-		pet.HP -= retalDmg
-		if pet.HP <= 0 {
-			if s.deps.PetLife != nil {
-				s.deps.PetLife.PetDie(pet)
-			}
-			if master != nil {
-				sendCompanionHpMeter(master.Session, pet.ID, 0, pet.MaxHP)
-			}
-			return
-		}
-	}
-
-	// 更新主人的寵物血量
-	if master != nil {
-		sendCompanionHpMeter(master.Session, pet.ID, pet.HP, pet.MaxHP)
-	}
-
-	// 攻擊冷卻
-	atkCooldown := 10
-	if pet.AtkSpeed > 0 {
-		atkCooldown = int(pet.AtkSpeed) / 200
-		if atkCooldown < 3 {
-			atkCooldown = 3
-		}
-	}
-	pet.AttackTimer = atkCooldown
-
-	// NPC 死亡 → 統一走 handleNpcDeath（含經驗分配、掉落、善惡）+ 寵物自身經驗
-	if targetNpc.HP <= 0 {
-		targetNpc.HP = 0
-		pet.AggroTarget = 0
-
-		if master != nil {
-			handleNpcDeath(targetNpc, master, nearby, s.deps)
-		} else if !transformNpc(targetNpc, nearby, s.deps) {
-			// 主人離線：僅做基礎死亡處理
-			targetNpc.Dead = true
-			ws.NpcDied(targetNpc)
-			targetNpc.DeleteTimer = 50
-			if targetNpc.RespawnDelay > 0 {
-				targetNpc.RespawnTimer = targetNpc.RespawnDelay * 5
-			}
-			ClearHateList(targetNpc)
-			for _, viewer := range nearby {
-				handler.SendActionGfx(viewer.Session, targetNpc.ID, 8)
-				handler.SendNpcDeadPack(viewer.Session, targetNpc)
-			}
-		}
-
-		// 寵物經驗由 handleNpcDeath 依寵物自己的仇恨份額發放（Java CalcExp.AddExpPet）
+	if pet.MoveTimer <= 0 {
+		s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, targetNpc.X, targetNpc.Y,
+			func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
+		pet.MoveTimer = 2
 	}
 }
 
@@ -305,29 +212,10 @@ func (s *CompanionAISystem) petAttackPetTarget(pet *world.PetInfo) {
 		return // 距離不夠，等移動
 	}
 
-	// 傷害計算（與 petAttackTarget 一致）
-	dmg := pet.AtkDmg + int32(pet.DamageByWeapon)
-	if dmg <= 0 {
-		dmg = int32(pet.Level)/2 + 1
-	}
-	variance := int32(world.RandInt(int(dmg/4+1))) - dmg/8
-	dmg += variance
-
-	// 目標 AC 減傷
-	acReduction := int32(-target.AC) / 3
-	dmg -= acReduction
-	if dmg < 1 {
-		dmg = 1
-	}
-
-	// 扣血
-	target.HP -= dmg
-	heading := calcNpcHeading(pet.X, pet.Y, target.X, target.Y)
-
-	// 廣播攻擊動畫
+	damage := petStrike(pet).roll(int(target.AC), target.DamageReduction, 0)
+	target.HP -= damage
 	nearby := companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID)
-	petAtkData := buildNpcAttack(pet.ID, target.ID, dmg, heading)
-	handler.BroadcastToPlayers(nearby, petAtkData)
+	handler.BroadcastToPlayers(nearby, buildNpcAttack(pet.ID, target.ID, damage, calcNpcHeading(pet.X, pet.Y, target.X, target.Y)))
 
 	// 目標寵物死亡
 	if target.HP <= 0 {
@@ -352,15 +240,7 @@ func (s *CompanionAISystem) petAttackPetTarget(pet *world.PetInfo) {
 		sendCompanionHpMeter(master.Session, pet.ID, pet.HP, pet.MaxHP)
 	}
 
-	// 攻擊冷卻
-	atkCooldown := 10
-	if pet.AtkSpeed > 0 {
-		atkCooldown = int(pet.AtkSpeed) / 200
-		if atkCooldown < 3 {
-			atkCooldown = 3
-		}
-	}
-	pet.AttackTimer = atkCooldown
+	pet.AttackTimer = companionAttackTicks(int(pet.AtkSpeed), pet.MoveSpeed == 1)
 }
 
 // savePetToDB saves pet state to database (fire-and-forget with short timeout).

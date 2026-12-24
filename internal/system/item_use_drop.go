@@ -32,6 +32,7 @@ func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) 
 
 	// 收集自動分配候選人
 	candidates := s.collectAutoShareCandidates(killer, npc)
+	hate := hateWithCompanions(npc, s.deps.World)
 
 	dropRate := s.deps.Config.Rates.DropRate
 	goldRate := s.deps.Config.Rates.GoldRate
@@ -82,11 +83,11 @@ func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) 
 		// 選擇接收者：自動分配 → 加權隨機；否則 → killer
 		receiver := killer
 		if len(candidates) > 1 {
-			receiver = weightedRandomByHate(candidates, npc.HateList)
+			receiver = weightedRandomByHate(candidates, hate)
 		}
 
 		// 圖騰只給接了萊拉的委託、而且獨自打倒怪物的玩家（Java: DropTable.dropShare）
-		if drop.ItemID >= 40131 && drop.ItemID <= 40135 && (len(npc.HateList) > 1 || receiver.QuestStep(questLyra) != 1) {
+		if drop.ItemID >= 40131 && drop.ItemID <= 40135 && (len(hate) > 1 || receiver.QuestStep(questLyra) != 1) {
 			continue
 		}
 

@@ -1,6 +1,10 @@
 package system
 
-import "github.com/l1jgo/server/internal/world"
+import (
+	"maps"
+
+	"github.com/l1jgo/server/internal/world"
+)
 
 // AddHate 累加仇恨值並維護 AggroTarget 快取。
 // 若新仇恨累計超過當前目標，自動切換 AggroTarget。
@@ -47,7 +51,7 @@ func linkNpcFamilyHateLikeJava(ws *world.State, npc *world.NpcInfo, player *worl
 		if member == nil || member == npc || member.Dead {
 			continue
 		}
-		if len(member.HateList) != 0 {
+		if hasHate(member) {
 			continue
 		}
 		switch {
@@ -77,7 +81,7 @@ func linkMobGroupHateLikeJava(npc *world.NpcInfo, sessionID uint64) {
 		if member.NpcID == 99007 {
 			continue
 		}
-		if len(member.HateList) != 0 {
+		if hasHate(member) {
 			continue
 		}
 		setNpcLinkTargetLikeJava(member, sessionID)
@@ -122,16 +126,33 @@ func ClearHateList(npc *world.NpcInfo) {
 	npc.CompanionHate = nil
 }
 
-// addCompanionHate 寵物、召喚獸的傷害：仇恨算給主人，同時記下是誰打的，分經驗時用。
-func addCompanionHate(npc *world.NpcInfo, master *world.PlayerInfo, companionID, damage int32) {
-	if master == nil || damage <= 0 {
+// hasHate 回報怪物是不是已經在跟誰打。
+func hasHate(npc *world.NpcInfo) bool { return len(npc.HateList)+len(npc.CompanionHate) > 0 }
+
+// addCompanionHate 記下寵物、召喚獸造成的仇恨：怪物會去打牠們，不是去找牠們的主人。
+func addCompanionHate(npc *world.NpcInfo, ownerID, companionID, damage int32) {
+	if damage <= 0 {
 		return
 	}
-	AddHate(npc, master.SessionID, damage)
 	if npc.CompanionHate == nil {
-		npc.CompanionHate = make(map[int32]int32)
+		npc.CompanionHate = make(map[int32]world.CompanionHate)
 	}
-	npc.CompanionHate[companionID] += damage
+	npc.CompanionHate[companionID] = world.CompanionHate{Owner: ownerID, Hate: npc.CompanionHate[companionID].Hate + damage}
+}
+
+// hateWithCompanions 把寵物、召喚獸的仇恨加回主人，分配掉落物時用。
+func hateWithCompanions(npc *world.NpcInfo, ws *world.State) map[uint64]int32 {
+	if len(npc.CompanionHate) == 0 {
+		return npc.HateList
+	}
+	total := make(map[uint64]int32, len(npc.HateList)+1)
+	maps.Copy(total, npc.HateList)
+	for _, c := range npc.CompanionHate {
+		if master := ws.GetByCharID(c.Owner); master != nil {
+			total[master.SessionID] += c.Hate
+		}
+	}
+	return total
 }
 
 // GetTotalHate 回傳所有仇恨的累計總值（經驗分配用）。

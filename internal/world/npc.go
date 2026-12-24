@@ -157,18 +157,18 @@ type NpcInfo struct {
 	KirtasBarrierTicks int  // Java KIRTAS_Timer _barrierTime，以 200ms tick 計數。
 
 	// AI state — 仇恨系統
-	AggroTarget   uint64           // SessionID of hate target (0 = no target)，由仇恨列表驅動
-	HateList      map[uint64]int32 // 仇恨列表 — key=SessionID, value=累積傷害仇恨值
-	CompanionHate map[int32]int32  // 寵物、召喚獸造成的仇恨（key=寵物或召喚獸 ID），已同時算進主人的 HateList；分經驗時從主人扣出（Java CalcExp）
-	AttackTimer   int              // ticks until next attack (cooldown)
-	MoveTimer     int              // ticks until next move towards target
-	StuckTicks    int              // consecutive ticks blocked by another entity (for stuck detection)
-	Docile        bool             // 不主動攻擊任何人，見 Pacify
-	Teleported    bool             // 已經用過第一次瞬移
-	Mimicking     bool             // 變形怪正在模仿玩家
-	WeaponStatus  byte             // 手上拿著武器時的動作狀態（變形怪模仿玩家時），0=空手
-	PickupID      int32            // 正要去撿的地上道具，0=沒有
-	PickupSteps   int              // 還願意為這件道具走幾步
+	AggroTarget   uint64                  // SessionID of hate target (0 = no target)，由仇恨列表驅動
+	HateList      map[uint64]int32        // 仇恨列表 — key=SessionID, value=累積傷害仇恨值
+	CompanionHate map[int32]CompanionHate // 寵物、召喚獸造成的仇恨（key=牠們的 ID），不算進主人的 HateList
+	AttackTimer   int                     // ticks until next attack (cooldown)
+	MoveTimer     int                     // ticks until next move towards target
+	StuckTicks    int                     // consecutive ticks blocked by another entity (for stuck detection)
+	Docile        bool                    // 不主動攻擊任何人，見 Pacify
+	Teleported    bool                    // 已經用過第一次瞬移
+	Mimicking     bool                    // 變形怪正在模仿玩家
+	WeaponStatus  byte                    // 手上拿著武器時的動作狀態（變形怪模仿玩家時），0=空手
+	PickupID      int32                   // 正要去撿的地上道具，0=沒有
+	PickupSteps   int                     // 還願意為這件道具走幾步
 
 	MobSkillUseCounts      map[int]int // mobskill act_no -> successful uses (Java: _skillUseCount)
 	MobSkillDelayTicks     map[int]int // mobskill act_no -> remaining reuseDelay ticks

@@ -16,7 +16,7 @@ func TestPetStatusBehaviours(t *testing.T) {
 	ai := w.compAI
 	pet := func(status world.PetStatus, x, y int32) *world.PetInfo {
 		info := &world.PetInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, NpcID: highWolf, Level: 30,
-			HP: 500, MaxHP: 500, AtkDmg: 40, Ranged: 1, Status: status, X: x, Y: y, MapID: p.MapID}
+			HP: 500, MaxHP: 500, STR: 60, AtkSpeed: 200, Ranged: 1, Status: status, X: x, Y: y, MapID: p.MapID}
 		ws.AddPet(info)
 		return info
 	}

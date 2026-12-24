@@ -66,7 +66,7 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	// --- Companion entity control (summon/pet before NPC lookup) ---
 	if sum := deps.World.GetSummon(objID); sum != nil {
-		if sum.OwnerCharID == player.CharID {
+		if sum.OwnerCharID == player.CharID && !sum.Dead {
 			handleSummonAction(sess, player, sum, strings.ToLower(action), deps)
 		}
 		return

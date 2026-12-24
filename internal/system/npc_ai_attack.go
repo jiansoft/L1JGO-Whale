@@ -275,78 +275,10 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 				npc.X, npc.Y, effectTargetX, effectTargetY)
 			handler.BroadcastToPlayers(nearby, skillAtkData)
 
-			// 對範圍內每個玩家獨立計算傷害
-			area := int32(skill.Area)
-			for _, p := range nearby {
-				if !npcSkillPlayerTargetAllowedLikeJava(npc, p) || p.AbsoluteBarrier {
-					continue
-				}
-				if !skill.Through && s.deps.MapData != nil && !s.deps.MapData.HasLineOfSight(npc.MapID, npc.X, npc.Y, p.X, p.Y) {
-					continue
-				}
-				if chebyshev32(areaCenterX, areaCenterY, p.X, p.Y) > area {
-					continue
-				}
-				if skill.SkillID == mobSkillLindviorSkySpiked {
-					broadcastNpcLindviorSkySpikedEffectLikeJava(npc, p.X, p.Y, nearby)
-				}
-				sctx := scripting.SkillDamageContext{
-					SkillID:         int(skill.SkillID),
-					DamageValue:     skill.DamageValue,
-					DamageDice:      skill.DamageDice,
-					DamageDiceCount: skill.DamageDiceCount,
-					SkillLevel:      skill.SkillLevel,
-					Attr:            skill.Attr,
-					AttackerLevel:   int(npc.Level),
-					AttackerSTR:     npc.CurrentSTR(),
-					AttackerDEX:     npc.CurrentDEX(),
-					TargetAC:        int(p.AC),
-					TargetLevel:     int(p.Level),
-					TargetMR:        int(handler.TotalMR(p)),
-					TargetFireRes:   int(p.FireRes),
-					TargetWaterRes:  int(p.WaterRes),
-					TargetWindRes:   int(p.WindRes),
-					TargetEarthRes:  int(p.EarthRes),
-				}
-				res := s.deps.Scripting.CalcSkillDamage(sctx)
-				dmg := int32(res.Damage)
-				if dmg < 1 {
-					dmg = 1
-				}
-				dmg = applyNpcMagicLeverageLikeJava(dmg, leverage)
-				dmg = applyDragonEyeMagicDamageReductionLikeYiwei(p, dmg, world.RandInt(100), nearby)
-				p.HP -= int32(dmg)
-				p.Dirty = true
-				if p.HP <= 0 {
-					p.HP = 0
-					s.deps.Death.KillPlayer(p)
-					if p.SessionID == npc.AggroTarget {
-						npc.AggroTarget = 0
-					}
-				} else {
-					sendHPUpdate(p.Session, p.HP, p.MaxHP)
-				}
-			}
+			s.npcAreaMagic(npc, skill, leverage, areaCenterX, areaCenterY, nearby)
 		} else {
 			// 單目標魔法攻擊
-			sctx := scripting.SkillDamageContext{
-				SkillID:         int(skill.SkillID),
-				DamageValue:     skill.DamageValue,
-				DamageDice:      skill.DamageDice,
-				DamageDiceCount: skill.DamageDiceCount,
-				SkillLevel:      skill.SkillLevel,
-				Attr:            skill.Attr,
-				AttackerLevel:   int(npc.Level),
-				AttackerSTR:     npc.CurrentSTR(),
-				AttackerDEX:     npc.CurrentDEX(),
-				TargetAC:        int(target.AC),
-				TargetLevel:     int(target.Level),
-				TargetMR:        int(handler.TotalMR(target)),
-				TargetFireRes:   int(target.FireRes),
-				TargetWaterRes:  int(target.WaterRes),
-				TargetWindRes:   int(target.WindRes),
-				TargetEarthRes:  int(target.EarthRes),
-			}
+			sctx := npcSkillContextOn(npc, target, skill)
 			res := s.deps.Scripting.CalcSkillDamage(sctx)
 			damage := int32(res.Damage)
 			if damage < 1 {
@@ -407,6 +339,67 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 		}
 	}
 	return true
+}
+
+// skillContext 是怪物、寵物或召喚獸施法傷害的計算資料，目標的部分由呼叫端填。
+func skillContext(skill *data.SkillInfo, level, str, dex int) scripting.SkillDamageContext {
+	return scripting.SkillDamageContext{
+		SkillID:         int(skill.SkillID),
+		DamageValue:     skill.DamageValue,
+		DamageDice:      skill.DamageDice,
+		DamageDiceCount: skill.DamageDiceCount,
+		SkillLevel:      skill.SkillLevel,
+		Attr:            skill.Attr,
+		AttackerLevel:   level,
+		AttackerSTR:     str,
+		AttackerDEX:     dex,
+	}
+}
+
+func npcSkillContext(npc *world.NpcInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
+	return skillContext(skill, int(npc.Level), npc.CurrentSTR(), npc.CurrentDEX())
+}
+
+func npcSkillContextOn(npc *world.NpcInfo, target *world.PlayerInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
+	ctx := npcSkillContext(npc, skill)
+	ctx.TargetAC, ctx.TargetLevel, ctx.TargetMR = int(target.AC), int(target.Level), int(handler.TotalMR(target))
+	ctx.TargetFireRes, ctx.TargetWaterRes = int(target.FireRes), int(target.WaterRes)
+	ctx.TargetWindRes, ctx.TargetEarthRes = int(target.WindRes), int(target.EarthRes)
+	return ctx
+}
+
+// npcAreaMagic 讓怪物的範圍魔法打到中心附近的玩家、寵物與召喚獸，每個目標各自計算傷害。
+func (s *NpcAISystem) npcAreaMagic(npc *world.NpcInfo, skill *data.SkillInfo, leverage int, x, y int32, nearby []*world.PlayerInfo) {
+	reaches := func(tx, ty int32) bool {
+		return chebyshev32(x, y, tx, ty) <= int32(skill.Area) && (skill.Through || s.npcSeesPoint(npc, tx, ty))
+	}
+	for _, p := range nearby {
+		if !npcSkillPlayerTargetAllowedLikeJava(npc, p) || p.AbsoluteBarrier || !reaches(p.X, p.Y) {
+			continue
+		}
+		if skill.SkillID == mobSkillLindviorSkySpiked {
+			broadcastNpcLindviorSkySpikedEffectLikeJava(npc, p.X, p.Y, nearby)
+		}
+		damage := max(1, int32(s.deps.Scripting.CalcSkillDamage(npcSkillContextOn(npc, p, skill)).Damage))
+		damage = applyNpcMagicLeverageLikeJava(damage, leverage)
+		damage = applyDragonEyeMagicDamageReductionLikeYiwei(p, damage, world.RandInt(100), nearby)
+		p.HP -= damage
+		p.Dirty = true
+		if p.HP > 0 {
+			sendHPUpdate(p.Session, p.HP, p.MaxHP)
+			continue
+		}
+		p.HP = 0
+		s.deps.Death.KillPlayer(p)
+		if p.SessionID == npc.AggroTarget {
+			npc.AggroTarget = 0
+		}
+	}
+	for _, c := range nearbyCompanions(s.world, npc) {
+		if reaches(c.x, c.y) {
+			s.hurtCompanion(npc, c, s.npcMagicDamageToCompanion(npc, c, skill, leverage))
+		}
+	}
 }
 
 func broadcastNpcLindviorSkySpikedEffectLikeJava(npc *world.NpcInfo, targetX, targetY int32, nearby []*world.PlayerInfo) {
