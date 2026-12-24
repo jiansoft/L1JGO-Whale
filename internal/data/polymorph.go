@@ -35,50 +35,58 @@ const (
 )
 
 // weaponTypeToFlag maps item type string to weapon equip bitmask flag.
+// 鍵必須是 weapon_list.yaml 的 type；單手與雙手的同類武器共用一個旗標。
 var weaponTypeToFlag = map[string]int{
 	"dagger":         PolyWeaponDagger,
 	"sword":          PolyWeaponSword,
-	"two_hand_sword": PolyWeaponTwoHandSword,
-	"axe":            PolyWeaponAxe,
+	"tohandsword":    PolyWeaponTwoHandSword,
+	"blunt":          PolyWeaponAxe,
+	"tohandblunt":    PolyWeaponAxe,
 	"spear":          PolyWeaponSpear,
+	"singlespear":    PolyWeaponSpear,
 	"staff":          PolyWeaponStaff,
+	"tohandstaff":    PolyWeaponStaff,
 	"edoryu":         PolyWeaponEdoryu,
 	"claw":           PolyWeaponClaw,
 	"bow":            PolyWeaponBow,
-	"gauntlet":       PolyWeaponBow, // gauntlet shares bow flag
+	"singlebow":      PolyWeaponBow,
+	"gauntlet":       PolyWeaponBow,
 	"kiringku":       PolyWeaponKiringku,
+	"tohandkiringku": PolyWeaponKiringku,
 	"chainsword":     PolyWeaponChainSword,
 }
 
 // Armor equip bitmask constants (Java: L1PolyMorph.armorFlgMap)
 const (
 	PolyArmorHelm    = 1
-	PolyArmorArmor   = 2
-	PolyArmorTShirt  = 4
-	PolyArmorCloak   = 8
-	PolyArmorGlove   = 16
-	PolyArmorBoots   = 32
-	PolyArmorShield  = 64
-	PolyArmorAmulet  = 128
-	PolyArmorRingL   = 256
-	PolyArmorRingR   = 512
-	PolyArmorBelt    = 1024
+	PolyArmorAmulet  = 2
+	PolyArmorEarring = 4
+	PolyArmorTShirt  = 8
+	PolyArmorArmor   = 16
+	PolyArmorCloak   = 32
+	PolyArmorBelt    = 64
+	PolyArmorShield  = 128
+	PolyArmorGlove   = 256
+	PolyArmorRing    = 512
+	PolyArmorBoots   = 1024
 	PolyArmorGuarder = 2048
 )
 
 // armorTypeToFlag maps armor type string to armor equip bitmask flag.
 var armorTypeToFlag = map[string]int{
-	"helm":    PolyArmorHelm,
-	"armor":   PolyArmorArmor,
-	"T":       PolyArmorTShirt,
-	"cloak":   PolyArmorCloak,
-	"glove":   PolyArmorGlove,
-	"boots":   PolyArmorBoots,
-	"shield":  PolyArmorShield,
-	"guarder": PolyArmorGuarder,
-	"amulet":  PolyArmorAmulet,
-	"ring":    PolyArmorRingL | PolyArmorRingR,
-	"belt":    PolyArmorBelt,
+	"helm":     PolyArmorHelm,
+	"amulet":   PolyArmorAmulet,
+	"earring":  PolyArmorEarring,
+	"earring2": PolyArmorEarring,
+	"T":        PolyArmorTShirt,
+	"armor":    PolyArmorArmor,
+	"cloak":    PolyArmorCloak,
+	"belt":     PolyArmorBelt,
+	"shield":   PolyArmorShield,
+	"glove":    PolyArmorGlove,
+	"ring":     PolyArmorRing,
+	"boots":    PolyArmorBoots,
+	"guarder":  PolyArmorGuarder,
 }
 
 // Polymorph cause bitmask constants
@@ -98,11 +106,11 @@ func (p *PolymorphInfo) IsWeaponEquipable(weaponType string) bool {
 }
 
 // IsArmorEquipable returns true if the armor type is allowed for this polymorph.
-// 未在 bitmask 映射中的類型（如 earring）預設允許裝備。
+// 未在 bitmask 映射中的類型（如符石）預設允許裝備。
 func (p *PolymorphInfo) IsArmorEquipable(armorType string) bool {
 	flag, ok := armorTypeToFlag[armorType]
 	if !ok {
-		return true // 未知類型預設允許（耳環等不受變身限制）
+		return true
 	}
 	return p.ArmorEquip&flag != 0
 }

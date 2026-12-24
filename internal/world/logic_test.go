@@ -152,8 +152,16 @@ func TestEquipment(t *testing.T) {
 			t.Errorf("%q 外觀=%d", weapon, WeaponVisualID(weapon))
 		}
 	}
-	if !IsTwoHanded("bow") || IsTwoHanded("sword") {
-		t.Error("雙手判斷錯誤")
+	// Java L1Weapon.isTwohandedWeapon
+	for _, weapon := range []string{"tohandsword", "tohandblunt", "tohandstaff", "tohandkiringku", "bow", "spear", "claw", "edoryu", "chainsword"} {
+		if !IsTwoHanded(weapon) {
+			t.Errorf("%s 是雙手武器", weapon)
+		}
+	}
+	for _, weapon := range []string{"sword", "dagger", "blunt", "staff", "singlebow", "singlespear", "gauntlet", "kiringku", ""} {
+		if IsTwoHanded(weapon) {
+			t.Errorf("%q 不是雙手武器", weapon)
+		}
 	}
 }
 

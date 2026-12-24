@@ -571,7 +571,7 @@ func TestPolymorphRules(t *testing.T) {
 			t.Errorf("%s 旗標判斷錯誤", armor)
 		}
 	}
-	if !p.IsArmorEquipable("earring") {
+	if !p.IsArmorEquipable("rune2") {
 		t.Error("未列入的部位預設可裝備")
 	}
 	if !p.IsMatchCause(0) || !p.IsMatchCause(1) || p.IsMatchCause(2) {

@@ -117,11 +117,33 @@ func TestArmorLayeringAndSlots(t *testing.T) {
 	if !on(world.SlotGuarder, guarder) || on(world.SlotShield, shield) {
 		t.Fatal("戴臂甲時不能戴盾牌")
 	}
-	// 拿雙手武器會卸下臂甲
+	// 臂甲可以搭配雙手武器，兩種穿戴順序都一樣
 	eq.EquipWeapon(p.Session, p, bow, w.deps.Items.Get(bow.ItemID))
-	if p.Equip.Get(world.SlotGuarder) != nil {
-		t.Fatal("拿雙手武器應卸下臂甲")
+	if !on(world.SlotGuarder, guarder) || p.Equip.Weapon() != bow {
+		t.Fatal("拿雙手武器不應卸下臂甲")
 	}
+	wear(guarder)
+	wear(guarder)
+	if !on(world.SlotGuarder, guarder) || p.Equip.Weapon() != bow {
+		t.Fatal("穿臂甲不應卸下雙手武器")
+	}
+	// 受詛咒的雙手武器與盾牌，不能靠穿另一件來脫下
+	wear(guarder)
+	bow.Bless = 2
+	wear(shield)
+	if on(world.SlotShield, shield) || p.Equip.Weapon() != bow {
+		t.Fatal("受詛咒的雙手武器不能靠戴盾牌脫下")
+	}
+	bow.Bless = 1
+	wear(shield)
+	shield.Bless = 2
+	dagger := item(findWearable(t, w.deps.Items, "dagger"))
+	eq.EquipWeapon(p.Session, p, dagger, w.deps.Items.Get(dagger.ItemID))
+	eq.EquipWeapon(p.Session, p, bow, w.deps.Items.Get(bow.ItemID))
+	if !on(world.SlotShield, shield) || p.Equip.Weapon() != dagger {
+		t.Fatal("受詛咒的盾牌不能靠拿雙手武器脫下，原本的武器也要留著")
+	}
+	shield.Bless = 1
 
 	// 戒指：兩格滿了且沒解鎖第三、四格時替換第一格
 	ringInfo := findWearable(t, w.deps.Items, "ring")
@@ -137,6 +159,21 @@ func TestArmorLayeringAndSlots(t *testing.T) {
 	wear(rings[4])
 	if !on(world.SlotRing3, rings[3]) && !on(world.SlotRing4, rings[4]) {
 		t.Fatalf("解鎖後應使用第三、四格：%v %v", p.Equip.Get(world.SlotRing3), p.Equip.Get(world.SlotRing4))
+	}
+
+	// 沒有空格時，受詛咒的第一只不會被換下，改換第二只；兩只都受詛咒就不能再戴
+	p.Quests = nil
+	first, second := p.Equip.Get(world.SlotRing1), p.Equip.Get(world.SlotRing2)
+	first.Bless = 2
+	extra := []*world.InvItem{item(ringInfo), item(ringInfo)}
+	wear(extra[0])
+	if p.Equip.Get(world.SlotRing1) != first || !on(world.SlotRing2, extra[0]) || second.Equipped {
+		t.Fatal("第一只受詛咒時應替換第二只")
+	}
+	extra[0].Bless = 2
+	wear(extra[1])
+	if p.Equip.Get(world.SlotRing1) != first || !on(world.SlotRing2, extra[0]) || extra[1].Equipped {
+		t.Fatal("兩只都受詛咒時不能再戴")
 	}
 
 	// 變身後不能穿戴形態不允許的裝備
