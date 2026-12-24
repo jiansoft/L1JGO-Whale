@@ -185,14 +185,15 @@ func (mgr *TrapManager) GetTrapsInScreen(x, y int32, mapID int16) []*TrapInstanc
 		if t == nil || !t.Alive || t.MapID != mapID {
 			continue
 		}
-		if trapInScreenLikeJava(x, y, t.X, t.Y) {
+		if InScreen(x, y, t.X, t.Y) {
 			traps = append(traps, t)
 		}
 	}
 	return traps
 }
 
-func trapInScreenLikeJava(x, y, targetX, targetY int32) bool {
+// InScreen 回報目標是否在同一個畫面內。客戶端畫面是斜的，不是正方形（Java: L1Location.isInScreen）。
+func InScreen(x, y, targetX, targetY int32) bool {
 	dist := absTrap32(targetX-x) + absTrap32(targetY-y)
 	if dist > 19 {
 		return false

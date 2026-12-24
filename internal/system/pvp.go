@@ -167,20 +167,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 
 	attacker.Heading = handler.CalcHeading(attacker.X, attacker.Y, target.X, target.Y)
 
-	// 距離判定
-	dx := attacker.X - target.X
-	dy := attacker.Y - target.Y
-	if dx < 0 {
-		dx = -dx
-	}
-	if dy < 0 {
-		dy = -dy
-	}
-	dist := dx
-	if dy > dist {
-		dist = dy
-	}
-	if dist > 10 {
+	if !inReach(attacker, target.X, target.Y, true, s.deps.Items) {
 		return
 	}
 

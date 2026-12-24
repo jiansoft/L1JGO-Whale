@@ -105,7 +105,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		targetPlayer := ws.GetByCharID(targetID)
 		if targetPlayer != nil && !targetPlayer.Dead && targetPlayer.CharID != player.CharID {
 			if !s.canPhysicalAttackReachTarget(player, targetPlayer.MapID, targetPlayer.X, targetPlayer.Y) ||
-				chebyshevDist(player.X, player.Y, targetPlayer.X, targetPlayer.Y) > weaponReach(player, s.deps.Items) {
+				!inReach(player, targetPlayer.X, targetPlayer.Y, false, s.deps.Items) {
 				return nil
 			}
 			s.deps.PvP.HandlePvPAttack(player, targetPlayer)
@@ -144,7 +144,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		return nil
 	}
 
-	if chebyshevDist(player.X, player.Y, npc.X, npc.Y) > weaponReach(player, s.deps.Items) {
+	if !inReach(player, npc.X, npc.Y, false, s.deps.Items) {
 		return nil
 	}
 
@@ -422,20 +422,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		return nil
 	}
 
-	// 距離檢查（切比雪夫 <= 10，遠程）
-	dx := player.X - npc.X
-	dy := player.Y - npc.Y
-	if dx < 0 {
-		dx = -dx
-	}
-	if dy < 0 {
-		dy = -dy
-	}
-	dist := dx
-	if dy > dist {
-		dist = dy
-	}
-	if dist > 10 {
+	if !inReach(player, npc.X, npc.Y, true, s.deps.Items) {
 		return nil
 	}
 

@@ -11,7 +11,7 @@ import (
 
 const (
 	meleeReach  = 2
-	rangedReach = 10
+	rangedReach = 10 // 遠距離的攻擊技能；弓與鐵手甲不看這個，見 inReach
 )
 
 // weaponReach 是玩家近戰打得到的距離：武器資料的射程多 1 格（l1j-tw L1Attack.calcHit），空手或拿弓揮打算 1 格的武器。
@@ -24,16 +24,20 @@ func weaponReach(player *world.PlayerInfo, items *data.ItemTable) int32 {
 	return meleeReach
 }
 
+// inReach 回報手上的武器打不打得到：近戰看武器的射程，弓與鐵手甲是同一個畫面內（武器資料的射程都是 -1）。
+func inReach(player *world.PlayerInfo, x, y int32, ranged bool, items *data.ItemTable) bool {
+	if ranged {
+		return world.InScreen(player.X, player.Y, x, y)
+	}
+	return chebyshevDist(player.X, player.Y, x, y) <= weaponReach(player, items)
+}
+
 // attackCompanion 讓玩家用手上的武器打別人的寵物或召喚獸一下；打不到的、自己的都不理會。
 // 傷害用玩家打怪物的公式，最後只剩八分之一；有一方在安全區時只有動作（l1j-tw L1PetInstance.onAction）。
 func (s *CombatSystem) attackCompanion(player *world.PlayerInfo, targetID int32, ranged bool) {
-	reach := weaponReach(player, s.deps.Items)
-	if ranged {
-		reach = rangedReach
-	}
 	c := findCompanion(s.deps.World, targetID)
 	if c == nil || c.ownerID == player.CharID || c.showID != player.ShowID ||
-		!s.canPhysicalAttackReachTarget(player, c.mapID, c.x, c.y) || chebyshevDist(player.X, player.Y, c.x, c.y) > reach {
+		!s.canPhysicalAttackReachTarget(player, c.mapID, c.x, c.y) || !inReach(player, c.x, c.y, ranged, s.deps.Items) {
 		return
 	}
 	player.Heading = CalcHeading(player.X, player.Y, c.x, c.y)

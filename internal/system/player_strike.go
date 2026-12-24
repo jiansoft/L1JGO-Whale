@@ -26,6 +26,9 @@ func isKiringku(weaponType string) bool {
 	return weaponType == "kiringku" || weaponType == "tohandkiringku"
 }
 
+// isTrialSword 回報是不是試煉之劍 B、C、D：任務道具，拿來攻擊一定打不中（l1j-tw L1Attack.calcHit）。
+func isTrialSword(itemID int32) bool { return itemID >= 247 && itemID <= 249 }
+
 // loadHitPenalty 是負重減少的命中（l1j-tw L1Attack.calcPcNpcHit）。
 func loadHitPenalty(player *world.PlayerInfo) int {
 	if player.Inv == nil {
@@ -155,6 +158,9 @@ func shotAtPlayer(deps *handler.Deps, player, target *world.PlayerInfo, arrow *w
 
 // swing 讓玩家近戰一下，算進奇古獸與近戰魔法的加成，還沒扣目標的減傷。
 func swing(player *world.PlayerInfo, s combat.PlayerStrike, weaponType string, targetID int32, targetMR int, nearby []*world.PlayerInfo) (damage int32, effect byte) {
+	if wpn := player.Equip.Weapon(); wpn != nil && isTrialSword(wpn.ItemID) {
+		return 0, 0
+	}
 	result := s.Attack()
 	if isKiringku(weaponType) { // 傷害全部由智力決定，力量與其他近戰加成都不算
 		return kiringkuDamage(player, targetMR, nearby), 0
