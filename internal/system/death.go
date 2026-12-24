@@ -184,9 +184,13 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 	// 發送附近玩家 + 填入 Known
 	newNearby := s.deps.World.GetNearbyPlayersInShow(rx, ry, rmap, sess.ID, player.ShowID)
 	for _, other := range newNearby {
-		handler.SendPutObject(other.Session, player)
-		handler.SendPutObject(sess, other)
-		player.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
+		if other.CanSee(player) {
+			handler.SendPutObject(other.Session, player)
+		}
+		if player.CanSee(other) {
+			handler.SendPutObject(sess, other)
+			player.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
+		}
 	}
 
 	// 發送附近 NPC + 填入 Known

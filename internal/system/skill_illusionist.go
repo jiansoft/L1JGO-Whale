@@ -40,7 +40,7 @@ func (s *SkillSystem) applyIllusionistStatusAttackEffect(target *world.PlayerInf
 	case skillConfusion:
 		s.applyConfusionSilence(target, skill)
 	case skillArmBreaker:
-		s.revealInvisibleTarget(target)
+		s.CancelInvisibility(target)
 	}
 }
 
@@ -63,18 +63,6 @@ func (s *SkillSystem) applyConfusionSilence(target *world.PlayerInfo, skill *dat
 		s.revertBuffStats(target, old)
 	}
 	target.Silenced = true
-}
-
-func (s *SkillSystem) revealInvisibleTarget(target *world.PlayerInfo) {
-	if !target.Invisible && !target.HasBuff(60) && !target.HasBuff(97) {
-		return
-	}
-	s.removeBuffAndRevert(target, 60)
-	s.removeBuffAndRevert(target, 97)
-	target.Invisible = false
-	handler.SendInvisible(target.Session, target.CharID, false)
-
-	s.sendPlayerReappearToVisible(target)
 }
 
 const (

@@ -1055,10 +1055,8 @@ func (s *CastleSystem) applyCatapultDamage(target *world.PlayerInfo, npc *world.
 	if target.Dead {
 		return
 	}
-	target.HP -= 300
-	target.Dirty = true
+	hurtPlayer(s.deps, target, 300)
 	if target.HP <= 0 {
-		target.HP = 0
 		handler.SendHpUpdate(target.Session, target)
 		// 傷害動畫
 		dmgPkt := handler.BuildActionGfx(target.CharID, 2) // ACTION_Damage

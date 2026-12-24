@@ -284,6 +284,11 @@ type PlayerInfo struct {
 	// AOI 可見性追蹤（VisibilitySystem 使用）
 	Known *KnownEntities
 
+	// GM 的顯示開關（.findinvis、.hpbar、.showtrap），由 VisibilitySystem 套用到畫面，不存檔
+	FindInvis bool // 看得到隱身的玩家
+	HPBars    bool // 顯示附近怪物與玩家的血條
+	ShowTraps bool // 顯示陷阱
+
 	// Pending yes/no dialog (S_Message_YN response tracking)
 	PendingYesNoType int16 // 0=none, 252=trade confirm, 953=party invite, etc.
 	PendingYesNoData int32 // related charID (trade partner or party inviter)
@@ -566,6 +571,7 @@ func (k *KnownEntities) Reset() {
 	clear(k.Followers)
 	clear(k.Pets)
 	clear(k.GroundItems)
+	clear(k.GroundEffects)
 	clear(k.Doors)
 }
 

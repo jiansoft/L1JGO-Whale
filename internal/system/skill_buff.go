@@ -120,7 +120,7 @@ func (s *SkillSystem) sendBuffIcon(target *world.PlayerInfo, skillID int32, dura
 	case "brand":
 		handler.SendIconBrand(sess, icon.Param, durationSec)
 	case "invis":
-		handler.SendInvisible(sess, target.CharID, durationSec > 0)
+		handler.SendInvisible(sess, target.CharID, durationSec > 0 || target.Invisible)
 	case "wisdom":
 		handler.SendWisdomPotionIcon(sess, durationSec)
 	case "blue_potion":
@@ -302,6 +302,10 @@ func (s *SkillSystem) applyBuffEffect(target *world.PlayerInfo, skill *data.Skil
 		buff.SetSilenced = true
 		target.Silenced = true
 	}
+	if skill.SkillID == 78 { // 絕對屏障：少了旗標，施放後不會免疫傷害
+		buff.SetAbsoluteBarrier = true
+		target.AbsoluteBarrier = true
+	}
 
 	// 註冊 buff（替換舊的）
 	old := target.AddBuff(buff)
@@ -402,9 +406,9 @@ func (s *SkillSystem) cancelInvisibility(player *world.PlayerInfo) {
 	s.sendPlayerReappearToVisible(player)
 }
 
-// CancelInvisibility 匯出版本，供 combat/handler 呼叫。
+// CancelInvisibility 解除隱身術、暗隱術與隱身斗篷的隱身，沒有就什麼都不做；GM 隱身不受影響（Java: delInvis）。
 func (s *SkillSystem) CancelInvisibility(player *world.PlayerInfo) {
-	if player.Invisible {
+	if handler.IsSkillInvisible(player) {
 		s.cancelInvisibility(player)
 	}
 }
@@ -617,20 +621,21 @@ func (s *SkillSystem) revertBuffStats(target *world.PlayerInfo, buff *world.Acti
 	if target.MP > target.MaxMP && target.MaxMP > 0 {
 		target.MP = target.MaxMP
 	}
+	// 同一個狀態重新施放、或另一個狀態也設定了同一個旗標時，旗標要留著
 	if buff.SetInvisible {
-		target.Invisible = false
+		target.Invisible = otherBuffSets(target, buff, func(b *world.ActiveBuff) bool { return b.SetInvisible })
 	}
 	if buff.SetParalyzed {
-		target.Paralyzed = false
+		target.Paralyzed = otherBuffSets(target, buff, func(b *world.ActiveBuff) bool { return b.SetParalyzed })
 	}
 	if buff.SetSleeped {
-		target.Sleeped = false
+		target.Sleeped = otherBuffSets(target, buff, func(b *world.ActiveBuff) bool { return b.SetSleeped })
 	}
 	if buff.SetSilenced {
-		target.Silenced = false
+		target.Silenced = otherBuffSets(target, buff, func(b *world.ActiveBuff) bool { return b.SetSilenced })
 	}
 	if buff.SetAbsoluteBarrier {
-		target.AbsoluteBarrier = false
+		target.AbsoluteBarrier = otherBuffSets(target, buff, func(b *world.ActiveBuff) bool { return b.SetAbsoluteBarrier })
 	}
 	// MR/SP 還原時送 S_SPMR (對齊 Java SHADOW_ARMOR/RESIST_MAGIC 等 stop()
 	// `pc.sendPackets(new S_SPMR(pc))`；否則玩家 UI 仍顯示 buff 期間的 MR/SP)。
@@ -644,6 +649,16 @@ func (s *SkillSystem) revertBuffStats(target *world.PlayerInfo, buff *world.Acti
 		handler.SendAbilityScores(target.Session, target)
 	}
 	s.sendBuffStatUpdatePackets(target, buff)
+}
+
+// otherBuffSets 回報除了 gone 以外，身上還有沒有別的狀態符合 has。
+func otherBuffSets(p *world.PlayerInfo, gone *world.ActiveBuff, has func(*world.ActiveBuff) bool) bool {
+	for _, b := range p.ActiveBuffs {
+		if b != gone && has(b) {
+			return true
+		}
+	}
+	return false
 }
 
 // RevertBuffStats implements handler.SkillManager — 還原 buff 的所有屬性修改（Exported）。

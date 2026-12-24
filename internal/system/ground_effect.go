@@ -310,10 +310,8 @@ func (s *GroundEffectSystem) damagePlayerByCube(effect *world.GroundEffect, targ
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)
 	}
-	target.HP -= damage
-	target.Dirty = true
+	hurtPlayer(s.deps, target, damage)
 	if target.HP <= 0 {
-		target.HP = 0
 		if s.deps != nil && s.deps.Death != nil {
 			s.deps.Death.KillPlayerByEffect(target, s.deps.World.GetByCharID(effect.OwnerCharID))
 		}
@@ -399,10 +397,8 @@ func (s *GroundEffectSystem) applyFireWallDamage(effect *world.GroundEffect) {
 		if target.Sleeped {
 			breakPlayerSleepBySkill(target)
 		}
-		target.HP -= damage
-		target.Dirty = true
+		hurtPlayer(s.deps, target, damage)
 		if target.HP <= 0 {
-			target.HP = 0
 			if s.deps != nil && s.deps.Death != nil {
 				s.deps.Death.KillPlayerByEffect(target, s.deps.World.GetByCharID(effect.OwnerCharID))
 			}

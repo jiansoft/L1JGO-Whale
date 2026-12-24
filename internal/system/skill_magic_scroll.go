@@ -22,9 +22,7 @@ func (s *SkillSystem) castMagicScrollSkill(sess *net.Session, player *world.Play
 	if player.AbsoluteBarrier {
 		s.cancelAbsoluteBarrier(player)
 	}
-	if player.Invisible {
-		s.cancelInvisibility(player)
-	}
+	s.CancelInvisibility(player)
 	if player.Paralyzed || player.Sleeped || player.Silenced {
 		return
 	}

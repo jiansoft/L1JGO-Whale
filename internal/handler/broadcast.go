@@ -57,6 +57,9 @@ func sendOwnCharPackPlayer(sess *net.Session, p *world.PlayerInfo) {
 	w.WriteS(p.Name)
 	w.WriteS(p.Title)
 	status := byte(0x04) // PC flag
+	if p.Invisible {
+		status |= 0x02 // 自己看到的是半透明（Java: S_OwnCharPack STATUS_INVISIBLE）
+	}
 	status |= playerPoisonStatusBit(p)
 	status |= p.BraveSpeed * 16
 	w.WriteC(status)

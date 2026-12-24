@@ -304,7 +304,7 @@ func (s *SkillSystem) shockStunInvalidTargetBeforeConsume(player *world.PlayerIn
 }
 
 func isGMInvisible(player *world.PlayerInfo) bool {
-	return player.AccessLevel >= 200 && player.Invisible
+	return player.IsGM() && player.Invisible
 }
 
 func shockStunHiddenNpcTargetBlocked(npc *world.NpcInfo) bool {

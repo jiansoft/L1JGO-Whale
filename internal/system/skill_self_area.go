@@ -95,10 +95,8 @@ func (s *SkillSystem) applySelfAreaSkillDamageToPlayerNoVisual(sess *net.Session
 
 	s.applyJoyOfPainBacklash(player, target, nearby)
 
-	target.HP -= dmg
-	target.Dirty = true
+	hurtPlayer(s.deps, target, dmg)
 	if target.HP <= 0 {
-		target.HP = 0
 		if s.deps.Death != nil {
 			s.deps.Death.KillPlayerBy(target, player)
 		}

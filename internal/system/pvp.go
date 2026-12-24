@@ -156,10 +156,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 			// 反彈傷害減半。Go 套用同一濾鏡（applyImmuneToHarmDamage 以接受傷害者為對象）。
 			cbDmg = applyImmuneToHarmDamage(attacker, cbDmg)
 			if cbDmg > 0 {
-				attacker.HP -= int32(cbDmg)
-				if attacker.HP < 0 {
-					attacker.HP = 0
-				}
+				hurtPlayer(s.deps, attacker, cbDmg)
 				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, 10710))
 				handler.SendHpUpdate(attacker.Session, attacker)
 				damage = 0 // 反彈後原傷害歸零
@@ -199,10 +196,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	}
 
 	if damage > 0 {
-		target.HP -= int32(damage)
-		if target.HP < 0 {
-			target.HP = 0
-		}
+		hurtPlayer(s.deps, target, int32(damage))
 		handler.SendHpUpdate(target.Session, target)
 
 		// 尖刺盔甲（skill 89）：PvP 近戰命中時 10% 機率破壞攻擊者武器
@@ -343,10 +337,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	}
 
 	if damage > 0 {
-		target.HP -= int32(damage)
-		if target.HP < 0 {
-			target.HP = 0
-		}
+		hurtPlayer(s.deps, target, int32(damage))
 		handler.SendHpUpdate(target.Session, target)
 
 		// 武器附毒（skill 98）：玩家遠程命中時 10% 機率對目標施加傷害毒

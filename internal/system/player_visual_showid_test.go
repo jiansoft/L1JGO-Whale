@@ -108,8 +108,8 @@ func TestInvisCloakBroadcastsOnlySameShowLikeJava(t *testing.T) {
 		Session:   newSkillTestSession(t, 3),
 	})
 
-	equip := NewEquipSystem(&handler.Deps{World: ws})
-	equip.applyInvisCloak(player.Session, player, true)
+	equip := NewEquipSystem(&handler.Deps{World: ws, Skill: newSkillTestSystem(t, ws)})
+	equip.applyInvisCloak(player, true)
 
 	if !hasRemoveObjectPacket(drainSkillTestPackets(sameShow.Session), player.CharID) {
 		t.Fatalf("同 ShowID 玩家應收到隱身斗篷 remove")
@@ -118,7 +118,7 @@ func TestInvisCloakBroadcastsOnlySameShowLikeJava(t *testing.T) {
 		t.Fatalf("不同 ShowID 玩家不應收到隱身斗篷 remove")
 	}
 
-	equip.applyInvisCloak(player.Session, player, false)
+	equip.applyInvisCloak(player, false)
 
 	if !hasPutObjectPacket(drainSkillTestPackets(sameShow.Session), player.CharID) {
 		t.Fatalf("同 ShowID 玩家應收到解除隱身 put object")

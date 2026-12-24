@@ -2,6 +2,7 @@ package system
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -164,6 +165,12 @@ func (s *EquipSystem) EquipArmor(sess *net.Session, player *world.PlayerInfo, in
 			return
 		}
 
+		// 隱身中點斗篷只會現身，斗篷還穿著，這樣才能穿著它戰鬥（Java: L1PcInventory.setEquipped）
+		if slices.Contains(invisCloaks, invItem.ItemID) && handler.IsSkillInvisible(player) {
+			s.applyInvisCloak(player, false)
+			return
+		}
+
 		s.UnequipSlot(sess, player, eqSlot)
 		return
 	}
@@ -287,8 +294,8 @@ func (s *EquipSystem) EquipArmor(sess *net.Session, player *world.PlayerInfo, in
 	}
 
 	// 特殊裝備效果：隱身斗篷
-	if invItem.ItemID == 20077 || invItem.ItemID == 120077 {
-		s.applyInvisCloak(sess, player, true)
+	if slices.Contains(invisCloaks, invItem.ItemID) {
+		s.applyInvisCloak(player, true)
 	}
 	// 特殊裝備效果：傳送(1)/變形(2)/召喚(5)控制戒指（Java: L1EquipmentSlot.setArmor → S_Ability）
 	if abilityType := controlRingAbilityType(invItem.ItemID); abilityType != 0 {
@@ -339,8 +346,8 @@ func (s *EquipSystem) UnequipSlot(sess *net.Session, player *world.PlayerInfo, s
 	s.RecalcEquipStats(sess, player)
 
 	// 特殊效果解除：隱身斗篷
-	if item.ItemID == 20077 || item.ItemID == 120077 {
-		s.applyInvisCloak(sess, player, false)
+	if slices.Contains(invisCloaks, item.ItemID) {
+		s.applyInvisCloak(player, false)
 	}
 	// 特殊效果解除：控制戒指（若仍裝備另一枚同類控制戒指則維持開啟）
 	if abilityType := controlRingAbilityType(item.ItemID); abilityType != 0 && !hasControlRingAbility(player, abilityType) {
@@ -402,6 +409,7 @@ func (s *EquipSystem) InitEquipStats(player *world.PlayerInfo) {
 	applyEquipStats(player, s.deps.Items, s.deps.ArmorSets, s.deps.ItemPowers)
 	handler.SyncBaseACMR(player) // 等級與敏捷的 AC、職業與精神的抗魔（Java resetBaseAc/resetBaseMr）
 	s.restoreHasteItemStateOnInit(player)
+	restoreInvisCloak(player)
 }
 
 // SendEquipList 發送完整裝備欄位列表封包（登入時用）。
@@ -953,29 +961,4 @@ func sendCharVisualUpdate(viewer *net.Session, player *world.PlayerInfo) {
 	w.WriteC(0xff)
 	w.WriteC(0xff)
 	viewer.Send(w.Bytes())
-}
-
-// applyInvisCloak 處理隱身斗篷穿脫時的隱身效果。
-// Java: CloakOfInvisibility — 穿上設 invisible、廣播移除；脫下解除、廣播重現。
-func (s *EquipSystem) applyInvisCloak(sess *net.Session, player *world.PlayerInfo, on bool) {
-	player.Invisible = on
-	handler.SendInvisible(sess, player.CharID, on)
-
-	nearby := s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID)
-	if on {
-		// 隱身：周圍玩家移除我的角色顯示
-		removeData := handler.BuildRemoveObject(player.CharID)
-		for _, other := range nearby {
-			if other.CharID != player.CharID {
-				other.Session.Send(removeData)
-			}
-		}
-	} else {
-		// 解除隱身：周圍玩家重新顯示我
-		for _, other := range nearby {
-			if other.CharID != player.CharID {
-				handler.SendPutObject(other.Session, player)
-			}
-		}
-	}
 }

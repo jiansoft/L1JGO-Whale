@@ -187,7 +187,7 @@ func gmRez(sess *net.Session, player *world.PlayerInfo, args []string, deps *Dep
 
 	nearby := deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
 	for _, viewer := range nearby {
-		if viewer.SessionID != target.SessionID {
+		if viewer.SessionID != target.SessionID && viewer.CanSee(target) {
 			SendPutObject(viewer.Session, target)
 		}
 	}

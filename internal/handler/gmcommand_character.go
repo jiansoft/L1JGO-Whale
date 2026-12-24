@@ -231,20 +231,13 @@ func gmInvisible(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	player.Invisible = !player.Invisible
 	SendInvisible(sess, player.CharID, player.Invisible)
 
-	ws := deps.World
-	nearby := ws.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, sess.ID, player.ShowID)
-
 	if player.Invisible {
-		// 隱身：周圍玩家移除我的角色顯示
-		for _, other := range nearby {
-			SendRemoveObject(other.Session, player.CharID)
-		}
+		HideFromOthers(deps.World, player)
 		gmMsg(sess, "\\f2GM 隱身已開啟。")
-	} else {
-		// 解除隱身：周圍玩家重新顯示我
-		for _, other := range nearby {
-			SendPutObject(other.Session, player)
-		}
-		gmMsg(sess, "\\f2GM 隱身已關閉。")
+		return
 	}
+	for _, other := range deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, sess.ID, player.ShowID) {
+		SendPutObject(other.Session, player)
+	}
+	gmMsg(sess, "\\f2GM 隱身已關閉。")
 }

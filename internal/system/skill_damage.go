@@ -64,11 +64,7 @@ func (s *SkillSystem) applyNpcKirtasMirrorMagicDamageLikeJava(attacker *world.Pl
 		return damage
 	}
 	if attacker.HP > 0 {
-		attacker.HP -= damage
-		attacker.Dirty = true
-		if attacker.HP < 0 {
-			attacker.HP = 0
-		}
+		hurtPlayer(s.deps, attacker, damage)
 		sendHpUpdate(attacker.Session, attacker)
 	}
 	if len(nearby) > 0 {
@@ -283,10 +279,8 @@ func (s *SkillSystem) applySkillDamageToPlayer(sess *net.Session, player, target
 
 	s.applyJoyOfPainBacklash(player, target, nearby)
 
-	target.HP -= dmg
-	target.Dirty = true
+	hurtPlayer(s.deps, target, dmg)
 	if target.HP <= 0 {
-		target.HP = 0
 		if s.deps.Death != nil {
 			s.deps.Death.KillPlayerBy(target, player)
 		}
