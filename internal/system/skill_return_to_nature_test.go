@@ -8,6 +8,7 @@ import (
 )
 
 func TestSkillReturnToNatureTargetsSingleSummonLikeJava(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID:        1,

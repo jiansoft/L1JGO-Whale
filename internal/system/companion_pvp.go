@@ -14,10 +14,20 @@ const (
 	rangedReach = 10
 )
 
+// weaponReach 是玩家近戰打得到的距離：武器資料的射程多 1 格（l1j-tw L1Attack.calcHit），空手或拿弓揮打算 1 格的武器。
+func weaponReach(player *world.PlayerInfo, items *data.ItemTable) int32 {
+	if wpn := player.Equip.Weapon(); wpn != nil {
+		if info := items.Get(wpn.ItemID); info != nil && info.Range > 1 {
+			return int32(info.Range) + 1
+		}
+	}
+	return meleeReach
+}
+
 // attackCompanion 讓玩家用手上的武器打別人的寵物或召喚獸一下；打不到的、自己的都不理會。
 // 傷害用玩家打怪物的公式，最後只剩八分之一；有一方在安全區時只有動作（l1j-tw L1PetInstance.onAction）。
 func (s *CombatSystem) attackCompanion(player *world.PlayerInfo, targetID int32, ranged bool) {
-	reach := int32(meleeReach)
+	reach := weaponReach(player, s.deps.Items)
 	if ranged {
 		reach = rangedReach
 	}
@@ -109,7 +119,7 @@ func (s *SkillSystem) executeAttackSkillOnCompanion(sess *net.Session, player *w
 		chebyshevDist(player.X, player.Y, c.x, c.y) > attackSkillReach(skill)+2 {
 		return
 	}
-	if skill.SkillID == 18 || !s.canSkillReachTarget(player, skill, c.mapID, c.x, c.y) { // 起死回生術對寵物無效
+	if skill.SkillID == skillTurnUndead || !s.canSkillReachTarget(player, skill, c.mapID, c.x, c.y) { // 起死回生術對寵物無效
 		s.sendCastFail(sess)
 		return
 	}
@@ -181,11 +191,7 @@ func (s *SkillSystem) hurtCompanionWithSkill(sess *net.Session, player *world.Pl
 	body := c.fullBody(s.deps.Npcs)
 	result := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, body, skill))
 	damage := int32(result.Damage)
-	switch skill.SkillID {
-	case skillJoyOfPain:
-		s.applyJoyOfPainReady(player)
-		damage = 0
-	case skillFinalBurn:
+	if skill.SkillID == skillFinalBurn {
 		damage = player.MP
 	}
 	damage = s.skillDamageAllowed(player, c, damage*int32(max(1, result.HitCount)))
@@ -196,6 +202,7 @@ func (s *SkillSystem) hurtCompanionWithSkill(sess *net.Session, player *world.Pl
 		return 0
 	}
 	woundCompanion(s.deps, c, player.CharID, damage)
+	*c.mp = max(0, *c.mp-int32(result.DrainMP))
 	if skill.SkillID == 10 || skill.SkillID == 28 { // 寒冷戰慄、吸血鬼之吻
 		player.HP = min(player.MaxHP, player.HP+damage)
 		sendHpUpdate(sess, player)

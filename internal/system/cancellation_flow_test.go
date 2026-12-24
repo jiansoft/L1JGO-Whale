@@ -10,6 +10,7 @@ import (
 
 // 魔法相消術清掉對方所有可解除的狀態；聖潔之光解開詛咒、麻痺與睡眠；魔法屏障可擋下一次。
 func TestCancellationAndCures(t *testing.T) {
+	fixStatusRoll(t, 0)
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
 	w.inField(t, p)

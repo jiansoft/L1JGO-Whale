@@ -299,7 +299,7 @@ func (s *GroundEffectSystem) applyCubeBalance(target *world.PlayerInfo, effect *
 }
 
 func (s *GroundEffectSystem) damagePlayerByCube(effect *world.GroundEffect, target *world.PlayerInfo, damage int32, nearby []*world.PlayerInfo) {
-	if damage <= 0 || target.AbsoluteBarrier {
+	if damage <= 0 || playerDamageBlockedBySkm0LikeJava(target) {
 		return
 	}
 	damage = applyImmuneToHarmDamage(target, damage)
@@ -386,7 +386,7 @@ func (s *GroundEffectSystem) applyFireWallDamage(effect *world.GroundEffect) {
 			continue
 		}
 		damage := calcFireWallDamage(effect.OwnerIntel, target.FireRes)
-		if target.AbsoluteBarrier {
+		if playerDamageBlockedBySkm0LikeJava(target) {
 			damage = 0
 		}
 		damage = applyImmuneToHarmDamage(target, damage)

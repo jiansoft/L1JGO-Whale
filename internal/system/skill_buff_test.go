@@ -287,7 +287,7 @@ func TestSkillBuffSleepAliasesSendYiweiEffectAndPostCastStatusRefresh(t *testing
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			disablePlayerDebuffMRForStatusTest(t, tt.skillID)
+			fixStatusRoll(t, 0)
 			ws := world.NewState()
 			caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 				SessionID: 1,
@@ -354,7 +354,7 @@ func TestSkillBuffSleepAliasesSendYiweiEffectAndPostCastStatusRefresh(t *testing
 }
 
 func TestSkillBuffElementalFallDownSendsYiweiPostCastStatusRefresh(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 133)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -416,7 +416,7 @@ func TestSkillBuffElementalFallDownSendsYiweiPostCastStatusRefresh(t *testing.T)
 }
 
 func TestSkillBuffEarthBindSendsYiweiPostCastStatusRefresh(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 157)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -574,7 +574,7 @@ func TestSkillBuffOppositeMoveSpeedSendsYiweiPostCastStatusRefresh(t *testing.T)
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			disablePlayerDebuffMRForStatusTest(t, tt.castSkillID)
+			fixStatusRoll(t, 0)
 			ws := world.NewState()
 			caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 				SessionID: 1,
@@ -636,7 +636,7 @@ func TestSkillBuffSlowFamilySkipsBraveSpeedFiveTargetLikeJava(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			disablePlayerDebuffMRForStatusTest(t, tt.skillID)
+			fixStatusRoll(t, 0)
 			ws := world.NewState()
 			caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 				SessionID: 1,
@@ -687,7 +687,7 @@ func TestSkillBuffSlowFamilySkipsHasteItemEquippedTargetLikeJava(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			disablePlayerDebuffMRForStatusTest(t, tt.skillID)
+			fixStatusRoll(t, 0)
 			ws := world.NewState()
 			caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 				SessionID: 1,
@@ -786,7 +786,7 @@ func TestSkillBuffWindShackleSendsYiweiEffectAndPostCastStatusRefresh(t *testing
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			disablePlayerDebuffMRForStatusTest(t, 167)
+			fixStatusRoll(t, 0)
 			ws := world.NewState()
 			caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 				SessionID: 1,

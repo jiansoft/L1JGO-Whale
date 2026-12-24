@@ -437,7 +437,7 @@ func (s *SkillSystem) ApplyGMBuff(player *world.PlayerInfo, skillID int32) bool 
 	s.sendBuffIcon(player, skillID, dur)
 	handler.SendPlayerStatus(player.Session, player)
 	// 負重強化：套用時更新負重
-	if skillID == 14 || skillID == 218 {
+	if skillID == 14 {
 		handler.SendWeightUpdate(player.Session, player)
 	}
 	return true
@@ -461,7 +461,7 @@ func (s *SkillSystem) ApplyGMBuffWithDuration(player *world.PlayerInfo, skillID 
 	s.sendBuffIcon(player, skillID, dur)
 	handler.SendPlayerStatus(player.Session, player)
 	// 負重強化：套用時更新負重
-	if skillID == 14 || skillID == 218 {
+	if skillID == 14 {
 		handler.SendWeightUpdate(player.Session, player)
 	}
 	return true

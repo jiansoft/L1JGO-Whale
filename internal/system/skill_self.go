@@ -40,13 +40,17 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 	case 2: // 日光術
 		// 有持續時間但無屬性變化，由 applyBuffEffect 處理
 
-	case 13, 72: // 無所遁形術 / 強力無所遁形術 — 揭示附近隱身玩家
+	case 13, skillCounterDetection: // 無所遁形術 / 強力無所遁形術 — 揭示附近隱身玩家
 		// Java 參考: L1SkillUse.detection() — 移除 buff 60（隱身術）和 97（暗影閃避）
 		// 注意: Java 會跳過 GM 隱身（isGmInvis）。
 		for _, tgt := range nearby {
-			if tgt.CharID != player.CharID && !isGMInvisible(tgt) {
-				s.CancelInvisibility(tgt)
+			if tgt.CharID == player.CharID || isGMInvisible(tgt) {
+				continue
 			}
+			if skill.SkillID == skillCounterDetection && s.scorchedByDetection(player, tgt) {
+				s.magicHitPlayer(sess, player, tgt, skill, nearby)
+			}
+			s.CancelInvisibility(tgt)
 		}
 		// 施法者自己若在隱身中也會被揭示
 		if !isGMInvisible(player) {
@@ -191,40 +195,7 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 
 	// 自身範圍治療
 	if skill.Type == 16 && (skill.DamageValue > 0 || skill.DamageDice > 0) {
-		casterINT := int(player.Intel)
-		casterLawful := int(player.Lawful)
-
-		if skill.Area == -1 {
-			heal := int32(s.deps.Scripting.CalcHeal(skill.DamageValue, skill.DamageDice, skill.DamageDiceCount, casterINT, casterLawful, 10))
-			heal = s.applyElfWaterHealingModifiers(player, heal)
-			applyPlayerHealDeltaLikeJava(s.deps, player, heal)
-			// Java L1SkillUse.isInTarget() 877-880：target_to=8 (TARGET_TO_PARTY) 只對隊伍成員生效，自己永遠通過 671-676。
-			// 目前僅 164 NATURES_BLESSING 屬 target_to=8 + type=16；非隊員 nearby 不應受惠。
-			var partyMembers map[int32]bool
-			if skill.TargetTo == 8 {
-				if party := s.deps.World.Parties.GetParty(player.CharID); party != nil {
-					partyMembers = make(map[int32]bool, len(party.Members))
-					for _, mid := range party.Members {
-						partyMembers[mid] = true
-					}
-				}
-			}
-			for _, p := range nearby {
-				if p.SessionID == sess.ID {
-					continue
-				}
-				if skill.TargetTo == 8 && (partyMembers == nil || !partyMembers[p.CharID]) {
-					continue
-				}
-				h := int32(s.deps.Scripting.CalcHeal(skill.DamageValue, skill.DamageDice, skill.DamageDiceCount, casterINT, casterLawful, 10))
-				h = s.applyElfWaterHealingModifiers(p, h)
-				applyPlayerHealDeltaLikeJava(s.deps, p, h)
-			}
-		} else {
-			heal := int32(s.deps.Scripting.CalcHeal(skill.DamageValue, skill.DamageDice, skill.DamageDiceCount, casterINT, casterLawful, 10))
-			heal = s.applyElfWaterHealingModifiers(player, heal)
-			applyPlayerHealDeltaLikeJava(s.deps, player, heal)
-		}
+		s.healAround(player, skill, nearby)
 	}
 
 	// 自身範圍 AoE 傷害（龍捲風 53、震裂術 62、冰雪颶風 80 等）
@@ -248,7 +219,7 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 	}
 
 	// 負重強化：套用時立即更新負重顯示
-	if skill.SkillID == 14 || skill.SkillID == 218 {
+	if skill.SkillID == 14 {
 		handler.SendWeightUpdate(sess, player)
 	}
 
@@ -261,4 +232,37 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 		handler.SendServerMessage(sess, uint16(skill.SysMsgHappen))
 	}
 	s.sendYiweiPostCastStatusRefresh(player)
+}
+
+// scorchedByDetection 回報強力無所遁形術會不會燒傷這個人：躲在旁邊的人，或攻城戰範圍內的敵對血盟；安全區內不會。
+func (s *SkillSystem) scorchedByDetection(caster, target *world.PlayerInfo) bool {
+	return !target.Dead && (handler.IsSkillInvisible(target) || s.warFoe(caster, target, target.X, target.Y, target.MapID)) &&
+		!s.inSafetyZone(caster, target)
+}
+
+// healAround 施放以自己為中心的治癒魔法。體力回復術補畫面內同血盟的人與自己的寵物、召喚獸，施法者自己不補；
+// 生命的祝福補自己與隊友；其他的只補自己（l1j-tw L1SkillUse.isTarget）。
+func (s *SkillSystem) healAround(player *world.PlayerInfo, skill *data.SkillInfo, nearby []*world.PlayerInfo) {
+	heals := func(p *world.PlayerInfo) bool {
+		switch {
+		case skill.SkillID == skillHealAll:
+			return p.CharID != player.CharID && sameClan(player, p)
+		case p.CharID == player.CharID:
+			return true
+		}
+		return skill.Area < 0 && sameParty(s.deps.World, player, p)
+	}
+	for _, p := range nearby {
+		if heals(p) {
+			applyPlayerHealDeltaLikeJava(s.deps, p, s.applyElfWaterHealingModifiers(p, s.rollHeal(player, skill)))
+		}
+	}
+	if skill.SkillID != skillHealAll {
+		return
+	}
+	for _, c := range nearbyCompanions(s.deps.World, player.X, player.Y, player.MapID, player.ShowID) {
+		if c.ownerID == player.CharID {
+			s.restoreCompanion(player, skill, c)
+		}
+	}
 }

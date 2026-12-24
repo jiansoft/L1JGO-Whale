@@ -33,7 +33,6 @@ func TestSkillHelpersTolerateMissingTargets(t *testing.T) {
 		"暈眩隱藏目標":     func() { shockStunHiddenNpcTargetBlocked(nil) },
 		"暈眩拒絕目標":     func() { shockStunRejectedNpcTargetBeforeConsume(nil) },
 		"暈眩機率":       func() { shockStunNpcProbabilityTargetFailure(nil) },
-		"龍騎機率":       func() { calcDragonKnightDebuffProbability(nil, nil, skill) },
 		"雷擊束縛":       func() { s.applyThunderGrabBind(nil, p) },
 		"屠宰者玩家":      func() { s.executeFoeSlayerOnPlayer(p.Session, p, skill, nil, nil) },
 		"屠宰者怪物":      func() { s.executeFoeSlayerOnNpc(p.Session, p, skill, nil, nil) },

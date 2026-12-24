@@ -62,8 +62,8 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 
 	attacker.Heading = handler.CalcHeading(attacker.X, attacker.Y, target.X, target.Y)
 
-	// 目標絕對屏障：免疫所有傷害（Java: L1AttackPc.dmg0 — AbsoluteBarrier 返回 true）
-	if target.AbsoluteBarrier {
+	// 開著絕對屏障或被冰凍的人不會受傷
+	if playerDamageBlockedBySkm0LikeJava(target) {
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
 		for _, viewer := range nearby {
 			handler.SendAttackPacket(viewer.Session, attacker.CharID, target.CharID, 0, attacker.Heading)
@@ -189,12 +189,6 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 		handler.SendDamageNumbers(attacker.Session, target.CharID, damage)
 	}
 
-	// 疼痛的歡愉（218）：攻擊者持有 buff 時依 target 既有失血量反傷攻擊者
-	// Java `L1PcInstance.receiveDamage:2737-2773` 在 PC→PC 所有傷害源（含 melee）觸發
-	if damage > 0 && s.deps.Skill != nil {
-		s.deps.Skill.ApplyJoyOfPainBacklash(attacker, target, nearby)
-	}
-
 	if damage > 0 {
 		hurtPlayer(s.deps, target, int32(damage))
 		handler.SendHpUpdate(target.Session, target)
@@ -246,8 +240,8 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 		return
 	}
 
-	// 目標絕對屏障：免疫所有傷害
-	if target.AbsoluteBarrier {
+	// 開著絕對屏障或被冰凍的人不會受傷
+	if playerDamageBlockedBySkm0LikeJava(target) {
 		handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, 0, attacker.Heading,
 			attacker.X, attacker.Y, target.X, target.Y)
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
@@ -328,12 +322,6 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	// 浮動傷害數字（PvP 遠程）
 	if attacker.AttackView {
 		handler.SendDamageNumbers(attacker.Session, target.CharID, damage)
-	}
-
-	// 疼痛的歡愉（218）：攻擊者持有 buff 時依 target 既有失血量反傷攻擊者
-	// Java `L1PcInstance.receiveDamage:2737-2773` 在 PC→PC 所有傷害源（含 ranged）觸發
-	if damage > 0 && s.deps.Skill != nil {
-		s.deps.Skill.ApplyJoyOfPainBacklash(attacker, target, nearby)
 	}
 
 	if damage > 0 {

@@ -1,8 +1,6 @@
 package handler
 
 import (
-	"math"
-
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -69,14 +67,7 @@ func HandleSelectList(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	// Validate NPC exists and is within range (Java: abs dx/dy <= 5)
-	npc := deps.World.GetNpc(npcObjID)
-	if npc == nil {
-		return
-	}
-	dx := int32(math.Abs(float64(player.X - npc.X)))
-	dy := int32(math.Abs(float64(player.Y - npc.Y)))
-	if dx > 5 || dy > 5 {
+	if !nearNpc(player, deps.World.GetNpc(npcObjID)) {
 		return
 	}
 

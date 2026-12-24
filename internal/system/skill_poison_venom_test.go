@@ -52,7 +52,7 @@ func TestSkillPoisonVenomDragonLifeEyeBlocksPoison(t *testing.T) {
 }
 
 func TestSkillPoisonVenomCursePoisonRespectsPlayerPoisonResistance(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 11)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,

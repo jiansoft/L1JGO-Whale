@@ -1,28 +1,31 @@
 package system
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/world"
+)
 
 func TestSkillArmorBreakProbabilityUsesJavaConfiguredChances(t *testing.T) {
-	tests := []struct {
-		name         string
-		attackLevel  int
-		defenseLevel int
-		baseInt      int
-		want         int
+	skill := &data.SkillInfo{SkillID: skillArmorBreak}
+	for _, tt := range []struct {
+		name               string
+		attacker, defender int16
+		intel, want        int
 	}{
-		{name: "攻方等級較高", attackLevel: 51, defenseLevel: 50, baseInt: 18, want: 60},
-		{name: "攻防等級相同", attackLevel: 50, defenseLevel: 50, baseInt: 18, want: 40},
-		{name: "攻方等級較低", attackLevel: 49, defenseLevel: 50, baseInt: 18, want: 20},
-		{name: "INT 25 追加 Java 加成", attackLevel: 51, defenseLevel: 50, baseInt: 25, want: 61},
-		{name: "INT 45 追加 Java 上限加成", attackLevel: 51, defenseLevel: 50, baseInt: 45, want: 65},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := armorBreakProbabilityByLevel(tt.attackLevel, tt.defenseLevel, tt.baseInt)
-			if got != tt.want {
-				t.Fatalf("破壞盔甲成功率未對齊 Java：got=%d want=%d", got, tt.want)
-			}
-		})
+		{"攻方等級較高", 51, 50, 18, 60},
+		{"攻防等級相同", 50, 50, 18, 40},
+		{"攻方等級較低", 49, 50, 18, 20},
+		{"智力 25", 51, 50, 25, 62},
+		{"智力 45", 51, 50, 45, 73},
+	} {
+		caster := &world.PlayerInfo{Level: tt.attacker, Intel: int16(tt.intel)}
+		if got := playerStatusChance(caster, &world.PlayerInfo{Level: tt.defender, MR: 200}, skill); got != tt.want {
+			t.Errorf("%s：對玩家的成功率 %d，應為 %d", tt.name, got, tt.want)
+		}
+		if got := npcStatusChance(caster, &world.NpcInfo{Level: tt.defender, MR: 200}, skill); got != tt.want {
+			t.Errorf("%s：對怪物的成功率 %d，應為 %d", tt.name, got, tt.want)
+		}
 	}
 }

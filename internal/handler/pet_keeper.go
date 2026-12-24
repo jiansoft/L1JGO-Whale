@@ -44,9 +44,8 @@ func SendPetList(sess *net.Session, npcObjID int32, pets []PetListEntry) {
 }
 
 // handlePetWithdraw 解析領取清單的回應，每一項是 [D 項圈][D 數量]。
-func handlePetWithdraw(sess *net.Session, r *packet.Reader, count int, player *world.PlayerInfo, npc *world.NpcInfo, deps *Deps) {
-	if deps.PetLife == nil || count > 100 || npc.MapID != player.MapID || npc.ShowID != player.ShowID ||
-		chebyshevDist(player.X, player.Y, npc.X, npc.Y) > 5 {
+func handlePetWithdraw(sess *net.Session, r *packet.Reader, count int, player *world.PlayerInfo, deps *Deps) {
+	if deps.PetLife == nil || count > 100 {
 		return
 	}
 	cancelTradeIfActive(player, deps)

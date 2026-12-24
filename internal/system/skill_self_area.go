@@ -4,7 +4,6 @@ import (
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -12,10 +11,13 @@ func isSelfAreaAttackSkill(skill *data.SkillInfo) bool {
 	return skill.Type == 64 && skill.Area > 0 && (skill.DamageValue > 0 || skill.DamageDice > 0)
 }
 
+// executeSelfAreaAttackSkill 是以施法者為中心的範圍攻擊魔法。玩家與別人的寵物、召喚獸不會被波及，
+// 只有攻城戰範圍內的敵對血盟例外（l1j-tw L1SkillUse.isTarget）。
 func (s *SkillSystem) executeSelfAreaAttackSkill(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, nearby []*world.PlayerInfo) {
 	targets := make([]handler.RangeSkillTarget, 0, 8)
 	for _, target := range nearby {
-		if target.CharID == player.CharID || target.Dead {
+		if target.Dead || isGMInvisible(target) || !s.warFoe(player, target, target.X, target.Y, target.MapID) ||
+			s.inSafetyZone(player, target) {
 			continue
 		}
 		if chebyshevDist(player.X, player.Y, target.X, target.Y) > int32(skill.Area) {
@@ -27,10 +29,9 @@ func (s *SkillSystem) executeSelfAreaAttackSkill(sess *net.Session, player *worl
 		if s.tryCounterMagic(target, skill.SkillID) {
 			continue
 		}
-		res := s.deps.Scripting.CalcSkillDamage(s.buildPlayerSkillDamageContext(player, target, skill))
-		dmg := int32(res.Damage)
-		applied := s.applySelfAreaSkillDamageToPlayerNoVisual(sess, player, target, skill, dmg, nearby)
-		targets = append(targets, handler.RangeSkillTarget{ObjectID: target.CharID, Hit: applied > 0, Damage: applied})
+		dmg := s.magicHitPlayer(sess, player, target, skill, nearby)
+		targets = append(targets, handler.RangeSkillTarget{ObjectID: target.CharID, Hit: dmg > 0, Damage: dmg})
+		s.freezePlayerWithSkill(player, target, skill)
 	}
 
 	for _, npc := range s.deps.World.GetNearbyNpcsInShow(player.X, player.Y, player.MapID, player.ShowID) {
@@ -49,6 +50,9 @@ func (s *SkillSystem) executeSelfAreaAttackSkill(sess *net.Session, player *worl
 	}
 
 	for _, c := range s.companionsInBlast(player, skill, player.X, player.Y, 0) {
+		if !s.warFoe(player, s.deps.World.GetByCharID(c.ownerID), c.x, c.y, c.mapID) {
+			continue
+		}
 		dmg := s.hurtCompanionWithSkill(sess, player, skill, c, nearby)
 		targets = append(targets, handler.RangeSkillTarget{ObjectID: c.id, Hit: dmg > 0, Damage: dmg})
 	}
@@ -68,79 +72,19 @@ func (s *SkillSystem) executeSelfAreaAttackSkill(sess *net.Session, player *worl
 	}
 }
 
-func (s *SkillSystem) applySelfAreaSkillDamageToPlayerNoVisual(sess *net.Session, player, target *world.PlayerInfo, skill *data.SkillInfo, dmg int32, nearby []*world.PlayerInfo) int32 {
-	if dmg < 0 {
-		dmg = 0
-	}
-	if target.AbsoluteBarrier {
-		dmg = 0
-	}
-	dmg = applyImmuneToHarmDamage(target, dmg)
-	dmg = applyDragonEyeMagicDamageReductionLikeYiwei(target, dmg, world.RandInt(100), nearby)
-	dmg = s.applyCounterMirrorMagicDamage(player, target, dmg, world.RandInt(100), nearby)
-
-	if player.AttackView {
-		handler.SendDamageNumbers(sess, target.CharID, dmg)
-	}
-	if dmg <= 0 {
-		return 0
-	}
-	if s.deps.PvP != nil {
-		s.deps.PvP.TriggerPinkName(player, target)
-	}
-
-	if target.Sleeped {
-		breakPlayerSleepBySkill(target)
-	}
-
-	s.applyJoyOfPainBacklash(player, target, nearby)
-
-	hurtPlayer(s.deps, target, dmg)
-	if target.HP <= 0 {
-		if s.deps.Death != nil {
-			s.deps.Death.KillPlayerBy(target, player)
-		}
-		return dmg
-	}
-	sendHpUpdate(target.Session, target)
-	return dmg
+// magicHitPlayer 結算不另外播放命中畫面的魔法對玩家的傷害，回傳造成的傷害。
+func (s *SkillSystem) magicHitPlayer(sess *net.Session, player, target *world.PlayerInfo, skill *data.SkillInfo, nearby []*world.PlayerInfo) int32 {
+	res := s.deps.Scripting.CalcSkillDamage(s.buildPlayerSkillDamageContext(player, target, skill))
+	dmg := s.reduceSkillDamage(player, target, skill, int32(res.Damage), nearby)
+	s.clearShockStunEraseMagic(target) // 魔法消除挨了攻擊魔法就解除
+	return s.hurtPlayerWithSkill(sess, player, target, dmg)
 }
 
+// calcSelfAreaSkillNpcDamage 是以施法者為中心的範圍攻擊魔法對怪物的傷害，與手上的武器無關。
 func (s *SkillSystem) calcSelfAreaSkillNpcDamage(player *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) int32 {
-	ctx := scripting.SkillDamageContext{
-		SkillID:                  int(skill.SkillID),
-		DamageValue:              skill.DamageValue,
-		DamageDice:               skill.DamageDice,
-		DamageDiceCount:          skill.DamageDiceCount,
-		SkillLevel:               skill.SkillLevel,
-		Attr:                     skill.Attr,
-		AttackerLevel:            int(player.Level),
-		AttackerSTR:              int(player.Str),
-		AttackerBaseSTR:          calcPlayerBaseStrLikeJava(player),
-		AttackerDEX:              int(player.Dex),
-		AttackerBaseDEX:          calcPlayerBaseDexLikeJava(player),
-		AttackerINT:              int(player.Intel),
-		AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
-		AttackerWIS:              int(player.Wis),
-		AttackerSP:               int(player.SP),
-		AttackerTrueSP:           calcPlayerTrueSPLikeJava(player),
-		AttackerFullSP:           calcPlayerSPLikeJava(player),
-		AttackerDmgMod:           int(player.DmgMod),
-		AttackerHitMod:           int(player.HitMod),
-		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
-		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
-		AttackerMagicCrit:        int(player.MagicCritical),
-		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-		TargetAC:                 npc.CurrentAC(),
-		TargetLevel:              int(npc.Level),
-		TargetMR:                 npc.CurrentMR(),
-		TargetFireRes:            int(npc.FireRes),
-		TargetWaterRes:           int(npc.WaterRes),
-		TargetWindRes:            int(npc.WindRes),
-		TargetEarthRes:           int(npc.EarthRes),
-	}
-	res := s.deps.Scripting.CalcSkillDamage(ctx)
-	return int32(res.Damage)
+	ctx := s.skillContextOnNpc(player, npc, skill)
+	ctx.AttackerWeapon = 0
+	return int32(s.deps.Scripting.CalcSkillDamage(ctx).Damage)
 }
 
 func (s *SkillSystem) applySelfAreaSkillDamageToNpcNoVisual(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo, dmg int32, nearby []*world.PlayerInfo) {

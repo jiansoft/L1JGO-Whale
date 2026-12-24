@@ -7,7 +7,7 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
-func TestSkillIllusionistStatusMindBreakPlayerUsesJavaDamageAndDrainsMP(t *testing.T) {
+func TestMindBreakHurtsByWisdomAndDrainsMana(t *testing.T) {
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -51,12 +51,13 @@ func TestSkillIllusionistStatusMindBreakPlayerUsesJavaDamageAndDrainsMP(t *testi
 	if target.MP != 15 {
 		t.Fatalf("心靈破壞應扣目標 5 MP，MP=%d", target.MP)
 	}
-	if target.HP != 43 {
-		t.Fatalf("心靈破壞應使用 Java SP*3.8 傷害，HP=%d", target.HP)
+	if target.HP != 50 {
+		t.Fatalf("心靈破壞的傷害應是施法者精神 10 的 5 倍，HP=%d", target.HP)
 	}
 }
 
 func TestSkillIllusionistStatusConfusionSilencesPlayerTarget(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -98,8 +99,8 @@ func TestSkillIllusionistStatusConfusionSilencesPlayerTarget(t *testing.T) {
 }
 
 func TestSkillIllusionistStatusPhantasmSleepsPlayerTarget(t *testing.T) {
-	// PHANTASM 已加入 playerDebuffSkills，需停用 MR 機率以避免測試 flaky。
-	disablePlayerDebuffMRForStatusTest(t, 212)
+	// 成功率另外測，這裡固定擲骰以避免測試 flaky。
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,

@@ -13,21 +13,7 @@ func TestShockStunAndWeaknessBounds(t *testing.T) {
 	w := newFullWorld(t)
 	caster, target := w.player(t, 1, "甲"), w.player(t, 2, "乙")
 	npc := w.npc(t, 45005, caster.X+1, caster.Y)
-	for _, c := range []struct {
-		level, targetLevel, intel, hit, resist int16
-	}{{1, 99, 3, -500, 0}, {50, 50, 30, 0, 0}, {99, 1, 50, 500, 0}, {99, 1, 127, 0, 500}} {
-		caster.Level, target.Level, npc.Level = c.level, c.targetLevel, c.targetLevel
-		caster.Intel, caster.OriginalMagicHit, target.RegistStun = c.intel, c.hit, c.resist
-		for _, p := range []int{shockStunPlayerProbability(caster, target), shockStunNpcProbability(caster, npc)} {
-			if p < 0 || p > 100 {
-				t.Fatalf("%+v：機率 %d", c, p)
-			}
-		}
-		w.skill.calcArmorBreakProb(caster, target)
-		w.skill.calcArmorBreakProbNpc(caster, npc)
-		w.skill.checkShockStunNpcSuccess(caster, npc)
-	}
-	if shockStunPlayerProbability(nil, target)+shockStunNpcProbability(caster, nil)+shockStunNpcCasterProbability(nil, target, 0) != 0 {
+	if shockStunNpcCasterProbability(nil, target, 0) != 0 {
 		t.Fatal("缺少對象機率應為 0")
 	}
 	if p := shockStunNpcCasterProbability(npc, target, -1); p < 0 || p > 100 {

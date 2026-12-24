@@ -221,11 +221,11 @@ func MaxWeight(str, con int16) int32 {
 }
 
 // PlayerMaxWeight 計算角色的有效最大負重（含 buff 加成與娃娃加成）。
-// Java: L1PcInstance.getMaxWeight() — weightReductionByMagic = 180（buff 14 / 218）+ Doll_Weight 系列。
+// Java: L1PcInstance.getMaxWeight() — weightReductionByMagic = 180（負重強化）+ Doll_Weight 系列。
 func PlayerMaxWeight(p *PlayerInfo) int32 {
 	base := MaxWeight(p.Str, p.Con)
 	base += base * int32(p.EquipWeightPct) / 100
-	if p.HasBuff(14) || p.HasBuff(218) {
+	if p.HasBuff(14) {
 		base += 180
 	}
 	base += p.WeightBonus

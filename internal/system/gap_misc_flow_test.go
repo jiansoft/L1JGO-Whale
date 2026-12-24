@@ -63,7 +63,7 @@ func TestCreateZombieByClassAndCharisma(t *testing.T) {
 		resetPlayer(p, c.class)
 		p.Level, p.Cha = c.level, c.cha
 		corpse := w.npc(t, 45005, p.X+1, p.Y)
-		corpse.Dead = true
+		corpse.Dead, corpse.DeleteTimer = true, 50
 		before := len(w.deps.World.GetSummonsByOwner(p.CharID))
 		s.ExecuteCreateZombie(p.Session, p, skill, corpse.ID)
 		after := len(w.deps.World.GetSummonsByOwner(p.CharID))

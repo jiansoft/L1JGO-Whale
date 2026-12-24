@@ -310,7 +310,7 @@ func containsSkillEffect(packets [][]byte, objectID, gfxID int32) bool {
 	return false
 }
 
-func TestSkillDamageHealSelfAreaAttackDamagesNearbyPlayersAndNpcs(t *testing.T) {
+func TestSelfAreaAttackHurtsMonstersNotBystanders(t *testing.T) {
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -327,17 +327,6 @@ func TestSkillDamageHealSelfAreaAttackDamagesNearbyPlayersAndNpcs(t *testing.T) 
 		CharID:    1002,
 		Name:      "near",
 		X:         102,
-		Y:         100,
-		MapID:     4,
-		HP:        100,
-		MaxHP:     100,
-	})
-	farPlayer := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 3,
-		Session:   newSkillTestSession(t, 3),
-		CharID:    1003,
-		Name:      "far",
-		X:         120,
 		Y:         100,
 		MapID:     4,
 		HP:        100,
@@ -371,11 +360,8 @@ func TestSkillDamageHealSelfAreaAttackDamagesNearbyPlayersAndNpcs(t *testing.T) 
 
 	s.executeSelfSkill(caster.Session, caster, skill)
 
-	if nearPlayer.HP >= 100 {
-		t.Fatalf("範圍攻擊應傷害附近玩家，HP=%d", nearPlayer.HP)
-	}
-	if farPlayer.HP != 100 {
-		t.Fatalf("範圍外玩家不應受傷，HP=%d", farPlayer.HP)
+	if nearPlayer.HP != 100 {
+		t.Fatalf("以自己為中心的範圍魔法不應波及附近玩家，HP=%d", nearPlayer.HP)
 	}
 	if caster.HP != 100 {
 		t.Fatalf("攻擊型範圍技能不應傷害施法者自己，HP=%d", caster.HP)
@@ -575,28 +561,8 @@ func TestSelfAreaAttackSkillSkipsTargetsBehindWall(t *testing.T) {
 		Y:         100,
 		MapID:     900,
 	})
-	frontPlayer := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "front",
-		X:         101,
-		Y:         100,
-		MapID:     900,
-		HP:        100,
-		MaxHP:     100,
-	})
-	behindWallPlayer := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 3,
-		Session:   newSkillTestSession(t, 3),
-		CharID:    1003,
-		Name:      "behind_wall_player",
-		X:         104,
-		Y:         100,
-		MapID:     900,
-		HP:        100,
-		MaxHP:     100,
-	})
+	frontNpc := &world.NpcInfo{ID: 2002, Name: "front", X: 101, Y: 100, MapID: 900, HP: 100, MaxHP: 100}
+	ws.AddNpc(frontNpc)
 	behindWallNpc := &world.NpcInfo{
 		ID:    2001,
 		Name:  "behind_wall_npc",
@@ -625,11 +591,8 @@ func TestSelfAreaAttackSkillSkipsTargetsBehindWall(t *testing.T) {
 
 	s.executeSelfSkill(caster.Session, caster, skill)
 
-	if frontPlayer.HP >= 100 {
-		t.Fatalf("牆前範圍玩家應該受到傷害，HP=%d", frontPlayer.HP)
-	}
-	if behindWallPlayer.HP != 100 {
-		t.Fatalf("牆後範圍玩家不應該被打到，HP=%d", behindWallPlayer.HP)
+	if frontNpc.HP >= 100 {
+		t.Fatalf("牆前範圍 NPC 應該受到傷害，HP=%d", frontNpc.HP)
 	}
 	if behindWallNpc.HP != 100 {
 		t.Fatalf("牆後範圍 NPC 不應該被打到，HP=%d", behindWallNpc.HP)
@@ -670,64 +633,31 @@ func TestSkillDamageHealSingleHealCapsAtMaxHP(t *testing.T) {
 	}
 }
 
-func TestSkillDamageHealHealAllHealsNearbyPlayers(t *testing.T) {
+// 體力回復術只補同血盟的人，不補施法者自己。
+func TestHealAllHealsClanMatesOnly(t *testing.T) {
 	ws := world.NewState()
-	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 1,
-		Session:   newSkillTestSession(t, 1),
-		CharID:    1001,
-		Name:      "caster",
-		X:         100,
-		Y:         100,
-		MapID:     4,
-		HP:        50,
-		MaxHP:     100,
-	})
-	nearPlayer := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "near",
-		X:         103,
-		Y:         100,
-		MapID:     4,
-		HP:        50,
-		MaxHP:     100,
-	})
-	farPlayer := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 3,
-		Session:   newSkillTestSession(t, 3),
-		CharID:    1003,
-		Name:      "far",
-		X:         130,
-		Y:         100,
-		MapID:     4,
-		HP:        50,
-		MaxHP:     100,
-	})
+	add := func(id int32, clan, x int32) *world.PlayerInfo {
+		return addSkillTestPlayer(ws, &world.PlayerInfo{
+			SessionID: uint64(id), Session: newSkillTestSession(t, uint64(id)), CharID: 1000 + id, ClanID: clan, X: x, Y: 100, MapID: 4, HP: 50, MaxHP: 100,
+		})
+	}
+	caster, mate := add(1, 7, 100), add(2, 7, 103)
+	stranger, loner, far := add(3, 8, 101), add(4, 0, 102), add(5, 7, 130)
 	s := newSkillTestSystem(t, ws)
-	skill := &data.SkillInfo{
-		SkillID:         49,
-		SkillLevel:      7,
-		Target:          "none",
-		Type:            16,
-		DamageValue:     20,
-		DamageDice:      1,
-		DamageDiceCount: 1,
-		Area:            -1,
-		ActionID:        19,
-		CastGfx:         759,
-	}
 
-	s.executeSelfSkill(caster.Session, caster, skill)
+	s.executeSelfSkill(caster.Session, caster, &data.SkillInfo{
+		SkillID: skillHealAll, SkillLevel: 7, Target: "none", Type: 16, DamageValue: 20, DamageDice: 1, DamageDiceCount: 1, Area: -1, ActionID: 19, CastGfx: 759,
+	})
 
-	if caster.HP <= 50 {
-		t.Fatalf("全部治癒術應治癒施法者，HP=%d", caster.HP)
-	}
-	if nearPlayer.HP <= 50 {
-		t.Fatalf("全部治癒術應治癒附近玩家，HP=%d", nearPlayer.HP)
-	}
-	if farPlayer.HP != 50 {
-		t.Fatalf("全部治癒術不應治癒範圍外玩家，HP=%d", farPlayer.HP)
+	for _, tt := range []struct {
+		name   string
+		player *world.PlayerInfo
+		healed bool
+	}{
+		{"施法者", caster, false}, {"同血盟的人", mate, true}, {"別的血盟", stranger, false}, {"沒有血盟的人", loner, false}, {"畫面外的盟友", far, false},
+	} {
+		if got := tt.player.HP > 50; got != tt.healed {
+			t.Errorf("%s：HP=%d", tt.name, tt.player.HP)
+		}
 	}
 }

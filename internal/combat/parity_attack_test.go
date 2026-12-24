@@ -47,7 +47,8 @@ func TestParityClassFeature(t *testing.T) {
 				t.Fatalf("get_ac_defense_max(%d,%d)：Go=%d Lua=%d", class, v, got, want)
 			}
 			want = int(lua.LVAsNumber(callLegacy(L, "get_magic_level", lua.LNumber(class), lua.LNumber(v))))
-			if got := MagicLevel(class, v); got != want {
+			// 法師與幻術士已刻意改成 l1j-tw 的係數，見 TestMagicLevel。
+			if got := MagicLevel(class, v); got != want && class != 3 && class != 6 {
 				t.Fatalf("get_magic_level(%d,%d)：Go=%d Lua=%d", class, v, got, want)
 			}
 			for seed := int64(0); seed < 3; seed++ {

@@ -101,15 +101,10 @@ func applyEREvasion(isHit bool, dodge int) bool {
 }
 
 var (
-	intCrit     [maxIndex + 1]int
 	intMagicHit [maxIndex + 1]int
 )
 
 func init() {
-	// INT_CRIT：35 以上 floor((x-30)/5)
-	for i := 35; i <= maxIndex; i++ {
-		intCrit[i] = (i - 30) / 5
-	}
 	// INT_MAGIC_HIT：23 起每逢 x%3==2 +1
 	v := 0
 	for i := 23; i <= maxIndex; i++ {

@@ -9,6 +9,19 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
+// dealRange 是買賣、存取倉庫、領回寵物時，和對方最遠的距離（Java: C_Result）。
+const dealRange = 5
+
+// withinDeal 回報玩家離這個位置的 NPC 或擺攤的人夠不夠近，可以買賣。
+func withinDeal(p *world.PlayerInfo, x, y int32, mapID int16, showID int32) bool {
+	return p.MapID == mapID && p.ShowID == showID && chebyshevDist(p.X, p.Y, x, y) <= dealRange
+}
+
+// nearNpc 回報 NPC 是否還在，而且離玩家夠近。
+func nearNpc(p *world.PlayerInfo, npc *world.NpcInfo) bool {
+	return npc != nil && withinDeal(p, npc.X, npc.Y, npc.MapID, npc.ShowID)
+}
+
 // HandleBuySell processes C_BUY_SELL (opcode 161) — player confirms a shop transaction.
 // Java name: C_Result. Handles buy (0), sell (1), and warehouse operations (2-9).
 func HandleBuySell(sess *net.Session, r *packet.Reader, deps *Deps) {
@@ -16,16 +29,21 @@ func HandleBuySell(sess *net.Session, r *packet.Reader, deps *Deps) {
 	resultType := r.ReadC()
 	count := int(r.ReadH())
 
+	player := deps.World.GetBySession(sess.ID)
+	if player == nil {
+		return
+	}
+	npc := deps.World.GetNpc(npcObjID)
+
 	// 強化物品商店與寵物保管所共用類型 12 的清單視窗
 	if resultType == 12 {
-		player, npc := deps.World.GetBySession(sess.ID), deps.World.GetNpc(npcObjID)
-		if player == nil || npc == nil {
+		if !nearNpc(player, npc) {
 			return
 		}
 		if deps.PowerItems != nil && len(deps.PowerItems.Get(npc.NpcID)) > 0 {
 			handlePowerItemBuy(sess, r, count, player, npc, deps)
 		} else {
-			handlePetWithdraw(sess, r, count, player, npc, deps)
+			handlePetWithdraw(sess, r, count, player, deps)
 		}
 		return
 	}
@@ -33,12 +51,12 @@ func HandleBuySell(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// Warehouse operations (resultType 2-9) route through warehouse handler.
 	// Must check BEFORE NPC/shop lookup — warehouse NPCs have no shop data.
 	if resultType >= 2 {
-		HandleWarehouseResult(sess, r, resultType, count, deps)
+		if count == 0 || nearNpc(player, npc) { // 筆數 0 是按下取消，血盟倉庫要解除鎖定
+			HandleWarehouseResult(sess, r, resultType, count, deps)
+		}
 		return
 	}
-
-	player := deps.World.GetBySession(sess.ID)
-	if player == nil {
+	if npc != nil && !nearNpc(player, npc) {
 		return
 	}
 
@@ -50,11 +68,11 @@ func HandleBuySell(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	npc := deps.World.GetNpc(npcObjID)
 	if npc == nil {
 		// 目標不是 NPC → 檢查是否為個人商店玩家
 		shopPlayer := deps.World.GetByCharID(npcObjID)
-		if shopPlayer != nil && shopPlayer.PrivateShop {
+		if shopPlayer != nil && shopPlayer.PrivateShop &&
+			withinDeal(player, shopPlayer.X, shopPlayer.Y, shopPlayer.MapID, shopPlayer.ShowID) {
 			switch resultType {
 			case 0:
 				HandlePrivateShopBuy(sess, r, count, player, shopPlayer, deps)

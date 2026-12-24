@@ -107,28 +107,23 @@ func TestMeleeDamageUsesBaseStrengthBonusLikeYiwei(t *testing.T) {
 	}
 }
 
-func TestMagicDamageDoesNotRollTrueSPDiceLikeYiwei(t *testing.T) {
+func TestMagicDamageRollsOnlyItsOwnDice(t *testing.T) {
 	engine := newStatCombatTestEngine(t)
 	ctx := SkillDamageContext{
-		SkillID:           10,
-		DamageValue:       100,
-		DamageDice:        10,
-		DamageDiceCount:   0,
-		SkillLevel:        7,
-		AttackerINT:       18,
-		AttackerTrueSP:    13,
-		AttackerFullSP:    13,
-		AttackerMagicCrit: 0,
-		TargetMR:          0,
+		SkillID:         10,
+		DamageValue:     100,
+		DamageDice:      10,
+		DamageDiceCount: 0,
+		SkillLevel:      7,
+		AttackerINT:     18,
+		TargetMR:        0,
 	}
 
 	rand.Seed(17)
 	got := engine.CalcSkillDamage(ctx)
 
-	// yiwei L1MagicPc.calcMagicDiceDamage() 只擲 damageDiceCount 次；
-	// true SP 不會額外增加攻擊魔法傷害骰數。
-	if got.Damage != 156 {
-		t.Fatalf("攻擊魔法不應因 true SP 額外擲骰，got=%d want=156", got.Damage)
+	if got.Damage != 156 { // 骰子數 0 就不擲骰
+		t.Fatalf("攻擊魔法只擲 DamageDiceCount 顆骰子，got=%d want=156", got.Damage)
 	}
 }
 

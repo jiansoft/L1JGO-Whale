@@ -73,37 +73,37 @@ func TestWeightReductionRaisesMaxWeight(t *testing.T) {
 	}
 }
 
-func TestPlayerStatusProbabilityUsesResistance(t *testing.T) {
-	resists := world.PlayerInfo{RegistSustain: 1, RegistStone: 2, RegistSleep: 3, RegistFreeze: 4, RegistBlind: 5, RegistStun: 99}
-	for skillID, want := range map[int32]int{157: 1, 33: 2, 66: 3, 212: 3, 50: 4, 80: 4, 194: 4, 20: 5, 40: 5, 103: 5, 11: 0, 87: 0} {
+func TestPlayerStatusChanceUsesResistance(t *testing.T) {
+	resists := world.PlayerInfo{RegistSustain: 1, RegistStone: 2, RegistSleep: 3, RegistFreeze: 4, RegistBlind: 5, RegistStun: 6}
+	for skillID, want := range map[int32]int{157: 1, 33: 2, 66: 3, 212: 3, 50: 4, 80: 4, 194: 4, 20: 5, 40: 5, 103: 5, 11: 0, 87: 12} {
 		if got := statusResist(&resists, skillID); got != want {
 			t.Errorf("技能 %d 的耐性 %d，應為 %d", skillID, got, want)
 		}
 	}
+	// 大地屏障只看等級差：33 + 等級差 × 3
+	bind := &data.SkillInfo{SkillID: npcEarthBindSkillID, ProbabilityValue: 33, ProbabilityDice: 30}
+	stun := &data.SkillInfo{SkillID: skillShockStun, ProbabilityValue: 50}
 	for _, tt := range []struct {
 		name             string
+		skill            *data.SkillInfo
 		casterLv, target int16
 		resist           int16
 		want             int
 	}{
-		{"同等級", 50, 50, 0, 60},
-		{"扣掉耐性", 50, 50, 25, 35},
-		{"上限 90", 99, 1, 0, 90},
-		{"上限在扣耐性之後", 99, 1, 30, 90},
-		{"保底 10", 1, 99, 0, 10},
-		{"保底也扣耐性", 1, 99, 4, 6},
-		{"不低於 0", 1, 99, 30, 0},
+		{"同等級", bind, 50, 50, 0, 33},
+		{"扣掉耐性", bind, 50, 50, 25, 8},
+		{"上限 90", bind, 99, 1, 0, 90},
+		{"上限在扣耐性之後", bind, 99, 1, 30, 90},
+		{"衝擊之暈同等級", stun, 50, 50, 0, 50},
+		{"衝擊之暈高 5 級", stun, 55, 50, 0, 60},
+		{"衝擊之暈低 10 級", stun, 40, 50, 0, 30},
+		{"昏迷耐性加倍扣", stun, 50, 50, 10, 30},
 	} {
 		caster := &world.PlayerInfo{Level: tt.casterLv, Intel: 10}
-		target := &world.PlayerInfo{Level: tt.target, RegistStone: tt.resist}
-		if got := playerStatusProbability(caster, target, 33); got != tt.want {
-			t.Errorf("%s：機率 %d，應為 %d", tt.name, got, tt.want)
+		target := &world.PlayerInfo{Level: tt.target, RegistSustain: tt.resist, RegistStun: tt.resist}
+		if got := playerStatusChance(caster, target, tt.skill); got != tt.want {
+			t.Errorf("%s：成功率 %d，應為 %d", tt.name, got, tt.want)
 		}
-	}
-	dragon := &data.SkillInfo{SkillID: skillFreezingBreath, ProbabilityValue: 50}
-	target := &world.PlayerInfo{Level: 50, RegistFreeze: 40}
-	if got := calcDragonKnightDebuffProbability(&world.PlayerInfo{Level: 50}, target, dragon); got != 10 {
-		t.Errorf("寒冰噴吐機率 %d，應為 10", got)
 	}
 }
 

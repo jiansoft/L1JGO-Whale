@@ -1,9 +1,6 @@
 package combat
 
-import (
-	"math/rand"
-	"testing"
-)
+import "testing"
 
 func TestHealAmountUsesValuePlusMagicBonusAsDiceCount(t *testing.T) {
 	// damage_value 2 + INT 18 的魔法加成 3 = 5 顆 1 面骰；damage_dice_count 不影響。
@@ -84,21 +81,62 @@ func TestMagicDamageWeaponBonusAndResistance(t *testing.T) {
 }
 
 func TestSkillDamageRouting(t *testing.T) {
-	// 心靈破壞：吸 5 MP，傷害 = 總 SP × 3.8；總 SP 為 0 時以 魔法等級＋SP 代替。
-	r := SkillDamage(SkillDamageContext{SkillID: skillMindBreak, AttackerFullSP: 10})
-	if r != (SkillDamageResult{Damage: 38, DrainMP: 5, HitCount: 1}) {
-		t.Fatalf("心靈破壞 %+v", r)
+	for name, tt := range map[string]struct {
+		ctx  SkillDamageContext
+		want SkillDamageResult
+	}{
+		"心靈破壞是精神的 5 倍，並扣 5 點魔力": {
+			SkillDamageContext{SkillID: skillMindBreak, AttackerWIS: 16, TargetMP: 5}, SkillDamageResult{Damage: 80, DrainMP: 5, HitCount: 1}},
+		"心靈破壞會被抗魔減少": {
+			SkillDamageContext{SkillID: skillMindBreak, AttackerWIS: 16, TargetMP: 5, TargetMR: 50}, SkillDamageResult{Damage: 60, DrainMP: 5, HitCount: 1}},
+		"對方沒有魔力時心靈破壞沒有傷害": {
+			SkillDamageContext{SkillID: skillMindBreak, AttackerWIS: 16, TargetMP: 4}, SkillDamageResult{HitCount: 1}},
+		"疼痛的歡愉是施法者損失血量的五分之一，不看抗魔": {
+			SkillDamageContext{SkillID: skillJoyOfPain, AttackerHP: 300, AttackerMaxHP: 1000, TargetMR: 90}, SkillDamageResult{Damage: 140, HitCount: 1}},
+		"沒受傷時疼痛的歡愉沒有傷害": {
+			SkillDamageContext{SkillID: skillJoyOfPain, AttackerHP: 1000, AttackerMaxHP: 900}, SkillDamageResult{HitCount: 1}},
+	} {
+		if got := SkillDamage(tt.ctx); got != tt.want {
+			t.Errorf("%s：%+v，應為 %+v", name, got, tt.want)
+		}
 	}
-	r = SkillDamage(SkillDamageContext{SkillID: skillMindBreak, AttackerMagicLevel: 4, AttackerSP: 6})
-	if r.Damage != 38 {
-		t.Fatalf("心靈破壞後備 SP %+v", r)
+}
+
+func TestMagicLevel(t *testing.T) {
+	const wizard, illusionist = 3, 6
+	for _, tt := range []struct{ class, level, want int }{
+		{wizard, 3, 0}, {wizard, 20, 5}, {wizard, 40, 10}, {wizard, 80, 10},
+		{illusionist, 7, 0}, {illusionist, 24, 3}, {illusionist, 48, 6}, {illusionist, 80, 6},
+	} {
+		if got := MagicLevel(tt.class, tt.level); got != tt.want {
+			t.Errorf("職業 %d 等級 %d 的魔法等級 %d，應為 %d", tt.class, tt.level, got, tt.want)
+		}
 	}
-	if r := SkillDamage(SkillDamageContext{SkillID: skillMindBreak, AttackerFullSP: -10}); r.Damage != 0 {
-		t.Fatalf("心靈破壞傷害不為負 %+v", r)
+}
+
+// 只有 1～6 級的魔法會爆擊，機率就是 AttackerMagicCrit。
+func TestMagicCritical(t *testing.T) {
+	const casts = 20000
+	rate := func(level, crit int) float64 {
+		n := 0
+		for range casts {
+			switch got := MagicDamage(SkillDamageContext{SkillLevel: level, DamageValue: 100, AttackerINT: 12, AttackerMagicCrit: crit}).Damage; got {
+			case 109:
+			case 163:
+				n++
+			default:
+				t.Fatalf("%d 級魔法的傷害 %d，應為 109 或爆擊的 163", level, got)
+			}
+		}
+		return float64(n) / casts * 100
 	}
-	// 疼痛的歡愉：由 Go 處理施法者狀態，公式只回 0。
-	if r := SkillDamage(SkillDamageContext{SkillID: skillJoyOfPain, DamageValue: 50}); r != (SkillDamageResult{HitCount: 1}) {
-		t.Fatalf("疼痛的歡愉 %+v", r)
+	for _, tt := range []struct {
+		level, crit int
+		want        float64
+	}{{1, 10, 10}, {6, 12, 12}, {3, 0, 0}, {7, 50, 0}, {0, 50, 0}} {
+		if got := rate(tt.level, tt.crit); got < tt.want*0.85 || got > tt.want*1.15 {
+			t.Errorf("%d 級魔法的爆擊率 %.1f%%，應約 %.0f%%", tt.level, got, tt.want)
+		}
 	}
 }
 
@@ -117,23 +155,6 @@ func TestMagicDamageFormula(t *testing.T) {
 	ctx = SkillDamageContext{SkillID: 4, DamageValue: 50, AttackerINT: 12, AttackerBaseINT: 25}
 	if got := MagicDamage(ctx).Damage; got != 56 {
 		t.Fatalf("純 INT 加成 %d want 56", got)
-	}
-	// 1~6 級魔法才會暴擊：INT 127 暴擊率 19%，傷害 ×1.5。
-	rand.Seed(5)
-	ctx = SkillDamageContext{SkillID: 4, SkillLevel: 1, DamageValue: 100, AttackerINT: 127, AttackerBaseINT: 12}
-	normal := MagicDamage(SkillDamageContext{SkillID: 4, SkillLevel: 7, DamageValue: 100, AttackerINT: 127, AttackerBaseINT: 12}).Damage
-	crit := 0
-	for range 5000 {
-		d := MagicDamage(ctx).Damage
-		if d != normal {
-			if d != normal*3/2 {
-				t.Fatalf("暴擊傷害應為 ×1.5：%d vs %d", d, normal)
-			}
-			crit++
-		}
-	}
-	if crit < 5000*15/100 || crit > 5000*23/100 {
-		t.Fatalf("暴擊率應約 18%%（random(1,100) < 19），got %d/5000", crit)
 	}
 	// 骰子：3d6 + 0 → INT 12 的係數 1.09375，結果在 [3, 19]。
 	for range 500 {

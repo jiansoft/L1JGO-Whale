@@ -92,7 +92,6 @@ type PlayerInfo struct {
 	RegistStone               int16    // 石化抗性
 	RegistBlind               int16    // 失明抗性
 	RegistSleep               int16    // 睡眠抗性
-	StunLevel                 int16    // 昏迷等級（Java: getStunLevel，用於衝擊之暈成功率）
 	MagicCritical             int16    // 魔法爆擊加成
 	OriginalMagicHit          int16    // 額外魔法命中（Java: getOriginalMagicHit，用於有害魔法成功率）
 	DollDmgReduceRandom       int16    // 魔法娃娃機率減傷量（Yiwei: dmgDowe）
@@ -200,7 +199,7 @@ type PlayerInfo struct {
 	Equip        Equipment  // equipped items (value type, zero-initialized = all slots empty)
 	EquipBonuses EquipStats // cached equipment stat contributions (for diff on equip/unequip)
 
-	// 額外負重加成（MISS-P1-006）— 來自魔法娃娃等系統，獨立於 buff 14/218。
+	// 額外負重加成（MISS-P1-006）— 來自魔法娃娃等系統，獨立於負重強化（技能 14）。
 	// 對應 Java Doll_Weight 系列。PlayerMaxWeight 會疊加此值。
 	WeightBonus int32
 	// 裝備增加的負重上限百分比（Java: getWeightReduction），只套用在力量與體質算出的基礎負重。

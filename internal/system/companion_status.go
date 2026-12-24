@@ -17,12 +17,11 @@ const (
 	skillPhantasm    int32 = 212 // 幻想
 	skillArmorBreak  int32 = 112 // 破壞盔甲
 
-	poisonCurseSecs     = 30 // 毒咒持續的秒數
-	earthBindMaxSecs    = 12
-	thunderGrabMaxSecs  = 4
-	boneBreakMaxSecs    = 2
-	confusionSecs       = 8
-	npcStunChancePerLvl = 2 // 怪物的衝擊之暈每差 1 級增減的成功率
+	poisonCurseSecs    = 30 // 毒咒持續的秒數
+	earthBindMaxSecs   = 12
+	thunderGrabMaxSecs = 4
+	boneBreakMaxSecs   = 2
+	confusionSecs      = 8
 )
 
 var (
@@ -76,11 +75,7 @@ func creatureStatusCaster(level, intel int) statusCaster {
 
 // afflictCompanion 讓怪物對寵物或召喚獸施放狀態技能，技能必須在 companionStatuses 裡。
 func (s *NpcAISystem) afflictCompanion(npc *world.NpcInfo, c *companion, skill *data.SkillInfo, nearby []*world.PlayerInfo) {
-	chance := statusChance(creatureStatusCaster(int(npc.Level), int(npc.Intel)), int(c.level), c.mr, skill)
-	if skill.SkillID == skillShockStun {
-		chance = skill.ProbabilityValue + (int(npc.Level)-int(c.level))*npcStunChancePerLvl
-	}
-	if world.RandInt(100) >= chance {
+	if world.RandInt(100) >= statusChance(creatureStatusCaster(int(npc.Level), int(npc.Intel)), int(c.level), c.mr, skill) {
 		return
 	}
 	status, seconds := skill.SkillID, cmp.Or(skill.BuffDuration, defaultStatusSecs)

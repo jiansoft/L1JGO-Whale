@@ -55,7 +55,7 @@ func TestNpcStatusChance(t *testing.T) {
 		{"其他職業少一顆骰", caster(1, 60), 60, mr, data.SkillInfo{SkillID: 47, ProbabilityDice: 1}, power - 1 - mr},
 		{"至少一顆骰", &world.PlayerInfo{Level: 1, Intel: 3}, 60, 0, data.SkillInfo{SkillID: 47, ProbabilityDice: 1}, 1},
 		{"沒有機率骰的下限", caster(1, 1), 99, 200, data.SkillInfo{SkillID: 103}, 5},
-		{"沒有機率骰的上限", caster(1, 99), 1, 0, data.SkillInfo{SkillID: 103}, 95},
+		{"沒有機率骰的上限", caster(1, 99), 1, 0, data.SkillInfo{SkillID: 103}, 90},
 	} {
 		npc := &world.NpcInfo{Level: tt.level, MR: tt.npcMR}
 		if got := npcStatusChance(tt.caster, npc, &tt.skill); got != tt.want {

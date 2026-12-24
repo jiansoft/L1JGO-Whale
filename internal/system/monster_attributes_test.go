@@ -122,6 +122,7 @@ func TestMonsterNightDamageAndAttackBonus(t *testing.T) {
 
 // 免疫魔法消除的怪物不會被緩速；其他怪物照舊。
 func TestEraseImmuneMonsterCannotBeSlowed(t *testing.T) {
+	fixStatusRoll(t, 0)
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
 	w.inField(t, p)

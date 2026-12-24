@@ -93,6 +93,7 @@ func castWeaponBreakOnPlayer(t *testing.T) (*world.InvItem, [][]byte) {
 }
 
 func TestSkillWeaponBreakPlayerWeaponCapsAtJavaEnchantPlusFive(t *testing.T) {
+	fixStatusRoll(t, 0)
 	// 對玩家的 debuff 要先過魔法抗性判定，成功率上限 90%，所以重試到成功為止；
 	// 連續 100 次都沒有訊息 268 的機率是 1e-100，可視為功能本身壞掉。
 	weapon, packets := castWeaponBreakOnPlayer(t)

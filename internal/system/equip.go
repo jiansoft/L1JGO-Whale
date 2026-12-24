@@ -626,21 +626,25 @@ func calcEquipStats(player *world.PlayerInfo, items *data.ItemTable, armorSets *
 		if info == nil {
 			continue
 		}
-		// AC：飾品不加衝裝等級加成
-		if world.IsAccessorySlot(i) {
-			stats.AC += info.AC
-		} else {
-			stats.AC += info.AC - int(invItem.EnchantLvl)
+		// 強化等級：武器加命中與傷害，防具加防禦，飾品都不加
+		hit, dmg := info.HitMod, itemDmgMod(info, invItem)
+		stats.AC += info.AC
+		switch {
+		case i == world.SlotWeapon:
+			enchant := max(0, int(invItem.EnchantLvl))
+			hit, dmg = hit+enchant/2, dmg+enchant
+		case !world.IsAccessorySlot(i):
+			stats.AC -= int(invItem.EnchantLvl)
 		}
-		stats.HitMod += info.HitMod
-		// 武器衝裝加成
-		if i == world.SlotWeapon && invItem.EnchantLvl > 0 {
-			stats.HitMod += int(invItem.EnchantLvl) / 2
-			stats.DmgMod += int(invItem.EnchantLvl)
-		}
-		stats.DmgMod += itemDmgMod(info, invItem)
 		if invItem.HitByMagic > 0 && invItem.DmgMagicExpiry > 0 {
-			stats.HitMod += int(invItem.HitByMagic)
+			hit += int(invItem.HitByMagic)
+		}
+		if i == world.SlotWeapon && isRangedWeaponType(info.Type) { // 弓與鐵手甲的加成算在射擊上
+			stats.BowHitMod += hit
+			stats.BowDmgMod += dmg
+		} else {
+			stats.HitMod += hit
+			stats.DmgMod += dmg
 		}
 		if invItem.AcByMagic > 0 && invItem.AcMagicExpiry > 0 {
 			stats.AC -= int(invItem.AcByMagic)

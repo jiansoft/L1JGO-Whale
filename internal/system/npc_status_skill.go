@@ -13,9 +13,10 @@ import (
 )
 
 const (
-	skillPoisonCurse int32 = 11  // 毒咒
-	skillFogOfSleep  int32 = 66  // 沉睡之霧
-	skillEraseMagic  int32 = 153 // 魔法消除
+	skillPoisonCurse   int32 = 11  // 毒咒
+	skillTamingMonster int32 = 36  // 迷魅術
+	skillFogOfSleep    int32 = 66  // 沉睡之霧
+	skillEraseMagic    int32 = 153 // 魔法消除
 
 	skillMummyCurse     int32 = 33   // 木乃伊的詛咒，還沒發作
 	skillMummyParalysis int32 = 4001 // 木乃伊的詛咒，已經麻痺
@@ -24,6 +25,7 @@ const (
 	undeadHealImmune = 3 // 治癒術無效的不死系
 
 	maxStatusChance     = 90  // 狀態技能的成功率上限
+	stunChancePerLevel  = 2   // 衝擊之暈每差 1 級增減的成功率
 	defaultStatusSecs   = 64  // 技能沒有設定持續時間時
 	darknessChaseRange  = 2   // 中了黑闇之影的怪物，目標在這個距離以外就追不到
 	statusTicksPerSec   = 5   // 1 秒 = 5 ticks
@@ -46,31 +48,63 @@ func npcNeverHurt(npc *world.NpcInfo) bool {
 // rollNpcStatus 擲骰決定狀態技能是否對怪物生效。不論成敗，挨了咒語的怪物都會醒來，
 // 魔法消除也會跟著解除（l1j-tw L1SkillUse.runSkill）。
 func (s *SkillSystem) rollNpcStatus(caster *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) bool {
+	return npcStatusLands(s.deps.World, caster, npc, skill)
+}
+
+func npcStatusLands(ws *world.State, caster *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) bool {
 	if npcImmuneToPlayer(caster, npc) || shockStunNpcProbabilityTargetFailure(npc) ||
 		npc.EraseImmune && blockedByEraseImmune(skill.SkillID) {
 		return false
 	}
-	landed := caster.AccessLevel >= gmAccessLevel || world.RandInt(100) < npcStatusChance(caster, npc, skill)
+	landed := caster.AccessLevel >= gmAccessLevel || statusRoll(100) < npcStatusChance(caster, npc, skill)
 	if skill.SkillID != skillEraseMagic {
 		npc.RemoveDebuff(skillEraseMagic)
 	}
 	if skill.SkillID != skillFogOfSleep && npc.Sleeped {
-		BreakNpcSleep(npc, s.deps.World)
+		BreakNpcSleep(npc, ws)
 	}
 	return landed
 }
 
 // npcStatusChance 是狀態技能對怪物的成功率（%），公式依技能分成三類（l1j-tw L1Magic.calcProbability）。
 func npcStatusChance(caster *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) int {
-	return statusChance(playerStatusCaster(caster), int(npc.Level), npc.CurrentMR(), skill)
+	if skill.SkillID == skillArmorBreak {
+		return armorBreakChance(caster, npc.Level)
+	}
+	chance := rawStatusChance(playerStatusCaster(caster), int(npc.Level), npc.CurrentMR(), skill)
+	if skill.SkillID == skillTamingMonster {
+		chance = chance * tamingBonus(npc) / 100
+	}
+	return min(chance, maxStatusChance)
+}
+
+// tamingBonus 是迷魅術成功率的倍率（%），怪物傷得越重越容易成功。
+func tamingBonus(npc *world.NpcInfo) int {
+	switch {
+	case npc.HP < npc.MaxHP/4:
+		return 130
+	case npc.HP < npc.MaxHP/2:
+		return 120
+	case npc.HP < npc.MaxHP*3/4:
+		return 110
+	}
+	return 100
 }
 
 // statusChance 是狀態技能對怪物、寵物與召喚獸的成功率（%），mr 是目標的魔防。
 func statusChance(caster statusCaster, targetLevel, mr int, skill *data.SkillInfo) int {
+	return min(rawStatusChance(caster, targetLevel, mr, skill), maxStatusChance)
+}
+
+// rawStatusChance 是還沒有套用上限的成功率，玩家對狀態的耐性要在套用上限之前扣掉。
+func rawStatusChance(caster statusCaster, targetLevel, mr int, skill *data.SkillInfo) int {
 	levelDiff := caster.level - targetLevel
+	if skill.SkillID == skillShockStun { // 衝擊之暈只看等級差，不看魔防
+		return skill.ProbabilityValue + levelDiff*stunChancePerLevel + caster.bonus
+	}
 	dice := skill.ProbabilityDice
 	if dice <= 0 { // l1j-tw 沒有設定機率骰的技能：暗黑盲咒、岩牢、骷髏毀壞
-		return min(max(50+levelDiff*5+caster.intel*2-mr, 5), 95)
+		return max(50+levelDiff*5+caster.intel*2-mr, 5)
 	}
 	roll := func(times, extra int) int {
 		sum := caster.bonus
@@ -82,14 +116,14 @@ func statusChance(caster statusCaster, targetLevel, mr int, skill *data.SkillInf
 
 	switch skill.SkillID {
 	case 133, 152, 153, 157, 161, 167, 173, 174: // 精靈的狀態技能只看等級差，不看魔防
-		return min(dice*levelDiff/10+skill.ProbabilityValue+caster.bonus, maxStatusChance)
+		return dice*levelDiff/10 + skill.ProbabilityValue + caster.bonus
 	case 183, 188, 193: // 龍騎士的狀態技能：魔力蓋過魔防就會成功
 		if roll(caster.power, skill.ProbabilityValue) >= mr {
-			return maxStatusChance
+			return 100
 		}
 		return 0
 	}
-	return min(roll(caster.power+caster.adjust, 0)-mr, maxStatusChance)
+	return roll(caster.power+caster.adjust, 0) - mr
 }
 
 // npcStatusTargets 是狀態技能會影響到的怪物。沉睡之霧、集體緩速術會波及目標周圍看得到的怪物。
@@ -169,10 +203,15 @@ func broadcastNpcSpeed(npc *world.NpcInfo, seconds int, nearby []*world.PlayerIn
 	}
 }
 
+// manaDrainAmount 是魔力奪取一次能吸走的魔力：5～14 加智力的一半。
+func manaDrainAmount(caster *world.PlayerInfo) int32 {
+	return int32(manaDrainBase + world.RandInt(manaDrainRandomSpan) + int(caster.Intel)/2)
+}
+
 // drainNpcMana 魔力奪取：吸走怪物 5～14 加智力一半的魔力，怪物會記仇。
 func (s *SkillSystem) drainNpcMana(sess *net.Session, caster *world.PlayerInfo, npc *world.NpcInfo) {
 	before := npc.MP
-	gained := npc.DrainMana(int32(manaDrainBase + world.RandInt(manaDrainRandomSpan) + int(caster.Intel)/2))
+	gained := npc.DrainMana(manaDrainAmount(caster))
 	AddPlayerHateLikeJava(s.deps.World, npc, caster, before-npc.MP)
 	caster.MP = min(caster.MP+gained, caster.MaxMP)
 	sendMpUpdate(sess, caster)

@@ -108,7 +108,7 @@ func TestSkillCallOfNatureCallOfNatureRejectsCorpseTileOccupiedByAlivePlayer(t *
 }
 
 func TestSkillCallOfNatureEarthBindPlayerDurationMatchesJavaRandomRange(t *testing.T) {
-	disablePlayerDebuffMRForStatusTest(t, 157)
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
