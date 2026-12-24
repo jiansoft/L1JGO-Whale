@@ -42,13 +42,20 @@ func (f *petFlow) adopt(t *testing.T, npcID int32) (*world.PetInfo, *world.InvIt
 	}); err != nil {
 		t.Fatal(err)
 	}
-	f.pets.UsePetCollar(f.owner.Session, f.owner, collar)
+	f.useCollar(t, collar)
 	f.drain()
 	pet := f.deps.World.GetPetByItemObjID(collar.ObjectID)
 	if pet == nil {
 		t.Fatal("項圈應召喚出寵物")
 	}
 	return pet, collar
+}
+
+// useCollar 帶著召喚笛點項圈。
+func (f *petFlow) useCollar(t *testing.T, collar *world.InvItem) {
+	t.Helper()
+	give(t, f.deps, f.owner, petFlute, 1)
+	f.pets.UsePetCollar(f.owner.Session, f.owner, collar)
 }
 
 func (f *petFlow) give(t *testing.T, pet *world.PetInfo, itemID int32) *world.InvItem {
@@ -214,12 +221,12 @@ func TestPetCommandsItemsAndEvolution(t *testing.T) {
 	if pet.HP != pet.MaxHP {
 		t.Error("回復不可超過上限")
 	}
-	pet.MoveSpeed = 0
+	pet.Statuses = nil
 	green := give(t, f.deps, f.owner, 40013, 2)
 	f.pets.GiveToPet(sess, f.owner, pet, green)
 	f.pets.GiveToPet(sess, f.owner, pet, green)
-	if pet.MoveSpeed != 1 || total(f.owner, 40013) != 1 {
-		t.Errorf("綠水 速度=%d 剩 %d", pet.MoveSpeed, total(f.owner, 40013))
+	if pet.SpeedState() != world.NpcSpeedHaste || total(f.owner, 40013) != 1 {
+		t.Errorf("綠水 速度=%d 剩 %d", pet.SpeedState(), total(f.owner, 40013))
 	}
 	f.give(t, pet, 40064) // 一般食物：吃掉
 	f.give(t, pet, tooth) // 牧羊犬不可裝備
@@ -243,8 +250,8 @@ func TestPetCommandsItemsAndEvolution(t *testing.T) {
 	}
 
 	// 重新召喚後進化
-	f.pets.UsePetCollar(sess, f.owner, collar)
-	f.pets.UsePetCollar(sess, f.owner, collar)
+	f.useCollar(t, collar)
+	f.useCollar(t, collar)
 	f.drain()
 	pet = ws.GetPetByItemObjID(collar.ObjectID)
 	if pet == nil || pet.Dead || pet.HP != pet.MaxHP {

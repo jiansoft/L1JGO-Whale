@@ -16,9 +16,12 @@ const (
 var (
 	// NpcSlowSkills 是讓怪物緩速的技能：緩速術、集體緩速術、地面障礙。
 	NpcSlowSkills = []int32{29, 76, 152}
-	// NpcHasteSkills 是讓怪物加速的技能：加速術、強力加速術。
-	NpcHasteSkills = []int32{43, 54}
+	// NpcHasteSkills 是讓怪物、寵物與召喚獸加速的技能：加速術、強力加速術、加速藥水。
+	NpcHasteSkills = []int32{43, 54, StatusHastePotion}
 )
+
+// StatusHastePotion 是喝了綠色藥水或加速藥水的狀態（Java: STATUS_HASTE）。
+const StatusHastePotion int32 = 1001
 
 // S_SkillHaste 與 S_PUT_OBJECT 使用的一段加速狀態。
 const (

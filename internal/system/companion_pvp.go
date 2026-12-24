@@ -61,7 +61,7 @@ func (s *CombatSystem) attackCompanion(player *world.PlayerInfo, targetID int32,
 	var effect byte
 	weaponType := "bow"
 	if ranged {
-		arrow, ok := s.takeArrow(player)
+		arrow, ok := takeArrow(s.deps, player)
 		if !ok {
 			return
 		}

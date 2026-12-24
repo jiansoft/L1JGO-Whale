@@ -77,6 +77,35 @@ func TestPetKeeper(t *testing.T) {
 	}
 }
 
+// 點項圈叫出寵物要用掉一個召喚笛；叫不出來就不扣，收回寵物也不用笛子。
+func TestPetCollarUsesFlute(t *testing.T) {
+	f := newPetFlow(t)
+	sess := f.owner.Session
+	collar := f.store(t, "Dog", 10)
+	use := func() (refused bool) {
+		f.drain()
+		f.pets.UsePetCollar(sess, f.owner, collar)
+		return hasServerMessage(drainSkillTestPackets(sess), 79)
+	}
+	out := func() bool { return f.deps.World.GetPetByItemObjID(collar.ObjectID) != nil }
+
+	if !use() || out() {
+		t.Fatal("沒有笛子應提示沒有任何事情發生")
+	}
+	give(t, f.deps, f.owner, petFlute, 2)
+	f.owner.Cha = 0
+	if use(); out() || total(f.owner, petFlute) != 2 {
+		t.Fatal("魅力不足叫不出寵物，也不可扣笛子")
+	}
+	f.owner.Cha = 60
+	if use(); !out() || total(f.owner, petFlute) != 1 {
+		t.Fatalf("應叫出寵物並用掉一個笛子，剩 %d", total(f.owner, petFlute))
+	}
+	if use(); out() || total(f.owner, petFlute) != 1 {
+		t.Fatal("收回寵物不用笛子")
+	}
+}
+
 // 帶寵物需要的魅力含職業加成：騎士沒有、精靈 +12、其他 +6，和馴服時相同。
 func TestPetCharismaByClass(t *testing.T) {
 	f := newPetFlow(t)
@@ -91,7 +120,7 @@ func TestPetCharismaByClass(t *testing.T) {
 	}{{"王族", 0, 2}, {"騎士", 1, 1}, {"精靈", 2, 3}, {"法師", 3, 2}} {
 		f.owner.Cha, f.owner.ClassType = 11, tt.class
 		for _, collar := range collars {
-			f.pets.UsePetCollar(f.owner.Session, f.owner, collar)
+			f.useCollar(t, collar)
 		}
 		if got := len(f.deps.World.GetPetsByOwner(f.owner.CharID)); got != tt.want {
 			t.Errorf("%s：魅力 11 應能帶 %d 隻，實得 %d", tt.name, tt.want, got)

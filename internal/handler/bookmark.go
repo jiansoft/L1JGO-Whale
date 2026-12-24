@@ -25,14 +25,13 @@ func HandleBookmark(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	if len(player.Bookmarks) >= maxBookmarks {
-		sendServerMessage(sess, 82) // "Bookmark limit reached"
+	if player.AccessLevel < 200 && !canBookmarkHere(player, deps) {
+		sendServerMessage(sess, 214) // 這個地點不能夠標記。
 		return
 	}
 
-	// Java: C_AddBookmark — 血盟小屋範圍內不可標記書籤
-	if deps.Houses != nil && deps.Houses.FindHouseAt(player.X, player.Y, player.MapID) != nil {
-		sendServerMessage(sess, 214) // "這個地點不能夠標記。"
+	if len(player.Bookmarks) >= maxBookmarks {
+		sendServerMessage(sess, 82) // "Bookmark limit reached"
 		return
 	}
 
@@ -65,6 +64,19 @@ func HandleBookmark(sess *net.Session, r *packet.Reader, deps *Deps) {
 	sendAddBookmark(sess, &bm)
 
 	deps.Log.Info(fmt.Sprintf("書籤已新增  角色=%s  書籤=%s  x=%d  y=%d  地圖=%d", player.Name, name, bm.X, bm.Y, bm.MapID))
+}
+
+// canBookmarkHere 回報玩家所在位置能不能記憶：地圖要允許，且不在攻城區與血盟小屋內（l1j-tw C_AddBookmark）。
+func canBookmarkHere(p *world.PlayerInfo, deps *Deps) bool {
+	if deps.MapData != nil {
+		if m := deps.MapData.GetInfo(p.MapID); m != nil && !m.Markable {
+			return false
+		}
+	}
+	if deps.Castles != nil && deps.Castles.GetCastleIDByArea(p.X, p.Y, p.MapID) != 0 {
+		return false
+	}
+	return deps.Houses == nil || deps.Houses.FindHouseAt(p.X, p.Y, p.MapID) == nil
 }
 
 // HandleDeleteBookmark processes C_DELETE_BOOKMARK (opcode 3) — player deletes a bookmark.

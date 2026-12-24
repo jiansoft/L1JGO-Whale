@@ -185,6 +185,7 @@ func (s *NpcRespawnSystem) createMinion(tmpl *data.NpcTemplate, x, y int32, lead
 	mob.SpawnX = leader.SpawnX
 	mob.SpawnY = leader.SpawnY
 	mob.SpawnMapID = leader.SpawnMapID
+	mob.RoamLimit, mob.StandStill = leader.RoamLimit, leader.StandStill
 	mob.IsMinion = true
 	mob.ShowID = leader.ShowID
 	ApplyNpcMinionHideLikeJava(mob, leader)

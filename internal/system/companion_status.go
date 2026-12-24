@@ -15,6 +15,7 @@ const (
 	skillCancelMagic int32 = 44  // 魔法相消術
 	skillDarkBlind   int32 = 103 // 暗黑盲咒
 	skillPhantasm    int32 = 212 // 幻想
+	skillHaste       int32 = 43  // 加速術
 	skillArmorBreak  int32 = 112 // 破壞盔甲
 
 	poisonCurseSecs    = 30 // 毒咒持續的秒數
@@ -35,8 +36,8 @@ var (
 		skillPoisonCurse, 20, skillWeaponBreak, skillDarkness, 47, 56, skillSilence, skillFogOfSleep, skillShockStun,
 		skillDarkBlind, skillArmorBreak, npcEarthBindSkillID, 173, 174, 183, 188, 193, skillPhantasm, 217,
 	}
-	// companionCures 是玩家可以對自己的寵物、召喚獸施放的解除技能：解毒術、聖潔之光、魔法相消術。
-	companionCures = []int32{9, 37, skillCancelMagic}
+	// companionCures 是玩家可以對自己的寵物、召喚獸施放的解除技能與加速術：解毒術、聖潔之光、魔法相消術。
+	companionCures = []int32{9, 37, skillCancelMagic, skillHaste}
 	// companionCurses 是寵物自己會用的狀態技能：緩速術、弱化術、疾病術。
 	companionCurses = []int32{29, 47, 56}
 )

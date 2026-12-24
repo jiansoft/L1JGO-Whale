@@ -112,7 +112,7 @@ func (s *CompanionAISystem) tickSummons() {
 				if sum.MoveTimer <= 0 {
 					s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, master.X, master.Y,
 						func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
-					sum.MoveTimer = 2
+					sum.MoveTimer = calcNpcMoveTicks(summonBody(sum))
 				}
 				break
 			}
@@ -120,7 +120,7 @@ func (s *CompanionAISystem) tickSummons() {
 			if dist > 2 && sum.AggroTarget == 0 && sum.MoveTimer <= 0 {
 				s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, master.X, master.Y,
 					func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
-				sum.MoveTimer = 2
+				sum.MoveTimer = calcNpcMoveTicks(summonBody(sum))
 			}
 			// Priority 3: Scan for target if none
 			if sum.AggroTarget == 0 {
@@ -138,7 +138,7 @@ func (s *CompanionAISystem) tickSummons() {
 				if sum.MoveTimer <= 0 {
 					s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, master.X, master.Y,
 						func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
-					sum.MoveTimer = 2
+					sum.MoveTimer = calcNpcMoveTicks(summonBody(sum))
 				}
 				break
 			}
@@ -150,7 +150,7 @@ func (s *CompanionAISystem) tickSummons() {
 			if dist > 2 && sum.MoveTimer <= 0 {
 				s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, master.X, master.Y,
 					func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
-				sum.MoveTimer = 2
+				sum.MoveTimer = calcNpcMoveTicks(summonBody(sum))
 			}
 
 		case world.SummonExtend:
@@ -160,7 +160,7 @@ func (s *CompanionAISystem) tickSummons() {
 				awayY := sum.Y + (sum.Y - master.Y)
 				s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, awayX, awayY,
 					func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
-				sum.MoveTimer = 3
+				sum.MoveTimer = calcNpcMoveTicks(summonBody(sum))
 			}
 
 		case world.SummonAlert:
@@ -170,7 +170,7 @@ func (s *CompanionAISystem) tickSummons() {
 				if sum.MoveTimer <= 0 {
 					s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, master.X, master.Y,
 						func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
-					sum.MoveTimer = 2
+					sum.MoveTimer = calcNpcMoveTicks(summonBody(sum))
 				}
 				break
 			}
@@ -179,7 +179,7 @@ func (s *CompanionAISystem) tickSummons() {
 			if homeDist > 1 && sum.AggroTarget == 0 && sum.MoveTimer <= 0 {
 				s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, sum.HomeX, sum.HomeY,
 					func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
-				sum.MoveTimer = 2
+				sum.MoveTimer = calcNpcMoveTicks(summonBody(sum))
 			}
 			if sum.AggroTarget == 0 {
 				s.summonScanForTarget(sum)
@@ -242,7 +242,7 @@ func (s *CompanionAISystem) summonAttackTarget(sum *world.SummonInfo) {
 	if sum.MoveTimer <= 0 {
 		s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, target.x, target.y,
 			func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
-		sum.MoveTimer = 2
+		sum.MoveTimer = calcNpcMoveTicks(summonBody(sum))
 	}
 }
 

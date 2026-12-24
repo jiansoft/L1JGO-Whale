@@ -12,6 +12,15 @@ import (
 //  Summon packets — Java: S_NPCPack_Summon
 // ========================================================================
 
+// companionPoisonBit 是外觀封包的中毒旗標；寵物與召喚獸中的毒咒記在 statuses。
+func companionPoisonBit(statuses map[int32]int) byte {
+	const poisonCurse = 11
+	if statuses[poisonCurse] > 0 {
+		return 1
+	}
+	return 0
+}
+
 // SendSummonPack sends S_PUT_OBJECT (opcode 87) for a summon to the viewer.
 // Protocol matches Java S_NPCPack_Summon exactly.
 // HP percentage is shown only to the summon's master (others see 0xFF = unknown).
@@ -23,15 +32,14 @@ func SendSummonPack(viewer *net.Session, sum *world.SummonInfo, viewerIsOwner bo
 	w.WriteH(uint16(sum.GfxID))
 	w.WriteC(0) // status (action sprite)
 	w.WriteC(byte(sum.Heading))
-	w.WriteC(0)          // light size
-	w.WriteC(0)          // move speed (0=normal)
+	w.WriteC(0) // light size
+	w.WriteC(sum.SpeedState())
 	w.WriteD(0)          // exp (always 0)
 	w.WriteH(0)          // lawful (always 0)
 	w.WriteS(sum.NameID) // name string key
 	w.WriteS("")         // title (empty for summons)
 
-	// Status flags — 1 if poisoned (not implemented yet, always 0)
-	w.WriteC(0x00)
+	w.WriteC(companionPoisonBit(sum.Statuses))
 
 	w.WriteD(0)  // reserved
 	w.WriteS("") // reserved string
@@ -251,16 +259,16 @@ func SendPetPack(viewer *net.Session, pet *world.PetInfo, viewerIsOwner bool, ma
 	}
 	w.WriteC(status) // action status
 	w.WriteC(byte(pet.Heading))
-	w.WriteC(0)                   // light size
-	w.WriteC(byte(pet.MoveSpeed)) // move speed
-	w.WriteD(pet.Exp)             // experience (pet-specific)
-	w.WriteH(uint16(pet.Lawful))  // lawful (pet-specific)
-	w.WriteS(pet.Name)            // pet name (custom)
-	w.WriteS("")                  // title (empty)
-	w.WriteC(0x00)                // status flags (poison etc.)
-	w.WriteD(0)                   // reserved
-	w.WriteS("")                  // reserved string
-	w.WriteS(masterName)          // master display name
+	w.WriteC(0)                  // light size
+	w.WriteC(pet.SpeedState())   // move speed
+	w.WriteD(pet.Exp)            // experience (pet-specific)
+	w.WriteH(uint16(pet.Lawful)) // lawful (pet-specific)
+	w.WriteS(pet.Name)           // pet name (custom)
+	w.WriteS("")                 // title (empty)
+	w.WriteC(companionPoisonBit(pet.Statuses))
+	w.WriteD(0)          // reserved
+	w.WriteS("")         // reserved string
+	w.WriteS(masterName) // master display name
 
 	w.WriteC(0x00) // object classification
 

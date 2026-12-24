@@ -157,7 +157,7 @@ func (s *DeathSystem) dropOneItem(victim *world.PlayerInfo, reason string) {
 		Y:          victim.Y,
 		MapID:      victim.MapID,
 		ShowID:     victim.ShowID,
-		TTL:        5 * 60 * 5, // 5 分鐘（200ms tick）
+		TTL:        groundItemTTL(s.deps),
 		NoExpire:   inHouse,
 	}
 	// 先扣背包並存檔，再讓道具出現在地上；存檔失敗就不掉落（崩潰後以舊存檔重放會變成兩份）

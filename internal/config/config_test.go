@@ -78,6 +78,9 @@ func TestLoadRepoConfig(t *testing.T) {
 	if len(cfg.UnknownKeys)+len(docker.UnknownKeys) != 0 {
 		t.Fatalf("附帶的設定檔有不認得的名稱：%v %v", cfg.UnknownKeys, docker.UnknownKeys)
 	}
+	if want := (WorldConfig{WeatherEnabled: true, WeatherInterval: 3000, GroundItemExpiry: 1500}); cfg.World != want || docker.World != want || defaults().World != want {
+		t.Fatalf("天氣與地上道具 %+v %+v", cfg.World, docker.World)
+	}
 	if cfg.Gameplay.WarTime != 2*time.Hour || cfg.Gameplay.WarInterval != 96*time.Hour {
 		t.Fatalf("攻城時間設定 %v / %v", cfg.Gameplay.WarTime, cfg.Gameplay.WarInterval)
 	}

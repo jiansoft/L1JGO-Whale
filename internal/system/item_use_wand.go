@@ -223,19 +223,20 @@ func (s *ItemUseSystem) useLightningWand(sess *net.Session, player *world.Player
 				effectData := handler.BuildSkillEffect(targetPlayer.CharID, lightningGfx)
 				handler.BroadcastToPlayers(nearby, effectData)
 
-				// 扣 HP
-				newHP := targetPlayer.HP - dmg
-				if newHP < 1 {
-					newHP = 1 // 魔杖不致死（簡化處理）
+				// 絕對屏障、冰凍與大地屏障擋得住（Java: doWandAction）
+				if playerDamageBlockedBySkm0LikeJava(targetPlayer) {
+					return
 				}
-				targetPlayer.HP = newHP
+				hurtPlayer(s.deps, targetPlayer, dmg)
 				handler.SendHpUpdate(targetPlayer.Session, targetPlayer)
 
 				// 受傷動畫
 				dmgData := handler.BuildActionGfx(targetPlayer.CharID, 2)
 				handler.BroadcastToPlayers(nearby, dmgData)
 
-				targetPlayer.Dirty = true
+				if targetPlayer.HP <= 0 {
+					s.deps.Death.KillPlayerBy(targetPlayer, player)
+				}
 			}
 		}
 		// else: 目標不存在 → 3.80C 客戶端自行播放投射物動畫（無需伺服器處理）

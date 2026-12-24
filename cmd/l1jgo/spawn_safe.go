@@ -32,6 +32,7 @@ func spawnNpcsSafe(ws *world.State, npcTable *data.NpcTable, spawns []data.Spawn
 			system.ApplyNpcInitialHideLikeJava(leader)
 			leader.MobGroupID = spawn.MobGroupID
 			system.ApplyNpcSpawnRule(leader, rule)
+			leader.RoamLimit, leader.StandStill = int32(spawn.MovementDist), spawn.Rest
 			ws.AddNpc(leader)
 			if maps != nil {
 				maps.SetImpassable(leader.MapID, leader.X, leader.Y, true)
@@ -120,6 +121,7 @@ func spawnMobGroupSafe(ws *world.State, leader *world.NpcInfo, group *data.MobGr
 			mob.SpawnX = mx
 			mob.SpawnY = my
 			mob.SpawnMapID = leader.SpawnMapID
+			mob.RoamLimit, mob.StandStill = leader.RoamLimit, leader.StandStill
 
 			ws.AddNpc(mob)
 			if maps != nil {

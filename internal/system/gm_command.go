@@ -253,13 +253,13 @@ func (s *GMCommandSystem) AdjustLawful(sess *net.Session, player *world.PlayerIn
 	}
 }
 
-// calcBaseHPMP 計算指定等級的基礎 HP/MP（透過 Lua 重複升級計算）。
+// calcBaseHPMP 計算指定等級的基礎 HP/MP（逐級升上去，不超過職業上限）。
 func calcBaseHPMP(classType int16, level int16, con, wis int16, bonus charcalc.InitialBonus, deps *handler.Deps) (int32, int32) {
 	hp := int32(deps.Scripting.CalcInitHP(int(classType), int(con)))
 	mp := int32(deps.Scripting.CalcInitMP(int(classType), int(wis)))
 
 	for lv := int16(2); lv <= level; lv++ {
-		result := deps.Scripting.CalcLevelUp(int(classType), int(con), int(wis), bonus)
+		result := deps.Scripting.CalcLevelUpWithin(int(classType), int(con), int(wis), int(hp), int(mp), bonus)
 		hp += int32(result.HP)
 		mp += int32(result.MP)
 	}

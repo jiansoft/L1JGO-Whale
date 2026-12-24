@@ -96,6 +96,7 @@ func queueClientAttack(sess *net.Session, r *packet.Reader, deps *Deps, melee bo
 	if deps.Combat == nil || !allowAttack(player, deps, time.Now()) {
 		return
 	}
+	player.SlowRegen(world.RegenAttacking)
 	deps.Combat.QueueAttack(AttackRequest{
 		AttackerSessionID: sess.ID,
 		TargetID:          targetID,

@@ -76,6 +76,11 @@ func (e *Engine) CalcLevelUp(classType, con, wis int, bonus charcalc.InitialBonu
 	return bonus.LevelUp(classType, con, wis)
 }
 
+// CalcLevelUpWithin 計算一次升級的 HP/MP 增量，不超過職業上限（見 charcalc.InitialBonus.LevelUpWithin）。
+func (e *Engine) CalcLevelUpWithin(classType, con, wis, baseMaxHP, baseMaxMP int, bonus charcalc.InitialBonus) LevelUpResult {
+	return bonus.LevelUpWithin(classType, con, wis, baseMaxHP, baseMaxMP)
+}
+
 // --- Potion Bridge ---
 
 // PotionEffect 已搬到 itemcalc 套件。

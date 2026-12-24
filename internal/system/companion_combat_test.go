@@ -690,8 +690,8 @@ func TestPetArmorImprovesAC(t *testing.T) {
 	}
 	pet, _ := f.adopt(t, npcID)
 	base := pet.AC
-	if tmpl := f.deps.Npcs.Get(npcID); base != tmpl.AC || pet.BaseLevel != tmpl.Level || pet.MoveSpeed != 0 {
-		t.Fatalf("寵物數值 AC=%d 模板等級=%d 移動=%d", base, pet.BaseLevel, pet.MoveSpeed)
+	if tmpl := f.deps.Npcs.Get(npcID); base != tmpl.AC || pet.BaseLevel != tmpl.Level || pet.MoveSpd <= 0 {
+		t.Fatalf("寵物數值 AC=%d 模板等級=%d 移動=%d", base, pet.BaseLevel, pet.MoveSpd)
 	}
 	f.give(t, pet, 40766) // 寵物鏈甲 -20
 	f.pets.UsePetItem(f.owner.Session, pet, len(pet.Items)-1)

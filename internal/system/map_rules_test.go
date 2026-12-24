@@ -47,9 +47,10 @@ func TestPetCollarBlockedByMap(t *testing.T) {
 	p := w.player(t, 1, "甲")
 	w.deps.World.UpdatePosition(p.SessionID, p.X, p.Y, mapFishing, 0)
 	collar := give(t, w.deps, p, 40314, 1)
+	give(t, w.deps, p, petFlute, 1)
 	NewPetSystem(w.deps).UsePetCollar(p.Session, p, collar)
-	if !hasServerMessage(drainSkillTestPackets(p.Session), 563) || len(w.deps.World.GetPetsByOwner(p.CharID)) != 0 {
-		t.Error("應提示無法在這裡使用")
+	if !hasServerMessage(drainSkillTestPackets(p.Session), 563) || len(w.deps.World.GetPetsByOwner(p.CharID)) != 0 || total(p, petFlute) != 1 {
+		t.Error("應提示無法在這裡使用，且不扣笛子")
 	}
 }
 

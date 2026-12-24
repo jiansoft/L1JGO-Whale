@@ -253,6 +253,14 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `gold_rate` | `1` | 金幣倍率 |
 | `lawful_rate` | `1.0` | 正義值倍率 |
 
+### [world] 天氣與地上的道具
+
+| 設定 | 預設值 | 說明 |
+|------|--------|------|
+| `weather_enabled` | `true` | 自動變換天氣 |
+| `weather_interval_ticks` | `3000` | 多久變一次天氣，每秒 5 tick，`3000` 是 10 分鐘；`0` 代表不自動變天 |
+| `ground_item_expiry` | `1500` | 丟在地上的道具多久後消失，`1500` 是 5 分鐘；`0` 代表不會消失。血盟小屋裡的道具一律不消失 |
+
 ### [enchant] 衝裝設定
 
 | 設定 | 預設值 | 說明 |

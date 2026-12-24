@@ -860,7 +860,7 @@ func run() (runErr error) {
 		return info != nil && info.Underwater
 	}, deathSys.KillPlayer)
 	runner.Register(regenSys)
-	runner.Register(system.NewWeatherSystem(worldState, cfg.World.WeatherEnabled))
+	runner.Register(system.NewWeatherSystem(worldState, cfg.World))
 	runner.Register(system.NewLightSpawnSystem(worldState, lightSpawnList, npcTable, log))
 	mapTimerSys := system.NewMapTimerSystem(worldState, deps)
 	deps.MapTimer = mapTimerSys

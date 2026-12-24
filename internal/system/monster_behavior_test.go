@@ -266,7 +266,7 @@ func TestMonsterPicksUpItems(t *testing.T) {
 	mob.HP = 0
 	w.combat.HandleNpcDeath(mob, p, ws.GetNearbyPlayers(p.X, p.Y, p.MapID, 0))
 	back := ws.GetGroundItem(sword.ID)
-	if back != sword || back.EnchantLvl != 7 || back.X != mob.X || back.TTL != groundItemTTL || mob.Held != nil {
+	if back != sword || back.EnchantLvl != 7 || back.X != mob.X || back.TTL != groundItemTTL(w.deps) || mob.Held != nil {
 		t.Fatalf("打倒後要原封不動掉回地上 %+v", back)
 	}
 	if !hasOpcodePacket(drainSkillTestPackets(p.Session), packet.S_OPCODE_PUT_OBJECT) {

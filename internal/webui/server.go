@@ -63,9 +63,9 @@ func Run(ctx context.Context, logger *slog.Logger, args []string) error {
 		a.buffEffect = combat.BuffEffectFor
 
 		// 升級的 HP/MP 增加量與遊戲伺服器共用同一份公式
-		a.levelUp = func(c character, con, wis int16) (int, int) {
+		a.levelUp = func(c character, con, wis int16, baseHP, baseMP int64) (int, int) {
 			bonus := charcalc.InitialStatsFrom(c.InitialStats).Bonus(int(c.ClassType))
-			r := bonus.LevelUp(int(c.ClassType), int(con), int(wis))
+			r := bonus.LevelUpWithin(int(c.ClassType), int(con), int(wis), int(baseHP), int(baseMP))
 			return r.HP, r.MP
 		}
 	}

@@ -59,24 +59,50 @@ func (s *NpcAISystem) Update(_ time.Duration) {
 		if npc.Dead {
 			continue
 		}
-		// Guard AI: separate branch — simple Go logic, no Lua needed.
-		if npc.Impl == "L1Guard" {
-			s.tickGuardAI(npc)
-			continue
+		x, y := npc.X, npc.Y
+		s.tickNpc(npc)
+		if (npc.X != x || npc.Y != y) && strayed(npc) {
+			s.npcTeleport(npc, npc.SpawnMapID, npc.SpawnX, npc.SpawnY, npc.Heading)
 		}
-		if npc.Impl == "L1Guardian" {
-			s.tickGuardianAI(npc)
-			continue
-		}
-		if npc.Impl == "L1Monster" {
-			s.tickMonsterAI(npc)
-			continue
-		}
+	}
+}
+
+func (s *NpcAISystem) tickNpc(npc *world.NpcInfo) {
+	switch npc.Impl {
+	case "L1Guard":
+		s.tickGuardAI(npc)
+	case "L1Guardian":
+		s.tickGuardianAI(npc)
+	case "L1Monster":
+		s.tickMonsterAI(npc)
+	default:
 		// 非戰鬥 NPC：有 passive_speed 的才隨機行走（鳥、村莊 NPC 等）
-		if npc.MoveSpeed > 0 {
+		if npc.MoveSpeed > 0 && !npc.StandStill {
 			s.tickNpcRandomWalk(npc)
 		}
 	}
+}
+
+// 墓園的範圍與只能待在裡面的怨靈（士兵的怨靈～哈蒙將軍的怨靈）。
+const (
+	firstGraveGhost, lastGraveGhost int32 = 45912, 45916
+	graveX1, graveY1                int32 = 32591, 32643
+	graveX2, graveY2                int32 = 32644, 32688
+	graveMap                        int16 = 4
+)
+
+// strayed 回報 NPC 是否走出了活動範圍（l1j-tw L1NpcInstance.setDirectionMove）。
+func strayed(npc *world.NpcInfo) bool {
+	if npc.NpcID >= firstGraveGhost && npc.NpcID <= lastGraveGhost {
+		if npc.MapID != graveMap || npc.X < graveX1 || npc.X > graveX2 || npc.Y < graveY1 || npc.Y > graveY2 {
+			return true
+		}
+	}
+	if npc.RoamLimit <= 0 || (npc.Impl != "L1Monster" && npc.Impl != "L1Guard" && npc.Impl != "L1Merchant") {
+		return false
+	}
+	dx, dy := npc.X-npc.SpawnX, npc.Y-npc.SpawnY
+	return dx*dx+dy*dy > npc.RoamLimit*npc.RoamLimit
 }
 
 // ---------- Non-combat NPC Random Walk ----------

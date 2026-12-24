@@ -66,6 +66,20 @@ func (b InitialBonus) LevelUp(classType, con, wis int) LevelUpResult {
 	return LevelUpResult{HP: r.HP + b.LevelHP, MP: r.MP + b.LevelMP}
 }
 
+// LevelUpWithin 和 LevelUp 相同，但基礎值不超過職業上限；已經超過的不再增加，也不扣回。
+// 先截到上限再算創角加成（l1j-tw CalcStat），所以最多只會比上限多出一級的加成。
+func (b InitialBonus) LevelUpWithin(classType, con, wis, baseMaxHP, baseMaxMP int) LevelUpResult {
+	limit, ok := maxVitals[classType]
+	if !ok {
+		return b.LevelUp(classType, con, wis)
+	}
+	r := LevelUp(classType, con, wis)
+	return LevelUpResult{
+		HP: max(0, min(r.HP, limit.HP-baseMaxHP)+b.LevelHP),
+		MP: max(0, min(r.MP, limit.MP-baseMaxMP)+b.LevelMP),
+	}
+}
+
 // statStep 是能力值達到 from 時的加成。
 type statStep struct {
 	from  int16

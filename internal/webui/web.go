@@ -43,8 +43,8 @@ type app struct {
 
 	// writer 只在設定管理密碼時非 nil。
 	writer      adminWriter
-	levelUp     func(c character, con, wis int16) (hp, mp int) // 升一級的增加量；nil = 腳本未載入
-	buffEffect  func(skillID, level int) *scripting.BuffEffect // nil = 未啟用管理功能
+	levelUp     func(c character, con, wis int16, baseHP, baseMP int64) (hp, mp int) // 升一級的增加量，不超過職業上限；nil = 未啟用
+	buffEffect  func(skillID, level int) *scripting.BuffEffect                       // nil = 未啟用管理功能
 	owner       func(context.Context, int32) (character, error)
 	badPassword sync.Mutex
 }

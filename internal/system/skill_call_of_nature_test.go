@@ -164,7 +164,7 @@ func TestSkillCallOfNatureElfRegenBuffsBypassOverweightHPMPBlock(t *testing.T) {
 		MP:         20,
 		MaxMP:      100,
 		MPR:        1,
-		RegenHPAcc: 2,
+		RegenHPAcc: 8,
 		Inv:        world.NewInventory(),
 	}
 	base.Inv.AddItem(40308, 5000, "adena", 0, 1000, true, 1)

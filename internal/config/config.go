@@ -19,7 +19,6 @@ type Config struct {
 	World        WorldConfig        `toml:"world"`
 	Character    CharacterConfig    `toml:"character"`
 	Gameplay     GameplayConfig     `toml:"gameplay"`
-	AntiCheat    AntiCheatConfig    `toml:"anti_cheat"`
 	Debug        DebugConfig        `toml:"debug"`
 	Logging      LoggingConfig      `toml:"logging"`
 	RateLimit    RateLimitConfig    `toml:"rate_limit"`
@@ -54,20 +53,13 @@ type ChatLogConfig struct {
 }
 
 type PersistenceConfig struct {
-	BatchIntervalTicks int    `toml:"batch_interval_ticks"` // auto-save every N ticks (default 1500 = 5 min)
-	WALSyncMode        string `toml:"wal_sync_mode"`        // "sync" or "async" (default "sync")
+	BatchIntervalTicks int `toml:"batch_interval_ticks"` // auto-save every N ticks (default 1500 = 5 min)
 }
 
 type WorldConfig struct {
 	WeatherEnabled   bool `toml:"weather_enabled"`
-	WeatherInterval  int  `toml:"weather_interval_ticks"` // ticks between weather changes
-	GroundItemExpiry int  `toml:"ground_item_expiry"`     // ticks before ground items expire
-}
-
-type AntiCheatConfig struct {
-	SpeedThreshold     float64 `toml:"speed_threshold"`      // max tiles/second before flagging
-	TeleportValidation bool    `toml:"teleport_validation"`  // validate teleport destinations
-	DuplicateItemCheck bool    `toml:"duplicate_item_check"` // detect duplicated item IDs
+	WeatherInterval  int  `toml:"weather_interval_ticks"` // 每隔幾個 tick 變一次天氣，0 = 不自動變天
+	GroundItemExpiry int  `toml:"ground_item_expiry"`     // 地上的道具留幾個 tick，0 = 不會消失
 }
 
 type EnchantConfig struct {
@@ -281,8 +273,7 @@ func defaults() *Config {
 			MaxConnectionsPerIP: 20,
 		},
 		Persistence: PersistenceConfig{
-			BatchIntervalTicks: 1500,   // 5 minutes at 200ms/tick
-			WALSyncMode:        "sync", // synchronous WAL writes
+			BatchIntervalTicks: 1500, // 5 minutes at 200ms/tick
 		},
 		Rates: RatesConfig{
 			ExpRate:    1.0,
@@ -299,8 +290,8 @@ func defaults() *Config {
 		},
 		World: WorldConfig{
 			WeatherEnabled:   true,
-			WeatherInterval:  100, // ~20 seconds at 200ms/tick
-			GroundItemExpiry: 300, // ~60 seconds
+			WeatherInterval:  3000, // 10 分鐘（遊戲裡的 1 小時）
+			GroundItemExpiry: 1500, // 5 分鐘
 		},
 		Character: CharacterConfig{
 			DefaultSlots:         6,
@@ -338,11 +329,6 @@ func defaults() *Config {
 			WarInterval:             4 * 24 * time.Hour, // Java WarInterval = 4d
 			NoviceMaxLevel:          20,
 			NoviceLevelRange:        10,
-		},
-		AntiCheat: AntiCheatConfig{
-			SpeedThreshold:     15.0, // tiles/second (normal walk ~5, haste ~8)
-			TeleportValidation: true,
-			DuplicateItemCheck: true,
 		},
 		Logging: LoggingConfig{
 			FileDir:           "logs",
