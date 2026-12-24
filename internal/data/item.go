@@ -194,6 +194,8 @@ type ItemInfo struct {
 	CanBeDamaged bool
 	Bless        int
 	Tradeable    bool
+	CantDelete   bool  // 不能刪除（Java: cant_delete）
+	MaxUseTime   int32 // 時限裝備可以穿戴的總秒數，0 = 沒有時限（Java: max_use_time）
 	MinLevel     int
 	MaxLevel     int
 
@@ -348,6 +350,8 @@ type weaponEntry struct {
 	SuckingMP       int    `yaml:"sucking_mp"`
 	Bless           int    `yaml:"bless"`
 	Tradeable       bool   `yaml:"tradeable"`
+	CantDelete      bool   `yaml:"cant_delete"`
+	MaxUseTime      int32  `yaml:"max_use_time"`
 	MinLevel        int    `yaml:"min_level"`
 	MaxLevel        int    `yaml:"max_level"`
 }
@@ -391,6 +395,8 @@ func loadWeapons(t *ItemTable, path string) error {
 			CanBeDamaged:    canBeDamaged,
 			Bless:           w.Bless,
 			Tradeable:       w.Tradeable,
+			CantDelete:      w.CantDelete,
+			MaxUseTime:      w.MaxUseTime,
 			MinLevel:        w.MinLevel,
 			MaxLevel:        w.MaxLevel,
 			UseRoyal:        w.UseRoyal,
@@ -488,6 +494,8 @@ type armorEntry struct {
 	HasteItem       bool   `yaml:"haste_item"`
 	Bless           int    `yaml:"bless"`
 	Tradeable       bool   `yaml:"tradeable"`
+	CantDelete      bool   `yaml:"cant_delete"`
+	MaxUseTime      int32  `yaml:"max_use_time"`
 	MinLevel        int    `yaml:"min_level"`
 	MaxLevel        int    `yaml:"max_level"`
 }
@@ -528,6 +536,8 @@ func loadArmors(t *ItemTable, path string) error {
 			Grade:           derefInt(a.Grade),
 			Bless:           a.Bless,
 			Tradeable:       a.Tradeable,
+			CantDelete:      a.CantDelete,
+			MaxUseTime:      a.MaxUseTime,
 			MinLevel:        a.MinLevel,
 			MaxLevel:        a.MaxLevel,
 			UseRoyal:        a.UseRoyal,
@@ -592,6 +602,7 @@ type etcItemEntry struct {
 	MapID          int16  `yaml:"map_id"`
 	Bless          int    `yaml:"bless"`
 	Tradeable      bool   `yaml:"tradeable"`
+	CantDelete     bool   `yaml:"cant_delete"`
 	DelayID        int    `yaml:"delay_id"`
 	DelayTime      int    `yaml:"delay_time"`
 	DelayEffect    int    `yaml:"delay_effect"`
@@ -632,6 +643,7 @@ func loadEtcItems(t *ItemTable, path string) error {
 			MaxChargeCount: e.MaxChargeCount,
 			Bless:          e.Bless,
 			Tradeable:      e.Tradeable,
+			CantDelete:     e.CantDelete,
 			MinLevel:       e.MinLevel,
 			MaxLevel:       e.MaxLevel,
 			FoodVolume:     e.FoodVolume,

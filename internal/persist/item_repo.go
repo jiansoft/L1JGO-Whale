@@ -30,6 +30,7 @@ type ItemRow struct {
 	ChargeCount      int16   // 魔杖充能次數
 	AccBonus         []int16 // 飾品強化卷軸加成（空=無）
 	LastUsedAt       int64   // delay_effect 上次使用時間（Unix 秒）
+	RemainTime       int32   // 時限裝備剩餘秒數（0=還沒開始計算）
 }
 
 type ItemRepo struct {
@@ -49,7 +50,7 @@ func (r *ItemRepo) LoadByCharID(ctx context.Context, charID int32) ([]ItemRow, e
 		        COALESCE(inn_key_id, 0), COALESCE(inn_npc_id, 0),
 		        COALESCE(inn_hall, FALSE), COALESCE(EXTRACT(EPOCH FROM inn_due_time)::BIGINT, 0),
 		        COALESCE(charge_count, 0), COALESCE(EXTRACT(EPOCH FROM last_used_at)::BIGINT, 0),
-		        COALESCE(acc_bonus, '{}')
+		        COALESCE(acc_bonus, '{}'), remain_time
 		 FROM character_items WHERE char_id = $1`, charID,
 	)
 	if err != nil {
@@ -66,7 +67,7 @@ func (r *ItemRepo) LoadByCharID(ctx context.Context, charID int32) ([]ItemRow, e
 			&it.ObjID, &it.Durability,
 			&it.AttrEnchantKind, &it.AttrEnchantLevel,
 			&it.InnKeyID, &it.InnNpcID, &it.InnHall, &it.InnDueTime,
-			&it.ChargeCount, &it.LastUsedAt, &it.AccBonus,
+			&it.ChargeCount, &it.LastUsedAt, &it.AccBonus, &it.RemainTime,
 		); err != nil {
 			return nil, err
 		}
@@ -169,13 +170,13 @@ func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.In
 			lastUsedAt = time.Unix(item.LastUsedAt, 0)
 		}
 		batch.Queue(
-			`INSERT INTO character_items (char_id, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability, attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time, charge_count, last_used_at, acc_bonus)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+			`INSERT INTO character_items (char_id, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability, attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time, charge_count, last_used_at, acc_bonus, remain_time)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
 			charID, item.ItemID, item.Count, int16(item.EnchantLvl), int16(item.Bless),
 			item.Equipped, item.Identified, equipSlot, item.ObjectID, int16(item.Durability),
 			int16(item.AttrEnchantKind), int16(item.AttrEnchantLevel),
 			item.InnKeyID, item.InnNpcID, item.InnHall, innDueTime,
-			item.ChargeCount, lastUsedAt, accBonusOrEmpty(item.Acc),
+			item.ChargeCount, lastUsedAt, accBonusOrEmpty(item.Acc), item.RemainTime,
 		)
 	}
 	return tx.SendBatch(ctx, batch).Close()

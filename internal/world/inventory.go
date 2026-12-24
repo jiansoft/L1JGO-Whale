@@ -84,6 +84,9 @@ type InvItem struct {
 	InnNpcID   int32 // 旅館 NPC 模板 ID
 	InnHall    bool  // 是否為會議室鑰匙
 	InnDueTime int64 // 租約到期時間（Unix 秒，0=非旅館鑰匙）
+
+	// 時限裝備剩餘秒數，只在穿戴時減少；0 = 還沒開始計算（Java: L1ItemInstance.remainingTime）
+	RemainTime int32
 }
 
 // Inventory holds a player's in-memory item list.

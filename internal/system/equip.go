@@ -856,30 +856,8 @@ func (s *EquipSystem) sendHasteItemSpeedToAll(sess *net.Session, player *world.P
 func sendItemNameUpdate(sess *net.Session, item *world.InvItem, itemInfo *data.ItemInfo) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHANGE_ITEM_DESC)
 	w.WriteD(item.ObjectID)
-	w.WriteS(buildViewNameEquip(item, itemInfo))
+	w.WriteS(handler.BuildViewName(item, itemInfo))
 	sess.Send(w.Bytes())
-}
-
-// buildViewNameEquip 建構裝備物品顯示名稱（精簡版，用於裝備名稱更新）。
-func buildViewNameEquip(item *world.InvItem, itemInfo *data.ItemInfo) string {
-	name := item.Name
-	if item.EnchantLvl > 0 {
-		name = fmt.Sprintf("+%d %s", item.EnchantLvl, name)
-	} else if item.EnchantLvl < 0 {
-		name = fmt.Sprintf("%d %s", item.EnchantLvl, name)
-	}
-	if item.Count > 1 {
-		name += fmt.Sprintf(" (%d)", item.Count)
-	}
-	if item.Equipped && itemInfo != nil {
-		switch itemInfo.Category {
-		case data.CategoryWeapon:
-			name += " ($9)"
-		case data.CategoryArmor:
-			name += " ($117)"
-		}
-	}
-	return name
 }
 
 // sendEquipSlotUpdate 發送 S_EquipmentSlot — 單次穿脫動作。

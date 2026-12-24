@@ -2461,6 +2461,7 @@ weapons:
     m_def: 0
     bless: 1
     tradeable: false
+    cant_delete: true
     min_level: 50
     max_level: 0
   - item_id: 66
@@ -5028,6 +5029,7 @@ weapons:
     m_def: 0
     bless: 1
     tradeable: false
+    cant_delete: true
     min_level: 50
     max_level: 0
   - item_id: 134
@@ -8498,6 +8500,7 @@ weapons:
     m_def: 0
     bless: 1
     tradeable: false
+    max_use_time: 300000
     min_level: 0
     max_level: 0
   - item_id: 232
@@ -10298,6 +10301,7 @@ weapons:
     m_def: 0
     bless: 0
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 280
@@ -10335,6 +10339,7 @@ weapons:
     m_def: 0
     bless: 0
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 281
@@ -10372,6 +10377,7 @@ weapons:
     m_def: 0
     bless: 0
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 282
@@ -10409,6 +10415,7 @@ weapons:
     m_def: 0
     bless: 0
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 283
@@ -10446,6 +10453,7 @@ weapons:
     m_def: 0
     bless: 0
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 284
@@ -10483,6 +10491,7 @@ weapons:
     m_def: 0
     bless: 0
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 285
@@ -10520,6 +10529,7 @@ weapons:
     m_def: 0
     bless: 0
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 286
@@ -10557,6 +10567,7 @@ weapons:
     m_def: 0
     bless: 0
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 287

@@ -24,7 +24,7 @@ func (s *BuffTickSystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
 
 func (s *BuffTickSystem) Update(_ time.Duration) {
 	s.lightTick++
-	tickLight := s.lightTick >= 5 // 每 5 ticks（約 1 秒）扣一次照明燃料
+	tickLight := s.lightTick >= 5 // 每 5 ticks（約 1 秒）扣一次照明燃料與時限裝備
 	if tickLight {
 		s.lightTick = 0
 	}
@@ -39,6 +39,7 @@ func (s *BuffTickSystem) Update(_ time.Duration) {
 		tickChasers(p, s.deps)
 		if tickLight {
 			handler.TickPlayerLightFuel(p, s.deps)
+			tickTimedEquipment(p, s.deps)
 			tickHell(s.deps, p)
 		}
 		// 升級、加點、萬能藥、裝備、buff 改到等級、敏捷、精神時重算基礎 AC 與抗魔
