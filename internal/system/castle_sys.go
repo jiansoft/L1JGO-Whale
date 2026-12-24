@@ -258,10 +258,13 @@ func (s *CastleSystem) CheckInWarArea(castleID int32, x, y int32, mapID int16) b
 	return s.deps.Castles.CheckInWarAreaOrInner(castleID, x, y, mapID)
 }
 
+// maxPublicMoney 寶庫到這個金額後不再收稅（Java: L1Shop.payCastleTax）。
+const maxPublicMoney = 2_000_000_000
+
 // AddPublicMoney 增加城堡寶庫金額（用於稅收自動存入）。
 func (s *CastleSystem) AddPublicMoney(castleID int32, amount int64) {
 	ci := s.castles[castleID]
-	if ci == nil || amount <= 0 {
+	if ci == nil || amount <= 0 || ci.PublicMoney >= maxPublicMoney {
 		return
 	}
 	ci.PublicMoney += amount

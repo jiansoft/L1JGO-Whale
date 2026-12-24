@@ -94,18 +94,21 @@ castles:
     catapults: []
     gate_npcs: []
 
-# NPC 城鎮 → 城堡映射（Java L1CastleLocation.getCastleIdByNpcid）
-# town_id → castle_id 的映射關係
+# 村莊商店的城堡稅交給哪座城（l1j-tw L1CastleLocation.getCastleIdByNpcid）
+# 村莊編號 → 城堡編號，村莊與商人見 town_list.yaml
 town_castle_map:
-  1: 1   # TOWNID_KENT → 肯特城
-  2: 1   # TOWNID_GLUDIO → 肯特城
-  9: 2   # TOWNID_ORCISH_FOREST → 妖魔城
-  8: 3   # TOWNID_SILVER_KNIGHT_TOWN → 風木城
-  4: 3   # TOWNID_WINDAWOOD → 風木城
-  0: 4   # TOWNID_TALKING_ISLAND → 奇巖城
-  3: 4   # TOWNID_GIRAN → 奇巖城
-  5: 5   # TOWNID_HEINE → 海音城
-  7: 6   # TOWNID_WERLDAN → 侏儒城
-  11: 6  # TOWNID_OREN → 侏儒城
-  6: 7   # TOWNID_ADEN → 亞丁城
-  10: 8  # TOWNID_OUM_DUNGEON → 狄亞得要塞
+  6: 1   # 肯特村莊 → 肯特城
+  3: 1   # 古魯丁村莊 → 肯特城
+  4: 2   # 燃柳村莊 → 妖魔城
+  2: 3   # 銀騎士村莊 → 風木城
+  5: 3   # 風木村莊（含綠洲） → 風木城
+  1: 4   # 說話之島 → 奇巖城
+  7: 4   # 奇岩村莊 → 奇巖城
+  8: 5   # 海音村莊 → 海音城
+  9: 6   # 威頓村莊 → 侏儒城
+  10: 6  # 歐瑞村莊（含象牙塔） → 侏儒城
+
+# 沒有居民制度的地方不在 town_list.yaml，商人直接列在這裡：城堡編號 → 商人的 NPC 編號
+castle_shops:
+  7: [50044, 70047, 70048, 70049, 70051, 70052, 70053, 70054, 70055, 70056, 70057, 70058] # 亞丁城鎮
+  8: [70092, 70093] # 歐姆地監

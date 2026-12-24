@@ -434,9 +434,19 @@ func TestWorldTables(t *testing.T) {
 			t.Fatalf("城堡 %d 依內城查不到", c.ID)
 		}
 	}
-	for town := range castles.townCastleMap {
-		if castles.GetCastleIDByTown(town) == 0 {
-			t.Fatalf("城鎮 %d 沒有城堡", town)
+	towns := load(t, LoadTownTable, "town_list.yaml")
+	for _, town := range towns.towns { // 每個村莊的商店都要有城堡收稅
+		if castles.Get(castles.GetCastleIDByTown(town.ID)) == nil {
+			t.Fatalf("%s沒有城堡", town.Name)
+		}
+	}
+	if len(castles.townCastleMap) != towns.Count() {
+		t.Fatalf("城堡對應到不存在的村莊：%v", castles.townCastleMap)
+	}
+	shops := load(t, LoadNpcTable, "npc_list.yaml")
+	for npcID, castleID := range castles.shopCastleMap {
+		if castles.Get(castleID) == nil || towns.ByShop(npcID) != nil || shops.Get(npcID) == nil {
+			t.Fatalf("商人 %d 的城堡 %d 不對", npcID, castleID)
 		}
 	}
 	if castles.CheckInWarArea(-1, 0, 0, 0) || castles.CheckInWarAreaOrInner(-1, 0, 0, 0) || castles.GetCastleIDByArea(0, 0, -1) != 0 {
