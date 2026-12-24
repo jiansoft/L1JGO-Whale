@@ -55,6 +55,7 @@ func TestCastleTreasuryAndTax(t *testing.T) {
 	}
 
 	s.SetTaxRate(ms, member, castleID, 40)
+	leader.ClanRank = world.ClanRankLeaguePrince // 聯合血盟後的盟主照樣能管理城堡
 	for rate, want := range map[int32]int32{5: 10, 99: 50, 30: 30} {
 		s.SetTaxRate(ls, leader, castleID, rate)
 		if _, got := stored(); got != want || s.GetTaxRate(castleID) != want {

@@ -2,6 +2,7 @@ package system
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/l1jgo/server/internal/handler"
@@ -125,7 +126,7 @@ func TestClanJoinRankTitleBanAndLeave(t *testing.T) {
 	f.s.ChangeRank(sa, a, 8, "乙")        // 一般成員無權
 	f.s.ChangeRank(sl, leader, 8, "王子")  // 不可改自己
 	f.s.ChangeRank(sl, leader, 11, "乙")  // 超出範圍
-	f.s.ChangeRank(sl, leader, 3, "乙")   // 聯盟階級未實作
+	f.s.ChangeRank(sl, leader, 3, "乙")   // 一般血盟的君主不能授予聯盟階級
 	f.s.ChangeRank(sl, leader, 9, "不存在") // 不在線上
 	f.s.ChangeRank(sl, leader, 9, "甲")
 	f.s.ChangeRank(sa, a, 9, "乙") // 守護騎士不能任命守護騎士
@@ -306,9 +307,62 @@ func TestClanMerge(t *testing.T) {
 	if err != nil || row.ClanID != big.ClanID || row.ClanRank != world.ClanRankLeaguePublic {
 		t.Fatalf("離線角色=%+v err=%v", row, err)
 	}
+}
 
-	// 聯盟君主、聯盟副君主能受理入盟
-	if !canAcceptClanJoin(world.ClanRankLeaguePrince) || canAcceptClanJoin(world.ClanRankPublic) {
-		t.Fatal("受理入盟的階級判斷錯誤")
+// 聯合血盟後，聯盟君主仍能管理血盟：授予聯盟階級、換盟徽；誰都不能把盟主降級。
+func TestClanLeaguePrinceKeepsAuthority(t *testing.T) {
+	f := newClanFlow(t)
+	f.deps.Config.Gameplay.ClanAlliance = true
+	king, sk := f.member(t, "大王", 0)
+	guard, sg := f.member(t, "守護", 1)
+	prince, sp := f.member(t, "小王", 0)
+	knight, sn := f.member(t, "騎士", 1)
+	big := f.found(t, king, sk, "大國")
+	f.s.JoinResponse(sk, king, guard.CharID, true)
+	f.s.ChangeRank(sk, king, world.ClanRankGuardian, guard.Name)
+	f.found(t, prince, sp, "小國")
+	f.s.JoinResponse(sp, prince, knight.CharID, true)
+	king.SetQuestStep(questLevel45, 255)
+	f.s.JoinResponse(sk, king, prince.CharID, true)
+	if king.ClanRank != world.ClanRankLeaguePrince || len(big.Members) != 4 {
+		t.Fatalf("聯合血盟失敗：階級=%d 人數=%d", king.ClanRank, len(big.Members))
+	}
+
+	steps := []struct {
+		name   string
+		by     *world.PlayerInfo
+		sess   *l1net.Session
+		rank   int16
+		target *world.PlayerInfo
+		want   int16 // 對象之後的階級
+	}{
+		{"只有王族能當副君主", king, sk, world.ClanRankLeagueVicePrince, knight, world.ClanRankLeaguePublic},
+		{"授予副君主", king, sk, world.ClanRankLeagueVicePrince, prince, world.ClanRankLeagueVicePrince},
+		{"副君主授予聯盟守護騎士", prince, sp, world.ClanRankLeagueGuardian, knight, world.ClanRankLeagueGuardian},
+		{"副君主不能降盟主", prince, sp, world.ClanRankLeaguePublic, king, world.ClanRankLeaguePrince},
+		{"守護騎士不能降盟主", guard, sg, world.ClanRankPublic, king, world.ClanRankLeaguePrince},
+		{"聯盟守護騎士不能動幹部", knight, sn, world.ClanRankLeaguePublic, prince, world.ClanRankLeagueVicePrince},
+		{"聯盟君主調整原本的守護騎士", king, sk, world.ClanRankLeagueProbation, guard, world.ClanRankLeagueProbation},
+		{"聯盟守護騎士調整見習", knight, sn, world.ClanRankLeaguePublic, guard, world.ClanRankLeaguePublic},
+	}
+	for _, step := range steps {
+		f.s.ChangeRank(step.sess, step.by, step.rank, step.target.Name)
+		saved := f.saved(t)["大國"][step.target.CharID]
+		if step.target.ClanRank != step.want || saved != step.want || big.Members[step.target.CharID].Rank != step.want {
+			t.Fatalf("%s：線上=%d 資料庫=%d 應為 %d", step.name, step.target.ClanRank, saved, step.want)
+		}
+	}
+
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("emblem", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	f.s.UploadEmblem(sp, prince, make([]byte, 384))
+	if big.EmblemID != 0 {
+		t.Fatal("副君主不能換盟徽")
+	}
+	f.s.UploadEmblem(sk, king, make([]byte, 384))
+	if big.EmblemID == 0 {
+		t.Fatal("聯盟君主應能換盟徽")
 	}
 }

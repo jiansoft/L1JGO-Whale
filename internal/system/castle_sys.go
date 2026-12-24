@@ -790,7 +790,7 @@ func (s *CastleSystem) isOwner(player *world.PlayerInfo, castleID int32) bool {
 	if player.ClanID != ci.OwnerClanID {
 		return false
 	}
-	return player.ClanRank == world.ClanRankPrince
+	return world.IsClanLord(player.ClanRank)
 }
 
 // --- 投石車系統（Java L1CatapultInstance + C_NPCAction 投石器段落）---

@@ -164,6 +164,8 @@ type ClanManager interface {
 	JoinRequest(sess *net.Session, player *world.PlayerInfo)
 	// JoinResponse 處理加入血盟的 Yes/No 回應（97）。
 	JoinResponse(sess *net.Session, responder *world.PlayerInfo, applicantCharID int32, accepted bool)
+	// ApproveApplicant 核准推薦血盟的入盟申請。
+	ApproveApplicant(sess *net.Session, responder, applicant *world.PlayerInfo)
 	// Leave 離開或解散血盟。
 	Leave(sess *net.Session, player *world.PlayerInfo, clanNamePkt string)
 	// BanMember 驅逐血盟成員。

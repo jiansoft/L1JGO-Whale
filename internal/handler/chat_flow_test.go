@@ -27,6 +27,36 @@ func TestChatChannelsReachTheRightPeople(t *testing.T) {
 		t.Fatal("沒有血盟的人不能用盟頻")
 	}
 
+	// 幹部頻道：聯合血盟的幹部互通；盟主公告：全盟都收得到，封鎖也擋不住
+	say(leader, handler.ChatOfficer, "一般君主")
+	if got(leader) || got(member) {
+		t.Fatal("一般血盟的君主不能用幹部頻道")
+	}
+	leader.ClanRank = world.ClanRankLeaguePrince
+	say(leader, handler.ChatOfficer, "幹部")
+	if !got(leader) || got(member) {
+		t.Fatal("幹部頻道只送給幹部")
+	}
+	member.ClanRank = world.ClanRankLeagueGuardian
+	say(leader, handler.ChatOfficer, "幹部")
+	if !got(member) || got(outsider) {
+		t.Fatal("聯盟守護騎士應收到幹部頻道")
+	}
+	member.ExcludeList = []string{leader.Name}
+	say(leader, handler.ChatOfficer, "被封鎖")
+	if got(member) {
+		t.Fatal("封鎖的人收不到幹部頻道")
+	}
+	say(leader, handler.ChatClanNotice, "公告")
+	if !got(member) || !got(leader) || got(outsider) {
+		t.Fatal("盟主公告應送給全盟")
+	}
+	member.ExcludeList = nil
+	say(member, handler.ChatClanNotice, "不是盟主")
+	if got(leader) {
+		t.Fatal("只有盟主能發公告")
+	}
+
 	say(leader, handler.ChatParty, "沒有隊伍")
 	if got(member) {
 		t.Fatal("沒有隊伍不能用隊頻")
