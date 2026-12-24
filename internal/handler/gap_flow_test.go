@@ -433,12 +433,12 @@ func TestUseScriptedItems(t *testing.T) {
 	use(give(t, deps, p, 47000, 1))
 	potion.MinLevel = minLevel
 	maps := t.TempDir() // 只放一張地圖的地形，不必載入全部
-	if err := os.WriteFile(filepath.Join(maps, "93.txt"), must[[]byte](t)(os.ReadFile("../../map/93.txt")), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(maps, "5131.txt"), must[[]byte](t)(os.ReadFile("../../map/5131.txt")), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	deps.MapData = must[*data.MapDataTable](t)(data.LoadMapData("../../data/yaml/map_list.yaml", maps))
 	home := p.MapID
-	p.MapID = 93 // 不能使用道具的地圖
+	p.MapID = 5131 // 不能使用道具的地圖
 	use(p.Inv.FindByItemID(47000))
 	if p.HasBuff(47000) {
 		t.Fatal("等級不足或地圖禁止時不可使用")

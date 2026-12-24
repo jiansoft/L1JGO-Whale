@@ -81,7 +81,11 @@ func (s *CompanionAISystem) tickSummons() {
 
 		// Check if on same map as master
 		if sum.MapID != master.MapID {
-			// Teleport to master
+			if !handler.MapTakesPets(master.MapID, s.deps) {
+				sum.Status = world.SummonRest // 進不去的地圖，留在原地休息（Java: noTarget）
+				sum.AggroTarget, sum.AggroPlayerID = 0, 0
+				return
+			}
 			s.summonTeleportToMaster(sum, master)
 			return
 		}

@@ -87,6 +87,13 @@ func (s *ItemUseSystem) UseWand(sess *net.Session, player *world.PlayerInfo, inv
 
 // useCreateMonsterWand 創造怪物魔杖 — 在玩家位置隨機召喚一隻怪物。
 func (s *ItemUseSystem) useCreateMonsterWand(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem) {
+	if s.deps.MapData != nil {
+		if m := s.deps.MapData.GetInfo(player.MapID); m != nil && !m.Painwand {
+			handler.SendServerMessage(sess, 79)
+			return
+		}
+	}
+
 	// 廣播魔杖使用動作（Java: ACTION_Wand = 17）
 	nearby := s.itemUseViewers(player, 0)
 	actionData := handler.BuildActionGfx(player.CharID, 17)

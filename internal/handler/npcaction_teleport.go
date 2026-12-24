@@ -115,6 +115,15 @@ func handleTeleport(sess *net.Session, player *world.PlayerInfo, npcID int32, ac
 //  7. S_CharVisualUpdate — weapon/poly visual fix (LAST per Java)
 //
 // TeleportPlayer 處理完整傳送流程。Exported for system package usage.
+// MapTakesPets 回報能不能帶寵物與召喚獸進入地圖（Java: L1Map.isTakePets），查不到資料時可以。
+func MapTakesPets(mapID int16, deps *Deps) bool {
+	if deps.MapData == nil {
+		return true
+	}
+	m := deps.MapData.GetInfo(mapID)
+	return m == nil || m.TakePets
+}
+
 func TeleportPlayer(sess *net.Session, player *world.PlayerInfo, x, y int32, mapID, heading int16, deps *Deps) {
 	teleportPlayer(sess, player, x, y, mapID, heading, deps)
 }
@@ -140,6 +149,9 @@ func teleportPlayer(sess *net.Session, player *world.PlayerInfo, x, y int32, map
 	// ── 收集玩家擁有的同伴（傳送前）──
 	ownedPets := deps.World.GetPetsByOwner(player.CharID)
 	ownedSummons := deps.World.GetSummonsByOwner(player.CharID)
+	if !MapTakesPets(mapID, deps) {
+		ownedPets, ownedSummons = nil, nil // 留在原地等主人回來
+	}
 	ownedDolls := deps.World.GetDollsByOwner(player.CharID)
 	ownedFollower := deps.World.GetFollowerByOwner(player.CharID)
 	ownedHierarch := deps.World.GetHierarchByOwner(player.CharID)

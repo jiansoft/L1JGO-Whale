@@ -42,13 +42,10 @@ func (s *PetSystem) UsePetCollar(sess *net.Session, player *world.PlayerInfo, in
 		return
 	}
 
-	// 檢查地圖是否允許召喚寵物
-	if s.deps.MapData != nil {
-		md := s.deps.MapData.GetInfo(player.MapID)
-		if md != nil && !md.RecallPets {
-			handler.SendServerMessage(sess, 353) // "此處無法召喚。"
-			return
-		}
+	// 不能帶寵物的地圖也不能領出寵物（Java: C_ItemUSe.withdrawPet）
+	if !handler.MapTakesPets(player.MapID, s.deps) {
+		handler.SendServerMessage(sess, 563) // 你無法在這個地方使用
+		return
 	}
 
 	// CHA 檢查

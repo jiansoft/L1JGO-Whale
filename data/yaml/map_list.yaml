@@ -1764,10 +1764,10 @@ maps:
       resurrection: false
       painwand: true
       penalty: true
-      take_pets: false
+      take_pets: true
       recall_pets: false
-      usable_item: false
-      usable_skill: false
+      usable_item: true
+      usable_skill: true
     - map_id: 94
       name: 風木競技場
       start_x: 32640
@@ -6207,11 +6207,11 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 516
@@ -7138,8 +7138,8 @@ maps:
       markable: false
       teleportable: false
       escapable: true
-      resurrection: false
-      painwand: true
+      resurrection: true
+      painwand: false
       penalty: true
       take_pets: true
       recall_pets: true
@@ -7844,8 +7844,8 @@ maps:
       resurrection: true
       painwand: false
       penalty: true
-      take_pets: true
-      recall_pets: true
+      take_pets: false
+      recall_pets: false
       usable_item: true
       usable_skill: true
     - map_id: 1004
@@ -7880,10 +7880,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1006
@@ -7899,10 +7899,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1007
@@ -7918,10 +7918,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1008
@@ -7937,10 +7937,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1009
@@ -7956,10 +7956,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1010
@@ -7975,10 +7975,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1011
@@ -7994,10 +7994,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1012
@@ -8013,10 +8013,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1013
@@ -8032,10 +8032,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1014
@@ -8051,10 +8051,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1015
@@ -8070,10 +8070,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1016
@@ -8089,10 +8089,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 1017
@@ -10121,11 +10121,11 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 5068
@@ -11223,11 +11223,11 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
       take_pets: true
-      recall_pets: false
+      recall_pets: true
       usable_item: false
       usable_skill: false
     - map_id: 5131
@@ -11242,13 +11242,13 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
       take_pets: true
-      recall_pets: false
-      usable_item: true
-      usable_skill: true
+      recall_pets: true
+      usable_item: false
+      usable_skill: false
     - map_id: 5132
       name: 寵物戰戰場
       start_x: 32768
@@ -11261,13 +11261,13 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
       take_pets: true
-      recall_pets: false
-      usable_item: true
-      usable_skill: true
+      recall_pets: true
+      usable_item: false
+      usable_skill: false
     - map_id: 5133
       name: 寵物戰戰場
       start_x: 32768
@@ -11280,13 +11280,13 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
       take_pets: true
-      recall_pets: false
-      usable_item: true
-      usable_skill: true
+      recall_pets: true
+      usable_item: false
+      usable_skill: false
     - map_id: 5134
       name: 寵物戰戰場
       start_x: 32768
@@ -11299,13 +11299,13 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
       take_pets: true
-      recall_pets: false
-      usable_item: true
-      usable_skill: true
+      recall_pets: true
+      usable_item: false
+      usable_skill: false
     - map_id: 5140
       name: 幽靈之家
       start_x: 32640
@@ -11318,11 +11318,11 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: false
       usable_skill: false
     - map_id: 5141
@@ -11337,11 +11337,11 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: false
       usable_skill: false
     - map_id: 5142
@@ -11356,11 +11356,11 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
-      painwand: false
+      resurrection: true
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: false
       usable_skill: false
     - map_id: 5143
@@ -11394,13 +11394,13 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
+      resurrection: true
       painwand: false
       penalty: true
       take_pets: false
       recall_pets: false
-      usable_item: false
-      usable_skill: false
+      usable_item: true
+      usable_skill: true
     - map_id: 5145
       name: 寵物競速賽
       start_x: 32704
@@ -11413,13 +11413,13 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
+      resurrection: true
       painwand: false
       penalty: true
       take_pets: false
       recall_pets: false
-      usable_item: false
-      usable_skill: false
+      usable_item: true
+      usable_skill: true
     - map_id: 5153
       name: 死亡競賽
       start_x: 32576
@@ -12097,13 +12097,13 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
+      resurrection: true
       painwand: false
       penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
-      usable_skill: false
+      usable_skill: true
     - map_id: 5301
       name: 釣魚池
       start_x: 32640
@@ -12116,13 +12116,13 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
+      resurrection: true
       painwand: false
       penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
-      usable_skill: false
+      usable_skill: true
     - map_id: 5302
       name: 釣魚池
       start_x: 32640
@@ -12135,13 +12135,13 @@ maps:
       markable: false
       teleportable: false
       escapable: false
-      resurrection: false
+      resurrection: true
       painwand: false
       penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
-      usable_skill: false
+      usable_skill: true
     - map_id: 5303
       name: 類似底比斯金字塔
       start_x: 32704
@@ -12250,7 +12250,7 @@ maps:
       teleportable: true
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
       take_pets: true
       recall_pets: true
@@ -12497,7 +12497,7 @@ maps:
       teleportable: true
       escapable: true
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
       take_pets: true
       recall_pets: true
@@ -12516,10 +12516,10 @@ maps:
       teleportable: true
       escapable: false
       resurrection: true
-      painwand: false
+      painwand: true
       penalty: true
-      take_pets: false
-      recall_pets: false
+      take_pets: true
+      recall_pets: true
       usable_item: true
       usable_skill: true
     - map_id: 6313
@@ -12687,10 +12687,10 @@ maps:
       teleportable: false
       escapable: true
       resurrection: true
-      painwand: true
+      painwand: false
       penalty: true
-      take_pets: true
-      recall_pets: true
+      take_pets: false
+      recall_pets: false
       usable_item: true
       usable_skill: true
     - map_id: 7783
@@ -13693,7 +13693,7 @@ maps:
       markable: false
       teleportable: false
       escapable: true
-      resurrection: true
+      resurrection: false
       painwand: false
       penalty: true
       take_pets: false

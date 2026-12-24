@@ -116,3 +116,32 @@ func TestMapDeathPenaltyAlignsWithJava(t *testing.T) {
 		t.Errorf("沒有死亡懲罰的地圖 %d 張，應為 19", free)
 	}
 }
+
+// 地圖對寵物、魔杖、復活、道具與技能的限制對齊 l1j-tw 的 mapids.sql。
+func TestMapRulesAlignWithJava(t *testing.T) {
+	maps, err := LoadMapData("../../data/yaml/map_list.yaml", "../../map")
+	if err != nil {
+		t.Fatal(err)
+	}
+	type rules struct{ take, recall, wand, resurrect, item, skill bool }
+	for id, want := range map[int16]rules{
+		4:    {true, true, true, true, true, true},    // 亞丁大陸
+		88:   {true, false, true, false, true, true},  // 奇岩競技場
+		93:   {true, false, true, false, true, true},  // 肯特競技場
+		340:  {false, false, false, true, true, true}, // 古魯丁商店村
+		1003: {false, false, false, true, true, true}, // 貝希摩斯（複製）
+		1005: {true, true, true, true, true, true},    // 安塔瑞斯棲息地
+		5131: {true, true, true, true, false, false},  // 寵物戰戰場
+		5140: {true, true, true, true, false, false},  // 幽靈之家
+		5300: {false, false, false, true, true, true}, // 釣魚池
+		666:  {true, true, true, true, false, false},  // 地獄：Java 可用道具與技能，這裡刻意不行
+	} {
+		m := maps.GetInfo(id)
+		if m == nil {
+			t.Fatalf("沒有地圖 %d", id)
+		}
+		if got := (rules{m.TakePets, m.RecallPets, m.Painwand, m.Resurrection, m.UsableItem, m.UsableSkill}); got != want {
+			t.Errorf("地圖 %d = %+v，應為 %+v", id, got, want)
+		}
+	}
+}
