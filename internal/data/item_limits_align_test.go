@@ -1,6 +1,9 @@
 package data
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 // 不可刪除與使用時限對齊 l1j-tw；預期值直接取自該專案的 weapon.sql、armor.sql、etcitem.sql。
 func TestItemLimitsAlignWithJava(t *testing.T) {
@@ -73,5 +76,43 @@ func TestMapTeleportFlagsAlignWithJava(t *testing.T) {
 		if mi == nil || mi.Teleportable != tt.teleportable || mi.Escapable != tt.escapable {
 			t.Errorf("地圖 %d = %+v，應為可瞬移=%v 可離開=%v", tt.id, mi, tt.teleportable, tt.escapable)
 		}
+	}
+}
+
+// 地圖的死亡懲罰對齊 l1j-tw 的 mapids.sql。
+func TestMapDeathPenaltyAlignsWithJava(t *testing.T) {
+	maps, err := LoadMapData("../../data/yaml/map_list.yaml", "../../map")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		first, last int16
+		want        bool
+	}{
+		{4, 4, true},       // 亞丁大陸
+		{1005, 1010, true}, // 安塔瑞斯棲息地
+		{1011, 1016, true}, // 法利昂棲息地
+		{1017, 1023, true}, // 林德拜爾棲息地
+		{5131, 5134, true}, // 寵物戰戰場
+		{5140, 5142, true}, // 幽靈之家
+		{5300, 5302, true}, // 釣魚池
+		{303, 303, false},  // 夢幻之島
+		{5143, 5143, false},
+		{5153, 5153, false}, // 死亡競賽
+	} {
+		for id := tt.first; id <= tt.last; id++ {
+			if mi := maps.GetInfo(id); mi == nil || mi.Penalty != tt.want {
+				t.Errorf("地圖 %d = %+v，死亡懲罰應為 %v", id, mi, tt.want)
+			}
+		}
+	}
+	free := 0
+	for id := range int16(math.MaxInt16) {
+		if mi := maps.GetInfo(id); mi != nil && !mi.Penalty {
+			free++
+		}
+	}
+	if free != 19 {
+		t.Errorf("沒有死亡懲罰的地圖 %d 張，應為 19", free)
 	}
 }

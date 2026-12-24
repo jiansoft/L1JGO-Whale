@@ -451,6 +451,7 @@ func (s *PvPSystem) triggerPinkName(attacker, victim *world.PlayerInfo) {
 }
 
 // processPKKill 處理 PK 擊殺後果（PK 次數、善惡值、物品掉落）。
+// 沒有死亡懲罰的地圖不算 PK、也不掉落（Java: Death.run 先看 isEnabledDeathPenalty）。
 func (s *PvPSystem) processPKKill(killer, victim *world.PlayerInfo) {
 	// 取消粉紅名
 	if killer.PinkName {
@@ -463,8 +464,10 @@ func (s *PvPSystem) processPKKill(killer, victim *world.PlayerInfo) {
 		}
 	}
 
+	penalty := mapDeathPenaltyEnabled(victim.MapID, s.deps)
+
 	// 只有受害者是藍名（非粉紅）才算 PK
-	if victim.Lawful >= 0 && !victim.PinkName {
+	if penalty && victim.Lawful >= 0 && !victim.PinkName {
 		killer.WantedTicks = s.deps.Scripting.GetPKTimers().WantedTicks
 
 		counted := killer.Lawful < 30000
@@ -505,7 +508,7 @@ func (s *PvPSystem) processPKKill(killer, victim *world.PlayerInfo) {
 		})
 	}
 
-	if !NoviceProtected(victim, killer, s.deps) {
+	if penalty && !NoviceProtected(victim, killer, s.deps) {
 		s.dropItemsOnPKDeath(victim)
 	}
 

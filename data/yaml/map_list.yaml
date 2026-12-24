@@ -794,7 +794,7 @@ maps:
       escapable: false
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: true
       recall_pets: true
       usable_item: true
@@ -1877,7 +1877,7 @@ maps:
       escapable: false
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -6209,7 +6209,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -7140,7 +7140,7 @@ maps:
       escapable: true
       resurrection: false
       painwand: true
-      penalty: false
+      penalty: true
       take_pets: true
       recall_pets: true
       usable_item: true
@@ -7881,7 +7881,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -7900,7 +7900,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -7919,7 +7919,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -7938,7 +7938,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -7957,7 +7957,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -7976,7 +7976,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -7995,7 +7995,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8014,7 +8014,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8033,7 +8033,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8052,7 +8052,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8071,7 +8071,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8090,7 +8090,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8109,7 +8109,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8128,7 +8128,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8147,7 +8147,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8166,7 +8166,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8185,7 +8185,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8204,7 +8204,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -8223,7 +8223,7 @@ maps:
       escapable: true
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -10123,7 +10123,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -11225,7 +11225,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: true
       recall_pets: false
       usable_item: false
@@ -11244,7 +11244,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: true
       recall_pets: false
       usable_item: true
@@ -11263,7 +11263,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: true
       recall_pets: false
       usable_item: true
@@ -11282,7 +11282,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: true
       recall_pets: false
       usable_item: true
@@ -11301,7 +11301,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: true
       recall_pets: false
       usable_item: true
@@ -11320,7 +11320,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: false
@@ -11339,7 +11339,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: false
@@ -11358,7 +11358,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: false
@@ -11396,7 +11396,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: false
@@ -11415,7 +11415,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: false
@@ -12099,7 +12099,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -12118,7 +12118,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -12137,7 +12137,7 @@ maps:
       escapable: false
       resurrection: false
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
@@ -12517,7 +12517,7 @@ maps:
       escapable: false
       resurrection: true
       painwand: false
-      penalty: false
+      penalty: true
       take_pets: false
       recall_pets: false
       usable_item: true
