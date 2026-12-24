@@ -43,6 +43,11 @@ func (s *CompanionAISystem) tickPets() {
 
 		// 主人換地圖或進出副本（ShowID）時，寵物瞬移過去並放棄原本的目標。
 		if pet.MapID != master.MapID || pet.ShowID != master.ShowID {
+			if pet.MapID != master.MapID && !handler.MapTakesPets(master.MapID, s.deps) {
+				pet.Status = world.PetStatusRest // 進不去的地圖，留在原地休息（Java: noTarget）
+				pet.AggroTarget, pet.AggroPlayerID, pet.AggroPetID = 0, 0, 0
+				return
+			}
 			s.petTeleportToMaster(pet, master)
 			return
 		}

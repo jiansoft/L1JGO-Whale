@@ -40,10 +40,19 @@ func TestTrapKinds(t *testing.T) {
 	}
 	p.HP = 3
 	fire(trap(data.TrapTemplate{TrapID: 1, Type: 1, Base: 50}))
-	if p.HP != 0 {
-		t.Fatalf("傷害陷阱 HP 不應為負：%d", p.HP)
+	if p.HP != 0 || !p.Dead {
+		t.Fatalf("陷阱應打死人：HP=%d 死亡=%v", p.HP, p.Dead)
 	}
-	p.HP = 1000
+	fire(trap(data.TrapTemplate{TrapID: 1, Type: 2, Base: 50}))
+	if p.HP != 0 {
+		t.Fatal("死人不會再踩到陷阱")
+	}
+	p.Dead, p.HP, p.AccessLevel = false, 3, 200
+	fire(trap(data.TrapTemplate{TrapID: 1, Type: 1, Base: 50}))
+	if p.HP != 1 || p.Dead {
+		t.Fatalf("GM 不會被陷阱打死：HP=%d", p.HP)
+	}
+	p.HP, p.AccessLevel = 1000, 0
 
 	before := len(w.deps.World.NpcList())
 	fire(trap(data.TrapTemplate{TrapID: 1, Type: 3, MonsterNpcID: 45005, MonsterCount: 3}))

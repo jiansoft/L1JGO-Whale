@@ -23,6 +23,7 @@ func (s *DeathSystem) applyDeathPenalty(victim, killer *world.PlayerInfo, pk boo
 				victim.GresValid = true
 				victim.ExpRes = 1
 			}
+			forgivePK(victim)
 			if pk {
 				s.countPK(killer, victim)
 			}
@@ -31,6 +32,13 @@ func (s *DeathSystem) applyDeathPenalty(victim, killer *world.PlayerInfo, pk boo
 	if pk {
 		s.finishPvPKill(killer, victim)
 	}
+}
+
+// forgivePK 死亡抵掉一次 PK 並解除通緝。
+func forgivePK(victim *world.PlayerInfo) {
+	victim.PKCount = max(0, victim.PKCount-1)
+	victim.WantedTicks = 0
+	victim.Dirty = true
 }
 
 // countPK 記錄兇手的 PK 次數、通緝與正義值；受害者是紅名或粉紅名時不算。

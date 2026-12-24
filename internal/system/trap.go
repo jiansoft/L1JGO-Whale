@@ -36,6 +36,9 @@ func (s *TrapSystem) TriggerTraps(sess *net.Session, player *world.PlayerInfo, t
 	}
 
 	for _, trap := range traps {
+		if player != nil && player.Dead {
+			return
+		}
 		if !trap.Alive {
 			continue
 		}
@@ -127,12 +130,15 @@ func (s *TrapSystem) trapDamage(sess *net.Session, player *world.PlayerInfo, tra
 			dmg += rand.Int31n(tpl.Dice) + 1
 		}
 	}
-	player.HP -= dmg
-	if player.HP < 0 {
-		player.HP = 0
+	player.HP = max(0, player.HP-dmg)
+	if player.HP == 0 && player.AccessLevel >= 200 {
+		player.HP = 1 // GM 不會被陷阱打死
 	}
 	player.Dirty = true
 	handler.SendHpUpdate(sess, player)
+	if player.HP == 0 && s.deps.Death != nil {
+		s.deps.Death.KillPlayer(player)
+	}
 }
 
 // trapHeal 陷阱治療處理。

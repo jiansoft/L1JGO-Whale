@@ -78,6 +78,11 @@ func (s *SkillSystem) executeResurrection(sess *net.Session, player *world.Playe
 			if target.MapID != player.MapID || target.ShowID != player.ShowID {
 				return
 			}
+			if s.deps.MapData != nil {
+				if m := s.deps.MapData.GetInfo(target.MapID); m != nil && !m.Resurrection {
+					return
+				}
+			}
 			// 儲存待復活資訊 → 發送同意對話框
 			target.PendingResSkill = skill.SkillID
 			target.PendingResGres = skill.SkillID == 75

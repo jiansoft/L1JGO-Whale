@@ -69,12 +69,12 @@ func TestNpcAttacksOnPlayers(t *testing.T) {
 	venom.PoisonAtk = 1
 	both(venom, 100)
 
-	// 守衛打死通緝犯：PK 次數減一、通緝解除
+	// 守衛打死通緝犯：守衛與死亡各抵一次 PK，通緝解除
 	guard := mob()
 	guard.Impl = "L1Guard"
 	p.HP, p.PKCount, p.WantedTicks = 1, 3, 1000
 	both(guard, 100)
-	if !p.Dead || p.PKCount != 2 || p.WantedTicks != 0 {
+	if !p.Dead || p.PKCount != 1 || p.WantedTicks != 0 {
 		t.Fatalf("守衛擊殺：死亡=%v PK=%d 通緝=%d", p.Dead, p.PKCount, p.WantedTicks)
 	}
 }

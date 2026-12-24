@@ -109,7 +109,7 @@ func TestSkillBlockedByMissingMaterials(t *testing.T) {
 	}
 }
 
-// 怪物遠程攻擊喚醒目標；守衛擊殺通緝犯會消去一次 PK 紀錄。
+// 怪物遠程攻擊喚醒目標；守衛擊殺通緝犯會消去兩次 PK 紀錄（守衛與死亡各一次）。
 func TestNpcRangedAttackWakesAndGuardKill(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
@@ -127,7 +127,7 @@ func TestNpcRangedAttackWakesAndGuardKill(t *testing.T) {
 		}
 		w.drain()
 	}
-	if !p.Dead || p.HP != 0 || p.PKCount != 2 || p.WantedTicks != 0 {
+	if !p.Dead || p.HP != 0 || p.PKCount != 1 || p.WantedTicks != 0 {
 		t.Fatalf("死亡=%v HP=%d PK=%d", p.Dead, p.HP, p.PKCount)
 	}
 }

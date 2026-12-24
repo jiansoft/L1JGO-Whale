@@ -21,6 +21,7 @@ func TestEveryTreasureBoxOpens(t *testing.T) {
 	for id, box := range w.deps.TreasureBoxes.All() {
 		resetPlayer(p, 0)
 		p.Str, p.Con = 100, 100
+		p.Lawful = 32767 // 致命寶箱會死人，正義值全滿才不會把獎勵掉在地上
 		if class, ok := boxClass[id]; ok {
 			p.ClassType = class
 		}
