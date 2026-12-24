@@ -877,6 +877,31 @@ func (s *ClanSystem) UploadEmblem(sess *net.Session, player *world.PlayerInfo, e
 	s.deps.Log.Info(fmt.Sprintf("盟徽上傳  clan=%s  emblemID=%d", clan.ClanName, newEmblemID))
 }
 
+// SetEmblemVisible 開關盟徽顯示（Java C_SendLocation 0x2e），全體線上盟員同步更新。
+func (s *ClanSystem) SetEmblemVisible(player *world.PlayerInfo, visible bool) {
+	clan := s.deps.World.Clans.GetClan(player.ClanID)
+	if clan == nil || !world.IsClanLord(player.ClanRank) {
+		return
+	}
+	var status int16
+	if visible {
+		status = 1
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := s.deps.ClanRepo.UpdateEmblemStatus(ctx, clan.ClanID, status); err != nil {
+		s.deps.Log.Error(fmt.Sprintf("盟徽顯示設定寫入失敗  clanID=%d  err=%v", clan.ClanID, err))
+		return
+	}
+	clan.EmblemStatus = status
+	for charID := range clan.Members {
+		if member := s.deps.World.GetByCharID(charID); member != nil {
+			handler.SendPledgeEmblemStatus(member.Session, int(status))
+		}
+	}
+}
+
 // DownloadEmblem 下載盟徽。
 func (s *ClanSystem) DownloadEmblem(sess *net.Session, emblemID int32) {
 	if emblemID <= 0 {

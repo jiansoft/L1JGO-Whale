@@ -167,6 +167,32 @@ func (m *ClanMatchingManager) RemoveClan(clanID int32, clanName string) {
 	}
 }
 
+// sendClanHint 登入時依血盟狀態給提示（Java C_LoginToServer.checkPledgeRecommendation）。
+func sendClanHint(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
+	if deps.ClanMatching == nil {
+		return
+	}
+	if player.ClanID == 0 {
+		switch {
+		case player.ClassType == 0:
+			SendServerMessage(sess, 3247) // 王族：可以建立血盟或申請加入
+		case len(deps.ClanMatching.AppliedClans(player.CharID)) == 0:
+			SendServerMessage(sess, 3245) // 建議申請加入血盟
+		}
+		return
+	}
+	clan := deps.World.Clans.GetClan(player.ClanID)
+	if clan == nil || !world.IsClanOfficer(player.ClanRank) {
+		return
+	}
+	switch {
+	case deps.ClanMatching.GetListing(clan.ClanName) == nil:
+		SendServerMessage(sess, 3246) // 建議登錄推薦血盟
+	case len(deps.ClanMatching.GetApplies(clan.ClanID)) > 0:
+		SendServerMessage(sess, 3248) // 有人申請入盟
+	}
+}
+
 // HandleClanMatching 處理 C_ClanMatching（opcode 76）。
 // Java: C_ClanMatching.java — readC() = type (0-6)
 func HandleClanMatching(sess *net.Session, r *packet.Reader, deps *Deps) {

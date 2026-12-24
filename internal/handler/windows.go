@@ -31,6 +31,18 @@ func HandleWindows(sess *net.Session, r *packet.Reader, deps *Deps) {
 		// 變更書籤名稱：readD(changeCount) → loop { readD(bookId), readS(newName) }
 		handleBookmarkRename(player, r)
 
+	case 0x0b:
+		handleShareLocation(sess, player, r, deps)
+
+	case 0x2e:
+		// 盟徽顯示開關：[C 0 關閉／1 開啟]
+		if deps.Clan != nil {
+			deps.Clan.SetEmblemVisible(player, r.ReadC() != 0)
+		}
+
+	case 0x30:
+		handleTownTeleport(sess, player, r, deps)
+
 	case 6:
 		// 龍門選單（Java: C_SendLocation type 6）
 		HandleDragonGateSelect(sess, player, r, deps)

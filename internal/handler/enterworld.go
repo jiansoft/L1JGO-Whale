@@ -244,6 +244,9 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// 12b. S_Karma — 善惡值
 	SendKarma(sess, player.Karma)
 
+	// 12c. 推薦血盟的提示
+	sendClanHint(sess, player, deps)
+
 	// 13. 屬性配點對話框（等級 51+）
 	if CanAllocStat(player) {
 		sendRaiseAttrDialog(sess, player.CharID)
