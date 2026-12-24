@@ -289,6 +289,7 @@ func (s *CastleSystem) TransferCastle(castleID int32, newClanID int32) {
 		oldClan := s.deps.World.Clans.GetClan(ci.OwnerClanID)
 		if oldClan != nil {
 			oldClan.HasCastle = 0
+			handler.BroadcastCrown(oldClan, 0, s.deps.World)
 			if s.deps.ClanRepo != nil {
 				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 				defer cancel()
@@ -303,6 +304,7 @@ func (s *CastleSystem) TransferCastle(castleID int32, newClanID int32) {
 		newClan := s.deps.World.Clans.GetClan(newClanID)
 		if newClan != nil {
 			newClan.HasCastle = castleID
+			handler.BroadcastCrown(newClan, castleID, s.deps.World)
 			if s.deps.ClanRepo != nil {
 				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 				defer cancel()

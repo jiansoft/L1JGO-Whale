@@ -237,7 +237,7 @@ func gmInvisible(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 		return
 	}
 	for _, other := range deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, sess.ID, player.ShowID) {
-		SendPutObject(other.Session, player)
+		ShowPlayer(other, player, deps.World)
 	}
 	gmMsg(sess, "\\f2GM 隱身已關閉。")
 }

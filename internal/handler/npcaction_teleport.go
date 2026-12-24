@@ -271,7 +271,7 @@ func teleportPlayer(sess *net.Session, player *world.PlayerInfo, x, y int32, map
 	newNearby := deps.World.GetNearbyPlayersInShow(x, y, mapID, sess.ID, player.ShowID)
 	for _, other := range newNearby {
 		if other.CanSee(player) {
-			SendPutObject(other.Session, player)
+			ShowPlayer(other, player, deps.World)
 		}
 	}
 
@@ -281,7 +281,7 @@ func teleportPlayer(sess *net.Session, player *world.PlayerInfo, x, y int32, map
 	// 6. 發送附近實體給自己 + 封鎖格子 + 填入 Known
 	for _, other := range newNearby {
 		if player.CanSee(other) {
-			SendPutObject(sess, other)
+			ShowPlayer(player, other, deps.World)
 			player.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
 		}
 	}
