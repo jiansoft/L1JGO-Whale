@@ -397,6 +397,9 @@ func (s *CastleSystem) endWar(castleID int32, ci *handler.CastleInfo) {
 	// 清除戰爭旗
 	s.ClearWarFlags(castleID)
 
+	// 收掉皇冠，重新放上守護塔
+	s.resetTower(castleID)
+
 	// 重生投石車（Java: ServerWarExecutor — 攻城結束後重新生成滿血投石車）
 	s.ClearCatapults(castleID)
 	s.SpawnCatapults(castleID)
@@ -522,11 +525,61 @@ func (s *CastleWarTickSystem) Update(dt time.Duration) {
 
 // --- 戰場實體管理 ---
 
+const (
+	guardianTower int32 = 81111 // 守護者之塔
+	adenMainTower int32 = 81189 // 亞丁城的主塔
+	adenSubTower  int32 = 81190 // 亞丁城四座子塔的第一座，後面三座編號相連
+	adenCastle    int32 = 7
+)
+
+func isSubTower(npcID int32) bool { return npcID >= adenSubTower && npcID < adenSubTower+4 }
+
+// resetTower 收掉城堡裡的皇冠與守護塔（包括已經倒下的），在原位重新放上滿血的塔。
+// 塔倒下後不會自己重生，不重放的話下一場攻城戰就沒有塔可打（Java: L1WarSpawn.SpawnTower）。
+func (s *CastleSystem) resetTower(castleID int32) {
+	if s.deps.Castles == nil || s.deps.Npcs == nil {
+		return
+	}
+	castle := s.deps.Castles.Get(castleID)
+	if castle == nil {
+		return
+	}
+	for _, npc := range slices.Clone(s.deps.World.NpcList()) {
+		if (npc.Impl != "L1Tower" && npc.Impl != "L1Crown") ||
+			!s.deps.Castles.CheckInWarAreaOrInner(castleID, npc.X, npc.Y, npc.MapID) {
+			continue
+		}
+		if npc.Dead {
+			s.deps.World.NpcCorpseCleanup(npc)
+		}
+		s.deps.World.RemoveNpc(npc.ID)
+	}
+	mainTower := guardianTower
+	if castleID == adenCastle {
+		mainTower = adenMainTower
+	}
+	s.spawnTower(mainTower, castle.Tower.X, castle.Tower.Y, castle.Tower.Map)
+	for i, sub := range castle.SubTowers {
+		s.spawnTower(adenSubTower+int32(i), sub.X, sub.Y, sub.Map)
+	}
+}
+
+func (s *CastleSystem) spawnTower(npcID, x, y int32, mapID int16) {
+	tmpl := s.deps.Npcs.Get(npcID)
+	if tmpl == nil {
+		return
+	}
+	s.deps.World.AddNpc(world.NewNpc(tmpl, x, y, mapID, 0, s.deps.SprTable))
+	if s.deps.MapData != nil {
+		s.deps.MapData.SetImpassable(mapID, x, y, true)
+	}
+}
+
 // OnTowerDeath 守護塔被摧毀 → 在塔座標生成王冠（NPC 81125）。
 // Java: L1TowerInstance.Death → L1WarSpawn.SpawnCrown
 func (s *CastleSystem) OnTowerDeath(npc *world.NpcInfo) {
-	// 亞丁子塔（81190-81193）不生成王冠
-	if npc.NpcID >= 81190 && npc.NpcID <= 81193 {
+	// 亞丁子塔不生成王冠
+	if isSubTower(npc.NpcID) {
 		return
 	}
 
@@ -657,6 +710,9 @@ func (s *CastleSystem) HandleCrownClick(sess *net.Session, player *world.PlayerI
 	handler.BroadcastPacketBoxWar(s.deps.World, 3, castleID) // MSG_WAR_INITIATIVE
 	handler.BroadcastPacketBoxWar(s.deps.World, 4, castleID) // MSG_WAR_OCCUPY
 
+	// 重新放上守護塔，其他血盟才能繼續搶
+	s.resetTower(castleID)
+
 	// 修復城門
 	s.repairCastleGates(castleID)
 
@@ -699,12 +755,12 @@ func (s *CastleSystem) CanDamageTower(player *world.PlayerInfo, npc *world.NpcIn
 		}
 	}
 
-	// 亞丁城主塔（81189）：4 座子塔（81190～81193）至少倒下 3 座才可攻擊
-	// （Java L1TowerInstance.receiveDamage：subTowerDeadCount < 3 時不受傷害）。
-	if npc.NpcID == 81189 {
+	// 亞丁城主塔：4 座子塔至少倒下 3 座才可攻擊（Java L1TowerInstance.receiveDamage）。
+	// 看城堡而不看編號，因為開機時放的主塔用的是一般守護塔的編號。
+	if castleID == adenCastle && !isSubTower(npc.NpcID) {
 		alive := 0
 		for _, n := range s.deps.World.NpcList() {
-			if n.NpcID >= 81190 && n.NpcID <= 81193 && !n.Dead {
+			if isSubTower(n.NpcID) && !n.Dead {
 				alive++
 			}
 		}

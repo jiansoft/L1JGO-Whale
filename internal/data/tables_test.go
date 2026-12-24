@@ -434,6 +434,24 @@ func TestWorldTables(t *testing.T) {
 			t.Fatalf("城堡 %d 依內城查不到", c.ID)
 		}
 	}
+	// 重放的塔要和開機時放的塔在同一格
+	placed := map[CastlePoint]bool{}
+	for _, sp := range load(t, LoadSpawnList, "spawn_list.yaml") {
+		if sp.NpcID == 81111 || sp.NpcID >= 81190 && sp.NpcID <= 81193 {
+			placed[CastlePoint{X: sp.X, Y: sp.Y, Map: sp.MapID}] = true
+		}
+	}
+	for _, c := range castles.byID {
+		towers := []CastlePoint{c.Tower}
+		for _, sub := range c.SubTowers {
+			towers = append(towers, CastlePoint{X: sub.X, Y: sub.Y, Map: sub.Map})
+		}
+		for _, pt := range towers {
+			if !placed[pt] || castles.GetCastleIDByArea(pt.X, pt.Y, pt.Map) != c.ID {
+				t.Fatalf("%s的守護塔位置 %+v 不對", c.Name, pt)
+			}
+		}
+	}
 	towns := load(t, LoadTownTable, "town_list.yaml")
 	for _, town := range towns.towns { // 每個村莊的商店都要有城堡收稅
 		if castles.Get(castles.GetCastleIDByTown(town.ID)) == nil {
