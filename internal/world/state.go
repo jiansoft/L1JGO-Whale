@@ -140,7 +140,9 @@ type PlayerInfo struct {
 	WantedTicks       int   // >0 = wanted by guards (24h = 432000 ticks at 200ms/tick)
 	FightId           int32 // 0=無決鬥, >0=決鬥對手角色 ID（Java: L1PcInstance.fightId）
 	WarehousePassword int32 // 倉庫密碼（0=未設定, >0=6位數密碼）。從帳號載入。
-	RegenHPAcc        int   // HP regen accumulator: counts 1-second ticks since last HP regen
+	RegenHPAcc        int   // 回血累積的點數，每秒加 RegenPoints 點
+	RegenMPAcc        int   // 回魔累積的點數
+	RegenPace         int   // 這一秒做過最累的動作剩下的回復點數，0 = 沒有動作
 
 	// 角色重置（洗點）暫存欄位（Java: tempMaxLevel, tempLevel, tempElixirstats 等）
 	InCharReset      bool  // true=正在重置中（凍結操作）
