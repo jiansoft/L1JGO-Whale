@@ -139,6 +139,44 @@ func TestPetMatchSlotStatusFollowsPlayers(t *testing.T) {
 	}
 }
 
+// 受詛咒的裝備不能靠換穿同部位的另一件，或先封印再點一次來脫下（Java 看的是道具原始資料）。
+func TestCursedEquipmentStaysOn(t *testing.T) {
+	w := newFullWorld(t)
+	p := w.player(t, 1, "甲")
+	eq := w.deps.Equip.(*EquipSystem)
+	resetPlayer(p, 0)
+	p.Level = 90
+	for _, typ := range []string{"sword", "helm", "armor", "cloak", "boots", "glove", "amulet", "belt"} {
+		t.Run(typ, func(t *testing.T) {
+			info := findWearable(t, w.deps.Items, typ)
+			use := func(it *world.InvItem) {
+				if info.Category == data.CategoryWeapon {
+					eq.EquipWeapon(p.Session, p, it, info)
+				} else {
+					eq.EquipArmor(p.Session, p, it, info)
+				}
+				w.drain()
+			}
+			worn, other := give(t, w.deps, p, info.ItemID, 1), give(t, w.deps, p, info.ItemID, 1)
+			use(worn)
+			for _, bless := range []byte{2, 130} { // 130 = 封印中的詛咒裝備
+				worn.Bless = bless
+				use(other)
+				use(worn)
+				if !worn.Equipped || other.Equipped {
+					t.Fatalf("祝福值 %d：原本的穿著=%v，新的穿著=%v", bless, worn.Equipped, other.Equipped)
+				}
+			}
+			worn.Bless = 1
+			use(other)
+			if worn.Equipped || !other.Equipped {
+				t.Fatal("沒有詛咒時應能直接換穿")
+			}
+			use(other)
+		})
+	}
+}
+
 // 詛咒武器不可脫下；雙手武器會卸下盾牌。
 func TestEquipCursedAndTwoHanded(t *testing.T) {
 	w := newFullWorld(t)

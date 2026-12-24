@@ -161,6 +161,21 @@ func TestArmorLayeringAndSlots(t *testing.T) {
 		t.Fatalf("解鎖後應使用第三、四格：%v %v", p.Equip.Get(world.SlotRing3), p.Equip.Get(world.SlotRing4))
 	}
 
+	// 沒有空格時，受詛咒的第一只不會被換下，改換第二只；兩只都受詛咒就不能再戴
+	p.Quests = nil
+	first, second := p.Equip.Get(world.SlotRing1), p.Equip.Get(world.SlotRing2)
+	first.Bless = 2
+	extra := []*world.InvItem{item(ringInfo), item(ringInfo)}
+	wear(extra[0])
+	if p.Equip.Get(world.SlotRing1) != first || !on(world.SlotRing2, extra[0]) || second.Equipped {
+		t.Fatal("第一只受詛咒時應替換第二只")
+	}
+	extra[0].Bless = 2
+	wear(extra[1])
+	if p.Equip.Get(world.SlotRing1) != first || !on(world.SlotRing2, extra[0]) || extra[1].Equipped {
+		t.Fatal("兩只都受詛咒時不能再戴")
+	}
+
 	// 變身後不能穿戴形態不允許的裝備
 	helm := item(findWearable(t, w.deps.Items, "helm"))
 	p.PolyID = 29 // floating eye：不能穿任何防具

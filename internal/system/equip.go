@@ -22,13 +22,18 @@ func NewEquipSystem(deps *handler.Deps) *EquipSystem {
 	return &EquipSystem{deps: deps}
 }
 
+// isCursed 回報道具是否受詛咒；封印（最高位元）不影響判斷，否則封印後就能脫下。
+func isCursed(item *world.InvItem) bool {
+	return item != nil && item.Bless&^128 == 2
+}
+
 // ==================== 裝備武器 ====================
 
 // EquipWeapon 裝備武器或脫下已裝備的武器。
 func (s *EquipSystem) EquipWeapon(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem, itemInfo *data.ItemInfo) {
 	if invItem.Equipped {
 		// 詛咒物品不可脫下（Java: bless == 2, message 150）
-		if invItem.Bless == 2 {
+		if isCursed(invItem) {
 			handler.SendServerMessage(sess, 150)
 			return
 		}
@@ -60,13 +65,17 @@ func (s *EquipSystem) EquipWeapon(sess *net.Session, player *world.PlayerInfo, i
 	// 雙手武器不能搭配盾牌，臂甲可以（Java: C_ItemUSe.UseWeapon 只檢查 type 7）
 	shield := player.Equip.Get(world.SlotShield)
 	dropShield := shield != nil && world.IsTwoHanded(itemInfo.Type)
-	if dropShield && shield.Bless == 2 {
+	if dropShield && isCursed(shield) {
 		handler.SendServerMessage(sess, 128) // 拿著盾牌時無法使用雙手武器
 		return
 	}
 
-	// 脫下當前武器
+	// 脫下當前武器；受詛咒的不能換下
 	if cur := player.Equip.Weapon(); cur != nil {
+		if isCursed(cur) {
+			handler.SendServerMessage(sess, 150)
+			return
+		}
 		s.UnequipSlot(sess, player, world.SlotWeapon)
 	}
 	if dropShield {
@@ -133,7 +142,7 @@ func (s *EquipSystem) EquipArmor(sess *net.Session, player *world.PlayerInfo, in
 
 	if invItem.Equipped {
 		// 詛咒物品不可脫下
-		if invItem.Bless == 2 {
+		if isCursed(invItem) {
 			handler.SendServerMessage(sess, 150)
 			return
 		}
@@ -189,10 +198,15 @@ func (s *EquipSystem) EquipArmor(sess *net.Session, player *world.PlayerInfo, in
 			slot = world.SlotRing3
 		} else if player.Equip.Get(world.SlotRing4) == nil && player.IsQuestDone(80) {
 			slot = world.SlotRing4
-		} else {
-			s.UnequipSlot(sess, player, world.SlotRing1)
-			slot = world.SlotRing1
+		} else if isCursed(player.Equip.Get(world.SlotRing1)) {
+			slot = world.SlotRing2 // 滿了就替換第一只，第一只受詛咒時換第二只
 		}
+	}
+
+	// 已經穿著的受詛咒裝備不能換下
+	if cur := player.Equip.Get(slot); isCursed(cur) {
+		handler.SendServerMessage(sess, 150)
+		return
 	}
 
 	// 盾牌 + 臂甲互斥（Java: type 7 和 type 13）
@@ -215,7 +229,7 @@ func (s *EquipSystem) EquipArmor(sess *net.Session, player *world.PlayerInfo, in
 		if wpn != nil {
 			wpnInfo := s.deps.Items.Get(wpn.ItemID)
 			if wpnInfo != nil && world.IsTwoHanded(wpnInfo.Type) {
-				if wpn.Bless == 2 {
+				if isCursed(wpn) {
 					handler.SendServerMessage(sess, 129) // 拿著雙手武器時無法使用盾牌
 					return
 				}
