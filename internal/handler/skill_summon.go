@@ -9,7 +9,7 @@ import (
 // the "summonlist" HTML dialog with a numeric string (e.g. "7", "263", "519").
 // Java: L1ActionPc.java checks isSummonMonster() → calls summonMonster(pc, cmd).
 func HandleSummonRingSelection(sess *net.Session, player *world.PlayerInfo, summonIDStr string, deps *Deps) {
-	if deps.Summon == nil {
+	if deps.Summon == nil || deps.Skill == nil {
 		return
 	}
 
@@ -36,7 +36,7 @@ func HandleSummonRingSelection(sess *net.Session, player *world.PlayerInfo, summ
 		sendServerMessage(sess, msgNotEnoughHP)
 		return
 	}
-	if skill.MpConsume > 0 && player.MP < int32(skill.MpConsume) {
+	if player.MP < int32(deps.Skill.MPCost(player, skill)) {
 		sendServerMessage(sess, msgNotEnoughMP)
 		return
 	}

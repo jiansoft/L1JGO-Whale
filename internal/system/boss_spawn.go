@@ -156,6 +156,7 @@ func (s *BossSpawnSystem) spawn(slot *bossSlot, now time.Time) {
 		ApplyNpcSpawnRule(npc, rule)
 		ApplyNpcInitialHideLikeJava(npc)
 		npc.MobGroupID = sp.GroupID
+		npc.RoamLimit, npc.StandStill = sp.RoamLimit, sp.StandStill
 		s.add(npc)
 		slot.alive = append(slot.alive, npc)
 		slot.members = append(slot.members, npc)
@@ -199,6 +200,7 @@ func (s *BossSpawnSystem) spawnGroup(leader *world.NpcInfo) []*world.NpcInfo {
 			}
 			mob := world.NewNpc(tmpl, x, y, leader.MapID, leader.Heading, s.deps.SprTable)
 			mob.IsMinion = true
+			mob.RoamLimit, mob.StandStill = leader.RoamLimit, leader.StandStill
 			mob.GroupInfo = info
 			ApplyNpcMinionHideLikeJava(mob, leader)
 			s.add(mob)

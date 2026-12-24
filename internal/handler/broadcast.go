@@ -386,9 +386,32 @@ func buildAttackPacket(attackerID, targetID, damage int32, heading int16, action
 	return w.Bytes()
 }
 
+// 射出去的東西的外型。
+const (
+	gfxArrow      int32 = 66
+	gfxMagicArrow int32 = 2349 // 沙哈之弓沒帶箭時
+)
+
+// ArrowGfx 是玩家射擊時飛出去的東西；arrow 是 nil 代表沙哈之弓的魔法箭。
+// 變成某些外型時固定用那個外型的（Java: L1Attack.actionPc）。
+func ArrowGfx(p *world.PlayerInfo, arrow *world.InvItem) int32 {
+	switch p.TempCharGfx {
+	case 8719: // 柑橘
+		return 8721
+	case 8900: // 海露拜
+		return 8904
+	case 8913: // 朱里安
+		return 8916
+	}
+	if wpn := p.Equip.Weapon(); arrow == nil && wpn != nil && wpn.ItemID == 190 {
+		return gfxMagicArrow
+	}
+	return gfxArrow
+}
+
 // sendArrowAttackPacket sends S_UseArrowSkill (same opcode 30) — ranged attack with arrow projectile.
 // Java: S_UseArrowSkill uses actionId=1 + sequential number + projectile GFX + coordinates.
-func sendArrowAttackPacket(viewer *net.Session, attackerID, targetID, damage int32, heading int16, ax, ay, tx, ty int32) {
+func sendArrowAttackPacket(viewer *net.Session, attackerID, targetID, damage int32, heading int16, gfx, ax, ay, tx, ty int32) {
 	seq := arrowSeqNum.Add(1)
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_ATTACK)
 	w.WriteC(1) // actionId: 1 = PC attack (same as melee per Java)
@@ -396,14 +419,14 @@ func sendArrowAttackPacket(viewer *net.Session, attackerID, targetID, damage int
 	w.WriteD(targetID)
 	w.WriteH(uint16(damage))
 	w.WriteC(byte(heading))
-	w.WriteD(seq)        // sequential number (must be non-zero, incrementing)
-	w.WriteH(66)         // arrowGfxId: 66 = normal arrow projectile
-	w.WriteC(0)          // use_type: 0 = arrow/projectile
-	w.WriteH(uint16(ax)) // attacker X
-	w.WriteH(uint16(ay)) // attacker Y
-	w.WriteH(uint16(tx)) // target X
-	w.WriteH(uint16(ty)) // target Y
-	w.WriteC(0)          // effect flags
+	w.WriteD(seq)         // sequential number (must be non-zero, incrementing)
+	w.WriteH(uint16(gfx)) // 飛行物外型
+	w.WriteC(0)           // use_type: 0 = arrow/projectile
+	w.WriteH(uint16(ax))  // attacker X
+	w.WriteH(uint16(ay))  // attacker Y
+	w.WriteH(uint16(tx))  // target X
+	w.WriteH(uint16(ty))  // target Y
+	w.WriteC(0)           // effect flags
 	w.WriteC(0)
 	w.WriteC(0)
 	viewer.Send(w.Bytes())
@@ -836,8 +859,8 @@ func SendInvisible(sess *net.Session, objectID int32, invisible bool) {
 }
 
 // SendArrowAttackPacket 廣播遠程箭矢攻擊封包。
-func SendArrowAttackPacket(viewer *net.Session, attackerID, targetID, damage int32, heading int16, ax, ay, tx, ty int32) {
-	sendArrowAttackPacket(viewer, attackerID, targetID, damage, heading, ax, ay, tx, ty)
+func SendArrowAttackPacket(viewer *net.Session, attackerID, targetID, damage int32, heading int16, gfx, ax, ay, tx, ty int32) {
+	sendArrowAttackPacket(viewer, attackerID, targetID, damage, heading, gfx, ax, ay, tx, ty)
 }
 
 // BuildGreenMessage 建構 S_GreenMessage 封包位元組（不發送）。

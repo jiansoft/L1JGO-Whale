@@ -692,8 +692,8 @@ func isCastableWhileSilenced(skillID int32) bool {
 
 // consumeSkillResources 扣除 MP/HP/材料並設定冷卻。
 func (s *SkillSystem) consumeSkillResources(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo) {
-	if skill.MpConsume > 0 {
-		player.MP -= int32(skill.MpConsume)
+	if cost := adjustedSkillMPConsume(player, skill); cost > 0 {
+		player.MP -= int32(cost)
 		sendMpUpdate(sess, player)
 	}
 	if skill.HpConsume > 0 {

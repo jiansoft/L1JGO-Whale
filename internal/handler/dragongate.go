@@ -15,7 +15,7 @@ const (
 // canUseDragonKey 檢查所在位置能不能開龍門：城堡範圍與任務副本裡不行。
 func canUseDragonKey(player *world.PlayerInfo, deps *Deps) bool {
 	inCastle := deps.Castles != nil && deps.Castles.GetCastleIDByArea(player.X, player.Y, player.MapID) != 0
-	return deps.DragonSlayer != nil && !inCastle && player.ShowID == 0
+	return deps.DragonSlayer != nil && !inCastle && player.ShowID <= 0
 }
 
 // HandleDragonKeyUse 使用龍之鑰匙，顯示龍門選單（Java: C_ItemUSe 47010）。

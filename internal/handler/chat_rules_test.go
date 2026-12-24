@@ -7,7 +7,7 @@ import (
 	"github.com/l1jgo/server/internal/net/packet"
 )
 
-// 世界與交易頻道都要飽食度 6 以上，每次扣 5；沉默中不能說，GM 不受限制。
+// 世界與交易頻道都要飽食度 6 以上，每次扣 5；沉默中連 GM 都不能說；GM 不看飽食度。
 func TestGlobalChatCostsFood(t *testing.T) {
 	deps := newFlowDeps(t)
 	deps.Config.Gameplay.WorldChatMinFood, deps.Config.Gameplay.WorldChatFoodCost = 6, 5
@@ -25,7 +25,8 @@ func TestGlobalChatCostsFood(t *testing.T) {
 		{"剛好夠", false, 0, 6, true, 1, false},
 		{"太餓", false, 0, 5, false, 5, true},
 		{"沉默中", true, 0, 100, false, 100, false},
-		{"GM", true, 200, 0, true, 0, false},
+		{"GM", false, 200, 0, true, 0, false},
+		{"沉默中的 GM", true, 200, 100, false, 100, false},
 	} {
 		for _, kind := range []byte{handler.ChatWorld, handler.ChatTrade} {
 			p.Silenced, p.AccessLevel, p.Food = tt.silenced, tt.access, tt.food

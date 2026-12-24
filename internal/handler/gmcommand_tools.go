@@ -62,7 +62,7 @@ func gmPartyRecall(sess *net.Session, player *world.PlayerInfo, args []string, d
 		if member == nil || member == player {
 			continue
 		}
-		teleportPlayer(member.Session, member, x, y, player.MapID, 5, deps)
+		teleportBeside(member, player, x, y, deps)
 		gmMsg(member.Session, "您被傳喚到GM身邊。")
 		recalled++
 	}

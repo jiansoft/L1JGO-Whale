@@ -350,13 +350,30 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 				npc.MoveTimer = calcNpcMoveTicks(npc)
 			}
 		case "wander":
-			if !npc.StandStill {
+			if !npc.StandStill && !s.followLeader(npc) {
 				npcWander(s.world, npc, cmd.Dir, s.deps.MapData)
 			}
 		case "lose_aggro":
 			npc.AggroTarget = 0
 		}
 	}
+}
+
+// followLeader 讓怪物隊員閒置時跟著隊長，離開 2 格以上才走過去（l1j-tw L1NpcInstance.noTarget）；
+// 沒有隊伍或自己就是隊長時回傳 false。
+func (s *NpcAISystem) followLeader(npc *world.NpcInfo) bool {
+	if npc.GroupInfo == nil || npc.GroupInfo.Leader == nil || npc.GroupInfo.Leader == npc {
+		return false
+	}
+	leader := npc.GroupInfo.Leader
+	if leader.Dead || leader.MapID != npc.MapID {
+		return false
+	}
+	if chebyshev32(npc.X, npc.Y, leader.X, leader.Y) > 2 {
+		npcMoveToward(s.world, npc, leader.X, leader.Y, s.deps.MapData)
+		npc.MoveTimer = calcNpcMoveTicks(npc)
+	}
+	return true
 }
 
 // mobSkillEntry 把技能表的一筆資料轉成 AI 決策用的格式。

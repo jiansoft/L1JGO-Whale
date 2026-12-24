@@ -153,6 +153,7 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 	}
 
 	// 移動到重生點
+	player.ShowID = handler.SceneOn(player, rmap, s.deps)
 	s.deps.World.UpdatePosition(sess.ID, rx, ry, rmap, 0)
 
 	// 標記新格子

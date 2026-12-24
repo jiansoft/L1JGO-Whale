@@ -40,6 +40,7 @@ const (
 	itemFixedRing        int32 = 21048 // 修好的戒指
 	itemFixedEarring     int32 = 21049 // 修好的耳環
 	itemFixedNecklace    int32 = 21050 // 修好的項鍊
+	itemGoldenWings      int32 = 20049 // 巨蟻女皇的金翅膀
 
 	underwaterDrain int32 = 20 // 水下每次回血判定扣的 HP
 	hazardMapDrain  int32 = 10 // 魔族神殿、古代空間每次扣的 HP
@@ -120,14 +121,17 @@ func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
 	p.RegenHPAcc = 0
 
 	// Calculate HP regen amount via Lua
-	maxW := world.PlayerMaxWeight(p)
+	weight := int(p.Inv.Weight242(world.PlayerMaxWeight(p)))
+	if playerHasEquippedItem(p, itemGoldenWings) {
+		weight = 0 // 負重再高也照樣回血；回魔沒有這個效果
+	}
 	amount := s.lua.CalcHPRegenAmount(scripting.HPRegenContext{
 		Level:             int(p.Level),
 		Con:               int(p.Con),
 		HPR:               int(p.HPR),
 		InitialHPR:        p.InitBonus.HPR,
 		Food:              int(p.Food),
-		WeightPct:         int(p.Inv.Weight242(maxW)),
+		WeightPct:         weight,
 		HasExoticVitalize: p.HasBuff(169),
 		HasAdditionalFire: p.HasBuff(176),
 		Berserk:           p.HasBuff(buffBerserk),

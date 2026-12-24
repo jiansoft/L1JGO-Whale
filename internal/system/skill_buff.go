@@ -663,6 +663,11 @@ func (s *SkillSystem) RevertBuffStats(target *world.PlayerInfo, buff *world.Acti
 	s.revertBuffStats(target, buff)
 }
 
+// MPCost implements handler.SkillManager — 算完智力、頭盔與創角加成後的魔力消耗。
+func (s *SkillSystem) MPCost(player *world.PlayerInfo, skill *data.SkillInfo) int {
+	return adjustedSkillMPConsume(player, skill)
+}
+
 // ConsumeSkillResources implements handler.SkillManager — 扣除 MP/HP/材料並設定冷卻（Exported）。
 func (s *SkillSystem) ConsumeSkillResources(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo) {
 	s.consumeSkillResources(sess, player, skill)

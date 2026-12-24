@@ -26,7 +26,7 @@ func TestInnRoomAndHall(t *testing.T) {
 	give(t, deps, p, world.AdenaItemID, 100_000)
 
 	act := func(action string) {
-		p.X, p.Y, p.MapID = 33000, 33000, 4
+		p.X, p.Y, p.MapID, p.ShowID = 33000, 33000, 4, 0
 		handler.HandleNpcAction(sess, request(npcObj, action), deps)
 		drain(sess)
 	}

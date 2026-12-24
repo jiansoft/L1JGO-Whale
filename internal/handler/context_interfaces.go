@@ -72,6 +72,8 @@ type SkillManager interface {
 	ApplyGMBuff(player *world.PlayerInfo, skillID int32) bool
 	// RevertBuffStats 還原 buff 的所有屬性修改。
 	RevertBuffStats(target *world.PlayerInfo, buff *world.ActiveBuff)
+	// MPCost 玩家施展這個技能實際要用的魔力。
+	MPCost(player *world.PlayerInfo, skill *data.SkillInfo) int
 	// ConsumeSkillResources 扣除 MP/HP/材料並設定冷卻。
 	ConsumeSkillResources(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo)
 	// ApplyBuffStats 套用 buff 的所有屬性加成（靜默，不發送封包）。供登入恢復 buff 使用。

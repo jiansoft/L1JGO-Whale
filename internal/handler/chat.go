@@ -20,6 +20,7 @@ const (
 	ChatClan    = 4
 	ChatParty   = 11
 	ChatTrade   = 12
+	ChatBuddy   = 14 // 聊天組隊
 	// ChatOfficer 是聯合血盟的幹部頻道，ChatClanNotice 是盟主對全盟的公告。
 	ChatOfficer    = 13
 	ChatClanNotice = 17
@@ -67,6 +68,9 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	if player.Silenced { // 沉默中什麼頻道都不能說話，密語不受影響
+		return
+	}
 	if refuseBanned(sess, player) {
 		return
 	}
@@ -178,6 +182,19 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 		}
 		deps.logChat(player, ChatParty, "", text)
 
+	case ChatBuddy:
+		party := deps.World.ChatParties.GetParty(player.CharID)
+		if party == nil {
+			return
+		}
+		msg := fmt.Sprintf("(%s) %s", player.Name, text)
+		for _, memberID := range party.Members {
+			if member := deps.World.GetByCharID(memberID); member != nil && !IsExcluded(member, player.Name) {
+				sendBuddyChat(member.Session, speakerID(player), msg)
+			}
+		}
+		deps.logChat(player, ChatBuddy, "", text)
+
 	case ChatAlliance:
 		// 聯盟聊天：發送給聯盟中所有血盟的線上成員
 		handleAllianceChat(sess, player, text, deps)
@@ -266,6 +283,15 @@ func HandleWhisper(sess *net.Session, r *packet.Reader, deps *Deps) {
 func sendNormalChat(sess *net.Session, senderID int32, msg string) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_SAY)
 	w.WriteC(ChatNormal)
+	w.WriteD(senderID)
+	w.WriteS(msg)
+	sess.Send(w.Bytes())
+}
+
+// sendBuddyChat 送出聊天組隊的發言（Java: S_ChatPacket type 14）。
+func sendBuddyChat(sess *net.Session, senderID int32, msg string) {
+	w := packet.NewWriterWithOpcode(packet.S_OPCODE_SAY)
+	w.WriteC(ChatBuddy)
 	w.WriteD(senderID)
 	w.WriteS(msg)
 	sess.Send(w.Bytes())
