@@ -1,6 +1,13 @@
 # Teleport destinations - converted from Teleporter.xml
 
 teleports:
+    - action: teleport elvenforest-in
+      npc_id: 50001
+      x: 33059
+      "y": 32343
+      map_id: 4
+      heading: 5
+      price: 0
     - action: teleport dungeon-out
       npc_id: 50002
       x: 32682
@@ -15,11 +22,25 @@ teleports:
       map_id: 0
       heading: 5
       price: 0
+    - action: teleport hidden-velley-for-newbie
+      npc_id: 50004
+      x: 33083
+      "y": 33387
+      map_id: 4
+      heading: 5
+      price: 0
     - action: teleport dungeon-in
       npc_id: 50006
       x: 32871
       "y": 32866
       map_id: 86
+      heading: 5
+      price: 0
+    - action: teleport talking-island-for-newbie
+      npc_id: 50010
+      x: 32593
+      "y": 32922
+      map_id: 0
       heading: 5
       price: 0
     - action: teleport elvenforest-in
@@ -1870,6 +1891,174 @@ teleports:
       map_id: 60
       heading: 5
       price: 936
+    - action: teleport dwarf-giran
+      npc_id: 50039
+      x: 33438
+      "y": 32796
+      map_id: 4
+      heading: 5
+      price: 51
+    - action: teleport dwarf-oren
+      npc_id: 50039
+      x: 34062
+      "y": 32278
+      map_id: 4
+      heading: 5
+      price: 51
+    - action: teleport dwarf-kent
+      npc_id: 50039
+      x: 33050
+      "y": 32782
+      map_id: 4
+      heading: 5
+      price: 123
+    - action: teleport dwarf-heine
+      npc_id: 50039
+      x: 33612
+      "y": 33257
+      map_id: 4
+      heading: 5
+      price: 123
+    - action: teleport dwarf-gludin
+      npc_id: 50039
+      x: 32608
+      "y": 32734
+      map_id: 4
+      heading: 5
+      price: 185
+    - action: teleport dwarf-silver
+      npc_id: 50039
+      x: 33080
+      "y": 33386
+      map_id: 4
+      heading: 5
+      price: 185
+    - action: teleport dwarf-aden
+      npc_id: 50039
+      x: 33965
+      "y": 33253
+      map_id: 4
+      heading: 5
+      price: 185
+    - action: teleport dwarf-woods
+      npc_id: 50039
+      x: 32640
+      "y": 33203
+      map_id: 4
+      heading: 5
+      price: 247
+    - action: teleport dwarf-willow
+      npc_id: 50039
+      x: 32715
+      "y": 32448
+      map_id: 4
+      heading: 5
+      price: 247
+    - action: teleport dwarf-grape
+      npc_id: 50039
+      x: 32871
+      "y": 32805
+      map_id: 4
+      heading: 5
+      price: 306
+    - action: teleport dwarf-lowful
+      npc_id: 50039
+      x: 33118
+      "y": 32933
+      map_id: 4
+      heading: 5
+      price: 412
+    - action: teleport dwarf-chaos
+      npc_id: 50039
+      x: 32885
+      "y": 32652
+      map_id: 4
+      heading: 5
+      price: 412
+    - action: teleport dwarf-island
+      npc_id: 50039
+      x: 32583
+      "y": 32924
+      map_id: 0
+      heading: 5
+      price: 824
+    - action: teleport dwarf-diad
+      npc_id: 50039
+      x: 32828
+      "y": 32900
+      map_id: 320
+      heading: 5
+      price: 7931
+    - action: teleport dwarf-dragon
+      npc_id: 50039
+      x: 33435
+      "y": 32544
+      map_id: 4
+      heading: 5
+      price: 103
+    - action: teleport dwarf-girdun
+      npc_id: 50039
+      x: 33320
+      "y": 33060
+      map_id: 4
+      heading: 5
+      price: 226
+    - action: teleport dwarf-mirr
+      npc_id: 50039
+      x: 33718
+      "y": 32928
+      map_id: 4
+      heading: 5
+      price: 226
+    - action: teleport dwarf-gypsy
+      npc_id: 50039
+      x: 33977
+      "y": 32941
+      map_id: 4
+      heading: 5
+      price: 339
+    - action: teleport dwarf-train
+      npc_id: 50039
+      x: 32983
+      "y": 33505
+      map_id: 4
+      heading: 5
+      price: 339
+    - action: teleport dwarf-gludun
+      npc_id: 50039
+      x: 32700
+      "y": 32924
+      map_id: 4
+      heading: 5
+      price: 339
+    - action: teleport dwarf-oasis
+      npc_id: 50039
+      x: 32861
+      "y": 33253
+      map_id: 4
+      heading: 5
+      price: 339
+    - action: teleport dwarf-eva
+      npc_id: 50039
+      x: 33623
+      "y": 33501
+      map_id: 4
+      heading: 5
+      price: 339
+    - action: teleport dwarf-under
+      npc_id: 50039
+      x: 32557
+      "y": 33466
+      map_id: 4
+      heading: 5
+      price: 453
+    - action: teleport dwarf-reed
+      npc_id: 50039
+      x: 32746
+      "y": 32361
+      map_id: 4
+      heading: 5
+      price: 453
     - action: teleport elvenforest-in
       npc_id: 50039
       x: 33051
@@ -8002,6 +8191,13 @@ teleports:
       map_id: 1001
       heading: 5
       price: 0
+    - action: teleport giranD
+      npc_id: 81287
+      x: 32810
+      "y": 32731
+      map_id: 53
+      heading: 5
+      price: 1000
     - action: "1"
       npc_id: 81297
       x: 33966
