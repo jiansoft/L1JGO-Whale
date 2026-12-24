@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/charcalc"
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
 )
 
@@ -146,7 +147,9 @@ type PlayerInfo struct {
 	WantedTicks       int   // >0 = wanted by guards (24h = 432000 ticks at 200ms/tick)
 	FightId           int32 // 0=無決鬥, >0=決鬥對手角色 ID（Java: L1PcInstance.fightId）
 	WarehousePassword int32 // 倉庫密碼（0=未設定, >0=6位數密碼）。從帳號載入。
-	RegenHPAcc        int   // HP regen accumulator: counts 1-second ticks since last HP regen
+	RegenHPAcc        int   // 回血累積的點數，每秒加 RegenPoints 點
+	RegenMPAcc        int   // 回魔累積的點數
+	RegenPace         int   // 這一秒做過最累的動作剩下的回復點數，0 = 沒有動作
 
 	// 角色重置（洗點）暫存欄位（Java: tempMaxLevel, tempLevel, tempElixirstats 等）
 	InCharReset      bool  // true=正在重置中（凍結操作）
@@ -264,6 +267,8 @@ type PlayerInfo struct {
 	ShopChat          []byte             // 商店標語（Big5 原始位元組）
 	ShopTradingLocked bool               // true = 有人正在購買中，防止併發
 	ShopPartnerCount  int                // 對方商店的商品數量快取（Java: partnersPrivateShopItemCount）
+	ChatLines         int                // 洗頻檢查：從 ChatSince 起說了幾句
+	ChatSince         time.Time          // 洗頻檢查：第一句的時間
 	NoAskMassTeleport bool               // true=關閉集體傳送詢問；false=Java 預設會詢問
 
 	// 光源（Java turnOnOffLight: 0=無光, 14=日光術, 最大值=角色周圍亮光圈半徑）
@@ -294,6 +299,10 @@ type PlayerInfo struct {
 	FindInvis bool // 看得到隱身的玩家
 	HPBars    bool // 顯示附近怪物與玩家的血條
 	ShowTraps bool // 顯示陷阱
+
+	// .tospawn 找到的重生點與目前停在第幾個，不存檔
+	SpawnTour      []data.SpawnEntry
+	SpawnTourIndex int
 
 	// Pending yes/no dialog (S_Message_YN response tracking)
 	PendingYesNoType int16 // 0=none, 252=trade confirm, 953=party invite, etc.
@@ -326,8 +335,6 @@ type PlayerInfo struct {
 	// 火神精煉：當玩家開啟精煉介面時，記住 NPC 物件 ID，以便 C_Result 攔截。
 	// 0 = 未開啟精煉介面。
 	FireSmithNpcObjID     int32
-	CnShopNpcID           int32 // 最近瀏覽的寄賣商城 NPC ID（購買時用於查詢商品）
-	PowerItemNpcID        int32 // 最近瀏覽的強化物品商店 NPC ID
 	PendingAuctionHouseID int32 // 拍賣出價待處理的小屋 ID（0=無）
 
 	// 出售小屋：S_SellHouse 發送後的待處理狀態（Java agsell 流程）
@@ -549,6 +556,8 @@ type KnownEntities struct {
 	GroundItems   map[int32]KnownPos // 地面物品 ID → 位置
 	GroundEffects map[int32]KnownPos // 地面技能效果 ID → 位置
 	Doors         map[int32]KnownPos // 門 ID → 位置
+	Traps         map[int32]KnownPos // 陷阱 ID → 位置（GM 開了 .showtrap 才有）
+	HPBars        map[int32]int16    // 物件 ID → 畫面上的血量百分比（GM 開了 .hpbar 才有）
 }
 
 // NewKnownEntities 建立空白的已知實體集合。
@@ -564,6 +573,8 @@ func NewKnownEntities() *KnownEntities {
 		GroundItems:   make(map[int32]KnownPos),
 		GroundEffects: make(map[int32]KnownPos),
 		Doors:         make(map[int32]KnownPos),
+		Traps:         make(map[int32]KnownPos),
+		HPBars:        make(map[int32]int16),
 	}
 }
 
@@ -579,6 +590,8 @@ func (k *KnownEntities) Reset() {
 	clear(k.GroundItems)
 	clear(k.GroundEffects)
 	clear(k.Doors)
+	clear(k.Traps)
+	clear(k.HPBars)
 }
 
 // Bookmark is a saved teleport location for a player.
@@ -666,6 +679,8 @@ func (g *EntityGrid) OccupantAt(mapID int16, x, y int32) int32 {
 // State tracks all players and NPCs currently in-world.
 // Single-goroutine access only (game loop).
 type State struct {
+	WorldChatOff bool // GM 關閉全體聊天（世界與交易頻道）
+
 	bySession map[uint64]*PlayerInfo // SessionID → PlayerInfo
 	byCharID  map[int32]*PlayerInfo  // CharID → PlayerInfo
 	byName    map[string]*PlayerInfo // CharName → PlayerInfo
@@ -697,8 +712,7 @@ type State struct {
 	Clans       *ClanManager
 
 	// Weather & game time (accessed from game loop only)
-	Weather  byte // current weather type (0=clear, 1-3=snow, 17-19=rain)
-	LastHour int  // last game hour for hour-change detection (-1 = uninitialized)
+	Weather byte // current weather type (0=clear, 1-3=snow, 17-19=rain)
 
 	// 可重用 AOI 查詢 buffer（遊戲迴圈單線程，無需鎖）
 	aoiBuf       []uint64
@@ -744,7 +758,6 @@ func NewState() *State {
 		groundItems:   make(map[int32]*GroundItem),
 		groundEffects: make(map[int32]*GroundEffect),
 		furnitureNpcs: make(map[int32]int32),
-		LastHour:      -1,
 	}
 }
 
@@ -1113,6 +1126,19 @@ func (s *State) ClearGroundItems(mapID int16) {
 // GetGroundItem returns a ground item by its object ID.
 func (s *State) GetGroundItem(id int32) *GroundItem {
 	return s.groundItems[id]
+}
+
+// SweepGroundItems 移除 remove 回傳 true 的地面物品並回傳它們，不通知客戶端。
+func (s *State) SweepGroundItems(remove func(*GroundItem) bool) []*GroundItem {
+	var swept []*GroundItem
+	maps.DeleteFunc(s.groundItems, func(_ int32, item *GroundItem) bool {
+		if !remove(item) {
+			return false
+		}
+		swept = append(swept, item)
+		return true
+	})
+	return swept
 }
 
 // GetNearbyGroundItems returns all ground items visible from the given position (Chebyshev <= 20).

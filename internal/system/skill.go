@@ -135,8 +135,9 @@ func (s *SkillSystem) ClearAllBuffsOnDeath(target *world.PlayerInfo) {
 		return
 	}
 	for skillID, buff := range target.ActiveBuffs {
-		if skillID == bloodstainAntharas || skillID == bloodstainFafurion {
-			continue // 死亡洗不掉，否則馬上能再進副本
+		switch skillID {
+		case bloodstainAntharas, bloodstainFafurion, handler.SkillStatusChatBan:
+			continue // 死亡洗不掉，否則馬上能再進副本或說話
 		}
 		s.revertBuffStats(target, buff)
 		delete(target.ActiveBuffs, skillID)
@@ -496,6 +497,7 @@ func (s *SkillSystem) processSkill(req handler.SkillRequest) {
 		return
 	}
 
+	s.chargeLawful(player, skill)
 	if skillID != skillFinalBurn {
 		if mpConsume > 0 {
 			player.MP -= int32(mpConsume)
@@ -698,6 +700,7 @@ func (s *SkillSystem) consumeSkillResources(sess *net.Session, player *world.Pla
 		player.HP -= int32(skill.HpConsume)
 		sendHpUpdate(sess, player)
 	}
+	s.chargeLawful(player, skill)
 	if skill.ItemConsumeID > 0 && skill.ItemConsumeCount > 0 {
 		slot := player.Inv.FindByItemID(int32(skill.ItemConsumeID))
 		if slot != nil {
@@ -715,6 +718,21 @@ func (s *SkillSystem) consumeSkillResources(sess *net.Session, player *world.Pla
 		delay = 1000
 	}
 	player.SkillDelayUntil = time.Now().Add(time.Duration(delay) * time.Millisecond)
+}
+
+// chargeLawful 施展黑魔法等技能會改變正義值（l1j-tw L1SkillUse.useConsume）；用卷軸施法不算。
+func (s *SkillSystem) chargeLawful(player *world.PlayerInfo, skill *data.SkillInfo) {
+	const limit = 32767
+	next := max(-limit, min(limit, player.Lawful+int32(skill.Lawful)))
+	if skill.Lawful == 0 || next == player.Lawful {
+		return
+	}
+	player.Lawful = next
+	player.Dirty = true
+
+	data := handler.BuildLawful(player.CharID, next)
+	player.Session.Send(data)
+	handler.BroadcastToPlayers(s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, player.SessionID, player.ShowID), data)
 }
 
 func (s *SkillSystem) consumeFinalBurnResources(sess *net.Session, player *world.PlayerInfo) {

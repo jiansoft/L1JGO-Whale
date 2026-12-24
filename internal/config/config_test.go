@@ -27,6 +27,9 @@ func TestLoad(t *testing.T) {
 	if cfg.Gameplay.WorldChatMinLevel != 30 || cfg.Gameplay.WhisperMinLevel != 5 || cfg.Announcement.CycleMinutes != 10 || len(cfg.Announcement.Login)+len(cfg.Announcement.Cycle) != 0 {
 		t.Fatalf("聊天等級與公告的預設值 %+v %+v", cfg.Gameplay, cfg.Announcement)
 	}
+	if cfg.Network.IdleTimeout != 0 || cfg.ChatLog != (ChatLogConfig{RetentionDays: 30}) {
+		t.Fatalf("閒置斷線與聊天紀錄預設關閉 %v %+v", cfg.Network.IdleTimeout, cfg.ChatLog)
+	}
 	if err := os.WriteFile(path, []byte("[announcement]\nlogin = [\"歡迎\"]\ncycle = [\"一\", \"二\"]\ncycle_minutes = 3\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -65,12 +68,18 @@ func TestLoadRepoConfig(t *testing.T) {
 	if want := (BackupConfig{Enabled: true, Dir: "backups", Interval: 24 * time.Hour, KeepDays: 14}); cfg.Backup != want || defaults().Backup != want {
 		t.Fatalf("備份設定 %+v", cfg.Backup)
 	}
+	if cfg.Network.IdleTimeout != 0 || cfg.ChatLog != defaults().ChatLog {
+		t.Fatalf("閒置斷線與聊天紀錄 %v %+v", cfg.Network.IdleTimeout, cfg.ChatLog)
+	}
 	docker, err := Load("../../config/server.docker.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(cfg.UnknownKeys)+len(docker.UnknownKeys) != 0 {
 		t.Fatalf("附帶的設定檔有不認得的名稱：%v %v", cfg.UnknownKeys, docker.UnknownKeys)
+	}
+	if want := (WorldConfig{WeatherEnabled: true, WeatherInterval: 3000, GroundItemExpiry: 1500}); cfg.World != want || docker.World != want || defaults().World != want {
+		t.Fatalf("天氣與地上道具 %+v %+v", cfg.World, docker.World)
 	}
 	if cfg.Gameplay.WarTime != 2*time.Hour || cfg.Gameplay.WarInterval != 96*time.Hour {
 		t.Fatalf("攻城時間設定 %v / %v", cfg.Gameplay.WarTime, cfg.Gameplay.WarInterval)

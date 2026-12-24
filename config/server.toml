@@ -19,7 +19,6 @@ conn_max_lifetime = "30m"     # 連線最大存活時間
 # ── 持久化設定 ────────────────────────────────────────────
 [persistence]
 batch_interval_ticks = 1500    # 自動存檔間隔（1500 ticks = 5 分鐘）
-wal_sync_mode = "sync"         # WAL 寫入模式："sync"（同步）或 "async"（非同步）
 
 # ── 網路與遊戲迴圈設定 ────────────────────────────────────
 [network]
@@ -30,6 +29,7 @@ out_queue_size = 2048          # 每個連線的輸出佇列大小（傳送時�
 max_packets_per_tick = 32      # 每 tick 每連線最大處理封包數
 write_timeout = "10s"          # 寫入逾時
 login_timeout = "5m"           # 連線後必須登入的期限，逾時斷線（"0s"=不限制）
+idle_timeout = "0s"            # 多久沒有操作就斷線，例如 "15m"（"0s"=不檢查）；擺攤中的玩家除外
 max_connections = 2000         # 同時連線總數上限（0=不限制）
 max_connections_per_ip = 20    # 單一 IP 的同時連線上限（0=不限制）；網咖或共用外網 IP 請調高
 
@@ -45,8 +45,8 @@ pet_exp_rate = 1.0             # 寵物經驗倍率
 # ── 世界設定 ────────────────────────────────────────────────
 [world]
 weather_enabled = true         # 啟用天氣系統
-weather_interval_ticks = 100   # 天氣變化間隔（ticks）
-ground_item_expiry = 300       # 地面物品過期時間（ticks, 300=60秒）
+weather_interval_ticks = 3000  # 多久變一次天氣（ticks，3000=10 分鐘，0=不自動變天）
+ground_item_expiry = 1500      # 地上的道具多久後消失（ticks，1500=5 分鐘，0=不會消失）
 
 # ── 衝裝設定 ────────────────────────────────────────────────
 [enchant]
@@ -76,8 +76,8 @@ warehouse_elf_fee = 2              # 精靈倉庫提領費（秘銀數量）
 warehouse_personal_limit = 150     # 個人、精靈與角色專屬倉庫最多放幾種道具（0=不限制）
 warehouse_clan_limit = 200         # 血盟倉庫最多放幾種道具（0=不限制）
 repair_cost_per_durability = 200   # 修理費用（每點耐久金幣）
-world_chat_min_food = 6            # 世界頻道最低飽食度
-world_chat_food_cost = 5           # 世界頻道消耗飽食度
+world_chat_min_food = 6            # 世界與交易頻道最低飽食度
+world_chat_food_cost = 5           # 世界與交易頻道每次消耗的飽食度
 world_chat_min_level = 30          # 世界與交易頻道的最低等級（Java: GlobalChatLevel，0=不限制）
 whisper_min_level = 5              # 密語的最低等級（Java: WhisperChatLevel，0=不限制）
 kill_message_level = 90            # PvP 擊殺公告最低等級（受害者等級 ≥ 此值才廣播，0=關閉）
@@ -104,12 +104,6 @@ login = []                     # 登入時顯示的公告，依序顯示，例�
 cycle = []                     # 全服輪流播放的公告，每次播一則
 cycle_minutes = 10             # 播放間隔（分鐘，0=不播放）
 
-# ── 反作弊設定 ────────────────────────────────────────────
-[anti_cheat]
-speed_threshold = 15.0         # 最大移動速度（格/秒，正常約5，加速約8）
-teleport_validation = true     # 驗證傳送目的地
-duplicate_item_check = true    # 偵測複製物品
-
 # ── 除錯設定 ────────────────────────────────────────────────
 [debug]
 show_npc_id = true             # NPC 名稱旁顯示 NPC ID 和 GFX ID（開發用）
@@ -126,6 +120,12 @@ file_retention_days = 30       # 日誌檔保留天數，過期自動刪除（0=
 [item_flow]
 enabled = true                 # 記錄背包每次增減的時間、原因與對象（管理網頁的角色頁可查）
 retention_days = 90            # 保留天數，過期自動刪除（0=永久保留）
+
+# ── 聊天紀錄 ────────────────────────────────────────────────
+[chat_log]
+enabled = false                # 把玩家的發言寫進資料庫的 chat_log 資料表
+whispers = false               # 是否連密語一起記錄（enabled = true 時才有作用）
+retention_days = 30            # 保留天數，過期自動刪除（0=永久保留）
 
 # ── 資料庫備份 ────────────────────────────────────────────
 [backup]

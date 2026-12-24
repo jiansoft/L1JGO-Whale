@@ -167,20 +167,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 
 	attacker.Heading = handler.CalcHeading(attacker.X, attacker.Y, target.X, target.Y)
 
-	// 距離判定
-	dx := attacker.X - target.X
-	dy := attacker.Y - target.Y
-	if dx < 0 {
-		dx = -dx
-	}
-	if dy < 0 {
-		dy = -dy
-	}
-	dist := dx
-	if dy > dist {
-		dist = dy
-	}
-	if dist > 10 {
+	if !inReach(attacker, target.X, target.Y, true, s.deps.Items) {
 		return
 	}
 
@@ -216,18 +203,10 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	s.triggerPinkName(attacker, target)
 
 	// 消耗箭矢
-	arrow := handler.FindArrow(attacker, s.deps)
-	if arrow == nil {
-		handler.SendGlobalChat(attacker.Session, 9, "\\f3沒有箭矢。")
+	arrow, ok := takeArrow(s.deps, attacker)
+	if !ok {
 		return
 	}
-	arrowRemoved := attacker.Inv.RemoveItem(arrow.ObjectID, 1)
-	if arrowRemoved {
-		handler.SendRemoveInventoryItem(attacker.Session, arrow.ObjectID)
-	} else {
-		handler.SendItemCountUpdate(attacker.Session, arrow)
-	}
-	s.deps.ItemFlow.Record(attacker, reasonShoot, "")
 
 	damage := int32(shotAtPlayer(s.deps, attacker, target, arrow).Attack().Damage)
 	// 精準目標（skill 113）增傷（Java: L1AttackPc.java:1509-1511 + 1580-1584）：
@@ -287,6 +266,7 @@ func (s *PvPSystem) AddLawfulFromNpc(killer *world.PlayerInfo, npcLawful int32) 
 	}
 	killer.Lawful += addLawful
 	handler.ClampLawful(&killer.Lawful)
+	killer.Dirty = true
 
 	handler.SendLawful(killer.Session, killer.CharID, killer.Lawful)
 	nearby := s.deps.World.GetNearbyPlayersInShow(killer.X, killer.Y, killer.MapID, killer.SessionID, killer.ShowID)

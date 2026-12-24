@@ -24,8 +24,6 @@ package handler
 // 的 YAML+HTM 引擎驅動（見 dialog_bridge.go）。
 
 import (
-	"time"
-
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -71,35 +69,4 @@ func RenderLiveDialog(key string, player *world.PlayerInfo) string {
 		return r(player)
 	}
 	return ""
-}
-
-// StartLiveDialog 在玩家身上設定 live dialog 狀態並立即送出第一次對話封包。
-// 給尚未遷移到 YAML 引擎的 hardcoded 對話用；YAML 對話請走 dialog_bridge.go 的
-// sendDialogByKey（含 refresh 參數）。
-//
-//	sess        玩家連線
-//	player      玩家狀態
-//	npcObjID    對話對象 NPC 的 world object ID
-//	renderKey   liveDialogRenderers 註冊表 key
-//	intervalSec 刷新間隔秒數（建議 1；過短會浪費頻寬）
-//	durationSec 強制終止前的總時長（防止永久 re-render）
-func StartLiveDialog(sess *net.Session, player *world.PlayerInfo, npcObjID int32,
-	renderKey string, intervalSec, durationSec int64,
-) {
-	if sess == nil || player == nil {
-		return
-	}
-	body := RenderLiveDialog(renderKey, player)
-	if body == "" {
-		return // renderer 不存在 → 不開啟
-	}
-	now := time.Now().Unix()
-	player.LiveDialog = &world.LiveDialogState{
-		NpcObjID:      npcObjID,
-		RenderKey:     renderKey,
-		ExpiresAt:     now + durationSec,
-		NextRefreshAt: now + intervalSec,
-		IntervalSec:   intervalSec,
-	}
-	SendDynamicHypertext(sess, npcObjID, body)
 }

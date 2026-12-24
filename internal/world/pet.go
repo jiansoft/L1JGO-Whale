@@ -90,9 +90,8 @@ type PetInfo struct {
 	Lawful      int32
 
 	// Appearance (from NPC template)
-	GfxID     int32
-	NameID    string // client string table key (e.g. "$1554")
-	MoveSpeed int16  // 0=普通、1=加速（綠色藥水）
+	GfxID  int32
+	NameID string // client string table key (e.g. "$1554")
 
 	X       int32
 	Y       int32
@@ -109,6 +108,7 @@ type PetInfo struct {
 	CON      int16
 	MR       int16
 	AtkSpeed int16 // attack animation speed (ms, 0 = default)
+	MoveSpd  int16 // 走一格的毫秒數，0 = 預設
 	Ranged   int16 // attack range (1 = melee, >1 = ranged)
 
 	BaseLevel       int16 // 模板的等級；寵物的傷害骰看這個，不看目前等級

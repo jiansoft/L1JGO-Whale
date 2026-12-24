@@ -13,9 +13,9 @@ var companionTemplate = &data.NpcTemplate{
 
 // 套用模板只換種類的數值，寵物自己的名字、等級、血魔與裝備加成不變。
 func TestPetUseTemplate(t *testing.T) {
-	pet := &PetInfo{Name: "小黑", Level: 30, HP: 50, MaxHP: 200, MP: 1, MaxMP: 10, AddStr: 2, MoveSpeed: 1}
+	pet := &PetInfo{Name: "小黑", Level: 30, HP: 50, MaxHP: 200, MP: 1, MaxMP: 10, AddStr: 2}
 	pet.UseTemplate(companionTemplate, nil)
-	if pet.NpcID != 45034 || pet.AC != 6 || pet.STR != 12 || pet.BaseLevel != 5 || pet.DamageReduction != 2 || pet.AtkSpeed != 960 || pet.MoveSpeed != 0 {
+	if pet.NpcID != 45034 || pet.AC != 6 || pet.STR != 12 || pet.BaseLevel != 5 || pet.DamageReduction != 2 || pet.AtkSpeed != 960 || pet.MoveSpd <= 0 {
 		t.Errorf("種類數值 %+v", pet)
 	}
 	if pet.Name != "小黑" || pet.Level != 30 || pet.HP != 50 || pet.MaxHP != 200 || pet.AddStr != 2 {

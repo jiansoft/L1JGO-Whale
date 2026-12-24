@@ -32,6 +32,9 @@ func (f *fakeSummonManager) ExecuteCreateZombie(_ *l1net.Session, _ *world.Playe
 func (f *fakeSummonManager) ExecuteReturnToNature(_ *l1net.Session, _ *world.PlayerInfo, _ *data.SkillInfo, _ int32) {
 }
 
+func (f *fakeSummonManager) SummonFollowers(_ *l1net.Session, _ *world.PlayerInfo, _ *data.NpcTemplate, _ int) {
+}
+
 func (f *fakeSummonManager) DismissSummon(_ *world.SummonInfo, _ *world.PlayerInfo) {
 }
 

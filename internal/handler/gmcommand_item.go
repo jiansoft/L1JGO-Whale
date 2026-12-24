@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -15,10 +16,42 @@ func gmItem(sess *net.Session, player *world.PlayerInfo, args []string, deps *De
 		gmMsg(sess, "\\f3用法: .item <itemID|中文名> [數量] 或 .item <物品> +強化 [數量]")
 		return
 	}
+	spec, ok := gmItemArg(sess, args, deps)
+	if !ok {
+		return
+	}
+	if player.Inv.IsFull() {
+		gmMsg(sess, "\\f3背包已滿")
+		return
+	}
+	deps.GMCmd.GiveItem(sess, player, spec.info.ItemID, spec.count, spec.enchant)
+	gmMsgf(sess, "已給予 %s x%d", spec.name(), spec.count)
+}
+
+// gmItemSpec 是指令指定的道具、數量與強化值。
+type gmItemSpec struct {
+	info    *data.ItemInfo
+	count   int32
+	enchant int8
+}
+
+func (g gmItemSpec) stackable() bool {
+	return g.info.Stackable || g.info.ItemID == world.AdenaItemID
+}
+
+func (g gmItemSpec) name() string {
+	if g.enchant > 0 {
+		return fmt.Sprintf("+%d %s", g.enchant, g.info.Name)
+	}
+	return g.info.Name
+}
+
+// gmItemArg 解析「<道具> [+強化] [數量]」；參數不正確時告訴 GM 原因並回傳 false。
+func gmItemArg(sess *net.Session, args []string, deps *Deps) (spec gmItemSpec, ok bool) {
 	itemArg, count, enchant, enchantSpecified, parseErr := parseGMItemArgs(args)
 	if parseErr != "" {
 		gmMsg(sess, "\\f3"+parseErr)
-		return
+		return spec, false
 	}
 
 	itemInfo := resolveItemArg(deps, itemArg)
@@ -35,38 +68,49 @@ func gmItem(sess *net.Session, player *world.PlayerInfo, args []string, deps *De
 				for i := 0; i < limit; i++ {
 					gmMsgf(sess, "  %s (id=%d)", candidates[i].Name, candidates[i].ItemID)
 				}
-				return
+				return spec, false
 			}
 		}
 		gmMsgf(sess, "\\f3找不到物品: %s", itemArg)
-		return
+		return spec, false
 	}
 
 	canEnchant := itemInfo.Category == data.CategoryWeapon || itemInfo.Category == data.CategoryArmor
 	if enchantSpecified && !canEnchant {
 		gmMsg(sess, "\\f3只有武器或防具可以指定強化值")
-		return
+		return spec, false
 	}
 	if !canEnchant {
 		enchant = 0
 	}
-	if !itemInfo.Stackable && itemInfo.ItemID != world.AdenaItemID && count > 10 {
+	spec = gmItemSpec{info: itemInfo, count: count, enchant: enchant}
+	if !spec.stackable() && count > 10 {
 		gmMsg(sess, "\\f3不可以堆疊的物品一次創造數量禁止超過10")
+		return spec, false
+	}
+	return spec, true
+}
+
+// gmItemSet 給自己一整套道具（Java: L1CreateItemSet）；沒有參數時列出套裝名稱。
+func gmItemSet(sess *net.Session, player *world.PlayerInfo, args []string, deps *Deps) {
+	if len(args) == 0 {
+		gmMsg(sess, "用法: .itemset <套裝名稱>  可用的套裝："+strings.Join(deps.ItemSets.Names(), "、"))
 		return
 	}
-
-	if player.Inv.IsFull() {
-		gmMsg(sess, "\\f3背包已滿")
+	name := strings.Join(args, " ")
+	items := deps.ItemSets.Get(name)
+	if items == nil {
+		gmMsgf(sess, "\\f3%s 是未定義的套裝。", name)
 		return
 	}
-
-	deps.GMCmd.GiveItem(sess, player, itemInfo.ItemID, count, enchant)
-
-	name := itemInfo.Name
-	if enchant > 0 {
-		name = fmt.Sprintf("+%d %s", enchant, name)
+	for _, it := range items {
+		if player.Inv.IsFull() {
+			gmMsg(sess, "\\f3背包已滿，沒有全部給完")
+			return
+		}
+		deps.GMCmd.GiveItem(sess, player, it.ItemID, it.Count, it.Enchant)
 	}
-	gmMsgf(sess, "已給予 %s x%d", name, count)
+	gmMsgf(sess, "已給予套裝 %s", name)
 }
 
 func parseGMItemArgs(args []string) (itemArg string, count int32, enchant int8, enchantSpecified bool, errMsg string) {
@@ -152,7 +196,7 @@ func isGMItemPositiveInt(s string) bool {
 		return false
 	}
 	v, _ := strconv.Atoi(s)
-	return v > 0
+	return v > 0 && v <= math.MaxInt32
 }
 
 func isGMItemPlainInt(s string) bool {

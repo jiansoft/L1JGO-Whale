@@ -119,7 +119,11 @@ func (a *app) deriveStats(c character, changes map[string]int64, adjust bool) {
 			}
 			hp, mp := int64(c.MaxHP), int64(c.MaxMP)
 			for range to - from {
-				h, m := a.levelUp(c, con, wis)
+				var baseHP, baseMP int64 // 降級照擲出的量扣，不看上限
+				if sign > 0 {
+					baseHP, baseMP = hp, mp
+				}
+				h, m := a.levelUp(c, con, wis, baseHP, baseMP)
 				hp += sign * int64(h)
 				mp += sign * int64(m)
 			}

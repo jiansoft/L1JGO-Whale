@@ -19,15 +19,8 @@ import (
 //   - HpRegeneration.java: 1-second timer, accumulator with level-based threshold
 //   - MpRegeneration.java: 1-second timer, fixed 64-point threshold (16 seconds)
 //
-// Conversion to tick-based:
-//
-//	Java runs every 1 second adding 4 points.
-//	Go tick = 200ms, so every 5 ticks = 1 second. We add 4 points per 5 ticks.
-//	Simplification: accumulate 1 point per tick, thresholds = Java threshold / 4 * 5.
-//	Or simpler: count ticks, trigger every N ticks.
-//
-// Approach: count ticks. HP regen triggers every hpInterval ticks (level-based).
-// MP regen triggers every mpInterval ticks (fixed ~16 seconds = 80 ticks).
+// 每秒（5 ticks）加一次點數：沒動作 4 點、走路 2 點、攻擊 1 點，
+// 累積到門檻（回血看等級與職業，回魔固定 64 點）就回復一次。
 type RegenSystem struct {
 	world     *world.State
 	lua       *scripting.Engine
@@ -56,6 +49,22 @@ const (
 	mapAncient2    int16 = 2001
 )
 
+const (
+	mpRegenThreshold = 64 // 回一次魔要累積的點數
+	restHPBonus      = 5  // 旅館、世界樹旁每次多回的 HP
+	restMPBonus      = 3  // 旅館、世界樹旁每次多回的 MP
+
+	buffBerserk int32 = 55 // 狂暴術
+
+	mapFirstInn int16 = 16384 // 旅館的房間與會議室，每隔 512 一張，共 18 張
+	mapLastInn  int16 = 25088
+	innMapStep  int16 = 512
+
+	worldTreeX   int32 = 33055
+	worldTreeY   int32 = 32336
+	worldTreeMap int16 = 4
+)
+
 // SetEnvDrain 啟用環境扣血：isUnderwater 查地圖是否水下，kill 處理 HP 扣到 0 的死亡。
 func (s *RegenSystem) SetEnvDrain(isUnderwater func(mapID int16) bool, kill func(p *world.PlayerInfo)) {
 	s.isUnderwater, s.kill = isUnderwater, kill
@@ -70,20 +79,17 @@ func (s *RegenSystem) Phase() coresys.Phase { return coresys.PhasePostUpdate }
 func (s *RegenSystem) Update(_ time.Duration) {
 	s.tickCount++
 
-	// HP regen check every 5 ticks (1 second), matching Java's 1-second interval.
-	// Each player has their own accumulator via RegenHPAcc.
-	if s.tickCount%5 == 0 {
-		s.world.AllPlayers(func(p *world.PlayerInfo) {
-			s.tickHPRegen(p)
-		})
+	if s.tickCount%5 != 0 {
+		return
 	}
-
-	// MP regen: fixed 16-second interval = 80 ticks.
-	if s.tickCount%80 == 0 {
-		s.world.AllPlayers(func(p *world.PlayerInfo) {
+	s.world.AllPlayers(func(p *world.PlayerInfo) {
+		s.tickHPRegen(p)
+		if p.RegenMPAcc += p.RegenPoints(); p.RegenMPAcc >= mpRegenThreshold {
+			p.RegenMPAcc = 0
 			s.tickMPRegen(p)
-		})
-	}
+		}
+		p.RegenPace = 0
+	})
 }
 
 // tickHPRegen runs once per second. Uses accumulator to determine when to actually regen.
@@ -101,15 +107,14 @@ func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
 		return
 	}
 
-	// Increment 1-second accumulator
-	p.RegenHPAcc++
+	p.RegenHPAcc += p.RegenPoints()
 
 	// Regen interval from Lua (level + class based)
 	threshold := s.lua.GetHPRegenInterval(int(p.Level), int(p.ClassType))
 	if threshold < 1 {
 		threshold = 1
 	}
-	if p.RegenHPAcc < threshold {
+	if p.RegenHPAcc < threshold*world.RegenIdle {
 		return
 	}
 	p.RegenHPAcc = 0
@@ -125,19 +130,14 @@ func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
 		WeightPct:         int(p.Inv.Weight242(maxW)),
 		HasExoticVitalize: p.HasBuff(169),
 		HasAdditionalFire: p.HasBuff(176),
+		Berserk:           p.HasBuff(buffBerserk),
+		Bonus:             int(s.houseHPBonus(p)+s.lifeStreamHPBonus(p)) + restingPlaces(p)*restHPBonus,
 	})
 	if amount == 0 && len(drains) == 0 {
 		return
 	}
 
-	total := int32(amount)
-	if amount != 0 {
-		// 血盟小屋 HP 回復加成（Java: HprExecutor + ConfigOther.HOMEHPR）
-		total += s.houseHPBonus(p)
-		total += s.lifeStreamHPBonus(p)
-	}
-
-	newHP := p.HP + total
+	newHP := p.HP + int32(amount)
 	if newHP < 1 {
 		newHP = 1 // 回復減少的裝備不會讓人死亡
 	}
@@ -170,7 +170,7 @@ func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
 	sendHPUpdatePacket(p.Session, p.HP, p.MaxHP)
 }
 
-// tickMPRegen runs every 16 seconds (80 ticks). Matches Java's fixed 64-point threshold.
+// tickMPRegen 回一次魔。
 func (s *RegenSystem) tickMPRegen(p *world.PlayerInfo) {
 	if p.Dead || p.MP >= p.MaxMP {
 		return
@@ -191,17 +191,13 @@ func (s *RegenSystem) tickMPRegen(p *world.PlayerInfo) {
 		HasExoticVitalize: p.HasBuff(169),
 		HasAdditionalFire: p.HasBuff(176),
 		HasBluePotion:     p.HasBuff(1002),
+		Bonus:             int(s.houseMPBonus(p)) + restingPlaces(p)*restMPBonus,
 	})
 	if amount == 0 {
 		return
 	}
 
-	total := int32(amount)
-
-	// 血盟小屋 MP 回復加成（Java: MprExecutor + ConfigOther.HOMEMPR）
-	total += s.houseMPBonus(p)
-
-	newMP := p.MP + total
+	newMP := p.MP + int32(amount)
 	if newMP < 0 {
 		newMP = 0
 	}
@@ -214,6 +210,17 @@ func (s *RegenSystem) tickMPRegen(p *world.PlayerInfo) {
 	p.MP = newMP
 	p.Dirty = true
 	sendMPUpdatePacket(p.Session, p.MP, p.MaxMP)
+}
+
+// restingPlaces 是玩家身處幾個能好好休息的地方：旅館房間，以及世界樹旁（只有妖精）。
+func restingPlaces(p *world.PlayerInfo) (n int) {
+	if p.MapID >= mapFirstInn && p.MapID <= mapLastInn && (p.MapID-mapFirstInn)%innMapStep == 0 {
+		n++
+	}
+	if p.ClassType == classElf && p.MapID == worldTreeMap && npcTargetInScreenLikeJava(p.X, p.Y, worldTreeX, worldTreeY) {
+		n++
+	}
+	return n
 }
 
 // envDrains 列出這次回血判定要扣的 HP（依 Java 的順序：水下、古代空間、魔族神殿）。

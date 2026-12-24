@@ -14,8 +14,7 @@ func (p *PetInfo) UseTemplate(tmpl *data.NpcTemplate, sprTable *data.SprTable) {
 	p.NpcID, p.GfxID, p.NameID = tmpl.NpcID, tmpl.GfxID, tmpl.NameID
 	p.AC, p.STR, p.DEX, p.MR = tmpl.AC, tmpl.STR, tmpl.DEX, tmpl.MR
 	p.BaseLevel, p.Ranged, p.DamageReduction = tmpl.Level, tmpl.Ranged, tmpl.DamageReduction
-	p.AtkSpeed, _ = npcSpeeds(tmpl, sprTable)
-	p.MoveSpeed = 0
+	p.AtkSpeed, p.MoveSpd = npcSpeeds(tmpl, sprTable)
 	p.HPRegen = newNpcRegen(tmpl.HPR, tmpl.HPRInterval)
 	p.MPRegen = newNpcRegen(tmpl.MPR, tmpl.MPRInterval)
 }
@@ -30,6 +29,12 @@ func (p *PetInfo) TickRegen() bool {
 	p.MP = p.MPRegen.tick(p.MP, p.MaxMP)
 	return p.HP != before
 }
+
+// SpeedState 是寵物目前的一段加速狀態。
+func (p *PetInfo) SpeedState() byte { return (&NpcInfo{ActiveDebuffs: p.Statuses}).SpeedState() }
+
+// SpeedState 是召喚獸目前的一段加速狀態。
+func (s *SummonInfo) SpeedState() byte { return (&NpcInfo{ActiveDebuffs: s.Statuses}).SpeedState() }
 
 // UseTemplate 套用召喚獸模板的外型、戰鬥數值與自動回復，並補滿血魔。
 func (s *SummonInfo) UseTemplate(tmpl *data.NpcTemplate, sprTable *data.SprTable) {

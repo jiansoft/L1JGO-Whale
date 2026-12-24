@@ -105,7 +105,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		targetPlayer := ws.GetByCharID(targetID)
 		if targetPlayer != nil && !targetPlayer.Dead && targetPlayer.CharID != player.CharID {
 			if !s.canPhysicalAttackReachTarget(player, targetPlayer.MapID, targetPlayer.X, targetPlayer.Y) ||
-				chebyshevDist(player.X, player.Y, targetPlayer.X, targetPlayer.Y) > weaponReach(player, s.deps.Items) {
+				!inReach(player, targetPlayer.X, targetPlayer.Y, false, s.deps.Items) {
 				return nil
 			}
 			s.deps.PvP.HandlePvPAttack(player, targetPlayer)
@@ -144,7 +144,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		return nil
 	}
 
-	if chebyshevDist(player.X, player.Y, npc.X, npc.Y) > weaponReach(player, s.deps.Items) {
+	if !inReach(player, npc.X, npc.Y, false, s.deps.Items) {
 		return nil
 	}
 
@@ -422,20 +422,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		return nil
 	}
 
-	// 距離檢查（切比雪夫 <= 10，遠程）
-	dx := player.X - npc.X
-	dy := player.Y - npc.Y
-	if dx < 0 {
-		dx = -dx
-	}
-	if dy < 0 {
-		dy = -dy
-	}
-	dist := dx
-	if dy > dist {
-		dist = dy
-	}
-	if dist > 10 {
+	if !inReach(player, npc.X, npc.Y, true, s.deps.Items) {
 		return nil
 	}
 
@@ -460,7 +447,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		}
 	}
 
-	arrow, ok := s.takeArrow(player)
+	arrow, ok := takeArrow(s.deps, player)
 	if !ok {
 		return nil
 	}
@@ -606,10 +593,10 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 }
 
 // takeArrow 取出並用掉一支箭；沒有箭就不能射擊，只有沙哈之弓會改射不用箭矢的魔法箭（回傳 nil, true）。
-func (s *CombatSystem) takeArrow(player *world.PlayerInfo) (*world.InvItem, bool) {
+func takeArrow(deps *handler.Deps, player *world.PlayerInfo) (*world.InvItem, bool) {
 	// 從背包找到並消耗箭矢
 	// 沙哈之弓（item_id=190）無箭時可發射魔法箭（Java: C_AttackBow "$1821" → GfxID=2349）
-	arrow := handler.FindArrow(player, s.deps)
+	arrow := handler.FindArrow(player, deps)
 	if arrow == nil {
 		if wpn := player.Equip.Weapon(); wpn != nil && wpn.ItemID == 190 { // 沙哈之弓
 			return nil, true
@@ -623,7 +610,7 @@ func (s *CombatSystem) takeArrow(player *world.PlayerInfo) (*world.InvItem, bool
 	} else {
 		handler.SendItemCountUpdate(player.Session, arrow)
 	}
-	s.deps.ItemFlow.Record(player, reasonShoot, "")
+	deps.ItemFlow.Record(player, reasonShoot, "")
 	return arrow, true
 }
 

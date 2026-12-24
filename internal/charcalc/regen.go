@@ -23,6 +23,8 @@ type HPRegenContext struct {
 	WeightPct         int
 	HasExoticVitalize bool
 	HasAdditionalFire bool
+	Berserk           bool // 狂暴術期間不自然回復
+	Bonus             int  // 地點給的加成（盟屋、旅館、世界樹、生命之泉），被擋下時不算
 }
 
 // MPRegenContext 是 MP 回復量計算所需資料。
@@ -35,6 +37,7 @@ type MPRegenContext struct {
 	HasExoticVitalize bool
 	HasAdditionalFire bool
 	HasBluePotion     bool
+	Bonus             int // 地點給的加成，被擋下時不算
 }
 
 // regenBlocked 判斷回復是否被擋下（Java isRegenHp / isRegenMp）：
@@ -51,14 +54,14 @@ func regenBlocked(weightPct, food int, exotic, additionalFire bool) bool {
 // CON 加成：12 級以上且 CON >= 14 時擲 1~min(CON-12, 14)。
 func HPRegenAmount(ctx HPRegenContext) int {
 	equip := ctx.HPR
-	if regenBlocked(ctx.WeightPct, ctx.Food, ctx.HasExoticVitalize, ctx.HasAdditionalFire) {
+	if ctx.Berserk || regenBlocked(ctx.WeightPct, ctx.Food, ctx.HasExoticVitalize, ctx.HasAdditionalFire) {
 		return min(equip, 0)
 	}
 	maxBonus := 1
 	if ctx.Level > 11 && ctx.Con >= 14 {
 		maxBonus = min(ctx.Con-12, 14)
 	}
-	return random(1, maxBonus) + ctx.InitialHPR + equip
+	return random(1, maxBonus) + ctx.InitialHPR + equip + ctx.Bonus
 }
 
 // MPRegenAmount 是一次 MP 回復量（Java MprExecutor.regenMp）。
@@ -78,5 +81,5 @@ func MPRegenAmount(ctx MPRegenContext) int {
 	if ctx.HasBluePotion {
 		base += max(ctx.Wis, 11) - 10
 	}
-	return base + ctx.InitialMPR + equip
+	return base + ctx.InitialMPR + equip + ctx.Bonus
 }

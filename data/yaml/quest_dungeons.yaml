@@ -53,38 +53,6 @@
 
 dungeons:
   # ----------------------------------------------------------------------------
-  # 副本框架驗證 demo（MISS-P0-003 Stage E）
-  #
-  # 目的：以最小可用副本驗證 Stage A-D 框架（Round 引擎、ShowID 隔離、NPC 生命週期）。
-  # 不對應任何 Java 副本——這是純 Go 端的「Hello World 副本」。
-  #
-  # 入場：NPC 動作 "enter_demo_dungeon"（透過 npcaction.go 路由到 QuestWorld.Enter）。
-  # 離場：NPC 動作 "exit_demo_dungeon" 或自動結束（time_limit 過期 / 玩家斷線）。
-  #
-  # 真實內容副本（火龍窟、屠龍、Chapter01R）歸 MISS-P2-015/017/019。
-  # ----------------------------------------------------------------------------
-  - id: 1001
-    name: "副本框架驗證 demo"
-    map_id: 6666
-    max_users: 4
-    time_limit: 600   # 10 分鐘上限
-    out_stop: false
-    entry:
-      min_level: 1
-      teleport_to: { x: 32700, y: 32700, heading: 4 }
-    exit:
-      teleport_to: { x: 32628, y: 32789, map_id: 4, heading: 4 }   # 失敗/結束 → 王城
-    rounds:
-      - id: -1
-        trigger: on_enter
-        spawns:
-          - { npc_id: 45005, count: 2, fixed: [32700, 32702] }  # 青蛙
-      - id: 1
-        trigger: on_round_clear
-        spawns:
-          - { npc_id: 45005, count: 1, fixed: [32700, 32704] }  # 第二波青蛙
-
-  # ----------------------------------------------------------------------------
   # 火龍窟副本（MISS-P2-016）
   #
   # 官方流程：

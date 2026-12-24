@@ -69,7 +69,7 @@ func removeNpcDebuffEffect(npc *world.NpcInfo, skillID int32, ws *world.State) {
 		for _, viewer := range nearby {
 			handler.SendChangeShape(viewer.Session, npc.ID, npc.GfxID, 0)
 		}
-	case 29, 76, 152, 43, 54: // 緩速、加速 — 間隔會自動恢復，畫面要另外通知
+	case 29, 76, 152, 43, 54, world.StatusHastePotion: // 緩速、加速 — 間隔會自動恢復，畫面要另外通知
 		broadcastNpcSpeed(npc, 0, nearby)
 	case cubeStatusQuakeEnemy: // 立方：地裂 — 解除短暫束縛
 		npc.Paralyzed = false

@@ -165,6 +165,7 @@ func handleAllianceChat(sess *net.Session, player *world.PlayerInfo, text string
 			}
 		}
 	}
+	deps.logChat(player, ChatAlliance, "", text)
 
 	// 也發送給自己
 	sendAllianceChat(sess, senderID, msg)

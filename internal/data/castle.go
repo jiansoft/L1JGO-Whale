@@ -50,7 +50,6 @@ type CastleConfig struct {
 	Getback     []CastlePoint   `yaml:"getback"`
 	Catapults   []CatapultSpawn `yaml:"catapults"`
 	SubTowers   []SubTower      `yaml:"sub_towers"`
-	GateNpcs    []int32         `yaml:"gate_npcs"`
 }
 
 // CastleTable 城堡靜態資料索引表。

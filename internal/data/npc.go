@@ -1,8 +1,11 @@
 package data
 
 import (
+	"cmp"
 	"fmt"
 	"os"
+	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -167,6 +170,29 @@ func (t *NpcTable) Get(npcID int32) *NpcTemplate {
 // Count returns the number of loaded templates.
 func (t *NpcTable) Count() int {
 	return len(t.templates)
+}
+
+// FindByName 依名稱找 NPC，忽略空白；有完全相符的就只回傳這些，否則回傳名稱包含 query 的。依編號排序。
+func (t *NpcTable) FindByName(query string) []*NpcTemplate {
+	query = strings.ReplaceAll(query, " ", "")
+	if query == "" {
+		return nil
+	}
+	var exact, partial []*NpcTemplate
+	for _, npc := range t.templates {
+		switch name := strings.ReplaceAll(npc.Name, " ", ""); {
+		case name == query:
+			exact = append(exact, npc)
+		case strings.Contains(name, query):
+			partial = append(partial, npc)
+		}
+	}
+	found := exact
+	if len(found) == 0 {
+		found = partial
+	}
+	slices.SortFunc(found, func(a, b *NpcTemplate) int { return cmp.Compare(a.NpcID, b.NpcID) })
+	return found
 }
 
 // LoadSpawnList loads spawn entries from a YAML file.

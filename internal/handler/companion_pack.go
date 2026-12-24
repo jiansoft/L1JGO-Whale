@@ -12,6 +12,15 @@ import (
 //  Summon packets — Java: S_NPCPack_Summon
 // ========================================================================
 
+// companionPoisonBit 是外觀封包的中毒旗標；寵物與召喚獸中的毒咒記在 statuses。
+func companionPoisonBit(statuses map[int32]int) byte {
+	const poisonCurse = 11
+	if statuses[poisonCurse] > 0 {
+		return 1
+	}
+	return 0
+}
+
 // SendSummonPack sends S_PUT_OBJECT (opcode 87) for a summon to the viewer.
 // Protocol matches Java S_NPCPack_Summon exactly.
 // HP percentage is shown only to the summon's master (others see 0xFF = unknown).
@@ -23,15 +32,14 @@ func SendSummonPack(viewer *net.Session, sum *world.SummonInfo, viewerIsOwner bo
 	w.WriteH(uint16(sum.GfxID))
 	w.WriteC(0) // status (action sprite)
 	w.WriteC(byte(sum.Heading))
-	w.WriteC(0)          // light size
-	w.WriteC(0)          // move speed (0=normal)
+	w.WriteC(0) // light size
+	w.WriteC(sum.SpeedState())
 	w.WriteD(0)          // exp (always 0)
 	w.WriteH(0)          // lawful (always 0)
 	w.WriteS(sum.NameID) // name string key
 	w.WriteS("")         // title (empty for summons)
 
-	// Status flags — 1 if poisoned (not implemented yet, always 0)
-	w.WriteC(0x00)
+	w.WriteC(companionPoisonBit(sum.Statuses))
 
 	w.WriteD(0)  // reserved
 	w.WriteS("") // reserved string
@@ -95,22 +103,6 @@ func sendSummonMenu(sess *net.Session, sum *world.SummonInfo) {
 // SendSummonMenu 發送召喚獸控制選單。Exported for system package usage.
 func SendSummonMenu(sess *net.Session, sum *world.SummonInfo) {
 	sendSummonMenu(sess, sum)
-}
-
-// sendSummonHpMeter sends S_HP_METER (opcode 237) for a summon — only to master.
-// Java: S_HPMeter only sent to the summon's owner.
-func sendSummonHpMeter(sess *net.Session, summonID int32, hp, maxHP int32) {
-	ratio := int16(0xFF)
-	if maxHP > 0 {
-		ratio = int16(hp * 100 / maxHP)
-		if ratio > 100 {
-			ratio = 100
-		}
-	}
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_HP_METER)
-	w.WriteD(summonID)
-	w.WriteC(byte(ratio))
-	sess.Send(w.Bytes())
 }
 
 // ========================================================================
@@ -251,16 +243,16 @@ func SendPetPack(viewer *net.Session, pet *world.PetInfo, viewerIsOwner bool, ma
 	}
 	w.WriteC(status) // action status
 	w.WriteC(byte(pet.Heading))
-	w.WriteC(0)                   // light size
-	w.WriteC(byte(pet.MoveSpeed)) // move speed
-	w.WriteD(pet.Exp)             // experience (pet-specific)
-	w.WriteH(uint16(pet.Lawful))  // lawful (pet-specific)
-	w.WriteS(pet.Name)            // pet name (custom)
-	w.WriteS("")                  // title (empty)
-	w.WriteC(0x00)                // status flags (poison etc.)
-	w.WriteD(0)                   // reserved
-	w.WriteS("")                  // reserved string
-	w.WriteS(masterName)          // master display name
+	w.WriteC(0)                  // light size
+	w.WriteC(pet.SpeedState())   // move speed
+	w.WriteD(pet.Exp)            // experience (pet-specific)
+	w.WriteH(uint16(pet.Lawful)) // lawful (pet-specific)
+	w.WriteS(pet.Name)           // pet name (custom)
+	w.WriteS("")                 // title (empty)
+	w.WriteC(companionPoisonBit(pet.Statuses))
+	w.WriteD(0)          // reserved
+	w.WriteS("")         // reserved string
+	w.WriteS(masterName) // master display name
 
 	w.WriteC(0x00) // object classification
 
@@ -427,17 +419,6 @@ func sendSelectTarget(sess *net.Session, petID int32) {
 // ========================================================================
 //  Shared companion packet helpers
 // ========================================================================
-
-// sendCompanionMove sends S_MOVE_OBJECT (opcode 10) for a companion entity.
-// Java S_MoveCharPacket constructor 2 (NPC/AI): [C op][D id][H locX][H locY][C heading]
-func sendCompanionMove(viewer *net.Session, objID int32, prevX, prevY int32, heading int16) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_MOVE_OBJECT)
-	w.WriteD(objID)
-	w.WriteH(uint16(prevX))
-	w.WriteH(uint16(prevY))
-	w.WriteC(byte(heading))
-	viewer.Send(w.Bytes())
-}
 
 // sendCompanionEffect sends S_SkillSoundGFX (opcode 55) for a companion entity.
 // Used for summon sound (169 = disappear), doll sounds (5935 = summon, 5936 = unsummon).

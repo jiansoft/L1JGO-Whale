@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/l1jgo/server/internal/chatlog"
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/core/ecs"
 	"github.com/l1jgo/server/internal/core/event"
@@ -261,6 +262,11 @@ func run() (runErr error) {
 		return fmt.Errorf("load item table: %w", err)
 	}
 	printStat("道具模板", itemTable.Count())
+
+	itemSets, err := data.LoadItemSetTable("data/yaml/gm_item_sets.yaml", itemTable)
+	if err != nil {
+		return fmt.Errorf("load gm item sets: %w", err)
+	}
 
 	shopTable, err := data.LoadShopTable("data/yaml/shop_list.yaml")
 	if err != nil {
@@ -583,6 +589,8 @@ func run() (runErr error) {
 		Polys:            polymorphTable,
 		ArmorSets:        armorSetTable,
 		ItemPowers:       itemPowerTable,
+		ItemSets:         itemSets,
+		Spawns:           append(spawnList, bossTable.SpawnEntries()...),
 		SprTable:         sprTable,
 		WarehouseRepo:    warehouseRepo,
 		WALRepo:          walRepo,
@@ -635,6 +643,9 @@ func run() (runErr error) {
 	}
 	if cfg.ItemFlow.Enabled {
 		deps.ItemFlow = itemflow.New(persist.NewItemFlowRepo(db), log, cfg.ItemFlow.RetentionDays)
+	}
+	if cfg.ChatLog.Enabled {
+		deps.ChatLog = chatlog.New(persist.NewChatLogRepo(db), log, cfg.ChatLog.Whispers, cfg.ChatLog.RetentionDays)
 	}
 	handler.RegisterAll(pktReg, deps)
 	handler.SetShowNpcID(cfg.Debug.ShowNpcID)
@@ -695,6 +706,7 @@ func run() (runErr error) {
 	inputSys := system.NewInputSystem(netServer, pktReg, sessStore, cfg.Network.MaxPacketsPerTick, accountRepo, charRepo, itemRepo, buffRepo, worldState, mapDataTable, petRepo, log)
 	inputSys.SetLogins(deps.Logins)
 	inputSys.SetItemFlow(deps.ItemFlow)
+	inputSys.SetIdleTimeout(cfg.Network.IdleTimeout)
 	runner.Register(inputSys)
 	deps.WorldLeaver = inputSys // 切換角色與斷線共用離開世界的流程
 	deps.Sessions = inputSys
@@ -772,10 +784,6 @@ func run() (runErr error) {
 	deps.Warehouse = system.NewWarehouseSystem(deps)
 	// PvP 系統（直接呼叫，非 Phase 系統）
 	deps.PvP = system.NewPvPSystem(deps)
-	// 天寶幣商城系統（直接呼叫，非 Phase 系統）
-	deps.ShopCnMgr = system.NewShopCnSystem(deps)
-	// 強化物品購買系統（直接呼叫，非 Phase 系統）
-	deps.PowerItemMgr = system.NewPowerItemSystem(deps)
 	// 魔法商店系統（直接呼叫，非 Phase 系統）
 	deps.SpellShopMgr = system.NewSpellShopSystem(deps)
 	// GM 命令系統（直接呼叫，非 Phase 系統）
@@ -848,7 +856,7 @@ func run() (runErr error) {
 		return info != nil && info.Underwater
 	}, deathSys.KillPlayer)
 	runner.Register(regenSys)
-	runner.Register(system.NewWeatherSystem(worldState, cfg.World.WeatherEnabled))
+	runner.Register(system.NewWeatherSystem(worldState, cfg.World))
 	runner.Register(system.NewLightSpawnSystem(worldState, lightSpawnList, npcTable, log))
 	mapTimerSys := system.NewMapTimerSystem(worldState, deps)
 	deps.MapTimer = mapTimerSys
@@ -953,6 +961,7 @@ func run() (runErr error) {
 
 	defer netServer.Shutdown()
 	defer deps.ItemFlow.Close()
+	defer deps.ChatLog.Close()
 	err = gameLoop{
 		runner: runner, tickRate: cfg.Network.TickRate, signals: shutdownCh, shutdown: shutdownSys.Done(), log: log,
 		goodbye: func() {

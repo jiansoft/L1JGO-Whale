@@ -178,19 +178,9 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	switch lowerAction {
 	case "buy":
-		if npc.Impl == "L1Cn" {
-			handleCnShopBuy(sess, npc.NpcID, objID, deps)
-		} else {
-			handleShopBuy(sess, npc.NpcID, objID, deps)
-		}
+		handleShopBuy(sess, npc.NpcID, objID, deps)
 	case "sell":
-		if npc.Impl == "L1Cn" {
-			handleCnShopSell(sess, npc.NpcID, objID, deps)
-		} else {
-			handleShopSell(sess, npc.NpcID, objID, deps)
-		}
-	case "poweritem":
-		handlePowerItemList(sess, npc.NpcID, objID, deps)
+		handleShopSell(sess, npc.NpcID, objID, deps)
 	case "buyskill":
 		openSpellShop(sess, deps)
 	case "teleporturl", "teleporturla", "teleporturlb", "teleporturlc",
@@ -317,12 +307,6 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 		default: // NPC 71264 回憶蠟燭嚮導等 → 角色重置
 			StartCharReset(sess, player, deps)
 		}
-
-	// 副本框架 demo（MISS-P0-003 Stage E）
-	case "enter_demo_dungeon":
-		enterDemoDungeon(sess, player, deps)
-	case "exit_demo_dungeon":
-		exitDemoDungeon(sess, player, deps)
 
 	// ---------- 城堡管理 NPC 動作 ----------
 

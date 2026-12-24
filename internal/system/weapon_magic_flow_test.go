@@ -53,7 +53,6 @@ func TestWeaponAndArmorEnchantTargets(t *testing.T) {
 		skill := w.deps.Skills.Get(skillID)
 		for _, objID := range []int32{sword.ObjectID, armor.ObjectID, potion.ObjectID, 999999} {
 			w.skill.executeArmorEnchant(p.Session, p, skill, objID)
-			w.skill.executeWeaponEnchant(p.Session, p, skill, objID)
 			w.skill.executeCreateMagicalWeapon(p.Session, p, skill, objID)
 			w.skill.executeTargetedWeaponEnchant(p.Session, p, skill, objID)
 			w.drain()

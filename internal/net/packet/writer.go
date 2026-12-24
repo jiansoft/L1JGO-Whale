@@ -1,13 +1,6 @@
 package packet
 
-import (
-	"encoding/binary"
-	"sync"
-)
-
-// maxPooledWriterCap 限制歸還 writerPool 的最大緩衝區容量（1KB），
-// 避免偶發的大型封包（如商店清單、倉庫清單）長期駐留於物件池佔用記憶體。
-const maxPooledWriterCap = 1024
+import "encoding/binary"
 
 // Writer 用於組裝伺服器送往客戶端的 L1J 封包（所有多位元組數值均為 little-endian）。
 // 呼叫 Bytes() 時會自動以 0x00 補齊至 8 bytes 倍數（對齊 Java 版 ServerBasePacket.getBytes() 規格）。
@@ -75,31 +68,4 @@ func (w *Writer) RawBytes() []byte {
 // Len 回傳目前尚未補齊前的實際已寫入長度。
 func (w *Writer) Len() int {
 	return len(w.buf)
-}
-
-// --- Writer 物件池 ---
-
-var writerPool = sync.Pool{
-	New: func() any { return &Writer{buf: make([]byte, 0, 64)} },
-}
-
-// AcquireWriter 從物件池借出 Writer 並寫入 opcode。
-// 使用完畢後應呼叫 BytesAndRelease() 取得獨立封包副本並將 Writer 歸還物件池。
-func AcquireWriter(opcode byte) *Writer {
-	w := writerPool.Get().(*Writer)
-	w.buf = append(w.buf[:0], opcode)
-	return w
-}
-
-// BytesAndRelease 回傳補齊至 8-byte 邊界的獨立封包切片副本，並將容量適中的 Writer 歸還物件池。
-// 回傳的 []byte 由呼叫方獨立持有，不會受後續池化 Writer 重用影響。
-func (w *Writer) BytesAndRelease() []byte {
-	padded := w.Bytes()
-	out := make([]byte, len(padded))
-	copy(out, padded)
-	if cap(w.buf) <= maxPooledWriterCap {
-		w.buf = w.buf[:0]
-		writerPool.Put(w)
-	}
-	return out
 }

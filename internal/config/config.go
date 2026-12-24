@@ -19,11 +19,11 @@ type Config struct {
 	World        WorldConfig        `toml:"world"`
 	Character    CharacterConfig    `toml:"character"`
 	Gameplay     GameplayConfig     `toml:"gameplay"`
-	AntiCheat    AntiCheatConfig    `toml:"anti_cheat"`
 	Debug        DebugConfig        `toml:"debug"`
 	Logging      LoggingConfig      `toml:"logging"`
 	RateLimit    RateLimitConfig    `toml:"rate_limit"`
 	ItemFlow     ItemFlowConfig     `toml:"item_flow"`
+	ChatLog      ChatLogConfig      `toml:"chat_log"`
 	Backup       BackupConfig       `toml:"backup"`
 	Announcement AnnouncementConfig `toml:"announcement"`
 
@@ -45,21 +45,21 @@ type ItemFlowConfig struct {
 	RetentionDays int  `toml:"retention_days"` // 保留天數，0 = 永久保留
 }
 
+// ChatLogConfig 是聊天紀錄的設定。
+type ChatLogConfig struct {
+	Enabled       bool `toml:"enabled"`
+	Whispers      bool `toml:"whispers"`       // 是否連密語一起記錄
+	RetentionDays int  `toml:"retention_days"` // 保留天數，0 = 永久保留
+}
+
 type PersistenceConfig struct {
-	BatchIntervalTicks int    `toml:"batch_interval_ticks"` // auto-save every N ticks (default 1500 = 5 min)
-	WALSyncMode        string `toml:"wal_sync_mode"`        // "sync" or "async" (default "sync")
+	BatchIntervalTicks int `toml:"batch_interval_ticks"` // auto-save every N ticks (default 1500 = 5 min)
 }
 
 type WorldConfig struct {
 	WeatherEnabled   bool `toml:"weather_enabled"`
-	WeatherInterval  int  `toml:"weather_interval_ticks"` // ticks between weather changes
-	GroundItemExpiry int  `toml:"ground_item_expiry"`     // ticks before ground items expire
-}
-
-type AntiCheatConfig struct {
-	SpeedThreshold     float64 `toml:"speed_threshold"`      // max tiles/second before flagging
-	TeleportValidation bool    `toml:"teleport_validation"`  // validate teleport destinations
-	DuplicateItemCheck bool    `toml:"duplicate_item_check"` // detect duplicated item IDs
+	WeatherInterval  int  `toml:"weather_interval_ticks"` // 每隔幾個 tick 變一次天氣，0 = 不自動變天
+	GroundItemExpiry int  `toml:"ground_item_expiry"`     // 地上的道具留幾個 tick，0 = 不會消失
 }
 
 type EnchantConfig struct {
@@ -90,6 +90,8 @@ type NetworkConfig struct {
 	MaxPacketsPerTick int           `toml:"max_packets_per_tick"`
 	WriteTimeout      time.Duration `toml:"write_timeout"`
 	LoginTimeout      time.Duration `toml:"login_timeout"` // 連線後必須登入的期限，0 = 不限制
+
+	IdleTimeout time.Duration `toml:"idle_timeout"` // 多久沒有操作就斷線，0 = 不檢查
 
 	MaxConnections      int `toml:"max_connections"`        // 同時連線總數上限，0 = 不限制
 	MaxConnectionsPerIP int `toml:"max_connections_per_ip"` // 單一 IP 的同時連線上限，0 = 不限制
@@ -271,8 +273,7 @@ func defaults() *Config {
 			MaxConnectionsPerIP: 20,
 		},
 		Persistence: PersistenceConfig{
-			BatchIntervalTicks: 1500,   // 5 minutes at 200ms/tick
-			WALSyncMode:        "sync", // synchronous WAL writes
+			BatchIntervalTicks: 1500, // 5 minutes at 200ms/tick
 		},
 		Rates: RatesConfig{
 			ExpRate:    1.0,
@@ -289,8 +290,8 @@ func defaults() *Config {
 		},
 		World: WorldConfig{
 			WeatherEnabled:   true,
-			WeatherInterval:  100, // ~20 seconds at 200ms/tick
-			GroundItemExpiry: 300, // ~60 seconds
+			WeatherInterval:  3000, // 10 分鐘（遊戲裡的 1 小時）
+			GroundItemExpiry: 1500, // 5 分鐘
 		},
 		Character: CharacterConfig{
 			DefaultSlots:         6,
@@ -329,11 +330,6 @@ func defaults() *Config {
 			NoviceMaxLevel:          20,
 			NoviceLevelRange:        10,
 		},
-		AntiCheat: AntiCheatConfig{
-			SpeedThreshold:     15.0, // tiles/second (normal walk ~5, haste ~8)
-			TeleportValidation: true,
-			DuplicateItemCheck: true,
-		},
 		Logging: LoggingConfig{
 			FileDir:           "logs",
 			FileLevel:         "info",
@@ -342,6 +338,7 @@ func defaults() *Config {
 			Format:            "console",
 		},
 		ItemFlow:     ItemFlowConfig{Enabled: true, RetentionDays: 90},
+		ChatLog:      ChatLogConfig{RetentionDays: 30},
 		Announcement: AnnouncementConfig{CycleMinutes: 10},
 		Backup:       BackupConfig{Enabled: true, Dir: "backups", Interval: 24 * time.Hour, KeepDays: 14},
 		RateLimit: RateLimitConfig{

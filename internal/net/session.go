@@ -43,6 +43,8 @@ type Session struct {
 	AccountName string
 	CharName    string
 
+	LastActive time.Time // 最後一次操作的時間（僅主迴圈存取），閒置斷線用
+
 	outBuf   [][]byte // 主迴圈當前 tick 暫存的待發封包（僅主迴圈存取，無須加鎖）
 	writeBuf []byte   // writeLoop 專用的批次合併寫入緩衝區，僅在同步 Write 返回後重用
 

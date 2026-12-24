@@ -83,16 +83,6 @@ func EvalConditionWithDungeon(c *Condition, p *world.PlayerInfo, dungeonOf func(
 	return true
 }
 
-// EvalAll 對一組條件做 AND 評估。空陣列 = true。
-func EvalAll(conds []Condition, p *world.PlayerInfo) bool {
-	for i := range conds {
-		if !EvalCondition(&conds[i], p) {
-			return false
-		}
-	}
-	return true
-}
-
 // readPlayerInt64Field 由欄位名稱讀 PlayerInfo 的 int64 欄位（白名單，避免反射開放整個結構）。
 // 未列入白名單的欄位回 0。
 func readPlayerInt64Field(p *world.PlayerInfo, field string) int64 {

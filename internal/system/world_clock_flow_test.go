@@ -4,8 +4,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -17,26 +19,25 @@ func setGameHour(t *testing.T, hour int) {
 	t.Cleanup(func() { world.SetGameTimeOffset(start) })
 }
 
-// 天氣每遊戲小時換一次並通知所有人；路燈天黑時出現、天亮時移除。
+// 天氣照設定的間隔變換並通知所有人；路燈天黑時出現、天亮時移除。
 func TestWeatherAndStreetLights(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
 	ws := w.deps.World
 
-	weather := NewWeatherSystem(ws, true)
-	weather.Phase()
-	setGameHour(t, 10)
-	ws.LastHour = -1
-	weather.Update(time.Second) // 第一次只記錄時間
-	if ws.LastHour != 10 {
-		t.Fatalf("LastHour=%d", ws.LastHour)
+	ws.Weather = 99
+	weather := NewWeatherSystem(ws, config.WorldConfig{WeatherEnabled: true, WeatherInterval: 3})
+	if weather.Phase(); ws.Weather == 99 {
+		t.Fatal("開機時就要決定天氣")
 	}
 	drainSkillTestPackets(p.Session)
-	world.SetGameTimeOffset(11)
-	weather.Update(time.Second)
-	if len(drainSkillTestPackets(p.Session)) == 0 {
-		t.Fatal("換小時應通知玩家天氣")
+	for i, want := range []bool{false, false, true, false, false, true} {
+		weather.Update(time.Second)
+		if got := hasOpcodePacket(drainSkillTestPackets(p.Session), packet.S_OPCODE_WEATHER); got != want {
+			t.Errorf("第 %d 個 tick 通知天氣=%v", i+1, got)
+		}
 	}
+	setGameHour(t, 11)
 
 	lights := NewLightSpawnSystem(ws, []data.LightSpawnEntry{{NpcID: 45005, X: 33000, Y: 33000, MapID: 4}, {NpcID: 99999999}}, w.deps.Npcs, w.deps.Log)
 	lights.Phase()

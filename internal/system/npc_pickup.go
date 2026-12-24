@@ -9,12 +9,18 @@ import (
 )
 
 const (
-	groundItemTTL = 5 * 60 * 5 // 地上的道具留 5 分鐘（200ms tick）
-
 	npcPickupRange = 15 // 只撿這麼多格以內的道具
 	npcPickupSteps = 30 // 走這麼多步還拿不到就放棄
 	npcPickupRest  = 5  // 撿起來後休息 1 秒
 )
+
+// groundItemTTL 是道具在地上留幾個 tick（設定檔 ground_item_expiry），0 = 不會消失。
+func groundItemTTL(deps *handler.Deps) int {
+	if deps.Config == nil {
+		return 0
+	}
+	return max(0, deps.Config.World.GroundItemExpiry)
+}
 
 // tickNpcPickup 讓會撿東西的怪物在沒有目標時走過去撿地上的道具，回報這個 tick 是否已經有動作
 // （Java: L1NpcInstance.searchTargetItem、onTargetItem）。
@@ -103,7 +109,7 @@ func dropHeldItems(deps *handler.Deps, npc *world.NpcInfo) {
 	viewers := deps.World.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 	for _, held := range npc.Held {
 		item := held.Item
-		item.X, item.Y, item.MapID, item.ShowID, item.TTL = npc.X, npc.Y, npc.MapID, npc.ShowID, groundItemTTL
+		item.X, item.Y, item.MapID, item.ShowID, item.TTL = npc.X, npc.Y, npc.MapID, npc.ShowID, groundItemTTL(deps)
 		deps.World.AddGroundItem(item)
 		for _, viewer := range viewers {
 			handler.SendDropItem(viewer.Session, item)

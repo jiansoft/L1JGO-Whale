@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"github.com/l1jgo/server/internal/chatlog"
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/core/event"
 	"github.com/l1jgo/server/internal/data"
@@ -39,11 +40,14 @@ type Deps struct {
 	MapData          *data.MapDataTable
 	Polys            *data.PolymorphTable
 	ArmorSets        *data.ArmorSetTable
+	ItemSets         *data.ItemSetTable   // GM 指令 .itemset 的套裝
+	Spawns           []data.SpawnEntry    // 所有重生點，GM 指令 .tospawn 用
 	ItemPowers       *data.ItemPowerTable // 物品強化加成（MISS-P1-005，L1ItemPower）
 	SprTable         *data.SprTable
 	WarehouseRepo    *persist.WarehouseRepo
 	WALRepo          *persist.WALRepo
 	ItemFlow         *itemflow.Recorder // 道具流向紀錄；nil = 不記錄
+	ChatLog          *chatlog.Recorder  // 聊天紀錄；nil = 不記錄
 	ClanRepo         *persist.ClanRepo
 	AllianceRepo     *persist.AllianceRepo
 	BuffRepo         *persist.BuffRepo
@@ -106,8 +110,6 @@ type Deps struct {
 	ItemVIPs         *data.ItemVIPTable
 	NpcChats         *data.NpcChatTable
 	MobGroups        *data.MobGroupTable
-	ShopCn           *data.ShopCnTable
-	PowerItems       *data.PowerItemTable
 	ItemCreate       ItemCreateManager // filled after ItemCreateSystem is created
 	Hierarchs        *data.HierarchTable
 	Auction          AuctionManager                       // filled after AuctionSystem is created
@@ -126,8 +128,6 @@ type Deps struct {
 	StatAlloc        StatAllocManager                     // 屬性配點邏輯（filled after StatAllocSystem is created）
 	Marriage         MarriageManager                      // 結婚/離婚邏輯（filled after MarriageSystem is created）
 	Inn              InnManager                           // 旅館租房/退租邏輯（filled after InnSystem is created）
-	ShopCnMgr        ShopCnManager                        // 天寶幣商城（filled after ShopCnSystem is created）
-	PowerItemMgr     PowerItemManager                     // 強化物品購買（filled after PowerItemSystem is created）
 	SpellShopMgr     SpellShopManager                     // 魔法商店（filled after SpellShopSystem is created）
 	GMCmd            GMCommandManager                     // GM 命令（filled after GMCommandSystem is created）
 	PrivShop         PrivateShopManager                   // 個人商店交易（filled after PrivateShopSystem is created）

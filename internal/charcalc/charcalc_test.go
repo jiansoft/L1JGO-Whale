@@ -39,6 +39,35 @@ func TestLevelUpRanges(t *testing.T) {
 	}
 }
 
+// 升級的增量不讓基礎血魔超過職業上限；已經超過的不增加，也不扣回。
+func TestLevelUpWithin(t *testing.T) {
+	for class, limit := range maxVitals {
+		hp, mp := InitHP(class, 18), InitMP(class, 18)
+		for range 400 {
+			up := InitialBonus{}.LevelUpWithin(class, 18, 18, hp, mp)
+			hp, mp = hp+up.HP, mp+up.MP
+		}
+		if hp != limit.HP || mp != limit.MP {
+			t.Errorf("職業 %d 升到底是 %d/%d，上限 %+v", class, hp, mp, limit)
+		}
+		if up := (InitialBonus{}).LevelUpWithin(class, 18, 18, limit.HP+50, limit.MP+50); up != (LevelUpResult{}) {
+			t.Errorf("職業 %d 已超過上限仍改變 %+v", class, up)
+		}
+	}
+	// 創角加成在截到上限之後才加，只會多出一級的份
+	hp, mp := maxVitals[1].HP-1, maxVitals[1].MP-1
+	for range 50 {
+		up := InitialBonus{LevelHP: 2, LevelMP: 1}.LevelUpWithin(1, 18, 18, hp, mp)
+		hp, mp = hp+up.HP, mp+up.MP
+	}
+	if hp != maxVitals[1].HP+2 || mp != maxVitals[1].MP+1 {
+		t.Errorf("有創角加成的騎士升到底是 %d/%d", hp, mp)
+	}
+	if up := (InitialBonus{}).LevelUpWithin(99, 18, 18, 1<<20, 1<<20); up.HP <= 0 {
+		t.Errorf("未知職業不設上限：%+v", up)
+	}
+}
+
 func TestSeedTables(t *testing.T) {
 	for wis, want := range map[int]int{0: 2, 9: 3, 10: 2, 11: 2, 12: 3, 17: 3, 18: 4, 23: 4, 24: 5, 25: 4, 27: 5, 29: 4, 31: 5, 33: 4, 35: 5, 50: 5} {
 		if got := seedY(wis); got != want {

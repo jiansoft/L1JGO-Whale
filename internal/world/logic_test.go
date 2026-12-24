@@ -462,7 +462,7 @@ func TestTraps(t *testing.T) {
 		dx, dy int32
 		want   bool
 	}{{18, 0, true}, {10, -9, true}, {10, 9, false}, {19, 1, false}, {19, 0, false}, {0, 19, false}} {
-		if got := trapInScreenLikeJava(100, 100, 100+tt.dx, 100+tt.dy); got != tt.want {
+		if got := InScreen(100, 100, 100+tt.dx, 100+tt.dy); got != tt.want {
 			t.Errorf("偏移 %d,%d → %v", tt.dx, tt.dy, got)
 		}
 	}

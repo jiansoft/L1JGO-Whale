@@ -70,9 +70,6 @@ func TestEvalCondition(t *testing.T) {
 	if !EvalCondition(nil, p) || EvalCondition(&Condition{}, nil) {
 		t.Error("nil 處理錯誤")
 	}
-	if !EvalAll(nil, p) || EvalAll([]Condition{{}, {LevelGte: ptr[int16](99)}}, p) {
-		t.Error("EvalAll 應為 AND")
-	}
 	if readPlayerInt64Field(nil, "x") != 0 || writePlayerInt64Field(nil, "x", 1) || writePlayerInt64Field(p, "x", 1) {
 		t.Error("欄位白名單錯誤")
 	}

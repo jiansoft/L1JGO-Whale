@@ -86,7 +86,7 @@ func petBody(pet *world.PetInfo) *world.NpcInfo {
 		X: pet.X, Y: pet.Y, MapID: pet.MapID, ShowID: pet.ShowID, HP: pet.HP, MaxHP: pet.MaxHP, MP: pet.MP, MaxMP: pet.MaxMP,
 		AC: pet.AC, MR: pet.MR + int16(pet.MDef), STR: pet.STR + int16(pet.AddStr), DEX: pet.DEX + int16(pet.AddDex),
 		HitBonus: int16(pet.HitByWeapon), DmgBonus: pet.Level/16 + int16(pet.DamageByWeapon), DamageReduction: pet.DamageReduction,
-		ActiveDebuffs: pet.Statuses, WeaponBroken: pet.WeaponBroken, Ranged: pet.Ranged,
+		ActiveDebuffs: pet.Statuses, WeaponBroken: pet.WeaponBroken, Ranged: pet.Ranged, MoveSpeed: pet.MoveSpd,
 	})
 }
 
@@ -99,7 +99,7 @@ func summonBody(sum *world.SummonInfo) *world.NpcInfo {
 		ID: sum.ID, NpcID: sum.NpcID, Impl: "L1Summon", GfxID: sum.GfxID, Name: sum.Name, Level: sum.Level,
 		X: sum.X, Y: sum.Y, MapID: sum.MapID, ShowID: sum.ShowID, HP: sum.HP, MaxHP: sum.MaxHP, MP: sum.MP, MaxMP: sum.MaxMP,
 		AC: sum.AC, MR: sum.MR, STR: sum.STR, DEX: sum.DEX, DamageReduction: sum.DamageReduction,
-		ActiveDebuffs: sum.Statuses, WeaponBroken: sum.WeaponBroken, Ranged: sum.Ranged,
+		ActiveDebuffs: sum.Statuses, WeaponBroken: sum.WeaponBroken, Ranged: sum.Ranged, MoveSpeed: sum.MoveSpd,
 	})
 }
 
@@ -151,7 +151,7 @@ func petCompanion(pet *world.PetInfo) *companion {
 	return &companion{
 		id: pet.ID, ownerID: pet.OwnerCharID, npcID: pet.NpcID, gfxID: pet.GfxID, x: pet.X, y: pet.Y, mapID: pet.MapID, showID: pet.ShowID,
 		level: pet.Level, ac: body.CurrentAC(), mr: body.CurrentMR(), reduction: pet.DamageReduction, weaponBroken: &pet.WeaponBroken, body: body,
-		strike: petStrike(pet), dex: body.CurrentDEX(), ranged: pet.Ranged, atkSpeed: pet.AtkSpeed, hasted: pet.MoveSpeed == 1,
+		strike: petStrike(pet), dex: body.CurrentDEX(), ranged: pet.Ranged, atkSpeed: pet.AtkSpeed, hasted: pet.SpeedState() == world.NpcSpeedHaste,
 		hp: &pet.HP, mp: &pet.MP, maxHP: pet.MaxHP, target: &pet.AggroTarget, pet: pet,
 		countersHits: pet.Status == world.PetStatusAggressive || pet.Status == world.PetStatusDefensive || pet.Status == world.PetStatusAlert,
 	}

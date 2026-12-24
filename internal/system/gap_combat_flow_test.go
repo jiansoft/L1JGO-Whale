@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
-	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -83,37 +82,6 @@ func TestBringStoneWithFullBag(t *testing.T) {
 	}
 	if total(p, 40320) != 0 {
 		t.Fatalf("原石剩 %d", total(p, 40320))
-	}
-}
-
-// 天寶商城：道具發不出去時退回天寶幣。
-func TestCnShopRefundsWhenItemCannotBeGiven(t *testing.T) {
-	w := newFullWorld(t)
-	p := w.player(t, 1, "甲")
-	s := w.deps.ShopCnMgr.(*ShopCnSystem)
-	w.deps.Items = itemTableWithCnCurrency(t)
-	// 超重拿不下：無強化、指定強化、堆疊道具三種都要退款
-	for _, goods := range []data.ShopCnItem{
-		{ItemID: 35, SellingPrice: 10, PackCount: 1},
-		{ItemID: 35, SellingPrice: 10, PackCount: 1, EnchantLevel: 5},
-		{ItemID: 40010, SellingPrice: 10, PackCount: 1},
-	} {
-		p.Inv = world.NewInventory()
-		p.Str, p.Con = 1, 1
-		p.Inv.AddItem(handler.CnCurrencyItemID, 1000, "天寶幣", 0, 0, true, 1)
-		s.BuyCnItem(p.Session, p, &goods, 1, 100000)
-		if total(p, handler.CnCurrencyItemID) != 1000 || total(p, goods.ItemID) != 0 {
-			t.Fatalf("道具 %d：天寶幣 %d 道具 %d", goods.ItemID, total(p, handler.CnCurrencyItemID), total(p, goods.ItemID))
-		}
-		w.drain()
-	}
-	// 正常購買與扣到剛好用完
-	p.Inv = world.NewInventory()
-	p.Str, p.Con = 50, 50
-	p.Inv.AddItem(handler.CnCurrencyItemID, 10, "天寶幣", 0, 0, true, 1)
-	s.BuyCnItem(p.Session, p, &data.ShopCnItem{ItemID: 40010, SellingPrice: 10, PackCount: 1}, 1, 3)
-	if p.Inv.FindByItemID(handler.CnCurrencyItemID) != nil || total(p, 40010) != 3 {
-		t.Fatalf("購買後天寶幣 %d 道具 %d", total(p, handler.CnCurrencyItemID), total(p, 40010))
 	}
 }
 

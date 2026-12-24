@@ -154,12 +154,3 @@ func hateWithCompanions(npc *world.NpcInfo, ws *world.State) map[uint64]int32 {
 	}
 	return total
 }
-
-// GetTotalHate 回傳所有仇恨的累計總值（經驗分配用）。
-func GetTotalHate(npc *world.NpcInfo) int32 {
-	var total int32
-	for _, h := range npc.HateList {
-		total += h
-	}
-	return total
-}

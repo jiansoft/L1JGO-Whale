@@ -243,3 +243,51 @@ func TestMonsterOnlySpellChance(t *testing.T) {
 		}
 	}
 }
+
+// 弓打得到同一個畫面內的怪物與玩家，畫面外打不到。
+func TestBowReachesWholeScreen(t *testing.T) {
+	d := newDuel(t)
+	d.refresh(t)
+	bow := give(t, d.deps, d.caster, testBow, 1)
+	bow.Equipped = true
+	d.caster.Equip.Set(world.SlotWeapon, bow)
+	give(t, d.deps, d.caster, testArrow, 5000)
+	d.caster.BowHitMod = 100
+	mob := d.npc(t, 45008, duelX, duelY)
+	for _, tt := range []struct {
+		dx, dy int32
+		want   bool
+	}{{10, 0, true}, {14, 0, true}, {9, 9, true}, {20, 0, false}, {11, 11, false}} {
+		x, y := duelX+tt.dx, duelY+tt.dy
+		d.deps.World.UpdateNpcPosition(mob.ID, x, y, 0)
+		d.place(d.target, x, y)
+		mob.MaxHP, mob.HP, d.target.MaxHP, d.target.HP = 9000, 9000, 9000, 9000
+		for range 30 {
+			d.strike(d.caster, mob.ID, x, y, true)
+			d.strike(d.caster, d.target.CharID, x, y, true)
+		}
+		if got := mob.HP < 9000; got != tt.want {
+			t.Errorf("怪物在 (%d,%d) 格外：打得到=%v", tt.dx, tt.dy, got)
+		}
+		if got := d.target.HP < 9000; got != tt.want {
+			t.Errorf("玩家在 (%d,%d) 格外：打得到=%v", tt.dx, tt.dy, got)
+		}
+	}
+}
+
+// 試煉之劍 B、C、D 是任務道具，揮了也打不中。
+func TestTrialSwordsNeverHit(t *testing.T) {
+	d := newDuel(t)
+	mob := d.npc(t, 45008, duelX, duelY+1)
+	for _, itemID := range []int32{246, 247, 248, 249} {
+		d.refresh(t)
+		wield(t, d.deps, d.caster, itemID)
+		d.caster.HitMod, mob.HP, mob.MaxHP = 200, 9000, 9000
+		for range 30 {
+			d.strike(d.caster, mob.ID, mob.X, mob.Y, false)
+		}
+		if hurt := mob.HP < 9000; hurt != (itemID == 246) {
+			t.Errorf("武器 %d 造成傷害=%v", itemID, hurt)
+		}
+	}
+}

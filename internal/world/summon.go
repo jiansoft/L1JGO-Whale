@@ -52,6 +52,7 @@ type SummonInfo struct {
 	Status     SummonStatus // current AI behavior mode
 	Tamed      bool         // true if tamed monster (vs pure summon skill)
 	PetCost    int          // CHA cost for this summon (Java: petcost); default 6
+	NoPetCost  bool         // GM 召喚的不佔魅力
 	TimerTicks int          // remaining ticks alive (3600s * 5 = 18000 ticks)；死亡後是屍體剩下的時間
 
 	// AI state

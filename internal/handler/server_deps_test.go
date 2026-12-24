@@ -66,8 +66,6 @@ func newServerDeps(t *testing.T) *handler.Deps {
 	deps.Quest = system.NewQuestSystem(deps)
 	deps.Warehouse = system.NewWarehouseSystem(deps)
 	deps.PvP = system.NewPvPSystem(deps)
-	deps.ShopCnMgr = system.NewShopCnSystem(deps)
-	deps.PowerItemMgr = system.NewPowerItemSystem(deps)
 	deps.SpellShopMgr = system.NewSpellShopSystem(deps)
 	deps.GMCmd = system.NewGMCommandSystem(deps)
 	deps.PrivShop = system.NewPrivateShopSystem(deps)

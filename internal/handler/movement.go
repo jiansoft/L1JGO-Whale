@@ -19,7 +19,7 @@ const dungeonTeleportInvincibilityTicks int = 10
 
 // applyDungeonTeleportEffect 套用 Java DungeonTable/DungeonRTable 傳送前的副作用：
 //   - 2 秒絕對屏障（skill 78，免疫所有傷害；防止抵達後即遭怪物 aggro 秒殺）
-//   - 重置 HP 累計器（對齊 Java stopHpRegeneration；MP regen 為全域 tick 無需重置）
+//   - 重置 HP、MP 累計器（對齊 Java stopHpRegeneration、stopMpRegeneration）
 //
 // 兩種 regen 函式都會在 AbsoluteBarrier=true 時 skip，因此 2 秒內 HP/MP 都不會回。
 // 注意：若玩家已有 skill 78 buff（cast 取得，預設 12 秒），AddBuff 會替換為 2 秒——
@@ -29,7 +29,7 @@ func applyDungeonTeleportEffect(player *world.PlayerInfo) {
 		return
 	}
 	player.AbsoluteBarrier = true
-	player.RegenHPAcc = 0
+	player.RegenHPAcc, player.RegenMPAcc = 0, 0
 	player.AddBuff(&world.ActiveBuff{
 		SkillID:            78, // ABSOLUTE_BARRIER
 		TicksLeft:          dungeonTeleportInvincibilityTicks,
@@ -71,6 +71,9 @@ func HandleMove(sess *net.Session, r *packet.Reader, deps *Deps) {
 	now := time.Now()
 	player.LastMoveTime = now.UnixNano()
 	watchMove(player, deps, now)
+	if !player.AbsoluteBarrier {
+		player.SlowRegen(world.RegenMoving)
+	}
 
 	// 永遠使用伺服器端座標（安全性考量，所有語系統一）
 	curX := player.X

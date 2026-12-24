@@ -101,8 +101,6 @@ var gameData = sync.OnceValues(func() (*handler.Deps, error) {
 	load(func() (e error) { d.QuestData, e = data.LoadQuestTable(yamlDir + "quests.yaml"); return })
 	load(func() (e error) { d.Castles, e = data.LoadCastleTable(yamlDir + "castles.yaml"); return })
 	load(func() (e error) { d.WarGifts, e = data.LoadWarGiftTable(yamlDir + "castle_war_gifts.yaml"); return })
-	load(func() (e error) { d.ShopCn, e = data.LoadShopCn("../../data"); return })
-	load(func() (e error) { d.PowerItems, e = data.LoadPowerItems("../../data"); return })
 	return d, err
 })
 
@@ -165,8 +163,6 @@ func newFullWorld(t *testing.T) *fullWorld {
 	deps.Trap = NewTrapSystem(deps)
 	deps.Warehouse = NewWarehouseSystem(deps)
 	deps.PvP = NewPvPSystem(deps)
-	deps.ShopCnMgr = NewShopCnSystem(deps)
-	deps.PowerItemMgr = NewPowerItemSystem(deps)
 	deps.SpellShopMgr = NewSpellShopSystem(deps)
 	deps.GMCmd = NewGMCommandSystem(deps)
 	deps.PrivShop = NewPrivateShopSystem(deps)

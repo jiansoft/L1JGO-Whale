@@ -11,7 +11,7 @@ func TestChebyshevDistAllQuadrants(t *testing.T) {
 	for _, c := range []struct{ x1, y1, x2, y2, want int32 }{
 		{0, 0, 3, 1, 3}, {3, 1, 0, 0, 3}, {0, 0, 1, 4, 4}, {1, 4, 0, 0, 4}, {5, 5, 5, 5, 0}, {0, 7, 2, 0, 7},
 	} {
-		if got := ChebyshevDist(c.x1, c.y1, c.x2, c.y2); got != c.want {
+		if got := chebyshevDist(c.x1, c.y1, c.x2, c.y2); got != c.want {
 			t.Errorf("(%d,%d)-(%d,%d)=%d，要 %d", c.x1, c.y1, c.x2, c.y2, got, c.want)
 		}
 	}

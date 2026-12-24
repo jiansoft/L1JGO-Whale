@@ -16,6 +16,7 @@ type trapTileKey struct {
 
 // TrapInstance 運行時陷阱實例。
 type TrapInstance struct {
+	ID       int32              // 物件編號，GM 顯示陷阱時用
 	Template *data.TrapTemplate // 陷阱範本
 	Spawn    *data.TrapSpawn    // 生成點定義
 	X        int32              // 當前座標 X
@@ -75,6 +76,7 @@ func NewTrapManager(trapData *data.TrapData, checker MapPassableChecker) *TrapMa
 		// 每個生成點可產生多個陷阱實例
 		for j := int32(0); j < sp.Count; j++ {
 			inst := &TrapInstance{
+				ID:       NextGroundItemID(),
 				Template: tpl,
 				Spawn:    sp,
 				MapID:    int16(sp.MapID),
@@ -185,14 +187,15 @@ func (mgr *TrapManager) GetTrapsInScreen(x, y int32, mapID int16) []*TrapInstanc
 		if t == nil || !t.Alive || t.MapID != mapID {
 			continue
 		}
-		if trapInScreenLikeJava(x, y, t.X, t.Y) {
+		if InScreen(x, y, t.X, t.Y) {
 			traps = append(traps, t)
 		}
 	}
 	return traps
 }
 
-func trapInScreenLikeJava(x, y, targetX, targetY int32) bool {
+// InScreen 回報目標是否在同一個畫面內。客戶端畫面是斜的，不是正方形（Java: L1Location.isInScreen）。
+func InScreen(x, y, targetX, targetY int32) bool {
 	dist := absTrap32(targetX-x) + absTrap32(targetY-y)
 	if dist > 19 {
 		return false

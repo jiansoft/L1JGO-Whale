@@ -9,26 +9,6 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
-func TestResurrectAlwaysLeavesValidVitals(t *testing.T) {
-	w := newFullWorld(t)
-	caster, target := w.player(t, 1, "甲"), w.player(t, 2, "乙")
-	for skillID := int32(1); skillID < 300; skillID++ {
-		skill := w.deps.Skills.Get(skillID)
-		if skill == nil || w.deps.Scripting.GetResurrectEffect(int(skillID)) == nil && skillID != 1 {
-			continue
-		}
-		for _, level := range []int16{0, 50, 9000} {
-			caster.Level, target.Level = level, level
-			target.Dead, target.HP, target.MP, target.MaxHP, target.MaxMP = true, 0, 9999, 500, 100
-			w.skill.resurrectPlayer(target, caster, skill)
-			if target.Dead || target.HP < 1 || target.HP > target.MaxHP || target.MP > target.MaxMP {
-				t.Fatalf("技能 %d 等級 %d：HP=%d MP=%d", skillID, level, target.HP, target.MP)
-			}
-		}
-		w.drain()
-	}
-}
-
 // WAL 寫入失敗時交易取消，道具與金幣留在原主。
 func TestTradeCancelledWhenWALFails(t *testing.T) {
 	w := newFullWorld(t)
