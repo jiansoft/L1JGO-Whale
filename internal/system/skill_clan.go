@@ -18,12 +18,13 @@ const (
 	braveAvatarInterval  = 5 * time.Second
 )
 
+// applyRoyalAuraSkill 套用全隊（激勵士氣與衝擊士氣還有全血盟）都有效的輔助魔法；其他技能回傳 false。
 func (s *SkillSystem) applyRoyalAuraSkill(player *world.PlayerInfo, skill *data.SkillInfo, nearby []*world.PlayerInfo) bool {
 	if player == nil || skill == nil {
 		return false
 	}
 	switch skill.SkillID {
-	case 114, 115, 117:
+	case 114, 115, 117, 155, 156, 159:
 	default:
 		return false
 	}
@@ -31,9 +32,9 @@ func (s *SkillSystem) applyRoyalAuraSkill(player *world.PlayerInfo, skill *data.
 	targets := s.royalAuraTargets(player, skill.TargetTo, nearby)
 	for _, target := range targets {
 		s.applyBuffEffect(target, skill)
-	}
-	if skill.CastGfx > 0 {
-		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(player.CharID, skill.CastGfx))
+		if skill.CastGfx > 0 {
+			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, skill.CastGfx))
+		}
 	}
 	if skill.SysMsgHappen > 0 {
 		handler.SendServerMessage(player.Session, uint16(skill.SysMsgHappen))

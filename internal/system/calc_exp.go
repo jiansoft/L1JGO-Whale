@@ -187,7 +187,7 @@ func giveAcquirerExp(a *expAcquirer, exp, lawful int64, deps *handler.Deps) {
 		if lawful != 0 && deps.PvP != nil {
 			deps.PvP.AddLawfulFromNpc(p, int32(max(min(lawful, math.MaxInt32), math.MinInt32)))
 		}
-		gain := scaledExp(int32(min(exp, math.MaxInt32)), deps.Config.Rates.ExpRate*expPenaltyRate(p.Level)*expPotionRate(p))
+		gain := scaledExp(int32(min(exp, math.MaxInt32)), deps.Config.Rates.ExpRate*expPenaltyRate(p.Level)*expPotionRate(p)*dishExpRate(p))
 		if gain > 0 {
 			addExp(p, gain, deps)
 		}

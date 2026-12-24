@@ -22,13 +22,13 @@ func applyImmuneToHarmDamage(target *world.PlayerInfo, damage int32) int32 {
 	return damage / 2
 }
 
-// applyReductionArmorDamage 扣掉玩家固定點數的減傷：裝備、增幅防禦、龍之護鎧、耐力與魔法娃娃。
+// applyReductionArmorDamage 扣掉玩家固定點數的減傷：裝備、料理、增幅防禦、龍之護鎧、耐力與魔法娃娃。
 // 物理與魔法相同（l1j-tw L1Attack.calcNpcPcDamage、L1Magic.calcPcMagicDamage）。
 func applyReductionArmorDamage(target *world.PlayerInfo, damage int32) int32 {
 	if target == nil || damage <= 0 {
 		return damage
 	}
-	reduction := int32(target.EquipBonuses.DmgReduction) + stoneDmgReduction(target)
+	reduction := int32(target.EquipBonuses.DmgReduction) + stoneDmgReduction(target) + dishReduction(target)
 	if target.HasBuff(reductionArmorSkillID) {
 		lvl := int32(target.Level)
 		if lvl < 50 {
@@ -132,7 +132,7 @@ func (s *SkillSystem) sendBuffIcon(target *world.PlayerInfo, skillID int32, dura
 
 // cancelBuffIcon 取消 buff 圖示。
 func (s *SkillSystem) cancelBuffIcon(target *world.PlayerInfo, skillID int32) {
-	if handler.SendBloodstain(target.Session, skillID, 0) {
+	if handler.SendBloodstain(target.Session, skillID, 0) || handler.SendCookingIcon(target.Session, target, skillID, 0) {
 		return
 	}
 	s.sendBuffIcon(target, skillID, 0)
@@ -413,7 +413,7 @@ func (s *SkillSystem) sendPlayerReappearToVisible(player *world.PlayerInfo) {
 		if viewer.CharID == player.CharID {
 			continue
 		}
-		handler.SendPutObject(viewer.Session, player)
+		handler.ShowPlayer(viewer, player, s.deps.World)
 	}
 }
 

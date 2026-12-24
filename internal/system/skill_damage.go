@@ -240,7 +240,7 @@ func magicCritChance(player *world.PlayerInfo) int {
 // flatMagicDamage 是攻擊魔法與奇古獸固定多的傷害：創角智力，以及幻覺：化身。
 func flatMagicDamage(player *world.PlayerInfo) int {
 	damage := player.InitBonus.MagicDmg
-	if player.HasBuff(219) {
+	if player.HasBuff(skillIllusionAvatar) {
 		damage += illusionAvatarBonus
 	}
 	return damage

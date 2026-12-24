@@ -3,8 +3,16 @@ package system
 import (
 	"testing"
 
+	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 )
+
+// castleAtWar 讓所有城堡都在攻城戰中，而且每個人都宣戰了；不然守護塔打不倒。
+type castleAtWar struct{ handler.CastleManager }
+
+func (castleAtWar) IsWarNow(int32) bool { return true }
+
+func (castleAtWar) CanDamageTower(*world.PlayerInfo, *world.NpcInfo) bool { return true }
 
 // 塔與投石車死亡不給經驗也不重生；群體隊長死亡時依設定解散或讓下一隻接任。
 func TestSpecialNpcDeaths(t *testing.T) {
@@ -12,6 +20,7 @@ func TestSpecialNpcDeaths(t *testing.T) {
 	p := w.player(t, 1, "甲")
 	w.inField(t, p)
 	nearby := []*world.PlayerInfo{p}
+	w.deps.Castle = &castleAtWar{CastleManager: w.deps.Castle}
 	for _, impl := range []string{"L1Tower", "L1Catapult"} {
 		n := w.npc(t, 45005, p.X+1, p.Y)
 		n.Impl, n.Exp = impl, 1000

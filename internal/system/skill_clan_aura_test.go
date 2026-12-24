@@ -99,8 +99,8 @@ func TestSkillClanAuraGlowingAuraAppliesToPartyAndClanWithJavaStats(t *testing.T
 	})
 
 	for _, p := range []*world.PlayerInfo{caster, partyMember, clanmate} {
-		if !p.HasBuff(114) || p.HitMod != 5 || p.DmgMod != 5 || p.BowHitMod != 0 || p.MR != 0 {
-			t.Fatalf("激勵士氣應套用隊伍+血盟並依 Java 給近戰命中/傷害 +5，player=%s buff=%v Hit=%d Dmg=%d BowHit=%d MR=%d",
+		if !p.HasBuff(114) || p.HitMod != 5 || p.DmgMod != 0 || p.BowHitMod != 5 || p.MR != 20 {
+			t.Fatalf("激勵士氣應給隊伍與血盟命中 +5（含弓）、抗魔 +20，player=%s buff=%v Hit=%d Dmg=%d BowHit=%d MR=%d",
 				p.Name, p.GetBuff(114), p.HitMod, p.DmgMod, p.BowHitMod, p.MR)
 		}
 	}
@@ -191,10 +191,8 @@ func TestSkillClanAuraBraveAuraIsProcFlagNotFlatDamage(t *testing.T) {
 	}
 }
 
-// TestSkillClanAuraRoyalAurasStackLikeJava 驗證 114/115/117 三王族光環可同時掛在同一玩家身上，
-// Java `L1SkillUse.java:2421-2438` 三技能 if/else 分支獨立、REPEATEDSKILLS 10 群均不含此三者、無 skillmode mutex，
-// Java 端三光環同時作用。本步移除原 Go buff 表（當時在 buffs.lua）不對稱三向 exclusions 後，Go 應同樣支援三向疊加。
-func TestSkillClanAuraRoyalAurasStackLikeJava(t *testing.T) {
+// 衝擊士氣可以和另外兩種士氣同時存在；激勵士氣與閃亮之盾互相取代（l1j-tw deleteRepeatedSkills）。
+func TestBraveAuraStacksWithOtherAuras(t *testing.T) {
 	ws := world.NewState()
 	player := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -212,12 +210,12 @@ func TestSkillClanAuraRoyalAurasStackLikeJava(t *testing.T) {
 	s.applyBuffEffect(player, &data.SkillInfo{SkillID: 115, BuffDuration: 640})
 	s.applyBuffEffect(player, &data.SkillInfo{SkillID: 117, BuffDuration: 640})
 
-	if !player.HasBuff(114) || !player.HasBuff(115) || !player.HasBuff(117) {
-		t.Fatalf("Java 三王族光環應可同時掛起，buff114=%v buff115=%v buff117=%v",
+	if player.HasBuff(114) || !player.HasBuff(115) || !player.HasBuff(117) {
+		t.Fatalf("閃亮之盾取代激勵士氣，衝擊士氣同時存在，buff114=%v buff115=%v buff117=%v",
 			player.GetBuff(114), player.GetBuff(115), player.GetBuff(117))
 	}
-	if player.HitMod != 5 || player.DmgMod != 5 || player.AC != 2 {
-		t.Fatalf("三光環同時掛起應套用全部效果（114: +5 hit/dmg、115: AC-8）HitMod=%d DmgMod=%d AC=%d",
+	if player.HitMod != 0 || player.DmgMod != 0 || player.AC != 2 {
+		t.Fatalf("只剩閃亮之盾的防禦 −8：HitMod=%d DmgMod=%d AC=%d",
 			player.HitMod, player.DmgMod, player.AC)
 	}
 	if got := braveAuraDamageWithRoll(player, 100, 0); got != 150 {

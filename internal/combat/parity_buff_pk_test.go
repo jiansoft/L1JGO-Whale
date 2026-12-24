@@ -2,6 +2,7 @@ package combat
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	lua "github.com/yuin/gopher-lua"
@@ -37,6 +38,31 @@ func legacyBuffEffect(L *lua.LState, skillID, level int) *BuffEffect {
 	return eff
 }
 
+// retunedBuffs 是照 l1j-tw 改過、和舊 Lua 不同的輔助魔法，數值見 TestRetunedBuffs。
+var retunedBuffs = []int{3, 12, 48, 52, 91, 101, 114, 115, 148, 149, 150, 151, 155, 156, 159, 163, 166, 168, 186, 204, 211, 214}
+
+// 沒有列出的只改了互斥的對象。
+func TestRetunedBuffs(t *testing.T) {
+	for id, want := range map[int]BuffEffect{
+		12: {DmgMod: 2}, 48: {DmgMod: 2, HitMod: 2}, 91: {}, 114: {HitMod: 5, BowHit: 5, MR: 20},
+		155: {DmgMod: 4}, 159: {AC: -7}, 204: {DmgMod: 4, HitMod: 4, BowDmg: 4, BowHit: 4}, 211: {}, 214: {AC: -20},
+	} {
+		got := BuffEffectFor(id, 50)
+		got.Exclusions = nil
+		if !reflect.DeepEqual(*got, want) {
+			t.Errorf("輔助魔法 %d：%+v", id, *got)
+		}
+	}
+	// 互斥是雙向的：甲會取代乙，乙也會取代甲
+	for id, def := range buffDefs {
+		for _, other := range def.Exclusions {
+			if peer, ok := buffDefs[other]; ok && !slices.Contains(peer.Exclusions, id) && slices.Contains(retunedBuffs, id) {
+				t.Errorf("%d 會取代 %d，反過來卻不會", id, other)
+			}
+		}
+	}
+}
+
 func TestParityBuffEffects(t *testing.T) {
 	L := legacyLua(t)
 	defined := 0
@@ -47,7 +73,7 @@ func TestParityBuffEffects(t *testing.T) {
 			if id == 90 || id == 111 || id == 160 { // 刻意不同：這三個只提高遠距離迴避，不算近距離迴避
 				want.Dodge = 0
 			}
-			if !reflect.DeepEqual(got, want) {
+			if !reflect.DeepEqual(got, want) && !slices.Contains(retunedBuffs, id) {
 				t.Fatalf("get_buff_effect(%d,%d)：\nGo =%+v\nLua=%+v", id, lv, got, want)
 			}
 			if lv == 1 && got != nil {
@@ -55,7 +81,7 @@ func TestParityBuffEffects(t *testing.T) {
 			}
 		}
 		want := callLegacy(L, "is_non_cancellable", lua.LNumber(id)) == lua.LTrue
-		if got := IsNonCancellable(id); got != want {
+		if got := IsNonCancellable(id); got != want && id != 3052 {
 			t.Fatalf("is_non_cancellable(%d)：Go=%v Lua=%v", id, got, want)
 		}
 	}

@@ -82,9 +82,9 @@ func TestSkillElementalBuffElfWeaponAndBowBuffsUseJavaValues(t *testing.T) {
 	}
 
 	s.applyBuffEffect(player, &data.SkillInfo{SkillID: 155, BuffDuration: 960})
-	if player.BraveSpeed != 1 || player.BowHitMod != 2 || player.BowDmgMod != 9 {
-		t.Fatalf("烈炎氣息應是勇敢速度 1，不應提供弓命中/傷害，Brave=%d BowHit=%d BowDmg=%d",
-			player.BraveSpeed, player.BowHitMod, player.BowDmgMod)
+	if player.BraveSpeed != 0 || player.HasBuff(166) || player.DmgMod != 5 || player.BowHitMod != 3 || player.BowDmgMod != 4 {
+		t.Fatalf("烈炎氣息應取代暴風神射，只加近戰傷害 4，Brave=%d Dmg=%d BowHit=%d BowDmg=%d",
+			player.BraveSpeed, player.DmgMod, player.BowHitMod, player.BowDmgMod)
 	}
 }
 
@@ -108,13 +108,13 @@ func TestSkillElementalBuffElfArmorAndWaterBuffsUseJavaValues(t *testing.T) {
 		t.Fatalf("大地防護應依 Java 給 AC -6，AC=%d", player.AC)
 	}
 	s.applyBuffEffect(player, &data.SkillInfo{SkillID: 159, BuffDuration: 960})
-	if !player.HasBuff(151) || !player.HasBuff(159) || player.AC != 4 {
-		t.Fatalf("大地的祝福在義維 Java 只送圖示不改 AC，且不在 REPEATEDSKILLS 任何群組不應移除大地防護，buff151=%v buff159=%v AC=%d",
+	if player.HasBuff(151) || !player.HasBuff(159) || player.AC != 3 {
+		t.Fatalf("大地的祝福應取代大地防護，防禦 −7，buff151=%v buff159=%v AC=%d",
 			player.GetBuff(151), player.GetBuff(159), player.AC)
 	}
 	s.applyBuffEffect(player, &data.SkillInfo{SkillID: 168, BuffDuration: 960})
-	if player.HasBuff(151) || !player.HasBuff(159) || player.AC != 0 {
-		t.Fatalf("鋼鐵防護依 Java REPEATEDSKILLS[1] 只與大地防護互斥，應移除 151 並保留 159，AC=10-10=0，buff151=%v buff159=%v AC=%d",
+	if player.HasBuff(151) || player.HasBuff(159) || player.AC != 0 {
+		t.Fatalf("鋼鐵防護應取代大地的祝福，防禦 −10，buff151=%v buff159=%v AC=%d",
 			player.GetBuff(151), player.GetBuff(159), player.AC)
 	}
 

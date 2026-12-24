@@ -641,7 +641,7 @@ func armorBreakDamage(npc *world.NpcInfo, damage int32, weaponType string) int32
 // 注意：L1Scarecrow 雖可攻擊但在 processMeleeAttack 中特殊處理，不經此判斷。
 func isAttackableNpc(impl string) bool {
 	switch impl {
-	case "L1Monster", "L1Guard", "L1Guardian", "L1Scarecrow", "L1Catapult":
+	case "L1Monster", "L1Guard", "L1Guardian", "L1Scarecrow", "L1Catapult", "L1Tower":
 		return true
 	}
 	return false

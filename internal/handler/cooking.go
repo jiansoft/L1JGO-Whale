@@ -205,16 +205,40 @@ func sendCookingMenu(sess *net.Session, cookLevel int) {
 	sess.Send(w.Bytes())
 }
 
-// SendCookingIcon 匯出 sendCookingIcon — 供 system 套件發送料理圖示。
-func SendCookingIcon(sess *net.Session, player *world.PlayerInfo, cookType int, duration int16) {
-	sendCookingIcon(sess, player, cookType, duration)
+// 料理狀態的編號（l1j-tw COOKING_1_0_N 起），象牙塔妙藥另外一個。
+const (
+	SkillCookingFirst int32 = 3000
+	SkillCookingLast  int32 = 3050
+	SkillWonderDrug   int32 = 3052
+)
+
+// cookingIconType 是料理狀態在客戶端的圖示種類；普通與特別的料理共用圖示。
+func cookingIconType(skillID int32) (iconType int, ok bool) {
+	dish := int(skillID - SkillCookingFirst)
+	switch {
+	case skillID == SkillWonderDrug:
+		return 54, true
+	case dish < 0 || skillID > SkillCookingLast:
+		return 0, false
+	case dish < 16:
+		return dish % 8, true
+	case dish < 32:
+		return 16 + dish%8, true
+	case dish < 48:
+		return 37 + dish%8, true
+	}
+	return 157 + dish - 48, true
 }
 
-// sendCookingIcon 發送料理效果圖示封包。
+// SendCookingIcon 顯示料理的圖示與剩餘秒數，0 秒是收掉圖示；不是料理的狀態回傳 false。
 // Java: S_PacketBoxCooking type 53 — 料理圖示
 // 格式: writeC(STR) + writeC(INT) + writeC(WIS) + writeC(DEX) + writeC(CON) + writeC(CHA)
 //   - writeH(food) + writeC(type) + writeC(icon_id) + writeH(time) + writeC(0)
-func sendCookingIcon(sess *net.Session, player *world.PlayerInfo, cookType int, duration int16) {
+func SendCookingIcon(sess *net.Session, player *world.PlayerInfo, skillID int32, seconds int) bool {
+	cookType, ok := cookingIconType(skillID)
+	if !ok {
+		return false
+	}
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
 	w.WriteH(53) // type 53: ICON_COOKING
 
@@ -235,7 +259,8 @@ func sendCookingIcon(sess *net.Session, player *world.PlayerInfo, cookType int, 
 
 	w.WriteC(byte(cookType)) // 料理 type
 	w.WriteC(38)             // icon_id（Java 預設 38）
-	w.WriteH(uint16(duration))
+	w.WriteH(uint16(seconds))
 	w.WriteC(0) // 尾碼
 	sess.Send(w.Bytes())
+	return true
 }

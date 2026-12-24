@@ -16,6 +16,10 @@ const (
 	kiringkuOfIllusion  = 270
 	kiringkuDiceSides   = 5
 	illusionAvatarBonus = 10
+	illusionAvatarHurt  = 5 // 幻覺：化身讓自己多受的傷害（%）
+
+	skillHolyWeapon     int32 = 8
+	skillIllusionAvatar int32 = 219
 )
 
 func isKiringku(weaponType string) bool {
@@ -101,6 +105,9 @@ func meleeOnNpc(player *world.PlayerInfo, npc *world.NpcInfo, items *data.ItemTa
 		wpn := player.Equip.Weapon()
 		s.WeaponBonus += slayerWeaponBonus(items.Get(wpn.ItemID), npc)
 		s.AttrBonus = attrWeaponBonusToNpc(wpn, npc)
+		if player.HasBuff(skillHolyWeapon) && (npc.UndeadType == data.UndeadNormal || npc.UndeadType == data.UndeadBoss) {
+			s.WeaponBonus++
+		}
 	}
 	return s, weaponType
 }
@@ -220,9 +227,13 @@ func playerER(player *world.PlayerInfo) int {
 // erBuffs 是提高遠距離迴避率的狀態：堅固防護、閃避提升、水之防護（最後一項照客戶端說明的 5 點）。
 var erBuffs = map[int32]int{90: 15, 111: 12, 160: 5}
 
-// guardPlayer 扣掉玩家對物理攻擊的減傷：先扣固定的點數，聖結界再把剩下的減半。
+// guardPlayer 扣掉玩家的減傷：先扣固定的點數，聖結界再把剩下的減半；幻覺：化身會多受一點傷。
 func guardPlayer(target *world.PlayerInfo, damage int32) int32 {
-	return applyImmuneToHarmDamage(target, applyReductionArmorDamage(target, damage))
+	damage = applyImmuneToHarmDamage(target, applyReductionArmorDamage(target, damage))
+	if target.HasBuff(skillIllusionAvatar) {
+		damage += damage * illusionAvatarHurt / 100
+	}
+	return damage
 }
 
 // strikePlayer 是怪物、寵物或召喚獸物理攻擊玩家一下的傷害，0 代表沒打中或被完全擋下

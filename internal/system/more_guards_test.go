@@ -14,9 +14,7 @@ import (
 func TestEquipAndDoorGuardsWithoutWorld(t *testing.T) {
 	e := &EquipSystem{deps: &handler.Deps{}}
 	p := &world.PlayerInfo{}
-	e.sendWeaponBraveClearToAll(p)
 	e.sendHasteItemSpeedToAll(nil, p, 1, 10)
-	(&EquipSystem{}).sendWeaponBraveClearToAll(p)
 }
 
 func TestCompanionHpMeterRatio(t *testing.T) {
@@ -30,13 +28,10 @@ func TestCompanionHpMeterRatio(t *testing.T) {
 	sendCompanionHpMeter(sess, 1, 50, 100)
 }
 
-// 裝備的武器在道具表裡找不到時，不附魔、不反擊傷害。
+// 裝備的武器在道具表裡找不到時，沒有反擊傷害。
 func TestUnknownEquippedWeaponIsRejected(t *testing.T) {
 	p := &world.PlayerInfo{}
 	p.Equip.Set(world.SlotWeapon, &world.InvItem{ItemID: 987654321})
-	if fireBlessWeaponAllowed(p, &data.ItemTable{}) {
-		t.Error("道具表沒有的武器不可附魔")
-	}
 	pvp := &PvPSystem{deps: &handler.Deps{Items: &data.ItemTable{}}}
 	if got := pvp.calcCounterBarrierDmg(p); got != 0 {
 		t.Errorf("道具表沒有的武器反擊傷害 %d，要 0", got)

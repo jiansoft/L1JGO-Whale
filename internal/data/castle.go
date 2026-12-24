@@ -47,6 +47,7 @@ type CastleConfig struct {
 	Tower       CastlePoint     `yaml:"tower"`
 	InnerMap    int16           `yaml:"inner_map"`
 	GetbackTown int32           `yaml:"getback_town"`
+	Getback     []CastlePoint   `yaml:"getback"`
 	Catapults   []CatapultSpawn `yaml:"catapults"`
 	SubTowers   []SubTower      `yaml:"sub_towers"`
 	GateNpcs    []int32         `yaml:"gate_npcs"`
@@ -56,6 +57,7 @@ type CastleConfig struct {
 type CastleTable struct {
 	byID          map[int32]*CastleConfig
 	townCastleMap map[int32]int32 // town_id → castle_id
+	shopCastleMap map[int32]int32 // 不屬於任何村莊的商人 NPC 編號 → castle_id
 }
 
 // LoadCastleTable 從 YAML 載入城堡靜態地理資料。
@@ -66,8 +68,9 @@ func LoadCastleTable(path string) (*CastleTable, error) {
 	}
 
 	var file struct {
-		Castles       []CastleConfig  `yaml:"castles"`
-		TownCastleMap map[int32]int32 `yaml:"town_castle_map"`
+		Castles       []CastleConfig    `yaml:"castles"`
+		TownCastleMap map[int32]int32   `yaml:"town_castle_map"`
+		CastleShops   map[int32][]int32 `yaml:"castle_shops"`
 	}
 	if err := yaml.Unmarshal(raw, &file); err != nil {
 		return nil, fmt.Errorf("解析城堡資料: %w", err)
@@ -76,14 +79,16 @@ func LoadCastleTable(path string) (*CastleTable, error) {
 	t := &CastleTable{
 		byID:          make(map[int32]*CastleConfig, len(file.Castles)),
 		townCastleMap: file.TownCastleMap,
+		shopCastleMap: make(map[int32]int32),
+	}
+	for castleID, npcIDs := range file.CastleShops {
+		for _, npcID := range npcIDs {
+			t.shopCastleMap[npcID] = castleID
+		}
 	}
 	for i := range file.Castles {
 		c := &file.Castles[i]
 		t.byID[c.ID] = c
-	}
-
-	if t.townCastleMap == nil {
-		t.townCastleMap = make(map[int32]int32)
 	}
 
 	return t, nil
@@ -97,6 +102,11 @@ func (t *CastleTable) Get(castleID int32) *CastleConfig {
 // GetCastleIDByTown 依城鎮 ID 取得對應城堡 ID（0=無對應城堡）。
 func (t *CastleTable) GetCastleIDByTown(townID int32) int32 {
 	return t.townCastleMap[townID]
+}
+
+// GetCastleIDByShop 依商人的 NPC 編號取得收稅的城堡 ID，只有不屬於任何村莊的商人查得到（0=無對應城堡）。
+func (t *CastleTable) GetCastleIDByShop(npcID int32) int32 {
+	return t.shopCastleMap[npcID]
 }
 
 // CheckInWarArea 判斷座標是否在指定城堡的攻城戰區域內。

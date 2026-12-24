@@ -185,10 +185,10 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 	newNearby := s.deps.World.GetNearbyPlayersInShow(rx, ry, rmap, sess.ID, player.ShowID)
 	for _, other := range newNearby {
 		if other.CanSee(player) {
-			handler.SendPutObject(other.Session, player)
+			handler.ShowPlayer(other, player, s.deps.World)
 		}
 		if player.CanSee(other) {
-			handler.SendPutObject(sess, other)
+			handler.ShowPlayer(player, other, s.deps.World)
 			player.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
 		}
 	}
