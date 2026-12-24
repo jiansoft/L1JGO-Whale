@@ -38,7 +38,7 @@ func TestWeatherAndStreetLights(t *testing.T) {
 		t.Fatal("換小時應通知玩家天氣")
 	}
 
-	lights := NewLightSpawnSystem(ws, []data.LightSpawnEntry{{NpcID: 45005, X: 33000, Y: 33000, MapID: 4}, {NpcID: 99999999}}, w.deps.Npcs)
+	lights := NewLightSpawnSystem(ws, []data.LightSpawnEntry{{NpcID: 45005, X: 33000, Y: 33000, MapID: 4}, {NpcID: 99999999}}, w.deps.Npcs, w.deps.Log)
 	lights.Phase()
 	count := func() int {
 		n := 0
@@ -65,7 +65,7 @@ func TestWeatherAndStreetLights(t *testing.T) {
 	if count() != 1 {
 		t.Fatal("再次天黑應重新點亮")
 	}
-	day := NewLightSpawnSystem(ws, nil, w.deps.Npcs)
+	day := NewLightSpawnSystem(ws, nil, w.deps.Npcs, w.deps.Log)
 	world.SetGameTimeOffset(10)
 	day.Update(time.Second)
 }

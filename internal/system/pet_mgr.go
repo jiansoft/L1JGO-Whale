@@ -6,7 +6,6 @@ package system
 import (
 	"context"
 	"fmt"
-	"log"
 	"strings"
 	"time"
 
@@ -591,24 +590,14 @@ var petNoEquipNpcIDs = map[int32]bool{
 func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo) {
 	ws := s.deps.World
 
-	log.Printf("[TameNpc] 開始馴服 npcID=%d npcName=%s HP=%d/%d playerCHA=%d class=%d",
-		npc.NpcID, npc.Name, npc.HP, npc.MaxHP, player.Cha, player.ClassType)
-
 	tmpl := s.deps.Npcs.Get(npc.NpcID)
-	if tmpl == nil {
-		log.Printf("[TameNpc] NPC 模板未找到 npcID=%d", npc.NpcID)
-		handler.SendServerMessage(sess, 324) // 馴養失敗
-		return
-	}
-	if !tmpl.Tameable {
-		log.Printf("[TameNpc] NPC 不可馴服 npcID=%d tameable=%v", npc.NpcID, tmpl.Tameable)
+	if tmpl == nil || !tmpl.Tameable {
 		handler.SendServerMessage(sess, 324) // 馴養失敗
 		return
 	}
 
 	// Java: NPC 血量必須低於 1/3 才能馴服
 	if npc.HP > npc.MaxHP/3 {
-		log.Printf("[TameNpc] 血量太高 HP=%d > MaxHP/3=%d", npc.HP, npc.MaxHP/3)
 		handler.SendServerMessage(sess, 324)
 		return
 	}
@@ -616,7 +605,6 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 	// 特殊案例：Tiger Man (45313) 即使血量低於 1/3 也只有 1/16 機率
 	if npc.NpcID == 45313 {
 		if world.RandInt(16) != 15 {
-			log.Printf("[TameNpc] 虎男馴服機率失敗")
 			handler.SendServerMessage(sess, 324)
 			return
 		}
@@ -632,8 +620,6 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 		divisor = 12
 	}
 
-	log.Printf("[TameNpc] CHA 計算: base=%d 剩餘=%d divisor=%d petCount=%d", player.Cha, charisma, divisor, charisma/divisor)
-
 	if charisma/divisor <= 0 {
 		handler.SendServerMessage(sess, 489) // 你無法一次控制那麼多寵物
 		return
@@ -641,7 +627,6 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 
 	// 背包空間檢查
 	if player.Inv.Size() >= 180 {
-		log.Printf("[TameNpc] 背包已滿 size=%d", player.Inv.Size())
 		handler.SendServerMessage(sess, 263) // 背包已滿
 		return
 	}
@@ -656,11 +641,10 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 	// 在玩家背包建立項圈物品
 	collarInfo := s.givePetCollarItem(sess, player, petCollarNormal)
 	if collarInfo == nil {
-		log.Printf("[TameNpc] 項圈建立失敗 — deps.Items=%v", s.deps.Items != nil)
+		s.deps.Log.Error("馴服寵物時建立項圈失敗", zap.String("角色", player.Name), zap.Int32("npc", npc.NpcID))
 		return
 	}
-
-	log.Printf("[TameNpc] 馴服成功！項圈 objID=%d，準備生成寵物", collarInfo.ObjectID)
+	s.deps.Log.Debug("馴服寵物", zap.String("角色", player.Name), zap.Int32("npc", npc.NpcID), zap.Int32("項圈", collarInfo.ObjectID))
 
 	// 寵物名稱 + 類型
 	petType := s.deps.PetTypes.Get(npc.NpcID)

@@ -1,11 +1,11 @@
 package handler
 
 import (
-	"log"
 	"math"
 
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
+	"go.uber.org/zap"
 )
 
 // HandleGiveItem processes C_GIVE (opcode 45).
@@ -21,22 +21,15 @@ func HandleGiveItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 		count = 1
 	}
 
-	log.Printf("[GiveItem] targetID=%d itemObjID=%d count=%d sessID=%d", targetID, itemObjID, count, sess.ID)
-
 	player := deps.World.GetBySession(sess.ID)
 	if player == nil || player.Dead {
-		log.Printf("[GiveItem] 玩家未找到或已死 sessID=%d", sess.ID)
 		return
 	}
 
 	invItem := player.Inv.FindByObjectID(itemObjID)
 	if invItem == nil || invItem.Count <= 0 {
-		log.Printf("[GiveItem] 物品未找到 itemObjID=%d", itemObjID)
 		return
 	}
-
-	log.Printf("[GiveItem] 物品: itemID=%d name=%s count=%d bless=%d equipped=%v",
-		invItem.ItemID, invItem.Name, invItem.Count, invItem.Bless, invItem.Equipped)
 
 	// 已裝備的物品不可給予（Java: S_ServerMessage 141）
 	if invItem.Equipped {
@@ -77,7 +70,6 @@ func HandleGiveItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	// 目標是自己的寵物 → 委派給 PetLife
 	if pet := deps.World.GetPet(targetID); pet != nil {
-		log.Printf("[GiveItem] 目標是寵物 petID=%d ownerCharID=%d", pet.ID, pet.OwnerCharID)
 		// 距離檢查（3 格內）— Java 統一在 tradeItem 前檢查
 		dx := int32(math.Abs(float64(player.X - pet.X)))
 		dy := int32(math.Abs(float64(player.Y - pet.Y)))
@@ -94,12 +86,8 @@ func HandleGiveItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// 目標是野生 NPC → 馴服嘗試
 	npc := deps.World.GetNpc(targetID)
 	if npc == nil || npc.Dead {
-		log.Printf("[GiveItem] NPC 未找到或已死 targetID=%d (npc=%v)", targetID, npc)
 		return
 	}
-
-	log.Printf("[GiveItem] 目標NPC: npcID=%d name=%s HP=%d/%d mapID=%d",
-		npc.NpcID, npc.Name, npc.HP, npc.MaxHP, npc.MapID)
 
 	// 距離檢查（3 格內）
 	dx := int32(math.Abs(float64(player.X - npc.X)))
@@ -115,23 +103,11 @@ func HandleGiveItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	// 檢查 NPC + 物品組合是否為馴服嘗試
 	petType := deps.PetTypes.Get(npc.NpcID)
-	if petType == nil {
-		log.Printf("[GiveItem] PetType 未找到 npcID=%d — 非可馴服 NPC", npc.NpcID)
+	if petType == nil || !petType.CanTame() || invItem.ItemID != petType.TamingItemID || deps.PetLife == nil {
+		deps.Log.Debug("給予的道具不能馴服這個 NPC", zap.Int32("npc", npc.NpcID), zap.Int32("道具", invItem.ItemID))
 		return
 	}
-	log.Printf("[GiveItem] PetType: CanTame=%v TamingItemID=%d invItemID=%d match=%v",
-		petType.CanTame(), petType.TamingItemID, invItem.ItemID, invItem.ItemID == petType.TamingItemID)
-
-	if petType.CanTame() && invItem.ItemID == petType.TamingItemID {
-		// 消耗馴服物品
-		deps.NpcSvc.ConsumeItem(sess, player, itemObjID, 1)
-
-		if deps.PetLife != nil {
-			deps.PetLife.TameNpc(sess, player, npc)
-		} else {
-			log.Printf("[GiveItem] 錯誤: deps.PetLife 為 nil！")
-		}
-	} else {
-		log.Printf("[GiveItem] 非馴服物品組合，忽略")
-	}
+	// 消耗馴服物品
+	deps.NpcSvc.ConsumeItem(sess, player, itemObjID, 1)
+	deps.PetLife.TameNpc(sess, player, npc)
 }

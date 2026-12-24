@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 	"time"
 
@@ -10,39 +11,76 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
-// 生存的吶喊：飽食度滿、拿武器、吃飽超過一分鐘才能用；回復量依吃飽時間與武器強化。
+// 生存的吶喊：飽食度滿、拿武器、受傷而且吃飽超過一分鐘才能用；回復量與動畫依吃飽時間與武器強化，周圍的人也看得到。
 func TestSurvivalShout(t *testing.T) {
 	deps := newServerDeps(t)
 	p, sess := newPlayer(t, deps, 1, "甲")
+	_, near := newPlayer(t, deps, 2, "乙")
 	p.MaxHP = 1000
-	shout := func() { handler.HandleRankControl(sess, request(byte(5), byte(0), ""), deps); drain(sess) }
+	send := func(kind byte) (own, seen [][]byte) {
+		drain(sess)
+		drain(near)
+		handler.HandleRankControl(sess, request(kind, byte(0), ""), deps)
+		return drain(sess), drain(near)
+	}
+	shout := func() ([][]byte, [][]byte) { return send(5) }
+	shows := func(pk [][]byte, gfx int32) bool {
+		return slices.ContainsFunc(pk, func(b []byte) bool { return bytes.Equal(b, handler.BuildSkillEffect(p.CharID, gfx)) })
+	}
+	refused := func(pk [][]byte, msg uint16) bool {
+		return contains(pk, packet.S_OPCODE_MESSAGE_CODE, []byte{byte(msg), byte(msg >> 8)})
+	}
 
 	p.HP = 100
 	shout()
 	p.Food = 225
-	shout()
+	if own, _ := shout(); !refused(own, 1973) {
+		t.Error("沒拿武器應提示")
+	}
+	if own, _ := send(6); !refused(own, 1973) {
+		t.Error("沒拿武器不能顯示動畫")
+	}
 	sword := give(t, deps, p, 35, 1)
 	p.Equip.Set(world.SlotWeapon, sword)
 	sword.Equipped = true
 	p.FoodFullTime = 0
 	shout()
+	if own, seen := send(6); !shows(own, 8683) || !shows(seen, 8683) {
+		t.Error("還沒吃飽時也能顯示最低階的動畫")
+	}
 	p.FoodFullTime = time.Now().Unix()
+	if own, _ := shout(); !refused(own, 1974) {
+		t.Error("吃飽未滿一分鐘應提示")
+	}
+	p.FoodFullTime, p.HP = time.Now().Unix()-10*60, p.MaxHP
+	if own, _ := shout(); !refused(own, 1974) || p.Food != 225 {
+		t.Error("體力全滿時不應浪費飽食度")
+	}
+	p.HP, p.Dead = 100, true
 	shout()
+	p.Dead = false
 	if p.HP != 100 || p.Food != 225 {
 		t.Fatalf("條件不足時不應回復：HP=%d 飽食=%d", p.HP, p.Food)
 	}
-	p.FoodFullTime = time.Now().Unix() - 10*60
-	shout()
+	own, seen := shout()
+	for _, gfx := range []int32{8683, 829} {
+		if !shows(own, gfx) || !shows(seen, gfx) {
+			t.Errorf("自己和周圍的人都要看到特效 %d", gfx)
+		}
+	}
 	if p.HP != 200 || p.Food != 0 {
 		t.Fatalf("吃飽 10 分鐘應回復 10%%：HP=%d 飽食=%d", p.HP, p.Food)
 	}
 	for _, c := range []struct {
-		enchant int8
-		want    int32
-	}{{0, 300}, {7, 450}, {9, 550}, {11, 700}} {
+		enchant            int8
+		want, head, weapon int32
+	}{{-1, 300, 8684, 8907}, {6, 300, 8684, 8907}, {7, 450, 8685, 8909}, {9, 550, 8773, 8910}, {11, 700, 8686, 8908}} {
 		p.HP, p.Food, p.FoodFullTime, sword.EnchantLvl = 0, 225, time.Now().Unix()-40*60, c.enchant
-		shout()
-		if p.HP != c.want {
+		if own, seen := send(6); !shows(own, c.head) || !shows(seen, c.head) || p.HP != 0 || p.Food != 225 {
+			t.Errorf("+%d 武器只顯示動畫：HP=%d 飽食=%d", c.enchant, p.HP, p.Food)
+		}
+		own, seen := shout()
+		if p.HP != c.want || !shows(own, c.head) || !shows(seen, c.weapon) {
 			t.Errorf("+%d 武器吃飽 40 分鐘：HP=%d，預期 %d", c.enchant, p.HP, c.want)
 		}
 	}

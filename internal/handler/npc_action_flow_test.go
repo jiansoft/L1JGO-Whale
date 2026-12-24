@@ -5,6 +5,7 @@ package handler_test
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -376,5 +377,34 @@ func TestClanMatchingBoard(t *testing.T) {
 	op(byte(1))
 	if deps.ClanMatching.GetListing(leader.ClanName) != nil {
 		t.Error("取消登錄後仍在目錄")
+	}
+}
+
+// 28 家商店都會說出目前的稅率，數字和實際加在價格上的相同。
+func TestShopTaxPages(t *testing.T) {
+	deps := newServerDeps(t)
+	p, sess := newPlayer(t, deps, 1, "甲")
+	pages := map[int32]string{
+		70014: "pandora6", 70013: "cold6", 70010: "balsim3", 70015: "arieh6", 70016: "andyn3", 70018: "ysorya3", 70021: "luth3",
+		70024: "catty3", 70030: "mayer3", 70032: "vergil3", 70036: "stella6", 70044: "ralf6", 70045: "berry6", 70046: "jin6",
+		70047: "defman3", 70052: "mellisa3", 70061: "mandra3", 70063: "bius3", 70069: "momo6", 70071: "ashurEv7", 70072: "elmina3",
+		70073: "glen3", 70074: "mellin3", 70078: "orcm6", 70079: "jackson3", 70082: "britt3", 70085: "old6", 70083: "shivan3",
+	}
+	ask := func(npc *world.NpcInfo, page string) [][]byte {
+		drain(sess)
+		handler.HandleNpcAction(sess, request(npc.ID, page), deps)
+		return drain(sess)
+	}
+	for npcID, page := range pages {
+		npc := npcAt(deps, world.NextNpcID(), npcID, "L1Merchant", p)
+		rate := deps.Shop.TaxRate(npc)
+		if want := fmt.Sprintf("%s\x00\x01\x00\x01\x00%d\x00", page, rate); rate <= 0 || !contains(ask(npc, page), packet.S_OPCODE_HYPERTEXT, []byte(want)) {
+			t.Errorf("商人 %d 的 %s 沒有顯示稅率 %d", npcID, page, rate)
+		}
+		deps.World.RemoveNpc(npc.ID)
+	}
+	deps.Shop = nil
+	if pk := ask(npcAt(deps, world.NextNpcID(), 70014, "L1Merchant", p), "pandora6"); len(pk) != 0 {
+		t.Errorf("沒有商店系統時不應回應：%d 個封包", len(pk))
 	}
 }

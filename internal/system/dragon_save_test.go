@@ -160,6 +160,25 @@ func TestDragonPortalRestoreSkipsInvalid(t *testing.T) {
 	}
 }
 
+// 開門後鑰匙立刻存檔，當機重啟也不會回到背包；存檔失敗仍照常開門。
+func TestDragonKeySavedOnOpen(t *testing.T) {
+	db := newFlowDB(t)
+	seedFlowChars(t, db, 1)
+	f := newDragonField(t)
+	f.deps.ItemRepo = persist.NewItemRepo(db)
+	if f.open(0) == nil {
+		t.Fatal("應開啟龍門")
+	}
+	rows, err := f.deps.ItemRepo.LoadByCharID(t.Context(), f.p.CharID)
+	if err != nil || len(rows) != 1 || rows[0].ItemID != dragonKeyItem || rows[0].Count != 19 {
+		t.Fatalf("資料庫應剩 19 把鑰匙：%+v %v", rows, err)
+	}
+	f.deps.ItemRepo = persist.NewItemRepo(closedDB(t))
+	if f.open(0) == nil || f.keys() != 18 {
+		t.Fatalf("存檔失敗仍應開門：剩 %d 把", f.keys())
+	}
+}
+
 // 資料庫出錯時遊戲照常進行；啟動時讀不到則回報錯誤。
 func TestDragonStoreFailure(t *testing.T) {
 	f := newDragonField(t)
