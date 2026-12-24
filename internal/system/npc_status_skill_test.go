@@ -33,7 +33,7 @@ func TestNpcStatusChance(t *testing.T) {
 		return &world.PlayerInfo{ClassType: class, Level: level, Intel: 18}
 	}
 	lucky := caster(1, 60)
-	lucky.OriginalMagicHit = 2
+	lucky.InitBonus.MagicHit = 2
 	power := calcPlayerTrueSPLikeJava(caster(1, 60))
 	wizardPower := calcPlayerTrueSPLikeJava(caster(classWizard, 60))
 	// 骰子只有一面時，擲骰總和就等於骰數

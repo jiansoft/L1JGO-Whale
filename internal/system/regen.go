@@ -120,6 +120,7 @@ func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
 		Level:             int(p.Level),
 		Con:               int(p.Con),
 		HPR:               int(p.HPR),
+		InitialHPR:        p.InitBonus.HPR,
 		Food:              int(p.Food),
 		WeightPct:         int(p.Inv.Weight242(maxW)),
 		HasExoticVitalize: p.HasBuff(169),
@@ -184,6 +185,7 @@ func (s *RegenSystem) tickMPRegen(p *world.PlayerInfo) {
 	amount := s.lua.CalcMPRegenAmount(scripting.MPRegenContext{
 		Wis:               int(p.Wis),
 		MPR:               int(p.MPR),
+		InitialMPR:        p.InitBonus.MPR,
 		Food:              int(p.Food),
 		WeightPct:         int(p.Inv.Weight242(maxW)),
 		HasExoticVitalize: p.HasBuff(169),

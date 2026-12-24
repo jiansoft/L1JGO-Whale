@@ -359,24 +359,6 @@ func (s *SkillSystem) shockStunSafetyZoneBlocked(sess *net.Session, casterMap in
 	return false
 }
 
-func shockStunIntMagicHit(intel int16) int {
-	if intel < 23 || intel > 127 {
-		return 0
-	}
-	return (int(intel) - 20) / 3
-}
-
-func shockStunBaseIntMagicHit(caster *world.PlayerInfo) int {
-	baseInt := calcPlayerBaseIntLikeJava(caster)
-	if baseInt >= 25 && baseInt <= 44 {
-		return (baseInt - 15) / 10
-	}
-	if baseInt >= 45 {
-		return 5
-	}
-	return 0
-}
-
 func checkNpcCasterShockStunSuccess(caster *world.NpcInfo, target *world.PlayerInfo, leverage int) bool {
 	return world.RandInt(100) < shockStunNpcCasterProbability(caster, target, leverage)
 }
@@ -663,7 +645,7 @@ func statusResist(target *world.PlayerInfo, skillID int32) int {
 		return int(target.RegistStone)
 	case 66, 212: // 沉睡之霧、幻想
 		return int(target.RegistSleep)
-	case 50, 80, 194: // 冰矛圍籬、冰雪颶風、寒冰噴吐
+	case 50, 80: // 冰矛圍籬、冰雪颶風
 		return int(target.RegistFreeze)
 	case 20, 40, 103: // 闇盲咒術、黑闇之影、暗黑盲咒
 		return int(target.RegistBlind)
@@ -679,7 +661,7 @@ func resistsMonsterStatus(target *world.PlayerInfo, skillID int32) bool {
 	return resist > 0 && world.RandInt(100) < resist
 }
 
-// armorBreakChance 是破壞盔甲的成功率（%），只看等級高低與智力，不看魔防。
+// armorBreakChance 是破壞盔甲的成功率（%），只看等級高低與創角智力，不看魔防。
 func armorBreakChance(caster *world.PlayerInfo, targetLevel int16) int {
 	chance := 40
 	switch {
@@ -688,5 +670,5 @@ func armorBreakChance(caster *world.PlayerInfo, targetLevel int16) int {
 	case caster.Level < targetLevel:
 		chance = 20
 	}
-	return chance + shockStunIntMagicHit(caster.Intel) + shockStunBaseIntMagicHit(caster)
+	return chance + 2*caster.InitBonus.MagicHit
 }

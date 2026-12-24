@@ -14,9 +14,10 @@ func legacySkillDamage(L *lua.LState, ctx SkillDamageContext) SkillDamageResult 
 		"damage_dice_count": ctx.DamageDiceCount, "skill_level": ctx.SkillLevel, "attr": ctx.Attr,
 	}))
 	tbl.RawSetString("attacker", luaFields(L, map[string]int{
-		"intel": ctx.AttackerINT, "base_int": ctx.AttackerBaseINT, "wis": ctx.AttackerWIS, "sp": ctx.AttackerSP,
+		"intel": ctx.AttackerINT, "base_int": 12, "wis": ctx.AttackerWIS, "sp": ctx.AttackerSP,
 		"hp": ctx.AttackerHP, "max_hp": ctx.AttackerMaxHP,
-		"original_magic_hit": ctx.AttackerOriginalMagicHit,
+		// 舊公式另外把目前的智力換算成魔法命中（3.8 制），l1j-tw 只看創角智力，這裡先扣掉
+		"original_magic_hit": ctx.AttackerMagicHit - int(lua.LVAsNumber(callLegacy(L, "table_lookup", L.GetGlobal("INT_MAGIC_HIT"), lua.LNumber(ctx.AttackerINT)))),
 	}))
 	tbl.RawSetString("target", luaFields(L, map[string]int{
 		"mr":       ctx.TargetMR,
@@ -38,18 +39,6 @@ func legacySkillDamage(L *lua.LState, ctx SkillDamageContext) SkillDamageResult 
 	}
 }
 
-func TestParityIntTables(t *testing.T) {
-	L := legacyLua(t)
-	for name, tbl := range map[string]*[maxIndex + 1]int{"INT_MAGIC_HIT": &intMagicHit} {
-		for i := -5; i <= maxIndex+10; i++ {
-			want := int(lua.LVAsNumber(callLegacy(L, "table_lookup", L.GetGlobal(name), lua.LNumber(i))))
-			if got := lookup(tbl, i); got != want {
-				t.Fatalf("%s[%d]：Go=%d Lua=%d", name, i, got, want)
-			}
-		}
-	}
-}
-
 func TestParitySkillDamage(t *testing.T) {
 	L := legacyLua(t)
 	mrFixed := 0
@@ -58,21 +47,20 @@ func TestParitySkillDamage(t *testing.T) {
 	skillIDs := []int{1, 4, 10, 17, 22, 25, 34, 38, 45, 46, 53, 58, 62, 74, 132, 184, 187, 192}
 	for i := range parityCases * 2 {
 		ctx := SkillDamageContext{
-			SkillID:                  skillIDs[in.r.Intn(len(skillIDs))],
-			DamageValue:              in.between(-5, 60),
-			DamageDice:               in.between(-2, 20),
-			DamageDiceCount:          in.between(-2, 8),
-			SkillLevel:               []int{0, 7, 8, 9, 10}[in.r.Intn(5)],
-			Attr:                     []int{0, 1, 2, 4, 8, 16, 3}[in.r.Intn(7)],
-			AttackerINT:              in.between(-3, 135),
-			AttackerBaseINT:          in.between(-3, 60),
-			AttackerWIS:              in.between(0, 60),
-			AttackerSP:               in.between(-10, 40),
-			AttackerHP:               in.between(1, 2000),
-			AttackerMaxHP:            in.between(1, 2000),
-			AttackerMagicCrit:        in.between(-5, 30),
-			AttackerOriginalMagicHit: in.between(-5, 10),
-			TargetMR:                 in.between(-20, 220),
+			SkillID:           skillIDs[in.r.Intn(len(skillIDs))],
+			DamageValue:       in.between(-5, 60),
+			DamageDice:        in.between(-2, 20),
+			DamageDiceCount:   in.between(-2, 8),
+			SkillLevel:        []int{0, 7, 8, 9, 10}[in.r.Intn(5)],
+			Attr:              []int{0, 1, 2, 4, 8, 16, 3}[in.r.Intn(7)],
+			AttackerINT:       in.between(-3, 135),
+			AttackerWIS:       in.between(0, 60),
+			AttackerSP:        in.between(-10, 40),
+			AttackerHP:        in.between(1, 2000),
+			AttackerMaxHP:     in.between(1, 2000),
+			AttackerMagicCrit: in.between(-5, 30),
+			AttackerMagicHit:  in.between(-5, 10),
+			TargetMR:          in.between(-20, 220),
 			// 屬性抗性留 0：公式已刻意改成 l1j-tw 的版本，見 TestAttrResistance。
 			TargetMP: in.between(0, 500),
 		}

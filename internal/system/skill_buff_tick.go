@@ -52,7 +52,7 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 				switch skillID {
 				case 87, 508:
 					handler.SendParalysis(p.Session, handler.StunRemove)
-				case 157, 50, 80, 30, 194:
+				case 157, 50, 80, 30:
 					handler.SendParalysis(p.Session, handler.FreezeRemove)
 					// 清除灰色色調
 					broadcastPlayerPoison(p, 0, s.deps)
@@ -118,7 +118,7 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 		} else if buff.SetParalyzed && buff.TicksLeft%25 == 0 {
 			// 3.80C 客戶端灰色色調會自動淡出，每 5 秒重發維持視覺
 			switch skillID {
-			case 157, 50, 80, 30, 194:
+			case 157, 50, 80, 30:
 				broadcastPlayerPoison(p, 2, s.deps)
 			}
 		}

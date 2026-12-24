@@ -7,9 +7,9 @@ import (
 )
 
 const (
-	skillConfusion  = int32(202)
-	skillMindBreak  = int32(207)
-	skillArmBreaker = int32(213)
+	skillConfusion = int32(202)
+	skillMindBreak = int32(207)
+	skillSeeHidden = int32(213) // 隱身破壞者
 
 	skillSilence = int32(64)
 )
@@ -24,8 +24,6 @@ func (s *SkillSystem) applyIllusionistStatusAttackEffect(target *world.PlayerInf
 			s.applyConfusionSilence(target, skill)
 			handler.SendServerMessage(target.Session, msgConfused)
 		}
-	case skillArmBreaker:
-		s.CancelInvisibility(target)
 	}
 }
 

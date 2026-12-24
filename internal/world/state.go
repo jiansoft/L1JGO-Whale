@@ -5,6 +5,7 @@ import (
 	"math/rand"
 	"time"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/net"
 )
 
@@ -19,6 +20,11 @@ type ResetOriginal struct {
 	StatBlock
 	Level  int16
 	HP, MP int32
+}
+
+// SetInitial 記下創角時分配的能力，並重算它的加成。
+func (p *PlayerInfo) SetInitial(s charcalc.InitialStats) {
+	p.Initial, p.InitBonus = s, s.Bonus(int(p.ClassType))
 }
 
 // ChannelsOff 記錄哪些聊天頻道被玩家關掉，零值是全部開啟。
@@ -57,66 +63,67 @@ type PlayerInfo struct {
 	Wis                       int16
 	Intel                     int16
 	Cha                       int16
-	Exp                       int32    // cumulative total exp
-	BonusStats                int16    // number of bonus stat points already allocated (level 51+)
-	ElixirStats               int16    // 萬能藥使用次數（洗點時用於計算可分配點數）
-	Speed                     byte     // 0=normal, 1=fast, etc.
-	MoveSpeed                 byte     // 0=normal, 1=hasted (green potion), 2=slowed
-	BraveSpeed                byte     // 0=none, 1=brave (attack speed), 3=elf brave
-	HasteItemEquipped         int      // Java getHasteItemEquipped(): equipped item-based haste counter
-	HasteTicks                int      // remaining ticks for haste buff (0 = expired)
-	BraveTicks                int      // remaining ticks for brave buff (0 = expired)
-	WisdomTicks               int      // remaining ticks for wisdom buff (0 = expired)
-	WisdomSP                  int16    // SP bonus from wisdom potion (removed when buff expires)
-	AC                        int16    // current AC (base 10 - equipment bonus; lower = better)
-	MR                        int16    // 裝備、魔法等加成的抗魔（S_SPMR 送的值）；判定時要加上 BaseMR
-	BaseACAdj                 int16    // 等級與基礎敏捷帶來的 AC 調整（Java resetBaseAc 的 calcAc - 10，已算進 AC）
-	BaseMR                    int16    // 職業、精神、等級/2 的基礎抗魔（Java resetBaseMr，不算進 MR）
-	HitMod                    int16    // melee hit bonus from buffs
-	DmgMod                    int16    // melee damage bonus from buffs
-	BowHitMod                 int16    // bow hit bonus from buffs
-	BowDmgMod                 int16    // bow damage bonus from buffs
-	DollDmgAdd                int16    // 魔法娃娃機率增傷量（Yiwei: dmgAdd）
-	DollDmgAddChance          int      // 魔法娃娃機率增傷機率百分比
-	SP                        int16    // spell power bonus from buffs
-	HPR                       int16    // HP regen bonus from buffs (per regen tick)
-	MPR                       int16    // MP regen bonus from buffs (per regen tick)
-	FireRes                   int16    // fire resistance
-	WaterRes                  int16    // water resistance
-	WindRes                   int16    // wind resistance
-	EarthRes                  int16    // earth resistance
-	Dodge                     int16    // dodge bonus
-	RegistSustain             int16    // 持續傷害抗性
-	RegistFreeze              int16    // 凍結抗性
-	RegistStun                int16    // 暈眩抗性
-	RegistStone               int16    // 石化抗性
-	RegistBlind               int16    // 失明抗性
-	RegistSleep               int16    // 睡眠抗性
-	MagicCritical             int16    // 魔法爆擊加成
-	OriginalMagicHit          int16    // 額外魔法命中（Java: getOriginalMagicHit，用於有害魔法成功率）
-	DollDmgReduceRandom       int16    // 魔法娃娃機率減傷量（Yiwei: dmgDowe）
-	DollDmgReduceRandomChance int      // 魔法娃娃機率減傷機率百分比
-	Food                      int16    // satiety 0-225 (225=full); sent in S_STATUS
-	FoodFullTime              int64    // 飽食度達 225 的時刻（Unix 秒）；-1=未滿（Java: _h_time，生存吶喊用）
-	CookingID                 int32    // 當前料理 buff 的 skill ID（0=無）；同時只能有一個
-	AccessLevel               int16    // GM 等級（0=一般玩家, ≥200=GM）
-	PKCount                   int32    // PK kill count
-	HellTime                  int32    // 剩餘的地獄刑期（秒，Java: HellTime）
-	HellBound                 bool     // 剛被判刑，等著送進地獄
-	HomeTownID                int32    // 居住的村莊，-1 = 本月退出（Java: HomeTownID）
-	Contribution              int32    // 本月的村莊貢獻度
-	TownPay                   int32    // 還沒領的村莊福利金（Java: Pay）
-	Chasers                   []Chaser // 武器觸發、還沒打完的追擊
-	MonsKill                  int32    // 狩獵數量（狀態視窗顯示，只放記憶體，重新登入歸零；Java: monsKill）
-	HighLevel                 int16    // 曾經達到的最高等級
-	ExpRes                    int16    // 1 = 死亡扣過經驗，可找回一次（Java: ExpRes）
-	Novice                    bool     // 目前顯示新手保護圖示（Java: STATUS_NOVICE）
-	GresValid                 bool     // 這次死亡有扣經驗，終極返生術可找回（Java: isGresValid，不存檔）
-	KillCount                 int32    // PvP 擊殺累計（排名用）
-	DeathCount                int32    // PvP 死亡累計（排名用）
-	PartnerID                 int32    // 配偶角色 ID（0=未婚；結婚系統用）
-	MarriageRingID            int32    // 結婚時使用的戒指物品 ID（Java: QUEST_MARRY step）
-	TempID                    int32    // 暫存目標 ID（Java: pc.setTempID）— 寵物改名等用途
+	Exp                       int32                 // cumulative total exp
+	BonusStats                int16                 // number of bonus stat points already allocated (level 51+)
+	ElixirStats               int16                 // 萬能藥使用次數（洗點時用於計算可分配點數）
+	Speed                     byte                  // 0=normal, 1=fast, etc.
+	MoveSpeed                 byte                  // 0=normal, 1=hasted (green potion), 2=slowed
+	BraveSpeed                byte                  // 0=none, 1=brave (attack speed), 3=elf brave
+	HasteItemEquipped         int                   // Java getHasteItemEquipped(): equipped item-based haste counter
+	HasteTicks                int                   // remaining ticks for haste buff (0 = expired)
+	BraveTicks                int                   // remaining ticks for brave buff (0 = expired)
+	WisdomTicks               int                   // remaining ticks for wisdom buff (0 = expired)
+	WisdomSP                  int16                 // SP bonus from wisdom potion (removed when buff expires)
+	AC                        int16                 // current AC (base 10 - equipment bonus; lower = better)
+	MR                        int16                 // 裝備、魔法等加成的抗魔（S_SPMR 送的值）；判定時要加上 BaseMR
+	BaseACAdj                 int16                 // 等級與基礎敏捷帶來的 AC 調整（Java resetBaseAc 的 calcAc - 10，已算進 AC）
+	BaseMR                    int16                 // 職業、精神、等級/2 的基礎抗魔（Java resetBaseMr，不算進 MR）
+	HitMod                    int16                 // melee hit bonus from buffs
+	DmgMod                    int16                 // melee damage bonus from buffs
+	BowHitMod                 int16                 // bow hit bonus from buffs
+	BowDmgMod                 int16                 // bow damage bonus from buffs
+	DollDmgAdd                int16                 // 魔法娃娃機率增傷量（Yiwei: dmgAdd）
+	DollDmgAddChance          int                   // 魔法娃娃機率增傷機率百分比
+	SP                        int16                 // spell power bonus from buffs
+	HPR                       int16                 // HP regen bonus from buffs (per regen tick)
+	MPR                       int16                 // MP regen bonus from buffs (per regen tick)
+	FireRes                   int16                 // fire resistance
+	WaterRes                  int16                 // water resistance
+	WindRes                   int16                 // wind resistance
+	EarthRes                  int16                 // earth resistance
+	Dodge                     int16                 // dodge bonus
+	RegistSustain             int16                 // 持續傷害抗性
+	RegistFreeze              int16                 // 凍結抗性
+	RegistStun                int16                 // 暈眩抗性
+	RegistStone               int16                 // 石化抗性
+	RegistBlind               int16                 // 失明抗性
+	RegistSleep               int16                 // 睡眠抗性
+	MagicCritical             int16                 // 魔法爆擊加成
+	Initial                   charcalc.InitialStats // 創角時分配的能力，零值是沒有紀錄的舊角色
+	InitBonus                 charcalc.InitialBonus // 創角能力的加成，用 SetInitial 更新
+	DollDmgReduceRandom       int16                 // 魔法娃娃機率減傷量（Yiwei: dmgDowe）
+	DollDmgReduceRandomChance int                   // 魔法娃娃機率減傷機率百分比
+	Food                      int16                 // satiety 0-225 (225=full); sent in S_STATUS
+	FoodFullTime              int64                 // 飽食度達 225 的時刻（Unix 秒）；-1=未滿（Java: _h_time，生存吶喊用）
+	CookingID                 int32                 // 當前料理 buff 的 skill ID（0=無）；同時只能有一個
+	AccessLevel               int16                 // GM 等級（0=一般玩家, ≥200=GM）
+	PKCount                   int32                 // PK kill count
+	HellTime                  int32                 // 剩餘的地獄刑期（秒，Java: HellTime）
+	HellBound                 bool                  // 剛被判刑，等著送進地獄
+	HomeTownID                int32                 // 居住的村莊，-1 = 本月退出（Java: HomeTownID）
+	Contribution              int32                 // 本月的村莊貢獻度
+	TownPay                   int32                 // 還沒領的村莊福利金（Java: Pay）
+	Chasers                   []Chaser              // 武器觸發、還沒打完的追擊
+	MonsKill                  int32                 // 狩獵數量（狀態視窗顯示，只放記憶體，重新登入歸零；Java: monsKill）
+	HighLevel                 int16                 // 曾經達到的最高等級
+	ExpRes                    int16                 // 1 = 死亡扣過經驗，可找回一次（Java: ExpRes）
+	Novice                    bool                  // 目前顯示新手保護圖示（Java: STATUS_NOVICE）
+	GresValid                 bool                  // 這次死亡有扣經驗，終極返生術可找回（Java: isGresValid，不存檔）
+	KillCount                 int32                 // PvP 擊殺累計（排名用）
+	DeathCount                int32                 // PvP 死亡累計（排名用）
+	PartnerID                 int32                 // 配偶角色 ID（0=未婚；結婚系統用）
+	MarriageRingID            int32                 // 結婚時使用的戒指物品 ID（Java: QUEST_MARRY step）
+	TempID                    int32                 // 暫存目標 ID（Java: pc.setTempID）— 寵物改名等用途
 
 	// 武器吸血/吸魔累計值（Java: L1PcInstance dice_hp/sucking_hp/dice_mp/sucking_mp）
 	DrainDiceHP       int   // 所有裝備累計的 HP 吸取機率
@@ -148,8 +155,9 @@ type PlayerInfo struct {
 	ResetMaxLevel    int16 // 重置目標等級（當前等級）
 	ResetElixirStats int16 // 萬能藥額外點數
 	// 重置期間角色身上的能力值只供客戶端顯示，以下兩組才是依據：
-	ResetStats    StatBlock     // 目前分配中的基礎值，完成時套用
-	ResetOriginal ResetOriginal // 重置前的狀態，中途斷線或存檔時寫入這組
+	ResetStats    StatBlock             // 目前分配中的基礎值，完成時套用
+	ResetOriginal ResetOriginal         // 重置前的狀態，中途斷線或存檔時寫入這組
+	ResetInitial  charcalc.InitialStats // 重新分配的初始能力，完成時套用
 
 	Dead             bool        // true when HP <= 0, waiting for restart
 	PendingResSkill  int32       // 待同意的復活技能 ID（61/75），0=無待復活

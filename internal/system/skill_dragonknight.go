@@ -88,12 +88,11 @@ func (s *SkillSystem) spawnThunderGrabGroundEffect(caster *world.PlayerInfo, x, 
 
 const thunderGrabEffectNpcID = int32(81182)
 
-const skillFreezingBreath = int32(194)
 const freezingBreathEffectNpcID = int32(81168)
 
-// spawnFreezingBreathGroundEffect 在指定位置生成 81168 視覺地面效果，存活時間 = durSec 秒。
+// spawnIceBlock 在指定位置生成 81168 視覺地面效果，存活時間 = durSec 秒。
 // 對齊 Java `L1SpawnUtil.spawnEffect(81168, time, x, y, mapId, _user, 0)`。
-func (s *SkillSystem) spawnFreezingBreathGroundEffect(caster *world.PlayerInfo, x, y int32, mapID int16, durSec int) {
+func (s *SkillSystem) spawnIceBlock(caster *world.PlayerInfo, x, y int32, mapID int16, durSec int) {
 	if s.deps == nil || s.deps.Npcs == nil || s.deps.World == nil {
 		return
 	}
@@ -103,7 +102,7 @@ func (s *SkillSystem) spawnFreezingBreathGroundEffect(caster *world.PlayerInfo, 
 	}
 	effect := &world.GroundEffect{
 		ID:           world.NextGroundEffectID(),
-		SkillID:      skillFreezingBreath,
+		SkillID:      npcIceLanceSkillID,
 		NpcID:        freezingBreathEffectNpcID,
 		GfxID:        tpl.GfxID,
 		Type:         world.GroundEffectFreezingBreath,

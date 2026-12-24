@@ -13,42 +13,23 @@ func newStatCombatTestEngine(t *testing.T) *Engine {
 	return engine
 }
 
-func TestMagicDamageMrDefenseUsesIntMagicHitLikeYiwei(t *testing.T) {
+// 魔法命中抵銷目標的抗魔，只看創角智力，與目前的智力無關。
+func TestMagicHitOffsetsResistance(t *testing.T) {
 	engine := newStatCombatTestEngine(t)
 	ctx := SkillDamageContext{
-		SkillID:         10,
-		DamageValue:     100,
-		DamageDice:      0,
-		DamageDiceCount: 0,
-		SkillLevel:      7,
-		AttackerINT:     23,
-		AttackerBaseINT: 23,
-		TargetMR:        80,
+		SkillID:          10,
+		DamageValue:      100,
+		DamageDice:       0,
+		DamageDiceCount:  0,
+		SkillLevel:       7,
+		AttackerINT:      23,
+		AttackerMagicHit: 20,
+		TargetMR:         80,
 	}
 
 	got := engine.CalcSkillDamage(ctx)
-	if got.Damage != 123 {
-		t.Fatalf("yiwei calcMrDefense 會用 INT_MAGIC_HIT 抵銷 MR：INT23/MR80 got=%d want=123", got.Damage)
-	}
-}
-
-func TestMagicDamageMrDefenseUsesOriginalMagicHitLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := SkillDamageContext{
-		SkillID:                  10,
-		DamageValue:              100,
-		DamageDice:               0,
-		DamageDiceCount:          0,
-		SkillLevel:               7,
-		AttackerINT:              23,
-		AttackerBaseINT:          23,
-		AttackerOriginalMagicHit: 20,
-		TargetMR:                 80,
-	}
-
-	got := engine.CalcSkillDamage(ctx)
-	if got.Damage != 144 {
-		t.Fatalf("yiwei calcMrDefense 會用 OriginalMagicHit 抵銷 MR：INT23+Original20/MR80 got=%d want=144", got.Damage)
+	if got.Damage != 142 { // 203 × (100−30)%
+		t.Fatalf("魔法命中 20 對抗魔 80 的傷害 %d，應為 142", got.Damage)
 	}
 }
 
@@ -98,26 +79,5 @@ func TestMagicDamageUsesIntAndExtraSPLikeYiwei(t *testing.T) {
 	extraSP := engine.CalcSkillDamage(ctx)
 	if extraSP.Damage <= low.Damage {
 		t.Fatalf("yiwei 攻擊魔法傷害應吃額外 SP 係數，low=%d extraSP=%d", low.Damage, extraSP.Damage)
-	}
-}
-
-func TestMagicDamageUsesBaseIntDamageBonusLikeYiwei(t *testing.T) {
-	engine := newStatCombatTestEngine(t)
-	ctx := SkillDamageContext{
-		SkillID:         10,
-		DamageValue:     100,
-		DamageDice:      10,
-		DamageDiceCount: 0,
-		SkillLevel:      7,
-		AttackerINT:     25,
-		AttackerBaseINT: 24,
-		TargetMR:        0,
-	}
-
-	base24 := engine.CalcSkillDamage(ctx)
-	ctx.AttackerBaseINT = 25
-	base25 := engine.CalcSkillDamage(ctx)
-	if base25.Damage <= base24.Damage {
-		t.Fatalf("yiwei 攻擊魔法傷害應吃 Base INT 25+ 純能力加成，base24=%d base25=%d", base24.Damage, base25.Damage)
 	}
 }

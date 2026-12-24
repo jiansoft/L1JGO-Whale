@@ -1,6 +1,8 @@
 package system
 
 import (
+	"math"
+
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
@@ -10,6 +12,8 @@ import (
 // ========================================================================
 //  自身技能
 // ========================================================================
+
+const hiddenSightRange int32 = 15 // 暴龍之眼、隱身破壞者看得到的範圍
 
 // executeSelfSkill 處理自身目標技能（護盾、光明、冥想等）。
 // fireBlessWeaponAllowed 對齊 Java `C_UseSkill.java:154-169`——155 FIRE_BLESS（烈炎氣息）要求
@@ -40,11 +44,15 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 	case 2: // 日光術
 		// 有持續時間但無屬性變化，由 applyBuffEffect 處理
 
-	case 13, skillCounterDetection: // 無所遁形術 / 強力無所遁形術 — 揭示附近隱身玩家
+	case 13, skillCounterDetection, tyrantEyeSkill, skillSeeHidden: // 找出隱身的人、潛在地下的怪物與陷阱
+		reach := int32(math.MaxInt32) // 整個畫面
+		if skill.SkillID == tyrantEyeSkill || skill.SkillID == skillSeeHidden {
+			reach = hiddenSightRange
+		}
 		// Java 參考: L1SkillUse.detection() — 移除 buff 60（隱身術）和 97（暗影閃避）
 		// 注意: Java 會跳過 GM 隱身（isGmInvis）。
 		for _, tgt := range nearby {
-			if tgt.CharID == player.CharID || isGMInvisible(tgt) {
+			if tgt.CharID == player.CharID || isGMInvisible(tgt) || chebyshevDist(player.X, player.Y, tgt.X, tgt.Y) > reach {
 				continue
 			}
 			if skill.SkillID == skillCounterDetection && s.scorchedByDetection(player, tgt) {
@@ -57,9 +65,9 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 			s.CancelInvisibility(player)
 		}
 		if s.deps.Trap != nil {
-			s.deps.Trap.DetectTraps(sess, player)
+			s.deps.Trap.DetectTraps(sess, player, reach)
 		}
-		s.revealBuriedNpcs(player)
+		s.revealBuriedNpcs(player, reach)
 
 	case 44: // 魔法相消術（自身）
 		s.cancelAllBuffs(player)

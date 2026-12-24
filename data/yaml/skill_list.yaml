@@ -561,7 +561,7 @@ skills:
     name: 中級治癒術
     skill_level: 3
     skill_number: 2
-    mp_consume: 15
+    mp_consume: 12
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
@@ -597,7 +597,7 @@ skills:
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 500
-    buff_duration: 16
+    buff_duration: 10
     target: buff
     target_to: 3
     damage_value: 0
@@ -1000,7 +1000,7 @@ skills:
     item_consume_id: 40318
     item_consume_count: 2
     reuse_delay: 5000
-    buff_duration: 20
+    buff_duration: 4
     target: buff
     target_to: 3
     damage_value: 0
@@ -1589,7 +1589,7 @@ skills:
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 32
+    buff_duration: 64
     target: none
     target_to: 0
     damage_value: 0
@@ -2426,7 +2426,7 @@ skills:
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 1800
+    buff_duration: 1200
     target: buff
     target_to: 1
     damage_value: 0
@@ -2700,12 +2700,12 @@ skills:
     name: 增幅防禦
     skill_level: 11
     skill_number: 7
-    mp_consume: 5
+    mp_consume: 7
     hp_consume: 50
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 3000
-    buff_duration: 32
+    buff_duration: 192
     target: none
     target_to: 0
     damage_value: 0
@@ -2731,8 +2731,8 @@ skills:
     name: 尖刺盔甲
     skill_level: 12
     skill_number: 0
-    mp_consume: 5
-    hp_consume: 120
+    mp_consume: 10
+    hp_consume: 60
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 5000
@@ -3041,8 +3041,8 @@ skills:
     name: 影之防護
     skill_level: 13
     skill_number: 2
-    mp_consume: 10
-    hp_consume: 5
+    mp_consume: 12
+    hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
@@ -3139,7 +3139,7 @@ skills:
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 3000
-    buff_duration: 320
+    buff_duration: 300
     target: none
     target_to: 0
     damage_value: 0
@@ -3170,7 +3170,7 @@ skills:
     item_consume_id: 40321
     item_consume_count: 1
     reuse_delay: 1000
-    buff_duration: 64
+    buff_duration: 3
     target: buff
     target_to: 3
     damage_value: 0
@@ -3227,7 +3227,7 @@ skills:
     name: 雙重破壞
     skill_level: 14
     skill_number: 0
-    mp_consume: 30
+    mp_consume: 20
     hp_consume: 0
     item_consume_id: 40321
     item_consume_count: 1
@@ -3289,7 +3289,7 @@ skills:
     name: 暗影之牙
     skill_level: 14
     skill_number: 2
-    mp_consume: 30
+    mp_consume: 20
     hp_consume: 0
     item_consume_id: 40321
     item_consume_count: 1
@@ -3413,7 +3413,7 @@ skills:
     name: 迴避提升
     skill_level: 14
     skill_number: 6
-    mp_consume: 20
+    mp_consume: 15
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
@@ -3441,26 +3441,26 @@ skills:
     sys_msg_stop: 0
     sys_msg_fail: 0
   - skill_id: 112
-    name: none
+    name: 破壞盔甲
     skill_level: 11
     skill_number: 0
-    mp_consume: 0
-    hp_consume: 0
-    item_consume_id: 0
-    item_consume_count: 0
+    mp_consume: 40
+    hp_consume: 30
+    item_consume_id: 40321
+    item_consume_count: 2
     reuse_delay: 0
-    buff_duration: 0
-    target: none
-    target_to: 0
+    buff_duration: 8
+    target: buff
+    target_to: 3
     damage_value: 0
     damage_dice: 0
     damage_dice_count: 0
     probability_value: 0
     probability_dice: 0
     attr: 0
-    type: 0
+    type: 1
     lawful: 0
-    ranged: 0
+    ranged: 1
     area: 0
     through: 0
     id: 128
@@ -3470,7 +3470,7 @@ skills:
     cast_gfx2: 0
     sys_msg_happen: 0
     sys_msg_stop: 0
-    sys_msg_fail: 0
+    sys_msg_fail: 280
   - skill_id: 113
     name: 精準目標
     skill_level: 15
@@ -3506,7 +3506,7 @@ skills:
     name: 激勵士氣
     skill_level: 15
     skill_number: 1
-    mp_consume: 40
+    mp_consume: 25
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
@@ -3534,17 +3534,17 @@ skills:
     sys_msg_stop: 0
     sys_msg_fail: 0
   - skill_id: 115
-    name: 鋼鐵士氣
+    name: 閃亮之盾
     skill_level: 15
     skill_number: 2
-    mp_consume: 40
+    mp_consume: 25
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
     buff_duration: 640
     target: none
-    target_to: 12
+    target_to: 0
     damage_value: 0
     damage_dice: 0
     damage_dice_count: 0
@@ -3599,7 +3599,7 @@ skills:
     name: 衝擊士氣
     skill_level: 15
     skill_number: 4
-    mp_consume: 40
+    mp_consume: 25
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
@@ -4069,7 +4069,7 @@ skills:
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 32
+    buff_duration: 64
     target: buff
     target_to: 3
     damage_value: 0
@@ -4468,7 +4468,7 @@ skills:
     skill_level: 19
     skill_number: 1
     mp_consume: 0
-    hp_consume: 40
+    hp_consume: 50
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 1200
@@ -4684,7 +4684,7 @@ skills:
     name: 魔法消除
     skill_level: 20
     skill_number: 0
-    mp_consume: 10
+    mp_consume: 18
     hp_consume: 0
     item_consume_id: 40319
     item_consume_count: 1
@@ -4808,12 +4808,12 @@ skills:
     name: 大地屏障
     skill_level: 20
     skill_number: 4
-    mp_consume: 10
+    mp_consume: 18
     hp_consume: 0
     item_consume_id: 40319
     item_consume_count: 2
     reuse_delay: 0
-    buff_duration: 16
+    buff_duration: 12
     target: buff
     target_to: 3
     damage_value: 0
@@ -5247,7 +5247,7 @@ skills:
     item_consume_id: 40319
     item_consume_count: 1
     reuse_delay: 0
-    buff_duration: 192
+    buff_duration: 320
     target: none
     target_to: 0
     damage_value: 0
@@ -5309,7 +5309,7 @@ skills:
     item_consume_id: 40319
     item_consume_count: 1
     reuse_delay: 0
-    buff_duration: 192
+    buff_duration: 64
     target: buff
     target_to: 3
     damage_value: 0
@@ -5335,12 +5335,12 @@ skills:
     name: 精準射擊
     skill_level: 22
     skill_number: 5
-    mp_consume: 10
+    mp_consume: 15
     hp_consume: 0
     item_consume_id: 40319
-    item_consume_count: 5
+    item_consume_count: 3
     reuse_delay: 0
-    buff_duration: 192
+    buff_duration: 64
     target: buff
     target_to: 3
     damage_value: 0
@@ -5553,11 +5553,11 @@ skills:
     skill_level: 23
     skill_number: 4
     mp_consume: 0
-    hp_consume: 15
+    hp_consume: 12
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 1200
+    buff_duration: 1800
     target: none
     target_to: 0
     damage_value: 0
@@ -5584,7 +5584,7 @@ skills:
     skill_level: 23
     skill_number: 5
     mp_consume: 0
-    hp_consume: 10
+    hp_consume: 6
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
@@ -5615,11 +5615,11 @@ skills:
     skill_level: 23
     skill_number: 6
     mp_consume: 0
-    hp_consume: 25
+    hp_consume: 20
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 60
+    buff_duration: 32
     target: buff
     target_to: 3
     damage_value: 0
@@ -5645,8 +5645,8 @@ skills:
     name: 岩漿噴吐
     skill_level: 23
     skill_number: 7
-    mp_consume: 0
-    hp_consume: 35
+    mp_consume: 10
+    hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
@@ -5676,8 +5676,8 @@ skills:
     name: 覺醒：安塔瑞斯
     skill_level: 24
     skill_number: 0
-    mp_consume: 1
-    hp_consume: 1
+    mp_consume: 20
+    hp_consume: 10
     item_consume_id: 49157
     item_consume_count: 1
     reuse_delay: 0
@@ -5709,10 +5709,10 @@ skills:
     skill_number: 1
     mp_consume: 0
     hp_consume: 30
-    item_consume_id: 0
-    item_consume_count: 0
+    item_consume_id: 49157
+    item_consume_count: 1
     reuse_delay: 0
-    buff_duration: 60
+    buff_duration: 300
     target: none
     target_to: 0
     damage_value: 0
@@ -5739,7 +5739,7 @@ skills:
     skill_level: 24
     skill_number: 2
     mp_consume: 0
-    hp_consume: 20
+    hp_consume: 16
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
@@ -5770,11 +5770,11 @@ skills:
     skill_level: 24
     skill_number: 3
     mp_consume: 0
-    hp_consume: 30
+    hp_consume: 12
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 60
+    buff_duration: 16
     target: buff
     target_to: 3
     damage_value: 0
@@ -5797,16 +5797,16 @@ skills:
     sys_msg_stop: 0
     sys_msg_fail: 280
   - skill_id: 189
-    name: 衝擊之膚
+    name: 岩漿之箭
     skill_level: 24
     skill_number: 4
-    mp_consume: 0
-    hp_consume: 40
+    mp_consume: 5
+    hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
     buff_duration: 0
-    target: none
+    target: attack
     target_to: 3
     damage_value: 45
     damage_dice: 0
@@ -5816,8 +5816,8 @@ skills:
     attr: 8
     type: 64
     lawful: 0
-    ranged: 0
-    area: 2
+    ranged: 10
+    area: 0
     through: 0
     id: 16
     name_id: '$5928'
@@ -5831,8 +5831,8 @@ skills:
     name: 覺醒：法利昂
     skill_level: 24
     skill_number: 5
-    mp_consume: 1
-    hp_consume: 1
+    mp_consume: 30
+    hp_consume: 20
     item_consume_id: 49157
     item_consume_count: 1
     reuse_delay: 0
@@ -5894,7 +5894,7 @@ skills:
     skill_level: 24
     skill_number: 7
     mp_consume: 0
-    hp_consume: 45
+    hp_consume: 35
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
@@ -5925,11 +5925,11 @@ skills:
     skill_level: 25
     skill_number: 0
     mp_consume: 0
-    hp_consume: 50
+    hp_consume: 20
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 64
+    buff_duration: 32
     target: buff
     target_to: 3
     damage_value: 0
@@ -5952,27 +5952,27 @@ skills:
     sys_msg_stop: 0
     sys_msg_fail: 280
   - skill_id: 194
-    name: 寒冰噴吐
+    name: 暴龍之眼
     skill_level: 25
     skill_number: 1
-    mp_consume: 0
-    hp_consume: 50
+    mp_consume: 10
+    hp_consume: 10
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 3
-    target: attack
+    buff_duration: 0
+    target: none
     target_to: 3
-    damage_value: 45
+    damage_value: 0
     damage_dice: 0
     damage_dice_count: 0
     probability_value: 0
-    probability_dice: 5
+    probability_dice: 0
     attr: 4
-    type: 64
+    type: 2
     lawful: 0
-    ranged: 10
-    area: 0
+    ranged: 0
+    area: -1
     through: 0
     id: 2
     name_id: '$5933'
@@ -5986,10 +5986,10 @@ skills:
     name: 覺醒：巴拉卡斯
     skill_level: 25
     skill_number: 2
-    mp_consume: 1
-    hp_consume: 1
+    mp_consume: 50
+    hp_consume: 30
     item_consume_id: 49157
-    item_consume_count: 2
+    item_consume_count: 1
     reuse_delay: 0
     buff_duration: 600
     target: none
@@ -6208,7 +6208,7 @@ skills:
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 8
+    buff_duration: 2
     target: attack
     target_to: 3
     damage_value: 10
@@ -6231,10 +6231,10 @@ skills:
     sys_msg_stop: 0
     sys_msg_fail: 0
   - skill_id: 203
-    name: 暴擊
+    name: 粉碎能量
     skill_level: 26
     skill_number: 2
-    mp_consume: 7
+    mp_consume: 5
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
@@ -6265,12 +6265,12 @@ skills:
     name: 幻覺：歐吉
     skill_level: 26
     skill_number: 3
-    mp_consume: 15
+    mp_consume: 10
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 32
+    buff_duration: 64
     target: buff
     target_to: 3
     damage_value: 0
@@ -6327,7 +6327,7 @@ skills:
     name: 專注
     skill_level: 26
     skill_number: 5
-    mp_consume: 20
+    mp_consume: 30
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
@@ -6389,7 +6389,7 @@ skills:
     name: 骷髏毀壞
     skill_level: 26
     skill_number: 7
-    mp_consume: 20
+    mp_consume: 30
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
@@ -6420,12 +6420,12 @@ skills:
     name: 幻覺：巫妖
     skill_level: 27
     skill_number: 0
-    mp_consume: 15
+    mp_consume: 20
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 32
+    buff_duration: 64
     target: buff
     target_to: 3
     damage_value: 0
@@ -6541,27 +6541,27 @@ skills:
     sys_msg_stop: 0
     sys_msg_fail: 280
   - skill_id: 213
-    name: 武器破壞者
+    name: 隱身破壞者
     skill_level: 27
     skill_number: 4
-    mp_consume: 25
+    mp_consume: 10
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 12
-    target: attack
+    buff_duration: 0
+    target: none
     target_to: 3
-    damage_value: 15
+    damage_value: 0
     damage_dice: 0
     damage_dice_count: 0
     probability_value: 0
     probability_dice: 0
     attr: 0
-    type: 64
+    type: 2
     lawful: 0
-    ranged: 3
-    area: 0
+    ranged: 0
+    area: -1
     through: 0
     id: 16
     name_id: ''
@@ -6575,12 +6575,12 @@ skills:
     name: 幻覺：鑽石高崙
     skill_level: 27
     skill_number: 5
-    mp_consume: 25
+    mp_consume: 40
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 32
+    buff_duration: 64
     target: buff
     target_to: 3
     damage_value: 0
@@ -6637,12 +6637,12 @@ skills:
     name: 洞察
     skill_level: 27
     skill_number: 7
-    mp_consume: 40
+    mp_consume: 60
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 300
+    buff_duration: 640
     target: buff
     target_to: 1
     damage_value: 0
@@ -6730,12 +6730,12 @@ skills:
     name: 幻覺：化身
     skill_level: 28
     skill_number: 2
-    mp_consume: 35
+    mp_consume: 50
     hp_consume: 0
     item_consume_id: 0
     item_consume_count: 0
     reuse_delay: 0
-    buff_duration: 32
+    buff_duration: 64
     target: buff
     target_to: 3
     damage_value: 0

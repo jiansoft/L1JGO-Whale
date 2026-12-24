@@ -237,10 +237,11 @@ func syncLevelWithExp(player *world.PlayerInfo, deps *handler.Deps) int16 {
 	}
 	gap := newLevel - player.Level
 
+	base := handler.BaseStats(player) // 裝備與輔助魔法加的體質、精神不影響升級
 	// 升級（Java levelUp）：每級以 Lua 擲骰 HP/MP 成長
 	for newLevel > player.Level {
 		player.Level++
-		result := deps.Scripting.CalcLevelUp(int(player.ClassType), int(player.Con), int(player.Wis))
+		result := deps.Scripting.CalcLevelUp(int(player.ClassType), int(base.Con), int(base.Wis), player.InitBonus)
 		player.MaxHP += int32(result.HP)
 		player.MaxMP += int32(result.MP)
 		player.HP = player.MaxHP // 升級時滿血
@@ -250,7 +251,7 @@ func syncLevelWithExp(player *world.PlayerInfo, deps *handler.Deps) int16 {
 	// 降級（Java levelDown）：每級以同一套擲骰公式扣回 HP/MP 上限
 	for newLevel < player.Level {
 		player.Level--
-		result := deps.Scripting.CalcLevelUp(int(player.ClassType), int(player.Con), int(player.Wis))
+		result := deps.Scripting.CalcLevelUp(int(player.ClassType), int(base.Con), int(base.Wis), player.InitBonus)
 		player.MaxHP -= int32(result.HP)
 		player.MaxMP -= int32(result.MP)
 	}

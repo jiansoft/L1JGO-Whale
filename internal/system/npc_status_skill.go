@@ -295,10 +295,10 @@ func darknessHides(npc *world.NpcInfo, x, y int32) bool {
 	return npc.HasDebuff(skillDarkness) && chebyshev32(npc.X, npc.Y, x, y) >= darknessChaseRange
 }
 
-// revealBuriedNpcs 無所遁形術讓畫面內潛在地下的怪物現身。
-func (s *SkillSystem) revealBuriedNpcs(caster *world.PlayerInfo) {
+// revealBuriedNpcs 讓畫面內、距離 reach 格以內潛在地下的怪物現身。
+func (s *SkillSystem) revealBuriedNpcs(caster *world.PlayerInfo, reach int32) {
 	for _, npc := range s.deps.World.GetNearbyNpcsInShow(caster.X, caster.Y, caster.MapID, caster.ShowID) {
-		if !npc.Dead && npc.HiddenStatus == world.NpcHiddenSink {
+		if !npc.Dead && npc.HiddenStatus == world.NpcHiddenSink && chebyshevDist(caster.X, caster.Y, npc.X, npc.Y) <= reach {
 			npcAppearOnGroundLikeJava(npc, s.deps.World, caster)
 		}
 	}

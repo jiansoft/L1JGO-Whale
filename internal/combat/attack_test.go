@@ -15,17 +15,11 @@ func TestStatTables(t *testing.T) {
 		{"敏捷命中", &dexHit, map[int]int{1: -2, 6: -2, 7: -1, 10: 0, 11: 1, 18: 4, 19: 5, 30: 16, 33: 19, 45: 23, 46: 23, 60: 28, 127: 28}},
 		{"力量傷害", &strDmg, map[int]int{0: -6, 1: -5, 10: -1, 18: 3, 22: 5, 23: 6, 28: 7, 29: 8, 32: 9, 33: 10, 34: 11, 36: 11, 37: 12, 127: 34}},
 		{"敏捷傷害", &dexDmg, map[int]int{0: 0, 14: 0, 15: 1, 18: 4, 20: 4, 21: 5, 24: 5, 25: 6, 34: 9, 36: 9, 37: 10, 127: 32}},
-		{"智力魔法命中", &intMagicHit, map[int]int{22: 0, 23: 1, 26: 2}},
 	} {
 		for stat, want := range tt.want {
 			if got := lookup(tt.tbl, stat); got != want {
 				t.Errorf("%s[%d]=%d，應為 %d", tt.name, stat, got, want)
 			}
-		}
-	}
-	for stat, want := range map[int]int{24: 0, 25: 1, 34: 1, 35: 2, 44: 2, 45: 5, 99: 5} {
-		if got := pureStatBonus(stat); got != want {
-			t.Errorf("pureStatBonus(%d)=%d，應為 %d", stat, got, want)
 		}
 	}
 }

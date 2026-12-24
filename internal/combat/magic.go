@@ -13,16 +13,16 @@ type SkillDamageContext struct {
 	Attr            int // 屬性：0=無, 1=地, 2=火, 4=水, 8=風, 16=光
 
 	// 攻擊者
-	AttackerINT              int
-	AttackerBaseINT          int
-	AttackerWIS              int
-	AttackerSP               int
-	AttackerWeaponMagicDmg   int // 武器的魔法傷害加成，和骰子一起乘上智力係數
-	AttackerHP               int
-	AttackerMP               int // 會心一擊用掉的魔力，就是它的傷害
-	AttackerMaxHP            int
-	AttackerMagicCrit        int // 1～6 級魔法的爆擊率（%），怪物是 0
-	AttackerOriginalMagicHit int
+	AttackerINT            int
+	AttackerWIS            int
+	AttackerSP             int
+	AttackerWeaponMagicDmg int // 武器的魔法傷害加成，和骰子一起乘上智力係數
+	AttackerHP             int
+	AttackerMP             int // 會心一擊用掉的魔力，就是它的傷害
+	AttackerMaxHP          int
+	AttackerMagicCrit      int // 1～6 級魔法的爆擊率（%），怪物是 0
+	AttackerMagicHit       int // 創角智力的魔法命中，抵銷目標的抗魔
+	AttackerFlatDmg        int // 不受智力與爆擊影響的額外傷害
 
 	// 目標
 	TargetMR       int
@@ -65,7 +65,7 @@ func SkillDamage(ctx SkillDamageContext) SkillDamageResult {
 	case ctx.SkillID == skillJoyOfPain: // 疼痛的歡愉：施法者已經損失的血量的五分之一，不看抗魔
 		return SkillDamageResult{Damage: max(0, ctx.AttackerMaxHP-ctx.AttackerHP) / joyOfPainDivisor, HitCount: 1}
 	case ctx.SkillID == skillCriticalBlow:
-		return SkillDamageResult{Damage: max(0, ApplyMRDefense(ctx.AttackerMP, ctx.TargetMR, magicHit(ctx))), HitCount: 1}
+		return SkillDamageResult{Damage: max(0, ApplyMRDefense(ctx.AttackerMP, ctx.TargetMR, ctx.AttackerMagicHit)), HitCount: 1}
 	default:
 		return MagicDamage(ctx)
 	}
@@ -73,20 +73,7 @@ func SkillDamage(ctx SkillDamageContext) SkillDamageResult {
 
 // MagicDamage 是魔法傷害（原 calc_magic_damage，對應 Java L1Magic.calcMagicDamage）。
 func MagicDamage(ctx SkillDamageContext) SkillDamageResult {
-	return SkillDamageResult{Damage: max(1, ApplyMRDefense(magicDiceDamage(ctx), ctx.TargetMR, magicHit(ctx))), HitCount: 1}
-}
-
-// baseInt 是不含裝備與狀態加成的智力，沒有提供時用目前的智力。
-func (ctx SkillDamageContext) baseInt() int {
-	if ctx.AttackerBaseINT > 0 {
-		return ctx.AttackerBaseINT
-	}
-	return ctx.AttackerINT
-}
-
-// magicHit 是用來抵銷目標抗魔的魔法命中。
-func magicHit(ctx SkillDamageContext) int {
-	return lookup(&intMagicHit, ctx.AttackerINT) + ctx.AttackerOriginalMagicHit + pureStatBonus(ctx.baseInt())
+	return SkillDamageResult{Damage: max(1, ApplyMRDefense(magicDiceDamage(ctx), ctx.TargetMR, ctx.AttackerMagicHit)), HitCount: 1}
 }
 
 // magicDiceDamage 是還沒扣掉抗魔的魔法傷害（Java: L1Magic.calcMagicDiceDamage）。
@@ -113,7 +100,7 @@ func magicDiceDamage(ctx SkillDamageContext) int {
 	if ctx.SkillLevel >= 1 && ctx.SkillLevel <= magicCritMaxLevel && random(1, 100) <= ctx.AttackerMagicCrit {
 		damage = int(math.Floor(float64(damage) * magicCritMultipler))
 	}
-	return damage + pureStatBonus(ctx.baseInt())*2
+	return damage + ctx.AttackerFlatDmg
 }
 
 // mindBreak 是心靈破壞（207）：目標還有 5 點魔力時扣掉，並加上施法者精神 5 倍的傷害，最後照抗魔減少
@@ -125,7 +112,7 @@ func mindBreak(ctx SkillDamageContext) SkillDamageResult {
 		damage += ctx.AttackerWIS * mindBreakWisFactor
 		res.DrainMP = mindBreakDrainMP
 	}
-	res.Damage = max(0, ApplyMRDefense(damage, ctx.TargetMR, magicHit(ctx)))
+	res.Damage = max(0, ApplyMRDefense(damage, ctx.TargetMR, ctx.AttackerMagicHit))
 	return res
 }
 

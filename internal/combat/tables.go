@@ -38,8 +38,6 @@ var (
 		}
 		return dex%4 == 1
 	})
-	// intMagicHit 從智力 23 起每 3 點加 1。
-	intMagicHit = accumulate(0, func(intel int) bool { return intel >= 23 && intel%3 == 2 })
 )
 
 // expand 把從能力值 1 開始列的表展開成完整的表，超過就沿用最後一格。
@@ -64,15 +62,4 @@ func accumulate(start int, up func(stat int) bool) (tbl [maxIndex + 1]int) {
 // lookup 查表，索引夾在 [0, maxIndex]。
 func lookup(tbl *[maxIndex + 1]int, index int) int {
 	return tbl[min(max(index, 0), maxIndex)]
-}
-
-// pureStatBonus 等同 Lua 的 pure_stat_bonus：原始屬性 25~44 每 10 點 +1，45 以上 +5。
-func pureStatBonus(stat int) int {
-	if stat >= 25 && stat <= 44 {
-		return (stat - 15) / 10
-	}
-	if stat >= 45 {
-		return 5
-	}
-	return 0
 }

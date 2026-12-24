@@ -43,7 +43,7 @@ func loadHitPenalty(player *world.PlayerInfo) int {
 func newPlayerStrike(player *world.PlayerInfo, items *data.ItemTable, large bool) (s combat.PlayerStrike, weaponType string) {
 	s = combat.PlayerStrike{
 		Class: int(player.ClassType), Level: int(player.Level), STR: int(player.Str), DEX: int(player.Dex),
-		Hit: int(player.HitMod) - loadHitPenalty(player), DmgMod: int(player.DmgMod),
+		Hit: int(player.HitMod) + player.InitBonus.Hit - loadHitPenalty(player), DmgMod: int(player.DmgMod) + player.InitBonus.Dmg,
 	}
 	wpn := player.Equip.Weapon()
 	if wpn == nil || items == nil {
@@ -85,7 +85,7 @@ func newPlayerStrike(player *world.PlayerInfo, items *data.ItemTable, large bool
 func newPlayerShot(player *world.PlayerInfo, ammo int) combat.PlayerStrike {
 	return combat.PlayerStrike{
 		Class: int(player.ClassType), Level: int(player.Level), STR: int(player.Str), DEX: int(player.Dex), Ranged: true,
-		Hit: int(player.BowHitMod) - loadHitPenalty(player), DmgMod: int(player.BowDmgMod), AmmoDice: ammo,
+		Hit: int(player.BowHitMod) + player.InitBonus.BowHit - loadHitPenalty(player), DmgMod: int(player.BowDmgMod) + player.InitBonus.BowDmg, AmmoDice: ammo,
 	}
 }
 
@@ -194,10 +194,7 @@ func kiringkuDamage(player *world.PlayerInfo, targetMR int, nearby []*world.Play
 	}
 	base += world.RandInt(kiringkuDiceSides) + world.RandInt(kiringkuDiceSides) + 2
 	power := max(1, int(player.Intel)+int(player.SP)-12)
-	damage := math.Floor(float64(base)*(1+float64(power)*3/32)) + float64(wpn.EnchantLvl)
-	if player.HasBuff(219) {
-		damage += illusionAvatarBonus
-	}
+	damage := math.Floor(float64(base)*(1+float64(power)*3/32)) + float64(int(wpn.EnchantLvl)+flatMagicDamage(player))
 	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(player.CharID, gfx))
 	return max(0, int32(weaponMagicReduction(player, targetMR, 0, damage)))
 }
@@ -208,7 +205,7 @@ func playerER(player *world.PlayerInfo) int {
 		return 0
 	}
 	divisors := [...]int{8, 4, 8, 10, 6, 7, 9}
-	er := (int(player.Dex) - 8) / 2
+	er := (int(player.Dex)-8)/2 + player.InitBonus.ER
 	if c := int(player.ClassType); c >= 0 && c < len(divisors) {
 		er += int(player.Level) / divisors[c]
 	}

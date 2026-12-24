@@ -111,7 +111,7 @@ func TestFinalBurnRespectsResistance(t *testing.T) {
 	d.refresh(t)
 	skill := d.deps.Skills.Get(skillFinalBurn)
 	for mr, want := range map[int16]int32{0: 1000, 100: 500} {
-		d.caster.MP, d.caster.Intel, d.caster.OriginalMagicHit = 1000, 12, 0
+		d.caster.MP, d.caster.Intel, d.caster.InitBonus.MagicHit = 1000, 12, 0
 		d.target.HP, d.target.MaxHP, d.target.MR, d.target.BaseMR = 30000, 30000, mr, 0
 		d.skill.executeAttackSkillOnPlayer(d.caster.Session, d.caster, skill, d.target)
 		if got := 30000 - d.target.HP; got != want {

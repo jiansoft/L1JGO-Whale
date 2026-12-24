@@ -2,6 +2,7 @@ package system
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/l1jgo/server/internal/handler"
@@ -150,6 +151,11 @@ func TestCharResetFlow(t *testing.T) {
 	s.ResetStage3(sess, p, p.Str, p.Intel, p.Wis, p.Dex, p.Con+2, p.Cha)
 	drainAll()
 
+	// 重新分配的初始能力要記下來，加成跟著更新並存檔
+	if want := int16(start); p.Initial.Str != want || p.InitBonus.Dmg != p.Initial.Bonus(1).Dmg || p.InitBonus.Dmg == 0 ||
+		!slices.Equal(handler.CharacterSaveRow(p).InitialStats, p.Initial.Values()) || p.ResetInitial.Str != 0 {
+		t.Fatalf("初始能力 %+v 加成 %+v", p.Initial, p.InitBonus)
+	}
 	if p.InCharReset || p.Level != 55 || total(p, 49142) != 0 || p.X != 32628 || p.MapID != 4 {
 		t.Fatalf("完成後 Lv=%d 蠟燭=%d 座標=%d", p.Level, total(p, 49142), p.X)
 	}

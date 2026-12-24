@@ -16,16 +16,6 @@ func newInputs() inputs { return inputs{rand.New(rand.NewSource(20261219))} }
 
 func (in inputs) between(lo, hi int) int { return lo + in.r.Intn(hi-lo+1) }
 
-func TestParityPureStat(t *testing.T) {
-	L := legacyLua(t)
-	for s := -5; s <= 130; s++ {
-		want := int(lua.LVAsNumber(callLegacy(L, "pure_stat_bonus", lua.LNumber(s))))
-		if got := pureStatBonus(s); got != want {
-			t.Fatalf("pure_stat_bonus(%d)：Go=%d Lua=%d", s, got, want)
-		}
-	}
-}
-
 func TestParityMagicLevel(t *testing.T) {
 	L := legacyLua(t)
 	for class := -1; class <= 8; class++ {

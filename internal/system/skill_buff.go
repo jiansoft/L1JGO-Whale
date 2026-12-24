@@ -272,7 +272,7 @@ func (s *SkillSystem) applyBuffEffect(target *world.PlayerInfo, skill *data.Skil
 			switch skill.SkillID {
 			case 87, 508:
 				handler.SendParalysis(target.Session, handler.StunApply)
-			case 157, 50, 80, 30, 194:
+			case 157, 50, 80, 30:
 				handler.SendParalysis(target.Session, handler.FreezeApply)
 				// 凍結類：廣播灰色色調給附近所有玩家（Java: S_Poison type=2）
 				broadcastPlayerPoison(target, 2, s.deps)
@@ -767,7 +767,7 @@ func (s *SkillSystem) cancelAllBuffs(target *world.PlayerInfo) {
 				// 87 SHOCK_STUN、208 BONE_BREAK 都是「衝擊之暈」類型
 				// （Java `S_Paralysis(5, false)` → wire 0x17 StunRemove）。
 				needStunRemove = true
-			case 157, 50, 80, 30, 194:
+			case 157, 50, 80, 30:
 				needFreezeRemove = true
 			case 192:
 				needBindRemove = true

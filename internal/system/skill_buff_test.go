@@ -474,6 +474,7 @@ func TestSkillBuffEarthBindSendsYiweiPostCastStatusRefresh(t *testing.T) {
 }
 
 func TestSkillBuffArmorBreakSendsYiweiPostCastStatusRefresh(t *testing.T) {
+	fixStatusRoll(t, 0)
 	ws := world.NewState()
 	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,

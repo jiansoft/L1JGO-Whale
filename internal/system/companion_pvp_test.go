@@ -502,7 +502,7 @@ func TestPlayerSkillsOnCompanion(t *testing.T) {
 	}
 
 	// 附帶狀態
-	for _, tt := range []struct{ skill, status int32 }{{30, 30}, {50, 50}, {194, 194}, {192, 192}, {208, 208}, {202, skillSilence}} {
+	for _, tt := range []struct{ skill, status int32 }{{30, 30}, {50, 50}, {192, 192}, {208, 208}, {202, skillSilence}} {
 		strikeUntil(t, func() { cast(tt.skill, pet.ID) }, func() bool { return pet.Statuses[tt.status] > 0 })
 		if pet.HP == pet.MaxHP {
 			t.Errorf("技能 %d 沒有造成傷害", tt.skill)

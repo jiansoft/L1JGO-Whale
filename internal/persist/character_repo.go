@@ -55,6 +55,7 @@ type CharacterRow struct {
 	AccessLevel  int16
 	Birthday     int32
 	DeletedAt    *time.Time
+	InitialStats []int16 // 創角時分配的能力，見 charcalc.InitialStats；空的是沒有紀錄
 }
 
 type CharacterRepo struct {
@@ -74,7 +75,7 @@ func (r *CharacterRepo) LoadByAccount(ctx context.Context, accountName string) (
 		        lawful, title, clan_id, clan_name, clan_rank,
 		        pk_count, karma, bonus_stats, elixir_stats, partner_id,
 		        food, high_level, access_level, birthday, deleted_at, exp_res, elf_attr,
-		        hell_time, home_town_id, contribution, town_pay
+		        hell_time, home_town_id, contribution, town_pay, initial_stats
 		 FROM characters
 		 WHERE account_name = $1 AND deleted_at IS NULL
 		 ORDER BY id`, accountName,
@@ -95,7 +96,7 @@ func (r *CharacterRepo) LoadByAccount(ctx context.Context, accountName string) (
 			&c.Lawful, &c.Title, &c.ClanID, &c.ClanName, &c.ClanRank,
 			&c.PKCount, &c.Karma, &c.BonusStats, &c.ElixirStats, &c.PartnerID,
 			&c.Food, &c.HighLevel, &c.AccessLevel, &c.Birthday, &c.DeletedAt, &c.ExpRes, &c.ElfAttr,
-			&c.HellTime, &c.HomeTownID, &c.Contribution, &c.TownPay,
+			&c.HellTime, &c.HomeTownID, &c.Contribution, &c.TownPay, &c.InitialStats,
 		); err != nil {
 			return nil, err
 		}
@@ -113,11 +114,11 @@ func (r *CharacterRepo) Create(ctx context.Context, c *CharacterRow) error {
 			x, y, map_id, heading,
 			lawful, title, clan_id, clan_name, clan_rank,
 			pk_count, karma, bonus_stats, elixir_stats, partner_id,
-			food, high_level, access_level, birthday
+			food, high_level, access_level, birthday, initial_stats
 		) VALUES (
 			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,
 			$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
-			$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36
+			$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,COALESCE($37::smallint[],'{}')
 		) RETURNING id`,
 		c.AccountName, c.Name, c.ClassType, c.Sex, c.ClassID,
 		c.Str, c.Dex, c.Con, c.Wis, c.Cha, c.Intel,
@@ -125,7 +126,7 @@ func (r *CharacterRepo) Create(ctx context.Context, c *CharacterRow) error {
 		c.X, c.Y, c.MapID, c.Heading,
 		c.Lawful, c.Title, c.ClanID, c.ClanName, c.ClanRank,
 		c.PKCount, c.Karma, c.BonusStats, c.ElixirStats, c.PartnerID,
-		c.Food, c.HighLevel, c.AccessLevel, c.Birthday,
+		c.Food, c.HighLevel, c.AccessLevel, c.Birthday, c.InitialStats,
 	).Scan(&c.ID)
 }
 
@@ -192,8 +193,9 @@ func (r *CharacterRepo) SaveCharacter(ctx context.Context, c *CharacterRow) erro
 			clan_id = $20, clan_name = $21, clan_rank = $22,
 			title = $23, karma = $24, pk_count = $25, food = $26,
 			high_level = $27, exp_res = $28, partner_id = $29, elf_attr = $30,
-			hell_time = $31, home_town_id = $32, contribution = $33, town_pay = $34
-		WHERE name = $35`,
+			hell_time = $31, home_town_id = $32, contribution = $33, town_pay = $34,
+			initial_stats = COALESCE($35::smallint[],'{}')
+		WHERE name = $36`,
 		c.Level, c.Exp, c.HP, c.MP, c.MaxHP, c.MaxMP,
 		c.X, c.Y, c.MapID, c.Heading,
 		c.Lawful, c.Str, c.Dex, c.Con, c.Wis, c.Cha, c.Intel,
@@ -201,7 +203,7 @@ func (r *CharacterRepo) SaveCharacter(ctx context.Context, c *CharacterRow) erro
 		c.ClanID, c.ClanName, c.ClanRank,
 		c.Title, c.Karma, c.PKCount, c.Food,
 		c.HighLevel, c.ExpRes, c.PartnerID, c.ElfAttr,
-		c.HellTime, c.HomeTownID, c.Contribution, c.TownPay,
+		c.HellTime, c.HomeTownID, c.Contribution, c.TownPay, c.InitialStats,
 		c.Name,
 	)
 	return err
@@ -381,7 +383,7 @@ func (r *CharacterRepo) LoadByName(ctx context.Context, name string) (*Character
 		        lawful, title, clan_id, clan_name, clan_rank,
 		        pk_count, karma, bonus_stats, elixir_stats, partner_id,
 		        food, high_level, access_level, birthday, deleted_at, exp_res, elf_attr,
-		        hell_time, home_town_id, contribution, town_pay
+		        hell_time, home_town_id, contribution, town_pay, initial_stats
 		 FROM characters WHERE name = $1 AND deleted_at IS NULL`, name,
 	).Scan(
 		&c.ID, &c.AccountName, &c.Name, &c.ClassType, &c.Sex, &c.ClassID,
@@ -391,7 +393,7 @@ func (r *CharacterRepo) LoadByName(ctx context.Context, name string) (*Character
 		&c.Lawful, &c.Title, &c.ClanID, &c.ClanName, &c.ClanRank,
 		&c.PKCount, &c.Karma, &c.BonusStats, &c.ElixirStats, &c.PartnerID,
 		&c.Food, &c.HighLevel, &c.AccessLevel, &c.Birthday, &c.DeletedAt, &c.ExpRes, &c.ElfAttr,
-		&c.HellTime, &c.HomeTownID, &c.Contribution, &c.TownPay,
+		&c.HellTime, &c.HomeTownID, &c.Contribution, &c.TownPay, &c.InitialStats,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

@@ -36,8 +36,7 @@ func npcDamageBlockedBySkm0LikeJava(npc *world.NpcInfo) bool {
 		(npc.HasDebuff(npcAbsoluteBarrierSkillID) ||
 			npc.HasDebuff(npcIceLanceSkillID) ||
 			npc.HasDebuff(npcEarthBindSkillID) ||
-			npc.HasDebuff(npcFreezingBlizzardID) ||
-			npc.HasDebuff(skillFreezingBreath))
+			npc.HasDebuff(npcFreezingBlizzardID))
 }
 
 func playerDamageBlockedBySkm0LikeJava(player *world.PlayerInfo) bool {
@@ -207,35 +206,44 @@ func (s *SkillSystem) strikePlayerWithSkill(sess *net.Session, player *world.Pla
 
 func (s *SkillSystem) buildPlayerSkillDamageContext(player, target *world.PlayerInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
 	return scripting.SkillDamageContext{
-		SkillID:                  int(skill.SkillID),
-		DamageValue:              skill.DamageValue,
-		DamageDice:               skill.DamageDice,
-		DamageDiceCount:          skill.DamageDiceCount,
-		SkillLevel:               skill.SkillLevel,
-		Attr:                     skill.Attr,
-		AttackerINT:              int(player.Intel),
-		AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
-		AttackerWIS:              int(player.Wis),
-		AttackerSP:               int(player.SP),
-		AttackerHP:               int(player.HP),
-		AttackerMP:               int(player.MP),
-		AttackerMaxHP:            int(player.MaxHP),
-		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
-		AttackerMagicCrit:        magicCritChance(player),
-		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-		TargetMR:                 int(handler.TotalMR(target)),
-		TargetFireRes:            int(target.FireRes),
-		TargetWaterRes:           int(target.WaterRes),
-		TargetWindRes:            int(target.WindRes),
-		TargetEarthRes:           int(target.EarthRes),
-		TargetMP:                 int(target.MP),
+		SkillID:                int(skill.SkillID),
+		DamageValue:            skill.DamageValue,
+		DamageDice:             skill.DamageDice,
+		DamageDiceCount:        skill.DamageDiceCount,
+		SkillLevel:             skill.SkillLevel,
+		Attr:                   skill.Attr,
+		AttackerINT:            int(player.Intel),
+		AttackerWIS:            int(player.Wis),
+		AttackerSP:             int(player.SP),
+		AttackerHP:             int(player.HP),
+		AttackerMP:             int(player.MP),
+		AttackerMaxHP:          int(player.MaxHP),
+		AttackerWeaponMagicDmg: weaponMagicDmgMod(player, s.deps.Items),
+		AttackerMagicCrit:      magicCritChance(player),
+		AttackerMagicHit:       player.InitBonus.MagicHit,
+		AttackerFlatDmg:        flatMagicDamage(player),
+		TargetMR:               int(handler.TotalMR(target)),
+		TargetFireRes:          int(target.FireRes),
+		TargetWaterRes:         int(target.WaterRes),
+		TargetWindRes:          int(target.WindRes),
+		TargetEarthRes:         int(target.EarthRes),
+		TargetMP:               int(target.MP),
 	}
 }
 
 // magicCritChance 是玩家的攻擊魔法爆擊率（%），基本是一成（Java: L1Magic.calcMagicDiceDamage）。
 func magicCritChance(player *world.PlayerInfo) int {
 	const base = 10
-	return base + int(player.MagicCritical)
+	return base + int(player.MagicCritical) + player.InitBonus.MagicCrit
+}
+
+// flatMagicDamage 是攻擊魔法與奇古獸固定多的傷害：創角智力，以及幻覺：化身。
+func flatMagicDamage(player *world.PlayerInfo) int {
+	damage := player.InitBonus.MagicDmg
+	if player.HasBuff(219) {
+		damage += illusionAvatarBonus
+	}
+	return damage
 }
 
 // applySkillDamageToPlayer 讓攻擊魔法打中玩家一下：扣掉減傷、播放畫面、扣血，回傳造成的傷害。
@@ -428,28 +436,28 @@ func boneBreakDamage(weaponType string, damage int32) scripting.SkillDamageResul
 // skillContextOnNpc 是玩家的攻擊魔法打怪物的計算資料。
 func (s *SkillSystem) skillContextOnNpc(player *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
 	return scripting.SkillDamageContext{
-		SkillID:                  int(skill.SkillID),
-		DamageValue:              skill.DamageValue,
-		DamageDice:               skill.DamageDice,
-		DamageDiceCount:          skill.DamageDiceCount,
-		SkillLevel:               skill.SkillLevel,
-		Attr:                     skill.Attr,
-		AttackerINT:              int(player.Intel),
-		AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
-		AttackerWIS:              int(player.Wis),
-		AttackerSP:               int(player.SP),
-		AttackerHP:               int(player.HP),
-		AttackerMP:               int(player.MP),
-		AttackerMaxHP:            int(player.MaxHP),
-		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
-		AttackerMagicCrit:        magicCritChance(player),
-		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-		TargetMR:                 npc.CurrentMR(),
-		TargetFireRes:            int(npc.FireRes),
-		TargetWaterRes:           int(npc.WaterRes),
-		TargetWindRes:            int(npc.WindRes),
-		TargetEarthRes:           int(npc.EarthRes),
-		TargetMP:                 int(npc.MP),
+		SkillID:                int(skill.SkillID),
+		DamageValue:            skill.DamageValue,
+		DamageDice:             skill.DamageDice,
+		DamageDiceCount:        skill.DamageDiceCount,
+		SkillLevel:             skill.SkillLevel,
+		Attr:                   skill.Attr,
+		AttackerINT:            int(player.Intel),
+		AttackerWIS:            int(player.Wis),
+		AttackerSP:             int(player.SP),
+		AttackerHP:             int(player.HP),
+		AttackerMP:             int(player.MP),
+		AttackerMaxHP:          int(player.MaxHP),
+		AttackerWeaponMagicDmg: weaponMagicDmgMod(player, s.deps.Items),
+		AttackerMagicCrit:      magicCritChance(player),
+		AttackerMagicHit:       player.InitBonus.MagicHit,
+		AttackerFlatDmg:        flatMagicDamage(player),
+		TargetMR:               npc.CurrentMR(),
+		TargetFireRes:          int(npc.FireRes),
+		TargetWaterRes:         int(npc.WaterRes),
+		TargetWindRes:          int(npc.WindRes),
+		TargetEarthRes:         int(npc.EarthRes),
+		TargetMP:               int(npc.MP),
 	}
 }
 
@@ -708,10 +716,10 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 	}
 
 	// 凍結類攻擊技能：傷害後 MR 判定凍結（Java: setFrozen + S_Poison 灰色）
-	// 50=冰矛圍籬, 30=岩牢, 80=冰雪颶風, 194=寒冰噴吐（Java: skill 22 寒冰氣息無凍結效果）
-	if skill.SkillID == 50 || skill.SkillID == 30 || skill.SkillID == 80 || skill.SkillID == 194 {
+	// 50=冰矛圍籬, 30=岩牢, 80=冰雪颶風（Java: skill 22 寒冰氣息無凍結效果）
+	if skill.SkillID == 50 || skill.SkillID == 30 || skill.SkillID == 80 {
 		for _, t := range hits {
-			if t.npc.Dead || t.npc.Paralyzed || t.npc.HasDebuff(22) || t.npc.HasDebuff(30) || t.npc.HasDebuff(50) || t.npc.HasDebuff(80) || t.npc.HasDebuff(194) {
+			if t.npc.Dead || t.npc.Paralyzed || t.npc.HasDebuff(22) || t.npc.HasDebuff(30) || t.npc.HasDebuff(50) || t.npc.HasDebuff(80) {
 				continue
 			}
 			if s.rollNpcStatus(player, t.npc, skill) {
@@ -724,18 +732,11 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 						dur = 10
 					case 80:
 						dur = 16
-					case 194:
-						dur = 3
 					}
 				}
 				t.npc.Paralyzed = true
 				t.npc.AddDebuff(skill.SkillID, (dur+1)*5)
 				handler.BroadcastToPlayers(nearby, handler.BuildPoison(t.npc.ID, 2))
-				// Java `L1SkillUse:2234 spawnEffect(81168, time, npc.X, npc.Y, mapId, _user, 0)` —
-				// 194 寒冰噴吐對 NPC 命中時也需生成 81168 冰矛圍籬視覺地面效果。
-				if skill.SkillID == 194 {
-					s.spawnFreezingBreathGroundEffect(player, t.npc.X, t.npc.Y, t.npc.MapID, int(dur+1))
-				}
 			}
 		}
 	}

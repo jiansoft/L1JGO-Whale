@@ -805,5 +805,5 @@ type TrapTriggerer interface {
 	// TriggerTraps 處理玩家踩到陷阱的所有遊戲邏輯。
 	TriggerTraps(sess *net.Session, player *world.PlayerInfo, traps []*world.TrapInstance)
 	// DetectTraps 處理 DETECTION / COUNTER_DETECTION 的畫面內陷阱偵測。
-	DetectTraps(sess *net.Session, player *world.PlayerInfo)
+	DetectTraps(sess *net.Session, player *world.PlayerInfo, reach int32)
 }

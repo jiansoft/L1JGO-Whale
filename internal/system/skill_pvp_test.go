@@ -92,8 +92,8 @@ func condition(p *world.PlayerInfo) string {
 var hostileReach = map[int32]int32{
 	4: 12, 6: 12, 7: 12, 10: 5, 11: 5, 15: 12, 16: 12, 17: 8, 20: 5, 22: 8, 25: 8, 27: 6, 28: 6, 29: 18, 30: 10, 33: 3,
 	34: 8, 38: 8, 39: 6, 40: 5, 44: 18, 45: 10, 46: 5, 47: 5, 50: 8, 56: 5, 64: 5, 65: 12, 66: 12, 71: 5, 74: 12, 76: 18, 77: 12,
-	87: 1, 103: 5, 108: 3, 133: 18, 152: 12, 153: 18, 157: 18, 167: 10, 173: 5, 174: 18, 183: 5, 184: 12, 187: 4, 188: 5,
-	192: 10, 193: 7, 194: 12, 202: 6, 203: 12, 207: 5, 208: 3, 212: 5, 213: 5, 217: 7, 218: 4,
+	87: 1, 103: 5, 108: 3, 112: 3, 133: 18, 152: 12, 153: 18, 157: 18, 167: 10, 173: 5, 174: 18, 183: 5, 184: 12, 187: 4, 188: 5,
+	189: 12, 192: 10, 193: 7, 202: 6, 203: 12, 207: 5, 208: 3, 212: 5, 217: 7, 218: 4,
 }
 
 func TestHostileSpellsReachAndSafetyZone(t *testing.T) {
@@ -264,7 +264,7 @@ func TestStatusFailureAndFriendlyCancel(t *testing.T) {
 func TestEncasedAndBarrieredPlayers(t *testing.T) {
 	d := newDuel(t)
 	fixStatusRoll(t, 0)
-	for _, skillID := range []int32{npcIceLanceSkillID, npcFreezingBlizzardID, skillFreezingBreath, npcEarthBindSkillID} {
+	for _, skillID := range []int32{npcIceLanceSkillID, npcFreezingBlizzardID, npcEarthBindSkillID} {
 		d.refresh(t)
 		d.target.AddBuff(&world.ActiveBuff{SkillID: skillID, TicksLeft: 100})
 		hp, mp := d.target.HP, d.target.MP

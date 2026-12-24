@@ -1,6 +1,7 @@
 package system
 
 import (
+	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
@@ -68,6 +69,7 @@ func (s *CharResetSystem) Start(sess *net.Session, player *world.PlayerInfo) {
 		Dex: int16(classData.BaseDEX), Con: int16(classData.BaseCON), Cha: int16(classData.BaseCHA),
 		MaxHP: int32(initHP), MaxMP: int32(initMP),
 	}
+	player.ResetInitial = initialOf(player.ResetStats)
 	showResetStats(player)
 	player.Level = 1
 
@@ -115,6 +117,7 @@ func (s *CharResetSystem) ResetStage1(sess *net.Session, player *world.PlayerInf
 		MaxHP: int32(s.deps.Scripting.CalcInitHP(int(player.ClassType), int(newCon))),
 		MaxMP: int32(s.deps.Scripting.CalcInitMP(int(player.ClassType), int(newWis))),
 	}
+	player.ResetInitial = initialOf(player.ResetStats)
 	showResetStats(player)
 
 	// 設定 tempLevel = 1
@@ -253,7 +256,8 @@ func (s *CharResetSystem) resetLevelUp(player *world.PlayerInfo, levels int) boo
 		player.ResetTempLevel++
 		player.Level = player.ResetTempLevel
 
-		result := s.deps.Scripting.CalcLevelUp(int(player.ClassType), int(player.ResetStats.Con), int(player.ResetStats.Wis))
+		result := s.deps.Scripting.CalcLevelUp(int(player.ClassType), int(player.ResetStats.Con), int(player.ResetStats.Wis),
+			player.ResetInitial.Bonus(int(player.ClassType)))
 		player.ResetStats.MaxHP += int32(result.HP)
 		player.ResetStats.MaxMP += int32(result.MP)
 	}
@@ -270,6 +274,11 @@ func (s *CharResetSystem) hasFreePoint(player *world.PlayerInfo) bool {
 	}
 	initial := c.BaseSTR + c.BaseINT + c.BaseWIS + c.BaseDEX + c.BaseCON + c.BaseCHA + c.BonusAmount
 	return statTotal(player.ResetStats) < initial+max(0, int(player.ResetMaxLevel)-50)
+}
+
+// initialOf 是剛分配完、還沒升級的能力。
+func initialOf(b world.StatBlock) charcalc.InitialStats {
+	return charcalc.InitialStats{Str: b.Str, Dex: b.Dex, Con: b.Con, Wis: b.Wis, Cha: b.Cha, Int: b.Intel}
 }
 
 func statTotal(b world.StatBlock) int {
@@ -352,6 +361,8 @@ func (s *CharResetSystem) finishCharReset(sess *net.Session, player *world.Playe
 		}
 	}
 
+	player.SetInitial(player.ResetInitial)
+	handler.SyncBaseACMR(player)
 	player.Dirty = true
 
 	// 解除凍結
@@ -361,6 +372,9 @@ func (s *CharResetSystem) finishCharReset(sess *net.Session, player *world.Playe
 	handler.SendPlayerStatus(sess, player)
 	handler.SendAbilityScores(sess, player)
 	handler.SendMagicStatus(sess, byte(player.SP), uint16(player.MR))
+
+	handler.SendInitialGrowth(sess, player)
+	handler.SendUpdateER(sess, int16(playerER(player)))
 
 	// 傳送至重置完成點
 	if s.deps.World != nil {
@@ -375,5 +389,5 @@ func (s *CharResetSystem) finishCharReset(sess *net.Session, player *world.Playe
 	player.ResetTempLevel = 0
 	player.ResetMaxLevel = 0
 	player.ResetElixirStats = 0
-	player.ResetStats, player.ResetOriginal = world.StatBlock{}, world.ResetOriginal{}
+	player.ResetStats, player.ResetOriginal, player.ResetInitial = world.StatBlock{}, world.ResetOriginal{}, charcalc.InitialStats{}
 }

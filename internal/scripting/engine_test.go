@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"go.uber.org/zap"
 )
 
@@ -33,7 +34,7 @@ func TestEngineBridges(t *testing.T) {
 		if e.CalcInitHP(class, data.BaseCON) <= 0 || e.CalcInitMP(class, data.BaseWIS) <= 0 {
 			t.Errorf("職業 %d 初始 HP/MP 應大於 0", class)
 		}
-		if up := e.CalcLevelUp(class, 18, 18); up.HP <= 0 || up.MP < 0 {
+		if up := e.CalcLevelUp(class, 18, 18, charcalc.InitialBonus{}); up.HP <= 0 || up.MP < 0 {
 			t.Errorf("職業 %d 升級=%+v", class, up)
 		}
 		if e.GetHPRegenInterval(50, class) <= 0 {

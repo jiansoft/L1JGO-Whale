@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
@@ -153,28 +154,29 @@ func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	// Build row
 	row := &persist.CharacterRow{
-		AccountName: sess.AccountName,
-		Name:        name,
-		ClassType:   classType,
-		Sex:         sex,
-		ClassID:     classID,
-		Str:         str,
-		Dex:         dex,
-		Con:         con,
-		Wis:         wis,
-		Cha:         cha,
-		Intel:       intel,
-		Level:       1,
-		HP:          initHP,
-		MP:          initMP,
-		MaxHP:       initHP,
-		MaxMP:       initMP,
-		AC:          10,
-		X:           startX,
-		Y:           startY,
-		MapID:       startMapID,
-		Food:        40,
-		Birthday:    birthday,
+		AccountName:  sess.AccountName,
+		Name:         name,
+		ClassType:    classType,
+		Sex:          sex,
+		ClassID:      classID,
+		Str:          str,
+		Dex:          dex,
+		Con:          con,
+		Wis:          wis,
+		Cha:          cha,
+		Intel:        intel,
+		Level:        1,
+		HP:           initHP,
+		MP:           initMP,
+		MaxHP:        initHP,
+		MaxMP:        initMP,
+		AC:           10,
+		X:            startX,
+		Y:            startY,
+		MapID:        startMapID,
+		Food:         40,
+		Birthday:     birthday,
+		InitialStats: charcalc.InitialStats{Str: str, Dex: dex, Con: con, Wis: wis, Cha: cha, Int: intel}.Values(),
 	}
 
 	if err := deps.CharRepo.Create(ctx, row); err != nil {

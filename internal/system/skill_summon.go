@@ -587,9 +587,7 @@ func (s *SummonSystem) returnToNatureSucceeds(player *world.PlayerInfo, skill *d
 	prob := int(float64(skill.ProbabilityDice)/10.0*float64(int(player.Level)-defenseLevel)) +
 		skill.ProbabilityValue -
 		int(sum.MR)/10 +
-		int(player.OriginalMagicHit) +
-		shockStunIntMagicHit(player.Intel) +
-		shockStunBaseIntMagicHit(player)
+		2*player.InitBonus.MagicHit
 	if prob > 100 {
 		prob = 100
 	}

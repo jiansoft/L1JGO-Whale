@@ -27,7 +27,7 @@ const (
 var (
 	sleepStatuses = []int32{62, skillFogOfSleep, skillDarkBlind}
 	// holdStatuses 是讓寵物、召喚獸動彈不得的暈眩、凍結與束縛。
-	holdStatuses = []int32{22, 30, npcIceLanceSkillID, npcFreezingBlizzardID, skillShockStun, npcEarthBindSkillID, 192, 194, skillBoneBreak}
+	holdStatuses = []int32{22, 30, npcIceLanceSkillID, npcFreezingBlizzardID, skillShockStun, npcEarthBindSkillID, 192, skillBoneBreak}
 
 	// companionStatuses 是對寵物、召喚獸有效的狀態技能。l1j-tw 的緩速術、集體緩速術、地面障礙、魔力奪取、
 	// 魔法消除、風之枷鎖對牠們一定失敗，木乃伊的詛咒與束縛術沒有作用，毒咒只會變色不會扣血。
@@ -61,7 +61,7 @@ type statusCaster struct {
 }
 
 func playerStatusCaster(p *world.PlayerInfo) statusCaster {
-	c := statusCaster{level: int(p.Level), intel: int(p.Intel), power: calcPlayerTrueSPLikeJava(p), adjust: -1, bonus: 2 * int(p.OriginalMagicHit)}
+	c := statusCaster{level: int(p.Level), intel: int(p.Intel), power: calcPlayerTrueSPLikeJava(p), adjust: -1, bonus: 2 * p.InitBonus.MagicHit}
 	if p.ClassType == classWizard {
 		c.adjust = 1
 	}
@@ -133,8 +133,6 @@ func attackSkillStatus(skill *data.SkillInfo) (status int32, seconds int) {
 		return 30, cmp.Or(skill.BuffDuration, 10) + 1
 	case npcIceLanceSkillID, npcFreezingBlizzardID: // 冰矛圍籬、冰雪颶風
 		return skill.SkillID, cmp.Or(skill.BuffDuration, 16) + 1
-	case 194: // 寒冰噴吐
-		return 194, cmp.Or(skill.BuffDuration, 3) + 1
 	case 192: // 奪命之雷
 		return 192, 1 + world.RandInt(thunderGrabMaxSecs)
 	case 208: // 骷髏毀壞

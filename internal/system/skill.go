@@ -202,7 +202,7 @@ func (s *SkillSystem) GMClearAllStatuses(target *world.PlayerInfo) {
 				switch skillID {
 				case 87, 508:
 					needStunRemove = true
-				case 157, 50, 80, 30, 194:
+				case 157, 50, 80, 30:
 					needFreezeRemove = true
 				case 192:
 					needBindRemove = true
@@ -354,7 +354,7 @@ func (s *SkillSystem) processSkill(req handler.SkillRequest) {
 		return
 	}
 
-	// 覺醒中只能施放同一個覺醒（瓦拉卡斯另可用龍息與震擊之膚），Java L1SkillUse.checkUseSkill 訊息 1385
+	// 覺醒中只能施放同一個覺醒（瓦拉卡斯另可用岩漿噴吐與岩漿之箭），Java L1SkillUse.checkUseSkill 訊息 1385
 	if awakenBlocksSkill(player, skillID) {
 		handler.SendServerMessage(sess, msgAwakenBlocked)
 		return
@@ -600,7 +600,7 @@ func adjustedSkillMPConsume(player *world.PlayerInfo, skill *data.SkillInfo) int
 		}
 		break
 	}
-	return max(1, mp)
+	return max(1, mp-player.InitBonus.MPSaving)
 }
 
 // spellHelms 是讓特定魔法少用魔力的頭盔；cost 是固定的消耗，0 代表減半。一次只算一頂。

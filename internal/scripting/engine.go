@@ -72,8 +72,8 @@ func (e *Engine) IsNonCancellable(skillID int) bool { return combat.IsNonCancell
 type LevelUpResult = charcalc.LevelUpResult
 
 // CalcLevelUp 計算一次升級的 HP/MP 增量（Go 實作，見 charcalc.LevelUp）。
-func (e *Engine) CalcLevelUp(classType, con, wis int) LevelUpResult {
-	return charcalc.LevelUp(classType, con, wis)
+func (e *Engine) CalcLevelUp(classType, con, wis int, bonus charcalc.InitialBonus) LevelUpResult {
+	return bonus.LevelUp(classType, con, wis)
 }
 
 // --- Potion Bridge ---

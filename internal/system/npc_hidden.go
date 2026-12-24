@@ -147,7 +147,7 @@ func npcBlocksSkillTargetLikeJava(npc *world.NpcInfo, skillID int32) bool {
 
 func skillCanRevealSinkHiddenLikeJava(skillID int32) bool {
 	switch skillID {
-	case 13, 72, 194, 213:
+	case 13, skillCounterDetection:
 		return true
 	default:
 		return false

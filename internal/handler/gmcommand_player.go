@@ -211,20 +211,3 @@ func gmShowInfo(sess *net.Session, player *world.PlayerInfo) {
 	gmMsgf(sess, "火抗:%d 水抗:%d 風抗:%d 地抗:%d", player.FireRes, player.WaterRes, player.WindRes, player.EarthRes)
 	gmMsgf(sess, "背包物品: %d/%d", player.Inv.Size(), world.MaxInventorySize)
 }
-
-// calcBaseHPMP estimates HP/MP for a given level using the Go formulas.
-func calcBaseHPMP(classType, level, con, wis int16, deps *Deps) (int32, int32) {
-	// 取得建立角色時的初始 HP/MP
-	initHP := int32(deps.Scripting.CalcInitHP(int(classType), int(con)))
-	initMP := int32(deps.Scripting.CalcInitMP(int(classType), int(wis)))
-
-	baseHP := initHP
-	baseMP := initMP
-	for lv := int16(2); lv <= level; lv++ {
-		result := deps.Scripting.CalcLevelUp(int(classType), int(con), int(wis))
-		baseHP += int32(result.HP)
-		baseMP += int32(result.MP)
-	}
-
-	return baseHP, baseMP
-}

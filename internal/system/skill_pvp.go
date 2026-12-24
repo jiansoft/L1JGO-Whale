@@ -36,8 +36,8 @@ var (
 	barrierPiercing = []int32{
 		20, skillWeaponBreak, 29, skillDarkness, skillCancelMagic, 47, 56, skillSilence, skillFogOfSleep, 71, 76, 152, skillEraseMagic,
 	}
-	// freezeStatuses 是把人凍住的攻擊魔法：冰矛圍籬、冰雪颶風、寒冰噴吐。
-	freezeStatuses = []int32{npcIceLanceSkillID, npcFreezingBlizzardID, skillFreezingBreath}
+	// freezeStatuses 是把人凍住的攻擊魔法：冰矛圍籬、冰雪颶風。
+	freezeStatuses = []int32{npcIceLanceSkillID, npcFreezingBlizzardID}
 
 	// statusRoll 替狀態技能擲骰，回傳 0～n-1；測試會換成固定的數字。
 	statusRoll = world.RandInt
@@ -225,16 +225,13 @@ func takePlayerMana(target *world.PlayerInfo, amount int32) int32 {
 	return taken
 }
 
-// freezePlayerWithSkill 擲骰決定冰矛圍籬、冰雪颶風、寒冰噴吐能不能把打中的玩家凍住。
+// freezePlayerWithSkill 擲骰決定冰矛圍籬、冰雪颶風能不能把打中的玩家凍住。
 func (s *SkillSystem) freezePlayerWithSkill(caster, target *world.PlayerInfo, skill *data.SkillInfo) {
 	if target.Dead || !slices.Contains(freezeStatuses, skill.SkillID) {
 		return
 	}
 	if s.rollPlayerStatus(caster, target, skill) {
 		s.freezePlayer(caster, target, skill)
-	}
-	if skill.SkillID == skillFreezingBreath {
-		s.CancelInvisibility(target)
 	}
 }
 
@@ -250,7 +247,7 @@ func (s *SkillSystem) freezePlayer(caster, target *world.PlayerInfo, skill *data
 	target.Paralyzed = true
 	handler.SendParalysis(target.Session, handler.FreezeApply)
 	broadcastPlayerPoison(target, 2, s.deps)
-	s.spawnFreezingBreathGroundEffect(caster, target.X, target.Y, target.MapID, seconds) // 冰塊
+	s.spawnIceBlock(caster, target.X, target.Y, target.MapID, seconds) // 冰塊
 }
 
 // playerEncased 回報玩家是否被冰或大地屏障包住，這段時間不能行動也不會受傷。

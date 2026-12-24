@@ -20,9 +20,9 @@ const (
 	awakenDrainTicks       = 20 // Java INTERVAL_BY_AWAKE 4000 ms
 	awakenDrainMP    int32 = 8
 
-	magmaBreathSkill    int32 = 184
-	shockSkinSkill      int32 = 189
-	freezingBreathSkill int32 = 194
+	magmaBreathSkill int32 = 184
+	magmaArrowSkill  int32 = 189
+	tyrantEyeSkill   int32 = 194 // 暴龍之眼：任何一種覺醒狀態下才能用
 
 	msgAwakenBlocked uint16 = 1385 // 目前狀態中無法使用覺醒魔法
 )
@@ -42,13 +42,17 @@ func awakeSkillID(p *world.PlayerInfo) int32 {
 }
 
 // awakenBlocksSkill 照 Java L1SkillUse.checkUseSkill 的判斷式（含原本的運算子優先順序）：
-// 安塔瑞斯、法利昂覺醒中只能施放同一個覺醒；瓦拉卡斯覺醒中另外允許三種龍息與震擊之膚。
+// 安塔瑞斯、法利昂覺醒中只能施放同一個覺醒；瓦拉卡斯覺醒中另外允許岩漿噴吐與岩漿之箭。
+// 暴龍之眼反過來，沒有覺醒就不能用（客戶端說明的使用條件）。
 func awakenBlocksSkill(p *world.PlayerInfo, skillID int32) bool {
 	awake := awakeSkillID(p)
+	if skillID == tyrantEyeSkill {
+		return awake == 0
+	}
 	return (awake == awakenAntharas && skillID != awakenAntharas) ||
 		(awake == awakenFafurion && skillID != awakenFafurion) ||
 		(awake == awakenValakas && skillID != awakenValakas &&
-			skillID != magmaBreathSkill && skillID != shockSkinSkill && skillID != freezingBreathSkill)
+			skillID != magmaBreathSkill && skillID != magmaArrowSkill)
 }
 
 // castAwaken 施放覺醒：再次施放同一個覺醒就解除；已有其他覺醒時不動作（Java L1Awake.start）。

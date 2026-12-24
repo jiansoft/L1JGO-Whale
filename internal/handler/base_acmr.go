@@ -51,9 +51,9 @@ func statMR(wis int16) int16 {
 	}
 }
 
-// BaseMR 計算職業、精神（含裝備）與等級的基礎抗魔。
+// BaseMR 計算職業、精神（含裝備）、創角精神與等級的基礎抗魔。
 func BaseMR(p *world.PlayerInfo) int16 {
-	mr := statMR(p.Wis) + p.Level/2
+	mr := statMR(p.Wis) + p.Level/2 + int16(p.InitBonus.MR)
 	if int(p.ClassType) >= 0 && int(p.ClassType) < len(classBaseMR) {
 		mr += classBaseMR[p.ClassType]
 	}
@@ -63,7 +63,7 @@ func BaseMR(p *world.PlayerInfo) int16 {
 // SyncBaseACMR 依目前等級與能力值重算基礎 AC 與抗魔，回傳是否有變動。
 // 等級、加點、萬能藥、裝備與 buff 改到敏捷或精神之後都要呼叫。
 func SyncBaseACMR(p *world.PlayerInfo) bool {
-	adj := baseACAdjust(p.Level, BaseStats(p).Dex)
+	adj := baseACAdjust(p.Level, BaseStats(p).Dex) - int16(p.InitBonus.AC)
 	mr := BaseMR(p)
 	if adj == p.BaseACAdj && mr == p.BaseMR {
 		return false

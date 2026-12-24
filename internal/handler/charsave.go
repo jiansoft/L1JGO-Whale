@@ -80,6 +80,7 @@ func CharacterSaveRow(p *world.PlayerInfo) *persist.CharacterRow {
 		Intel:        base.Intel,
 		BonusStats:   p.BonusStats,
 		ElixirStats:  p.ElixirStats,
+		InitialStats: p.Initial.Values(),
 		ClanID:       p.ClanID,
 		ClanName:     p.ClanName,
 		ClanRank:     p.ClanRank,

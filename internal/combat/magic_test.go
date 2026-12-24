@@ -58,7 +58,7 @@ func TestAttrResistance(t *testing.T) {
 
 // 武器的魔法加成要和骰子一起乘上係數；火抗 50 讓係數少一半，負火抗則增加傷害。
 func TestMagicDamageWeaponBonusAndResistance(t *testing.T) {
-	base := SkillDamageContext{DamageValue: 100, SkillLevel: 10, Attr: attrFire, AttackerINT: 12, AttackerBaseINT: 12}
+	base := SkillDamageContext{DamageValue: 100, SkillLevel: 10, Attr: attrFire, AttackerINT: 12}
 	damage := func(change func(*SkillDamageContext)) int {
 		ctx := base
 		change(&ctx)
@@ -142,7 +142,7 @@ func TestMagicCritical(t *testing.T) {
 
 func TestMagicDamageFormula(t *testing.T) {
 	// 無骰子、INT 12 SP 0 → 係數 1 + 1*3/32；50 × 1.09375 = 54。
-	ctx := SkillDamageContext{SkillID: 4, DamageValue: 50, AttackerINT: 12, AttackerBaseINT: 12}
+	ctx := SkillDamageContext{SkillID: 4, DamageValue: 50, AttackerINT: 12}
 	if got := MagicDamage(ctx).Damage; got != 54 {
 		t.Fatalf("基本魔法傷害 %d want 54", got)
 	}
@@ -151,10 +151,10 @@ func TestMagicDamageFormula(t *testing.T) {
 	if got := MagicDamage(ctx).Damage; got != 1 {
 		t.Fatalf("係數 0 時傷害最低 1，got %d", got)
 	}
-	// 原始 INT 25 → 純屬性 +1 → 傷害 +2。
-	ctx = SkillDamageContext{SkillID: 4, DamageValue: 50, AttackerINT: 12, AttackerBaseINT: 25}
-	if got := MagicDamage(ctx).Damage; got != 56 {
-		t.Fatalf("純 INT 加成 %d want 56", got)
+	// 創角智力等固定加的傷害不再乘係數。
+	ctx = SkillDamageContext{SkillID: 4, DamageValue: 50, AttackerINT: 12, AttackerFlatDmg: 3}
+	if got := MagicDamage(ctx).Damage; got != 57 {
+		t.Fatalf("固定加成 %d want 57", got)
 	}
 	// 骰子：3d6 + 0 → INT 12 的係數 1.09375，結果在 [3, 19]。
 	for range 500 {

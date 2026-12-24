@@ -7,9 +7,7 @@ import (
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/persist"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
-	"go.uber.org/zap"
 )
 
 // 圖示表裡的每一個 buff，施加與取消都只送一個封包。
@@ -64,18 +62,6 @@ func TestCharConfigAndMailListPackets(t *testing.T) {
 	got := sent(sess)
 	if len(got) != 2 || len(got[1]) <= len(got[0]) {
 		t.Fatalf("信件列表封包：%d", len(got))
-	}
-}
-
-func TestBaseHPMPGrowsWithLevel(t *testing.T) {
-	engine := scripting.NewEngine(zap.NewNop())
-	deps := &Deps{Scripting: engine}
-	for class := int16(0); class < 7; class++ {
-		lowHP, lowMP := calcBaseHPMP(class, 1, 18, 18, deps)
-		highHP, highMP := calcBaseHPMP(class, 60, 18, 18, deps)
-		if lowHP <= 0 || lowMP < 0 || highHP <= lowHP || highMP < lowMP {
-			t.Errorf("職業 %d：%d/%d → %d/%d", class, lowHP, lowMP, highHP, highMP)
-		}
 	}
 }
 

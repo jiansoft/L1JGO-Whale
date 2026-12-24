@@ -75,7 +75,7 @@ func TestWeightReductionRaisesMaxWeight(t *testing.T) {
 
 func TestPlayerStatusChanceUsesResistance(t *testing.T) {
 	resists := world.PlayerInfo{RegistSustain: 1, RegistStone: 2, RegistSleep: 3, RegistFreeze: 4, RegistBlind: 5, RegistStun: 6}
-	for skillID, want := range map[int32]int{157: 1, 33: 2, 66: 3, 212: 3, 50: 4, 80: 4, 194: 4, 20: 5, 40: 5, 103: 5, 11: 0, 87: 12} {
+	for skillID, want := range map[int32]int{157: 1, 33: 2, 66: 3, 212: 3, 50: 4, 80: 4, 20: 5, 40: 5, 103: 5, 11: 0, 87: 12} {
 		if got := statusResist(&resists, skillID); got != want {
 			t.Errorf("技能 %d 的耐性 %d，應為 %d", skillID, got, want)
 		}

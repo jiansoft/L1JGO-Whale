@@ -31,17 +31,17 @@ icons:
   - {skill_id: 186, icon: 3074}  # 血之渴望
   - {skill_id: 187, icon: 3081}  # 屠宰者
   - {skill_id: 188, icon: 3090}  # 恐懼無助
-  - {skill_id: 189, icon: 3092}  # 衝擊之膚
+  - {skill_id: 189, icon: 3092}  # 岩漿之箭
   - {skill_id: 190, icon: 3183}  # 覺醒：法利昂
   - {skill_id: 191, icon: 3088}  # 致命身軀
   - {skill_id: 192, icon: 3093}  # 奪命之雷
   - {skill_id: 193, icon: 3085}  # 驚悚死神
-  - {skill_id: 194, icon: 3082}  # 寒冰噴吐
+  - {skill_id: 194, icon: 3082}  # 暴龍之眼
   - {skill_id: 195, icon: 3077}  # 覺醒：巴拉卡斯
   # 幻術師
   - {skill_id: 201, icon: 3122}  # 鏡像
   - {skill_id: 202, icon: 3098}  # 混亂
-  - {skill_id: 203, icon: 3130}  # 暴擊
+  - {skill_id: 203, icon: 3130}  # 粉碎能量
   - {skill_id: 204, icon: 3116}  # 幻覺：歐吉
   - {skill_id: 205, icon: 3102}  # 立方：燃燒
   - {skill_id: 206, icon: 3096}  # 專注
@@ -50,7 +50,7 @@ icons:
   - {skill_id: 210, icon: 3105}  # 立方：地裂
   - {skill_id: 211, icon: 3126}  # 耐力
   - {skill_id: 212, icon: 3128}  # 幻想
-  - {skill_id: 213, icon: 3254}  # 武器破壞者
+  - {skill_id: 213, icon: 3254}  # 隱身破壞者
   - {skill_id: 214, icon: 3112}  # 幻覺：鑽石高崙
   - {skill_id: 215, icon: 3107}  # 立方：衝擊
   - {skill_id: 216, icon: 3118}  # 洞察

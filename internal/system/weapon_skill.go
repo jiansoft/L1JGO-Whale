@@ -204,7 +204,7 @@ func calcWeaponSkillDmgReduction(caster *world.PlayerInfo, target *world.NpcInfo
 
 // weaponMagicReduction 依目標的魔防與屬性抗性計算武器魔法減傷（Java: L1WeaponSkill.calcDamageReduction）。
 func weaponMagicReduction(caster *world.PlayerInfo, mr, resist int, dmg float64) float64 {
-	magicHit := shockStunIntMagicHit(caster.Intel) + shockStunBaseIntMagicHit(caster) + int(caster.OriginalMagicHit)
+	magicHit := caster.InitBonus.MagicHit
 	var mrFloor float64
 	if mr < 100 {
 		mrFloor = math.Floor(float64(mr-magicHit) / 2)

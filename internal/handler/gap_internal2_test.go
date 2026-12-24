@@ -3,15 +3,15 @@ package handler
 // 新手圖示、死亡經驗找回與船票檢查。
 
 import (
+	"bytes"
 	"strconv"
 	"testing"
 
+	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/data"
 	gonet "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
-	"github.com/l1jgo/server/internal/persist"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
@@ -253,15 +253,17 @@ func TestRestoreHelpersGuards(t *testing.T) {
 		t.Fatal("不到一秒的 buff 不送圖示")
 	}
 
-	sendCharResetInfo(p.Session, &persist.CharacterRow{ClassType: 1}, p, &Deps{Log: zap.NewNop()})
+	p.ClassType = 99
+	SendInitialGrowth(p.Session, p)
 	if len(sent(p.Session)) != 0 {
-		t.Fatal("沒有腳本時不送配點資訊")
+		t.Fatal("不存在的職業不送配點資訊")
 	}
-	engine := scripting.NewEngine(zap.NewNop())
-	sendCharResetInfo(p.Session, &persist.CharacterRow{ClassType: 99}, p, &Deps{Log: zap.NewNop(), Scripting: engine})
-	sendCharResetInfo(p.Session, &persist.CharacterRow{ClassType: 1, Str: 60, Dex: 1, Con: 12, Wis: 12, Intel: 12, Cha: 12}, p, &Deps{Log: zap.NewNop(), Scripting: engine})
-	if n := len(sent(p.Session)); n != 1 {
-		t.Fatalf("有效職業應送一個配點封包，實際 %d", n)
+	p.ClassType = 1
+	p.SetInitial(charcalc.InitialStats{Str: 18, Dex: 12, Con: 60, Wis: 10, Cha: 1, Int: 9})
+	SendInitialGrowth(p.Session, p)
+	// 智力與力量、敏捷與精神、魅力與體質各合成一個位元組；比預設值低的算 0，最多 15
+	if got := sent(p.Session); len(got) != 1 || !bytes.Equal(got[0][:5], []byte{packet.S_OPCODE_CHARSYNACK, 4, 0x12, 0x01, 0x0F}) {
+		t.Fatalf("配點封包 %x", got)
 	}
 	if playerHasInnKey(p, 70012) {
 		t.Fatal("沒有鑰匙")

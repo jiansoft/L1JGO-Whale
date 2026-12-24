@@ -18,6 +18,7 @@ type HPRegenContext struct {
 	Level             int
 	Con               int
 	HPR               int
+	InitialHPR        int // 創角體質的加成
 	Food              int
 	WeightPct         int
 	HasExoticVitalize bool
@@ -28,6 +29,7 @@ type HPRegenContext struct {
 type MPRegenContext struct {
 	Wis               int
 	MPR               int
+	InitialMPR        int // 創角精神的加成
 	Food              int
 	WeightPct         int
 	HasExoticVitalize bool
@@ -56,7 +58,7 @@ func HPRegenAmount(ctx HPRegenContext) int {
 	if ctx.Level > 11 && ctx.Con >= 14 {
 		maxBonus = min(ctx.Con-12, 14)
 	}
-	return random(1, maxBonus) + equip
+	return random(1, maxBonus) + ctx.InitialHPR + equip
 }
 
 // MPRegenAmount 是一次 MP 回復量（Java MprExecutor.regenMp）。
@@ -76,5 +78,5 @@ func MPRegenAmount(ctx MPRegenContext) int {
 	if ctx.HasBluePotion {
 		base += max(ctx.Wis, 11) - 10
 	}
-	return base + equip
+	return base + ctx.InitialMPR + equip
 }
