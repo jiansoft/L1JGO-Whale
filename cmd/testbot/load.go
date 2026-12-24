@@ -176,37 +176,58 @@ func (b *loadBot) enter(name, password string) error {
 	return b.sendPacket(w)
 }
 
-// createKnight 建立一個騎士，自由點數全部加在力量。
-func (b *loadBot) createKnight(name string) error {
+// charCreated 是建立角色成功的代碼。
+const charCreated = 2
+
+// createCharacter 建立角色，回傳伺服器的結果代碼。能力順序是力、敏、體、精、魅、智。
+func (tc *TestClient) createCharacter(name string, class, sex byte, stats [6]byte) (reason byte, err error) {
 	w := packet.NewWriterWithOpcode(packet.C_OPCODE_CREATE_CUSTOM_CHARACTER)
 	w.WriteS(name)
-	for _, v := range []byte{1, 0, 20, 12, 14, 9, 12, 8} { // 職業、性別、力敏體精魅智
-		w.WriteC(v)
+	w.WriteC(class)
+	w.WriteC(sex)
+	w.WriteBytes(stats[:])
+	if err := tc.sendPacket(w); err != nil {
+		return 0, err
 	}
-	if err := b.sendPacket(w); err != nil {
-		return err
-	}
-	reply, err := b.readPacketExpect(10*time.Second, packet.S_OPCODE_CREATE_CHARACTER_CHECK)
+	reply, err := tc.readPacketExpect(10*time.Second, packet.S_OPCODE_CREATE_CHARACTER_CHECK)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	const created = 2
-	if reason := reply.NewReader().ReadC(); reason != created {
-		return fmt.Errorf("建立角色失敗: reason=%d", reason)
+	if reason := reply.NewReader().ReadC(); reason != charCreated {
+		return reason, nil
 	}
-	if _, err := b.readPacketExpect(5*time.Second, packet.S_OPCODE_NEW_CHAR_INFO); err != nil {
-		return err
+	if _, err := tc.readPacketExpect(5*time.Second, packet.S_OPCODE_NEW_CHAR_INFO); err != nil {
+		return 0, err
 	}
-	b.charNames = []string{name}
-	return nil
+	tc.charNames = []string{name}
+	return charCreated, nil
+}
+
+// createKnight 建立一個騎士，自由點數全部加在力量。
+func (b *loadBot) createKnight(name string) error {
+	reason, err := b.createCharacter(name, 1, 0, [6]byte{20, 12, 14, 9, 12, 8})
+	if err == nil && reason != charCreated {
+		err = fmt.Errorf("建立角色失敗: reason=%d", reason)
+	}
+	return err
 }
 
 // receive 持續收封包直到斷線。
 func (b *loadBot) receive() error {
-	if err := b.conn.SetReadDeadline(time.Time{}); err != nil {
+	const header = 2
+	return b.receiveAll(func(data []byte) {
+		b.stats.packetsIn.Add(1)
+		b.stats.bytesIn.Add(int64(len(data) + header))
+		b.observe(data)
+	})
+}
+
+// receiveAll 把收到的每個封包解密後交給 handle，直到斷線。data 只在 handle 執行期間有效。
+func (tc *TestClient) receiveAll(handle func(data []byte)) error {
+	if err := tc.conn.SetReadDeadline(time.Time{}); err != nil {
 		return err
 	}
-	in := bufio.NewReaderSize(b.conn, 32<<10)
+	in := bufio.NewReaderSize(tc.conn, 32<<10)
 	var header [2]byte
 	var buf []byte
 	for {
@@ -221,10 +242,8 @@ func (b *loadBot) receive() error {
 		if _, err := io.ReadFull(in, buf); err != nil {
 			return err
 		}
-		b.cipher.Decrypt(buf)
-		b.stats.packetsIn.Add(1)
-		b.stats.bytesIn.Add(int64(size + len(header)))
-		b.observe(buf)
+		tc.cipher.Decrypt(buf)
+		handle(buf)
 	}
 }
 

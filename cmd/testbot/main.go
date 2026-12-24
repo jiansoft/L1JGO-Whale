@@ -3,7 +3,10 @@
 // 並可執行移動、戰鬥、NPC 互動、雙人交易等功能測試。
 //
 // 加上 -load 會改成壓力測試：多個機器人同時上線走動、打怪、說話，量玩家感受到的延遲。
-// 會自動建立帳號與角色，請只對測試用的伺服器執行，並先把該伺服器的
+// 加上 -play 會改成陪玩模式：機器人像玩家一樣打怪、散步、聊天，跟著 -owner 指定的角色走。
+// 用法見 docs/companions.md。
+//
+// 壓力測試會自動建立帳號與角色，請只對測試用的伺服器執行，並先把該伺服器的
 // max_connections_per_ip 與 login_attempts_per_minute 設成 0，例如：
 //
 //	go run ./cmd/testbot -addr 127.0.0.1:17001 -load 500 -duration 1m
@@ -294,8 +297,11 @@ func (tc *TestClient) TestLogin(account, password string) error {
 	}
 	lr := lp.NewReader()
 	reason := lr.ReadH()
+	if reason == 0x08 {
+		return errWrongPassword
+	}
 	if reason != 0 {
-		reasons := map[byte]string{0x07: "帳號已在線上", 0x08: "密碼錯誤", 0x16: "帳號使用中"}
+		reasons := map[byte]string{0x07: "帳號已在線上", 0x16: "帳號使用中"}
 		msg := reasons[byte(reason)]
 		if msg == "" {
 			msg = "未知"
@@ -304,6 +310,9 @@ func (tc *TestClient) TestLogin(account, password string) error {
 	}
 	return nil
 }
+
+// errWrongPassword 代表密碼錯誤，或帳號不存在而伺服器不自動建立。
+var errWrongPassword = errors.New("登入失敗: 密碼錯誤")
 
 // errNoCharacter 代表帳號可以登入，但還沒有角色。
 var errNoCharacter = errors.New("帳號沒有角色（請先用客戶端建立角色）")
@@ -740,7 +749,23 @@ func main() {
 	move := flag.Duration("move", 320*time.Millisecond, "壓力測試每一步的間隔")
 	attack := flag.Duration("attack", time.Second, "壓力測試每次攻擊的間隔")
 	chat := flag.Duration("chat", 5*time.Second, "壓力測試每個機器人說話的間隔，用來量延遲")
+	play := flag.Int("play", 0, "陪玩機器人數；會自動建立帳號與角色，必須同時指定 -addr 與 -owner")
+	owner := flag.String("owner", "", "陪玩模式中主人的角色名稱，機器人只聽這個角色的話")
+	names := flag.String("names", "", "陪玩機器人的角色名稱，用逗號分開；沒寫的用內建名稱")
 	flag.Parse()
+
+	if *play > 0 {
+		cfg := newCompanionConfig(*addr, *owner, *password, *names, *play, *duration)
+		if err := cfg.validate(flagGiven("addr")); err != nil {
+			fmt.Println("❌", err)
+			os.Exit(2)
+		}
+		if err := runCompanions(cfg); err != nil {
+			fmt.Println("❌", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	if *load > 0 {
 		cfg := loadConfig{addr: *addr, prefix: *prefix, password: *password, bots: *load, duration: *duration, move: *move, attack: *attack, chat: *chat}
