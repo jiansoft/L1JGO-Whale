@@ -45,6 +45,10 @@ func (m *captureSkillManager) ApplyGMBuff(_ *world.PlayerInfo, _ int32) bool { r
 
 func (m *captureSkillManager) RevertBuffStats(_ *world.PlayerInfo, _ *world.ActiveBuff) {}
 
+func (m *captureSkillManager) MPCost(_ *world.PlayerInfo, skill *data.SkillInfo) int {
+	return skill.MpConsume
+}
+
 func (m *captureSkillManager) ConsumeSkillResources(_ *net.Session, _ *world.PlayerInfo, _ *data.SkillInfo) {
 }
 

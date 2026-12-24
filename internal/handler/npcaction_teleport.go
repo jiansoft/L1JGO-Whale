@@ -129,6 +129,11 @@ func TeleportPlayer(sess *net.Session, player *world.PlayerInfo, x, y int32, map
 }
 
 func teleportPlayer(sess *net.Session, player *world.PlayerInfo, x, y int32, mapID, heading int16, deps *Deps) {
+	teleportInto(sess, player, x, y, mapID, heading, SceneOn(player, mapID, deps), deps)
+}
+
+// teleportInto 傳送玩家並把他放進 showID 指定的副本或旅館房間。
+func teleportInto(sess *net.Session, player *world.PlayerInfo, x, y int32, mapID, heading int16, showID int32, deps *Deps) {
 	// 傳送時釋放血盟倉庫鎖定（Java: Teleportation.java 行 122-123）
 	if player.ClanID != 0 {
 		if clan := deps.World.Clans.GetClan(player.ClanID); clan != nil {
@@ -216,6 +221,7 @@ func teleportPlayer(sess *net.Session, player *world.PlayerInfo, x, y int32, map
 	}
 
 	// 2. 更新世界狀態位置（Java: moveVisibleObject + setLocation）
+	player.ShowID = showID
 	deps.World.UpdatePosition(sess.ID, x, y, mapID, heading)
 
 	// 標記新格子不可通行（NPC 尋路用）
@@ -233,6 +239,7 @@ func teleportPlayer(sess *net.Session, player *world.PlayerInfo, x, y int32, map
 		}
 		ox, oy := offsets[oi%4][0], offsets[oi%4][1]
 		oi++
+		pet.ShowID = showID
 		deps.World.TeleportPet(pet.ID, x+ox, y+oy, mapID, heading)
 	}
 	for _, sum := range ownedSummons {
@@ -241,19 +248,23 @@ func teleportPlayer(sess *net.Session, player *world.PlayerInfo, x, y int32, map
 		}
 		ox, oy := offsets[oi%4][0], offsets[oi%4][1]
 		oi++
+		sum.ShowID = showID
 		deps.World.TeleportSummon(sum.ID, x+ox, y+oy, mapID, heading)
 	}
 	for _, doll := range ownedDolls {
 		ox, oy := offsets[oi%4][0], offsets[oi%4][1]
 		oi++
+		doll.ShowID = showID
 		deps.World.TeleportDoll(doll.ID, x+ox, y+oy, mapID, heading)
 	}
 	if ownedFollower != nil && !ownedFollower.Dead {
 		ox, oy := offsets[oi%4][0], offsets[oi%4][1]
+		ownedFollower.ShowID = showID
 		deps.World.TeleportFollower(ownedFollower.ID, x+ox, y+oy, mapID, heading)
 	}
 	if ownedHierarch != nil {
 		ox, oy := offsets[oi%4][0], offsets[oi%4][1]
+		ownedHierarch.ShowID = showID
 		deps.World.TeleportHierarch(ownedHierarch.ID, x+ox, y+oy, mapID, heading)
 	}
 

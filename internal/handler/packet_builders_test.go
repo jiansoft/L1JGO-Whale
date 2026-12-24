@@ -53,7 +53,7 @@ func TestPacketBuilders(t *testing.T) {
 	}{
 		{"傷害數字", 0, d32(9001), func() { SendDamageNumbers(sess, 9001, 123) }},
 		{"技能攻擊", packet.S_OPCODE_ATTACK, d32(9002), func() { SendUseAttackSkill(sess, p.CharID, 9002, 50, 2, 1810, 6, 1, 2, 3, 4) }},
-		{"箭矢攻擊", packet.S_OPCODE_ATTACK, d32(9003), func() { SendArrowAttackPacket(sess, p.CharID, 9003, 20, 2, 1, 2, 3, 4) }},
+		{"箭矢攻擊", packet.S_OPCODE_ATTACK, d32(9003), func() { SendArrowAttackPacket(sess, p.CharID, 9003, 20, 2, 66, 1, 2, 3, 4) }},
 		{"自身角色", 0, d32(p.CharID), func() { SendOwnCharPackFromPlayer(sess, p) }},
 		{"重置等級", 0, nil, func() { SendCharResetLevel(sess, p) }},
 		{"重置初始", 0, nil, func() { SendCharResetInit(sess, 300, 50, 90) }},

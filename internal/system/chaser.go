@@ -109,6 +109,7 @@ func chaserHit(player *world.PlayerInfo, targetID int32, deps *handler.Deps) boo
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(target.CharID, 2))
 	if hurt := min(dmg, target.HP-1); hurt > 0 {
 		hurtPlayer(deps, target, hurt)
+		target.HP = max(1, target.HP) // 拿著狂戰士斧的人多受的傷也不會致命
 		handler.SendHpUpdate(target.Session, target)
 	}
 	return true

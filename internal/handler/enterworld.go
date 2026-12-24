@@ -160,6 +160,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	player.ShowID = SceneOn(player, player.MapID, deps) // 在旅館房間裡登入
 	deps.World.AddPlayer(player)
 	deps.ItemFlow.Baseline(player)
 

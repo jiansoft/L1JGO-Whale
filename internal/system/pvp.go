@@ -172,12 +172,13 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	}
 
 	// 開著絕對屏障或被冰凍的人不會受傷
+	gfx := handler.ArrowGfx(attacker, handler.FindArrow(attacker, s.deps))
 	if playerDamageBlockedBySkm0LikeJava(target) {
-		handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, 0, attacker.Heading,
+		handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
 			attacker.X, attacker.Y, target.X, target.Y)
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
 		for _, viewer := range nearby {
-			handler.SendArrowAttackPacket(viewer.Session, attacker.CharID, target.CharID, 0, attacker.Heading,
+			handler.SendArrowAttackPacket(viewer.Session, attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
 				attacker.X, attacker.Y, target.X, target.Y)
 		}
 		return
@@ -185,11 +186,11 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 
 	// 安全區內只播放動畫
 	if s.inSafetyZone(attacker) || s.inSafetyZone(target) {
-		handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, 0, attacker.Heading,
+		handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
 			attacker.X, attacker.Y, target.X, target.Y)
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
 		for _, viewer := range nearby {
-			handler.SendArrowAttackPacket(viewer.Session, attacker.CharID, target.CharID, 0, attacker.Heading,
+			handler.SendArrowAttackPacket(viewer.Session, attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
 				attacker.X, attacker.Y, target.X, target.Y)
 		}
 		return
@@ -221,11 +222,11 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	damage = applyDollRandomDamageAdd(attacker, damage)
 	damage = guardPlayer(target, damage)
 
-	handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, damage, attacker.Heading,
+	handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, damage, attacker.Heading, gfx,
 		attacker.X, attacker.Y, target.X, target.Y)
 	nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
 	for _, viewer := range nearby {
-		handler.SendArrowAttackPacket(viewer.Session, attacker.CharID, target.CharID, damage, attacker.Heading,
+		handler.SendArrowAttackPacket(viewer.Session, attacker.CharID, target.CharID, damage, attacker.Heading, gfx,
 			attacker.X, attacker.Y, target.X, target.Y)
 	}
 

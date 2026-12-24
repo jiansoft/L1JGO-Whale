@@ -21,7 +21,7 @@ castles:
 
   - id: 2
     name: 妖魔
-    war_area: { x1: 32750, x2: 32850, y1: 32220, y2: 32350, map: 4 }
+    war_area: { x1: 32750, x2: 32850, y1: 32250, y2: 32350, map: 4 }
     tower: { x: 32798, y: 32291, map: 4 }
     inner_map: 260
     getback_town: 4 # 燃柳村莊

@@ -158,7 +158,7 @@ func mortalBodyReflectPvP(target, attacker *world.PlayerInfo, damage int32, near
 	reflectDmg := int32(mortalBodyDamage)
 	reflectDmg = applyImmuneToHarmDamage(attacker, reflectDmg)
 	if reflectDmg > 0 {
-		attacker.HP -= reflectDmg
+		attacker.HP -= axeWound(attacker, reflectDmg)
 		if attacker.HP < 0 {
 			attacker.HP = 0
 		}

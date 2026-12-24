@@ -507,8 +507,11 @@ func (s *QuestWorldSystem) silentExit(player *world.PlayerInfo) {
 		return
 	}
 
-	inst.RemovePlayer(player.CharID)
+	member := inst.RemovePlayer(player.CharID)
 	player.ShowID = 0
+	if !member { // 被 GM 帶進來的訪客離開不影響副本
+		return
+	}
 
 	if inst.OutStop || inst.PlayerCount() <= 0 {
 		s.endInstance(inst, "silent_transition")

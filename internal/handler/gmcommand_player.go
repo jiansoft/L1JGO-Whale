@@ -30,7 +30,7 @@ func gmGoto(sess *net.Session, player *world.PlayerInfo, args []string, deps *De
 		return
 	}
 
-	teleportPlayer(sess, player, target.X, target.Y, target.MapID, 5, deps)
+	teleportBeside(player, target, target.X, target.Y, deps)
 	gmMsgf(sess, "已傳送至 %s 身邊 (%d,%d) 地圖:%d", target.Name, target.X, target.Y, target.MapID)
 }
 
@@ -45,7 +45,7 @@ func gmRecall(sess *net.Session, player *world.PlayerInfo, args []string, deps *
 		return
 	}
 
-	teleportPlayer(target.Session, target, player.X, player.Y, player.MapID, 5, deps)
+	teleportBeside(target, player, player.X, player.Y, deps)
 	gmMsgf(sess, "已召喚 %s 到身邊", target.Name)
 	gmMsg(target.Session, "你被GM召喚了")
 }

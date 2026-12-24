@@ -639,6 +639,10 @@ func (s *CastleSystem) HandleCrownClick(sess *net.Session, player *world.PlayerI
 	if player.ClassType != 0 {
 		return
 	}
+	// 變身中不能占領；1 是女性王族原本的外型
+	if player.TempCharGfx > 1 {
+		return
+	}
 	// 必須是盟主
 	clan := s.deps.World.Clans.GetClan(player.ClanID)
 	if clan == nil || clan.LeaderID != player.CharID {

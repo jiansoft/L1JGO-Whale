@@ -229,9 +229,20 @@ const (
 
 // innKeyType 找玩家身上對該旅館、仍在租約內且對應到現有房間的鑰匙：房間或會議室；沒有回傳 innKeyNone。
 func innKeyType(player *world.PlayerInfo, npcID int32, deps *Deps) int {
-	rooms := deps.InnRooms[npcID]
-	if rooms == nil {
+	switch key := innKey(player, npcID, deps); {
+	case key == nil:
 		return innKeyNone
+	case key.InnHall:
+		return innKeyHall
+	}
+	return innKeyRoom
+}
+
+// innKey 是玩家身上對該旅館、仍在租約內且對應到現有房間的第一把鑰匙。
+func innKey(player *world.PlayerInfo, npcID int32, deps *Deps) *world.InvItem {
+	rooms := deps.InnRooms[npcID]
+	if rooms == nil || player.Inv == nil {
+		return nil
 	}
 	now := time.Now()
 	for _, item := range player.Inv.Items {
@@ -240,14 +251,11 @@ func innKeyType(player *world.PlayerInfo, npcID int32, deps *Deps) int {
 		}
 		for i := int32(0); i < 16; i++ {
 			if room := rooms[i]; room != nil && room.KeyID == item.InnKeyID {
-				if item.InnHall {
-					return innKeyHall
-				}
-				return innKeyRoom
+				return item
 			}
 		}
 	}
-	return innKeyNone
+	return nil
 }
 
 // innDoorDestination 處理走進旅館門格的傳送門（目的地是旅館房間或會議室地圖）。

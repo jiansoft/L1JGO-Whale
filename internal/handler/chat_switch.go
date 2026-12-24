@@ -45,13 +45,13 @@ func listens(listener, speaker *world.PlayerInfo, off bool) bool {
 }
 
 // payGlobalChat 檢查玩家能不能在世界或交易頻道說話，可以就扣飽食度（Java: C_Chat.chatWorld）。
-// 沉默中、等級不足、GM 關閉全體聊天或太餓都不行；GM 不受限制，也不扣飽食度。
+// 等級不足、GM 關閉全體聊天或太餓都不行；GM 不受限制，也不扣飽食度。
 func payGlobalChat(sess *net.Session, player *world.PlayerInfo, deps *Deps) bool {
 	if player.AccessLevel >= 200 {
 		return true
 	}
 	cfg := &deps.Config.Gameplay
-	if player.Silenced || refuseLowLevel(sess, player, cfg.WorldChatMinLevel, 195) || refuseWorldClosed(sess, player, deps) {
+	if refuseLowLevel(sess, player, cfg.WorldChatMinLevel, 195) || refuseWorldClosed(sess, player, deps) {
 		return false
 	}
 	if player.Food < int16(cfg.WorldChatMinFood) {

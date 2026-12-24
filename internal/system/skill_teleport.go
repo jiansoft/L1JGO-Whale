@@ -66,8 +66,8 @@ func (s *SkillSystem) executeTeleportSpell(sess *net.Session, player *world.Play
 	}
 
 	// --- 驗證通過，消耗 MP ---
-	if skill.MpConsume > 0 {
-		player.MP -= int32(skill.MpConsume)
+	if cost := adjustedSkillMPConsume(player, skill); cost > 0 {
+		player.MP -= int32(cost)
 		sendMpUpdate(sess, player)
 	}
 

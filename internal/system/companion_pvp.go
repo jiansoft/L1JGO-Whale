@@ -42,10 +42,11 @@ func (s *CombatSystem) attackCompanion(player *world.PlayerInfo, targetID int32,
 	}
 	player.Heading = CalcHeading(player.X, player.Y, c.x, c.y)
 	nearby := companionViewersAt(s.deps.World, c.x, c.y, c.mapID, c.showID)
+	gfx := handler.ArrowGfx(player, handler.FindArrow(player, s.deps))
 	show := func(damage int32, effect byte) {
 		for _, viewer := range nearby {
 			if ranged {
-				handler.SendArrowAttackPacket(viewer.Session, player.CharID, c.id, damage, player.Heading, player.X, player.Y, c.x, c.y)
+				handler.SendArrowAttackPacket(viewer.Session, player.CharID, c.id, damage, player.Heading, gfx, player.X, player.Y, c.x, c.y)
 			} else {
 				handler.SendMeleeAttackPacket(viewer.Session, player.CharID, c.id, damage, player.Heading, effect)
 			}

@@ -106,7 +106,7 @@ func TestHandleNpcActionRoutesSummonlistSelectionToSummonSkill(t *testing.T) {
 		t.Fatalf("讀取技能資料失敗: %v", err)
 	}
 	summon := &captureSummonManager{}
-	deps := &Deps{World: ws, Skills: skills, Summon: summon, Log: zap.NewNop()}
+	deps := &Deps{World: ws, Skills: skills, Summon: summon, Skill: &captureSkillManager{}, Log: zap.NewNop()}
 
 	HandleNpcAction(sess, npcActionReader(player.CharID, "263"), deps)
 

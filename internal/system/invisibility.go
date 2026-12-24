@@ -43,12 +43,26 @@ func wearInvisCloak(player *world.PlayerInfo) {
 	player.Invisible = true
 }
 
+// 狂戰士斧與牛人斧頭：拿著的人受到的傷害多一半。
+const (
+	itemBerserkerAxe int32 = 145
+	itemMinotaurAxe  int32 = 149
+)
+
+// axeWound 是玩家實際承受的傷害。
+func axeWound(p *world.PlayerInfo, damage int32) int32 {
+	if wpn := p.Equip.Weapon(); wpn != nil && (wpn.ItemID == itemBerserkerAxe || wpn.ItemID == itemMinotaurAxe) {
+		return damage * 3 / 2
+	}
+	return damage
+}
+
 // hurtPlayer 扣玩家的血並解除隱身（Java: L1PcInstance.receiveDamage）；血量歸零後的死亡由呼叫端處理。
 func hurtPlayer(deps *handler.Deps, p *world.PlayerInfo, damage int32) {
 	if damage <= 0 {
 		return
 	}
-	p.HP = max(0, p.HP-damage)
+	p.HP = max(0, p.HP-axeWound(p, damage))
 	p.Dirty = true
 	if deps != nil && deps.Skill != nil {
 		deps.Skill.CancelInvisibility(p)

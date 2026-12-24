@@ -412,11 +412,12 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 	}
 	if !isAttackableNpc(npc.Impl) {
 		player.Heading = CalcHeading(player.X, player.Y, npc.X, npc.Y)
-		handler.SendArrowAttackPacket(player.Session, player.CharID, npc.ID, 0, player.Heading,
+		gfx := handler.ArrowGfx(player, handler.FindArrow(player, s.deps))
+		handler.SendArrowAttackPacket(player.Session, player.CharID, npc.ID, 0, player.Heading, gfx,
 			player.X, player.Y, npc.X, npc.Y)
 		nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, sessID, npc.ShowID)
 		for _, viewer := range nearby {
-			handler.SendArrowAttackPacket(viewer.Session, player.CharID, npc.ID, 0, player.Heading,
+			handler.SendArrowAttackPacket(viewer.Session, player.CharID, npc.ID, 0, player.Heading, gfx,
 				player.X, player.Y, npc.X, npc.Y)
 		}
 		return nil
@@ -475,10 +476,11 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 	damage = reduceNpcPhysicalDamage(npc, damage)
 
 	// 廣播遠程攻擊動畫（含箭矢投射物）
-	handler.SendArrowAttackPacket(player.Session, player.CharID, npc.ID, damage, player.Heading,
+	gfx := handler.ArrowGfx(player, arrow)
+	handler.SendArrowAttackPacket(player.Session, player.CharID, npc.ID, damage, player.Heading, gfx,
 		player.X, player.Y, npc.X, npc.Y)
 	for _, viewer := range nearby {
-		handler.SendArrowAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading,
+		handler.SendArrowAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, gfx,
 			player.X, player.Y, npc.X, npc.Y)
 	}
 
