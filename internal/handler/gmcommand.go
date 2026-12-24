@@ -117,6 +117,30 @@ func HandleGMCommand(sess *net.Session, player *world.PlayerInfo, text string, d
 		gmSlotExpand2(sess, args)
 	case "time":
 		gmTime(sess, player, args, deps)
+	case "chatng":
+		gmChatBan(sess, player, args, deps)
+	case "chat":
+		gmWorldChat(sess, player, args, deps)
+	case "cleaning":
+		gmCleaning(player, deps)
+	case "partyrecall":
+		gmPartyRecall(sess, player, args, deps)
+	case "present":
+		gmPresent(sess, player, args, deps)
+	case "lvpresent":
+		gmLevelPresent(sess, player, args, deps)
+	case "itemset":
+		gmItemSet(sess, player, args, deps)
+	case "summon":
+		gmSummon(sess, player, args, deps)
+	case "tospawn":
+		gmToSpawn(sess, player, args, deps)
+	case "findinvis":
+		gmToggle(sess, args, cmd, "看見隱身的玩家", &player.FindInvis)
+	case "hpbar":
+		gmToggle(sess, args, cmd, "顯示血條", &player.HPBars)
+	case "showtrap":
+		gmToggle(sess, args, cmd, "顯示陷阱", &player.ShowTraps)
 	case "announce":
 		gmAnnounce(sess, player, strings.TrimSpace(strings.TrimSpace(text[1:])[len(parts[0]):]), deps)
 	case "shutdown":
@@ -161,16 +185,28 @@ func gmHelp(sess *net.Session) {
 	gmMsg(sess, ".lawful <+/-數值> [角色名稱]  — 調整正義值")
 	gmMsg(sess, ".spell <skillID>  — 學習技能 (0=全部)")
 	gmMsg(sess, ".allskill  — 學習該職業所有技能")
-	gmMsg(sess, ".spawn <npcID> [數量]  — 召喚NPC")
+	gmMsg(sess, ".itemset [套裝名稱]  — 給予一整套道具(沒有參數時列出套裝)")
+	gmMsg(sess, ".present <角色名|帳號|*> <物品> [+強化] [數量]  — 放進個人倉庫，不必在線上(*=所有帳號)")
+	gmMsg(sess, ".lvpresent <最低等級> <最高等級> <物品> [+強化] [數量]  — 放進有該等級角色的帳號的個人倉庫")
+	gmMsg(sess, ".spawn <npcID|名稱> [數量]  — 召喚NPC")
+	gmMsg(sess, ".summon <npcID|名稱> [數量]  — 召喚怪物當隨從(一小時，不佔魅力)")
+	gmMsg(sess, ".tospawn <npcID|名稱> / + / -  — 傳送到怪物的重生點，+ 下一個、- 上一個")
 	gmMsg(sess, ".kill  — 殺死目標範圍內NPC")
 	gmMsg(sess, ".killall  — 殺死附近所有NPC")
 	gmMsg(sess, ".speed <0|1|2>  — 移動速度(0=正常,1=加速,2=勇水)")
 	gmMsg(sess, ".who  — 列出線上玩家")
 	gmMsg(sess, ".goto <玩家名>  — 傳送到玩家身邊")
 	gmMsg(sess, ".recall <玩家名>  — 召喚玩家到身邊")
+	gmMsg(sess, ".partyrecall <玩家名>  — 召喚玩家的整個隊伍到身邊")
+	gmMsg(sess, ".findinvis on|off  — 看見隱身的玩家")
+	gmMsg(sess, ".hpbar on|off  — 顯示附近怪物與玩家的血條")
+	gmMsg(sess, ".showtrap on|off  — 顯示陷阱")
+	gmMsg(sess, ".cleaning  — 清除所有地上的道具")
 	gmMsg(sess, ".announce <內容>  — 全服公告")
 	gmMsg(sess, ".shutdown <分鐘>  — 倒數關閉伺服器 (.shutdown cancel 取消)")
 	gmMsg(sess, ".kick <玩家名>  — 讓玩家斷線")
+	gmMsg(sess, ".chatng <玩家名> <分鐘>  — 禁言(0=解除)")
+	gmMsg(sess, ".chat [on|off]  — 開關全體聊天(世界與交易頻道)")
 	gmMsg(sess, ".ban <角色名|帳號>  — 封鎖帳號並斷線 (.unban 解除)")
 	gmMsg(sess, ".banip [IP|角色名|帳號] [原因]  — 封鎖 IP (.unbanip 解除，沒有參數時列出名單)")
 	gmMsg(sess, ".exp <數值>  — 給予經驗值")

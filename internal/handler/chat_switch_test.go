@@ -19,6 +19,7 @@ func TestChatChannelSwitch(t *testing.T) {
 	// hear 讓 speaker 說一句話，回報盟員收不收得到
 	hear := func(speaker *world.PlayerInfo, kind byte) bool {
 		drain(member.Session)
+		speaker.ChatLines = 0 // 這裡不測洗頻禁言
 		handler.HandleChat(speaker.Session, request(kind, "大家好"), deps)
 		return contains(drain(member.Session), packet.S_OPCODE_MESSAGE, packet.EncodeString("大家好"))
 	}
@@ -100,7 +101,7 @@ func TestChatMinLevel(t *testing.T) {
 	speak := func(kind byte) (heard bool, reply [][]byte) {
 		drain(leader.Session)
 		drain(member.Session)
-		member.Food = 200
+		member.Food, member.ChatLines = 200, 0 // 這裡不測洗頻禁言
 		if kind == handler.ChatNormal {
 			handler.HandleWhisper(member.Session, request(leader.Name, "悄悄話"), deps)
 		} else {

@@ -219,6 +219,7 @@ var nonCancellable = map[int]bool{
 	204: true, 209: true, 214: true, 219: true, // 幻術師幻覺
 	3052:  true,              // 象牙塔妙藥
 	97008: true, 97046: true, // 龍之血痕
+	1005: true, // 禁言
 }
 
 // IsNonCancellable 回報技能效果是否不可被相消術解除。

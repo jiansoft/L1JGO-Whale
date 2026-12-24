@@ -43,6 +43,7 @@ type InputSystem struct {
 	itemFlow     *itemflow.Recorder          // 道具流向紀錄（nil = 不記錄）
 
 	disconnectBudget time.Duration // 見 maxDisconnectTime
+	idleTimeout      time.Duration // 多久沒有操作就斷線（0 = 不檢查）
 }
 
 func NewInputSystem(
@@ -83,11 +84,17 @@ func (s *InputSystem) SetLogins(logins *handler.LoginWorker) { s.logins = logins
 // SetItemFlow 設定道具流向紀錄器。
 func (s *InputSystem) SetItemFlow(flow *itemflow.Recorder) { s.itemFlow = flow }
 
+// SetIdleTimeout 設定多久沒有操作就斷線；0 代表不檢查。
+func (s *InputSystem) SetIdleTimeout(d time.Duration) { s.idleTimeout = d }
+
 // dispatch 處理一個封包，並記錄這個封包造成的背包變動。
 func (s *InputSystem) dispatch(sess *net.Session, data []byte) error {
 	var opcode byte
 	if len(data) > 0 {
 		opcode = data[0] // 處理完後 data 會被回收，先取出
+	}
+	if opcode != packet.C_OPCODE_ALIVE { // 客戶端會定時自動送出，不算操作
+		sess.LastActive = time.Now()
 	}
 	err := sess.DispatchInput(s.registry, data)
 	if s.itemFlow != nil {
@@ -116,6 +123,7 @@ func (s *InputSystem) Update(_ time.Duration) {
 	for {
 		select {
 		case sess := <-s.netServer.NewSessions():
+			sess.LastActive = time.Now()
 			s.store.Add(sess)
 		default:
 			goto doneNew
@@ -177,11 +185,32 @@ doneDead:
 		}
 	}
 
+	s.closeIdle()
+
 	// 提前 flush：讓 Phase 0 產生的封包（移動廣播、AOI 更新）
 	// 立即進入 OutQueue，writeLoop 可在 Phase 1-3 運行時就開始發送。
 	// Phase 4 的 OutputSystem 會再 flush Phase 1-3 產生的剩餘封包。
 	s.store.ForEach(func(sess *net.Session) {
 		sess.FlushOutput()
+	})
+}
+
+// closeIdle 讓太久沒有操作的連線斷線（Java: ClientThreadObserver）；擺攤中的玩家除外。
+func (s *InputSystem) closeIdle() {
+	if s.idleTimeout <= 0 {
+		return
+	}
+	now := time.Now()
+	s.kick(func(sess *net.Session) bool {
+		if now.Sub(sess.LastActive) < s.idleTimeout {
+			return false
+		}
+		p := s.worldState.GetBySession(sess.ID)
+		if p != nil && p.PrivateShop {
+			return false
+		}
+		s.log.Info("閒置太久，斷線", zap.Uint64("session", sess.ID), zap.String("account", sess.AccountName))
+		return true
 	})
 }
 

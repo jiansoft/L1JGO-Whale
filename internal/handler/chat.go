@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -11,12 +12,13 @@ import (
 
 // Chat type constants matching Java C_Chat.
 const (
-	ChatNormal = 0
-	ChatShout  = 2
-	ChatWorld  = 3
-	ChatClan   = 4
-	ChatParty  = 11
-	ChatTrade  = 12
+	ChatNormal  = 0
+	ChatWhisper = 1 // 只用在聊天紀錄，密語走 C_TELL
+	ChatShout   = 2
+	ChatWorld   = 3
+	ChatClan    = 4
+	ChatParty   = 11
+	ChatTrade   = 12
 	// ChatOfficer 是聯合血盟的幹部頻道，ChatClanNotice 是盟主對全盟的公告。
 	ChatOfficer    = 13
 	ChatClanNotice = 17
@@ -57,6 +59,11 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	if refuseBanned(sess, player) {
+		return
+	}
+	defer checkFlood(sess, player, time.Now())
+
 	deps.Log.Debug("C_Chat",
 		zap.String("player", player.Name),
 		zap.Uint8("type", chatType),
@@ -74,6 +81,7 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 				sendNormalChat(other.Session, speakerID(player), msg)
 			}
 		}
+		deps.logChat(player, ChatNormal, "", text)
 
 	case ChatShout:
 		// Shout: wider range chat via S_SAY (opcode 81) type 2
@@ -85,13 +93,14 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 				sendShoutChat(other.Session, speakerID(player), msg, player.X, player.Y)
 			}
 		}
+		deps.logChat(player, ChatShout, "", text)
 
 	case ChatWorld:
 		// Java C_ChatGlobal.java:69-88 阻擋沉默狀態 (SILENCE/AREA_OF_SILENCE/STATUS_POISON_SILENCE) 廣播，GM 不受限。
 		if player.Silenced && player.AccessLevel < 200 {
 			return
 		}
-		if refuseLowLevel(sess, player, deps.Config.Gameplay.WorldChatMinLevel, 195) {
+		if refuseLowLevel(sess, player, deps.Config.Gameplay.WorldChatMinLevel, 195) || refuseWorldClosed(sess, player, deps) {
 			return
 		}
 		// World/Global chat requires food and costs food (configurable)
@@ -110,9 +119,10 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 				sendGlobalChat(other.Session, ChatWorld, msg)
 			}
 		})
+		deps.logChat(player, ChatWorld, "", text)
 
 	case ChatTrade:
-		if refuseLowLevel(sess, player, deps.Config.Gameplay.WorldChatMinLevel, 195) {
+		if refuseLowLevel(sess, player, deps.Config.Gameplay.WorldChatMinLevel, 195) || refuseWorldClosed(sess, player, deps) {
 			return
 		}
 		// Trade chat: all players via S_MESSAGE (opcode 243)
@@ -123,12 +133,15 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 				sendGlobalChat(other.Session, ChatTrade, msg)
 			}
 		})
+		deps.logChat(player, ChatTrade, "", text)
 
 	case ChatClan:
 		// Clan chat: send to all online clan members
-		sendToClan(player, fmt.Sprintf("{%s} %s", player.Name, text), ChatClan, deps, func(m *world.PlayerInfo) bool {
+		if sendToClan(player, fmt.Sprintf("{%s} %s", player.Name, text), ChatClan, deps, func(m *world.PlayerInfo) bool {
 			return listens(m, player, m.ChannelsOff.Clan)
-		})
+		}) {
+			deps.logChat(player, ChatClan, "", text)
+		}
 
 	case ChatOfficer:
 		// 幹部頻道：聯合血盟的幹部與守護騎士互通，用血盟頻道的顏色顯示（Java C_Chat 13）。
@@ -136,16 +149,20 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 		if !hearsOfficerChat(player.ClanRank) {
 			return
 		}
-		sendToClan(player, fmt.Sprintf("{{%s}} %s", player.Name, text), ChatClan, deps, func(m *world.PlayerInfo) bool {
+		if sendToClan(player, fmt.Sprintf("{{%s}} %s", player.Name, text), ChatClan, deps, func(m *world.PlayerInfo) bool {
 			return hearsOfficerChat(m.ClanRank) && !IsExcluded(m, player.Name)
-		})
+		}) {
+			deps.logChat(player, ChatOfficer, "", text)
+		}
 
 	case ChatClanNotice:
 		// 盟主公告：全盟都收得到，封鎖名單也擋不住（Java C_Chat 17）
 		if !world.IsClanLord(player.ClanRank) {
 			return
 		}
-		sendToClan(player, fmt.Sprintf("{%s}%s", player.Name, text), ChatClanNotice, deps, nil)
+		if sendToClan(player, fmt.Sprintf("{%s}%s", player.Name, text), ChatClanNotice, deps, nil) {
+			deps.logChat(player, ChatClanNotice, "", text)
+		}
 
 	case ChatParty:
 		// Party chat: send to all party members
@@ -160,6 +177,7 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 				sendGlobalChat(member.Session, ChatParty, msg)
 			}
 		}
+		deps.logChat(player, ChatParty, "", text)
 
 	case ChatAlliance:
 		// 聯盟聊天：發送給聯盟中所有血盟的線上成員
@@ -176,10 +194,11 @@ func hearsOfficerChat(rank int16) bool {
 }
 
 // sendToClan 把訊息送給同血盟的線上成員；accept 不是 nil 時只送給符合的人。
-func sendToClan(player *world.PlayerInfo, msg string, chatType byte, deps *Deps, accept func(*world.PlayerInfo) bool) {
+// 沒有血盟時不送並回傳 false。
+func sendToClan(player *world.PlayerInfo, msg string, chatType byte, deps *Deps, accept func(*world.PlayerInfo) bool) bool {
 	clan := deps.World.Clans.GetClan(player.ClanID)
 	if clan == nil {
-		return
+		return false
 	}
 	for charID := range clan.Members {
 		member := deps.World.GetByCharID(charID)
@@ -187,6 +206,7 @@ func sendToClan(player *world.PlayerInfo, msg string, chatType byte, deps *Deps,
 			sendGlobalChat(member.Session, chatType, msg)
 		}
 	}
+	return true
 }
 
 // HandleSay processes C_SAY (opcode 136).
@@ -211,7 +231,7 @@ func HandleWhisper(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	if refuseLowLevel(sess, player, deps.Config.Gameplay.WhisperMinLevel, 404) {
+	if refuseBanned(sess, player) || refuseLowLevel(sess, player, deps.Config.Gameplay.WhisperMinLevel, 404) {
 		return
 	}
 
@@ -238,6 +258,7 @@ func HandleWhisper(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// Send confirmation to sender: S_MESSAGE (opcode 243) type 9
 	outMsg := fmt.Sprintf("-> (%s) %s", targetName, text)
 	sendGlobalChat(sess, 9, outMsg)
+	deps.logChat(player, ChatWhisper, target.Name, text)
 }
 
 // --- Chat packet builders ---

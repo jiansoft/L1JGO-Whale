@@ -149,7 +149,7 @@ func gmUnbanIP(sess *net.Session, player *world.PlayerInfo, args []string, deps 
 	}
 	removed, err := deps.IPBans.Remove(ctx, ip)
 	if err == nil && !removed {
-		err = banRefused("這個 IP 沒有被封鎖，輸入 .banip 可以看名單")
+		err = gmRefused("這個 IP 沒有被封鎖，輸入 .banip 可以看名單")
 	}
 	if banFailed(sess, err, deps) {
 		return
@@ -177,7 +177,7 @@ func gmListIPBans(ctx context.Context, sess *net.Session, deps *Deps) {
 func banIPTarget(ctx context.Context, target string, deps *Deps) (netip.Prefix, error) {
 	ip, err := ipban.Parse(target)
 	if errors.Is(err, ipban.ErrTooBroad) {
-		return ip, banRefused(err.Error())
+		return ip, gmRefused(err.Error())
 	}
 	if err != nil {
 		row, err := banTarget(ctx, target, deps)
@@ -186,7 +186,7 @@ func banIPTarget(ctx context.Context, target string, deps *Deps) (netip.Prefix, 
 		}
 		var ok bool
 		if ip, ok = ipban.FromAddr(row.IP); !ok {
-			return ip, banRefused("這個帳號沒有登入紀錄，找不到 IP")
+			return ip, gmRefused("這個帳號沒有登入紀錄，找不到 IP")
 		}
 	}
 	var gm string
@@ -196,48 +196,60 @@ func banIPTarget(ctx context.Context, target string, deps *Deps) (netip.Prefix, 
 		}
 	})
 	if gm != "" {
-		return ip, banRefused("線上的 GM " + gm + " 也使用這個 IP，不能封鎖")
+		return ip, gmRefused("線上的 GM " + gm + " 也使用這個 IP，不能封鎖")
 	}
 	return ip, nil
 }
 
-// banFailed 把沒有成功的原因告訴 GM；沒有錯誤時回傳 false。
+// banFailed 把沒有成功封鎖或解除的原因告訴 GM；沒有錯誤時回傳 false。
 func banFailed(sess *net.Session, err error, deps *Deps) bool {
+	return gmFailed(sess, err, "更新封鎖名單失敗", deps)
+}
+
+// gmFailed 把指令沒有成功的原因告訴 GM；沒有錯誤時回傳 false。logMsg 是資料庫錯誤時的日誌訊息。
+func gmFailed(sess *net.Session, err error, logMsg string, deps *Deps) bool {
 	if err == nil {
 		return false
 	}
-	if reason, ok := errors.AsType[banRefused](err); ok {
+	if reason, ok := errors.AsType[gmRefused](err); ok {
 		gmMsg(sess, "\\f3"+string(reason))
 		return true
 	}
-	deps.Log.Error("更新封鎖名單失敗", zap.Error(err))
+	deps.Log.Error(logMsg, zap.Error(err))
 	gmMsg(sess, "\\f3資料庫錯誤，沒有變更")
 	return true
 }
 
-// banRefused 是不能封鎖的原因，直接顯示給 GM。
-type banRefused string
+// gmRefused 是指令不能執行的原因，直接顯示給 GM。
+type gmRefused string
 
-func (r banRefused) Error() string { return string(r) }
+func (r gmRefused) Error() string { return string(r) }
 
-// banTarget 找出要封鎖的帳號：先當角色名稱找，找不到再當帳號。GM 的帳號會被拒絕。
+// banTarget 找出要封鎖的帳號。GM 的帳號會被拒絕。
 func banTarget(ctx context.Context, name string, deps *Deps) (*persist.AccountRow, error) {
-	account, gm := strings.ToLower(name), false
-	char, err := deps.CharRepo.LoadByName(ctx, name)
+	row, gm, err := findAccount(ctx, name, deps)
 	if err != nil {
 		return nil, err
+	}
+	if gm || row.AccessLevel >= gmAccessLevel {
+		return nil, gmRefused("不能對 GM 使用")
+	}
+	return row, nil
+}
+
+// findAccount 找出帳號：先當角色名稱找，找不到再當帳號；gm 表示指定的角色是 GM。
+func findAccount(ctx context.Context, name string, deps *Deps) (row *persist.AccountRow, gm bool, err error) {
+	account := strings.ToLower(name)
+	char, err := deps.CharRepo.LoadByName(ctx, name)
+	if err != nil {
+		return nil, false, err
 	}
 	if char != nil {
 		account, gm = char.AccountName, char.AccessLevel >= gmAccessLevel
 	}
-	row, err := deps.AccountRepo.Load(ctx, account)
-	switch {
-	case err != nil:
-		return nil, err
-	case row == nil:
-		return nil, banRefused("找不到角色或帳號: " + name)
-	case gm || row.AccessLevel >= gmAccessLevel:
-		return nil, banRefused("不能對 GM 使用")
+	row, err = deps.AccountRepo.Load(ctx, account)
+	if err == nil && row == nil {
+		err = gmRefused("找不到角色或帳號: " + name)
 	}
-	return row, nil
+	return row, gm, err
 }

@@ -72,6 +72,9 @@ buff_icons:
   - skill_id: 68     # Immune to Harm
     type: gfx
     param: 40
+  - skill_id: 1005   # 禁言
+    type: gfx
+    param: 36
 
   # ========== Invisibility (S_Invis opcode 171) ==========
   - skill_id: 60     # Invisibility

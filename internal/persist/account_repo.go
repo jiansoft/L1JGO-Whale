@@ -81,6 +81,19 @@ func (r *AccountRepo) ValidatePassword(hash string, rawPassword string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(rawPassword)) == nil
 }
 
+// Names 列出所有帳號。
+func (r *AccountRepo) Names(ctx context.Context) ([]string, error) {
+	rows, _ := r.db.Pool.Query(ctx, `SELECT name FROM accounts ORDER BY name`) // 錯誤由 CollectRows 回報
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// NamesByCharLevel 列出有等級在 low～high 之間的角色的帳號，不含等待刪除的角色。
+func (r *AccountRepo) NamesByCharLevel(ctx context.Context, low, high int16) ([]string, error) {
+	rows, _ := r.db.Pool.Query(ctx, `SELECT DISTINCT account_name FROM characters
+		WHERE level BETWEEN $1 AND $2 AND deleted_at IS NULL ORDER BY account_name`, low, high) // 錯誤由 CollectRows 回報
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 // SetBanned 封鎖或解除封鎖帳號。
 func (r *AccountRepo) SetBanned(ctx context.Context, name string, banned bool) error {
 	_, err := r.db.Pool.Exec(ctx, `UPDATE accounts SET banned = $2 WHERE name = $1`, name, banned)

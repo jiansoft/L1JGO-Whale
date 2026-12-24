@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"github.com/l1jgo/server/internal/chatlog"
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/core/event"
 	"github.com/l1jgo/server/internal/data"
@@ -39,11 +40,14 @@ type Deps struct {
 	MapData          *data.MapDataTable
 	Polys            *data.PolymorphTable
 	ArmorSets        *data.ArmorSetTable
+	ItemSets         *data.ItemSetTable   // GM 指令 .itemset 的套裝
+	Spawns           []data.SpawnEntry    // 所有重生點，GM 指令 .tospawn 用
 	ItemPowers       *data.ItemPowerTable // 物品強化加成（MISS-P1-005，L1ItemPower）
 	SprTable         *data.SprTable
 	WarehouseRepo    *persist.WarehouseRepo
 	WALRepo          *persist.WALRepo
 	ItemFlow         *itemflow.Recorder // 道具流向紀錄；nil = 不記錄
+	ChatLog          *chatlog.Recorder  // 聊天紀錄；nil = 不記錄
 	ClanRepo         *persist.ClanRepo
 	AllianceRepo     *persist.AllianceRepo
 	BuffRepo         *persist.BuffRepo
