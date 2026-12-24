@@ -379,6 +379,8 @@ type QuestWorldManager interface {
 	RemoveOnDisconnect(player *world.PlayerInfo)
 	// OnNpcDeath 副本內 NPC 死亡時觸發；用於更新 round 進度與觸發 on_round_clear。
 	OnNpcDeath(npc *world.NpcInfo)
+	// IsDungeonItem 回報道具是否只能在副本內持有（離開副本就刪除）。
+	IsDungeonItem(itemID int32) bool
 }
 
 // DollManager 處理魔法娃娃召喚/解散/屬性加成。由 system.DollSystem 實作。

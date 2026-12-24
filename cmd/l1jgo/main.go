@@ -868,6 +868,14 @@ func run() (runErr error) {
 	inputSys.SetQuestWorld(questWorldSys)
 	runner.Register(questWorldSys)
 	dragonSlayerSys := system.NewDragonSlayerSystem(deps)
+	{
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err := dragonSlayerSys.Load(ctx, persist.NewDragonRepo(db))
+		cancel()
+		if err != nil {
+			return fmt.Errorf("load dragon portals: %w", err)
+		}
+	}
 	deps.DragonSlayer = dragonSlayerSys
 	runner.Register(dragonSlayerSys)
 	runner.Register(system.NewNpcChatSystem(worldState, deps))

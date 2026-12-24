@@ -19,6 +19,7 @@ package system
 //   - 通關獎勵發放
 
 import (
+	"slices"
 	"sync"
 	"time"
 
@@ -345,6 +346,16 @@ func (s *QuestWorldSystem) Exit(player *world.PlayerInfo) bool {
 		s.endInstance(inst, "exit")
 	}
 	return true
+}
+
+// IsDungeonItem 回報道具是否為某個副本離開時要刪除的道具。
+func (s *QuestWorldSystem) IsDungeonItem(itemID int32) bool {
+	if s.dungeons == nil {
+		return false
+	}
+	return slices.ContainsFunc(s.dungeons.All(), func(def *data.DungeonDef) bool {
+		return def.Exit != nil && slices.Contains(def.Exit.CleanupItems, itemID)
+	})
 }
 
 // RemoveOnDisconnect 玩家斷線清理：實作 handler.QuestWorldManager 介面。
