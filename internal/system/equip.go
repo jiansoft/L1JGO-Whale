@@ -782,26 +782,6 @@ func (s *EquipSystem) removeWeaponDependentBuffsOnUnequip(player *world.PlayerIn
 	if player.HasBuff(91) {
 		handler.RemoveBuffAndRevert(player, 91, s.deps)
 	}
-	if player.HasBuff(155) {
-		handler.RemoveBuffAndRevert(player, 155, s.deps)
-		player.BraveSpeed = 0
-		s.sendWeaponBraveClearToAll(player)
-	}
-}
-
-func (s *EquipSystem) sendWeaponBraveClearToAll(player *world.PlayerInfo) {
-	if player.Session != nil {
-		sendBravePacket(player.Session, player.CharID, 0, 0)
-	}
-	if s.deps == nil || s.deps.World == nil {
-		return
-	}
-	nearby := s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, player.SessionID, player.ShowID)
-	for _, other := range nearby {
-		if other.CharID != player.CharID {
-			sendBravePacket(other.Session, player.CharID, 0, 0)
-		}
-	}
 }
 
 func (s *EquipSystem) countEquippedHasteItems(player *world.PlayerInfo) int {

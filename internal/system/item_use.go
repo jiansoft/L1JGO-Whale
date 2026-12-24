@@ -222,6 +222,11 @@ func (s *ItemUseSystem) UseConsumable(sess *net.Session, player *world.PlayerInf
 		// 萬能藥（40033-40038）：永久 +1 對應屬性（Java: PanaceaStr/Con/Dex/Int/Wis/Cha）
 		consumed = s.useElixir(sess, player, invItem.ItemID, elixirStat(player))
 	} else if itemInfo.FoodVolume > 0 || plainFoods[invItem.ItemID] {
+		dish, isDish := dishEffect(invItem.ItemID)
+		if isDish && slotOf(dish.SkillID) == soupSlot && player.Food < soupMinFood {
+			handler.SendServerMessageArgs(sess, 74, invItem.Name) // %0 無法使用
+			return false
+		}
 		// Java: foodvolume1 = item.getFoodVolume() / 10; if <= 0 then 5
 		addFood := int16(itemInfo.FoodVolume / 10)
 		if addFood <= 0 {
@@ -245,9 +250,8 @@ func (s *ItemUseSystem) UseConsumable(sess *net.Session, player *world.PlayerInf
 		if invItem.ItemID == floatingEyeMeat && !player.HasBuff(skillStatusFloatingEye) {
 			player.AddBuff(&world.ActiveBuff{SkillID: skillStatusFloatingEye}) // 看得穿黑色藥水，效果沒有時限
 		}
-		// 料理 buff（Java: L1Cooking.useCookingItem）
-		if cb, ok := cookingBuffMap[invItem.ItemID]; ok {
-			s.applyCookingBuff(sess, player, cb)
+		if isDish {
+			s.eatDish(sess, player, dish)
 		}
 		consumed = true
 	} else {

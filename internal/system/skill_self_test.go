@@ -27,7 +27,6 @@ func TestSkillStormWalkUsesJavaBraveConflictsWithoutRemovingStrengthBuff(t *test
 		52,  // HOLY_WALK
 		101, // MOVING_ACCELERATION
 		150, // WIND_WALK
-		155, // FIRE_BLESS
 		186, // BLOODLUST
 		handler.SkillStatusBrave,
 		handler.SkillStatusElfBrave,
@@ -54,7 +53,6 @@ func TestSkillStormWalkUsesJavaBraveConflictsWithoutRemovingStrengthBuff(t *test
 		52,
 		101,
 		150,
-		155,
 		186,
 		handler.SkillStatusBrave,
 		handler.SkillStatusElfBrave,

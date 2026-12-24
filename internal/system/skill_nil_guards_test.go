@@ -37,9 +37,6 @@ func TestSkillEntryPointsIgnoreIncompleteArguments(t *testing.T) {
 	if shapeChangeProbability(nil, 1, 1) || hasPolymorphControlRing(nil) {
 		t.Error("沒有施法者不可變身成功")
 	}
-	if fireBlessWeaponAllowed(nil, nil) || fireBlessWeaponAllowed(player, nil) {
-		t.Error("缺少玩家或道具表不可附魔")
-	}
 	if canTurnUndeadNpc(nil) || canTurnUndeadNpc(&world.NpcInfo{UndeadType: 2}) {
 		t.Error("非不死系不可被 Turn Undead")
 	}

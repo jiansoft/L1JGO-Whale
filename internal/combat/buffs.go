@@ -34,13 +34,13 @@ var dragonEyeExclusions = []int{6683, 6684, 6685, 6686, 6687, 6688, 6689}
 // buffDefs 照搬 BUFF_DEFS；空結構代表只有計時器的旗標型 buff。
 var buffDefs = map[int]BuffEffect{
 	// ==================== 法師（1-80） ====================
-	3:  {AC: -2, Exclusions: []int{24, 21}}, // 保護罩
-	21: {AC: -3, Exclusions: []int{3, 24}},  // 鎧甲護持
-	24: {AC: -3, Exclusions: []int{3, 21}},  // 暗影之盾
+	3:  {AC: -2, Exclusions: []int{24, 21, 159}}, // 保護罩
+	21: {AC: -3, Exclusions: []int{3, 24}},       // 鎧甲護持
+	24: {AC: -3, Exclusions: []int{3, 21}},       // 暗影之盾
 
-	8:  {DmgMod: 1, HitMod: 1, Exclusions: []int{12, 48}}, // 神聖武器
-	12: {DmgMod: 2, HitMod: 2, Exclusions: []int{8, 48}},  // 武器強化
-	48: {DmgMod: 3, HitMod: 3, Exclusions: []int{8, 12}},  // 祝福武器
+	8:  {DmgMod: 1, HitMod: 1, Exclusions: []int{12, 48}}, // 神聖武器：對不死系另外加傷，見 system.meleeOnNpc
+	12: {DmgMod: 2, Exclusions: []int{8, 48}},             // 擬似魔法武器
+	48: {DmgMod: 2, HitMod: 2, Exclusions: []int{8, 12}},  // 祝福魔法武器
 
 	14: {}, // 負重強化
 	20: {}, // 闇盲咒術
@@ -61,9 +61,9 @@ var buffDefs = map[int]BuffEffect{
 
 	47: {DmgMod: -5, HitMod: -1}, // 弱化術
 
-	50: {Paralyzed: true},                                      // 冰矛圍籬
-	52: {BraveSpeed: 4, Exclusions: []int{101, 150, 155, 186}}, // 神聖疾走
-	54: {MoveSpeed: moveHaste, Exclusions: []int{43, 29, 76}},  // 強力加速術
+	50: {Paralyzed: true},                                     // 冰矛圍籬
+	52: {BraveSpeed: 4, Exclusions: []int{101, 150, 186}},     // 神聖疾走
+	54: {MoveSpeed: moveHaste, Exclusions: []int{43, 29, 76}}, // 強力加速術
 
 	55: {HitMod: 2, DmgMod: 5, AC: 10}, // 狂暴術
 	56: {DmgMod: -6, AC: 12},           // 疾病術
@@ -88,32 +88,31 @@ var buffDefs = map[int]BuffEffect{
 	98: {},                // 附加劇毒
 	99: {MR: 5},           // 影之防護
 
-	101: {BraveSpeed: 4, Exclusions: []int{52, 150, 155, 186, 1000, 1016}}, // 行走加速
-	102: {},                                                                // 燃燒鬥志
-	103: {},                                                                // 暗黑盲咒
-	104: {},                                                                // 毒性抵抗
-	105: {},                                                                // 雙重破壞
-	106: {Dodge: 5},                                                        // 暗影閃避：畫面顯示迴避 +50%
-	107: {DmgMod: 5},                                                       // 暗影之牙
-	112: {},                                                                // 破壞盔甲
+	101: {BraveSpeed: 4, Exclusions: []int{52, 150, 186, 1000, 1016}}, // 行走加速
+	102: {},                                                           // 燃燒鬥志
+	103: {},                                                           // 暗黑盲咒
+	104: {},                                                           // 毒性抵抗
+	105: {},                                                           // 雙重破壞
+	106: {Dodge: 5},                                                   // 暗影閃避：畫面顯示迴避 +50%
+	107: {DmgMod: 5},                                                  // 暗影之牙
+	112: {},                                                           // 破壞盔甲
 
 	// ==================== 騎士／王族（87-91, 109-118） ====================
 	87: {Paralyzed: true}, // 衝擊之暈
 	88: {},                // 增幅防禦（flat 減傷在戰鬥路徑處理）
 	89: {HitMod: 6},       // 尖刺盔甲
 	90: {},                // 堅固防護：只提高遠距離迴避，見 system.playerER
-	91: {AC: -2},          // 反擊屏障
+	91: {},                // 反擊屏障
 
 	109: {Str: 3, Exclusions: []int{42}}, // 力量提升
 	110: {Dex: 3, Exclusions: []int{26}}, // 敏捷提升
 	111: {},                              // 閃避提升：同上
 	113: {},                              // 精準目標
 
-	// 王族光環 114/115/117 無互斥（Java 可同時存在）
-	114: {HitMod: 5, DmgMod: 5}, // 激勵士氣
-	115: {AC: -8},               // 鋼鐵士氣
-	117: {},                     // 衝擊士氣
-	118: {},                     // 援護盟友
+	114: {HitMod: 5, BowHit: 5, MR: 20, Exclusions: []int{115}}, // 激勵士氣
+	115: {AC: -8, Exclusions: []int{114}},                       // 閃亮之盾
+	117: {},                                                     // 衝擊士氣
+	118: {},                                                     // 援護盟友
 
 	// ==================== 精靈（129-176） ====================
 	129: {MR: 10},                                               // 魔法防禦
@@ -123,34 +122,34 @@ var buffDefs = map[int]BuffEffect{
 	138: {FireRes: 10, WaterRes: 10, WindRes: 10, EarthRes: 10}, // 屬性防禦
 	147: {},                                                     // 單屬性防禦
 
-	148: {DmgMod: 4, Exclusions: []int{149, 156, 163, 166}},                // 火焰武器
-	149: {BowHit: 6, Exclusions: []int{148, 156, 163, 166}},                // 風之神射
-	150: {BraveSpeed: 4, Exclusions: []int{52, 101, 155, 186, 1000, 1016}}, // 風之疾走
+	148: {DmgMod: 4, Exclusions: []int{149, 155, 156, 163, 166}},      // 火焰武器
+	149: {BowHit: 6, Exclusions: []int{148, 155, 156, 163, 166}},      // 風之神射
+	150: {BraveSpeed: 4, Exclusions: []int{52, 101, 186, 1000, 1016}}, // 風之疾走
 
-	151: {AC: -6, Exclusions: []int{168}},                 // 大地防護
+	151: {AC: -6, Exclusions: []int{159, 168}},            // 大地防護
 	152: {MoveSpeed: moveSlow, Exclusions: []int{43, 54}}, // 地面障礙
 
-	155: {BraveSpeed: 1, Exclusions: []int{52, 101, 150, 186, 1000, 1016}}, // 烈炎氣息
-	156: {BowHit: 2, BowDmg: 3, Exclusions: []int{148, 149, 163, 166}},     // 暴風之眼
-	157: {Paralyzed: true},                                                 // 大地屏障
-	158: {HPR: 15},                                                         // 生命之泉
+	155: {DmgMod: 4, Exclusions: []int{148, 149, 156, 163, 166}},            // 烈炎氣息
+	156: {BowHit: 2, BowDmg: 3, Exclusions: []int{148, 149, 155, 163, 166}}, // 暴風之眼
+	157: {Paralyzed: true},                                                  // 大地屏障
+	158: {HPR: 15},                                                          // 生命之泉
 
-	159: {}, // 大地的祝福
-	160: {}, // 水之防護：同上
-	161: {}, // 封印禁地
+	159: {AC: -7, Exclusions: []int{3, 151, 168}}, // 大地的祝福
+	160: {},                                       // 水之防護：只提高遠距離迴避，見 system.playerER
+	161: {},                                       // 封印禁地
 
-	163: {DmgMod: 6, HitMod: 3, Exclusions: []int{148, 149, 156, 166}},  // 烈炎武器
-	166: {BowDmg: 5, BowHit: -1, Exclusions: []int{148, 149, 156, 163}}, // 暴風神射
-	167: {},                                                             // 風之枷鎖
+	163: {DmgMod: 6, HitMod: 3, Exclusions: []int{148, 149, 155, 156, 166}},  // 烈炎武器
+	166: {BowDmg: 5, BowHit: -1, Exclusions: []int{148, 149, 155, 156, 163}}, // 暴風神射
+	167: {},                                                                  // 風之枷鎖
 
-	168: {AC: -10, Exclusions: []int{151}}, // 鋼鐵防護
-	169: {},                                // 體能激發
-	170: {},                                // 水之生命
-	171: {},                                // 屬性之火
-	173: {},                                // 污濁之水
-	174: {},                                // 暴風一擊
-	175: {},                                // 烈焰之魂
-	176: {},                                // 能量激發
+	168: {AC: -10, Exclusions: []int{151, 159}}, // 鋼鐵防護
+	169: {},                                     // 體能激發
+	170: {},                                     // 水之生命
+	171: {},                                     // 屬性之火
+	173: {},                                     // 污濁之水
+	174: {},                                     // 暴風一擊
+	175: {},                                     // 烈焰之魂
+	176: {},                                     // 能量激發
 
 	// ==================== 龍騎士（181-195） ====================
 	181: {AC: -5}, // 龍之護鎧
@@ -158,7 +157,7 @@ var buffDefs = map[int]BuffEffect{
 	183: {AC: 10}, // 護衛毀滅
 
 	185: {MaxHP: 127, AC: -12, Exclusions: []int{190, 195}},                                          // 安塔瑞斯覺醒
-	186: {BraveSpeed: 1, Exclusions: []int{52, 101, 150, 155, 1000, 1016}},                           // 血之渴望
+	186: {BraveSpeed: 1, Exclusions: []int{52, 101, 150, 1000, 1016}},                                // 血之渴望
 	188: {Dodge: -5},                                                                                 // 恐懼無助
 	190: {MR: 30, FireRes: 30, WaterRes: 30, WindRes: 30, EarthRes: 30, Exclusions: []int{185, 195}}, // 法利昂覺醒
 	191: {},                                                                                          // 致命身軀
@@ -167,15 +166,15 @@ var buffDefs = map[int]BuffEffect{
 
 	// ==================== 幻術師（201-220） ====================
 	201: {Dodge: 5},                                      // 鏡像
-	204: {DmgMod: 4, HitMod: 4},                          // 幻覺：歐吉
+	204: {DmgMod: 4, HitMod: 4, BowDmg: 4, BowHit: 4},    // 幻覺：歐吉
 	206: {MPR: 2},                                        // 專注
 	209: {SP: 2},                                         // 幻覺：巫妖
-	211: {HPR: 5},                                        // 耐力
+	211: {},                                              // 耐力：受到的傷害 −2，見 system.applyReductionArmorDamage
 	212: {Sleeped: true},                                 // 幻想
-	214: {AC: -8},                                        // 幻覺：鑽石高崙
+	214: {AC: -20},                                       // 幻覺：鑽石高崙
 	216: {Str: 1, Con: 1, Dex: 1, Wis: 1, Intel: 1},      // 洞察
 	217: {Str: -1, Con: -1, Dex: -1, Wis: -1, Intel: -1}, // 恐慌
-	219: {DmgMod: 10, BowDmg: 10},                        // 幻覺：化身
+	219: {DmgMod: 10, BowDmg: 10},                        // 幻覺：化身，受到的傷害也多 5%，見 system.guardPlayer
 
 	// ==================== 龍副本祝福 ====================
 	4009: {HPR: 3, MPR: 3, MaxHP: 100, MaxMP: 50, EarthRes: 30, DmgMod: 1, BowDmg: 1, HitMod: 5, BowHit: 5, WeightPct: 4}, // 卡瑞的祝福
@@ -218,6 +217,7 @@ var nonCancellable = map[int]bool{
 	112: true, 208: true, // 破壞盔甲、骷髏毀壞
 	185: true, 190: true, 195: true, // 龍騎士覺醒
 	204: true, 209: true, 214: true, 219: true, // 幻術師幻覺
+	3052:  true,              // 象牙塔妙藥
 	97008: true, 97046: true, // 龍之血痕
 }
 

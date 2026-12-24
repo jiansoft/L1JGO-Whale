@@ -6,7 +6,6 @@ import (
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/data/datatest"
 	"github.com/l1jgo/server/internal/handler"
-	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
@@ -43,27 +42,10 @@ func TestUnequipWeaponRemovesWeaponDependentBuffsLikeJava(t *testing.T) {
 
 	equip.UnequipSlot(player.Session, player, world.SlotWeapon)
 
-	if player.HasBuff(91) || player.HasBuff(155) {
-		t.Fatalf("yiwei 卸下武器會解除 COUNTER_BARRIER/FIRE_BLESS，buff91=%v buff155=%v", player.GetBuff(91), player.GetBuff(155))
+	if player.HasBuff(91) || !player.HasBuff(155) {
+		t.Fatalf("卸下武器只解除反擊屏障，烈炎氣息不限武器：反擊屏障=%v 烈炎氣息=%v", player.HasBuff(91), player.HasBuff(155))
 	}
-	if player.BraveSpeed != 0 || player.AC != 10 {
-		t.Fatalf("卸下武器解除 buff 後應還原速度與 AC，BraveSpeed=%d AC=%d", player.BraveSpeed, player.AC)
+	if player.AC != 10 {
+		t.Fatalf("反擊屏障不影響防禦，AC=%d", player.AC)
 	}
-	if !hasBravePacketWithDuration(drainSkillTestPackets(player.Session), player.CharID, 0, 0) {
-		t.Fatal("解除 FIRE_BLESS 應送 S_SkillBrave(type=0,duration=0)")
-	}
-}
-
-func hasBravePacketWithDuration(packets [][]byte, objectID int32, braveType byte, duration uint16) bool {
-	for _, pkt := range packets {
-		if len(pkt) < 10 || pkt[0] != packet.S_OPCODE_SKILLBRAVE {
-			continue
-		}
-		gotID := int32(pkt[1]) | int32(pkt[2])<<8 | int32(pkt[3])<<16 | int32(pkt[4])<<24
-		gotDuration := uint16(pkt[6]) | uint16(pkt[7])<<8
-		if gotID == objectID && pkt[5] == braveType && gotDuration == duration {
-			return true
-		}
-	}
-	return false
 }

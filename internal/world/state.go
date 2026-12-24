@@ -105,7 +105,6 @@ type PlayerInfo struct {
 	DollDmgReduceRandomChance int                   // 魔法娃娃機率減傷機率百分比
 	Food                      int16                 // satiety 0-225 (225=full); sent in S_STATUS
 	FoodFullTime              int64                 // 飽食度達 225 的時刻（Unix 秒）；-1=未滿（Java: _h_time，生存吶喊用）
-	CookingID                 int32                 // 當前料理 buff 的 skill ID（0=無）；同時只能有一個
 	AccessLevel               int16                 // GM 等級（0=一般玩家, ≥200=GM）
 	PKCount                   int32                 // PK kill count
 	HellTime                  int32                 // 剩餘的地獄刑期（秒，Java: HellTime）

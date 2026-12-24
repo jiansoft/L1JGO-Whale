@@ -78,11 +78,10 @@ func TestShiningShieldOnlyProtectsCaster(t *testing.T) {
 	d.caster.ClanID, d.target.ClanID = 7, 7
 	ac := d.caster.AC
 	d.cast(d.caster, 115, 0)
-	d.cast(d.caster, 114, 0)
 	if d.caster.AC != ac-8 || !d.caster.HasBuff(115) || d.target.HasBuff(115) {
 		t.Errorf("施法者防禦 %d→%d，血盟成員有閃亮之盾=%v", ac, d.caster.AC, d.target.HasBuff(115))
 	}
-	if !d.target.HasBuff(114) {
+	if d.cast(d.caster, 114, 0); !d.target.HasBuff(114) {
 		t.Error("激勵士氣應給血盟成員")
 	}
 }

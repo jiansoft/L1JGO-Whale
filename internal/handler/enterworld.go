@@ -755,7 +755,7 @@ func sendRestoredBuffIcons(player *world.PlayerInfo, deps *Deps) {
 			continue // 長達三天，秒數放不進一般圖示的欄位
 		}
 		remainSec := uint16(buff.TicksLeft / 5)
-		if remainSec == 0 {
+		if remainSec == 0 || SendCookingIcon(sess, player, buff.SkillID, int(remainSec)) {
 			continue
 		}
 
