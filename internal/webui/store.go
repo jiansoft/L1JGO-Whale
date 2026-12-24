@@ -10,7 +10,7 @@ import (
 )
 
 // store 是唯讀資料存取層。連線層級即強制 read only，避免任何寫入。
-// 刻意不查 password_hash、warehouse_password 與 IP。
+// 刻意不查 password_hash、warehouse_password 與登入 IP。
 type store struct{ pool *pgxpool.Pool }
 
 func newStore(ctx context.Context, dsn string) (*store, error) {

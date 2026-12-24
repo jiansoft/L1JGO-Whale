@@ -291,8 +291,9 @@
   </div>
   <form method="post" action="/characters/{{.ID}}/ban">
     <input type="hidden" name="ban" value="{{if .C.Banned}}0{{else}}1{{end}}">
-    <p>{{if .C.Banned}}解除後，這個帳號的所有角色都可以重新登入。{{else}}封鎖後，這個帳號的所有角色都不能登入；正在線上的話，幾秒內會存檔並斷線。{{end}}</p>
+    <p>{{if .C.Banned}}解除後，這個帳號的所有角色都可以重新登入。如果也封鎖了 IP，請到<a href="/ipbans">封鎖 IP</a> 另外解除。{{else}}封鎖後，這個帳號的所有角色都不能登入；正在線上的話，幾秒內會存檔並斷線。{{end}}</p>
     <div class="form-grid">
+      {{if not .C.Banned}}<label class="wide f-check"><input type="checkbox" name="with_ip" value="1"> 一併封鎖最後登入的 IP（同一個 IP 的其他人也會進不來）</label>{{end}}
       <label class="wide">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
     </div>
     <div class="modal-actions">

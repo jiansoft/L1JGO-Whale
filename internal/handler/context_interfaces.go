@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/ipban"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
@@ -362,6 +363,8 @@ type WorldLeaver interface {
 type SessionManager interface {
 	// KickAccount 讓一個帳號的所有連線斷線，回傳斷了幾條。
 	KickAccount(account string) int
+	// BlockIPs 更新封鎖的 IP：新連線直接拒絕，已經連上的斷線。回傳斷了幾條。
+	BlockIPs(list ipban.List) int
 }
 
 // ShutdownManager 倒數關閉伺服器；由 system.ShutdownSystem 實作。

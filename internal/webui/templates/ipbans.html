@@ -1,0 +1,70 @@
+{{define "content"}}{{with .Data}}
+<div class="page-head">
+  <div>
+    <h1>封鎖 IP</h1>
+    <div class="page-sub">名單內的 IP 連不進遊戲；已經連上的約 5 秒內斷線，在線上的角色會先存檔</div>
+  </div>
+  <button type="button" class="open-dlg danger" data-dialog="ipban-dlg">＋ 封鎖 IP</button>
+</div>
+
+{{if and .Message (not .Retry)}}<p class="flash {{if .OK}}ok{{else}}bad{{end}}" role="{{if .OK}}status{{else}}alert{{end}}">{{.Message}}</p>{{end}}
+
+<section class="card">
+  <table class="bans">
+    <thead>
+      <tr><th>IP</th><th>原因</th><th></th></tr>
+    </thead>
+    <tbody>
+      {{range .Rows}}
+      <tr>
+        <td><b>{{.IP}}</b></td>
+        <td>{{if .Reason}}{{.Reason}}<br>{{end}}<small class="mut">{{.BannedBy}} · {{.CreatedAt.Local.Format "2006-01-02 15:04"}}</small></td>
+        <td><button type="button" class="open-dlg" data-unban="{{.IP}}">解除封鎖</button></td>
+      </tr>
+      {{else}}
+      <tr><td colspan="3" class="mut">目前沒有封鎖的 IP</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</section>
+
+<dialog class="modal" id="ipban-dlg" aria-labelledby="ipban-title" {{if .Retry}}data-open{{end}}>
+  <div class="modal-head">
+    <h2 id="ipban-title" tabindex="-1" autofocus>封鎖 IP</h2>
+    <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
+  </div>
+  {{if .Retry}}<p class="flash bad" role="alert">{{.Message}}</p>{{end}}
+  <form method="post" action="/ipbans">
+    <input type="hidden" name="ban" value="1">
+    <p>可以輸入單一 IP（1.2.3.4）、整段（1.2.3.*）或 CIDR（1.2.3.0/24）。同一個 IP 的所有人都會進不來，例如同一間網咖。</p>
+    <div class="form-grid">
+      <label class="wide">IP<input type="text" name="ip" value="{{.IP}}" autocomplete="off" required></label>
+      <label class="wide">原因（選填）<input type="text" name="reason" value="{{.Reason}}" maxlength="100"></label>
+      <label class="wide">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" data-close>取消</button>
+      <button type="submit">確定封鎖</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="unban-dlg" aria-labelledby="unban-title">
+  <div class="modal-head">
+    <h2 id="unban-title" tabindex="-1" autofocus>解除封鎖</h2>
+    <button type="button" class="modal-x" data-close aria-label="關閉">×</button>
+  </div>
+  <form method="post" action="/ipbans">
+    <input type="hidden" name="ip">
+    <p>解除後，<b data-unban-show></b> 可以重新連線。</p>
+    <div class="form-grid">
+      <label class="wide">管理密碼<input type="password" name="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" data-close>取消</button>
+      <button type="submit">確定解除</button>
+    </div>
+  </form>
+</dialog>
+<script src="/admin.js" defer></script>
+{{end}}{{end}}

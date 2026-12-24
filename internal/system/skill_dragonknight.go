@@ -124,7 +124,7 @@ func (s *SkillSystem) applyDragonKnightFreezeAttackEffect(caster, target *world.
 	if checkDragonKnightDebuffSuccess(caster, target, skill) {
 		s.applyFreezingBreathFreeze(caster, target, skill)
 	}
-	s.revealInvisibleTarget(target)
+	s.CancelInvisibility(target)
 }
 
 func (s *SkillSystem) applyFreezingBreathFreeze(caster, target *world.PlayerInfo, skill *data.SkillInfo) {
@@ -401,10 +401,8 @@ func (s *SkillSystem) applyFoeSlayerPlayerDamage(sess *net.Session, caster, targ
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)
 	}
-	target.HP -= damage
-	target.Dirty = true
+	hurtPlayer(s.deps, target, damage)
 	if target.HP <= 0 {
-		target.HP = 0
 		if s.deps.Death != nil {
 			s.deps.Death.KillPlayerBy(target, caster)
 		}

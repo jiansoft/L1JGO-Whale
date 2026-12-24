@@ -27,6 +27,19 @@
   }
 })();
 
+// 封鎖 IP：解除視窗顯示所選的那一筆。
+(() => {
+  const dialog = document.getElementById("unban-dlg");
+  if (!dialog) return;
+  for (const button of document.querySelectorAll("[data-unban]")) {
+    button.addEventListener("click", () => {
+      dialog.querySelector("[name=ip]").value = button.dataset.unban;
+      dialog.querySelector("[data-unban-show]").textContent = button.dataset.unban;
+      dialog.showModal();
+    });
+  }
+})();
+
 // 道具流向：補回視窗顯示所選的那一筆。
 (() => {
   const dialog = document.getElementById("restore-dlg");

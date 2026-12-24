@@ -204,6 +204,9 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	// 5. S_PUT_OBJECT (opcode 87) — 自己角色外觀（支援變身 GFX）
 	sendOwnCharPack(sess, ch, player.CurrentWeapon, PlayerGfx(player))
+	if player.Invisible { // 穿著隱身斗篷登入
+		SendInvisible(sess, player.CharID, true)
+	}
 
 	// 6. S_MAGIC_STATUS (opcode 37) — SP/MR（含裝備 + buff）
 	sendMagicStatus(sess, byte(player.SP), uint16(player.MR))
@@ -269,9 +272,13 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// --- 發送附近玩家（AOI）+ 封鎖格子 + 填入 Known ---
 	nearby := deps.World.GetNearbyPlayersInShow(ch.X, ch.Y, ch.MapID, sess.ID, player.ShowID)
 	for _, other := range nearby {
-		SendPutObject(sess, other)
-		player.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
-		SendPutObject(other.Session, player)
+		if player.CanSee(other) {
+			SendPutObject(sess, other)
+			player.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
+		}
+		if other.CanSee(player) {
+			SendPutObject(other.Session, player)
+		}
 	}
 
 	// --- 發送附近 NPC + 封鎖格子 + 填入 Known ---

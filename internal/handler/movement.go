@@ -180,12 +180,8 @@ func HandleMove(sess *net.Session, r *packet.Reader, deps *Deps) {
 		}
 	}
 
-	// 廣播移動封包 + 格子封鎖（匹配 Java C_MoveChar: broadcastPacketAll）。
-	// 只做 1 次 GetNearbyPlayers 查詢（原本 16 次）。
-	// 玩家進出視野由 VisibilitySystem（Phase 3, 每 400ms）獨立處理。
-	nearby := ws.GetNearbyPlayersInShow(destX, destY, player.MapID, sess.ID, player.ShowID)
-	data := BuildMoveObject(player.CharID, curX, curY, heading)
-	BroadcastToPlayers(nearby, data)
+	// 廣播移動封包；玩家進出視野由 VisibilitySystem（Phase 3, 每 400ms）獨立處理。
+	broadcastFrom(ws, player, BuildMoveObject(player.CharID, curX, curY, heading))
 }
 
 // rejectMove 碰撞拒絕：回彈玩家位置 + 重發所有附近實體。
@@ -208,6 +204,9 @@ func rejectMove(sess *net.Session, player *world.PlayerInfo, ws *world.State, de
 	// 3. 重發所有附近玩家 + 封鎖格子 + 填入 Known
 	nearbyPlayers := ws.GetNearbyPlayersInShow(px, py, player.MapID, sess.ID, player.ShowID)
 	for _, other := range nearbyPlayers {
+		if !player.CanSee(other) {
+			continue
+		}
 		SendPutObject(sess, other)
 		if player.Known != nil {
 			player.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
@@ -322,10 +321,7 @@ func HandleChangeDirection(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 	deps.World.ChangePlayerHeading(player, heading)
 
-	// 廣播方向變更給附近玩家
-	nearby := deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, sess.ID, player.ShowID)
-	chData := BuildChangeHeading(player.CharID, heading)
-	BroadcastToPlayers(nearby, chData)
+	broadcastFrom(deps.World, player, BuildChangeHeading(player.CharID, heading))
 }
 
 // decodeMoveHeading 把 C_MOVE 的 heading 位元組轉成 0～7：明文直接使用，

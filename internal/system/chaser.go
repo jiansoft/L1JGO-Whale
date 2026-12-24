@@ -108,8 +108,7 @@ func chaserHit(player *world.PlayerInfo, targetID int32, deps *handler.Deps) boo
 	handler.BroadcastToPlayers(nearby, buildEffectLocation(target.X, target.Y, chaser.gfx))
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(target.CharID, 2))
 	if hurt := min(dmg, target.HP-1); hurt > 0 {
-		target.HP -= hurt
-		target.Dirty = true
+		hurtPlayer(deps, target, hurt)
 		handler.SendHpUpdate(target.Session, target)
 	}
 	return true

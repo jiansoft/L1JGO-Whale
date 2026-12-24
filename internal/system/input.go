@@ -7,6 +7,7 @@ import (
 	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/ipban"
 	"github.com/l1jgo/server/internal/itemflow"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -211,9 +212,20 @@ drain:
 
 // KickAccount 讓一個帳號的所有連線斷線（包含停在選角畫面的），回傳斷了幾條。
 // 存檔與下線由之後的斷線流程處理。
-func (s *InputSystem) KickAccount(account string) (kicked int) {
+func (s *InputSystem) KickAccount(account string) int {
+	return s.kick(func(sess *net.Session) bool { return sess.AccountName == account })
+}
+
+// BlockIPs 更新封鎖的 IP：新連線直接拒絕，已經連上的斷線，回傳斷了幾條。
+func (s *InputSystem) BlockIPs(list ipban.List) int {
+	s.netServer.SetBannedIPs(list)
+	return s.kick(func(sess *net.Session) bool { return list.Contains(sess.IP) })
+}
+
+// kick 讓符合條件的連線斷線。
+func (s *InputSystem) kick(match func(*net.Session) bool) (kicked int) {
 	s.store.ForEach(func(sess *net.Session) {
-		if sess.AccountName != account || sess.IsClosed() {
+		if sess.IsClosed() || !match(sess) {
 			return
 		}
 		if sess.State() == packet.StateInWorld {

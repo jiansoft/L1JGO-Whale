@@ -202,7 +202,7 @@ func (s *SkillSystem) resurrectPlayer(target *world.PlayerInfo, caster *world.Pl
 
 	nearbyTarget := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
 	for _, viewer := range nearbyTarget {
-		if viewer.SessionID != target.SessionID {
+		if viewer.SessionID != target.SessionID && viewer.CanSee(target) {
 			handler.SendPutObject(viewer.Session, target)
 		}
 	}

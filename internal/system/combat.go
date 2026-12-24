@@ -350,11 +350,7 @@ func (s *CombatSystem) reflectNpcCounterBarrierDamageToPlayerLikeJava(player *wo
 	}
 
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, 2))
-	player.HP -= cbDmg
-	if player.HP < 0 {
-		player.HP = 0
-	}
-	player.Dirty = true
+	hurtPlayer(s.deps, player, cbDmg)
 	handler.SendHpUpdate(player.Session, player)
 	if player.HP <= 0 && s.deps.Death != nil {
 		s.deps.Death.KillPlayer(player)

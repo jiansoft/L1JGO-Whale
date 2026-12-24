@@ -111,10 +111,8 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 		return
 	}
 
-	target.HP -= int32(damage)
-	target.Dirty = true
+	hurtPlayer(s.deps, target, int32(damage))
 	if target.HP <= 0 {
-		target.HP = 0
 		// 守衛擊殺：PK count -1 + 清除通緝（Java L1PcInstance:7393）
 		if npc.Impl == "L1Guard" && target.PKCount > 0 {
 			target.PKCount--
@@ -180,10 +178,8 @@ func (s *NpcAISystem) npcRangedAttack(npc *world.NpcInfo, target *world.PlayerIn
 		return
 	}
 
-	target.HP -= int32(damage)
-	target.Dirty = true
+	hurtPlayer(s.deps, target, int32(damage))
 	if target.HP <= 0 {
-		target.HP = 0
 		// 守衛擊殺：PK count -1 + 清除通緝（Java L1PcInstance:7393）
 		if npc.Impl == "L1Guard" && target.PKCount > 0 {
 			target.PKCount--
@@ -297,10 +293,8 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 				npc.X, npc.Y, target.X, target.Y)
 			handler.BroadcastToPlayers(nearby, skillAtkData)
 
-			target.HP -= int32(damage)
-			target.Dirty = true
+			hurtPlayer(s.deps, target, int32(damage))
 			if target.HP <= 0 {
-				target.HP = 0
 				s.deps.Death.KillPlayer(target)
 				npc.AggroTarget = 0
 				return true
@@ -383,13 +377,11 @@ func (s *NpcAISystem) npcAreaMagic(npc *world.NpcInfo, skill *data.SkillInfo, le
 		damage := max(1, int32(s.deps.Scripting.CalcSkillDamage(npcSkillContextOn(npc, p, skill)).Damage))
 		damage = applyNpcMagicLeverageLikeJava(damage, leverage)
 		damage = applyDragonEyeMagicDamageReductionLikeYiwei(p, damage, world.RandInt(100), nearby)
-		p.HP -= damage
-		p.Dirty = true
+		hurtPlayer(s.deps, p, damage)
 		if p.HP > 0 {
 			sendHPUpdate(p.Session, p.HP, p.MaxHP)
 			continue
 		}
-		p.HP = 0
 		s.deps.Death.KillPlayer(p)
 		if p.SessionID == npc.AggroTarget {
 			npc.AggroTarget = 0

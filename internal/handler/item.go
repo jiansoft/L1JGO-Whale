@@ -149,7 +149,7 @@ func HandlePickupItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 	_ = r.ReadD() // count（全撿）
 
 	player := deps.World.GetBySession(sess.ID)
-	if player == nil {
+	if player == nil || isSkillInvisible(player) { // 隱身中不能撿道具（Java: C_PickUpItem）
 		return
 	}
 

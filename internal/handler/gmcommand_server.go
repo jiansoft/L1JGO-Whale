@@ -3,11 +3,14 @@ package handler
 import (
 	"context"
 	"errors"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/l1jgo/server/internal/ipban"
 	"github.com/l1jgo/server/internal/net"
+	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
@@ -90,19 +93,14 @@ func gmBan(sess *net.Session, player *world.PlayerInfo, args []string, ban bool,
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	account, err := banTarget(ctx, args[0], deps)
+	row, err := banTarget(ctx, args[0], deps)
 	if err == nil {
-		err = deps.AccountRepo.SetBanned(ctx, account, ban)
+		err = deps.AccountRepo.SetBanned(ctx, row.Name, ban)
 	}
-	if reason, ok := errors.AsType[banRefused](err); ok {
-		gmMsg(sess, "\\f3"+string(reason))
+	if banFailed(sess, err, deps) {
 		return
 	}
-	if err != nil {
-		deps.Log.Error("更新帳號封鎖狀態失敗", zap.Error(err))
-		gmMsg(sess, "\\f3資料庫錯誤，沒有變更")
-		return
-	}
+	account := row.Name
 	deps.Log.Info("GM 更新封鎖", zap.String("gm", player.Name), zap.String("target", args[0]), zap.String("account", account), zap.Bool("banned", ban))
 	if !ban {
 		gmMsgf(sess, "已解除封鎖帳號 %s", account)
@@ -114,17 +112,120 @@ func gmBan(sess *net.Session, player *world.PlayerInfo, args []string, ban bool,
 	gmMsgf(sess, "已封鎖帳號 %s", account)
 }
 
+// maxListedIPBans 是 .banip 一次列出的筆數，再多聊天視窗會放不下。
+const maxListedIPBans = 20
+
+// gmBanIP 封鎖 IP；沒有參數時列出名單。目標可以是 IP，也可以是角色名稱或帳號（用最後登入的 IP，不必在線上）。
+// 只寫資料庫，由 system.BanWatchSystem 在幾秒內套用。
+func gmBanIP(sess *net.Session, player *world.PlayerInfo, args []string, deps *Deps) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if len(args) == 0 {
+		gmListIPBans(ctx, sess, deps)
+		return
+	}
+	ip, err := banIPTarget(ctx, args[0], deps)
+	if err == nil {
+		err = deps.IPBans.Add(ctx, ip, strings.Join(args[1:], " "), player.Name)
+	}
+	if banFailed(sess, err, deps) {
+		return
+	}
+	deps.Log.Info("GM 封鎖 IP", zap.String("gm", player.Name), zap.String("target", args[0]), zap.Stringer("ip", ip))
+	gmMsgf(sess, "已封鎖 IP %s，幾秒內生效", ipban.Text(ip))
+}
+
+func gmUnbanIP(sess *net.Session, player *world.PlayerInfo, args []string, deps *Deps) {
+	if len(args) != 1 {
+		gmMsg(sess, "\\f3用法: .unbanip <IP>")
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ip, err := ipban.Parse(args[0])
+	if err != nil {
+		gmMsg(sess, "\\f3"+err.Error())
+		return
+	}
+	removed, err := deps.IPBans.Remove(ctx, ip)
+	if err == nil && !removed {
+		err = banRefused("這個 IP 沒有被封鎖，輸入 .banip 可以看名單")
+	}
+	if banFailed(sess, err, deps) {
+		return
+	}
+	deps.Log.Info("GM 解除封鎖 IP", zap.String("gm", player.Name), zap.Stringer("ip", ip))
+	gmMsgf(sess, "已解除封鎖 IP %s，幾秒內生效", ipban.Text(ip))
+}
+
+func gmListIPBans(ctx context.Context, sess *net.Session, deps *Deps) {
+	bans, err := deps.IPBans.List(ctx)
+	if banFailed(sess, err, deps) {
+		return
+	}
+	gmMsgf(sess, "封鎖的 IP 共 %d 筆。用法: .banip <IP|角色名|帳號> [原因]  /  .unbanip <IP>", len(bans))
+	for _, b := range bans[:min(len(bans), maxListedIPBans)] {
+		gmMsgf(sess, "%s  %s  %s  %s", ipban.Text(b.IP), b.CreatedAt.Format("01/02 15:04"), b.BannedBy, b.Reason)
+	}
+	if len(bans) > maxListedIPBans {
+		gmMsgf(sess, "只列出最新的 %d 筆", maxListedIPBans)
+	}
+}
+
+// banIPTarget 找出要封鎖的 IP。線上的 GM 也在範圍內時拒絕，避免把自己鎖在外面
+// （例如伺服器在 Docker 裡，所有人的來源 IP 都相同）。
+func banIPTarget(ctx context.Context, target string, deps *Deps) (netip.Prefix, error) {
+	ip, err := ipban.Parse(target)
+	if errors.Is(err, ipban.ErrTooBroad) {
+		return ip, banRefused(err.Error())
+	}
+	if err != nil {
+		row, err := banTarget(ctx, target, deps)
+		if err != nil {
+			return ip, err
+		}
+		var ok bool
+		if ip, ok = ipban.FromAddr(row.IP); !ok {
+			return ip, banRefused("這個帳號沒有登入紀錄，找不到 IP")
+		}
+	}
+	var gm string
+	deps.World.AllPlayers(func(p *world.PlayerInfo) {
+		if p.AccessLevel >= gmAccessLevel && (ipban.List{ip}).Contains(p.Session.IP) {
+			gm = p.Name
+		}
+	})
+	if gm != "" {
+		return ip, banRefused("線上的 GM " + gm + " 也使用這個 IP，不能封鎖")
+	}
+	return ip, nil
+}
+
+// banFailed 把沒有成功的原因告訴 GM；沒有錯誤時回傳 false。
+func banFailed(sess *net.Session, err error, deps *Deps) bool {
+	if err == nil {
+		return false
+	}
+	if reason, ok := errors.AsType[banRefused](err); ok {
+		gmMsg(sess, "\\f3"+string(reason))
+		return true
+	}
+	deps.Log.Error("更新封鎖名單失敗", zap.Error(err))
+	gmMsg(sess, "\\f3資料庫錯誤，沒有變更")
+	return true
+}
+
 // banRefused 是不能封鎖的原因，直接顯示給 GM。
 type banRefused string
 
 func (r banRefused) Error() string { return string(r) }
 
 // banTarget 找出要封鎖的帳號：先當角色名稱找，找不到再當帳號。GM 的帳號會被拒絕。
-func banTarget(ctx context.Context, name string, deps *Deps) (string, error) {
+func banTarget(ctx context.Context, name string, deps *Deps) (*persist.AccountRow, error) {
 	account, gm := strings.ToLower(name), false
 	char, err := deps.CharRepo.LoadByName(ctx, name)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if char != nil {
 		account, gm = char.AccountName, char.AccessLevel >= gmAccessLevel
@@ -132,11 +233,11 @@ func banTarget(ctx context.Context, name string, deps *Deps) (string, error) {
 	row, err := deps.AccountRepo.Load(ctx, account)
 	switch {
 	case err != nil:
-		return "", err
+		return nil, err
 	case row == nil:
-		return "", banRefused("找不到角色或帳號: " + name)
+		return nil, banRefused("找不到角色或帳號: " + name)
 	case gm || row.AccessLevel >= gmAccessLevel:
-		return "", banRefused("不能對 GM 使用")
+		return nil, banRefused("不能對 GM 使用")
 	}
-	return account, nil
+	return row, nil
 }

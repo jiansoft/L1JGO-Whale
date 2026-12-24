@@ -44,31 +44,13 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 		// Java 參考: L1SkillUse.detection() — 移除 buff 60（隱身術）和 97（暗影閃避）
 		// 注意: Java 會跳過 GM 隱身（isGmInvis）。
 		for _, tgt := range nearby {
-			if tgt.CharID == player.CharID {
-				continue
-			}
-			if isGMInvisible(tgt) {
-				continue
-			}
-			if tgt.HasBuff(60) || tgt.HasBuff(97) {
-				s.removeBuffAndRevert(tgt, 60)
-				s.removeBuffAndRevert(tgt, 97)
-				// 通知被揭示者：你不再隱身
-				handler.SendInvisible(tgt.Session, tgt.CharID, false)
-				// 向附近玩家廣播角色出現（讓被揭示者重新顯示在其他人畫面上）
-				nearbyOfTarget := s.deps.World.GetNearbyPlayersInShow(tgt.X, tgt.Y, tgt.MapID, 0, tgt.ShowID)
-				for _, viewer := range nearbyOfTarget {
-					if viewer.CharID != tgt.CharID {
-						handler.SendPutObject(viewer.Session, tgt)
-					}
-				}
+			if tgt.CharID != player.CharID && !isGMInvisible(tgt) {
+				s.CancelInvisibility(tgt)
 			}
 		}
 		// 施法者自己若在隱身中也會被揭示
-		if !isGMInvisible(player) && (player.HasBuff(60) || player.HasBuff(97)) {
-			s.removeBuffAndRevert(player, 60)
-			s.removeBuffAndRevert(player, 97)
-			handler.SendInvisible(sess, player.CharID, false)
+		if !isGMInvisible(player) {
+			s.CancelInvisibility(player)
 		}
 		if s.deps.Trap != nil {
 			s.deps.Trap.DetectTraps(sess, player)
@@ -91,13 +73,7 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 		}
 		// 通知施法者已隱身
 		handler.SendInvisible(sess, player.CharID, true)
-		// 從附近所有玩家畫面移除（Java: S_RemoveObject）
-		removeData := handler.BuildRemoveObject(player.CharID)
-		for _, viewer := range nearby {
-			if viewer.CharID != player.CharID {
-				viewer.Session.Send(removeData)
-			}
-		}
+		handler.HideFromOthers(s.deps.World, player)
 
 	case 97: // 暗隱術 — 黑妖隱形（與 60 同分支），duration 由 yaml buff_duration 決定
 		// Java `L1SkillUse2.java:2511-2514` 把 INVISIBILITY 與 BLIND_HIDING 放在同一個 if：
@@ -105,12 +81,7 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 		// Go buff 屬性走 applyBuffEffect（combat/buffs.go 的 97: Invisible + yaml 32s），
 		// 此處只需補 self-packet 與 RemoveObject 廣播；否則施法者 UI 不切換、附近玩家畫面不移除。
 		handler.SendInvisible(sess, player.CharID, true)
-		removeData97 := handler.BuildRemoveObject(player.CharID)
-		for _, viewer := range nearby {
-			if viewer.CharID != player.CharID {
-				viewer.Session.Send(removeData97)
-			}
-		}
+		handler.HideFromOthers(s.deps.World, player)
 
 	case 78: // 絕對屏障 — 免疫所有傷害，停止 HP/MP 回復
 		// Java: 攻擊/施法/使用道具/裝備武器時解除；移動時不解除

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -101,6 +102,8 @@ type fakeWarehouse struct {
 	buffs       []buffChange
 	lost        lostItem
 	bans        []banChange
+	ips         []ipBan
+	unbanned    []netip.Prefix
 	err         error
 }
 

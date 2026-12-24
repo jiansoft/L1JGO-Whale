@@ -12,16 +12,16 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (f *fakeWarehouse) setBanned(_ context.Context, account string, banned bool) error {
+func (f *fakeWarehouse) setBanned(_ context.Context, account string, banned, withIP bool) error {
 	if f.err == nil {
-		f.bans = append(f.bans, banChange{account, banned})
+		f.bans = append(f.bans, banChange{account, banned, withIP})
 	}
 	return f.err
 }
 
 type banChange struct {
-	Account string
-	Banned  bool
+	Account        string
+	Banned, WithIP bool
 }
 
 func postBan(a *app, form url.Values) *httptest.ResponseRecorder {
@@ -34,19 +34,22 @@ func postBan(a *app, form url.Values) *httptest.ResponseRecorder {
 
 func TestEditBan(t *testing.T) {
 	for _, tt := range []struct {
-		name, ban, password string
-		err                 error
-		msg                 string
-		want                []banChange
+		name, ban, withIP, password string
+		err                         error
+		msg                         string
+		want                        []banChange
 	}{
-		{"封鎖", "1", "s3cret", nil, "banned", []banChange{{"acc", true}}},
-		{"解除", "0", "s3cret", nil, "unbanned", []banChange{{"acc", false}}},
-		{"密碼錯誤", "1", "wrong", nil, "password", nil},
-		{"資料庫錯誤", "1", "s3cret", errors.New("db"), "failed", nil},
+		{"封鎖", "1", "", "s3cret", nil, "banned", []banChange{{"acc", true, false}}},
+		{"連同 IP 封鎖", "1", "1", "s3cret", nil, "bannedip", []banChange{{"acc", true, true}}},
+		{"解除", "0", "1", "s3cret", nil, "unbanned", []banChange{{"acc", false, false}}},
+		{"密碼錯誤", "1", "", "wrong", nil, "password", nil},
+		{"資料庫錯誤", "1", "", "s3cret", errors.New("db"), "failed", nil},
+		{"沒有登入紀錄", "1", "1", "s3cret", errNoLastIP, "noip", nil},
+		{"GM 的 IP", "1", "1", "s3cret", errGMAddress, "gm", nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			wh := &fakeWarehouse{err: tt.err}
-			w := postBan(newAddApp(t, wh), url.Values{"ban": {tt.ban}, "password": {tt.password}})
+			w := postBan(newAddApp(t, wh), url.Values{"ban": {tt.ban}, "with_ip": {tt.withIP}, "password": {tt.password}})
 			if loc := w.Header().Get("Location"); w.Code != http.StatusSeeOther || loc != "/characters/7?kmsg="+tt.msg {
 				t.Fatalf("code=%d loc=%s", w.Code, loc)
 			}

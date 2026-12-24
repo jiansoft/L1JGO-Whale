@@ -368,9 +368,7 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 			s.cancelAllBuffs(target)
 		}
 		// 施法時自身也解除隱身（Java: if srcpc.isInvisble() → srcpc.delInvis()）
-		if player.Invisible {
-			s.cancelInvisibility(player)
-		}
+		s.CancelInvisibility(player)
 		if target != nil {
 			if skill.CastGfx > 0 {
 				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, skill.CastGfx))
