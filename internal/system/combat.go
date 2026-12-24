@@ -460,7 +460,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		}
 	}
 
-	arrow, ok := s.takeArrow(player)
+	arrow, ok := takeArrow(s.deps, player)
 	if !ok {
 		return nil
 	}
@@ -606,10 +606,10 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 }
 
 // takeArrow 取出並用掉一支箭；沒有箭就不能射擊，只有沙哈之弓會改射不用箭矢的魔法箭（回傳 nil, true）。
-func (s *CombatSystem) takeArrow(player *world.PlayerInfo) (*world.InvItem, bool) {
+func takeArrow(deps *handler.Deps, player *world.PlayerInfo) (*world.InvItem, bool) {
 	// 從背包找到並消耗箭矢
 	// 沙哈之弓（item_id=190）無箭時可發射魔法箭（Java: C_AttackBow "$1821" → GfxID=2349）
-	arrow := handler.FindArrow(player, s.deps)
+	arrow := handler.FindArrow(player, deps)
 	if arrow == nil {
 		if wpn := player.Equip.Weapon(); wpn != nil && wpn.ItemID == 190 { // 沙哈之弓
 			return nil, true
@@ -623,7 +623,7 @@ func (s *CombatSystem) takeArrow(player *world.PlayerInfo) (*world.InvItem, bool
 	} else {
 		handler.SendItemCountUpdate(player.Session, arrow)
 	}
-	s.deps.ItemFlow.Record(player, reasonShoot, "")
+	deps.ItemFlow.Record(player, reasonShoot, "")
 	return arrow, true
 }
 

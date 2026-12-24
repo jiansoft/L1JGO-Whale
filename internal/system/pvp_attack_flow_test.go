@@ -136,6 +136,10 @@ func TestPvPAttackRules(t *testing.T) {
 	if lost, _ := hitMany(5, pvp.HandlePvPFarAttack); lost != 0 {
 		t.Errorf("沒有箭仍扣了 %d", lost)
 	}
+	wield(t, w.deps, a, 190) // 沙哈之弓不用箭
+	if lost, _ := hitMany(30, pvp.HandlePvPFarAttack); lost <= 0 {
+		t.Error("沙哈之弓沒有箭也要能射玩家")
+	}
 	give(t, w.deps, a, 40743, 10)
 	ws.UpdatePosition(b.SessionID, sweepX+15, field, sweepMap, 0)
 	if lost, _ := hitMany(5, pvp.HandlePvPFarAttack); lost != 0 || a.Inv.FindByItemID(40743).Count != 10 {

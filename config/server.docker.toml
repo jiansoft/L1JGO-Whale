@@ -77,8 +77,8 @@ warehouse_elf_fee = 2              # 精靈倉庫提領費（秘銀數量）
 warehouse_personal_limit = 150     # 個人、精靈與角色專屬倉庫最多放幾種道具（0=不限制）
 warehouse_clan_limit = 200         # 血盟倉庫最多放幾種道具（0=不限制）
 repair_cost_per_durability = 200   # 修理費用（每點耐久金幣）
-world_chat_min_food = 6            # 世界頻道最低飽食度
-world_chat_food_cost = 5           # 世界頻道消耗飽食度
+world_chat_min_food = 6            # 世界與交易頻道最低飽食度
+world_chat_food_cost = 5           # 世界與交易頻道每次消耗的飽食度
 world_chat_min_level = 30          # 世界與交易頻道的最低等級（Java: GlobalChatLevel，0=不限制）
 whisper_min_level = 5              # 密語的最低等級（Java: WhisperChatLevel，0=不限制）
 max_exclude_list = 16              # 黑名單上限

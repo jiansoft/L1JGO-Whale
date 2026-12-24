@@ -216,18 +216,10 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	s.triggerPinkName(attacker, target)
 
 	// 消耗箭矢
-	arrow := handler.FindArrow(attacker, s.deps)
-	if arrow == nil {
-		handler.SendGlobalChat(attacker.Session, 9, "\\f3沒有箭矢。")
+	arrow, ok := takeArrow(s.deps, attacker)
+	if !ok {
 		return
 	}
-	arrowRemoved := attacker.Inv.RemoveItem(arrow.ObjectID, 1)
-	if arrowRemoved {
-		handler.SendRemoveInventoryItem(attacker.Session, arrow.ObjectID)
-	} else {
-		handler.SendItemCountUpdate(attacker.Session, arrow)
-	}
-	s.deps.ItemFlow.Record(attacker, reasonShoot, "")
 
 	damage := int32(shotAtPlayer(s.deps, attacker, target, arrow).Attack().Damage)
 	// 精準目標（skill 113）增傷（Java: L1AttackPc.java:1509-1511 + 1580-1584）：

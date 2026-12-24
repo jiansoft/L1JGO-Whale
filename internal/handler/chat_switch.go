@@ -44,6 +44,43 @@ func listens(listener, speaker *world.PlayerInfo, off bool) bool {
 	return !IsExcluded(listener, speaker.Name)
 }
 
+// payGlobalChat 檢查玩家能不能在世界或交易頻道說話，可以就扣飽食度（Java: C_Chat.chatWorld）。
+// 沉默中、等級不足或太餓都不行；GM 不受限制，也不扣飽食度。
+func payGlobalChat(sess *net.Session, player *world.PlayerInfo, deps *Deps) bool {
+	if player.AccessLevel >= 200 {
+		return true
+	}
+	cfg := &deps.Config.Gameplay
+	if player.Silenced || refuseLowLevel(sess, player, cfg.WorldChatMinLevel, 195) {
+		return false
+	}
+	if player.Food < int16(cfg.WorldChatMinFood) {
+		SendServerMessage(sess, 462) // 你太過於饑餓以致於無法談話。
+		return false
+	}
+	player.Food = max(0, player.Food-int16(cfg.WorldChatFoodCost))
+	sendPlayerStatus(sess, player)
+	return true
+}
+
+// mimicsRepeat 讓正在模仿這個玩家的變形怪跟著說同一句話（Java: C_Chat 的「怪物模仿」）。
+func mimicsRepeat(player *world.PlayerInfo, text string, chatType byte, deps *Deps) {
+	line, reach := player.Name+": "+text, int32(20) // 看得到變形怪的人都聽得到
+	if chatType == ChatShout {
+		line, reach = "<"+player.Name+"> "+text, 50
+	}
+	for _, npc := range deps.World.GetNearbyNpcsInShow(player.X, player.Y, player.MapID, player.ShowID) {
+		if !npc.Mimicking || npc.NameID != player.Name {
+			continue
+		}
+		w := packet.NewWriterWithOpcode(packet.S_OPCODE_NPCSHOUT)
+		w.WriteC(chatType)
+		w.WriteD(npc.ID)
+		w.WriteS(line)
+		BroadcastToPlayers(deps.World.GetNearbyPlayersInShowRange(npc.X, npc.Y, npc.MapID, 0, npc.ShowID, reach), w.Bytes())
+	}
+}
+
 // refuseLowLevel 在玩家等級不足時送出訊息並回傳 true；GM 不受限制。
 func refuseLowLevel(sess *net.Session, player *world.PlayerInfo, minLevel int, msg uint16) bool {
 	if int(player.Level) >= minLevel || player.AccessLevel >= 200 {

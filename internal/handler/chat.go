@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
@@ -42,6 +43,13 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
+	// 一般頻道打 $ 開頭是在交易頻道說話（Java: C_Chat，客戶端不會自己換頻道）
+	if chatType == ChatNormal && strings.HasPrefix(text, "$") {
+		if chatType, text = ChatTrade, text[1:]; text == "" {
+			return
+		}
+	}
+
 	// 浮動傷害數字開關（Java: C_Chat 攔截 "dmg" / "DMG" 切換 is_attack_view）
 	if chatType == ChatNormal && (text == "dmg" || text == "DMG") {
 		if !damageNumbersEnabled(deps) {
@@ -74,6 +82,7 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 				sendNormalChat(other.Session, speakerID(player), msg)
 			}
 		}
+		mimicsRepeat(player, text, ChatNormal, deps)
 
 	case ChatShout:
 		// Shout: wider range chat via S_SAY (opcode 81) type 2
@@ -85,22 +94,12 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 				sendShoutChat(other.Session, speakerID(player), msg, player.X, player.Y)
 			}
 		}
+		mimicsRepeat(player, text, ChatShout, deps)
 
 	case ChatWorld:
-		// Java C_ChatGlobal.java:69-88 阻擋沉默狀態 (SILENCE/AREA_OF_SILENCE/STATUS_POISON_SILENCE) 廣播，GM 不受限。
-		if player.Silenced && player.AccessLevel < 200 {
+		if !payGlobalChat(sess, player, deps) {
 			return
 		}
-		if refuseLowLevel(sess, player, deps.Config.Gameplay.WorldChatMinLevel, 195) {
-			return
-		}
-		// World/Global chat requires food and costs food (configurable)
-		if player.Food < int16(deps.Config.Gameplay.WorldChatMinFood) {
-			SendServerMessage(sess, 462) // 太餓了，不能說話
-			return
-		}
-		player.Food -= int16(deps.Config.Gameplay.WorldChatFoodCost)
-		sendPlayerStatus(sess, player)
 
 		// World/Global chat: all players via S_MESSAGE (opcode 243)
 		msg := fmt.Sprintf("[%s] %s", player.Name, text)
@@ -112,7 +111,7 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 		})
 
 	case ChatTrade:
-		if refuseLowLevel(sess, player, deps.Config.Gameplay.WorldChatMinLevel, 195) {
+		if !payGlobalChat(sess, player, deps) {
 			return
 		}
 		// Trade chat: all players via S_MESSAGE (opcode 243)
