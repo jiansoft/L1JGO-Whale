@@ -6,7 +6,7 @@ const (
 	petCollarHigher int32 = 40316
 )
 
-// isPetCollar returns true if the item is a pet collar (amulet).
-func isPetCollar(itemID int32) bool {
+// IsPetCollar 判斷是否為寵物項圈。
+func IsPetCollar(itemID int32) bool {
 	return itemID == petCollarNormal || itemID == petCollarHigher
 }

@@ -3,6 +3,7 @@ package handler_test
 // 商店、召喚戒指、料理、黑名單與登入階段封包的邊界情形。
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -340,6 +341,49 @@ func TestFurniturePlacement(t *testing.T) {
 		if deps.World.GetFurnitureNpc(chair.ObjectID) != 0 {
 			t.Fatal("再次使用應收回")
 		}
+	}
+}
+
+// 擺好的家具重啟後會回到原位；收回的不會，資料庫故障時照樣能擺。
+func TestFurnitureSurvivesRestart(t *testing.T) {
+	deps := newServerDeps(t)
+	db := connectFlowDB(t)
+	deps.Furniture = persist.NewFurnitureRepo(db)
+	p, sess := newPlayer(t, deps, 1, "甲")
+	house := deps.Houses.Get(262145)
+	p.X, p.Y, p.MapID, p.Heading = house.X1+1, house.Y1+1, house.MapID, 0
+	statue, desk := give(t, deps, p, 41383, 1), give(t, deps, p, 41384, 1)
+	if err := deps.ItemRepo.SaveInventory(t.Context(), p.CharID, p.Inv, &p.Equip); err != nil {
+		t.Fatal(err)
+	}
+	handler.HandleFurnitureUse(sess, p, statue, deps)
+	handler.HandleFurnitureUse(sess, p, desk, deps)
+	handler.HandleFurnitureUse(sess, p, desk, deps) // 收回
+	before := deps.World.GetNpc(deps.World.GetFurnitureNpc(statue.ObjectID))
+	if err := deps.Furniture.Save(t.Context(), persist.Furniture{ItemObjID: desk.ObjectID, NpcID: 999999999, MapID: 4}); err != nil {
+		t.Fatal(err)
+	}
+
+	restarted := *deps
+	restarted.World = world.NewState()
+	placed, err := handler.RestoreFurniture(t.Context(), &restarted)
+	if err != nil || placed != 1 {
+		t.Fatalf("應擺回一件，模板不存在的略過：%d %v", placed, err)
+	}
+	after := restarted.World.GetNpc(restarted.World.GetFurnitureNpc(statue.ObjectID))
+	if after == nil || after.X != before.X || after.Y != before.Y || after.MapID != before.MapID || after.NpcID != before.NpcID {
+		t.Fatalf("應回到原位：%+v", after)
+	}
+
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := handler.RestoreFurniture(canceled, &restarted); err == nil {
+		t.Fatal("讀取失敗應回傳錯誤")
+	}
+	failOn(t, db, "furniture", "DELETE")
+	handler.HandleFurnitureUse(sess, p, statue, deps)
+	if deps.World.GetFurnitureNpc(statue.ObjectID) != 0 {
+		t.Fatal("存檔失敗仍應能收回")
 	}
 }
 

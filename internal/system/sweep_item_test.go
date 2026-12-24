@@ -95,6 +95,7 @@ func allItemIDs(items *data.ItemTable) (ids []int32) {
 // 確認不會 panic，也不會讓背包出現不合理的數量。
 func TestSweepUseEveryItem(t *testing.T) {
 	w := newFullWorld(t)
+	w.deps.Mail = nil // 信紙要寫資料庫，另外在 TestLetterPaper 測
 	p := w.player(t, 1, "甲")
 	other := w.player(t, 2, "乙")
 	mob := w.npc(t, 45005, sweepX+2, sweepY+1)

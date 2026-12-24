@@ -16,14 +16,16 @@ func HandleBuySell(sess *net.Session, r *packet.Reader, deps *Deps) {
 	resultType := r.ReadC()
 	count := int(r.ReadH())
 
-	// 強化物品商店攔截（resultType 12 = S_PowerItemList type）
+	// 強化物品商店與寵物保管所共用類型 12 的清單視窗
 	if resultType == 12 {
-		player := deps.World.GetBySession(sess.ID)
-		if player != nil {
-			pNpc := deps.World.GetNpc(npcObjID)
-			if pNpc != nil {
-				handlePowerItemBuy(sess, r, count, player, pNpc, deps)
-			}
+		player, npc := deps.World.GetBySession(sess.ID), deps.World.GetNpc(npcObjID)
+		if player == nil || npc == nil {
+			return
+		}
+		if deps.PowerItems != nil && len(deps.PowerItems.Get(npc.NpcID)) > 0 {
+			handlePowerItemBuy(sess, r, count, player, npc, deps)
+		} else {
+			handlePetWithdraw(sess, r, count, player, npc, deps)
 		}
 		return
 	}

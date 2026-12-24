@@ -147,7 +147,7 @@ func TestOfflineRefundClampsAtStackLimit(t *testing.T) {
 	}
 }
 
-// 召喚中的寵物項鍊與魔法娃娃不可經由倉庫、商店或 PK 掉落離開背包。
+// 召喚中的寵物項鍊、魔法娃娃與擺著的家具，不可經由倉庫、商店、丟棄、刪除或 PK 掉落離開背包。
 func TestItemInUseCannotLeaveInventory(t *testing.T) {
 	s, deps, owner, visitor := newShopFlow(t)
 	w, wdeps := newWarehouseFlow(t)
@@ -157,6 +157,15 @@ func TestItemInUseCannotLeaveInventory(t *testing.T) {
 	w.HandleWarehouseOp(wsess, dwords(item.ObjectID, 1), opDeposit, 1, wp)
 	if total(wp, itemDagger) != 1 {
 		t.Fatal("寵物項鍊不可存入倉庫")
+	}
+	placed := give(t, wdeps, wp, itemDagger, 1)
+	wdeps.World.AddFurnitureNpc(placed.ObjectID, 9003)
+	w.HandleWarehouseOp(wsess, dwords(placed.ObjectID, 1), opDeposit, 1, wp)
+	ground := NewItemGroundSystem(wdeps)
+	ground.DropItem(wsess, wp, placed.ObjectID, 1)
+	ground.DestroyItem(wsess, wp, placed.ObjectID, 1)
+	if wp.Inv.FindByObjectID(placed.ObjectID) == nil {
+		t.Fatal("擺著的家具要先收回")
 	}
 
 	used := give(t, deps, owner, itemDagger, 1)

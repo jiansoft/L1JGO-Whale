@@ -64,7 +64,7 @@ func TestPacketBuilders(t *testing.T) {
 		{"寵物血量", 0, d32(pet.ID), func() { sendPetHpMeter(sess, pet.ID, 40, 50); sendPetHpMeter(sess, pet.ID, 1, 0) }},
 		{"召喚獸血量", 0, d32(7005), func() { sendSummonHpMeter(sess, 7005, 40, 50); sendSummonHpMeter(sess, 7005, 1, 0) }},
 		{"寵物裝備", 0, nil, func() { sendPetEquipUpdate(sess, pet, 1, 1) }},
-		{"項圈清單", 0, d32(amulet.ObjectID), func() { sendPetList(sess, []*world.InvItem{amulet}) }},
+		{"領取寵物", packet.S_OPCODE_RETRIEVE_LIST, d32(amulet.ObjectID), func() { SendPetList(sess, 7003, []PetListEntry{{amulet, "項圈"}}) }},
 		{"選擇目標", 54, d32(pet.ID), func() { sendSelectTarget(sess, pet.ID) }},
 		{"同伴移動", 0, d32(pet.ID), func() { sendCompanionMove(sess, pet.ID, 1, 2, 3) }},
 		{"攻城時間", 0, nil, func() { SendWarTime(sess, time.Date(2026, 12, 20, 20, 0, 0, 0, time.Local)) }},

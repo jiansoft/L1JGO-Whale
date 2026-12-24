@@ -134,6 +134,9 @@ type GameplayConfig struct {
 	// Warehouse
 	WarehousePersonalFee int `toml:"warehouse_personal_fee"` // adena per withdrawal
 	WarehouseElfFee      int `toml:"warehouse_elf_fee"`      // mithril count per withdrawal
+	// 倉庫最多能放幾種道具，0 代表不限制；個人上限也用在精靈倉庫與角色專屬倉庫
+	WarehousePersonalLimit int `toml:"warehouse_personal_limit"`
+	WarehouseClanLimit     int `toml:"warehouse_clan_limit"`
 
 	// Repair
 	RepairCostPerDurability int `toml:"repair_cost_per_durability"` // adena per durability point
@@ -306,6 +309,8 @@ func defaults() *Config {
 			ClanAlliance:            true,
 			WarehousePersonalFee:    30,
 			WarehouseElfFee:         2,
+			WarehousePersonalLimit:  150,
+			WarehouseClanLimit:      200,
 			RepairCostPerDurability: 200,
 			WorldChatMinFood:        6,
 			WorldChatFoodCost:       5,

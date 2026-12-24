@@ -409,6 +409,12 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 		return
 	}
 
+	// 信紙與節慶卡片
+	if isLetterPaper(invItem.ItemID) {
+		useLetterPaper(sess, r, player, invItem, deps)
+		return
+	}
+
 	// 移除家俱魔杖
 	if invItem.ItemID == furnitureWandID {
 		useFurnitureWand(player, invItem, r.ReadD(), deps)
@@ -495,7 +501,7 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 	}
 
 	// Pet collar items: summon/collect pet
-	if isPetCollar(invItem.ItemID) {
+	if IsPetCollar(invItem.ItemID) {
 		if deps.PetLife != nil {
 			deps.PetLife.UsePetCollar(sess, player, invItem)
 		}

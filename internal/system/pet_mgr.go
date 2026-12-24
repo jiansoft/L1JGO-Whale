@@ -31,46 +31,57 @@ func NewPetSystem(deps *handler.Deps) *PetSystem {
 
 // UsePetCollar 使用寵物項圈召喚寵物，或收回已召喚的寵物（切換行為）。
 func (s *PetSystem) UsePetCollar(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem) {
-	ws := s.deps.World
-
-	// 檢查此項圈是否已有寵物召喚
-	if ws.GetPetByItemObjID(invItem.ObjectID) != nil {
-		pet := ws.GetPetByItemObjID(invItem.ObjectID)
-		if pet != nil && pet.OwnerCharID == player.CharID {
-			s.CollectPet(pet, player)
-		}
-		return
+	pet := s.deps.World.GetPetByItemObjID(invItem.ObjectID)
+	if pet == nil {
+		s.summonPet(sess, player, invItem)
+	} else if pet.OwnerCharID == player.CharID {
+		s.CollectPet(pet, player)
 	}
+}
+
+// petCharisma 回傳還能分配給寵物的魅力：加上職業加成，扣掉已經帶著的寵物與召喚獸。
+// Java: C_ItemUSe.withdrawPet — 精靈 +12、騎士沒有加成、其他職業 +6。
+func (s *PetSystem) petCharisma(player *world.PlayerInfo) int {
+	charisma := int(player.Cha) - s.CalcUsedPetCost(player.CharID)
+	switch player.ClassType {
+	case 1: // 騎士
+		return charisma
+	case 2: // 精靈
+		return charisma + 12
+	default:
+		return charisma + 6
+	}
+}
+
+// summonPet 從項圈叫出寵物，回報是否成功。
+func (s *PetSystem) summonPet(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem) bool {
+	ws := s.deps.World
 
 	// 不能帶寵物的地圖也不能領出寵物（Java: C_ItemUSe.withdrawPet）
 	if !handler.MapTakesPets(player.MapID, s.deps) {
 		handler.SendServerMessage(sess, 563) // 你無法在這個地方使用
-		return
+		return false
 	}
-
-	// CHA 檢查
-	usedCost := s.CalcUsedPetCost(player.CharID)
-	availCHA := int(player.Cha) - usedCost
-	if availCHA < 6 {
-		handler.SendServerMessage(sess, 319) // "你的魅力值不夠。"
-		return
+	if s.petCharisma(player) < 6 {
+		handler.SendServerMessage(sess, 489) // 你無法一次控制那麼多寵物。
+		return false
 	}
 
 	// 從 DB 載入寵物
 	if s.deps.PetRepo == nil {
-		return
+		return false
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	petRow, err := s.deps.PetRepo.LoadByItemObjID(ctx, invItem.ObjectID)
 	if err != nil || petRow == nil {
-		return
+		return false
 	}
 
 	// 查詢 NPC 模板
 	tmpl := s.deps.Npcs.Get(petRow.NpcID)
 	if tmpl == nil {
-		return
+		return false
 	}
 
 	// 查詢寵物類型（升級資訊）
@@ -148,6 +159,7 @@ func (s *PetSystem) UsePetCollar(sess *net.Session, player *world.PlayerInfo, in
 			broadcastNpcChat(ws, pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, fmt.Sprintf("$%d", msgID))
 		}
 	}
+	return true
 }
 
 // HandlePetAction 處理寵物控制指令。
@@ -610,27 +622,8 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 		}
 	}
 
-	// CHA 檢查 — 含職業加成（Java: C_GiveItem.tamePet 第 279-297 行）
-	// 君主+6、精靈+12、法師+6、黑暗精靈+6、龍騎士+6、幻術師+6
-	// 注意：騎士（case 1）在 Java 中沒有 CHA 加成
-	charisma := int(player.Cha)
-	switch player.ClassType {
-	case 0: // 君主
-		charisma += 6
-	case 2: // 精靈
-		charisma += 12
-	case 3: // 法師
-		charisma += 6
-	case 4: // 黑暗精靈
-		charisma += 6
-	case 5: // 龍騎士
-		charisma += 6
-	case 6: // 幻術師
-		charisma += 6
-	}
-
-	usedCost := s.CalcUsedPetCost(player.CharID)
-	charisma -= usedCost
+	// CHA 檢查（Java: C_GiveItem.tamePet 第 279-297 行）
+	charisma := s.petCharisma(player)
 
 	// Java: 特殊寵物 divisor=12（需要雙倍 CHA），一般寵物 divisor=6
 	divisor := 6
@@ -639,8 +632,7 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 		divisor = 12
 	}
 
-	log.Printf("[TameNpc] CHA 計算: base=%d classBonus後=%d usedCost=%d 剩餘=%d divisor=%d petCount=%d",
-		player.Cha, charisma+usedCost, usedCost, charisma, divisor, charisma/divisor)
+	log.Printf("[TameNpc] CHA 計算: base=%d 剩餘=%d divisor=%d petCount=%d", player.Cha, charisma, divisor, charisma/divisor)
 
 	if charisma/divisor <= 0 {
 		handler.SendServerMessage(sess, 489) // 你無法一次控制那麼多寵物

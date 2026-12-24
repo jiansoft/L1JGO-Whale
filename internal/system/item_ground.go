@@ -22,7 +22,7 @@ func NewItemGroundSystem(deps *handler.Deps) *ItemGroundSystem {
 	return &ItemGroundSystem{deps: deps}
 }
 
-// refuseItemInUse 在道具正被寵物或魔法娃娃使用時通知玩家並回傳 true。
+// refuseItemInUse 在道具正被寵物、魔法娃娃使用，或家具還擺著時，通知玩家並回傳 true。
 // 這時移除道具會讓召喚出的同伴失去依附對象（Java: C_DropItem / C_TradeAddItem）。
 func refuseItemInUse(ws *world.State, sess *net.Session, charID, objectID int32) bool {
 	msgID := itemInUseMessage(ws, charID, objectID)
@@ -39,6 +39,9 @@ func itemInUseMessage(ws *world.State, charID, objectID int32) uint16 {
 	}
 	if ws.GetPetByItemObjID(objectID) != nil {
 		return 1187 // 寵物項鍊正在使用中。
+	}
+	if ws.GetFurnitureNpc(objectID) != 0 {
+		return 66 // 已經使用中。家具要先收回來
 	}
 	for _, doll := range ws.GetDollsByOwner(charID) {
 		if doll.ItemObjID == objectID {
