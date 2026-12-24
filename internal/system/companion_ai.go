@@ -83,10 +83,13 @@ func (s *CompanionAISystem) tickSummons() {
 		if sum.MapID != master.MapID {
 			if !handler.MapTakesPets(master.MapID, s.deps) {
 				sum.Status = world.SummonRest // 進不去的地圖，留在原地休息（Java: noTarget）
-				sum.AggroTarget, sum.AggroPlayerID = 0, 0
+				sum.AggroTarget = 0
 				return
 			}
 			s.summonTeleportToMaster(sum, master)
+			return
+		}
+		if len(sum.Statuses) > 0 && s.tickStatuses(summonBody(sum)) {
 			return
 		}
 
@@ -96,7 +99,6 @@ func (s *CompanionAISystem) tickSummons() {
 		case world.SummonRest:
 			// Stay in place, clear aggro
 			sum.AggroTarget = 0
-			sum.AggroPlayerID = 0
 
 		case world.SummonAggressive:
 			// Priority 1: Leash — if too far from master (>5 tiles), drop target and follow
@@ -214,21 +216,22 @@ func (s *CompanionAISystem) summonScanForTarget(sum *world.SummonInfo) {
 	}
 }
 
-// summonAttackTarget makes the summon attack its current target NPC.
+// summonAttackTarget 讓召喚獸攻擊目標，打不到就靠過去。
 func (s *CompanionAISystem) summonAttackTarget(sum *world.SummonInfo) {
 	ws := s.world
-	targetNpc := ws.GetNpc(sum.AggroTarget)
-	if !companionCanAttack(targetNpc) {
+	c := summonCompanion(sum)
+	target, ok := s.findFoe(c)
+	if !ok {
 		sum.AggroTarget = 0
 		return
 	}
 
-	if ticks := s.attackNpc(summonCompanion(sum), targetNpc); ticks > 0 {
+	if ticks := s.attackFoe(c, target); ticks > 0 {
 		sum.AttackTimer = ticks
 		return
 	}
 	if sum.MoveTimer <= 0 {
-		s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, targetNpc.X, targetNpc.Y,
+		s.companionMoveToward(sum.ID, sum.X, sum.Y, sum.MapID, sum.ShowID, target.x, target.y,
 			func(id int32, x, y int32, h int16) { ws.UpdateSummonPosition(id, x, y, h) })
 		sum.MoveTimer = 2
 	}
@@ -537,7 +540,7 @@ func (s *CompanionAISystem) summonTeleportToMaster(sum *world.SummonInfo, master
 	}
 	newX, newY := tileNear(master)
 	s.world.TeleportSummon(sum.ID, newX, newY, master.MapID, master.Heading)
-	sum.AggroTarget, sum.AggroPlayerID = 0, 0
+	sum.AggroTarget = 0
 	for _, viewer := range companionViewersAt(s.world, sum.X, sum.Y, sum.MapID, sum.ShowID) {
 		handler.SendSummonPack(viewer.Session, sum, viewer.CharID == master.CharID, master.Name)
 	}
@@ -551,7 +554,7 @@ func (s *CompanionAISystem) petTeleportToMaster(pet *world.PetInfo, master *worl
 	newX, newY := tileNear(master)
 	pet.ShowID = master.ShowID
 	s.world.TeleportPet(pet.ID, newX, newY, master.MapID, master.Heading)
-	pet.AggroTarget, pet.AggroPlayerID, pet.AggroPetID = 0, 0, 0
+	pet.AggroTarget, pet.AggroPetID = 0, 0
 	for _, viewer := range companionViewersAt(s.world, pet.X, pet.Y, pet.MapID, pet.ShowID) {
 		handler.SendPetPack(viewer.Session, pet, viewer.CharID == master.CharID, master.Name)
 	}

@@ -137,13 +137,15 @@ type PetInfo struct {
 	ArmorObjID  int32
 
 	// AI state (same pattern as SummonInfo)
-	AggroTarget   int32 // NPC object ID of hate target (0 = no target)
-	AggroPlayerID int32 // CharID of player target (for PvP; 0 = none)
-	AggroPetID    int32 // 寵物比賽：目標寵物的 object ID（0 = 無）
-	AttackTimer   int   // ticks until next attack (cooldown)
-	MoveTimer     int   // ticks until next move towards target
-	HomeX         int32 // alert mode anchor position
-	HomeY         int32
+	AggroTarget int32 // 正在打的對象：怪物、玩家、別人的寵物或召喚獸的 ID（0 = 無）
+	AggroPetID  int32 // 寵物比賽：目標寵物的 object ID（0 = 無）
+	AttackTimer int   // ticks until next attack (cooldown)
+	MoveTimer   int   // ticks until next move towards target
+	HomeX       int32 // alert mode anchor position
+	HomeY       int32
+
+	Statuses     map[int32]int // 身上的狀態：技能編號 → 剩餘 ticks
+	WeaponBroken bool          // 中了壞物術，物理傷害減半，直到魔法相消術解除
 
 	Dead  bool
 	Dirty bool // needs persistence

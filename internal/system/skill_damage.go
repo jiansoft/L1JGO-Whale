@@ -102,16 +102,7 @@ func (s *SkillSystem) executeAttackSkillOnPlayer(sess *net.Session, player *worl
 		return
 	}
 
-	maxRange := int32(skill.Ranged)
-	// 132 TRIPLE_ARROW：Java skillmode 透過 `cha.onAction(srcpc)` 走 L1AttackPc 弓箭射程
-	// （典型 8~10 格），yaml `ranged=-1` 在 Go fallback 為 2（近戰）會讓 PvP 三重矢退化為
-	// 貼身攻擊。對齊 NPC 路徑 (skill_damage.go:390-391) 的 10 格特例。
-	if skill.SkillID == 132 {
-		maxRange = 10
-	} else if maxRange <= 0 {
-		maxRange = 2
-	}
-	if chebyshevDist(player.X, player.Y, target.X, target.Y) > maxRange+2 {
+	if chebyshevDist(player.X, player.Y, target.X, target.Y) > attackSkillReach(skill)+2 {
 		return
 	}
 
@@ -144,69 +135,72 @@ func (s *SkillSystem) executeAttackSkillOnPlayer(sess *net.Session, player *worl
 		return
 	}
 
-	targets := []*world.PlayerInfo{target}
+	x, y := target.X, target.Y
+	s.strikePlayerWithSkill(sess, player, skill, target, nearby)
 	if skill.Area > 0 {
-		for _, other := range nearby {
-			if other.CharID == player.CharID || other.CharID == target.CharID || other.Dead {
-				continue
-			}
-			if chebyshevDist(target.X, target.Y, other.X, other.Y) <= int32(skill.Area) &&
-				s.canSkillReachTarget(player, skill, other.MapID, other.X, other.Y) {
-				targets = append(targets, other)
-			}
+		s.spreadAttackSkill(sess, player, skill, x, y, target.CharID, nearby)
+	}
+}
+
+// spreadAttackSkill 讓範圍攻擊魔法波及中心附近的玩家、怪物，以及別人的寵物與召喚獸；
+// mainID 是已經另外打過的主要目標。
+func (s *SkillSystem) spreadAttackSkill(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, x, y, mainID int32, nearby []*world.PlayerInfo) {
+	reaches := func(mapID int16, tx, ty int32) bool {
+		return chebyshevDist(x, y, tx, ty) <= int32(skill.Area) && s.canSkillReachTarget(player, skill, mapID, tx, ty)
+	}
+	for _, other := range nearby {
+		if other.CharID != player.CharID && other.CharID != mainID && !other.Dead && reaches(other.MapID, other.X, other.Y) {
+			s.strikePlayerWithSkill(sess, player, skill, other, nearby)
 		}
 	}
-
-	for _, p := range targets {
-		if p.CharID != player.CharID && s.tryCounterMagic(p, skill.SkillID) {
-			continue
-		}
-		res := s.deps.Scripting.CalcSkillDamage(s.buildPlayerSkillDamageContext(player, p, skill))
-		dmg := int32(res.Damage)
-		if skill.SkillID == skillJoyOfPain {
-			s.applyJoyOfPainReady(player)
-			dmg = 0
-		} else if skill.SkillID == skillFinalBurn {
-			dmg = player.MP
-		} else if skill.SkillID == skillMindBreak {
-			dmg = calcMindBreakDamage(player)
-			applyMindBreakMPDrain(p)
-		}
-		hitCount := res.HitCount
-		if hitCount < 1 {
-			hitCount = 1
-		}
-		totalLeechDamage := int32(0)
-		for h := 0; h < hitCount; h++ {
-			if p.Dead || p.HP <= 0 {
-				break
-			}
-			totalLeechDamage += s.applySkillDamageToPlayer(sess, player, p, skill, dmg, nearby)
-		}
-		if (skill.SkillID == 10 || skill.SkillID == 28) && totalLeechDamage > 0 {
-			player.HP += totalLeechDamage
-			if player.HP > player.MaxHP {
-				player.HP = player.MaxHP
-			}
-			sendHpUpdate(sess, player)
-		}
-		s.applyIllusionistStatusAttackEffect(p, skill)
-		s.applyIllusionistControlAttackEffect(player, p, skill)
-		s.applyDragonKnightBindAttackEffect(player, p, skill)
-		s.applyDragonKnightFreezeAttackEffect(player, p, skill)
-	}
-
-	if skill.Area > 0 {
-		for _, npc := range s.deps.World.GetNearbyNpcsInShow(target.X, target.Y, target.MapID, player.ShowID) {
-			if npc.Dead || chebyshevDist(target.X, target.Y, npc.X, npc.Y) > int32(skill.Area) {
-				continue
-			}
-			if !s.canSkillReachTarget(player, skill, npc.MapID, npc.X, npc.Y) {
-				continue
-			}
+	for _, npc := range s.deps.World.GetNearbyNpcsInShow(x, y, player.MapID, player.ShowID) {
+		if !npc.Dead && reaches(npc.MapID, npc.X, npc.Y) {
 			s.applyAreaSkillDamageToNpc(sess, player, skill, npc, nearby)
 		}
 	}
+	for _, c := range s.companionsInBlast(player, skill, x, y, mainID) {
+		s.strikeCompanionWithSkill(sess, player, skill, c, nearby)
+	}
+}
+
+// strikePlayerWithSkill 讓攻擊魔法打中一個玩家：傷害、吸血與附帶狀態。
+func (s *SkillSystem) strikePlayerWithSkill(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, p *world.PlayerInfo, nearby []*world.PlayerInfo) {
+	if p.CharID != player.CharID && s.tryCounterMagic(p, skill.SkillID) {
+		return
+	}
+	res := s.deps.Scripting.CalcSkillDamage(s.buildPlayerSkillDamageContext(player, p, skill))
+	dmg := int32(res.Damage)
+	if skill.SkillID == skillJoyOfPain {
+		s.applyJoyOfPainReady(player)
+		dmg = 0
+	} else if skill.SkillID == skillFinalBurn {
+		dmg = player.MP
+	} else if skill.SkillID == skillMindBreak {
+		dmg = calcMindBreakDamage(player)
+		applyMindBreakMPDrain(p)
+	}
+	hitCount := res.HitCount
+	if hitCount < 1 {
+		hitCount = 1
+	}
+	totalLeechDamage := int32(0)
+	for h := 0; h < hitCount; h++ {
+		if p.Dead || p.HP <= 0 {
+			break
+		}
+		totalLeechDamage += s.applySkillDamageToPlayer(sess, player, p, skill, dmg, nearby)
+	}
+	if (skill.SkillID == 10 || skill.SkillID == 28) && totalLeechDamage > 0 {
+		player.HP += totalLeechDamage
+		if player.HP > player.MaxHP {
+			player.HP = player.MaxHP
+		}
+		sendHpUpdate(sess, player)
+	}
+	s.applyIllusionistStatusAttackEffect(p, skill)
+	s.applyIllusionistControlAttackEffect(player, p, skill)
+	s.applyDragonKnightBindAttackEffect(player, p, skill)
+	s.applyDragonKnightFreezeAttackEffect(player, p, skill)
 }
 
 func (s *SkillSystem) buildPlayerSkillDamageContext(player, target *world.PlayerInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
@@ -306,41 +300,8 @@ func (s *SkillSystem) applyAreaSkillDamageToNpc(sess *net.Session, player *world
 	if npcNeverHurt(npc) || npcBlocksSkillTargetLikeJava(npc, skill.SkillID) {
 		return
 	}
-	ctx := scripting.SkillDamageContext{
-		SkillID:                  int(skill.SkillID),
-		DamageValue:              skill.DamageValue,
-		DamageDice:               skill.DamageDice,
-		DamageDiceCount:          skill.DamageDiceCount,
-		SkillLevel:               skill.SkillLevel,
-		Attr:                     skill.Attr,
-		AttackerLevel:            int(player.Level),
-		AttackerSTR:              int(player.Str),
-		AttackerBaseSTR:          calcPlayerBaseStrLikeJava(player),
-		AttackerDEX:              int(player.Dex),
-		AttackerBaseDEX:          calcPlayerBaseDexLikeJava(player),
-		AttackerINT:              int(player.Intel),
-		AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
-		AttackerWIS:              int(player.Wis),
-		AttackerSP:               int(player.SP),
-		AttackerTrueSP:           calcPlayerTrueSPLikeJava(player),
-		AttackerFullSP:           calcPlayerSPLikeJava(player),
-		AttackerDmgMod:           int(player.DmgMod),
-		AttackerHitMod:           int(player.HitMod),
-		AttackerHP:               int(player.HP),
-		AttackerMaxHP:            int(player.MaxHP),
-		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
-		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
-		AttackerMagicCrit:        int(player.MagicCritical),
-		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-		TargetAC:                 npc.CurrentAC(),
-		TargetLevel:              int(npc.Level),
-		TargetMR:                 npc.CurrentMR(),
-		TargetFireRes:            int(npc.FireRes),
-		TargetWaterRes:           int(npc.WaterRes),
-		TargetWindRes:            int(npc.WindRes),
-		TargetEarthRes:           int(npc.EarthRes),
-		TargetMP:                 int(npc.MP),
-	}
+	ctx := s.skillContextOnNpc(player, npc, skill)
+	ctx.AttackerWeapon = 0
 	npc.RemoveDebuff(skillEraseMagic) // 魔法消除挨了攻擊魔法就解除，這一下仍以降低後的魔防計算
 	res := s.deps.Scripting.CalcSkillDamage(ctx)
 	dmg := int32(res.Damage)
@@ -474,6 +435,62 @@ func doubleBreakLevelBonus(attacker *world.PlayerInfo) int {
 //  攻擊技能
 // ========================================================================
 
+// skillContextOnNpc 是玩家的攻擊魔法打怪物的計算資料。
+func (s *SkillSystem) skillContextOnNpc(player *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
+	// 武器傷害
+	weaponDmg := 4 // 拳頭
+	targetSize := npc.Size
+	if targetSize == "" {
+		targetSize = "small"
+	}
+	if wpn := player.Equip.Weapon(); wpn != nil {
+		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
+			if targetSize == "large" && info.DmgLarge > 0 {
+				weaponDmg = info.DmgLarge
+			} else if info.DmgSmall > 0 {
+				weaponDmg = info.DmgSmall
+			}
+		}
+	}
+
+	return scripting.SkillDamageContext{
+		SkillID:                  int(skill.SkillID),
+		DamageValue:              skill.DamageValue,
+		DamageDice:               skill.DamageDice,
+		DamageDiceCount:          skill.DamageDiceCount,
+		SkillLevel:               skill.SkillLevel,
+		Attr:                     skill.Attr,
+		AttackerLevel:            int(player.Level),
+		AttackerSTR:              int(player.Str),
+		AttackerBaseSTR:          calcPlayerBaseStrLikeJava(player),
+		AttackerDEX:              int(player.Dex),
+		AttackerBaseDEX:          calcPlayerBaseDexLikeJava(player),
+		AttackerINT:              int(player.Intel),
+		AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
+		AttackerWIS:              int(player.Wis),
+		AttackerSP:               int(player.SP),
+		AttackerTrueSP:           calcPlayerTrueSPLikeJava(player),
+		AttackerFullSP:           calcPlayerSPLikeJava(player),
+		AttackerDmgMod:           int(player.DmgMod),
+		AttackerHitMod:           int(player.HitMod),
+		AttackerWeapon:           weaponDmg,
+		AttackerHP:               int(player.HP),
+		AttackerMaxHP:            int(player.MaxHP),
+		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
+		AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
+		AttackerMagicCrit:        int(player.MagicCritical),
+		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
+		TargetAC:                 npc.CurrentAC(),
+		TargetLevel:              int(npc.Level),
+		TargetMR:                 npc.CurrentMR(),
+		TargetFireRes:            int(npc.FireRes),
+		TargetWaterRes:           int(npc.WaterRes),
+		TargetWindRes:            int(npc.WindRes),
+		TargetEarthRes:           int(npc.EarthRes),
+		TargetMP:                 int(npc.MP),
+	}
+}
+
 // executeAttackSkill 處理傷害型技能（目標為 NPC）。
 func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, targetID int32) {
 	ws := s.deps.World
@@ -483,6 +500,8 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 		if target := ws.GetByCharID(targetID); target != nil {
 			// Owner: skill_damage.go
 			s.executeAttackSkillOnPlayer(sess, player, skill, target)
+		} else if c := findCompanion(ws, targetID); c != nil {
+			s.executeAttackSkillOnCompanion(sess, player, skill, c)
 		}
 		return
 	}
@@ -494,14 +513,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 	}
 
 	// 距離檢查
-	maxRange := int32(skill.Ranged)
-	if skill.SkillID == 132 {
-		maxRange = 10
-	} else if maxRange <= 0 {
-		maxRange = 2
-	}
-	dist := chebyshevDist(player.X, player.Y, npc.X, npc.Y)
-	if dist > maxRange+2 {
+	if chebyshevDist(player.X, player.Y, npc.X, npc.Y) > attackSkillReach(skill)+2 {
 		return
 	}
 
@@ -540,62 +552,6 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 		return
 	}
 
-	// 武器傷害
-	weaponDmg := 4 // 拳頭
-	targetSize := npc.Size
-	if targetSize == "" {
-		targetSize = "small"
-	}
-	if wpn := player.Equip.Weapon(); wpn != nil {
-		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
-			if targetSize == "large" && info.DmgLarge > 0 {
-				weaponDmg = info.DmgLarge
-			} else if info.DmgSmall > 0 {
-				weaponDmg = info.DmgSmall
-			}
-		}
-	}
-
-	// Lua 傷害計算 context 建構
-	buildCtx := func(n *world.NpcInfo) scripting.SkillDamageContext {
-		return scripting.SkillDamageContext{
-			SkillID:                  int(skill.SkillID),
-			DamageValue:              skill.DamageValue,
-			DamageDice:               skill.DamageDice,
-			DamageDiceCount:          skill.DamageDiceCount,
-			SkillLevel:               skill.SkillLevel,
-			Attr:                     skill.Attr,
-			AttackerLevel:            int(player.Level),
-			AttackerSTR:              int(player.Str),
-			AttackerBaseSTR:          calcPlayerBaseStrLikeJava(player),
-			AttackerDEX:              int(player.Dex),
-			AttackerBaseDEX:          calcPlayerBaseDexLikeJava(player),
-			AttackerINT:              int(player.Intel),
-			AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
-			AttackerWIS:              int(player.Wis),
-			AttackerSP:               int(player.SP),
-			AttackerTrueSP:           calcPlayerTrueSPLikeJava(player),
-			AttackerFullSP:           calcPlayerSPLikeJava(player),
-			AttackerDmgMod:           int(player.DmgMod),
-			AttackerHitMod:           int(player.HitMod),
-			AttackerWeapon:           weaponDmg,
-			AttackerHP:               int(player.HP),
-			AttackerMaxHP:            int(player.MaxHP),
-			AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
-			AttackerMagicLevel:       calcMagicLevel(int(player.ClassType), int(player.Level)),
-			AttackerMagicCrit:        int(player.MagicCritical),
-			AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-			TargetAC:                 n.CurrentAC(),
-			TargetLevel:              int(n.Level),
-			TargetMR:                 n.CurrentMR(),
-			TargetFireRes:            int(n.FireRes),
-			TargetWaterRes:           int(n.WaterRes),
-			TargetWindRes:            int(n.WindRes),
-			TargetEarthRes:           int(n.EarthRes),
-			TargetMP:                 int(n.MP),
-		}
-	}
-
 	type hitTarget struct {
 		npc      *world.NpcInfo
 		dmg      int32
@@ -603,7 +559,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 		drainMP  int32
 	}
 
-	res := s.deps.Scripting.CalcSkillDamage(buildCtx(npc))
+	res := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, npc, skill))
 
 	// 心靈破壞（207）：特殊傷害公式 SP × 3.8（Java: MIND_BREAK.java）
 	if skill.SkillID == 207 {
@@ -635,7 +591,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			if !s.canSkillReachTarget(player, skill, other.MapID, other.X, other.Y) {
 				continue
 			}
-			r := s.deps.Scripting.CalcSkillDamage(buildCtx(other))
+			r := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, other, skill))
 			hits = append(hits, hitTarget{npc: other, dmg: int32(r.Damage), hitCount: r.HitCount, drainMP: int32(r.DrainMP)})
 		}
 	} else if skill.Area > 0 {
@@ -653,7 +609,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			if !s.canSkillReachTarget(player, skill, other.MapID, other.X, other.Y) {
 				continue
 			}
-			r := s.deps.Scripting.CalcSkillDamage(buildCtx(other))
+			r := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, other, skill))
 			hits = append(hits, hitTarget{npc: other, dmg: int32(r.Damage), hitCount: r.HitCount, drainMP: int32(r.DrainMP)})
 		}
 	}

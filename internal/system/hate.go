@@ -33,7 +33,7 @@ func AddHate(npc *world.NpcInfo, sessionID uint64, damage int32) {
 }
 
 func AddPlayerHateLikeJava(ws *world.State, npc *world.NpcInfo, player *world.PlayerInfo, damage int32) {
-	if npc == nil || player == nil {
+	if npc == nil || player == nil || npc.Impl == "L1Pet" || npc.Impl == "L1Summon" { // 寵物與召喚獸不記仇恨
 		return
 	}
 	AddHate(npc, player.SessionID, damage)

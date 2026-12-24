@@ -296,6 +296,10 @@ func (s *SkillSystem) shockStunInvalidTargetBeforeConsume(player *world.PlayerIn
 		}
 		return s.shockStunLineOfSightBlocked(player, npc.X, npc.Y)
 	}
+	if c := findCompanion(s.deps.World, targetID); c != nil && c.ownerID != player.CharID {
+		return c.mapID != player.MapID || c.showID != player.ShowID ||
+			chebyshevDist(player.X, player.Y, c.x, c.y) > shockStunRange(skill) || s.shockStunLineOfSightBlocked(player, c.x, c.y)
+	}
 	return true
 }
 

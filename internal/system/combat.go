@@ -104,6 +104,8 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 				return nil
 			}
 			s.deps.PvP.HandlePvPAttack(player, targetPlayer)
+		} else if targetPlayer == nil {
+			s.attackCompanion(player, targetID, false)
 		}
 		return nil
 	}
@@ -177,40 +179,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		}
 	}
 
-	// 從裝備武器取得傷害
-	weaponDmg := 4 // 空手傷害
-	weaponType := ""
-	targetSize := npc.Size
-	if targetSize == "" {
-		targetSize = "small"
-	}
-	if wpn := player.Equip.Weapon(); wpn != nil {
-		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
-			weaponType = info.Type
-			if targetSize == "large" && info.DmgLarge > 0 {
-				weaponDmg = info.DmgLarge
-			} else if info.DmgSmall > 0 {
-				weaponDmg = info.DmgSmall
-			}
-		}
-	}
-
-	// 呼叫 Lua 戰鬥公式 — 裝備屬性已套用至 player 欄位
-	ctx := scripting.CombatContext{
-		AttackerLevel:   int(player.Level),
-		AttackerSTR:     int(player.Str),
-		AttackerBaseSTR: calcPlayerBaseStrLikeJava(player),
-		AttackerDEX:     int(player.Dex),
-		AttackerWeapon:  weaponDmg,
-		AttackerHitMod:  int(player.HitMod),
-		AttackerDmgMod:  int(player.DmgMod),
-		TargetAC:        npc.CurrentAC(),
-		TargetLevel:     int(npc.Level),
-		TargetMR:        npc.CurrentMR(),
-		TargetClassType: -1, // NPC 沒有職業
-	}
-	applyDarkElfWeaponChance(&ctx, player, s.deps.Items)
-	applyWeaponBonusToNpc(&ctx, player, npc, s.deps.Items)
+	ctx, weaponType := s.meleeContextOnNpc(player, npc)
 	result := s.deps.Scripting.CalcMeleeAttack(ctx)
 
 	damage := int32(result.Damage)
@@ -233,9 +202,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 
 	// 破壞盔甲傷害倍率（Java: L1AttackPc.java:732-736 — `_weaponType != 20 && _weaponType != 62` 才套用 1.58x，
 	// 即排除弓(20) 與鐵手甲(62)，鋼爪是 58；對應 ConfigSkill.ARMOR_BREAK_DMG=1.58）。
-	if damage > 0 && npc.HasDebuff(112) && !isRangedWeaponType(weaponType) {
-		damage = int32(float64(damage) * 1.58)
-	}
+	damage = armorBreakDamage(npc, damage, weaponType)
 	damage = darkElfPhysicalDamage(player, damage, weaponType)
 	damage = elfMeleeDamage(player, damage, weaponType)
 	damage = braveAuraDamage(player, damage)
@@ -446,6 +413,8 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 				return nil
 			}
 			s.deps.PvP.HandlePvPFarAttack(player, targetPlayer)
+		} else if targetPlayer == nil {
+			s.attackCompanion(player, targetID, true)
 		}
 		return nil
 	}
@@ -510,53 +479,11 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		}
 	}
 
-	// 從背包找到並消耗箭矢
-	// 沙哈之弓（item_id=190）無箭時可發射魔法箭（Java: C_AttackBow "$1821" → GfxID=2349）
-	arrow := handler.FindArrow(player, s.deps)
-	isSayha := false
-	if arrow == nil {
-		wpn := player.Equip.Weapon()
-		if wpn != nil && wpn.ItemID == 190 { // 沙哈之弓
-			isSayha = true
-		} else {
-			handler.SendGlobalChat(player.Session, 9, "\\f3沒有箭矢。")
-			return nil
-		}
+	arrow, ok := s.takeArrow(player)
+	if !ok {
+		return nil
 	}
-
-	// 消耗 1 支箭矢（沙哈之弓魔法箭不消耗）
-	if !isSayha {
-		arrowRemoved := player.Inv.RemoveItem(arrow.ObjectID, 1)
-		if arrowRemoved {
-			handler.SendRemoveInventoryItem(player.Session, arrow.ObjectID)
-		} else {
-			handler.SendItemCountUpdate(player.Session, arrow)
-		}
-		s.deps.ItemFlow.Record(player, reasonShoot, "")
-	}
-
-	// 弓不算傷害，傷害骰只有箭矢（Java calLongRageDamage 的 add_dmg）
-	var weaponID int32
-	if wpn := player.Equip.Weapon(); wpn != nil {
-		weaponID = wpn.ItemID
-	}
-	arrowDmg := arrowDamageLikeJava(s.deps, arrow, weaponID, npc)
-
-	// 裝備屬性已套用至 player 欄位
-	ctx := scripting.RangedCombatContext{
-		AttackerLevel:     int(player.Level),
-		AttackerSTR:       int(player.Str),
-		AttackerDEX:       int(player.Dex),
-		AttackerBaseDEX:   calcPlayerBaseDexLikeJava(player),
-		AttackerArrowDmg:  arrowDmg,
-		AttackerBowHitMod: int(player.BowHitMod),
-		AttackerBowDmgMod: int(player.BowDmgMod) + rangedWeaponBonusToNpc(player, arrow, npc, s.deps.Items),
-		TargetAC:          npc.CurrentAC(),
-		TargetLevel:       int(npc.Level),
-		TargetMR:          npc.CurrentMR(),
-		TargetClassType:   -1, // NPC 沒有職業
-	}
-	result := s.deps.Scripting.CalcRangedAttack(ctx)
+	result := s.deps.Scripting.CalcRangedAttack(s.rangedContextOnNpc(player, npc, arrow))
 
 	damage := int32(result.Damage)
 	if !result.IsHit {
@@ -733,6 +660,99 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 	}
 
 	return nil
+}
+
+// meleeContextOnNpc 是玩家用手上武器近戰怪物的計算資料，並回傳武器種類。裝備屬性已套用至 player 欄位。
+func (s *CombatSystem) meleeContextOnNpc(player *world.PlayerInfo, npc *world.NpcInfo) (ctx scripting.CombatContext, weaponType string) {
+	// 從裝備武器取得傷害
+	weaponDmg := 4 // 空手傷害
+	targetSize := npc.Size
+	if targetSize == "" {
+		targetSize = "small"
+	}
+	if wpn := player.Equip.Weapon(); wpn != nil {
+		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
+			weaponType = info.Type
+			if targetSize == "large" && info.DmgLarge > 0 {
+				weaponDmg = info.DmgLarge
+			} else if info.DmgSmall > 0 {
+				weaponDmg = info.DmgSmall
+			}
+		}
+	}
+
+	// 呼叫 Lua 戰鬥公式 — 裝備屬性已套用至 player 欄位
+	ctx = scripting.CombatContext{
+		AttackerLevel:   int(player.Level),
+		AttackerSTR:     int(player.Str),
+		AttackerBaseSTR: calcPlayerBaseStrLikeJava(player),
+		AttackerDEX:     int(player.Dex),
+		AttackerWeapon:  weaponDmg,
+		AttackerHitMod:  int(player.HitMod),
+		AttackerDmgMod:  int(player.DmgMod),
+		TargetAC:        npc.CurrentAC(),
+		TargetLevel:     int(npc.Level),
+		TargetMR:        npc.CurrentMR(),
+		TargetClassType: -1, // NPC 沒有職業
+	}
+	applyDarkElfWeaponChance(&ctx, player, s.deps.Items)
+	applyWeaponBonusToNpc(&ctx, player, npc, s.deps.Items)
+	return ctx, weaponType
+}
+
+// takeArrow 取出並用掉一支箭；沒有箭就不能射擊，只有沙哈之弓會改射不用箭矢的魔法箭（回傳 nil, true）。
+func (s *CombatSystem) takeArrow(player *world.PlayerInfo) (*world.InvItem, bool) {
+	// 從背包找到並消耗箭矢
+	// 沙哈之弓（item_id=190）無箭時可發射魔法箭（Java: C_AttackBow "$1821" → GfxID=2349）
+	arrow := handler.FindArrow(player, s.deps)
+	if arrow == nil {
+		if wpn := player.Equip.Weapon(); wpn != nil && wpn.ItemID == 190 { // 沙哈之弓
+			return nil, true
+		}
+		handler.SendGlobalChat(player.Session, 9, "\\f3沒有箭矢。")
+		return nil, false
+	}
+	arrowRemoved := player.Inv.RemoveItem(arrow.ObjectID, 1)
+	if arrowRemoved {
+		handler.SendRemoveInventoryItem(player.Session, arrow.ObjectID)
+	} else {
+		handler.SendItemCountUpdate(player.Session, arrow)
+	}
+	s.deps.ItemFlow.Record(player, reasonShoot, "")
+	return arrow, true
+}
+
+// rangedContextOnNpc 是玩家用弓箭射怪物的計算資料，arrow 為 nil 代表沙哈之弓的魔法箭。
+func (s *CombatSystem) rangedContextOnNpc(player *world.PlayerInfo, npc *world.NpcInfo, arrow *world.InvItem) scripting.RangedCombatContext {
+	// 弓不算傷害，傷害骰只有箭矢（Java calLongRageDamage 的 add_dmg）
+	var weaponID int32
+	if wpn := player.Equip.Weapon(); wpn != nil {
+		weaponID = wpn.ItemID
+	}
+	arrowDmg := arrowDamageLikeJava(s.deps, arrow, weaponID, npc)
+
+	// 裝備屬性已套用至 player 欄位
+	return scripting.RangedCombatContext{
+		AttackerLevel:     int(player.Level),
+		AttackerSTR:       int(player.Str),
+		AttackerDEX:       int(player.Dex),
+		AttackerBaseDEX:   calcPlayerBaseDexLikeJava(player),
+		AttackerArrowDmg:  arrowDmg,
+		AttackerBowHitMod: int(player.BowHitMod),
+		AttackerBowDmgMod: int(player.BowDmgMod) + rangedWeaponBonusToNpc(player, arrow, npc, s.deps.Items),
+		TargetAC:          npc.CurrentAC(),
+		TargetLevel:       int(npc.Level),
+		TargetMR:          npc.CurrentMR(),
+		TargetClassType:   -1, // NPC 沒有職業
+	}
+}
+
+// armorBreakDamage 套用破壞盔甲：近戰傷害 1.58 倍（Java: ConfigSkill.ARMOR_BREAK_DMG）。
+func armorBreakDamage(npc *world.NpcInfo, damage int32, weaponType string) int32 {
+	if damage <= 0 || !npc.HasDebuff(skillArmorBreak) || isRangedWeaponType(weaponType) {
+		return damage
+	}
+	return int32(float64(damage) * 1.58)
 }
 
 // applyDarkElfWeaponChance 填入裝備中的雙刀或鋼爪的特殊機率（Java: L1Attack.calcWeponDamage）。

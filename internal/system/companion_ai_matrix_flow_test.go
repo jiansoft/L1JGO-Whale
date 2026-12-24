@@ -67,7 +67,7 @@ func TestCompanionAIAcrossCommandsAndTargets(t *testing.T) {
 				TimerTicks: []int{0, 3, 1000}[r.IntN(3)], Tamed: r.IntN(2) == 0,
 			}
 			if r.IntN(4) == 0 {
-				sum.AggroPlayerID = rival.CharID
+				sum.AggroTarget = rival.CharID
 			}
 			ws.AddSummon(sum)
 			targets = append(targets, sum.ID)
@@ -80,7 +80,7 @@ func TestCompanionAIAcrossCommandsAndTargets(t *testing.T) {
 				STR: int16(r.IntN(40)), DEX: int16(r.IntN(40)), AggroTarget: target(),
 			}
 			if r.IntN(3) == 0 {
-				pet.AggroPlayerID = []int32{rival.CharID, owner.CharID, 999999}[r.IntN(3)]
+				pet.AggroTarget = []int32{rival.CharID, owner.CharID, 999999}[r.IntN(3)]
 			}
 			ws.AddPet(pet)
 			targets = append(targets, pet.ID)

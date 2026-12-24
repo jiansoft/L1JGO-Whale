@@ -62,15 +62,18 @@ func (s *SkillSystem) rollNpcStatus(caster *world.PlayerInfo, npc *world.NpcInfo
 
 // npcStatusChance 是狀態技能對怪物的成功率（%），公式依技能分成三類（l1j-tw L1Magic.calcProbability）。
 func npcStatusChance(caster *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) int {
-	levelDiff := int(caster.Level) - int(npc.Level)
+	return statusChance(playerStatusCaster(caster), int(npc.Level), npc.CurrentMR(), skill)
+}
+
+// statusChance 是狀態技能對怪物、寵物與召喚獸的成功率（%），mr 是目標的魔防。
+func statusChance(caster statusCaster, targetLevel, mr int, skill *data.SkillInfo) int {
+	levelDiff := caster.level - targetLevel
 	dice := skill.ProbabilityDice
 	if dice <= 0 { // l1j-tw 沒有設定機率骰的技能：暗黑盲咒、岩牢、骷髏毀壞
-		return min(max(50+levelDiff*5+int(caster.Intel)*2-npc.CurrentMR(), 5), 95)
+		return min(max(50+levelDiff*5+caster.intel*2-mr, 5), 95)
 	}
-	bonus := 2 * int(caster.OriginalMagicHit)
-	power := calcPlayerTrueSPLikeJava(caster)
 	roll := func(times, extra int) int {
-		sum := bonus
+		sum := caster.bonus
 		for range max(1, times) {
 			sum += world.RandInt(dice) + 1 + extra
 		}
@@ -79,19 +82,14 @@ func npcStatusChance(caster *world.PlayerInfo, npc *world.NpcInfo, skill *data.S
 
 	switch skill.SkillID {
 	case 133, 152, 153, 157, 161, 167, 173, 174: // 精靈的狀態技能只看等級差，不看魔防
-		return min(dice*levelDiff/10+skill.ProbabilityValue+bonus, maxStatusChance)
+		return min(dice*levelDiff/10+skill.ProbabilityValue+caster.bonus, maxStatusChance)
 	case 183, 188, 193: // 龍騎士的狀態技能：魔力蓋過魔防就會成功
-		if roll(power, skill.ProbabilityValue) >= npc.CurrentMR() {
+		if roll(caster.power, skill.ProbabilityValue) >= mr {
 			return maxStatusChance
 		}
 		return 0
 	}
-	if caster.ClassType == classWizard {
-		power++
-	} else {
-		power--
-	}
-	return min(roll(power, 0)-npc.CurrentMR(), maxStatusChance)
+	return min(roll(caster.power+caster.adjust, 0)-mr, maxStatusChance)
 }
 
 // npcStatusTargets 是狀態技能會影響到的怪物。沉睡之霧、集體緩速術會波及目標周圍看得到的怪物。

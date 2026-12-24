@@ -36,9 +36,9 @@ func TestPetStatusBehaviours(t *testing.T) {
 	drop(far)
 
 	rest := pet(world.PetStatusRest, p.X+2, p.Y)
-	rest.AggroTarget, rest.AggroPlayerID = 123, 456
+	rest.AggroTarget = 123
 	tick()
-	if rest.AggroTarget != 0 || rest.AggroPlayerID != 0 {
+	if rest.AggroTarget != 0 {
 		t.Error("休息應放下仇恨")
 	}
 	drop(rest)

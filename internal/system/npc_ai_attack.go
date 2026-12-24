@@ -395,9 +395,9 @@ func (s *NpcAISystem) npcAreaMagic(npc *world.NpcInfo, skill *data.SkillInfo, le
 			npc.AggroTarget = 0
 		}
 	}
-	for _, c := range nearbyCompanions(s.world, npc) {
+	for _, c := range nearbyCompanions(s.world, npc.X, npc.Y, npc.MapID, npc.ShowID) {
 		if reaches(c.x, c.y) {
-			s.hurtCompanion(npc, c, s.npcMagicDamageToCompanion(npc, c, skill, leverage))
+			woundCompanion(s.deps, c, npc.ID, s.npcMagicDamageToCompanion(npc, c, skill, leverage))
 		}
 	}
 }

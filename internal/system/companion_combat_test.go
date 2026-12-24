@@ -221,7 +221,7 @@ func TestMonsterStopsAfterCompanionDies(t *testing.T) {
 		t.Errorf("寵物死後不應去打主人：HP %d → %d 目標 %d", hp, p.HP, mob.AggroTarget)
 	}
 	// 已經死了就不會再受傷
-	f.npcAI.hurtCompanion(mob, petCompanion(pet), 10)
+	woundCompanion(f.deps, petCompanion(pet), mob.ID, 10)
 	if pet.HP != 0 {
 		t.Errorf("屍體 HP=%d", pet.HP)
 	}
@@ -233,7 +233,7 @@ func TestSummonDeath(t *testing.T) {
 	ws := f.deps.World
 	f.drain()
 	sum := f.addSummon(false)
-	f.npcAI.hurtCompanion(f.mob, summonCompanion(sum), 9999)
+	woundCompanion(f.deps, summonCompanion(sum), f.mob.ID, 9999)
 	if ws.GetSummon(sum.ID) != nil || !hasSkillEffectPacket(drainSkillTestPackets(f.owner.Session), sum.ID, summonVanishGfx) {
 		t.Error("技能召喚的召喚獸戰死應消失")
 	}
