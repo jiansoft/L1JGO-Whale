@@ -29,12 +29,22 @@ func NewPetSystem(deps *handler.Deps) *PetSystem {
 }
 
 // UsePetCollar 使用寵物項圈召喚寵物，或收回已召喚的寵物（切換行為）。
+// 叫出寵物要用掉一個寵物召喚笛（l1j-tw C_ItemUSe 項圈段）；向寵物保管所領取則不用。
 func (s *PetSystem) UsePetCollar(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem) {
 	pet := s.deps.World.GetPetByItemObjID(invItem.ObjectID)
-	if pet == nil {
-		s.summonPet(sess, player, invItem)
-	} else if pet.OwnerCharID == player.CharID {
-		s.CollectPet(pet, player)
+	if pet != nil {
+		if pet.OwnerCharID == player.CharID {
+			s.CollectPet(pet, player)
+		}
+		return
+	}
+	flute := player.Inv.FindByItemID(petFlute)
+	if flute == nil {
+		handler.SendServerMessage(sess, 79) // 沒有任何事情發生
+		return
+	}
+	if s.summonPet(sess, player, invItem) {
+		consumePlayerItem(sess, player, flute, 1)
 	}
 }
 
@@ -714,6 +724,7 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 const (
 	petCollarNormal int32 = 40314
 	petCollarHigher int32 = 40316
+	petFlute        int32 = 41160 // 寵物召喚笛
 )
 
 func (s *PetSystem) givePetCollarItem(sess *net.Session, player *world.PlayerInfo, itemID int32) *world.InvItem {

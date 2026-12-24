@@ -27,7 +27,7 @@ func TestPetCollarFallsBackToTemplateVitals(t *testing.T) {
 		if err := f.deps.PetRepo.Save(context.Background(), row); err != nil {
 			t.Fatal(err)
 		}
-		f.pets.UsePetCollar(f.owner.Session, f.owner, collar)
+		f.useCollar(t, collar)
 		f.drain()
 		pet := f.deps.World.GetPetByItemObjID(collar.ObjectID)
 		if pet == nil || pet.MaxHP <= 0 || pet.HP != pet.MaxHP || pet.MaxMP < 0 {
@@ -38,10 +38,10 @@ func TestPetCollarFallsBackToTemplateVitals(t *testing.T) {
 	}
 	// 項圈沒有對應的寵物資料，或寵物種類已不存在
 	orphan := give(t, f.deps, f.owner, petCollarNormal, 1)
-	f.pets.UsePetCollar(f.owner.Session, f.owner, orphan)
+	f.useCollar(t, orphan)
 	ghost := give(t, f.deps, f.owner, petCollarNormal, 1)
 	_ = f.deps.PetRepo.Save(context.Background(), &persist.PetRow{ItemObjID: ghost.ObjectID, NpcID: 999999999, Name: "鬼", Level: 1, HP: 1, MaxHP: 1})
-	f.pets.UsePetCollar(f.owner.Session, f.owner, ghost)
+	f.useCollar(t, ghost)
 	if f.deps.World.GetPetByItemObjID(orphan.ObjectID) != nil || f.deps.World.GetPetByItemObjID(ghost.ObjectID) != nil {
 		t.Fatal("沒有資料的項圈不應召喚寵物")
 	}
