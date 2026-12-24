@@ -240,17 +240,22 @@ func TestStatusFailureAndFriendlyCancel(t *testing.T) {
 
 	d.place(d.caster, sweepX, sweepY)
 	d.place(d.target, sweepX+1, sweepY)
-	for name, befriend := range map[string]func(){
-		"同血盟": func() { d.caster.ClanID, d.target.ClanID = 7, 7 },
-		"陌生人": func() {},
-		"隊友":  func() { d.deps.World.Parties.CreateParty(d.caster.CharID, d.target.CharID, world.PartyTypeNormal) },
+	for _, tt := range []struct {
+		name     string
+		befriend func()
+		want     bool
+	}{
+		{"陌生人", func() {}, false},
+		{"同血盟", func() { d.caster.ClanID, d.target.ClanID = 7, 7 }, true},
+		{"隊友", func() { d.deps.World.Parties.CreateParty(d.caster.CharID, d.target.CharID, world.PartyTypeNormal) }, true},
 	} {
 		d.refresh(t)
-		befriend()
+		d.caster.ClanID, d.target.ClanID = 0, 0
+		tt.befriend()
 		d.target.AddBuff(&world.ActiveBuff{SkillID: 26, TicksLeft: 1000})
 		d.cast(d.caster, skillCancelMagic, d.target.CharID)
-		if cleared := !d.target.HasBuff(26); cleared != (name != "陌生人") || d.caster.PinkName {
-			t.Errorf("在城裡相消%s的狀態：解除=%v 粉名=%v", name, cleared, d.caster.PinkName)
+		if cleared := !d.target.HasBuff(26); cleared != tt.want || d.caster.PinkName {
+			t.Errorf("在城裡相消%s的狀態：解除=%v 粉名=%v", tt.name, cleared, d.caster.PinkName)
 		}
 	}
 }
