@@ -445,7 +445,8 @@ func (s *CastleSystem) distributeWarGifts(castleID int32, ci *handler.CastleInfo
 	}
 }
 
-// teleportNonClanPlayers 將城區內非城盟玩家傳送出城。
+// teleportNonClanPlayers 把城區與內城裡不是城盟的人請到附近的村莊，GM 不受影響
+// （Java: WarTimeController.checkWarTime、L1CrownInstance.onAction）。
 func (s *CastleSystem) teleportNonClanPlayers(castleID int32, ci *handler.CastleInfo) {
 	if s.deps.Castles == nil || s.deps.World == nil {
 		return
@@ -455,21 +456,27 @@ func (s *CastleSystem) teleportNonClanPlayers(castleID int32, ci *handler.Castle
 		return
 	}
 
-	// 傳送目標座標（城區外）
-	tx := castleCfg.WarArea.X1 - 5
-	ty := castleCfg.WarArea.Y1 - 5
-	tmap := castleCfg.WarArea.Map
-
 	s.deps.World.AllPlayers(func(player *world.PlayerInfo) {
-		if !s.deps.Castles.CheckInWarArea(castleID, player.X, player.Y, player.MapID) {
+		if player.Dead || player.IsGM() || !s.deps.Castles.CheckInWarAreaOrInner(castleID, player.X, player.Y, player.MapID) {
 			return
 		}
 		// 城盟成員不傳送
 		if ci.OwnerClanID != 0 && player.ClanID == ci.OwnerClanID {
 			return
 		}
-		handler.TeleportPlayer(player.Session, player, tx, ty, tmap, 5, s.deps)
+		handler.CancelTradeIfActive(player, s.deps)
+		x, y, mapID := s.returnPoint(castleCfg)
+		handler.TeleportPlayer(player.Session, player, x, y, mapID, 5, s.deps)
 	})
+}
+
+// returnPoint 隨機挑一個離開城堡後的落點。
+func (s *CastleSystem) returnPoint(castle *data.CastleConfig) (x, y int32, mapID int16) {
+	if len(castle.Getback) == 0 {
+		return townReturn(s.deps, castle.GetbackTown)
+	}
+	loc := castle.Getback[world.RandInt(len(castle.Getback))]
+	return loc.X, loc.Y, loc.Map
 }
 
 // repairCastleGates 修復城堡所有城門。

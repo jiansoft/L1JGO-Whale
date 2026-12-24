@@ -47,6 +47,7 @@ type CastleConfig struct {
 	Tower       CastlePoint     `yaml:"tower"`
 	InnerMap    int16           `yaml:"inner_map"`
 	GetbackTown int32           `yaml:"getback_town"`
+	Getback     []CastlePoint   `yaml:"getback"`
 	Catapults   []CatapultSpawn `yaml:"catapults"`
 	SubTowers   []SubTower      `yaml:"sub_towers"`
 	GateNpcs    []int32         `yaml:"gate_npcs"`
