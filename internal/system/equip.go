@@ -57,19 +57,20 @@ func (s *EquipSystem) EquipWeapon(sess *net.Session, player *world.PlayerInfo, i
 		}
 	}
 
+	// 雙手武器不能搭配盾牌，臂甲可以（Java: C_ItemUSe.UseWeapon 只檢查 type 7）
+	shield := player.Equip.Get(world.SlotShield)
+	dropShield := shield != nil && world.IsTwoHanded(itemInfo.Type)
+	if dropShield && shield.Bless == 2 {
+		handler.SendServerMessage(sess, 128) // 拿著盾牌時無法使用雙手武器
+		return
+	}
+
 	// 脫下當前武器
 	if cur := player.Equip.Weapon(); cur != nil {
 		s.UnequipSlot(sess, player, world.SlotWeapon)
 	}
-
-	// 雙手武器：同時脫下盾牌/防衛器
-	if world.IsTwoHanded(itemInfo.Type) {
-		if player.Equip.Get(world.SlotShield) != nil {
-			s.UnequipSlot(sess, player, world.SlotShield)
-		}
-		if player.Equip.Get(world.SlotGuarder) != nil {
-			s.UnequipSlot(sess, player, world.SlotGuarder)
-		}
+	if dropShield {
+		s.UnequipSlot(sess, player, world.SlotShield)
 	}
 
 	// 裝備
@@ -209,11 +210,15 @@ func (s *EquipSystem) EquipArmor(sess *net.Session, player *world.PlayerInfo, in
 	}
 
 	// 盾牌：不可與雙手武器同時裝備
-	if slot == world.SlotShield || slot == world.SlotGuarder {
+	if slot == world.SlotShield {
 		wpn := player.Equip.Weapon()
 		if wpn != nil {
 			wpnInfo := s.deps.Items.Get(wpn.ItemID)
 			if wpnInfo != nil && world.IsTwoHanded(wpnInfo.Type) {
+				if wpn.Bless == 2 {
+					handler.SendServerMessage(sess, 129) // 拿著雙手武器時無法使用盾牌
+					return
+				}
 				s.UnequipSlot(sess, player, world.SlotWeapon)
 			}
 		}

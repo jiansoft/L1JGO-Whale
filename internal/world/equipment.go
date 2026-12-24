@@ -113,9 +113,11 @@ func ArmorSlotFromType(armorType string) EquipSlot {
 }
 
 // IsTwoHanded returns true for weapon types that use both hands (no shield).
+// Java: L1Weapon.isTwohandedWeapon。
 func IsTwoHanded(weaponType string) bool {
 	switch weaponType {
-	case "tohandsword", "tohandblunt", "bow", "claw", "edoryu":
+	case "tohandsword", "tohandblunt", "tohandstaff", "tohandkiringku",
+		"bow", "spear", "claw", "edoryu", "chainsword":
 		return true
 	}
 	return false
