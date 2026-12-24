@@ -266,6 +266,7 @@ func (s *PvPSystem) AddLawfulFromNpc(killer *world.PlayerInfo, npcLawful int32) 
 	}
 	killer.Lawful += addLawful
 	handler.ClampLawful(&killer.Lawful)
+	killer.Dirty = true
 
 	handler.SendLawful(killer.Session, killer.CharID, killer.Lawful)
 	nearby := s.deps.World.GetNearbyPlayersInShow(killer.X, killer.Y, killer.MapID, killer.SessionID, killer.ShowID)
