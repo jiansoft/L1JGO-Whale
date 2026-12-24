@@ -674,21 +674,17 @@ func handleSummonAction(sess *net.Session, player *world.PlayerInfo, sum *world.
 	case "defensive":
 		sum.Status = world.SummonDefensive
 		sum.AggroTarget = 0
-		sum.AggroPlayerID = 0
 	case "stay":
 		sum.Status = world.SummonRest
 		sum.AggroTarget = 0
-		sum.AggroPlayerID = 0
 	case "extend":
 		sum.Status = world.SummonExtend
 		sum.AggroTarget = 0
-		sum.AggroPlayerID = 0
 	case "alert":
 		sum.Status = world.SummonAlert
 		sum.HomeX = sum.X
 		sum.HomeY = sum.Y
 		sum.AggroTarget = 0
-		sum.AggroPlayerID = 0
 	case "dismiss":
 		DismissSummon(sum, player, deps)
 		return

@@ -3,6 +3,7 @@ package system
 import (
 	"cmp"
 
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -58,14 +59,51 @@ func monsterStrike(npc *world.NpcInfo) npcStrike {
 
 // petStrike 的傷害骰看模板等級，目前等級每 16 級多 1 點。
 func petStrike(pet *world.PetInfo) npcStrike {
-	return npcStrike{
-		hit: int(pet.Level) + pet.HitByWeapon, dice: int(pet.BaseLevel), str: int(pet.STR) + pet.AddStr,
-		bonus: int(pet.Level)/16 + pet.DamageByWeapon,
-	}
+	body := petBody(pet)
+	strike := monsterStrike(body)
+	strike.dice, strike.bonus = int(pet.BaseLevel), body.CurrentDmgBonus()
+	return strike
 }
 
 func summonStrike(sum *world.SummonInfo) npcStrike {
-	return npcStrike{hit: int(sum.Level), dice: int(sum.Level), str: int(sum.STR), night: sum.StrongerAtNight}
+	body := summonBody(sum)
+	strike := monsterStrike(body)
+	strike.bonus, strike.night = body.CurrentDmgBonus(), sum.StrongerAtNight
+	return strike
+}
+
+// petBody 把寵物換算成怪物。l1j-tw 的寵物與召喚獸都繼承 NPC，防禦、魔防與狀態用同一套算法，
+// 所以怪物的計算可以直接拿來用。狀態表與本尊共用：對這份資料加減狀態就是對寵物加減狀態。
+func petBody(pet *world.PetInfo) *world.NpcInfo {
+	if pet.Statuses == nil {
+		pet.Statuses = make(map[int32]int)
+	}
+	return holdBody(&world.NpcInfo{
+		ID: pet.ID, NpcID: pet.NpcID, Impl: "L1Pet", GfxID: pet.GfxID, Name: pet.Name, Level: pet.Level,
+		X: pet.X, Y: pet.Y, MapID: pet.MapID, ShowID: pet.ShowID, HP: pet.HP, MaxHP: pet.MaxHP, MP: pet.MP, MaxMP: pet.MaxMP,
+		AC: pet.AC, MR: pet.MR + int16(pet.MDef), STR: pet.STR + int16(pet.AddStr), DEX: pet.DEX + int16(pet.AddDex),
+		HitBonus: int16(pet.HitByWeapon), DmgBonus: pet.Level/16 + int16(pet.DamageByWeapon), DamageReduction: pet.DamageReduction,
+		ActiveDebuffs: pet.Statuses, WeaponBroken: pet.WeaponBroken,
+	})
+}
+
+// summonBody 把召喚獸換算成怪物，見 petBody。
+func summonBody(sum *world.SummonInfo) *world.NpcInfo {
+	if sum.Statuses == nil {
+		sum.Statuses = make(map[int32]int)
+	}
+	return holdBody(&world.NpcInfo{
+		ID: sum.ID, NpcID: sum.NpcID, Impl: "L1Summon", GfxID: sum.GfxID, Name: sum.Name, Level: sum.Level,
+		X: sum.X, Y: sum.Y, MapID: sum.MapID, ShowID: sum.ShowID, HP: sum.HP, MaxHP: sum.MaxHP, MP: sum.MP, MaxMP: sum.MaxMP,
+		AC: sum.AC, MR: sum.MR, STR: sum.STR, DEX: sum.DEX, DamageReduction: sum.DamageReduction,
+		ActiveDebuffs: sum.Statuses, WeaponBroken: sum.WeaponBroken,
+	})
+}
+
+// holdBody 依身上的狀態標出睡眠與麻痺；寵物與召喚獸只記狀態，不另外存這兩個旗標。
+func holdBody(body *world.NpcInfo) *world.NpcInfo {
+	body.Sleeped, body.Paralyzed = body.HasAnyDebuff(sleepStatuses), body.HasAnyDebuff(holdStatuses)
+	return body
 }
 
 // companionAttackTicks 是寵物、召喚獸攻擊一次的 tick 數。
@@ -79,7 +117,7 @@ func companionAttackTicks(millis int, hasted bool) int {
 	return max(minNpcAttackTicks, millis/world.TickMillis)
 }
 
-// companion 是活著的寵物或召喚獸，讓兩者與怪物互打時走同一套流程。
+// companion 是活著的寵物或召喚獸，讓兩者與怪物、玩家互打時走同一套流程。
 type companion struct {
 	id, ownerID  int32
 	npcID, gfxID int32
@@ -96,31 +134,47 @@ type companion struct {
 	ranged       int16
 	atkSpeed     int16
 	hasted       bool
-	target       *int32 // 正在打的怪物
+	target       *int32 // 正在打的對象
 	countersHits bool   // 目前的指令允不允許還手
+	weaponBroken *bool
+	body         *world.NpcInfo // 換算成怪物的樣子，見 petBody
 
 	pet *world.PetInfo
 	sum *world.SummonInfo
 }
 
 func petCompanion(pet *world.PetInfo) *companion {
+	body := petBody(pet)
 	return &companion{
 		id: pet.ID, ownerID: pet.OwnerCharID, npcID: pet.NpcID, gfxID: pet.GfxID, x: pet.X, y: pet.Y, mapID: pet.MapID, showID: pet.ShowID,
-		level: pet.Level, ac: int(pet.AC), mr: int(pet.MR) + pet.MDef, reduction: pet.DamageReduction,
-		strike: petStrike(pet), dex: int(pet.DEX) + pet.AddDex, ranged: pet.Ranged, atkSpeed: pet.AtkSpeed, hasted: pet.MoveSpeed == 1,
+		level: pet.Level, ac: body.CurrentAC(), mr: body.CurrentMR(), reduction: pet.DamageReduction, weaponBroken: &pet.WeaponBroken, body: body,
+		strike: petStrike(pet), dex: body.CurrentDEX(), ranged: pet.Ranged, atkSpeed: pet.AtkSpeed, hasted: pet.MoveSpeed == 1,
 		hp: &pet.HP, mp: &pet.MP, maxHP: pet.MaxHP, target: &pet.AggroTarget, pet: pet,
 		countersHits: pet.Status == world.PetStatusAggressive || pet.Status == world.PetStatusDefensive || pet.Status == world.PetStatusAlert,
 	}
 }
 
 func summonCompanion(sum *world.SummonInfo) *companion {
+	body := summonBody(sum)
 	return &companion{
 		id: sum.ID, ownerID: sum.OwnerCharID, npcID: sum.NpcID, gfxID: sum.GfxID, x: sum.X, y: sum.Y, mapID: sum.MapID, showID: sum.ShowID,
-		level: sum.Level, ac: int(sum.AC), mr: int(sum.MR), reduction: sum.DamageReduction,
-		strike: summonStrike(sum), dex: int(sum.DEX), ranged: sum.Ranged, atkSpeed: sum.AtkSpeed,
+		level: sum.Level, ac: body.CurrentAC(), mr: body.CurrentMR(), reduction: sum.DamageReduction, weaponBroken: &sum.WeaponBroken, body: body,
+		strike: summonStrike(sum), dex: body.CurrentDEX(), ranged: sum.Ranged, atkSpeed: sum.AtkSpeed,
 		hp: &sum.HP, mp: &sum.MP, maxHP: sum.MaxHP, target: &sum.AggroTarget, sum: sum,
 		countersHits: sum.Status == world.SummonAggressive || sum.Status == world.SummonDefensive || sum.Status == world.SummonAlert,
 	}
+}
+
+// fullBody 補上只有模板才有的體型、不死系、弱點與抗性，玩家的武器與魔法傷害會用到。
+func (c *companion) fullBody(npcs *data.NpcTable) *world.NpcInfo {
+	if npcs == nil {
+		return c.body
+	}
+	if tmpl := npcs.Get(c.npcID); tmpl != nil {
+		c.body.Size, c.body.UndeadType, c.body.WeakAttr, c.body.Hard = tmpl.Size, tmpl.UndeadType, tmpl.WeakAttr, tmpl.Hard
+		c.body.FireRes, c.body.WaterRes, c.body.WindRes, c.body.EarthRes = tmpl.FireRes, tmpl.WaterRes, tmpl.WindRes, tmpl.EarthRes
+	}
+	return c.body
 }
 
 // findCompanion 找出活著的寵物或召喚獸，找不到回傳 nil。
@@ -134,15 +188,15 @@ func findCompanion(ws *world.State, id int32) *companion {
 	return nil
 }
 
-// nearbyCompanions 回傳怪物附近活著的寵物與召喚獸，範圍技能用。
-func nearbyCompanions(ws *world.State, npc *world.NpcInfo) []*companion {
+// nearbyCompanions 回傳附近活著的寵物與召喚獸，範圍技能用。
+func nearbyCompanions(ws *world.State, x, y int32, mapID int16, showID int32) []*companion {
 	var list []*companion
-	for _, pet := range ws.GetNearbyPets(npc.X, npc.Y, npc.MapID) {
-		if !pet.Dead && pet.ShowID == npc.ShowID {
+	for _, pet := range ws.GetNearbyPets(x, y, mapID) {
+		if !pet.Dead && pet.ShowID == showID {
 			list = append(list, petCompanion(pet))
 		}
 	}
-	for _, sum := range ws.GetNearbySummonsInShow(npc.X, npc.Y, npc.MapID, npc.ShowID) {
+	for _, sum := range ws.GetNearbySummonsInShow(x, y, mapID, showID) {
 		list = append(list, summonCompanion(sum))
 	}
 	return list
@@ -153,20 +207,12 @@ func companionCanAttack(npc *world.NpcInfo) bool {
 	return npc != nil && !npc.Dead && npc.HiddenStatus == world.NpcHiddenNone
 }
 
-// strikeNpc 讓寵物或召喚獸普攻怪物一下。
-func (s *CompanionAISystem) strikeNpc(c *companion, npc *world.NpcInfo) {
-	damage := s.damageAllowed(c, npc, c.strike.roll(npc.CurrentAC(), npc.DamageReduction, 0))
+// strikeFoe 讓寵物或召喚獸普攻對象一下。
+func (s *CompanionAISystem) strikeFoe(c *companion, f foe) {
+	damage := s.physicalDamage(c, f, 0)
 	nearby := companionViewersAt(s.world, c.x, c.y, c.mapID, c.showID)
-	handler.BroadcastToPlayers(nearby, buildNpcAttack(c.id, npc.ID, damage, calcNpcHeading(c.x, c.y, npc.X, npc.Y)))
-	s.hitNpc(c, npc, damage, nearby)
-}
-
-// damageAllowed 把傷不了的怪物的傷害歸零。
-func (s *CompanionAISystem) damageAllowed(c *companion, npc *world.NpcInfo, damage int32) int32 {
-	if npcImmuneToPlayer(s.world.GetByCharID(c.ownerID), npc) {
-		return 0
-	}
-	return damage
+	handler.BroadcastToPlayers(nearby, buildNpcAttack(c.id, f.id, damage, calcNpcHeading(c.x, c.y, f.x, f.y)))
+	s.hitFoe(c, f, damage, nearby)
 }
 
 // hitNpc 讓怪物承受寵物或召喚獸的傷害，並結算仇恨與死亡。
@@ -208,32 +254,37 @@ func (s *CompanionAISystem) hitNpc(c *companion, npc *world.NpcInfo, damage int3
 	}
 }
 
-// hurtCompanion 讓寵物或召喚獸受傷：通知主人血量，活著就依指令還手，血量歸零就死亡。
-func (s *NpcAISystem) hurtCompanion(npc *world.NpcInfo, c *companion, damage int32) {
-	if damage <= 0 || *c.hp <= 0 {
+// woundCompanion 讓寵物或召喚獸受傷：叫醒、通知主人血量，活著就依指令還手，血量歸零就死亡。
+// attackerID 是動手的怪物、玩家、寵物或召喚獸。
+func woundCompanion(deps *handler.Deps, c *companion, attackerID, damage int32) {
+	if damage <= 0 || *c.hp <= 0 || npcDamageBlockedBySkm0LikeJava(c.body) {
 		return
 	}
+	if c.body.Sleeped {
+		BreakNpcSleep(c.body, deps.World)
+	}
 	*c.hp = max(0, *c.hp-damage)
-	if master := s.world.GetByCharID(c.ownerID); master != nil {
+	if master := deps.World.GetByCharID(c.ownerID); master != nil {
 		sendCompanionHpMeter(master.Session, c.id, *c.hp, c.maxHP)
 	}
 	switch {
 	case *c.hp > 0:
 		if c.countersHits && *c.target == 0 {
-			*c.target = npc.ID
+			*c.target = attackerID
 		}
 	case c.pet != nil:
-		if s.deps.PetLife != nil {
-			s.deps.PetLife.PetDie(c.pet)
+		if deps.PetLife != nil {
+			deps.PetLife.PetDie(c.pet)
 		}
 	default:
-		summonDies(s.world, c.sum)
+		summonDies(deps.World, c.sum)
 	}
 }
 
 // summonDies 處理召喚獸戰死：技能召喚的直接消失，馴服的怪物留下屍體一段時間。
 func summonDies(ws *world.State, sum *world.SummonInfo) {
-	sum.HP, sum.AggroTarget, sum.AggroPlayerID = 0, 0, 0
+	sum.HP, sum.AggroTarget = 0, 0
+	sum.Statuses, sum.WeaponBroken = nil, false
 	if !sum.Tamed {
 		removeSummon(ws, sum)
 		return

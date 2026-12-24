@@ -370,10 +370,14 @@ func inCastleWar(p *world.PlayerInfo, deps *handler.Deps) bool {
 
 // castleWarAt 回傳角色所在、且正在攻城戰中的城堡 ID；不在攻城範圍內回傳 0。
 func castleWarAt(p *world.PlayerInfo, deps *handler.Deps) int32 {
+	return castleWarAtPoint(p.X, p.Y, p.MapID, deps)
+}
+
+func castleWarAtPoint(x, y int32, mapID int16, deps *handler.Deps) int32 {
 	if deps.Castles == nil || deps.Castle == nil {
 		return 0
 	}
-	id := deps.Castles.GetCastleIDByArea(p.X, p.Y, p.MapID)
+	id := deps.Castles.GetCastleIDByArea(x, y, mapID)
 	if id == 0 || !deps.Castle.IsWarNow(id) {
 		return 0
 	}

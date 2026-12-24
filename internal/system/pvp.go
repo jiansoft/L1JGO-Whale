@@ -215,6 +215,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 		// Java: L1AttackPc.addPcPoisonAttack — hasSkillEffect(98) → 10% → doInfection(3000, 5)
 		applyEnchantVenomPoisonToPlayer(attacker, target, s.deps)
 		rollChaser(attacker, target.CharID)
+		companionsJoin(s.deps.World, attacker, target.CharID)
 
 		if target.HP <= 0 {
 			s.deps.Death.KillPlayerBy(target, attacker)
@@ -352,6 +353,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 		// Java: L1AttackPc.addPcPoisonAttack（L1AttackPc 涵蓋近戰與遠程）→ L1DamagePoison.doInfection(3000, 5)
 		applyEnchantVenomPoisonToPlayer(attacker, target, s.deps)
 		rollChaser(attacker, target.CharID)
+		companionsJoin(s.deps.World, attacker, target.CharID)
 
 		if target.HP <= 0 {
 			s.deps.Death.KillPlayerBy(target, attacker)

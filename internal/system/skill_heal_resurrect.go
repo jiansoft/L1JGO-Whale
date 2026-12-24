@@ -278,7 +278,6 @@ func (s *SkillSystem) resurrectPetWithHP(sess *net.Session, player *world.Player
 	pet.HP = hp
 	pet.Status = world.PetStatusRest
 	pet.AggroTarget = 0
-	pet.AggroPlayerID = 0
 	pet.AggroPetID = 0
 	pet.Dirty = true
 	s.deps.World.PetRevive(pet)
@@ -303,11 +302,9 @@ func (s *SkillSystem) resurrectPetWithHP(sess *net.Session, player *world.Player
 
 // healCompanion 對自己的寵物或召喚物施放治療技能。
 // Java: L1SkillUse.java — TYPE_HEAL + TARGET_TO_PET，只對自己的寵物/召喚物有效。
-func (s *SkillSystem) healCompanion(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo,
-	companionID int32, hp *int32, maxHP int32, cx, cy int32, cMapID int16) {
-
+func (s *SkillSystem) healCompanion(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, c *companion) {
 	// 距離檢查
-	if player.MapID != cMapID || chebyshevDist(player.X, player.Y, cx, cy) > 20 {
+	if player.MapID != c.mapID || player.ShowID != c.showID || chebyshevDist(player.X, player.Y, c.x, c.y) > 20 {
 		return
 	}
 
@@ -319,18 +316,16 @@ func (s *SkillSystem) healCompanion(sess *net.Session, player *world.PlayerInfo,
 	// 計算治療量
 	if skill.DamageValue > 0 || skill.DamageDice > 0 {
 		heal := int32(s.deps.Scripting.CalcHeal(skill.DamageValue, skill.DamageDice, skill.DamageDiceCount, int(player.Intel), int(player.Lawful), 10))
-		if heal > 0 && *hp < maxHP {
-			*hp += heal
-			if *hp > maxHP {
-				*hp = maxHP
-			}
+		heal = applyNpcMagicHealingModifiersLikeJava(c.body, heal) // 污濁之水讓治療減半
+		if heal > 0 && *c.hp < c.maxHP {
+			*c.hp = min(*c.hp+heal, c.maxHP)
 			// 發送 HP 條更新給主人
-			handler.SendPetHpMeter(sess, companionID, *hp, maxHP)
+			handler.SendPetHpMeter(sess, c.id, *c.hp, c.maxHP)
 		}
 	}
 
 	// 效果 GFX
 	if skill.CastGfx > 0 {
-		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(companionID, skill.CastGfx))
+		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(c.id, skill.CastGfx))
 	}
 }

@@ -45,10 +45,13 @@ func (s *CompanionAISystem) tickPets() {
 		if pet.MapID != master.MapID || pet.ShowID != master.ShowID {
 			if pet.MapID != master.MapID && !handler.MapTakesPets(master.MapID, s.deps) {
 				pet.Status = world.PetStatusRest // 進不去的地圖，留在原地休息（Java: noTarget）
-				pet.AggroTarget, pet.AggroPlayerID, pet.AggroPetID = 0, 0, 0
+				pet.AggroTarget, pet.AggroPetID = 0, 0
 				return
 			}
 			s.petTeleportToMaster(pet, master)
+			return
+		}
+		if len(pet.Statuses) > 0 && s.tickStatuses(petBody(pet)) {
 			return
 		}
 
@@ -65,7 +68,6 @@ func (s *CompanionAISystem) tickPets() {
 		case world.PetStatusRest:
 			// Stay in place, clear aggro
 			pet.AggroTarget = 0
-			pet.AggroPlayerID = 0
 
 		case world.PetStatusAggressive:
 			// 寵物比賽：攻擊目標寵物
@@ -183,21 +185,22 @@ func (s *CompanionAISystem) petScanForTarget(pet *world.PetInfo) {
 	}
 }
 
-// petAttackTarget makes the pet attack its current target NPC.
+// petAttackTarget 讓寵物攻擊目標，打不到就靠過去。
 func (s *CompanionAISystem) petAttackTarget(pet *world.PetInfo) {
 	ws := s.world
-	targetNpc := ws.GetNpc(pet.AggroTarget)
-	if !companionCanAttack(targetNpc) {
+	c := petCompanion(pet)
+	target, ok := s.findFoe(c)
+	if !ok {
 		pet.AggroTarget = 0
 		return
 	}
 
-	if ticks := s.attackNpc(petCompanion(pet), targetNpc); ticks > 0 {
+	if ticks := s.attackFoe(c, target); ticks > 0 {
 		pet.AttackTimer = ticks
 		return
 	}
 	if pet.MoveTimer <= 0 {
-		s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, targetNpc.X, targetNpc.Y,
+		s.companionMoveToward(pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, target.x, target.y,
 			func(id int32, x, y int32, h int16) { ws.UpdatePetPosition(id, x, y, h) })
 		pet.MoveTimer = 2
 	}

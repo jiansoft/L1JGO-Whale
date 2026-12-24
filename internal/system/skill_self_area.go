@@ -48,6 +48,11 @@ func (s *SkillSystem) executeSelfAreaAttackSkill(sess *net.Session, player *worl
 		s.applySelfAreaSkillDamageToNpcNoVisual(sess, player, skill, npc, dmg, nearby)
 	}
 
+	for _, c := range s.companionsInBlast(player, skill, player.X, player.Y, 0) {
+		dmg := s.hurtCompanionWithSkill(sess, player, skill, c, nearby)
+		targets = append(targets, handler.RangeSkillTarget{ObjectID: c.id, Hit: dmg > 0, Damage: dmg})
+	}
+
 	if skill.CastGfx > 0 {
 		data := handler.BuildRangeSkill(
 			player.CharID,

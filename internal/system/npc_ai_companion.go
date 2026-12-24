@@ -1,6 +1,8 @@
 package system
 
 import (
+	"slices"
+
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
@@ -68,7 +70,7 @@ func (s *NpcAISystem) npcAttackCompanion(npc *world.NpcInfo, foe *companion) {
 	}
 	handler.BroadcastToPlayers(s.npcNearbyPlayersLikeJava(npc), attack)
 	setNpcAtkCooldown(npc)
-	s.hurtCompanion(npc, foe, damage)
+	woundCompanion(s.deps, foe, npc.ID, damage)
 }
 
 func npcDamageToCompanion(npc *world.NpcInfo, foe *companion, leverage int) int32 {
@@ -76,7 +78,7 @@ func npcDamageToCompanion(npc *world.NpcInfo, foe *companion, leverage int) int3
 }
 
 // useSkillOnCompanion 讓怪物對寵物或召喚獸使用技能，回傳有沒有用成。
-// 寵物與召喚獸沒有異常狀態，所以不造成傷害的技能用不成，改成普攻。
+// 沒有傷害、對寵物與召喚獸也沒有效果的技能用不成，改成普攻。
 func (s *NpcAISystem) useSkillOnCompanion(npc *world.NpcInfo, foe *companion, cmd scripting.AICommand) bool {
 	if cmd.SkillType == 1 {
 		return s.physicalSkillOnCompanion(npc, foe, cmd)
@@ -95,7 +97,7 @@ func (s *NpcAISystem) physicalSkillOnCompanion(npc *world.NpcInfo, foe *companio
 	}
 	damage := npcDamageToCompanion(npc, foe, cmd.Leverage)
 	handler.BroadcastToPlayers(nearby, buildNpcAttackWithAction(npc.ID, foe.id, damage, npc.Heading, cmd.ActID))
-	s.hurtCompanion(npc, foe, damage)
+	woundCompanion(s.deps, foe, npc.ID, damage)
 	if cmd.AreaHeight > 0 {
 		s.strikeCompanionsInBox(npc, foe.id, cmd.Leverage, cmd.AreaWidth, cmd.AreaHeight)
 		for _, p := range s.npcPhysicalSkillAreaTargetsLikeJava(npc, cmd.AreaWidth, cmd.AreaHeight) {
@@ -109,17 +111,18 @@ func (s *NpcAISystem) physicalSkillOnCompanion(npc *world.NpcInfo, foe *companio
 
 // strikeCompanionsInBox 讓範圍物理技能打到面前方框內的寵物與召喚獸，主要目標 mainID 已經另外打過。
 func (s *NpcAISystem) strikeCompanionsInBox(npc *world.NpcInfo, mainID int32, leverage, width, height int) {
-	for _, c := range nearbyCompanions(s.world, npc) {
+	for _, c := range nearbyCompanions(s.world, npc.X, npc.Y, npc.MapID, npc.ShowID) {
 		if c.id == mainID || !npcBoxContains(npc, c.x, c.y, npc.Heading, width, height) || !s.npcSeesPoint(npc, c.x, c.y) {
 			continue
 		}
-		s.hurtCompanion(npc, c, npcDamageToCompanion(npc, c, leverage))
+		woundCompanion(s.deps, c, npc.ID, npcDamageToCompanion(npc, c, leverage))
 	}
 }
 
 func (s *NpcAISystem) magicOnCompanion(npc *world.NpcInfo, foe *companion, cmd scripting.AICommand) bool {
 	skill := s.deps.Skills.Get(int32(cmd.SkillID))
-	if !dealsDamage(skill) {
+	afflicts := skill != nil && slices.Contains(companionStatuses, skill.SkillID)
+	if !afflicts && !dealsDamage(skill) {
 		return false
 	}
 	// 以自己為中心的技能不看目標在哪裡
@@ -140,6 +143,11 @@ func (s *NpcAISystem) magicOnCompanion(npc *world.NpcInfo, foe *companion, cmd s
 		gfx = int32(cmd.GfxID)
 	}
 	nearby := s.npcNearbyPlayersLikeJava(npc)
+	if afflicts {
+		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(foe.id, gfx))
+		s.afflictCompanion(npc, foe, skill, nearby)
+		return true
+	}
 	if skill.Area > 0 {
 		handler.BroadcastToPlayers(nearby, buildNpcUseAttackSkill(npc.ID, targetID, 0, npc.Heading, gfx, 8, npc.X, npc.Y, x, y))
 		s.npcAreaMagic(npc, skill, cmd.Leverage, x, y, nearby)
@@ -147,7 +155,7 @@ func (s *NpcAISystem) magicOnCompanion(npc *world.NpcInfo, foe *companion, cmd s
 	}
 	damage := s.npcMagicDamageToCompanion(npc, foe, skill, cmd.Leverage)
 	handler.BroadcastToPlayers(nearby, buildNpcUseAttackSkill(npc.ID, targetID, int16(damage), npc.Heading, gfx, 6, npc.X, npc.Y, x, y))
-	s.hurtCompanion(npc, foe, damage)
+	woundCompanion(s.deps, foe, npc.ID, damage)
 	return true
 }
 

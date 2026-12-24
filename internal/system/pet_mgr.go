@@ -160,7 +160,6 @@ func (s *PetSystem) HandlePetAction(sess *net.Session, player *world.PlayerInfo,
 	case "stay":
 		s.changePetStatus(player, pet, world.PetStatusRest)
 		pet.AggroTarget = 0
-		pet.AggroPlayerID = 0
 	case "extend":
 		s.changePetStatus(player, pet, world.PetStatusExtend)
 	case "alert":
@@ -306,7 +305,7 @@ func (s *PetSystem) PetDie(pet *world.PetInfo) {
 	pet.Dead = true
 	pet.HP = 0
 	pet.AggroTarget = 0
-	pet.AggroPlayerID = 0
+	pet.Statuses, pet.WeaponBroken = nil, false
 
 	// -5% 經驗懲罰
 	penalty := pet.Exp / 20

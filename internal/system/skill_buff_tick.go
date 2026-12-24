@@ -173,20 +173,16 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 		}
 	}
 
-	// 檢查目標是否為自己的寵物/召喚物
-	// Java: TARGET_TO_PET — 治療技能可對自己的寵物/召喚物生效。
+	// 寵物與召喚獸：狀態技能打別人的，治療與解除狀態只對自己的有效（Java: TARGET_TO_PET）。
 	// 返生術（61、75）在 executeResurrection 處理，不會走到這裡。
 	if targetID != 0 && targetID != player.CharID {
-		if pet := ws.GetPet(targetID); pet != nil && pet.OwnerCharID == player.CharID {
-			if !pet.Dead {
-				s.healCompanion(sess, player, skill, pet.ID, &pet.HP, pet.MaxHP, pet.X, pet.Y, pet.MapID)
-				return
+		if c := findCompanion(ws, targetID); c != nil {
+			if !s.castStatusOnCompanion(sess, player, skill, c) && c.ownerID == player.CharID {
+				s.healCompanion(sess, player, skill, c)
 			}
+			return
 		}
 		if sum := ws.GetSummon(targetID); sum != nil && sum.OwnerCharID == player.CharID {
-			if !sum.Dead {
-				s.healCompanion(sess, player, skill, sum.ID, &sum.HP, sum.MaxHP, sum.X, sum.Y, sum.MapID)
-			}
 			return
 		}
 	}
