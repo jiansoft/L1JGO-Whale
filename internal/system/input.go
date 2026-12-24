@@ -15,6 +15,11 @@ import (
 	"go.uber.org/zap"
 )
 
+// maxDisconnectTime 是一次輪詢最多花在處理斷線的時間。
+// 每位玩家離線都要同步存檔數毫秒，網路業者斷線時可能有上百人同時離開，
+// 一次做完會讓還在線上的人卡住。
+const maxDisconnectTime = 20 * time.Millisecond
+
 // InputSystem drains packet queues from all sessions and dispatches them
 // through the packet registry. Phase 0 (Input).
 type InputSystem struct {
@@ -35,6 +40,8 @@ type InputSystem struct {
 	questWorld   handler.QuestWorldManager   // 任務副本（斷線時移除成員 — MISS-P0-003）
 	logins       *handler.LoginWorker        // 背景登入驗證（每次輪詢時完成已驗證好的登入）
 	itemFlow     *itemflow.Recorder          // 道具流向紀錄（nil = 不記錄）
+
+	disconnectBudget time.Duration // 見 maxDisconnectTime
 }
 
 func NewInputSystem(
@@ -64,6 +71,8 @@ func NewInputSystem(
 		worldState:  worldState,
 		mapData:     mapData,
 		petRepo:     petRepo,
+
+		disconnectBudget: maxDisconnectTime,
 	}
 }
 
@@ -129,29 +138,16 @@ doneDead:
 	}
 
 	// Drain packets from each session (up to maxPerTick per session)
+	var firstClosed time.Time // 這次輪詢開始處理斷線的時間
 	for id, sess := range s.store.Raw() {
 		if sess.IsClosed() {
-			// Drain any remaining packets BEFORE cleanup (e.g. C_SAVEIO sent just before disconnect).
-			// Use the last known state so handlers like HandleCharConfig can still find the player.
-			for i := 0; i < s.maxPerTick; i++ {
-				select {
-				case data := <-sess.InQueue:
-					if err := s.dispatch(sess, data); err != nil {
-						s.log.Debug("封包分派錯誤 (斷線中)",
-							zap.Uint64("session", sess.ID),
-							zap.Error(err),
-						)
-					}
-				default:
-					goto doneClosing
-				}
+			// 每次至少處理一位，超過時間的留到下一次輪詢
+			if firstClosed.IsZero() {
+				firstClosed = time.Now()
+			} else if time.Since(firstClosed) >= s.disconnectBudget {
+				continue
 			}
-		doneClosing:
-			// 連線已關閉：丟掉斷線後才產生的暫存封包（該送的已由 CloseAfterFlush 交給 writeLoop）
-			sess.FlushOutput()
-			s.handleDisconnect(sess)
-			s.netServer.NotifyDead(id)
-			s.store.Remove(id)
+			s.finishSession(id, sess)
 			continue
 		}
 
@@ -186,6 +182,31 @@ doneDead:
 	s.store.ForEach(func(sess *net.Session) {
 		sess.FlushOutput()
 	})
+}
+
+// finishSession 處理一條已關閉的連線：做完剩下的封包、存檔並移出世界。
+func (s *InputSystem) finishSession(id uint64, sess *net.Session) {
+	// Drain any remaining packets BEFORE cleanup (e.g. C_SAVEIO sent just before disconnect).
+	// Use the last known state so handlers like HandleCharConfig can still find the player.
+drain:
+	for range s.maxPerTick {
+		select {
+		case data := <-sess.InQueue:
+			if err := s.dispatch(sess, data); err != nil {
+				s.log.Debug("封包分派錯誤 (斷線中)",
+					zap.Uint64("session", sess.ID),
+					zap.Error(err),
+				)
+			}
+		default:
+			break drain
+		}
+	}
+	// 連線已關閉：丟掉斷線後才產生的暫存封包（該送的已由 CloseAfterFlush 交給 writeLoop）
+	sess.FlushOutput()
+	s.handleDisconnect(sess)
+	s.netServer.NotifyDead(id)
+	s.store.Remove(id)
 }
 
 // KickAccount 讓一個帳號的所有連線斷線（包含停在選角畫面的），回傳斷了幾條。

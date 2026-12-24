@@ -1,10 +1,17 @@
 // testbot 是一個無頭遊戲客戶端，用於自動化功能驗證。
 // 模擬 3.80C 客戶端行為：握手 → 登入 → 選角 → 進入世界，
 // 並可執行移動、戰鬥、NPC 互動、雙人交易等功能測試。
+//
+// 加上 -load 會改成壓力測試：多個機器人同時上線走動、打怪、說話，量玩家感受到的延遲。
+// 會自動建立帳號與角色，請只對測試用的伺服器執行，並先把該伺服器的
+// max_connections_per_ip 與 login_attempts_per_minute 設成 0，例如：
+//
+//	go run ./cmd/testbot -addr 127.0.0.1:17001 -load 500 -duration 1m
 package main
 
 import (
 	"encoding/binary"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -298,6 +305,9 @@ func (tc *TestClient) TestLogin(account, password string) error {
 	return nil
 }
 
+// errNoCharacter 代表帳號可以登入，但還沒有角色。
+var errNoCharacter = errors.New("帳號沒有角色（請先用客戶端建立角色）")
+
 // TestCharList 驗證角色列表。
 func (tc *TestClient) TestCharList() error {
 	np, err := tc.readPacketExpect(10*time.Second, packet.S_OPCODE_NUM_CHARACTER)
@@ -320,7 +330,7 @@ func (tc *TestClient) TestCharList() error {
 	}
 
 	if charCount == 0 {
-		return fmt.Errorf("帳號沒有角色（請先用客戶端建立角色）")
+		return errNoCharacter
 	}
 	return nil
 }
@@ -724,7 +734,26 @@ func main() {
 	password := flag.String("password", "testbot123", "測試密碼")
 	verbose := flag.Bool("v", false, "顯示詳細封包資訊")
 	dual := flag.Bool("dual", false, "執行雙帳號測試（需要 testbot2 帳號+角色）")
+	load := flag.Int("load", 0, "壓力測試的機器人數；會自動建立帳號與角色，必須同時指定 -addr")
+	prefix := flag.String("prefix", "load", "壓力測試的帳號與角色名稱開頭")
+	duration := flag.Duration("duration", time.Minute, "壓力測試全部上線後持續多久")
+	move := flag.Duration("move", 320*time.Millisecond, "壓力測試每一步的間隔")
+	attack := flag.Duration("attack", time.Second, "壓力測試每次攻擊的間隔")
+	chat := flag.Duration("chat", 5*time.Second, "壓力測試每個機器人說話的間隔，用來量延遲")
 	flag.Parse()
+
+	if *load > 0 {
+		cfg := loadConfig{addr: *addr, prefix: *prefix, password: *password, bots: *load, duration: *duration, move: *move, attack: *attack, chat: *chat}
+		if err := cfg.validate(flagGiven("addr")); err != nil {
+			fmt.Println("❌", err)
+			os.Exit(2)
+		}
+		if err := runLoad(cfg); err != nil {
+			fmt.Println("❌", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	fmt.Println("========================================")
 	fmt.Println("  L1JGO Test Bot — 自動化功能驗證")

@@ -134,6 +134,45 @@ func TestMapTimerExpiresAndResets(t *testing.T) {
 	}
 }
 
+// 很多人同時斷線時要分批處理，每次輪詢至少處理一位；時間足夠時一次做完。
+func TestInputSystemSpreadsMassDisconnect(t *testing.T) {
+	tests := []struct {
+		name   string
+		budget time.Duration
+		want   []int // 每次輪詢後剩下的連線數
+	}{
+		{"時間用完就留到下一次", 0, []int{3, 2, 1, 0}},
+		{"時間足夠時一次做完", time.Minute, []int{1, 1}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newDisconnectFlow(t)
+			srv, err := l1net.NewServer("127.0.0.1:0", 16, 64, 0, f.deps.Log)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(srv.Shutdown)
+			store := l1net.NewSessionStore()
+			in := NewInputSystem(srv, packet.NewRegistry(f.deps.Log), store, 8, f.deps.AccountRepo, f.deps.CharRepo, f.deps.ItemRepo,
+				f.deps.BuffRepo, f.deps.World, f.deps.MapData, nil, f.deps.Log)
+			in.disconnectBudget = tt.budget
+			for id := range uint64(4) {
+				sess := newSkillTestSession(t, 7001+id)
+				store.Add(sess)
+				if id > 0 || tt.budget == 0 { // 第二種情況留一個人在線上
+					sess.Close()
+				}
+			}
+			for i, want := range tt.want {
+				in.Update(0)
+				if store.Len() != want {
+					t.Fatalf("第 %d 次輪詢後剩 %d 條連線，應為 %d", i+1, store.Len(), want)
+				}
+			}
+		})
+	}
+}
+
 func TestInputSystemSessionLifecycle(t *testing.T) {
 	f := newDisconnectFlow(t)
 	srv, err := l1net.NewServer("127.0.0.1:0", 16, 64, 0, f.deps.Log)
