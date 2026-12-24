@@ -83,7 +83,7 @@ func mobSkillWorks(t *testing.T, w *fullWorld, p *world.PlayerInfo, id int32, sk
 	}()
 
 	uses := 0
-	for range 6000 {
+	for range 60_000 { // 攻擊範圍內要連過兩次觸發機率，5% 的技能平均四百次攻擊才用一次
 		mob.MP = mob.MaxMP
 		w.deps.World.UpdateNpcPosition(mob.ID, x, y, 0)
 		hp, npcs, clouds := p.HP, len(w.deps.World.NpcList()), len(w.deps.World.GroundEffectList())
