@@ -51820,16 +51820,6 @@ drops:
         max: 1
         chance: 700000
         enchant_level: 0
-      - item_id: 21133
-        min: 1
-        max: 1
-        chance: 1000000
-        enchant_level: 0
-      - item_id: 21134
-        min: 1
-        max: 1
-        chance: 1000000
-        enchant_level: 0
       - item_id: 49322
         min: 1
         max: 1
@@ -51926,16 +51916,6 @@ drops:
         min: 1
         max: 1
         chance: 700000
-        enchant_level: 0
-      - item_id: 21133
-        min: 1
-        max: 1
-        chance: 1000000
-        enchant_level: 0
-      - item_id: 21134
-        min: 1
-        max: 1
-        chance: 1000000
         enchant_level: 0
       - item_id: 49322
         min: 1

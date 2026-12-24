@@ -5,6 +5,7 @@ package handler_test
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/data/datatest"
@@ -51,7 +52,7 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 		}
 		return row
 	}
-	row := newRow("勇者", func(*persist.CharacterRow) {})
+	row := newRow("勇者", func(r *persist.CharacterRow) { r.Food = 225 })
 
 	// 背包與裝備
 	bag := world.NewInventory()
@@ -226,8 +227,13 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 		handler.HandleEnterWorld(s, request(c.Name), deps)
 		drain(s)
 	}
-	if b := ws.GetByCharID(boat.ID); b == nil || b.MapID != 0 {
-		t.Errorf("船上登出的角色應回到說話之島：%+v", b)
+	b := ws.GetByCharID(boat.ID)
+	if b == nil || b.MapID != 0 {
+		t.Fatalf("船上登出的角色應回到說話之島：%+v", b)
+	}
+	// 生存吶喊：吃飽的角色從登入起算，還沒吃飽的不計時
+	if p.FoodFullTime <= 0 || time.Now().Unix()-p.FoodFullTime > 60 || b.FoodFullTime > 0 {
+		t.Errorf("吃飽時間：吃飽的 %d，沒吃飽的 %d", p.FoodFullTime, b.FoodFullTime)
 	}
 	if g := ws.GetByCharID(ghost.ID); g == nil || g.HP != 1 || g.MapID != 4 || g.X != 33084 {
 		t.Errorf("等級 0 的死亡角色：%+v", g)

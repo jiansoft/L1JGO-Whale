@@ -1,12 +1,12 @@
 package system
 
 import (
-	"log"
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/world"
+	"go.uber.org/zap"
 )
 
 // LightSpawnSystem 路燈生成系統 — 夜晚生成光源 NPC，白天移除。
@@ -18,13 +18,15 @@ type LightSpawnSystem struct {
 	lastIsNight bool
 	initialized bool
 	lightNpcIDs []int32 // 已生成的路燈 NPC object ID
+	log         *zap.Logger
 }
 
-func NewLightSpawnSystem(ws *world.State, spawns []data.LightSpawnEntry, npcTable *data.NpcTable) *LightSpawnSystem {
+func NewLightSpawnSystem(ws *world.State, spawns []data.LightSpawnEntry, npcTable *data.NpcTable, log *zap.Logger) *LightSpawnSystem {
 	return &LightSpawnSystem{
 		state:    ws,
 		spawns:   spawns,
 		npcTable: npcTable,
+		log:      log,
 	}
 }
 
@@ -77,13 +79,13 @@ func (s *LightSpawnSystem) spawnLights() {
 		s.state.AddNpc(npc)
 		s.lightNpcIDs = append(s.lightNpcIDs, npc.ID)
 	}
-	log.Printf("[路燈] 生成 %d 盞路燈 NPC", len(s.lightNpcIDs))
+	s.log.Debug("天黑點亮路燈", zap.Int("數量", len(s.lightNpcIDs)))
 }
 
 // removeLights 移除所有路燈 NPC。
 // VisibilitySystem 會自動對附近玩家發送 S_RemoveObject。
 func (s *LightSpawnSystem) removeLights() {
-	log.Printf("[路燈] 移除 %d 盞路燈 NPC", len(s.lightNpcIDs))
+	s.log.Debug("天亮熄滅路燈", zap.Int("數量", len(s.lightNpcIDs)))
 	for _, id := range s.lightNpcIDs {
 		s.state.RemoveNpc(id)
 	}

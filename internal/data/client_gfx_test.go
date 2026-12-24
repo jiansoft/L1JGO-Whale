@@ -76,3 +76,19 @@ func TestGfxExistsInClient(t *testing.T) {
 		}
 	}
 }
+
+// 掉落表的道具都要存在，否則打倒怪物時不會掉出來。
+func TestDropItemsExist(t *testing.T) {
+	const dir = "../../data/yaml/"
+	items, err := LoadItemTable(dir+"weapon_list.yaml", dir+"armor_list.yaml", dir+"etcitem_list.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for mob, drops := range load(t, LoadDropTable, "drop_list.yaml").drops {
+		for _, d := range drops {
+			if items.Get(d.ItemID) == nil {
+				t.Errorf("怪物 %d 掉落的道具 %d 不存在", mob, d.ItemID)
+			}
+		}
+	}
+}

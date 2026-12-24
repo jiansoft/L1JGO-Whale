@@ -122,7 +122,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		BonusStats:   ch.BonusStats,
 		ElixirStats:  ch.ElixirStats,
 		Food:         ch.Food, // 從 DB 載入飽食度
-		FoodFullTime: -1,      // 登入時重置生存吶喊計時（Java: _h_time = -1）
+		FoodFullTime: -1,      // 還沒吃飽
 		AccessLevel:  ch.AccessLevel,
 		PKCount:      ch.PKCount,
 		HellTime:     ch.HellTime,
@@ -136,6 +136,9 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		Karma:        ch.Karma,
 		AttackView:   damageNumbersEnabled(deps), // Java: is_attack_view 預設啟用浮動傷害數字
 		Inv:          world.NewInventory(),
+	}
+	if player.Food >= 225 { // 已經吃飽的，從登入開始累積生存吶喊（Java: setCryOfSurvivalTime）
+		player.FoodFullTime = time.Now().Unix()
 	}
 	// 載入帳號的倉庫密碼與權限。GM 權限可設在帳號或角色上，取較高者。
 	if deps.AccountRepo != nil {

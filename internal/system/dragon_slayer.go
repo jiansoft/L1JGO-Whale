@@ -9,6 +9,7 @@ import (
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
+	"go.uber.org/zap"
 )
 
 const (
@@ -223,6 +224,10 @@ func (s *DragonSlayerSystem) OpenPortal(sess *net.Session, player *world.PlayerI
 		return
 	}
 	s.deps.NpcSvc.ConsumeItem(sess, player, key.ObjectID, 1)
+	// 龍門的進度馬上會存檔，鑰匙也要，否則當機後門還在、鑰匙卻回到背包
+	if err := saveInventoriesNow(s.deps, player); err != nil {
+		s.deps.Log.Error("開啟龍門後背包存檔失敗", zap.String("角色", player.Name), zap.Error(err))
+	}
 	s.runs[slot] = &dragonRun{lair: lair, slot: slot, portal: portal, life: portalLifeTicks}
 	s.remember(int16(slot), 0, portal, portalLifeTicks)
 	s.deps.Log.Info(fmt.Sprintf("開啟龍之門扉  角色=%s  副本=%s  編號=%d", player.Name, lair.name, slot))

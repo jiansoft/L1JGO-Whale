@@ -201,6 +201,14 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 		"teleporturlh", "teleporturli", "teleporturlj", "teleporturlk":
 		handleTeleportURLGeneric(sess, npc.NpcID, objID, action, deps)
 
+	// 商人說明目前的稅率，頁面裡的 #0 是稅率（Java: C_NPCAction「最近物價倍率」）
+	case "pandora6", "cold6", "balsim3", "arieh6", "andyn3", "ysorya3", "luth3", "catty3", "mayer3", "vergil3",
+		"stella6", "ralf6", "berry6", "jin6", "defman3", "mellisa3", "mandra3", "bius3", "momo6", "ashurev7",
+		"elmina3", "glen3", "mellin3", "orcm6", "jackson3", "britt3", "old6", "shivan3":
+		if deps.Shop != nil {
+			sendHypertextWithData(sess, objID, action, []string{strconv.Itoa(int(deps.Shop.TaxRate(npc)))})
+		}
+
 	// 寵物保管所
 	case "depositnpc":
 		if deps.PetLife != nil {

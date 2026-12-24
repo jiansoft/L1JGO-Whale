@@ -129,10 +129,11 @@ func guardianRefuse(deps *handler.Deps, player *world.PlayerInfo, itemID int32) 
 }
 
 // tickGuardianAI 攻擊看得到的非妖精玩家，沒有目標時在附近走動。
+// 有目標後和一般怪物用同一套攻擊流程（Java 都是 L1NpcInstance.onTarget），安特才會把闖入者變成妖魔。
 func (s *NpcAISystem) tickGuardianAI(npc *world.NpcInfo) {
 	if npc.AggroTarget == 0 {
 		for _, p := range s.nearbyNpcViewersAt(npc, npc.X, npc.Y, npc.MapID) {
-			if p.ClassType == 2 || p.Dead || p.Invisible || p.AccessLevel >= 200 {
+			if p.ClassType == classElf || p.Dead || p.Invisible || p.AccessLevel >= 200 {
 				continue
 			}
 			npc.AggroTarget = p.SessionID
@@ -141,7 +142,7 @@ func (s *NpcAISystem) tickGuardianAI(npc *world.NpcInfo) {
 		}
 	}
 	if npc.AggroTarget != 0 {
-		s.tickGuardAI(npc)
+		s.tickMonsterAI(npc)
 		return
 	}
 	tickNpcPoison(npc, s.world, s.deps)

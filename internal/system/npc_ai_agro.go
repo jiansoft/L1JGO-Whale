@@ -13,6 +13,7 @@ const (
 	gfxBalrogAlly int32 = 6034  // 友好度任務的變身：炎魔陣營的怪物不會攻擊
 	gfxYaheeAlly  int32 = 6035  // 友好度任務的變身：火焰之影陣營的怪物不會攻擊
 	classPrince   int16 = 0
+	classElf      int16 = 2
 	classWizard   int16 = 3
 	classDarkElf  int16 = 4
 	classIllusion int16 = 6
@@ -31,6 +32,9 @@ func npcAttacksOnSight(npc *world.NpcInfo, p *world.PlayerInfo) bool {
 	b := &npc.Behavior
 	if npc.Docile || p.Invisible && !b.SeesInvisible {
 		return false
+	}
+	if npc.Impl == "L1Guardian" { // 妖精森林的守護神只趕走其他種族
+		return p.ClassType != classElf
 	}
 	if slices.Contains(arenaMaps, npc.MapID) {
 		return true

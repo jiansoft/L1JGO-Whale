@@ -156,8 +156,11 @@ func HandleRankControl(sess *net.Session, r *packet.Reader, deps *Deps) {
 		// 退出聯盟（Java: C_Rank case 4）
 		handleAllianceLeave(sess, player, deps)
 	case 5:
-		// 生存吶喊（Java: C_Rank case 5）
+		// 使用生存吶喊（CTRL+E）
 		handleSurvivalShout(sess, player, deps)
+	case 6:
+		// 只顯示生存吶喊的頭頂動畫（ALT+0）
+		showSurvivalShout(sess, player, deps)
 	case 9:
 		// Ctrl+Q 查詢限時地圖剩餘時間
 		// Java: pc.sendPackets(new S_PacketBoxMapTimer(pc))
@@ -165,69 +168,70 @@ func HandleRankControl(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 }
 
-// handleSurvivalShout 處理生存吶喊（Java: C_Rank case 5）。
-// 前置條件：飽食度 225、裝備武器、距吃飽至少 1 分鐘。
-// 效果：依飽食飽和持續時間回復 HP，然後飽食度歸零。
-// 1-29 分鐘: (分鐘數/100) × MaxHP
-// 30+ 分鐘: 依武器強化等級回復 20%-70%
+// survivalShout 是生存吶喊回復的體力比例、頭頂動畫與武器特效。
+type survivalShout struct {
+	heal         float64
+	head, weapon int32
+}
+
+// survivalShoutOf 依吃飽後過了幾分鐘與武器強化程度決定生存吶喊的效果（Java: C_RestartMenu）。
+// 未滿 30 分鐘每分鐘回復 1%；滿 30 分鐘看武器強化，Java 是隨機值，這裡取平均。
+func survivalShoutOf(minutes int64, enchant int8) survivalShout {
+	switch {
+	case minutes < 30:
+		return survivalShout{float64(minutes) / 100, 8683, 829}
+	case enchant >= 11:
+		return survivalShout{0.70, 8686, 8908}
+	case enchant >= 9:
+		return survivalShout{0.55, 8773, 8910}
+	case enchant >= 7:
+		return survivalShout{0.45, 8685, 8909}
+	default:
+		return survivalShout{0.30, 8684, 8907}
+	}
+}
+
+// minutesSinceFull 回傳吃飽後過了幾分鐘，還沒吃飽時是 0。
+func minutesSinceFull(player *world.PlayerInfo) int64 {
+	if player.FoodFullTime <= 0 {
+		return 0
+	}
+	return (time.Now().Unix() - player.FoodFullTime) / 60
+}
+
+// handleSurvivalShout 使用生存吶喊：吃飽一分鐘後，拿著武器就能用全部的飽食度換取體力。
 func handleSurvivalShout(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
-	// 條件 1：飽食度必須 225
+	if player.Dead {
+		return
+	}
 	if player.Food < 225 {
 		SendSystemMessage(sess, "飽食度不足，無法使用生存的吶喊。")
 		return
 	}
-
-	// 條件 2：必須裝備武器
-	if player.Equip.Weapon() == nil {
-		SendSystemMessage(sess, "必須裝備武器才能使用生存的吶喊。")
+	weapon := player.Equip.Weapon()
+	if weapon == nil {
+		SendServerMessage(sess, 1973) // 必須裝備上武器才可使用。
 		return
 	}
-
-	// 條件 3：距吃飽至少 1 分鐘
-	if player.FoodFullTime <= 0 {
-		// 1974：還無法使用生存的吶喊。
-		SendServerMessage(sess, 1974)
+	minutes := minutesSinceFull(player)
+	if minutes <= 0 || player.HP >= player.MaxHP {
+		SendServerMessage(sess, 1974) // 還無法使用生存的吶喊。
 		return
 	}
-	now := time.Now().Unix()
-	minutes := int((now - player.FoodFullTime) / 60)
-	if minutes <= 0 {
-		SendServerMessage(sess, 1974)
+	shout := survivalShoutOf(minutes, weapon.EnchantLvl)
+	deps.Clan.HealMember(sess, player, max(1, int32(float64(player.MaxHP)*shout.heal)))
+	broadcastEffect(sess, player, shout.head, deps)
+	broadcastEffect(sess, player, shout.weapon, deps)
+}
+
+// showSurvivalShout 只顯示目前的頭頂動畫，讓自己和周圍的人看到累積到哪個程度。
+func showSurvivalShout(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
+	weapon := player.Equip.Weapon()
+	if weapon == nil {
+		SendServerMessage(sess, 1973) // 必須裝備上武器才可使用。
 		return
 	}
-
-	// 計算回復量
-	addHP := int32(0)
-	if minutes >= 30 {
-		// 30 分鐘後：依武器強化等級
-		enchant := int(player.Equip.Weapon().EnchantLvl)
-		var pct float64
-		switch {
-		case enchant >= 11:
-			pct = 0.70
-		case enchant >= 9:
-			pct = 0.55 // 9-10 平均
-		case enchant >= 7:
-			pct = 0.45 // 7-8 平均
-		default:
-			pct = 0.30 // 0-6 平均
-		}
-		addHP = int32(float64(player.MaxHP) * pct)
-	} else {
-		// 1-29 分鐘: (分鐘數/100) × MaxHP
-		addHP = int32(float64(player.MaxHP) * float64(minutes) / 100.0)
-	}
-
-	if addHP <= 0 {
-		SendServerMessage(sess, 1974)
-		return
-	}
-
-	// 委派給 ClanSystem 處理飽食度消耗 + HP 回復
-	deps.Clan.HealMember(sess, player, addHP)
-
-	// 特效音效（Java: S_SkillSound(4013)）
-	SendSkillEffect(sess, player.CharID, 4013)
+	broadcastEffect(sess, player, survivalShoutOf(minutesSinceFull(player), weapon.EnchantLvl).head, deps)
 }
 
 // HandleTitle 處理 C_TITLE (opcode 90) — 設定稱號。

@@ -232,4 +232,12 @@ func TestGuardianAttacksIntruders(t *testing.T) {
 	if npc.AggroTarget != knight.SessionID || !hasNpcChatPacket(drainSkillTestPackets(knight.Session), npc.ID, 2) {
 		t.Fatalf("要警告並攻擊其他種族：%d", npc.AggroTarget)
 	}
+	knight.Dead = true
+	for range 50 {
+		w.npcAI.Update(0)
+		w.drain()
+	}
+	if npc.AggroTarget != 0 {
+		t.Fatalf("闖入者倒下後不應改打妖精：%d", npc.AggroTarget)
+	}
 }
