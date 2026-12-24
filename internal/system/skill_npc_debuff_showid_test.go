@@ -266,9 +266,6 @@ func TestSkillNpcElementalDebuffsApplyToNpcLikeJava(t *testing.T) {
 			if got := npc.ActiveDebuffs[tt.skillID]; got != 960 {
 				t.Fatalf("yiwei %d 對 NPC 會 setSkillEffect 192 秒，got=%d want=960", tt.skillID, got)
 			}
-			if tt.skillID == 174 && strikerGaleRangedDamageToNpc(npc, 100) != 110 {
-				t.Fatal("精準射擊套到 NPC 後，遠程傷害應套用 1.1 倍")
-			}
 
 			samePackets := drainSkillTestPackets(sameShow.Session)
 			if !hasActionGfxPacket(samePackets, caster.CharID, 19) {

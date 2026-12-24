@@ -30,8 +30,6 @@ func processWeaponSkillProc(player *world.PlayerInfo, npc *world.NpcInfo, weapon
 		return processBaphometStaff(player, npc, nearby, deps)
 	case 2: // 骰子匕首 Dice Dagger
 		return processDiceDagger(player, npc, nearby, deps)
-	case 270: // 奇古獸 Kiringku
-		return processKiringku(player, npc, weaponItemID, nearby, deps)
 	case 263: // 酷寒之矛 Freezing Lancer
 		return processAreaSkillWeapon(player, npc, weaponItemID, nearby, deps)
 	case 260: // 狂風之劍 Raging Wind
@@ -302,59 +300,6 @@ func processDiceDagger(player *world.PlayerInfo, npc *world.NpcInfo, nearby []*w
 
 	// yiwei W_SK001 只對 L1PcInstance 套用毀滅性傷害；NPC 目標只會觸發武器消失。
 	return 0
-}
-
-// processKiringku 奇鍛古（item 270/290）：固定觸發，2D5+value * INT 係數。
-// Java: L1WeaponSkill.getKiringkuDamage()
-func processKiringku(player *world.PlayerInfo, npc *world.NpcInfo, weaponItemID int32, nearby []*world.PlayerInfo, deps *handler.Deps) int32 {
-	if isNpcFrozen(npc) {
-		return 0
-	}
-
-	value := 14
-	gfx := int32(7049)
-	if weaponItemID == 270 {
-		value = 16
-		gfx = 6983
-	}
-
-	// 2D5 + value
-	kiringkuDmg := 0
-	for i := 0; i < 2; i++ {
-		kiringkuDmg += world.RandInt(5) + 1
-	}
-	kiringkuDmg += value
-
-	// INT 係數
-	spByItem := int(player.SP)
-	charaIntel := int(player.Intel) + spByItem - 12
-	if charaIntel < 1 {
-		charaIntel = 1
-	}
-	coeffA := 1.0 + float64(charaIntel)*3.0/32.0
-	dmg := float64(kiringkuDmg) * coeffA
-
-	// 強化等級加成
-	wpn := player.Equip.Weapon()
-	if wpn != nil {
-		dmg += float64(wpn.EnchantLvl)
-	}
-
-	// Illusion Avatar 加成
-	if player.HasBuff(219) {
-		dmg += 10
-	}
-
-	// GFX
-	for _, viewer := range nearby {
-		handler.SendSkillEffect(viewer.Session, player.CharID, gfx)
-	}
-
-	dmg = calcWeaponSkillDmgReduction(player, npc, dmg, attrNone)
-	if dmg < 0 {
-		dmg = 0
-	}
-	return int32(dmg)
 }
 
 // processLightningEdge 雷雨之劍（item 264）：4% 觸發，INT/SP 係數傷害，風屬性。

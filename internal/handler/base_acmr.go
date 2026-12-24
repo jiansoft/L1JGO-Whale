@@ -73,7 +73,13 @@ func SyncBaseACMR(p *world.PlayerInfo) bool {
 	return true
 }
 
-// TotalMR 判定用的抗魔：加成加上基礎。
+const skillEraseMagic int32 = 153
+
+// TotalMR 判定用的抗魔：加成加上基礎；中了魔法消除時只剩四分之一。
 func TotalMR(p *world.PlayerInfo) int16 {
-	return p.MR + p.BaseMR
+	mr := p.MR + p.BaseMR
+	if p.HasBuff(skillEraseMagic) {
+		mr /= 4
+	}
+	return mr
 }

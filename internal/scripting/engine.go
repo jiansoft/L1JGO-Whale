@@ -36,21 +36,6 @@ func (e *Engine) SetNpcAI(fn func(AIContext) []AICommand) {
 	e.ai = fn
 }
 
-// CombatContext 等型別已搬到 combat 套件；保留別名讓呼叫端不用改。
-type (
-	CombatContext       = combat.CombatContext
-	RangedCombatContext = combat.RangedCombatContext
-	CombatResult        = combat.CombatResult
-)
-
-// CalcMeleeAttack 是玩家近戰判定（Go 實作，見 combat.MeleeAttack）。
-func (e *Engine) CalcMeleeAttack(ctx CombatContext) CombatResult { return combat.MeleeAttack(ctx) }
-
-// CalcRangedAttack 是玩家弓箭判定（Go 實作，見 combat.RangedAttack）。
-func (e *Engine) CalcRangedAttack(ctx RangedCombatContext) CombatResult {
-	return combat.RangedAttack(ctx)
-}
-
 // SkillDamageContext／SkillDamageResult 已搬到 combat 套件。
 type (
 	SkillDamageContext = combat.SkillDamageContext
@@ -192,12 +177,6 @@ type (
 
 // RunNpcAI 對一隻怪物做一次決策（見 mobai.Run）。
 func (e *Engine) RunNpcAI(ctx AIContext) []AICommand { return e.ai(ctx) }
-
-// CalcNpcMelee 是怪物近戰判定（Go 實作，見 combat.NpcMelee）。
-func (e *Engine) CalcNpcMelee(ctx CombatContext) CombatResult { return combat.NpcMelee(ctx) }
-
-// CalcNpcRanged 是怪物遠程判定（Go 實作，見 combat.NpcRanged）。
-func (e *Engine) CalcNpcRanged(ctx CombatContext) CombatResult { return combat.NpcRanged(ctx) }
 
 // --- PK ---
 

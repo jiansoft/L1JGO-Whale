@@ -11,6 +11,7 @@ import (
 )
 
 const (
+	skillFinalBurn            = int32(108)
 	npcAbsoluteBarrierSkillID = int32(78)
 	npcIceLanceSkillID        = int32(50)
 	npcEarthBindSkillID       = int32(157)
@@ -28,7 +29,6 @@ const (
 	skillTurnUndead           = int32(18)
 	skillHealAll              = int32(49)
 	skillCounterDetection     = int32(72)
-	skillFinalBurn            = int32(108)
 )
 
 func npcDamageBlockedBySkm0LikeJava(npc *world.NpcInfo) bool {
@@ -173,11 +173,8 @@ func (s *SkillSystem) strikePlayerWithSkill(sess *net.Session, player *world.Pla
 	if s.tryCounterMagic(p, skill.SkillID) {
 		return
 	}
-	res := s.deps.Scripting.CalcSkillDamage(s.buildPlayerSkillDamageContext(player, p, skill))
+	res := s.skillDamageOnPlayer(player, p, skill, nearby)
 	dmg := int32(res.Damage)
-	if skill.SkillID == skillFinalBurn {
-		dmg = player.MP
-	}
 	if !playerDamageBlockedBySkm0LikeJava(p) {
 		takePlayerMana(p, int32(res.DrainMP))
 	}
@@ -201,7 +198,9 @@ func (s *SkillSystem) strikePlayerWithSkill(sess *net.Session, player *world.Pla
 		sendHpUpdate(sess, player)
 	}
 	s.applyIllusionistStatusAttackEffect(p, skill)
-	s.applyIllusionistControlAttackEffect(p, skill)
+	if totalLeechDamage > 0 {
+		s.applyIllusionistControlAttackEffect(p, skill)
+	}
 	s.applyDragonKnightBindAttackEffect(player, p, skill)
 	s.freezePlayerWithSkill(player, p, skill)
 }
@@ -214,24 +213,16 @@ func (s *SkillSystem) buildPlayerSkillDamageContext(player, target *world.Player
 		DamageDiceCount:          skill.DamageDiceCount,
 		SkillLevel:               skill.SkillLevel,
 		Attr:                     skill.Attr,
-		AttackerLevel:            int(player.Level),
-		AttackerSTR:              int(player.Str),
-		AttackerBaseSTR:          calcPlayerBaseStrLikeJava(player),
-		AttackerDEX:              int(player.Dex),
-		AttackerBaseDEX:          calcPlayerBaseDexLikeJava(player),
 		AttackerINT:              int(player.Intel),
 		AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
 		AttackerWIS:              int(player.Wis),
 		AttackerSP:               int(player.SP),
-		AttackerDmgMod:           int(player.DmgMod),
-		AttackerHitMod:           int(player.HitMod),
 		AttackerHP:               int(player.HP),
+		AttackerMP:               int(player.MP),
 		AttackerMaxHP:            int(player.MaxHP),
 		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
 		AttackerMagicCrit:        magicCritChance(player),
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-		TargetAC:                 int(target.AC),
-		TargetLevel:              int(target.Level),
 		TargetMR:                 int(handler.TotalMR(target)),
 		TargetFireRes:            int(target.FireRes),
 		TargetWaterRes:           int(target.WaterRes),
@@ -274,8 +265,7 @@ func (s *SkillSystem) reduceSkillDamage(player, target *world.PlayerInfo, skill 
 		return 0
 	}
 	if skill.SkillID != skillJoyOfPain {
-		dmg = applyImmuneToHarmDamage(target, dmg)
-		dmg = applyReductionArmorDamage(target, dmg, false)
+		dmg = guardPlayer(target, dmg)
 		dmg = applyDragonEyeMagicDamageReductionLikeYiwei(target, dmg, world.RandInt(100), nearby)
 	}
 	return s.applyCounterMirrorMagicDamage(player, target, dmg, world.RandInt(100), nearby)
@@ -310,7 +300,6 @@ func (s *SkillSystem) applyAreaSkillDamageToNpc(sess *net.Session, player *world
 		return
 	}
 	ctx := s.skillContextOnNpc(player, npc, skill)
-	ctx.AttackerWeapon = 0
 	npc.RemoveDebuff(skillEraseMagic) // 魔法消除挨了攻擊魔法就解除，這一下仍以降低後的魔防計算
 	res := s.deps.Scripting.CalcSkillDamage(ctx)
 	dmg := int32(res.Damage)
@@ -365,18 +354,7 @@ func breakPlayerSleepBySkill(target *world.PlayerInfo) {
 	handler.SendParalysis(target.Session, handler.SleepRemove)
 }
 
-const (
-	burningSpiritChance     = 15
-	doubleBreakBaseChance   = 20
-	doubleBreakEdoryuBonus  = 5
-	burningSpiritMultiplier = 3
-	burningSpiritDivisor    = 2
-	doubleBreakMultiplier   = 2
-)
-
-func darkElfPhysicalDamage(attacker *world.PlayerInfo, damage int32, weaponType string) int32 {
-	return darkElfPhysicalDamageWithRolls(attacker, damage, weaponType, world.RandInt(100), world.RandInt(100))
-}
+const ()
 
 // burningSlashDamage 套用燃燒擊砍（182）一次性 +10 傷害並消耗 buff。
 // Java `L1AttackPc.calcBuffDamage` 第 2434-2438 行：
@@ -396,7 +374,7 @@ func burningSlashDamage(deps *handler.Deps, attacker *world.PlayerInfo, damage i
 	if attacker == nil || damage <= 0 {
 		return damage, false
 	}
-	if isRangedWeaponType(weaponType) {
+	if isRangedWeaponType(weaponType) || isKiringku(weaponType) {
 		return damage, false
 	}
 	if !attacker.HasBuff(182) {
@@ -409,59 +387,46 @@ func burningSlashDamage(deps *handler.Deps, attacker *world.PlayerInfo, damage i
 	return damage, true
 }
 
-func darkElfPhysicalDamageWithRolls(attacker *world.PlayerInfo, damage int32, weaponType string, burningRoll, doubleBreakRoll int) int32 {
-	if attacker == nil || damage <= 0 {
-		return damage
-	}
-	if attacker.HasBuff(105) && doubleBreakRoll < doubleBreakChance(attacker, weaponType) {
-		damage *= doubleBreakMultiplier
-	}
-	if attacker.HasBuff(102) && burningRoll < burningSpiritChance {
-		damage = damage * burningSpiritMultiplier / burningSpiritDivisor
-	}
-	return damage
-}
-
-func doubleBreakChance(attacker *world.PlayerInfo, weaponType string) int {
-	switch weaponType {
-	case "claw":
-		return doubleBreakBaseChance + doubleBreakLevelBonus(attacker)
-	case "edoryu":
-		return doubleBreakBaseChance + doubleBreakLevelBonus(attacker) + doubleBreakEdoryuBonus
-	default:
-		return 0
-	}
-}
-
-func doubleBreakLevelBonus(attacker *world.PlayerInfo) int {
-	if attacker == nil || attacker.Level <= 45 {
-		return 0
-	}
-	return int(attacker.Level-45) / 5
-}
-
 // ========================================================================
 //  攻擊技能
 // ========================================================================
 
+// skillDamageOnPlayer、skillDamageOnNpc 是玩家的攻擊技能打一個目標的傷害，還沒扣目標的減傷。
+// 骷髏毀壞是用手上的武器打一下，其他的都是魔法。
+func (s *SkillSystem) skillDamageOnPlayer(player, target *world.PlayerInfo, skill *data.SkillInfo, nearby []*world.PlayerInfo) scripting.SkillDamageResult {
+	if skill.SkillID == skillBoneBreak {
+		strike, weaponType := meleeOnPlayer(player, target, s.deps.Items)
+		damage, _ := swing(player, strike, weaponType, target.CharID, int(handler.TotalMR(target)), nearby)
+		return boneBreakDamage(weaponType, damage)
+	}
+	return s.deps.Scripting.CalcSkillDamage(s.buildPlayerSkillDamageContext(player, target, skill))
+}
+
+func (s *SkillSystem) skillDamageOnNpc(player *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) scripting.SkillDamageResult {
+	if skill.SkillID == skillBoneBreak {
+		nearby := s.deps.World.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
+		strike, weaponType := meleeOnNpc(player, npc, s.deps.Items)
+		damage, _ := swing(player, strike, weaponType, npc.ID, npc.CurrentMR(), nearby)
+		return boneBreakDamage(weaponType, damage)
+	}
+	return s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, npc, skill))
+}
+
+// boneBreakDamage 讓骷髏毀壞打中時多 10 點；拿奇古獸時固定 10 點（l1j-tw L1Attack 的 BONE_BREAK）。
+func boneBreakDamage(weaponType string, damage int32) scripting.SkillDamageResult {
+	switch {
+	case damage <= 0:
+		damage = 0
+	case isKiringku(weaponType):
+		damage = boneBreakBonus
+	default:
+		damage += boneBreakBonus
+	}
+	return scripting.SkillDamageResult{Damage: int(damage), HitCount: 1}
+}
+
 // skillContextOnNpc 是玩家的攻擊魔法打怪物的計算資料。
 func (s *SkillSystem) skillContextOnNpc(player *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
-	// 武器傷害
-	weaponDmg := 4 // 拳頭
-	targetSize := npc.Size
-	if targetSize == "" {
-		targetSize = "small"
-	}
-	if wpn := player.Equip.Weapon(); wpn != nil {
-		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
-			if targetSize == "large" && info.DmgLarge > 0 {
-				weaponDmg = info.DmgLarge
-			} else if info.DmgSmall > 0 {
-				weaponDmg = info.DmgSmall
-			}
-		}
-	}
-
 	return scripting.SkillDamageContext{
 		SkillID:                  int(skill.SkillID),
 		DamageValue:              skill.DamageValue,
@@ -469,25 +434,16 @@ func (s *SkillSystem) skillContextOnNpc(player *world.PlayerInfo, npc *world.Npc
 		DamageDiceCount:          skill.DamageDiceCount,
 		SkillLevel:               skill.SkillLevel,
 		Attr:                     skill.Attr,
-		AttackerLevel:            int(player.Level),
-		AttackerSTR:              int(player.Str),
-		AttackerBaseSTR:          calcPlayerBaseStrLikeJava(player),
-		AttackerDEX:              int(player.Dex),
-		AttackerBaseDEX:          calcPlayerBaseDexLikeJava(player),
 		AttackerINT:              int(player.Intel),
 		AttackerBaseINT:          calcPlayerBaseIntLikeJava(player),
 		AttackerWIS:              int(player.Wis),
 		AttackerSP:               int(player.SP),
-		AttackerDmgMod:           int(player.DmgMod),
-		AttackerHitMod:           int(player.HitMod),
-		AttackerWeapon:           weaponDmg,
 		AttackerHP:               int(player.HP),
+		AttackerMP:               int(player.MP),
 		AttackerMaxHP:            int(player.MaxHP),
 		AttackerWeaponMagicDmg:   weaponMagicDmgMod(player, s.deps.Items),
 		AttackerMagicCrit:        magicCritChance(player),
 		AttackerOriginalMagicHit: int(player.OriginalMagicHit),
-		TargetAC:                 npc.CurrentAC(),
-		TargetLevel:              int(npc.Level),
 		TargetMR:                 npc.CurrentMR(),
 		TargetFireRes:            int(npc.FireRes),
 		TargetWaterRes:           int(npc.WaterRes),
@@ -565,13 +521,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 		drainMP  int32
 	}
 
-	res := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, npc, skill))
-
-	if skill.SkillID == skillFinalBurn {
-		res.Damage = int(player.MP)
-		res.HitCount = 1
-		res.DrainMP = 0
-	}
+	res := s.skillDamageOnNpc(player, npc, skill)
 
 	hits := []hitTarget{{npc: npc, dmg: int32(res.Damage), hitCount: res.HitCount, drainMP: int32(res.DrainMP)}}
 
@@ -618,7 +568,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 		return
 	}
 
-	isPhysicalSkill := skill.DamageValue == 0 && skill.DamageDice == 0
+	isPhysicalSkill := skill.SkillID == skillBoneBreak || skill.DamageValue == 0 && skill.DamageDice == 0
 	directedAreaSkill := skill.Area > 0
 	gfxID := int32(skill.CastGfx)
 	if gfxID <= 0 {
@@ -820,13 +770,10 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 		}
 	}
 
-	// 骷髏毀壞（208）：傷害後暈眩 NPC（Java `BONE_BREAK.start():31-36`）。
-	// PC→NPC 機率走 `npcStatusChance`（broader gap：Java 用 5/10/15 + INT/MR
-	// config 預設皆 0、無 magichit），暫不個別化。命中後對 NPC `setParalyzed(true)` +
-	// `broadcastPacketAll(S_SkillSound(npcId, 13119))`「骷髏毀壞動畫」。
-	if skill.SkillID == 208 {
+	// 骷髏毀壞（208）：打中之後有機會暈眩
+	if skill.SkillID == skillBoneBreak {
 		for _, t := range hits {
-			if t.npc.Dead || t.npc.Paralyzed {
+			if t.dmg <= 0 || t.npc.Dead || t.npc.Paralyzed {
 				continue
 			}
 			if s.rollNpcStatus(player, t.npc, skill) {
@@ -834,7 +781,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 				t.npc.Paralyzed = true
 				t.npc.AddDebuff(208, dur*5)
 				nearby := s.deps.World.GetNearbyPlayersInShow(t.npc.X, t.npc.Y, t.npc.MapID, 0, t.npc.ShowID)
-				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(t.npc.ID, 13119))
+				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(t.npc.ID, boneBreakGfx))
 			}
 		}
 	}

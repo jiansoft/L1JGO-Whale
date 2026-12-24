@@ -25,10 +25,6 @@ func TestSkillHelpersDefaultsWithoutParticipants(t *testing.T) {
 	if got := foeSlayerRandomBonus(&data.SkillInfo{}); got < 0 {
 		t.Errorf("隨機加成不為負：%d", got)
 	}
-	if foeSlayerStunSuccess(&data.SkillInfo{ProbabilityValue: 0}) && !foeSlayerStunSuccess(nil) {
-		_ = 0 // 兩者都只是走過預設機率分支
-	}
-	foeSlayerStunSuccess(&data.SkillInfo{ProbabilityValue: 500})
 	if _, _, ok := equippedWeaponForWeakness(&handler.Deps{}, &world.PlayerInfo{}); ok {
 		t.Error("沒有裝備武器不回傳弱點資料")
 	}

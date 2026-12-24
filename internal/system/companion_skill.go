@@ -111,8 +111,8 @@ func (s *CompanionAISystem) useCompanionSkill(c *companion, f foe, cmd scripting
 
 // companionMagicDamage 是寵物、召喚獸的魔法對目標的最後傷害。
 func (s *CompanionAISystem) companionMagicDamage(c *companion, f foe, skill *data.SkillInfo, leverage int) int32 {
-	ctx := skillContext(skill, int(c.level), c.strike.str, c.dex)
-	ctx.TargetAC, ctx.TargetLevel, ctx.TargetMR = f.ac, f.level, f.mr
+	ctx := skillContext(skill)
+	ctx.TargetMR = f.mr
 	ctx.TargetFireRes, ctx.TargetWaterRes, ctx.TargetWindRes, ctx.TargetEarthRes = f.fire, f.water, f.wind, f.earth
 	return s.damageTo(c, f, applyNpcMagicLeverageLikeJava(max(1, int32(s.deps.Scripting.CalcSkillDamage(ctx).Damage)), leverage))
 }

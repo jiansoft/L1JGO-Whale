@@ -22,11 +22,9 @@ func applyImmuneToHarmDamage(target *world.PlayerInfo, damage int32) int32 {
 	return damage / 2
 }
 
-// applyReductionArmorDamage 套用 REDUCTION_ARMOR(88, 增幅防禦) flat 傷害減免。
-// Java `L1AttackPc.java:1617-1620` (PvP physical) 公式為 `dmg -= (max(targetLvl,50)-50)/5 + 10`，
-// 其他三條路徑（L1AttackNpc NPC→PC physical、L1MagicPc/L1MagicNpc magic）公式為
-// `dmg -= (max(targetLvl,50)-50)/5 + 1`。pvpPhysical=true 套用 +10，否則 +1。
-func applyReductionArmorDamage(target *world.PlayerInfo, damage int32, pvpPhysical bool) int32 {
+// applyReductionArmorDamage 扣掉玩家固定點數的減傷：裝備、增幅防禦、龍之護鎧、耐力與魔法娃娃。
+// 物理與魔法相同（l1j-tw L1Attack.calcNpcPcDamage、L1Magic.calcPcMagicDamage）。
+func applyReductionArmorDamage(target *world.PlayerInfo, damage int32) int32 {
 	if target == nil || damage <= 0 {
 		return damage
 	}
@@ -37,8 +35,10 @@ func applyReductionArmorDamage(target *world.PlayerInfo, damage int32, pvpPhysic
 			lvl = 50
 		}
 		reduction += (lvl-50)/5 + 1
-		if pvpPhysical {
-			reduction += 9
+	}
+	for _, skillID := range [...]int32{181, 211} { // 龍之護鎧、耐力
+		if target.HasBuff(skillID) {
+			reduction += 2
 		}
 	}
 	damage -= reduction
@@ -259,18 +259,8 @@ func (s *SkillSystem) applyBuffEffect(target *world.PlayerInfo, skill *data.Skil
 		//   - SOLID_CARRIAGE(90)/DRESS_EVASION(111) skillmode 送 `S_PacketBox(UPDATE_ER, getEr())`（迴避率更新）
 		//   - UNCANNY_DODGE(106)/MIRROR_IMAGE/DRAGONEYE_* skillmode 送 `S_PacketBoxIcon1(true, get_dodge())`（dodge icon）
 		// 兩條 packet opcode 不同（UPDATE_ER vs 0x58 dodge icon），不可混用。
-		if buff.DeltaDodge > 0 {
-			switch skill.SkillID {
-			case 90, 111:
-				handler.SendUpdateER(target.Session, calcPlayerErLikeYiwei(target))
-			case 160:
-				// 160 AQUA_PROTECTER：Java `skillmode/AQUA_PROTECTER.start()` 只 `setSkillEffect(160, ...)`，
-				// 不送任何 packet；ER +5 透過 `L1PcInstance.getEr():3399-3401` getter override 即時計算。
-				// Go 採加法 DeltaDodge 路徑（功能等價），但不送 dodge icon 對齊 Java。
-				// UPDATE_ER 屬 sendGrfx _targetList 通用 status refresh 廣域 gap，由其他系統處理。
-			default:
-				handler.SendDodgeIcon(target.Session, target.Dodge, true)
-			}
+		if buff.DeltaDodge != 0 {
+			sendDodge(target)
 		}
 		if eff.Invisible {
 			buff.SetInvisible = true
@@ -311,6 +301,10 @@ func (s *SkillSystem) applyBuffEffect(target *world.PlayerInfo, skill *data.Skil
 	old := target.AddBuff(buff)
 	if old != nil {
 		s.revertBuffStats(target, old)
+	}
+
+	if erBuffs[skill.SkillID] != 0 {
+		handler.SendUpdateER(target.Session, int16(playerER(target)))
 	}
 
 	// 屬性變化時發送更新
@@ -534,7 +528,7 @@ func (s *SkillSystem) removeBuffAndRevert(target *world.PlayerInfo, skillID int3
 		// 精準射擊（技能 174）：buff 被取消後送出 UPDATE_ER 還原客戶端 ER 顯示
 		// 對齊 Java L1SkillStop case STRIKER_GALE。
 		if skillID == 174 {
-			handler.SendUpdateER(target.Session, calcPlayerErLikeYiwei(target))
+			handler.SendUpdateER(target.Session, int16(playerER(target)))
 		}
 		// 法利昂覺醒（190）外部移除（exclusions/解除）時連帶清除 Physical Power（169）。
 		// 對齊 Java `skillmode/AWAKEN_FAFURION.java:36-40 stop()` 的 `killSkillEffectTimer(169)`，
@@ -592,21 +586,15 @@ func (s *SkillSystem) revertBuffStats(target *world.PlayerInfo, buff *world.Acti
 	target.WindRes -= buff.DeltaWindRes
 	target.EarthRes -= buff.DeltaEarthRes
 	target.Dodge -= buff.DeltaDodge
-	// Dodge buff 過期：對齊 Java skillmode（MIRROR_IMAGE/DRAGONEYE_*/UNCANNY_DODGE）stop()
-	// 一律送 `S_PacketBoxIcon1(true, get_dodge())` = 0x58 + 當前 dodge 總值。
-	// 0x65（_dodge_down）是另一個 dodge_down 計數器（RESIST_FEAR 專用），不可混用。
-	if buff.DeltaDodge > 0 && target.Session != nil {
-		// 與 applyBuffEffect 對稱：90/111 走 UPDATE_ER 路徑；其餘 dodge buff（106/MIRROR/DRAGONEYE）走 dodge icon。
-		// Java SOLID_CARRIAGE.stop() line 47 與 DRESS_EVASION.stop() line 31 都送 S_PacketBox(UPDATE_ER, getEr())。
-		switch buff.SkillID {
-		case 90, 111:
-			handler.SendUpdateER(target.Session, calcPlayerErLikeYiwei(target))
-		case 160:
-			// 160 AQUA_PROTECTER：Java `skillmode/AQUA_PROTECTER.stop()` empty 不送任何 packet。
-			// Go 不送 dodge icon/UPDATE_ER 對齊 Java（同 apply 路徑）。
-		default:
-			handler.SendDodgeIcon(target.Session, target.Dodge, true)
+	if buff.DeltaDodge != 0 {
+		sendDodge(target)
+	}
+	if bonus := erBuffs[buff.SkillID]; bonus != 0 && target.Session != nil {
+		er := playerER(target)
+		if target.HasBuff(buff.SkillID) { // 還沒從身上拿掉
+			er = max(0, er-bonus)
 		}
+		handler.SendUpdateER(target.Session, int16(er))
 	}
 	target.RegistSustain -= buff.DeltaRegistSustain
 	target.RegistFreeze -= buff.DeltaRegistFreeze
@@ -649,6 +637,15 @@ func (s *SkillSystem) revertBuffStats(target *world.PlayerInfo, buff *world.Acti
 		handler.SendAbilityScores(target.Session, target)
 	}
 	s.sendBuffStatUpdatePackets(target, buff)
+}
+
+// sendDodge 更新畫面上的近距離迴避：提高與降低是兩個不同的圖示。
+func sendDodge(p *world.PlayerInfo) {
+	if p.Session == nil {
+		return
+	}
+	handler.SendDodgeIcon(p.Session, max(0, p.Dodge), true)
+	handler.SendDodgeIcon(p.Session, max(0, -p.Dodge), false)
 }
 
 // otherBuffSets 回報除了 gone 以外，身上還有沒有別的狀態符合 has。
@@ -766,8 +763,8 @@ func (s *SkillSystem) cancelAllBuffs(target *world.PlayerInfo) {
 		// 追蹤麻痺/凍結/暈眩類型
 		if buff.SetParalyzed {
 			switch skillID {
-			case 87, 208, 508:
-				// 87 SHOCK_STUN、208 BONE_BREAK、508 都是「衝擊之暈」類型
+			case 87, 208:
+				// 87 SHOCK_STUN、208 BONE_BREAK 都是「衝擊之暈」類型
 				// （Java `S_Paralysis(5, false)` → wire 0x17 StunRemove）。
 				needStunRemove = true
 			case 157, 50, 80, 30, 194:

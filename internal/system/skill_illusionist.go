@@ -53,6 +53,9 @@ func (s *SkillSystem) applyConfusionSilence(target *world.PlayerInfo, skill *dat
 const (
 	skillBoneBreak = int32(208)
 	skillJoyOfPain = int32(218)
+
+	boneBreakBonus = 10
+	boneBreakGfx   = 6552 // 原本的 13119 超過客戶端的上限，會讓客戶端閃退
 )
 
 // applyIllusionistControlAttackEffect 骷髏毀壞打中玩家後，有機會讓人昏迷。
@@ -84,5 +87,5 @@ func (s *SkillSystem) applyBoneBreakParalysis(target *world.PlayerInfo) {
 	// 「衝擊之暈」效果而非「身體完全麻痺」訊息。
 	handler.SendParalysis(target.Session, handler.StunApply)
 	nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
-	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, 13119))
+	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, boneBreakGfx))
 }

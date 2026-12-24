@@ -256,7 +256,7 @@ func (s *SummonSystem) ExecuteSummonMonster(sess *net.Session, player *world.Pla
 			Heading:     player.Heading,
 			Status:      world.SummonAggressive,
 			Tamed:       false,
-			TimerTicks:  3600 * 5, // 3600 秒 × 5 tick/秒 = 18000 ticks
+			TimerTicks:  summonLifeTicks,
 		}
 		sum.UseTemplate(tmpl, s.deps.SprTable)
 
@@ -332,7 +332,7 @@ func (s *SummonSystem) ExecuteElementalSummon(sess *net.Session, player *world.P
 		Heading:     player.Heading,
 		Status:      world.SummonAggressive,
 		Tamed:       false,
-		TimerTicks:  3600 * 5,
+		TimerTicks:  summonLifeTicks,
 	}
 	sum.UseTemplate(tmpl, s.deps.SprTable)
 
@@ -374,17 +374,7 @@ func (s *SummonSystem) ExecuteTamingMonster(sess *net.Session, player *world.Pla
 		return
 	}
 
-	// CHA 檢查（含職業加成）
-	charisma := int(player.Cha)
-	switch player.ClassType {
-	case 2: // Elf
-		charisma += 12
-	case 3: // Wizard
-		charisma += 6
-	}
-	usedCHA := s.calcUsedPetCost(player.CharID)
-	availCHA := charisma - usedCHA
-	if availCHA < 6 {
+	if tamingCharisma(player)-s.calcUsedPetCost(player.CharID) < tamedPetCost {
 		handler.SendServerMessage(sess, msgTooManyPets)
 		return
 	}
@@ -425,7 +415,7 @@ func (s *SummonSystem) ExecuteTamingMonster(sess *net.Session, player *world.Pla
 		Ranged:          npc.Ranged,
 		Lawful:          npc.Lawful,
 		Size:            npc.Size,
-		PetCost:         6,
+		PetCost:         tamedPetCost,
 		X:               npc.X,
 		Y:               npc.Y,
 		MapID:           npc.MapID,
@@ -433,7 +423,7 @@ func (s *SummonSystem) ExecuteTamingMonster(sess *net.Session, player *world.Pla
 		Heading:         npc.Heading,
 		Status:          world.SummonRest, // 馴服的召喚獸預設休憩
 		Tamed:           true,
-		TimerTicks:      0, // 永久（馴服無計時器）
+		TimerTicks:      summonLifeTicks, // 時間到就恢復成野生怪物
 	}
 
 	// 移除原始 NPC + 解鎖格子
@@ -495,17 +485,7 @@ func (s *SummonSystem) ExecuteCreateZombie(sess *net.Session, player *world.Play
 		return
 	}
 
-	// CHA 檢查（含職業加成）
-	charisma := int(player.Cha)
-	switch player.ClassType {
-	case 2: // Elf
-		charisma += 12
-	case 3: // Wizard
-		charisma += 6
-	}
-	usedCHA := s.calcUsedPetCost(player.CharID)
-	availCHA := charisma - usedCHA
-	if availCHA < 6 {
+	if tamingCharisma(player)-s.calcUsedPetCost(player.CharID) < tamedPetCost {
 		handler.SendServerMessage(sess, msgTooManyPets)
 		return
 	}
@@ -538,7 +518,7 @@ func (s *SummonSystem) ExecuteCreateZombie(sess *net.Session, player *world.Play
 	sum := &world.SummonInfo{
 		ID:          world.NextNpcID(),
 		OwnerCharID: player.CharID,
-		PetCost:     6,
+		PetCost:     tamedPetCost,
 		X:           npc.X,
 		Y:           npc.Y,
 		MapID:       npc.MapID,
@@ -546,7 +526,7 @@ func (s *SummonSystem) ExecuteCreateZombie(sess *net.Session, player *world.Play
 		Heading:     npc.Heading,
 		Status:      world.SummonRest,
 		Tamed:       true,
-		TimerTicks:  0, // 永久
+		TimerTicks:  summonLifeTicks, // 時間到就恢復成野生怪物
 	}
 	sum.UseTemplate(tmpl, s.deps.SprTable)
 
@@ -632,6 +612,25 @@ func (s *SummonSystem) DismissSummon(sum *world.SummonInfo, player *world.Player
 // ========================================================================
 //  內部輔助函式
 // ========================================================================
+
+const (
+	summonLifeTicks = 3600 * 5 // 召喚獸與馴服的怪物都只跟隨一小時
+	tamedPetCost    = 6        // 馴服的怪物與殭屍每隻佔用的魅力
+	elfCharismaCap  = 30
+	mageCharismaCap = 36
+)
+
+// tamingCharisma 是迷魅術與造屍術可以用的魅力，含職業加成（l1j-tw L1BuffUtil 的 TAMING_MONSTER）。
+func tamingCharisma(player *world.PlayerInfo) int {
+	charisma := int(player.Cha)
+	switch player.ClassType {
+	case 2: // 妖精
+		return min(charisma, elfCharismaCap) + 12
+	case classWizard:
+		return min(charisma, mageCharismaCap) + 6
+	}
+	return charisma
+}
 
 // liberateSummon 將馴服的召喚獸轉回普通 NPC。
 func (s *SummonSystem) liberateSummon(sum *world.SummonInfo) {

@@ -34,10 +34,11 @@ func TestSkillClanAuraSolidCarriageRequiresShieldOrGuarderAndAddsER(t *testing.T
 		t.Fatal("Java SOLID_CARRIAGE 無盾時送 S_ServerMessage(\"你並未裝備盾牌\")，Go 應對應 SendNormalChat 而非 msg 280")
 	}
 
+	before := playerER(player)
 	player.Equip.Set(world.SlotShield, &world.InvItem{ObjectID: 5001, ItemID: 20230, Equipped: true})
 	s.executeSelfSkill(player.Session, player, skill)
-	if !player.HasBuff(90) || player.Dodge != 17 || player.AC != 10 {
-		t.Fatalf("堅固防護應依 Java 給 ER/Dodge +15 且不改 AC，buff90=%v Dodge=%d AC=%d", player.GetBuff(90), player.Dodge, player.AC)
+	if !player.HasBuff(90) || playerER(player)-before != 15 || player.Dodge != 2 || player.AC != 10 {
+		t.Fatalf("堅固防護應讓遠距離迴避 +15，不改近距離迴避與防禦，ER=%d Dodge=%d AC=%d", playerER(player), player.Dodge, player.AC)
 	}
 }
 

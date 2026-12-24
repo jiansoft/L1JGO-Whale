@@ -165,30 +165,16 @@ func TestMagicDamageFormula(t *testing.T) {
 	}
 }
 
-func TestPhysicalSkill(t *testing.T) {
-	ctx := SkillDamageContext{SkillID: skillCriticalBlow, AttackerLevel: 60, AttackerSTR: 30, AttackerWeapon: 1, AttackerHitMod: 500, TargetAC: 10}
-	for range 200 {
-		r := SkillDamage(ctx)
-		if r.Damage == 0 {
-			continue // 擲 1 必定落空
-		}
-		// 1 + STR_DMG[30] + 純 STR 1 + 等級 60 + STR/3 10
-		if want := 1 + strDmg[30] + 1 + 60 + 10; r.Damage != want {
-			t.Fatalf("強力一擊 %d want %d", r.Damage, want)
+// 會心一擊用光魔力當傷害，和其他攻擊魔法一樣會被抗魔減少。
+func TestCriticalBlowDamage(t *testing.T) {
+	for mr, want := range map[int]int{0: 1000, 50: 750, 100: 500, 200: 400} {
+		if got := SkillDamage(SkillDamageContext{SkillID: skillCriticalBlow, AttackerMP: 1000, AttackerINT: 12, TargetMR: mr}).Damage; got != want {
+			t.Errorf("抗魔 %d：%d，應為 %d", mr, got, want)
 		}
 	}
-	ctx.SkillID = skillBoneBreak
-	for range 200 {
-		if d := SkillDamage(ctx).Damage; d != 0 && d != 1+strDmg[30]+1+20 {
-			t.Fatalf("骷髏毀壞 %d", d)
-		}
-	}
-	ctx.SkillID, ctx.AttackerDmgMod, ctx.AttackerWeapon = 999, -500, 0
-	for range 200 {
-		if d := SkillDamage(ctx).Damage; d != 0 && d != 1 {
-			t.Fatalf("物理技能命中後至少 1：%d", d)
-		}
-	}
+}
+
+func TestFloorDiv(t *testing.T) {
 	if floorDiv(-7, 3) != -3 || floorDiv(7, 3) != 2 || floorDiv(-6, 3) != -2 {
 		t.Fatal("floorDiv 要向下取整")
 	}

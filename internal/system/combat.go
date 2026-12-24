@@ -50,6 +50,10 @@ func (s *CombatSystem) Update(_ time.Duration) {
 		if req.FromClient && s.swingAtEmptyTarget(req) {
 			continue
 		}
+		// 近戰或射擊由手上的武器決定（l1j-tw L1Attack），不看封包：拿劍送射擊封包不能打到 10 格外。
+		if p := s.deps.World.GetBySession(req.AttackerSessionID); req.FromClient && p != nil {
+			req.IsMelee = !holdsRangedWeapon(p, s.deps.Items)
+		}
 		if req.IsMelee {
 			s.processMeleeAttack(req.AttackerSessionID, req.TargetID)
 		} else {
@@ -167,14 +171,9 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		}
 	}
 
-	ctx, weaponType := s.meleeContextOnNpc(player, npc)
-	result := s.deps.Scripting.CalcMeleeAttack(ctx)
-
-	damage := int32(result.Damage)
-	if !result.IsHit {
-		damage = 0
-	}
+	strike, weaponType := meleeOnNpc(player, npc, s.deps.Items)
 	nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
+	damage, effect := swing(player, strike, weaponType, npc.ID, npc.CurrentMR(), nearby)
 	// 妖精空手敲打守護神是討材料，不造成傷害
 	if damage > 0 && npc.Impl == "L1Guardian" && player.ClassType == 2 && player.Equip.Weapon() == nil {
 		harvestGuardian(s.deps, player, npc, time.Now())
@@ -191,8 +190,6 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 	// 破壞盔甲傷害倍率（Java: L1AttackPc.java:732-736 — `_weaponType != 20 && _weaponType != 62` 才套用 1.58x，
 	// 即排除弓(20) 與鐵手甲(62)，鋼爪是 58；對應 ConfigSkill.ARMOR_BREAK_DMG=1.58）。
 	damage = armorBreakDamage(npc, damage, weaponType)
-	damage = darkElfPhysicalDamage(player, damage, weaponType)
-	damage = elfMeleeDamage(player, damage, weaponType)
 	damage = braveAuraDamage(player, damage)
 	damage = applyDollRandomDamageAdd(player, damage)
 
@@ -234,10 +231,10 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 
 	// 廣播攻擊動畫
 	if damage <= 0 {
-		result.Effect = 0
+		effect = 0
 	}
 	for _, viewer := range nearby {
-		handler.SendMeleeAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, result.Effect)
+		handler.SendMeleeAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, effect)
 	}
 
 	// 浮動傷害數字（GFX 12266-12315 數字 / 12316 MISS）
@@ -467,17 +464,13 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 	if !ok {
 		return nil
 	}
-	result := s.deps.Scripting.CalcRangedAttack(s.rangedContextOnNpc(player, npc, arrow))
+	result := shotAtNpc(s.deps, player, npc, arrow).Attack()
 
 	damage := int32(result.Damage)
 	if !result.IsHit {
 		damage = 0
 	}
 	damage = playerDamageToNpc(player, npc, damage)
-	damage = strikerGaleRangedDamageToNpc(npc, damage)
-	// 黑妖燃燒鬥志（102）：Java L1AttackPc.BuffDmgUp 在 calcNpcDamage 涵蓋近戰與遠程，
-	// 弓矢攻擊命中時 15% 機率 1.5x 傷害；DOUBLE_BREAK 由 doubleBreakChance("bow")=0 自然排除。
-	damage = darkElfPhysicalDamage(player, damage, "bow")
 	damage = braveAuraDamage(player, damage)
 	damage = applyDollRandomDamageAdd(player, damage)
 
@@ -581,47 +574,13 @@ func CalcHeading(sx, sy, tx, ty int32) int16 {
 // Java: L1ScarecrowInstance.onAction() 計算命中/傷害但不呼叫 commit()，
 // 木人 HP 永遠不變，永遠不會死亡。
 func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.NpcInfo, ws *world.State) *handler.NpcKillResult {
-	weaponDmg := 4
-	targetSize := npc.Size
-	if targetSize == "" {
-		targetSize = "small"
-	}
-	if wpn := player.Equip.Weapon(); wpn != nil {
-		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
-			if targetSize == "large" && info.DmgLarge > 0 {
-				weaponDmg = info.DmgLarge
-			} else if info.DmgSmall > 0 {
-				weaponDmg = info.DmgSmall
-			}
-		}
-	}
-
-	ctx := scripting.CombatContext{
-		AttackerLevel:   int(player.Level),
-		AttackerSTR:     int(player.Str),
-		AttackerBaseSTR: calcPlayerBaseStrLikeJava(player),
-		AttackerDEX:     int(player.Dex),
-		AttackerWeapon:  weaponDmg,
-		AttackerHitMod:  int(player.HitMod),
-		AttackerDmgMod:  int(player.DmgMod),
-		TargetAC:        npc.CurrentAC(),
-		TargetLevel:     int(npc.Level),
-		TargetMR:        npc.CurrentMR(),
-		TargetClassType: -1,
-	}
-	applyDarkElfWeaponChance(&ctx, player, s.deps.Items)
-	result := s.deps.Scripting.CalcMeleeAttack(ctx)
-
-	damage := int32(result.Damage)
-	if !result.IsHit {
-		damage = 0
-	}
-
 	nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
+	strike, weaponType := meleeOnNpc(player, npc, s.deps.Items)
+	damage, effect := swing(player, strike, weaponType, npc.ID, npc.CurrentMR(), nearby)
 
 	// 廣播攻擊動畫
 	for _, viewer := range nearby {
-		handler.SendMeleeAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, result.Effect)
+		handler.SendMeleeAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, effect)
 	}
 
 	// 命中時播放木人受傷動畫（Java: S_DoActionGFX action=2）
@@ -646,44 +605,6 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 	return nil
 }
 
-// meleeContextOnNpc 是玩家用手上武器近戰怪物的計算資料，並回傳武器種類。裝備屬性已套用至 player 欄位。
-func (s *CombatSystem) meleeContextOnNpc(player *world.PlayerInfo, npc *world.NpcInfo) (ctx scripting.CombatContext, weaponType string) {
-	// 從裝備武器取得傷害
-	weaponDmg := 4 // 空手傷害
-	targetSize := npc.Size
-	if targetSize == "" {
-		targetSize = "small"
-	}
-	if wpn := player.Equip.Weapon(); wpn != nil {
-		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
-			weaponType = info.Type
-			if targetSize == "large" && info.DmgLarge > 0 {
-				weaponDmg = info.DmgLarge
-			} else if info.DmgSmall > 0 {
-				weaponDmg = info.DmgSmall
-			}
-		}
-	}
-
-	// 呼叫 Lua 戰鬥公式 — 裝備屬性已套用至 player 欄位
-	ctx = scripting.CombatContext{
-		AttackerLevel:   int(player.Level),
-		AttackerSTR:     int(player.Str),
-		AttackerBaseSTR: calcPlayerBaseStrLikeJava(player),
-		AttackerDEX:     int(player.Dex),
-		AttackerWeapon:  weaponDmg,
-		AttackerHitMod:  int(player.HitMod),
-		AttackerDmgMod:  int(player.DmgMod),
-		TargetAC:        npc.CurrentAC(),
-		TargetLevel:     int(npc.Level),
-		TargetMR:        npc.CurrentMR(),
-		TargetClassType: -1, // NPC 沒有職業
-	}
-	applyDarkElfWeaponChance(&ctx, player, s.deps.Items)
-	applyWeaponBonusToNpc(&ctx, player, npc, s.deps.Items)
-	return ctx, weaponType
-}
-
 // takeArrow 取出並用掉一支箭；沒有箭就不能射擊，只有沙哈之弓會改射不用箭矢的魔法箭（回傳 nil, true）。
 func (s *CombatSystem) takeArrow(player *world.PlayerInfo) (*world.InvItem, bool) {
 	// 從背包找到並消耗箭矢
@@ -706,57 +627,12 @@ func (s *CombatSystem) takeArrow(player *world.PlayerInfo) (*world.InvItem, bool
 	return arrow, true
 }
 
-// rangedContextOnNpc 是玩家用弓箭射怪物的計算資料，arrow 為 nil 代表沙哈之弓的魔法箭。
-func (s *CombatSystem) rangedContextOnNpc(player *world.PlayerInfo, npc *world.NpcInfo, arrow *world.InvItem) scripting.RangedCombatContext {
-	// 弓不算傷害，傷害骰只有箭矢（Java calLongRageDamage 的 add_dmg）
-	var weaponID int32
-	if wpn := player.Equip.Weapon(); wpn != nil {
-		weaponID = wpn.ItemID
-	}
-	arrowDmg := arrowDamageLikeJava(s.deps, arrow, weaponID, npc)
-
-	// 裝備屬性已套用至 player 欄位
-	return scripting.RangedCombatContext{
-		AttackerLevel:     int(player.Level),
-		AttackerSTR:       int(player.Str),
-		AttackerDEX:       int(player.Dex),
-		AttackerBaseDEX:   calcPlayerBaseDexLikeJava(player),
-		AttackerArrowDmg:  arrowDmg,
-		AttackerBowHitMod: int(player.BowHitMod),
-		AttackerBowDmgMod: int(player.BowDmgMod) + rangedWeaponBonusToNpc(player, arrow, npc, s.deps.Items),
-		TargetAC:          npc.CurrentAC(),
-		TargetLevel:       int(npc.Level),
-		TargetMR:          npc.CurrentMR(),
-		TargetClassType:   -1, // NPC 沒有職業
-	}
-}
-
 // armorBreakDamage 套用破壞盔甲：近戰傷害 1.58 倍（Java: ConfigSkill.ARMOR_BREAK_DMG）。
 func armorBreakDamage(npc *world.NpcInfo, damage int32, weaponType string) int32 {
 	if damage <= 0 || !npc.HasDebuff(skillArmorBreak) || isRangedWeaponType(weaponType) {
 		return damage
 	}
 	return int32(float64(damage) * 1.58)
-}
-
-// applyDarkElfWeaponChance 填入裝備中的雙刀或鋼爪的特殊機率（Java: L1Attack.calcWeponDamage）。
-// 鋼爪只對黑妖有效，雙刀不限職業。
-func applyDarkElfWeaponChance(ctx *scripting.CombatContext, player *world.PlayerInfo, items *data.ItemTable) {
-	wpn := player.Equip.Weapon()
-	if wpn == nil {
-		return
-	}
-	info := items.Get(wpn.ItemID)
-	if info == nil {
-		return
-	}
-	switch {
-	case info.Type == "claw" && player.ClassType == 4: // 黑暗精靈
-		ctx.MaxHitChance = info.DoubleDmgChance
-	case info.Type == "edoryu":
-		ctx.DoubleHitChance = info.DoubleDmgChance
-		ctx.WeaponDmgMod = itemDmgMod(info, wpn) + max(0, int(wpn.EnchantLvl))
-	}
 }
 
 // isAttackableNpc 判斷 NPC 是否可被攻擊（會受到傷害）。

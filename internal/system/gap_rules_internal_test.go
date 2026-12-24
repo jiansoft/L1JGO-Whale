@@ -30,18 +30,14 @@ func TestShockStunAndWeaknessBounds(t *testing.T) {
 	if dragonKnightWeaknessFoeSlayerBonus(caster, 8) != 0 {
 		t.Fatal("換目標不加成")
 	}
-	for chance, want := range map[int]bool{-1: false, 1000: true} {
-		skill := &data.SkillInfo{ProbabilityValue: max(chance, 0)}
-		if chance > 0 && foeSlayerStunSuccess(skill) != want {
-			t.Fatal("超過 100% 應必定成功")
-		}
-	}
 
 	sword := give(t, w.deps, caster, 35, 1)
 	caster.Equip.Set(world.SlotWeapon, sword)
 	info := w.deps.Items.Get(35)
-	if w.skill.foeSlayerWeaponDamage(caster, "large") != info.DmgLarge || w.skill.foeSlayerWeaponDamage(caster, "small") != info.DmgSmall {
-		t.Fatal("屠宰者應依目標體型取武器傷害")
+	for large, want := range map[bool]int{true: info.DmgLarge, false: info.DmgSmall} {
+		if s, _ := newPlayerStrike(caster, w.deps.Items, large); s.WeaponDice != want {
+			t.Fatalf("大型=%v 的武器傷害 %d，應為 %d", large, s.WeaponDice, want)
+		}
 	}
 	for _, size := range []string{"", "large"} {
 		npc.Size = size
@@ -196,9 +192,6 @@ func TestDragonKnightWeaknessProgression(t *testing.T) {
 		t.Fatalf("換目標後應從 1 開始：目標 %d 等級 %d", p.WeaknessTargetID, p.WeaknessLevel)
 	}
 	clearDragonKnightWeakness(nil)
-	if foeSlayerStunSeconds(nil) != foeSlayerDefaultStunSec || foeSlayerStunSeconds(&data.SkillInfo{BuffDuration: 9}) != 9 {
-		t.Fatal("暈眩秒數")
-	}
 }
 
 func TestLevelFromExpAndEquipRestrictions(t *testing.T) {
@@ -271,19 +264,8 @@ func TestNpcTimingHelpers(t *testing.T) {
 	}
 }
 
-func TestDarkElfDamageHelpers(t *testing.T) {
-	if doubleBreakChance(nil, "sword") != 0 || doubleBreakLevelBonus(nil) != 0 {
-		t.Fatal("非爪類沒有雙重破壞機率")
-	}
-	p := &world.PlayerInfo{Level: 40}
-	if doubleBreakLevelBonus(p) != 0 {
-		t.Fatal("45 級以下沒有等級加成")
-	}
-	p.Level = 70
-	claw, edoryu := doubleBreakChance(p, "claw"), doubleBreakChance(p, "edoryu")
-	if claw <= doubleBreakBaseChance || edoryu != claw+doubleBreakEdoryuBonus {
-		t.Fatalf("爪 %d 雙刀 %d", claw, edoryu)
-	}
+func TestBurningSlashDamage(t *testing.T) {
+	p := &world.PlayerInfo{Level: 70}
 	if got, used := burningSlashDamage(nil, nil, 5, "claw"); got != 5 || used {
 		t.Fatal("沒有攻擊者")
 	}
@@ -293,8 +275,5 @@ func TestDarkElfDamageHelpers(t *testing.T) {
 	}
 	if got, used := burningSlashDamage(nil, p, 10, "sword"); got != 20 || !used {
 		t.Fatalf("燃燒斬 +10：%d %v", got, used)
-	}
-	if got := darkElfPhysicalDamageWithRolls(nil, 9, "claw", 0, 0); got != 9 {
-		t.Fatal("沒有攻擊者")
 	}
 }

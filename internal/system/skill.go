@@ -1,6 +1,7 @@
 package system
 
 import (
+	"slices"
 	"time"
 
 	"github.com/l1jgo/server/internal/combat"
@@ -64,40 +65,6 @@ func calcPlayerSPLikeJava(player *world.PlayerInfo) int {
 	return calcPlayerTrueSPLikeJava(player) + int(player.SP)
 }
 
-func calcPlayerBaseStrLikeJava(player *world.PlayerInfo) int {
-	if player == nil {
-		return 0
-	}
-	base := int(player.Str) - player.EquipBonuses.AddStr
-	for _, buff := range player.ActiveBuffs {
-		if buff == nil {
-			continue
-		}
-		base -= int(buff.DeltaStr)
-	}
-	if base < 0 {
-		return 0
-	}
-	return base
-}
-
-func calcPlayerBaseDexLikeJava(player *world.PlayerInfo) int {
-	if player == nil {
-		return 0
-	}
-	base := int(player.Dex) - player.EquipBonuses.AddDex
-	for _, buff := range player.ActiveBuffs {
-		if buff == nil {
-			continue
-		}
-		base -= int(buff.DeltaDex)
-	}
-	if base < 0 {
-		return 0
-	}
-	return base
-}
-
 func calcPlayerBaseIntLikeJava(player *world.PlayerInfo) int {
 	if player == nil {
 		return 0
@@ -113,36 +80,6 @@ func calcPlayerBaseIntLikeJava(player *world.PlayerInfo) int {
 		return 0
 	}
 	return base
-}
-
-func calcPlayerErLikeYiwei(player *world.PlayerInfo) int16 {
-	if player == nil {
-		return 0
-	}
-	if player.HasBuff(174) {
-		return 0
-	}
-	er := 0
-	switch player.ClassType {
-	case 1, 4, 7: // Knight, Dark Elf, Warrior
-		er += int(player.Level) / 4
-	case 0, 2: // Crown, Elf
-		er += int(player.Level) / 6
-	case 3: // Wizard
-		er += int(player.Level) / 10
-	case 5: // Dragon Knight
-		er += int(player.Level) / 5
-	case 6: // Illusionist
-		er += int(player.Level) / 9
-	}
-	dex := int(player.Dex)
-	if dex <= 7 {
-		er += 3
-	} else {
-		er += (dex-8)/2 + 4
-	}
-	er += int(player.Dodge)
-	return int16(er)
 }
 
 // SkillSystem processes queued skill requests in Phase 2.
@@ -339,7 +276,7 @@ func (s *SkillSystem) sendYiweiPostCastStatusRefresh(targets ...*world.PlayerInf
 		}
 		handler.SendMagicStatus(target.Session, byte(calcPlayerSPLikeJava(target)), uint16(target.MR))
 		handler.SendPlayerStatus(target.Session, target)
-		handler.SendUpdateER(target.Session, calcPlayerErLikeYiwei(target))
+		handler.SendUpdateER(target.Session, int16(playerER(target)))
 	}
 }
 
@@ -642,21 +579,81 @@ func (s *SkillSystem) processSkill(req handler.SkillRequest) {
 	}
 }
 
+// adjustedSkillMPConsume 是玩家施法實際要用掉的魔力（l1j-tw L1SkillUse.isHPMPConsume）。
 func adjustedSkillMPConsume(player *world.PlayerInfo, skill *data.SkillInfo) int {
-	if skill == nil {
+	if skill == nil || skill.MpConsume <= 0 {
 		return 0
 	}
 	mp := skill.MpConsume
-	if (skill.SkillID == 12 || skill.SkillID == 13) && playerHasEquippedItem(player, 20015) {
-		mp >>= 1
+	if player == nil {
+		return mp
 	}
-	if skill.SkillID == 87 && player != nil && player.Intel > 12 {
-		mp -= int(player.Intel - 12)
-		if mp < 0 {
-			mp = 0
+	mp -= intelMPSaving(int(player.Intel), skill.SkillID, mp)
+	for _, helm := range spellHelms {
+		if !slices.Contains(helm.skills, skill.SkillID) || !playerHasEquippedItem(player, helm.itemID) {
+			continue
+		}
+		if helm.cost > 0 {
+			mp = helm.cost
+		} else {
+			mp /= 2
+		}
+		break
+	}
+	return max(1, mp)
+}
+
+// spellHelms 是讓特定魔法少用魔力的頭盔；cost 是固定的消耗，0 代表減半。一次只算一頂。
+var spellHelms = []struct {
+	itemID int32
+	skills []int32
+	cost   int
+}{
+	{itemID: 20013, skills: []int32{26, 43}},     // 敏捷魔法頭盔：通暢氣脈術、加速術
+	{itemID: 20014, skills: []int32{1, 19}},      // 治癒魔法頭盔：初級、中級治癒術
+	{itemID: 20015, skills: []int32{12, 13, 42}}, // 力量魔法頭盔：擬似魔法武器、無所遁形術、體魄強健術
+	{itemID: 20008, skills: []int32{43}},         // 小型風之頭盔
+	{itemID: 20023, skills: []int32{43}, cost: 25},
+	{itemID: 20023, skills: []int32{54}}, // 風之頭盔：強力加速術
+}
+
+// spellTiers 是第 2～8 級法師魔法開始的前一個編號；智力 13 起依序各少用 1 點魔力。
+var spellTiers = []int32{8, 16, 23, 32, 40, 48, 56}
+
+const (
+	lastWizardSpell  = 80
+	firstKnightSkill = skillShockStun
+	lastKnightSkill  = 91
+	savingIntel      = 12 // 智力超過這個值才少用魔力
+)
+
+// intelMPSaving 是智力讓法師魔法與騎士技能少用的魔力。
+func intelMPSaving(intel int, skillID int32, cost int) (saving int) {
+	extra := intel - savingIntel
+	if extra <= 0 {
+		return 0
+	}
+	if skillID <= lastWizardSpell {
+		for i, tier := range spellTiers {
+			if extra > i && skillID > tier {
+				saving++
+			}
+		}
+		return saving
+	}
+	if skillID < firstKnightSkill || skillID > lastKnightSkill {
+		return 0
+	}
+	if extra <= 5 {
+		return extra
+	}
+	saving = 5
+	if cost-saving > 1 { // 智力 18、20、23、27…各再少 1
+		for need, step := 1, 2; need <= extra-5; need, step = need+step, step+1 {
+			saving++
 		}
 	}
-	return mp
+	return saving
 }
 
 func playerHasEquippedItem(player *world.PlayerInfo, itemID int32) bool {

@@ -1,143 +1,101 @@
 package combat
 
-// rollHit 是 d20 命中判定：fumble 必失敗、critical 必成功，其餘與防禦值比較。
-// 每次判定固定消耗一次 random(1, 20)。
-func rollHit(hitRate, ac int) bool {
-	attackRoll := random(1, 20) + hitRate - 10
-	defense := 10 - ac
-	fumble := hitRate - 9
-	critical := hitRate + 10
-	switch {
-	case attackRoll <= fumble:
-		return false
-	case attackRoll >= critical:
-		return true
-	default:
-		return attackRoll > defense
-	}
+// PlayerStrike 是玩家用武器打一下所需的資料（l1j-tw L1Attack）。
+type PlayerStrike struct {
+	Class, Level, STR, DEX int
+
+	Ranged bool // 弓或鐵手甲：傷害看敏捷與箭矢，不擲武器骰
+	Fist   bool // 空手：傷害固定 1～2
+	Sure   bool // 奇古獸：一定打中
+
+	Hit         int  // 武器、強化、裝備、狀態與負重的命中加成
+	WeaponDice  int  // 武器傷害骰的面數
+	AmmoDice    int  // 箭矢或飛刀傷害骰的面數
+	WeaponBonus int  // 武器本身固定加上的傷害：額外傷害、強化與材質；雙刀雙擊時一起加倍
+	AttrBonus   int  // 屬性強化的傷害
+	DmgMod      int  // 其他裝備與狀態的傷害加成
+	MaxDice     bool // 烈焰之魂：武器骰一定擲出最大值
+
+	// 黑妖武器的特殊機率（%），0 代表沒有。
+	MaxHitChance      int // 鋼爪：打出武器最大傷害
+	DoubleHitChance   int // 雙刀：武器傷害加倍
+	DoubleBreakChance int // 雙重破壞：武器傷害再加倍
+
+	TargetIsPlayer bool // 玩家的負防禦是擲骰決定的，怪物是固定值
+	TargetAC       int
+	TargetDodge    int // 近距離迴避，直接從攻擊骰扣掉
+	TargetER       int // 遠距離迴避（%），打中後再判定一次；只有弓要看
 }
 
-// MeleeAttack 是玩家近戰攻擊（原 calc_melee_attack）。
-func MeleeAttack(ctx CombatContext) CombatResult {
-	str := ctx.AttackerSTR
-	baseStr := ctx.AttackerBaseSTR
-	if baseStr <= 0 {
-		baseStr = str
+// Attack 判定有沒有打中並擲出傷害，還沒扣掉目標的減傷。
+func (s PlayerStrike) Attack() CombatResult {
+	if !s.Sure && !s.hits() {
+		return CombatResult{}
 	}
-	weaponDmg := ctx.AttackerWeapon
-	if weaponDmg <= 0 {
-		weaponDmg = 4
+	damage, effect := s.damage()
+	if damage <= 0 {
+		return CombatResult{}
 	}
+	return CombatResult{IsHit: true, Damage: damage, Effect: effect}
+}
 
-	pureStr := pureStatBonus(baseStr)
-	hitRate := ctx.AttackerLevel + lookup(&strHit, str) + pureStr + ctx.AttackerHitMod
+func (s PlayerStrike) hits() bool {
+	rate := s.Level + lookup(&strHit, s.STR) + lookup(&dexHit, s.DEX) + classHitBonus(s.Class, s.Level) + s.Hit
+	defense := 10 - s.TargetAC
+	if s.TargetIsPlayer && s.TargetAC < 0 {
+		defense = 10 + random(1, max(1, -s.TargetAC*3/2))
+	}
+	return RollHit(rate-10, defense, s.TargetDodge) && (s.TargetER <= 0 || s.TargetER < random(1, 100))
+}
 
-	isHit := rollHit(hitRate, ctx.TargetAC)
-	damage := 0
-	var effect byte
-	if isHit {
-		base := random(1, weaponDmg)
-		if ctx.MaxHitChance > 0 && random(1, 100) <= ctx.MaxHitChance {
-			base = weaponDmg
+func (s PlayerStrike) damage() (int, byte) {
+	if s.Fist {
+		return random(4, 8) / 4, 0
+	}
+	weapon, effect := s.weaponDamage()
+	damage := weapon + s.DmgMod + classDmgBonus(s.Class, s.Level, s.Ranged)
+	if !s.Ranged {
+		return damage + lookup(&strDmg, s.STR), effect
+	}
+	if s.AmmoDice > 0 {
+		damage += random(1, s.AmmoDice)
+	}
+	return damage + lookup(&dexDmg, s.DEX), effect
+}
+
+// weaponDamage 是武器本身的傷害與攻擊特效。
+func (s PlayerStrike) weaponDamage() (damage int, effect byte) {
+	if !s.Ranged && s.WeaponDice > 0 {
+		damage = random(1, s.WeaponDice)
+		if s.MaxDice || chance(s.MaxHitChance) {
+			damage = s.WeaponDice
 		}
-		critChance := lookup(&strCrit, str) // 近戰沒有額外暴擊率來源
-		if baseStr >= 45 {
-			critChance++
-		}
-		if critChance > 0 && random(0, 99) < critChance {
-			base = weaponDmg * 2
-		}
-		if ctx.MaxHitChance > 0 && base >= weaponDmg { // 自然擲出最大值也算（同 Java）
+		if s.MaxHitChance > 0 && damage == s.WeaponDice { // 自然擲出最大值也有爪痕
 			effect = EffectClaw
 		}
-		damage = base + lookup(&strDmg, str) + pureStr + ctx.AttackerDmgMod
-		if ctx.DoubleHitChance > 0 && random(1, 100) <= ctx.DoubleHitChance {
-			// 只有武器本身的傷害加倍，力量與其他裝備的加成不變
-			damage += max(0, base+ctx.WeaponDmgMod)
-			effect = EffectDoubleHit
-		}
-		if ctx.TargetClassType >= 0 {
-			damage -= ACDefense(ctx.TargetClassType, ctx.TargetAC)
-		}
-		if damage < 1 {
-			damage = 1
-		}
 	}
-	return CombatResult{IsHit: isHit, Damage: damage, Effect: effect}
+	damage += s.WeaponBonus
+	if chance(s.DoubleHitChance) {
+		damage, effect = damage*2, EffectDoubleHit
+	}
+	damage += s.AttrBonus
+	if chance(s.DoubleBreakChance) {
+		damage *= 2
+	}
+	return damage, effect
 }
 
-// RangedAttack 是玩家弓箭攻擊（原 calc_ranged_attack）。
-func RangedAttack(ctx RangedCombatContext) CombatResult {
-	dex := ctx.AttackerDEX
-	baseDex := ctx.AttackerBaseDEX
-	if baseDex <= 0 {
-		baseDex = dex
+// RollHit 擲 d20 判定攻擊有沒有打中：扣掉迴避後 1 以下必定失手、20 以上必定命中，
+// 其餘要讓攻擊值大於防禦值。
+func RollHit(hit, defense, dodge int) bool {
+	roll := random(1, 20) - dodge
+	switch {
+	case roll <= 1:
+		return false
+	case roll >= 20:
+		return true
 	}
-	arrowDmg := ctx.AttackerArrowDmg
-
-	pureDex := pureStatBonus(baseDex)
-	hitRate := ctx.AttackerLevel + lookup(&dexHit, dex) + pureDex + ctx.AttackerBowHitMod
-
-	isHit := rollHit(hitRate, ctx.TargetAC)
-	isHit = applyEREvasion(isHit, ctx.TargetDodge)
-
-	damage := 0
-	if isHit {
-		// Java：弓的傷害骰歸零，傷害骰只有箭矢（add_dmg > 0 才擲）。
-		base := 0
-		if arrowDmg > 0 {
-			base = random(1, arrowDmg)
-		}
-		critChance := lookup(&dexCrit, dex)
-		if baseDex >= 45 {
-			critChance++
-		}
-		if critChance > 0 && random(0, 99) < critChance {
-			base = max(0, arrowDmg)
-		}
-		damage = base + lookup(&dexDmg, dex) + pureDex + ctx.AttackerBowDmgMod
-		if ctx.TargetClassType >= 0 {
-			damage -= ACDefense(ctx.TargetClassType, ctx.TargetAC)
-		}
-		if damage < 1 {
-			damage = 1
-		}
-	}
-	return CombatResult{IsHit: isHit, Damage: damage}
+	return roll+hit > defense
 }
 
-// NpcMelee 是怪物近戰攻擊（原 calc_npc_melee）。
-func NpcMelee(ctx CombatContext) CombatResult {
-	weaponDmg := ctx.AttackerWeapon
-	if weaponDmg <= 0 {
-		weaponDmg = 4
-	}
-	hitRate := ctx.AttackerLevel + lookup(&strHit, ctx.AttackerSTR) + lookup(&dexHit, ctx.AttackerDEX) + ctx.AttackerHitMod
-
-	isHit := rollHit(hitRate, ctx.TargetAC)
-	damage := 0
-	if isHit {
-		base := random(1, weaponDmg)
-		damage = max(1, base+lookup(&strDmg, ctx.AttackerSTR)+ctx.AttackerDmgMod)
-	}
-	return CombatResult{IsHit: isHit, Damage: damage}
-}
-
-// NpcRanged 是怪物遠程攻擊（原 calc_npc_ranged）。
-func NpcRanged(ctx CombatContext) CombatResult {
-	weaponDmg := ctx.AttackerWeapon
-	if weaponDmg <= 0 {
-		weaponDmg = 4
-	}
-	hitRate := ctx.AttackerLevel + lookup(&dexHit, ctx.AttackerDEX) + ctx.AttackerHitMod
-
-	isHit := rollHit(hitRate, ctx.TargetAC)
-	isHit = applyEREvasion(isHit, ctx.TargetDodge)
-
-	damage := 0
-	if isHit {
-		base := random(1, weaponDmg)
-		damage = max(1, base+lookup(&dexDmg, ctx.AttackerDEX)+ctx.AttackerDmgMod)
-	}
-	return CombatResult{IsHit: isHit, Damage: damage}
-}
+func chance(percent int) bool { return percent > 0 && random(1, 100) <= percent }

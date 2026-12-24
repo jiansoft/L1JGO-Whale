@@ -17,30 +17,7 @@ func newRepoEngine(t *testing.T) *Engine {
 func TestEngineBridges(t *testing.T) {
 	e := newRepoEngine(t)
 
-	melee := CombatContext{AttackerLevel: 50, AttackerSTR: 18, AttackerBaseSTR: 18, AttackerDEX: 12, AttackerWeapon: 20, AttackerHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
-	ranged := RangedCombatContext{AttackerLevel: 50, AttackerSTR: 12, AttackerDEX: 18, AttackerBaseDEX: 18, AttackerArrowDmg: 20, AttackerBowHitMod: 500, TargetAC: 10, TargetLevel: 1, TargetClassType: -1}
-	for name, calc := range map[string]func() CombatResult{
-		"近戰":   func() CombatResult { return e.CalcMeleeAttack(melee) },
-		"遠程":   func() CombatResult { return e.CalcRangedAttack(ranged) },
-		"怪物近戰": func() CombatResult { return e.CalcNpcMelee(melee) },
-		"怪物遠程": func() CombatResult { return e.CalcNpcRanged(melee) },
-	} {
-		hits := 0
-		for range 200 {
-			r := calc()
-			if r.Damage < 0 {
-				t.Fatalf("%s 傷害為負", name)
-			}
-			if r.IsHit && r.Damage > 0 {
-				hits++
-			}
-		}
-		if hits == 0 {
-			t.Errorf("%s 高命中值卻從未造成傷害", name)
-		}
-	}
-
-	skill := e.CalcSkillDamage(SkillDamageContext{SkillID: 4, DamageValue: 20, DamageDice: 6, DamageDiceCount: 2, SkillLevel: 1, AttackerLevel: 50, AttackerINT: 18, AttackerSP: 3, TargetMR: 10})
+	skill := e.CalcSkillDamage(SkillDamageContext{SkillID: 4, DamageValue: 20, DamageDice: 6, DamageDiceCount: 2, SkillLevel: 1, AttackerINT: 18, AttackerSP: 3, TargetMR: 10})
 	if skill.Damage < 0 || skill.HitCount < 1 {
 		t.Errorf("技能傷害=%+v", skill)
 	}

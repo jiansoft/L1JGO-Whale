@@ -204,37 +204,17 @@ func TestSkillElementalDynamicElfCombatBuffsAreFlagsAndApplyDamageHelpers(t *tes
 		SP:        6,
 		Intel:     18,
 	})
-	target := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "target",
-		X:         101,
-		Y:         100,
-		MapID:     4,
-	})
 	s := newSkillTestSystem(t, ws)
 
 	for _, skillID := range []int32{160, 171, 174, 175} {
 		s.applyBuffEffect(player, &data.SkillInfo{SkillID: skillID, BuffDuration: 64})
 	}
-	if player.Dodge != 7 {
-		t.Fatalf("水之防護應依 Java getEr 給 ER/Dodge +5，Dodge=%d", player.Dodge)
+	if player.Dodge != 2 {
+		t.Fatalf("水之防護只提高遠距離迴避，Dodge=%d", player.Dodge)
 	}
 	if player.DmgMod != 3 || player.BowHitMod != 4 || player.BowDmgMod != 5 || player.SP != 6 || player.Intel != 18 {
 		t.Fatalf("屬性之火/精準射擊/烈焰之魂應為戰鬥旗標，不應給固定面板，Dmg=%d BowHit=%d BowDmg=%d SP=%d Int=%d",
 			player.DmgMod, player.BowHitMod, player.BowDmgMod, player.SP, player.Intel)
 	}
 
-	if got := elfMeleeDamageWithRoll(player, 100, "sword", 0); got != 225 {
-		// Java `SOUL_OF_FLAME_DAMAGE=1.5` * `ELEMENTAL_FIRE=1.5` = 2.25x（兩者皆 round-down 整數）
-		t.Fatalf("烈焰之魂(1.5x)與屬性之火(1.5x)應可套用近戰增傷，期望 225，got=%d", got)
-	}
-	if got := elfMeleeDamageWithRoll(player, 100, "bow", 0); got != 100 {
-		t.Fatalf("烈焰之魂/屬性之火不應套用弓類武器，got=%d", got)
-	}
-	target.AddBuff(&world.ActiveBuff{SkillID: 174, TicksLeft: 10})
-	if got := strikerGaleRangedDamage(target, 100); got != 110 {
-		t.Fatalf("精準射擊應讓目標承受遠程傷害 1.1 倍，got=%d", got)
-	}
 }

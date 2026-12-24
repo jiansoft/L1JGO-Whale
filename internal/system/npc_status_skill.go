@@ -68,8 +68,11 @@ func npcStatusLands(ws *world.State, caster *world.PlayerInfo, npc *world.NpcInf
 
 // npcStatusChance 是狀態技能對怪物的成功率（%），公式依技能分成三類（l1j-tw L1Magic.calcProbability）。
 func npcStatusChance(caster *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) int {
-	if skill.SkillID == skillArmorBreak {
+	switch skill.SkillID {
+	case skillArmorBreak:
 		return armorBreakChance(caster, npc.Level)
+	case skillConfusion, skillBoneBreak: // 不看等級與抗魔
+		return joltChance()
 	}
 	chance := rawStatusChance(playerStatusCaster(caster), int(npc.Level), npc.CurrentMR(), skill)
 	if skill.SkillID == skillTamingMonster {
@@ -103,7 +106,7 @@ func rawStatusChance(caster statusCaster, targetLevel, mr int, skill *data.Skill
 		return skill.ProbabilityValue + levelDiff*stunChancePerLevel + caster.bonus
 	}
 	dice := skill.ProbabilityDice
-	if dice <= 0 { // l1j-tw 沒有設定機率骰的技能：暗黑盲咒、岩牢、骷髏毀壞
+	if dice <= 0 { // l1j-tw 沒有設定機率骰的技能：暗黑盲咒、岩牢
 		return max(50+levelDiff*5+caster.intel*2-mr, 5)
 	}
 	roll := func(times, extra int) int {

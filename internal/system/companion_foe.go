@@ -84,18 +84,10 @@ func companionPvPDamage(deps *handler.Deps, damage, x, y int32, mapID int16) int
 
 // physicalDamage 擲骰決定一次物理攻擊的傷害，0 代表沒打中。
 func (s *CompanionAISystem) physicalDamage(c *companion, f foe, leverage int) int32 {
-	strike := c.strike
 	if f.player != nil {
-		strike.dice = int(c.level) // 寵物打玩家時傷害骰看目前等級，打其他對象才看模板等級
-		if c.level < lowLevelStrikeBelow {
-			strike.bonus += lowLevelStrikeBonus
-		}
-		if c.ranged >= rangedCompanionReach && chebyshev32(c.x, c.y, f.x, f.y) >= 2 &&
-			world.RandInt(100) < int(calcPlayerErLikeYiwei(f.player)) {
-			return 0
-		}
+		return companionPvPDamage(s.deps, c.strike.strikePlayer(c.body, f.player, leverage), f.x, f.y, f.mapID)
 	}
-	return s.damageTo(c, f, applyNpcWeaponBreakDamage(c.body, strike.roll(f.ac, f.reduction, leverage)))
+	return s.damageTo(c, f, applyNpcWeaponBreakDamage(c.body, c.strike.roll(f.ac, f.reduction, leverage)))
 }
 
 // damageTo 扣掉對象的保護與減傷，得到真正造成的傷害。
@@ -109,8 +101,7 @@ func (s *CompanionAISystem) damageTo(c *companion, f foe, damage int32) int32 {
 		if playerDamageBlockedBySkm0LikeJava(f.player) {
 			return 0
 		}
-		damage = applyImmuneToHarmDamage(f.player, damage)
-		damage = applyReductionArmorDamage(f.player, damage, false)
+		damage = guardPlayer(f.player, damage)
 		return companionPvPDamage(s.deps, damage, f.x, f.y, f.mapID)
 	case npcDamageBlockedBySkm0LikeJava(f.other.body):
 		return 0

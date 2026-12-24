@@ -672,6 +672,10 @@ func loadAndRestoreBuffs(player *world.PlayerInfo, deps *Deps, rows []persist.Bu
 			SetMoveSpeed:  row.SetMoveSpeed,
 			SetBraveSpeed: row.SetBraveSpeed,
 		}
+		switch buff.SkillID {
+		case 90, 111, 160: // 舊紀錄把遠距離迴避存成近距離迴避
+			buff.DeltaDodge = 0
+		}
 
 		player.AddBuff(buff)
 

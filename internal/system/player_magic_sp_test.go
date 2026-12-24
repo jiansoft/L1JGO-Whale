@@ -70,43 +70,7 @@ func TestPlayerBaseStatsSubtractEquipmentAndBuffsLikeJava(t *testing.T) {
 		},
 	}
 
-	if got, want := calcPlayerBaseStrLikeJava(player), 23; got != want {
-		t.Fatalf("Base STR 應扣掉裝備與 buff STR delta，got=%d want=%d", got, want)
-	}
-	if got, want := calcPlayerBaseDexLikeJava(player), 22; got != want {
-		t.Fatalf("Base DEX 應扣掉裝備與 buff DEX delta，got=%d want=%d", got, want)
-	}
 	if got, want := calcPlayerBaseIntLikeJava(player), 21; got != want {
 		t.Fatalf("Base INT 應扣掉裝備與 buff INT delta，got=%d want=%d", got, want)
-	}
-}
-
-func TestPlayerErUsesClassLevelDexAndDodgeLikeYiwei(t *testing.T) {
-	player := &world.PlayerInfo{
-		ClassType: 1, // knight: level / 4
-		Level:     52,
-		Dex:       18,
-		Dodge:     2,
-	}
-
-	// knight level 52 => 13，DEX 18 => (18-8)/2+4 = 9，再加既有 Dodge 2。
-	if got, want := calcPlayerErLikeYiwei(player), int16(24); got != want {
-		t.Fatalf("yiwei getEr 應含職業等級、DEX 與 Dodge 加成，got=%d want=%d", got, want)
-	}
-}
-
-func TestPlayerErStrikerGaleReturnsZeroLikeYiwei(t *testing.T) {
-	player := &world.PlayerInfo{
-		ClassType: 2, // elf: level / 6
-		Level:     60,
-		Dex:       30,
-		Dodge:     50,
-		ActiveBuffs: map[int32]*world.ActiveBuff{
-			174: {SkillID: 174, TicksLeft: 10},
-		},
-	}
-
-	if got := calcPlayerErLikeYiwei(player); got != 0 {
-		t.Fatalf("yiwei getEr 在 STRIKER_GALE 狀態下應直接回 0，got=%d", got)
 	}
 }

@@ -43,6 +43,7 @@ func (s *CompanionAISystem) tickSummons() {
 	ws := s.world
 	// Collect IDs to avoid modifying map during iteration
 	var toRemove []int32
+	var liberated []*world.SummonInfo // 時間到的迷魅怪物與殭屍，恢復成野生怪物
 	ws.AllSummons(func(sum *world.SummonInfo) {
 		if sum.Dead { // 屍體等時間到就消失
 			if sum.TimerTicks--; sum.TimerTicks <= 0 {
@@ -62,7 +63,11 @@ func (s *CompanionAISystem) tickSummons() {
 		if sum.TimerTicks > 0 {
 			sum.TimerTicks--
 			if sum.TimerTicks <= 0 {
-				toRemove = append(toRemove, sum.ID)
+				if sum.Tamed && s.deps.Summon != nil {
+					liberated = append(liberated, sum)
+				} else {
+					toRemove = append(toRemove, sum.ID)
+				}
 				return
 			}
 		}
@@ -184,6 +189,10 @@ func (s *CompanionAISystem) tickSummons() {
 			}
 		}
 	})
+
+	for _, sum := range liberated {
+		s.deps.Summon.DismissSummon(sum, ws.GetByCharID(sum.OwnerCharID))
+	}
 
 	// Remove expired/orphaned summons
 	for _, id := range toRemove {

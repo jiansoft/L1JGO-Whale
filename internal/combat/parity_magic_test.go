@@ -14,15 +14,12 @@ func legacySkillDamage(L *lua.LState, ctx SkillDamageContext) SkillDamageResult 
 		"damage_dice_count": ctx.DamageDiceCount, "skill_level": ctx.SkillLevel, "attr": ctx.Attr,
 	}))
 	tbl.RawSetString("attacker", luaFields(L, map[string]int{
-		"level": ctx.AttackerLevel, "str": ctx.AttackerSTR, "base_str": ctx.AttackerBaseSTR,
-		"dex": ctx.AttackerDEX, "base_dex": ctx.AttackerBaseDEX, "intel": ctx.AttackerINT,
-		"base_int": ctx.AttackerBaseINT, "wis": ctx.AttackerWIS, "sp": ctx.AttackerSP,
-		"dmg_mod": ctx.AttackerDmgMod, "hit_mod": ctx.AttackerHitMod,
-		"weapon_dmg": ctx.AttackerWeapon, "hp": ctx.AttackerHP, "max_hp": ctx.AttackerMaxHP,
+		"intel": ctx.AttackerINT, "base_int": ctx.AttackerBaseINT, "wis": ctx.AttackerWIS, "sp": ctx.AttackerSP,
+		"hp": ctx.AttackerHP, "max_hp": ctx.AttackerMaxHP,
 		"original_magic_hit": ctx.AttackerOriginalMagicHit,
 	}))
 	tbl.RawSetString("target", luaFields(L, map[string]int{
-		"ac": ctx.TargetAC, "level": ctx.TargetLevel, "mr": ctx.TargetMR,
+		"mr":       ctx.TargetMR,
 		"fire_res": ctx.TargetFireRes, "water_res": ctx.TargetWaterRes,
 		"wind_res": ctx.TargetWindRes, "earth_res": ctx.TargetEarthRes, "mp": ctx.TargetMP,
 	}))
@@ -57,8 +54,8 @@ func TestParitySkillDamage(t *testing.T) {
 	L := legacyLua(t)
 	mrFixed := 0
 	in := newInputs()
-	// 1～6 級魔法的爆擊、究極光裂術（77）、心靈破壞（207）與疼痛的歡愉（218）已刻意改成 l1j-tw 的公式，見 magic_test.go。
-	skillIDs := []int{1, 4, 10, 17, 22, 25, 34, 38, 45, 46, 53, 58, 62, 74, 108, 132, 184, 187, 192, 203, 208}
+	// 物理技能、1～6 級魔法的爆擊、究極光裂術（77）、心靈破壞（207）與疼痛的歡愉（218）已刻意改成 l1j-tw 的公式，見 magic_test.go。
+	skillIDs := []int{1, 4, 10, 17, 22, 25, 34, 38, 45, 46, 53, 58, 62, 74, 132, 184, 187, 192}
 	for i := range parityCases * 2 {
 		ctx := SkillDamageContext{
 			SkillID:                  skillIDs[in.r.Intn(len(skillIDs))],
@@ -67,30 +64,20 @@ func TestParitySkillDamage(t *testing.T) {
 			DamageDiceCount:          in.between(-2, 8),
 			SkillLevel:               []int{0, 7, 8, 9, 10}[in.r.Intn(5)],
 			Attr:                     []int{0, 1, 2, 4, 8, 16, 3}[in.r.Intn(7)],
-			AttackerLevel:            in.between(1, 99),
-			AttackerSTR:              in.between(-5, 135),
-			AttackerBaseSTR:          in.between(-3, 60),
-			AttackerDEX:              in.between(-3, 135),
-			AttackerBaseDEX:          in.between(-3, 60),
 			AttackerINT:              in.between(-3, 135),
 			AttackerBaseINT:          in.between(-3, 60),
 			AttackerWIS:              in.between(0, 60),
 			AttackerSP:               in.between(-10, 40),
-			AttackerDmgMod:           in.between(-30, 40),
-			AttackerHitMod:           in.between(-20, 40),
-			AttackerWeapon:           in.between(-2, 40),
 			AttackerHP:               in.between(1, 2000),
 			AttackerMaxHP:            in.between(1, 2000),
 			AttackerMagicCrit:        in.between(-5, 30),
 			AttackerOriginalMagicHit: in.between(-5, 10),
-			TargetAC:                 in.between(-120, 15),
-			TargetLevel:              in.between(1, 99),
 			TargetMR:                 in.between(-20, 220),
 			// 屬性抗性留 0：公式已刻意改成 l1j-tw 的版本，見 TestAttrResistance。
 			TargetMP: in.between(0, 500),
 		}
-		if i%3 == 0 { // 一部分走物理技能的公式
-			ctx.DamageValue, ctx.DamageDice = 0, 0
+		if ctx.DamageValue == 0 && ctx.DamageDice == 0 { // Lua 版沒有傷害值會走物理技能的公式
+			ctx.DamageValue = 1
 		}
 		l, g, ln, gn := sameRandomPath(int64(i),
 			func() SkillDamageResult { return legacySkillDamage(L, ctx) },

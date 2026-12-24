@@ -119,6 +119,51 @@ func (s *SkillSystem) statusLands(sess *net.Session, caster, target *world.Playe
 	return false
 }
 
+// spreadStatus 讓沉睡之霧、集體緩速術波及主要目標周圍的人、怪物，以及別人的寵物與召喚獸，各自擲骰。
+func (s *SkillSystem) spreadStatus(sess *net.Session, caster, main *world.PlayerInfo, skill *data.SkillInfo, x, y int32) {
+	reaches := func(mapID int16, tx, ty int32) bool {
+		return chebyshevDist(x, y, tx, ty) <= int32(skill.Area) && s.canSkillReachTarget(caster, skill, mapID, tx, ty)
+	}
+	nearby := s.deps.World.GetNearbyPlayersInShow(x, y, caster.MapID, 0, caster.ShowID)
+	for _, p := range nearby {
+		if p != caster && p != main && !p.Dead && !isGMInvisible(p) && reaches(p.MapID, p.X, p.Y) {
+			s.afflictBystander(caster, p, skill, nearby)
+		}
+	}
+	single := *skill
+	single.Area = 0
+	for _, npc := range s.deps.World.GetNearbyNpcsInShow(x, y, caster.MapID, caster.ShowID) {
+		if !npc.Dead && npc.Impl == "L1Monster" && !npcBlocksSkillTargetLikeJava(npc, skill.SkillID) && reaches(npc.MapID, npc.X, npc.Y) {
+			s.executeNpcDebuffSkill(sess, caster, &single, npc)
+		}
+	}
+	if !slices.Contains(companionStatuses, skill.SkillID) { // 集體緩速術對寵物一定失敗
+		return
+	}
+	for _, c := range s.companionsInBlast(caster, skill, x, y, main.CharID) {
+		s.castStatusOnCompanion(sess, caster, &single, c)
+	}
+}
+
+// afflictBystander 讓範圍狀態技能波及的一個玩家擲骰，中了就套用。
+func (s *SkillSystem) afflictBystander(caster, target *world.PlayerInfo, skill *data.SkillInfo, nearby []*world.PlayerInfo) {
+	if !s.rollPlayerStatus(caster, target, skill) {
+		if skill.SkillID == skillFogOfSleep {
+			handler.SendServerMessage(target.Session, msgDizzy)
+		}
+		return
+	}
+	if s.tryCounterMagic(target, skill.SkillID) || slowSkillTargetBlockedLikeYiwei(target, skill.SkillID) ||
+		s.handleOppositeMoveSpeedSkill(target, skill.SkillID) {
+		return
+	}
+	s.applyBuffEffect(target, skill)
+	if skill.CastGfx > 0 {
+		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, skill.CastGfx))
+	}
+	s.sendYiweiPostCastStatusRefresh(target)
+}
+
 // rollPlayerStatus 擲骰決定有害的狀態對玩家是否生效。魔法相消術對同血盟與同隊伍的人一定成功，其他的在安全區都會失敗。
 // 不論成敗，挨了咒語的人都會醒來，身上的魔法消除也會解除。
 func (s *SkillSystem) rollPlayerStatus(caster, target *world.PlayerInfo, skill *data.SkillInfo) bool {
@@ -157,8 +202,11 @@ func playerStatusChance(caster, target *world.PlayerInfo, skill *data.SkillInfo)
 // jolts 擲骰決定混亂與骷髏毀壞附帶的狀態是否生效，成功率 30～40%，不看等級與抗魔
 // （l1j-tw L1BuffUtil 的 CONFUSION、L1Attack 的 BONE_BREAK）。
 func jolts(target *world.PlayerInfo, skillID int32) bool {
-	return !shrugsOff(target, skillID) && statusRoll(100)+1 < joltChanceMin+world.RandInt(joltChanceSpan)
+	return !shrugsOff(target, skillID) && statusRoll(100) < joltChance()
 }
+
+// joltChance 是混亂與骷髏毀壞附帶狀態的成功率（%）。
+func joltChance() int { return joltChanceMin - 1 + world.RandInt(joltChanceSpan) }
 
 // markAggressor 讓攻擊一般玩家的人變成粉名。
 func (s *SkillSystem) markAggressor(attacker, victim *world.PlayerInfo) {

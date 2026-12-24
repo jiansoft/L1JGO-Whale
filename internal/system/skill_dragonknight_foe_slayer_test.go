@@ -4,107 +4,40 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
 )
 
-const testSkillCopyShockStun = int32(508)
-
-func TestSkillDragonKnightFoeSlayerFoeSlayerHitsPlayerThreeTimesAndCanCopyShockStun(t *testing.T) {
-	ws := world.NewState()
-	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 1,
-		Session:   newSkillTestSession(t, 1),
-		CharID:    1001,
-		Name:      "caster",
-		X:         100,
-		Y:         100,
-		MapID:     4,
-		Level:     70,
-		Str:       35,
-		DmgMod:    100,
-		HP:        100,
-		MaxHP:     100,
-	})
-	target := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "target",
-		X:         101,
-		Y:         100,
-		MapID:     4,
-		Level:     1,
-		HP:        1000,
-		MaxHP:     1000,
-	})
-	s := newSkillTestSystem(t, ws)
-	skill := &data.SkillInfo{
-		SkillID:          187,
-		Target:           "attack",
-		Type:             64,
-		Ranged:           2,
-		DamageDice:       1,
-		ProbabilityValue: 100,
-		ActionID:         18,
+// 屠宰者連打三下，不會讓目標昏迷。
+func TestFoeSlayerHitsThreeTimesWithoutStun(t *testing.T) {
+	d := newDuel(t)
+	resetPlayer(d.caster, 5)
+	wield(t, d.deps, d.caster, testTwoHandSword)
+	d.caster.HitMod, d.caster.DmgMod = 500, 50
+	mob := d.npc(t, 45008, duelX, duelY+1)
+	skill := d.deps.Skills.Get(skillFoeSlayer)
+	viewer := d.player(t, 3, "丙")
+	d.place(viewer, duelX, duelY-1)
+	for range 60 {
+		d.target.HP, d.target.MaxHP = 30000, 30000
+		d.drain()
+		d.skill.executeAttackSkillOnPlayer(d.caster.Session, d.caster, skill, d.target)
+		swings := 0
+		for _, pkt := range drainSkillTestPackets(viewer.Session) {
+			if pkt[0] == packet.S_OPCODE_ATTACK {
+				swings++
+			}
+		}
+		if swings != foeSlayerHitCount || d.target.HP == 30000 || d.target.Paralyzed {
+			t.Fatalf("揮了 %d 下，玩家剩 %d、昏迷=%v", swings, d.target.HP, d.target.Paralyzed)
+		}
 	}
-
-	s.executeAttackSkillOnPlayer(caster.Session, caster, skill, target)
-
-	if target.HP >= 1000 {
-		t.Fatalf("屠宰者應造成三段近戰型傷害，HP=%d", target.HP)
-	}
-	if !target.Paralyzed || !target.HasBuff(testSkillCopyShockStun) {
-		t.Fatalf("屠宰者應可套用 COPY_SHOCK_STUN，Paralyzed=%v buff=%v", target.Paralyzed, target.GetBuff(testSkillCopyShockStun))
-	}
-}
-
-func TestSkillDragonKnightFoeSlayerFoeSlayerHitsNpcThreeTimesAndCanCopyShockStun(t *testing.T) {
-	ws := world.NewState()
-	caster := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 1,
-		Session:   newSkillTestSession(t, 1),
-		CharID:    1001,
-		Name:      "caster",
-		X:         100,
-		Y:         100,
-		MapID:     4,
-		Level:     70,
-		Str:       35,
-		DmgMod:    100,
-		HP:        100,
-		MaxHP:     100,
-	})
-	npc := &world.NpcInfo{
-		ID:    2001,
-		NpcID: 45001,
-		Name:  "target",
-		X:     101,
-		Y:     100,
-		MapID: 4,
-		Level: 1,
-		HP:    1000,
-		MaxHP: 1000,
-		Impl:  "L1Monster",
-	}
-	ws.AddNpc(npc)
-	s := newSkillTestSystem(t, ws)
-	skill := &data.SkillInfo{
-		SkillID:          187,
-		Target:           "attack",
-		Type:             64,
-		Ranged:           2,
-		DamageDice:       1,
-		ProbabilityValue: 100,
-		ActionID:         18,
-	}
-
-	s.executeAttackSkill(caster.Session, caster, skill, npc.ID)
-
-	if npc.HP >= 1000 {
-		t.Fatalf("屠宰者應對 NPC 造成三段近戰型傷害，HP=%d", npc.HP)
-	}
-	if !npc.Paralyzed || !npc.HasDebuff(testSkillCopyShockStun) {
-		t.Fatalf("屠宰者應可對 NPC 套用 COPY_SHOCK_STUN，Paralyzed=%v debuff=%v", npc.Paralyzed, npc.HasDebuff(testSkillCopyShockStun))
+	for range 60 {
+		mob.HP, mob.MaxHP = 30000, 30000
+		d.skill.executeAttackSkill(d.caster.Session, d.caster, skill, mob.ID)
+		if mob.HP == 30000 || mob.Paralyzed {
+			t.Fatalf("怪物剩 %d、昏迷=%v", mob.HP, mob.Paralyzed)
+		}
 	}
 }
 

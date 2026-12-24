@@ -31,16 +31,7 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 
 	npc.Heading = calcNpcHeading(npc.X, npc.Y, target.X, target.Y)
 
-	res := s.deps.Scripting.CalcNpcMelee(npcAttackContext(npc, target))
-
-	damage := int32(res.Damage)
-	if !res.IsHit || damage < 0 || playerEncased(target) {
-		damage = 0
-	}
-	damage = npcNightDamage(npc, damage, world.GameTimeNow().IsNight())
-	damage = applyNpcWeaponBreakDamage(npc, damage)
-	damage = applyImmuneToHarmDamage(target, damage)
-	damage = applyReductionArmorDamage(target, damage, false)
+	damage := monsterStrike(npc).strikePlayer(npc, target, 0)
 
 	nearby := s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 
@@ -151,23 +142,7 @@ func (s *NpcAISystem) npcRangedAttack(npc *world.NpcInfo, target *world.PlayerIn
 	}
 
 	npc.Heading = calcNpcHeading(npc.X, npc.Y, target.X, target.Y)
-	targetDodge := 0
-	if npc.Ranged >= 10 && chebyshev32(npc.X, npc.Y, target.X, target.Y) >= 2 {
-		targetDodge = int(calcPlayerErLikeYiwei(target))
-	}
-
-	ctx := npcAttackContext(npc, target)
-	ctx.TargetDodge = targetDodge
-	res := s.deps.Scripting.CalcNpcRanged(ctx)
-
-	damage := int32(res.Damage)
-	if !res.IsHit || damage < 0 || playerEncased(target) {
-		damage = 0
-	}
-	damage = npcNightDamage(npc, damage, world.GameTimeNow().IsNight())
-	damage = applyNpcWeaponBreakDamage(npc, damage)
-	damage = applyImmuneToHarmDamage(target, damage)
-	damage = applyReductionArmorDamage(target, damage, false)
+	damage := monsterStrike(npc).strikePlayer(npc, target, 0)
 
 	nearby := s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 	rngData := buildNpcRangedAttack(npc.ID, target.CharID, damage, npc.Heading,
@@ -274,15 +249,15 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 			s.npcAreaMagic(npc, skill, leverage, areaCenterX, areaCenterY, nearby)
 		} else {
 			// 單目標魔法攻擊
-			sctx := npcSkillContextOn(npc, target, skill)
+			sctx := npcSkillContextOn(target, skill)
 			res := s.deps.Scripting.CalcSkillDamage(sctx)
 			damage := int32(res.Damage)
 			if damage < 1 {
 				damage = 1
 			}
 			damage = applyNpcMagicLeverageLikeJava(damage, leverage)
-			damage = applyImmuneToHarmDamage(target, damage)
-			damage = applyReductionArmorDamage(target, damage, false)
+			damage = guardPlayer(target, damage)
+			s.clearEraseMagic(target)
 			damage = applyDragonEyeMagicDamageReductionLikeYiwei(target, damage, world.RandInt(100), nearby)
 			if playerEncased(target) {
 				damage = 0
@@ -339,7 +314,7 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 }
 
 // skillContext 是怪物、寵物或召喚獸施法傷害的計算資料，目標的部分由呼叫端填。
-func skillContext(skill *data.SkillInfo, level, str, dex int) scripting.SkillDamageContext {
+func skillContext(skill *data.SkillInfo) scripting.SkillDamageContext {
 	return scripting.SkillDamageContext{
 		SkillID:         int(skill.SkillID),
 		DamageValue:     skill.DamageValue,
@@ -347,22 +322,22 @@ func skillContext(skill *data.SkillInfo, level, str, dex int) scripting.SkillDam
 		DamageDiceCount: skill.DamageDiceCount,
 		SkillLevel:      skill.SkillLevel,
 		Attr:            skill.Attr,
-		AttackerLevel:   level,
-		AttackerSTR:     str,
-		AttackerDEX:     dex,
 	}
 }
 
-func npcSkillContext(npc *world.NpcInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
-	return skillContext(skill, int(npc.Level), npc.CurrentSTR(), npc.CurrentDEX())
-}
-
-func npcSkillContextOn(npc *world.NpcInfo, target *world.PlayerInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
-	ctx := npcSkillContext(npc, skill)
-	ctx.TargetAC, ctx.TargetLevel, ctx.TargetMR = int(target.AC), int(target.Level), int(handler.TotalMR(target))
+func npcSkillContextOn(target *world.PlayerInfo, skill *data.SkillInfo) scripting.SkillDamageContext {
+	ctx := skillContext(skill)
+	ctx.TargetMR = int(handler.TotalMR(target))
 	ctx.TargetFireRes, ctx.TargetWaterRes = int(target.FireRes), int(target.WaterRes)
 	ctx.TargetWindRes, ctx.TargetEarthRes = int(target.WindRes), int(target.EarthRes)
 	return ctx
+}
+
+// clearEraseMagic 讓玩家身上的魔法消除挨了攻擊魔法就解除；傷害要先算好。
+func (s *NpcAISystem) clearEraseMagic(target *world.PlayerInfo) {
+	if s.deps.Skill != nil && target.HasBuff(skillEraseMagic) {
+		s.deps.Skill.RemoveBuffAndRevert(target, skillEraseMagic)
+	}
 }
 
 // npcAreaMagic 讓怪物的範圍魔法打到中心附近的玩家、寵物與召喚獸，每個目標各自計算傷害。
@@ -377,8 +352,9 @@ func (s *NpcAISystem) npcAreaMagic(npc *world.NpcInfo, skill *data.SkillInfo, le
 		if skill.SkillID == mobSkillLindviorSkySpiked {
 			broadcastNpcLindviorSkySpikedEffectLikeJava(npc, p.X, p.Y, nearby)
 		}
-		damage := max(1, int32(s.deps.Scripting.CalcSkillDamage(npcSkillContextOn(npc, p, skill)).Damage))
-		damage = applyNpcMagicLeverageLikeJava(damage, leverage)
+		damage := max(1, int32(s.deps.Scripting.CalcSkillDamage(npcSkillContextOn(p, skill)).Damage))
+		damage = guardPlayer(p, applyNpcMagicLeverageLikeJava(damage, leverage))
+		s.clearEraseMagic(p)
 		damage = applyDragonEyeMagicDamageReductionLikeYiwei(p, damage, world.RandInt(100), nearby)
 		hurtPlayer(s.deps, p, damage)
 		if p.HP > 0 {

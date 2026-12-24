@@ -17,7 +17,6 @@ const (
 	skillSoulOfFlame       = int32(175)
 
 	elementalFallDownDelta = int16(-50)
-	elementalFireChance    = 33
 )
 
 func (s *SkillSystem) applyElementalFallDownToPlayer(caster, target *world.PlayerInfo, skill *data.SkillInfo) {
@@ -199,40 +198,17 @@ func (s *SkillSystem) applyCounterMirrorMagicDamage(attacker, target *world.Play
 	return 0
 }
 
-func elfMeleeDamage(attacker *world.PlayerInfo, damage int32, weaponType string) int32 {
-	return elfMeleeDamageWithRoll(attacker, damage, weaponType, world.RandInt(100))
-}
-
-func elfMeleeDamageWithRoll(attacker *world.PlayerInfo, damage int32, weaponType string, elementalFireRoll int) int32 {
-	if attacker == nil || damage <= 0 || isRangedWeaponType(weaponType) {
-		return damage
-	}
-	if attacker.HasBuff(skillSoulOfFlame) {
-		// Java `L1AttackPc.java:1455-1457 / 1945-1947`：近戰非暴擊時
-		// `_weaponDamage = weaponMaxDamage * SOUL_OF_FLAME_DAMAGE`，yiwei 配置 1.5。
-		// Go 簡化：以 1.5x 套用於已計算的傷害（weaponMax 取代屬於 broader 武器傷害管線缺口）。
-		damage = damage * 3 / 2
-	}
-	if attacker.HasBuff(skillElementalFire) && elementalFireRoll < elementalFireChance {
-		damage = damage * 3 / 2
-	}
-	return damage
-}
-
-func strikerGaleRangedDamage(target *world.PlayerInfo, damage int32) int32 {
-	if target == nil || damage <= 0 || !target.HasBuff(skillStrikerGale) {
-		return damage
-	}
-	return damage * 11 / 10
-}
-
-func strikerGaleRangedDamageToNpc(npc *world.NpcInfo, damage int32) int32 {
-	if npc == nil || damage <= 0 || !npc.HasDebuff(skillStrikerGale) {
-		return damage
-	}
-	return damage * 11 / 10
-}
-
+// isRangedWeaponType 回報武器是不是弓或鐵手甲。
 func isRangedWeaponType(weaponType string) bool {
-	return weaponType == "bow" || weaponType == "gauntlet"
+	return weaponType == "bow" || weaponType == "singlebow" || weaponType == "gauntlet"
+}
+
+// holdsRangedWeapon 回報玩家手上是不是弓或鐵手甲。
+func holdsRangedWeapon(player *world.PlayerInfo, items *data.ItemTable) bool {
+	wpn := player.Equip.Weapon()
+	if wpn == nil || items == nil {
+		return false
+	}
+	info := items.Get(wpn.ItemID)
+	return info != nil && isRangedWeaponType(info.Type)
 }

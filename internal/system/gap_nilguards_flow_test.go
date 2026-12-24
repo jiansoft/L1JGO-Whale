@@ -36,9 +36,7 @@ func TestSkillHelpersTolerateMissingTargets(t *testing.T) {
 		"雷擊束縛":       func() { s.applyThunderGrabBind(nil, p) },
 		"屠宰者玩家":      func() { s.executeFoeSlayerOnPlayer(p.Session, p, skill, nil, nil) },
 		"屠宰者怪物":      func() { s.executeFoeSlayerOnNpc(p.Session, p, skill, nil, nil) },
-		"屠宰者武器傷害":    func() { s.foeSlayerWeaponDamage(nil, "small") },
 		"屠宰者追加":      func() { foeSlayerRandomBonus(nil) },
-		"屠宰者暈眩":      func() { foeSlayerStunSuccess(nil) },
 		"清除取消狀態":     func() { clearNpcCancellationState(nil) },
 		"武器附魔":       func() { applySkillWeaponEnchant(nil, skill) },
 		"防具附魔":       func() { applySkillArmorEnchant(nil, skill) },
@@ -69,10 +67,8 @@ func TestCalculationHelpersTolerateMissingPlayers(t *testing.T) {
 	for name, got := range map[string]int{
 		"真實 SP": calcPlayerTrueSPLikeJava(nil),
 		"SP":    calcPlayerSPLikeJava(nil),
-		"力量":    calcPlayerBaseStrLikeJava(nil),
-		"敏捷":    calcPlayerBaseDexLikeJava(nil),
 		"智力":    calcPlayerBaseIntLikeJava(nil),
-		"迴避":    int(calcPlayerErLikeYiwei(nil)),
+		"迴避":    int(playerER(nil)),
 		"MP 消耗": adjustedSkillMPConsume(nil, nil),
 		"視野":    len(companionViewersAt(nil, 1, 1, 4, 0)) + len(s.clanSkillViewers(nil)),
 	} {

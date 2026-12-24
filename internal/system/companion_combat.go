@@ -3,6 +3,7 @@ package system
 import (
 	"cmp"
 
+	"github.com/l1jgo/server/internal/combat"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
@@ -17,8 +18,7 @@ const (
 )
 
 // npcStrike 是怪物、寵物或召喚獸物理攻擊的數值。
-// 牠們互相攻擊用同一套公式（Java: L1Attack.calcNpcNpcHit、calcNpcNpcDamage）；
-// 怪物打玩家是另一套，見 combat.NpcMelee。
+// 牠們互相攻擊見 roll（Java: L1Attack.calcNpcNpcHit、calcNpcNpcDamage），打玩家見 strikePlayer。
 type npcStrike struct {
 	hit   int // 命中：等級加上各種命中加成
 	dice  int // 傷害骰的面數，也就是等級
@@ -29,16 +29,19 @@ type npcStrike struct {
 
 // roll 打一下並回傳傷害，0 代表沒打中或被完全抵銷。leverage 是技能倍率，10 或 0 代表原本的傷害。
 func (a npcStrike) roll(ac int, reduction int32, leverage int) int32 {
+	if !a.hits(ac, 0) {
+		return 0
+	}
+	return max(0, a.damage(leverage)-reduction)
+}
+
+// hits 判定有沒有打中，dodge 是目標的迴避。
+func (a npcStrike) hits(ac, dodge int) bool {
 	defense := 10 - ac
 	if ac < 0 {
 		defense = 10 + world.RandInt(-ac) + 1
 	}
-	// 骰到 1 一定失手，骰到 20 一定命中
-	d20 := world.RandInt(20) + 1
-	if d20 == 1 || d20 < 20 && a.hit+d20-1 <= defense {
-		return 0
-	}
-	return max(0, a.damage(leverage)-reduction)
+	return combat.RollHit(a.hit-1, defense, dodge)
 }
 
 // damage 擲出打中時的傷害，還沒扣減傷（Java: L1Attack 的 calcNpcPcDamage、calcNpcNpcDamage）。
@@ -83,7 +86,7 @@ func petBody(pet *world.PetInfo) *world.NpcInfo {
 		X: pet.X, Y: pet.Y, MapID: pet.MapID, ShowID: pet.ShowID, HP: pet.HP, MaxHP: pet.MaxHP, MP: pet.MP, MaxMP: pet.MaxMP,
 		AC: pet.AC, MR: pet.MR + int16(pet.MDef), STR: pet.STR + int16(pet.AddStr), DEX: pet.DEX + int16(pet.AddDex),
 		HitBonus: int16(pet.HitByWeapon), DmgBonus: pet.Level/16 + int16(pet.DamageByWeapon), DamageReduction: pet.DamageReduction,
-		ActiveDebuffs: pet.Statuses, WeaponBroken: pet.WeaponBroken,
+		ActiveDebuffs: pet.Statuses, WeaponBroken: pet.WeaponBroken, Ranged: pet.Ranged,
 	})
 }
 
@@ -96,7 +99,7 @@ func summonBody(sum *world.SummonInfo) *world.NpcInfo {
 		ID: sum.ID, NpcID: sum.NpcID, Impl: "L1Summon", GfxID: sum.GfxID, Name: sum.Name, Level: sum.Level,
 		X: sum.X, Y: sum.Y, MapID: sum.MapID, ShowID: sum.ShowID, HP: sum.HP, MaxHP: sum.MaxHP, MP: sum.MP, MaxMP: sum.MaxMP,
 		AC: sum.AC, MR: sum.MR, STR: sum.STR, DEX: sum.DEX, DamageReduction: sum.DamageReduction,
-		ActiveDebuffs: sum.Statuses, WeaponBroken: sum.WeaponBroken,
+		ActiveDebuffs: sum.Statuses, WeaponBroken: sum.WeaponBroken, Ranged: sum.Ranged,
 	})
 }
 

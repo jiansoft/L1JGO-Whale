@@ -80,11 +80,9 @@ func (s *SkillSystem) magicHitPlayer(sess *net.Session, player, target *world.Pl
 	return s.hurtPlayerWithSkill(sess, player, target, dmg)
 }
 
-// calcSelfAreaSkillNpcDamage 是以施法者為中心的範圍攻擊魔法對怪物的傷害，與手上的武器無關。
+// calcSelfAreaSkillNpcDamage 是以施法者為中心的範圍攻擊魔法對怪物的傷害。
 func (s *SkillSystem) calcSelfAreaSkillNpcDamage(player *world.PlayerInfo, npc *world.NpcInfo, skill *data.SkillInfo) int32 {
-	ctx := s.skillContextOnNpc(player, npc, skill)
-	ctx.AttackerWeapon = 0
-	return int32(s.deps.Scripting.CalcSkillDamage(ctx).Damage)
+	return int32(s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, npc, skill)).Damage)
 }
 
 func (s *SkillSystem) applySelfAreaSkillDamageToNpcNoVisual(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo, dmg int32, nearby []*world.PlayerInfo) {

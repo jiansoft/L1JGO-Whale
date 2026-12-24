@@ -15,7 +15,7 @@ func HandleChangeChar(sess *net.Session, _ *packet.Reader, deps *Deps) {
 	if player != nil {
 		SendChangeName(sess, player.CharID, player.Name)
 		sendUpdateER(sess, 0)
-		sendDodgeIcon(sess, byte(player.Dodge))
+		sendDodgeIcon(sess, byte(max(0, player.Dodge)))
 	}
 
 	// Java: quitGame() 先清理 + 儲存，最後才發送 LOGOUT。

@@ -13,27 +13,18 @@ type SkillDamageContext struct {
 	Attr            int // 屬性：0=無, 1=地, 2=火, 4=水, 8=風, 16=光
 
 	// 攻擊者
-	AttackerLevel            int
-	AttackerSTR              int
-	AttackerBaseSTR          int
-	AttackerDEX              int
-	AttackerBaseDEX          int
 	AttackerINT              int
 	AttackerBaseINT          int
 	AttackerWIS              int
 	AttackerSP               int
-	AttackerDmgMod           int
-	AttackerHitMod           int
-	AttackerWeapon           int // 武器最大傷害（0 = 空手）
 	AttackerWeaponMagicDmg   int // 武器的魔法傷害加成，和骰子一起乘上智力係數
 	AttackerHP               int
+	AttackerMP               int // 會心一擊用掉的魔力，就是它的傷害
 	AttackerMaxHP            int
 	AttackerMagicCrit        int // 1～6 級魔法的爆擊率（%），怪物是 0
 	AttackerOriginalMagicHit int
 
 	// 目標
-	TargetAC       int
-	TargetLevel    int
 	TargetMR       int
 	TargetFireRes  int
 	TargetWaterRes int
@@ -58,7 +49,6 @@ const (
 	skillMindBreak     = 207
 	skillJoyOfPain     = 218
 	skillCriticalBlow  = 108
-	skillBoneBreak     = 208
 	healLawfulDivisor  = 32768.0
 	mindBreakWisFactor = 5
 	mindBreakDrainMP   = 5
@@ -74,8 +64,8 @@ func SkillDamage(ctx SkillDamageContext) SkillDamageResult {
 		return mindBreak(ctx)
 	case ctx.SkillID == skillJoyOfPain: // 疼痛的歡愉：施法者已經損失的血量的五分之一，不看抗魔
 		return SkillDamageResult{Damage: max(0, ctx.AttackerMaxHP-ctx.AttackerHP) / joyOfPainDivisor, HitCount: 1}
-	case ctx.DamageValue == 0 && ctx.DamageDice == 0:
-		return physicalSkill(ctx)
+	case ctx.SkillID == skillCriticalBlow:
+		return SkillDamageResult{Damage: max(0, ApplyMRDefense(ctx.AttackerMP, ctx.TargetMR, magicHit(ctx))), HitCount: 1}
 	default:
 		return MagicDamage(ctx)
 	}
@@ -124,34 +114,6 @@ func magicDiceDamage(ctx SkillDamageContext) int {
 		damage = int(math.Floor(float64(damage) * magicCritMultipler))
 	}
 	return damage + pureStatBonus(ctx.baseInt())*2
-}
-
-// physicalSkill 是物理技能傷害（原 calc_physical_skill；108、208 等）。
-func physicalSkill(ctx SkillDamageContext) SkillDamageResult {
-	str := ctx.AttackerSTR
-	baseStr := ctx.AttackerBaseSTR
-	if baseStr <= 0 {
-		baseStr = str
-	}
-	weaponDmg := ctx.AttackerWeapon
-	if weaponDmg <= 0 {
-		weaponDmg = 4
-	}
-
-	pureStr := pureStatBonus(baseStr)
-	hitRate := ctx.AttackerLevel + lookup(&strHit, str) + pureStr + ctx.AttackerHitMod
-	if !rollHit(hitRate, ctx.TargetAC) {
-		return SkillDamageResult{HitCount: 1}
-	}
-
-	damage := random(1, weaponDmg) + lookup(&strDmg, str) + pureStr + ctx.AttackerDmgMod
-	switch ctx.SkillID {
-	case skillCriticalBlow: // 必定追加等級與 STR/3
-		damage += ctx.AttackerLevel + floorDiv(str, 3)
-	case skillBoneBreak:
-		damage += floorDiv(ctx.AttackerLevel, 3)
-	}
-	return SkillDamageResult{Damage: max(1, damage), HitCount: 1}
 }
 
 // mindBreak 是心靈破壞（207）：目標還有 5 點魔力時扣掉，並加上施法者精神 5 倍的傷害，最後照抗魔減少

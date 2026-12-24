@@ -160,7 +160,7 @@ func (s *NpcAISystem) magicOnCompanion(npc *world.NpcInfo, foe *companion, cmd s
 }
 
 func (s *NpcAISystem) npcMagicDamageToCompanion(npc *world.NpcInfo, foe *companion, skill *data.SkillInfo, leverage int) int32 {
-	ctx := npcSkillContext(npc, skill)
-	ctx.TargetAC, ctx.TargetLevel, ctx.TargetMR = foe.ac, int(foe.level), foe.mr
+	ctx := skillContext(skill)
+	ctx.TargetMR = foe.mr
 	return applyNpcMagicLeverageLikeJava(max(1, int32(s.deps.Scripting.CalcSkillDamage(ctx).Damage)), leverage)
 }
