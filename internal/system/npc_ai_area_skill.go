@@ -280,11 +280,6 @@ func (s *NpcAISystem) npcPoisonMist(npc *world.NpcInfo, target *world.PlayerInfo
 		!npcSkillTargetInRangeLikeJava(npc, target, skill.Ranged) || consumeNpcSilenceForMobSkillLikeJava(npc) {
 		return false
 	}
-	for _, sk := range s.deps.MobSkills.Get(npc.NpcID) {
-		if sk.ActNo == cmd.ActNo { // 技能本身不耗魔力，要扣怪物技能表指定的量，否則會無限連放
-			npc.MP = max(0, npc.MP-int32(sk.MpConsume))
-		}
-	}
 	npc.Heading = calcNpcHeading(npc.X, npc.Y, target.X, target.Y)
 	handler.BroadcastToPlayers(s.npcNearbyPlayersLikeJava(npc), handler.BuildActionGfx(npc.ID, byte(cmp.Or(cmd.ActID, skill.ActionID))))
 	dx, dy := npcHeadingDX[npc.Heading], npcHeadingDY[npc.Heading]

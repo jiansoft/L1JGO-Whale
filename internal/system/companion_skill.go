@@ -84,7 +84,7 @@ func (s *CompanionAISystem) useCompanionSkill(c *companion, npc *world.NpcInfo, 
 		s.deps.MapData != nil && !s.deps.MapData.HasLineOfSight(c.mapID, c.x, c.y, npc.X, npc.Y) {
 		return false
 	}
-	*c.mp = max(0, *c.mp-int32(skill.MpConsume))
+	*c.mp = max(0, *c.mp-mobSkillCost(s.deps, c.npcID, cmd))
 	gfx := cmp.Or(int32(cmd.GfxID), skill.CastGfx)
 	if skill.Area <= 0 {
 		damage := s.damageAllowed(c, npc, s.companionMagicDamage(c, npc, skill, cmd.Leverage))

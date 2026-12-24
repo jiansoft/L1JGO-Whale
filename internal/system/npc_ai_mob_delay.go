@@ -120,3 +120,19 @@ func npcMobSkillReuseDelayTicksLikeJava(reuseDelayMillis int) int {
 	}
 	return ticks
 }
+
+// mobSkillCost 是施放這個魔法要扣的魔力：怪物技能表有指定就照指定的，否則用技能本身的
+// （Java: L1SkillUse.isHPMPConsume）。
+func mobSkillCost(deps *handler.Deps, npcID int32, cmd scripting.AICommand) int32 {
+	if deps.MobSkills != nil {
+		for _, sk := range deps.MobSkills.Get(npcID) {
+			if sk.ActNo == cmd.ActNo && sk.MpConsume > 0 {
+				return int32(sk.MpConsume)
+			}
+		}
+	}
+	if skill := deps.Skills.Get(int32(cmd.SkillID)); skill != nil {
+		return int32(skill.MpConsume)
+	}
+	return 0
+}

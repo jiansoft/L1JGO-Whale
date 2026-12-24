@@ -349,6 +349,12 @@ func TestCompanionUsesOwnSkills(t *testing.T) {
 	if best, beside := attack(1); best == 0 || beside != 0 || pet.MP != 1 {
 		t.Errorf("單體魔法傷害 %d（旁邊 %d）魔力剩 %d", best, beside, pet.MP)
 	}
+	// 技能表有指定消耗時照指定的扣
+	f.onlySkill(t, highWolf, fmt.Sprintf("type: 2, skill_id: %d, mp_consume: 60", bolt.SkillID))
+	pet.MP = 100
+	if best, _ := attack(1); best == 0 || pet.MP != 40 {
+		t.Errorf("指定消耗 60：傷害 %d，魔力剩 %d", best, pet.MP)
+	}
 	f.onlySkill(t, highWolf, fmt.Sprintf("type: 2, skill_id: %d, gfx_id: 7", blast.SkillID))
 	if best, beside := attack(3); best == 0 || beside == 0 {
 		t.Errorf("範圍魔法傷害 %d，旁邊 %d", best, beside)

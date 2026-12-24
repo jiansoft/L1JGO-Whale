@@ -8,7 +8,7 @@ import (
 )
 
 // executeNpcPhysicalSkill 處理 NPC type 1 物理技能（leverage 倍率傷害）。
-// Java 參考：L1MobSkillUse — type == 1 時 damage = STR * leverage / 10，
+// Java 參考：L1MobSkillUse — type == 1 時傷害 = 怪物的攻擊傷害 * leverage / 10，
 // 播放 actID 動作動畫（非魔法 GFX），走物理命中判定。
 func (s *NpcAISystem) executeNpcPhysicalSkill(npc *world.NpcInfo, target *world.PlayerInfo, actID, gfxID, leverage, skillRange, areaWidth, areaHeight int) bool {
 	if npc == nil || target == nil {
@@ -54,15 +54,20 @@ func (s *NpcAISystem) executeNpcPhysicalSkill(npc *world.NpcInfo, target *world.
 // npcPhysicalSkillDamage 計算物理技能對玩家的傷害，以及有沒有打中。
 func (s *NpcAISystem) npcPhysicalSkillDamage(npc *world.NpcInfo, target *world.PlayerInfo, leverage int) (damage int32, hit bool) {
 	res := s.deps.Scripting.CalcNpcMelee(npcAttackContext(npc, target))
-	if !res.IsHit {
+	if !res.IsHit || target.AbsoluteBarrier {
 		return 0, false
 	}
-	damage = int32(res.Damage)
 	if leverage > 0 {
-		// yiwei mobskill type 1 可用 leverage 覆寫物理技能倍率。
-		damage = int32(npc.CurrentSTR()*leverage/10 + npc.StatusDamage())
+		strike := monsterStrike(npc)
+		strike.bonus = npc.CurrentDmgBonus()
+		if npc.Level < 10 {
+			strike.bonus += 10 // 低等怪物打玩家時多 10 點
+		}
+		damage = strike.damage(leverage)
+	} else {
+		damage = npcNightDamage(npc, int32(res.Damage), world.GameTimeNow().IsNight())
 	}
-	damage = max(1, npcNightDamage(npc, damage, world.GameTimeNow().IsNight()))
+	damage = max(1, applyNpcWeaponBreakDamage(npc, damage))
 	damage = applyImmuneToHarmDamage(target, damage)
 	return applyReductionArmorDamage(target, damage, false), true
 }

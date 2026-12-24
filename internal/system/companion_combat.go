@@ -37,12 +37,16 @@ func (a npcStrike) roll(ac int, reduction int32, leverage int) int32 {
 	if d20 == 1 || d20 < 20 && a.hit+d20-1 <= defense {
 		return 0
 	}
+	return max(0, a.damage(leverage)-reduction)
+}
+
+// damage 擲出打中時的傷害，還沒扣減傷（Java: L1Attack 的 calcNpcPcDamage、calcNpcNpcDamage）。
+func (a npcStrike) damage(leverage int) int32 {
 	damage := world.RandInt(a.dice) + a.str/2 + 1 + a.bonus
 	if a.night && world.GameTimeNow().IsNight() {
 		damage = damage * 11 / 10
 	}
-	damage = damage * cmp.Or(leverage, 10) / 10
-	return max(0, int32(damage)-reduction)
+	return int32(damage * cmp.Or(leverage, 10) / 10)
 }
 
 func monsterStrike(npc *world.NpcInfo) npcStrike {
