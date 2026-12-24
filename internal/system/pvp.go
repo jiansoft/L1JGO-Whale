@@ -1,17 +1,12 @@
 package system
 
 import (
-	"fmt"
-	"math/rand"
-
-	"github.com/l1jgo/server/internal/core/event"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
-	"go.uber.org/zap"
 )
 
-// PvPSystem 負責 PvP 戰鬥邏輯（攻擊、粉紅名、善惡值、PK 擊殺與掉落）。
+// PvPSystem 負責 PvP 戰鬥邏輯（攻擊、粉紅名、善惡值）；打死人之後的結算在 DeathSystem。
 // 實作 handler.PvPManager 介面。
 type PvPSystem struct {
 	deps *handler.Deps
@@ -169,7 +164,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 				handler.SendHpUpdate(attacker.Session, attacker)
 				damage = 0 // 反彈後原傷害歸零
 				if attacker.HP <= 0 {
-					s.deps.Death.KillPlayer(attacker)
+					s.deps.Death.KillPlayerBy(attacker, target)
 				}
 			}
 		}
@@ -181,7 +176,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	if newDmg, reflected := mortalBodyReflectPvP(target, attacker, damage, nearby); reflected {
 		damage = newDmg
 		if attacker.HP <= 0 {
-			s.deps.Death.KillPlayer(attacker)
+			s.deps.Death.KillPlayerBy(attacker, target)
 		}
 	}
 
@@ -222,12 +217,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 		rollChaser(attacker, target.CharID)
 
 		if target.HP <= 0 {
-			// 在 KillPlayer 之前保存決鬥狀態（KillPlayer 會清除 FightId）
-			isDuel := attacker.FightId == target.CharID && target.FightId == attacker.CharID
 			s.deps.Death.KillPlayerBy(target, attacker)
-			if !isDuel && !PvPDeathExempt(target, attacker, s.deps) {
-				s.processPKKill(attacker, target)
-			}
 		}
 	}
 }
@@ -364,11 +354,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 		rollChaser(attacker, target.CharID)
 
 		if target.HP <= 0 {
-			isDuel := attacker.FightId == target.CharID && target.FightId == attacker.CharID
 			s.deps.Death.KillPlayerBy(target, attacker)
-			if !isDuel && !PvPDeathExempt(target, attacker, s.deps) {
-				s.processPKKill(attacker, target)
-			}
 		}
 	}
 }
@@ -416,7 +402,7 @@ func (s *PvPSystem) TriggerPinkName(attacker, victim *world.PlayerInfo) {
 	s.triggerPinkName(attacker, victim)
 }
 
-// triggerPinkName 攻擊藍名玩家時觸發粉紅名。
+// triggerPinkName 攻擊藍名玩家時觸發粉紅名；雙方都要在一般區，且不在攻城戰範圍（Java: L1PinkName.onAction）。
 func (s *PvPSystem) triggerPinkName(attacker, victim *world.PlayerInfo) {
 	// 決鬥對象不觸發粉紅名（Java: L1PinkName.onAction 決鬥豁免）
 	if attacker.FightId == victim.CharID {
@@ -429,6 +415,13 @@ func (s *PvPSystem) triggerPinkName(attacker, victim *world.PlayerInfo) {
 		return
 	}
 	if victim.Lawful < 0 || victim.PinkName {
+		return
+	}
+	if m := s.deps.MapData; m != nil &&
+		(!m.IsNormalZone(attacker.MapID, attacker.X, attacker.Y) || !m.IsNormalZone(victim.MapID, victim.X, victim.Y)) {
+		return
+	}
+	if inCastleWar(victim, s.deps) {
 		return
 	}
 
@@ -450,164 +443,6 @@ func (s *PvPSystem) triggerPinkName(attacker, victim *world.PlayerInfo) {
 	}
 }
 
-// processPKKill 處理 PK 擊殺後果（PK 次數、善惡值、物品掉落）。
-// 沒有死亡懲罰的地圖不算 PK、也不掉落（Java: Death.run 先看 isEnabledDeathPenalty）。
-func (s *PvPSystem) processPKKill(killer, victim *world.PlayerInfo) {
-	// 取消粉紅名
-	if killer.PinkName {
-		killer.PinkName = false
-		killer.PinkNameTicks = 0
-		handler.SendPinkName(killer.Session, killer.CharID, 0)
-		nearby := s.deps.World.GetNearbyPlayersInShow(killer.X, killer.Y, killer.MapID, killer.SessionID, killer.ShowID)
-		for _, other := range nearby {
-			handler.SendPinkName(other.Session, killer.CharID, 0)
-		}
-	}
-
-	penalty := mapDeathPenaltyEnabled(victim.MapID, s.deps)
-
-	// 只有受害者是藍名（非粉紅）才算 PK
-	if penalty && victim.Lawful >= 0 && !victim.PinkName {
-		killer.WantedTicks = s.deps.Scripting.GetPKTimers().WantedTicks
-
-		counted := killer.Lawful < 30000
-		if counted {
-			killer.PKCount++
-		}
-
-		pkResult := s.deps.Scripting.CalcPKLawfulPenalty(int(killer.Level), killer.Lawful)
-		killer.Lawful = pkResult.NewLawful
-
-		handler.SendLawful(killer.Session, killer.CharID, killer.Lawful)
-		nearby := s.deps.World.GetNearbyPlayersInShow(killer.X, killer.Y, killer.MapID, killer.SessionID, killer.ShowID)
-		for _, other := range nearby {
-			handler.SendLawful(other.Session, killer.CharID, killer.Lawful)
-		}
-
-		handler.SendPlayerStatus(killer.Session, killer)
-
-		pkThresh := s.deps.Scripting.GetPKThresholds()
-		if killer.PKCount >= pkThresh.Warning && killer.PKCount < pkThresh.Punish {
-			handler.SendRedMessage(killer.Session, 551, fmt.Sprintf("%d", killer.PKCount), fmt.Sprintf("%d", pkThresh.Punish))
-		}
-		if counted && killer.PKCount >= pkThresh.Punish {
-			defer sendToHell(s.deps, killer) // 掉落與公告處理完才傳送
-		}
-
-		s.deps.Log.Info(fmt.Sprintf("PK 擊殺  擊殺者=%s  受害者=%s  PK次數=%d  正義值=%d  善惡值=%d", killer.Name, victim.Name, killer.PKCount, killer.Lawful, killer.Karma))
-	}
-
-	// 發出 PlayerKilled 事件
-	if s.deps.Bus != nil {
-		event.Emit(s.deps.Bus, event.PlayerKilled{
-			KillerCharID: killer.CharID,
-			VictimCharID: victim.CharID,
-			MapID:        victim.MapID,
-			X:            victim.X,
-			Y:            victim.Y,
-		})
-	}
-
-	if penalty && !NoviceProtected(victim, killer, s.deps) {
-		s.dropItemsOnPKDeath(victim)
-	}
-
-	// 擊殺公告（Java: S_GreenMessage — 受害者等級 ≥ KillMessageLevel 時全伺服器廣播）
-	s.broadcastKillMessage(killer, victim)
-}
-
-// dropItemsOnPKDeath 根據 Lua 公式從受害者身上掉落物品。
-func (s *PvPSystem) dropItemsOnPKDeath(victim *world.PlayerInfo) {
-	dropResult := s.deps.Scripting.CalcPKItemDrop(victim.Lawful)
-	if !dropResult.ShouldDrop || dropResult.Count <= 0 {
-		return
-	}
-
-	for i := 0; i < dropResult.Count; i++ {
-		s.dropOneItem(victim)
-	}
-}
-
-// dropOneItem 隨機選擇一個物品從受害者背包掉落到地面。
-func (s *PvPSystem) dropOneItem(victim *world.PlayerInfo) {
-	if len(victim.Inv.Items) == 0 {
-		return
-	}
-
-	idx := rand.Intn(len(victim.Inv.Items))
-	item := victim.Inv.Items[idx]
-
-	if item.ItemID == world.AdenaItemID {
-		return
-	}
-
-	itemInfo := s.deps.Items.Get(item.ItemID)
-	if itemInfo == nil || !itemInfo.Tradeable {
-		return
-	}
-	// 封印道具不可掉落，否則別人撿走就等於轉移
-	if item.Bless >= 128 {
-		return
-	}
-
-	// 召喚寵物或魔法娃娃中的道具不掉落
-	if itemInUseMessage(s.deps.World, victim.CharID, item.ObjectID) != 0 {
-		return
-	}
-
-	// 脫裝備
-	if item.Equipped {
-		slot := s.deps.Equip.FindEquippedSlot(victim, item)
-		if slot != world.SlotNone {
-			s.deps.Equip.UnequipSlot(victim.Session, victim, slot)
-		}
-	}
-
-	dropCount := int32(1)
-	if item.Stackable && item.Count > 0 {
-		dropCount = item.Count
-	}
-
-	// 血盟小屋範圍內不自動消失，與一般丟棄相同
-	inHouse := s.deps.Houses != nil && s.deps.Houses.FindHouseAt(victim.X, victim.Y, victim.MapID) != nil
-	gndItem := &world.GroundItem{
-		ID:         item.ObjectID,
-		ItemID:     item.ItemID,
-		Count:      dropCount,
-		EnchantLvl: item.EnchantLvl,
-		Item:       cloneInventoryItemForGround(item, dropCount),
-		Name:       itemInfo.Name,
-		GrdGfx:     itemInfo.GrdGfx,
-		X:          victim.X,
-		Y:          victim.Y,
-		MapID:      victim.MapID,
-		ShowID:     victim.ShowID,
-		TTL:        5 * 60 * 5, // 5 分鐘（200ms tick）
-		NoExpire:   inHouse,
-	}
-	// 先扣背包並存檔，再讓道具出現在地上；存檔失敗就不掉落（崩潰後以舊存檔重放會變成兩份）
-	victim.Inv.RemoveItem(item.ObjectID, dropCount)
-	if err := saveInventoriesNow(s.deps, victim); err != nil {
-		victim.Inv.Items = append(victim.Inv.Items, item)
-		s.deps.Log.Error("PvP 掉落前存檔失敗，取消掉落", zap.String("角色", victim.Name), zap.Error(err))
-		return
-	}
-	s.deps.ItemFlow.Record(victim, reasonPKDrop, "")
-	s.deps.World.AddGroundItem(gndItem)
-	victim.Dirty = true
-	handler.SendRemoveInventoryItem(victim.Session, item.ObjectID)
-	handler.SendWeightUpdate(victim.Session, victim)
-
-	nearby := s.deps.World.GetNearbyPlayersInShow(victim.X, victim.Y, victim.MapID, 0, victim.ShowID)
-	for _, viewer := range nearby {
-		handler.SendDropItem(viewer.Session, gndItem)
-	}
-
-	handler.SendServerMessageStr(victim.Session, 638, itemInfo.Name)
-
-	s.deps.Log.Info(fmt.Sprintf("PK 死亡掉落物品  受害者=%s  道具=%s  數量=%d", victim.Name, itemInfo.Name, dropCount))
-}
-
 // breakPlayerSleep 被攻擊時解除玩家睡眠狀態（Java: L1PcInstance.wakeUp）。
 func (s *PvPSystem) breakPlayerSleep(target *world.PlayerInfo) {
 	target.Sleeped = false
@@ -615,38 +450,6 @@ func (s *PvPSystem) breakPlayerSleep(target *world.PlayerInfo) {
 	target.RemoveBuff(66)  // 沉睡之霧
 	target.RemoveBuff(103) // 暗黑盲咒
 	handler.SendParalysis(target.Session, handler.SleepRemove)
-}
-
-// broadcastKillMessage 全伺服器廣播 PvP 擊殺訊息。
-// Java: S_GreenMessage — 受害者等級 ≥ KillMessageLevel 時觸發。
-// 訊息包含殺手名稱、武器名稱與強化等級。
-func (s *PvPSystem) broadcastKillMessage(killer, victim *world.PlayerInfo) {
-	minLevel := s.deps.Config.Gameplay.KillMessageLevel
-	if minLevel <= 0 {
-		return // 功能關閉
-	}
-	if int(victim.Level) < minLevel {
-		return
-	}
-
-	// 組裝武器資訊
-	weaponName := "空手"
-	enchantLvl := 0
-	if wpn := killer.Equip.Weapon(); wpn != nil {
-		if info := s.deps.Items.Get(wpn.ItemID); info != nil {
-			weaponName = info.Name
-			enchantLvl = int(wpn.EnchantLvl)
-		}
-	}
-
-	// Java 格式：\\f3殺人公告:\\f2☆★強者\\f3【殺手】使用武器【+N武器名】\\f2將☆★可憐的弱者\\f3【受害者】\\f2給打趴在地上★☆
-	msg := fmt.Sprintf("\\f3殺人公告:\\f2☆★強者\\f3【%s】使用武器【+%d %s】\\f2將☆★可憐的弱者\\f3【%s】\\f2給打趴在地上★☆",
-		killer.Name, enchantLvl, weaponName, victim.Name)
-
-	data := handler.BuildGreenMessage(msg)
-	s.deps.World.AllPlayers(func(p *world.PlayerInfo) {
-		p.Session.Send(data)
-	})
 }
 
 // calcCounterBarrierDmg 計算 PvP 反擊屏障的反彈傷害。

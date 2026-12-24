@@ -30,7 +30,7 @@ func TestAutoSaveFailureKeepsPlayerDirty(t *testing.T) {
 func TestKillBroadcastRespectsMinimumLevel(t *testing.T) {
 	w := newFullWorld(t)
 	killer, victim := w.player(t, 1, "甲"), w.player(t, 2, "乙")
-	s := w.deps.PvP.(*PvPSystem)
+	s := w.deps.Death.(*DeathSystem)
 	victim.Level = 50
 	for _, c := range []struct{ min, want int }{{0, 0}, {60, 0}, {10, 1}} {
 		w.deps.Config.Gameplay.KillMessageLevel = c.min

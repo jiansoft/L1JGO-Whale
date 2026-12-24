@@ -179,6 +179,8 @@ func (f *fakeResurrectionDeathManager) KillPlayer(_ *world.PlayerInfo) {}
 
 func (f *fakeResurrectionDeathManager) KillPlayerBy(_, _ *world.PlayerInfo) {}
 
+func (f *fakeResurrectionDeathManager) KillPlayerByEffect(_, _ *world.PlayerInfo) {}
+
 func (f *fakeResurrectionDeathManager) ProcessRestart(_ *l1net.Session, _ *world.PlayerInfo) {}
 
 func (f *fakeResurrectionDeathManager) ClearPlayerTomb(player *world.PlayerInfo) {

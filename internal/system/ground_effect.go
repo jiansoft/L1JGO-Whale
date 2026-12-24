@@ -314,7 +314,7 @@ func (s *GroundEffectSystem) damagePlayerByCube(effect *world.GroundEffect, targ
 	if target.HP <= 0 {
 		target.HP = 0
 		if s.deps != nil && s.deps.Death != nil {
-			s.deps.Death.KillPlayerBy(target, s.deps.World.GetByCharID(effect.OwnerCharID))
+			s.deps.Death.KillPlayerByEffect(target, s.deps.World.GetByCharID(effect.OwnerCharID))
 		}
 		return
 	}
@@ -403,7 +403,7 @@ func (s *GroundEffectSystem) applyFireWallDamage(effect *world.GroundEffect) {
 		if target.HP <= 0 {
 			target.HP = 0
 			if s.deps != nil && s.deps.Death != nil {
-				s.deps.Death.KillPlayerBy(target, s.deps.World.GetByCharID(effect.OwnerCharID))
+				s.deps.Death.KillPlayerByEffect(target, s.deps.World.GetByCharID(effect.OwnerCharID))
 			}
 			continue
 		}

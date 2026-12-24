@@ -286,9 +286,9 @@ func TestPvPPKKillBroadcastsOnlySameShowLikeJava(t *testing.T) {
 	victim := addSkillTestPlayer(ws, &world.PlayerInfo{SessionID: 2, Session: newSkillTestSession(t, 2), CharID: 1002, X: 101, Y: 100, MapID: 900, ShowID: 100, Lawful: 0})
 	sameShow := addSkillTestPlayer(ws, &world.PlayerInfo{SessionID: 3, Session: newSkillTestSession(t, 3), CharID: 1003, X: 101, Y: 100, MapID: 900, ShowID: 100})
 	otherShow := addSkillTestPlayer(ws, &world.PlayerInfo{SessionID: 4, Session: newSkillTestSession(t, 4), CharID: 1004, X: 101, Y: 100, MapID: 900, ShowID: 200})
-	s := newPvPShowIDTestSystem(t, ws)
+	s := NewDeathSystem(newPvPShowIDTestSystem(t, ws).deps)
 
-	s.processPKKill(killer, victim)
+	s.applyDeathPenalty(victim, killer, true)
 
 	samePackets := drainSkillTestPackets(sameShow.Session)
 	if !hasOpcodePacket(samePackets, packet.S_OPCODE_PINKNAME) || !hasOpcodePacket(samePackets, packet.S_OPCODE_LAWFUL) {
@@ -315,9 +315,9 @@ func TestPvPDropOneItemBroadcastsOnlySameShowLikeJava(t *testing.T) {
 	victim.Inv.AddItemWithID(7001, 40317, 1, "whetstone", 0, 0, true, 1)
 	sameShow := addSkillTestPlayer(ws, &world.PlayerInfo{SessionID: 2, Session: newSkillTestSession(t, 2), CharID: 1002, X: 101, Y: 100, MapID: 900, ShowID: 100})
 	otherShow := addSkillTestPlayer(ws, &world.PlayerInfo{SessionID: 3, Session: newSkillTestSession(t, 3), CharID: 1003, X: 101, Y: 100, MapID: 900, ShowID: 200})
-	s := newPvPShowIDTestSystem(t, ws)
+	s := NewDeathSystem(newPvPShowIDTestSystem(t, ws).deps)
 
-	s.dropOneItem(victim)
+	s.dropOneItem(victim, reasonPKDrop)
 
 	if !hasPutObjectPacket(drainSkillTestPackets(sameShow.Session), 7001) {
 		t.Fatalf("同 ShowID 觀眾應收到 PK 掉落物件")

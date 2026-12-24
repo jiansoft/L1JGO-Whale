@@ -200,7 +200,7 @@ func (s *SkillSystem) applyCounterMirrorMagicDamage(attacker, target *world.Play
 		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, 4395))
 	}
 	if attacker.HP <= 0 && s.deps != nil && s.deps.Death != nil {
-		s.deps.Death.KillPlayer(attacker)
+		s.deps.Death.KillPlayerBy(attacker, target)
 	}
 	return 0
 }

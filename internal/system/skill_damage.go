@@ -279,6 +279,9 @@ func (s *SkillSystem) applySkillDamageToPlayer(sess *net.Session, player, target
 	if dmg <= 0 {
 		return 0
 	}
+	if s.deps.PvP != nil {
+		s.deps.PvP.TriggerPinkName(player, target)
+	}
 
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)

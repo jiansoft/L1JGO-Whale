@@ -97,6 +97,7 @@ type PlayerInfo struct {
 	AccessLevel               int16    // GM 等級（0=一般玩家, ≥200=GM）
 	PKCount                   int32    // PK kill count
 	HellTime                  int32    // 剩餘的地獄刑期（秒，Java: HellTime）
+	HellBound                 bool     // 剛被判刑，等著送進地獄
 	HomeTownID                int32    // 居住的村莊，-1 = 本月退出（Java: HomeTownID）
 	Contribution              int32    // 本月的村莊貢獻度
 	TownPay                   int32    // 還沒領的村莊福利金（Java: Pay）
