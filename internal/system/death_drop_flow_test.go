@@ -13,12 +13,12 @@ func TestPKDropKeepsItemState(t *testing.T) {
 	victim, thief := w.player(t, 1, "甲"), w.player(t, 2, "乙")
 	thief.X, thief.Y = victim.X, victim.Y
 	thief.Str, thief.Con = 30, 30
-	pvp := w.deps.PvP.(*PvPSystem)
+	death := w.deps.Death.(*DeathSystem)
 
 	sword := give(t, w.deps, victim, 1, 1)
 	sword.Bless, sword.EnchantLvl, sword.Identified, sword.Durability = 0, 7, true, 3
 	victim.Dirty = false
-	pvp.dropOneItem(victim)
+	death.dropOneItem(victim, reasonPKDrop)
 	w.drain()
 
 	ground := w.deps.World.GetGroundItem(sword.ObjectID)
@@ -37,14 +37,14 @@ func TestPKDropKeepsItemState(t *testing.T) {
 
 	sealed := give(t, w.deps, victim, 1, 1)
 	sealed.Bless = 128
-	pvp.dropOneItem(victim)
+	death.dropOneItem(victim, reasonPKDrop)
 	if total(victim, 1) != 1 {
 		t.Fatal("封印道具不可掉落")
 	}
 
 	victim.Inv = world.NewInventory()
 	give(t, w.deps, victim, world.AdenaItemID, 100)
-	pvp.dropOneItem(victim)
+	death.dropOneItem(victim, reasonPKDrop)
 	if total(victim, world.AdenaItemID) != 100 {
 		t.Fatal("金幣不掉落")
 	}
@@ -74,7 +74,7 @@ func TestPKDropStackDoesNotDuplicate(t *testing.T) {
 	w := newFullWorld(t)
 	victim := w.player(t, 1, "甲")
 	potion := give(t, w.deps, victim, 40010, 500)
-	w.deps.PvP.(*PvPSystem).dropOneItem(victim)
+	w.deps.Death.(*DeathSystem).dropOneItem(victim, reasonPKDrop)
 	w.drain()
 	ground := w.deps.World.GetGroundItem(potion.ObjectID)
 	if ground == nil || ground.Count != 500 {

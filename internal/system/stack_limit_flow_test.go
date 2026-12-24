@@ -169,7 +169,7 @@ func TestItemInUseCannotLeaveInventory(t *testing.T) {
 	deps.ItemCreate = NewItemCreateSystem(deps)
 	NewShopSystem(deps).SellToNpc(owner.Session, dwords(used.ObjectID, 1), 1, owner, flowShop)
 
-	NewPvPSystem(deps).dropOneItem(owner)
+	NewDeathSystem(deps).dropOneItem(owner, reasonDeathDrop)
 	if total(owner, itemDagger) != 1 {
 		t.Fatal("使用中的魔法娃娃道具不應離開背包")
 	}

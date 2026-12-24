@@ -83,7 +83,7 @@ func TestParityPK(t *testing.T) {
 	}
 
 	in := newInputs()
-	for i := range parityCases {
+	for range parityCases {
 		level := in.between(-5, 130)
 		lawful := int32(in.between(-32768, 32767))
 		tbl := luaFields(L, map[string]int{"killer_level": level, "killer_lawful": int(lawful)})
@@ -95,22 +95,6 @@ func TestParityPK(t *testing.T) {
 		}
 		if got := PKLawfulPenalty(level, lawful); got != want {
 			t.Fatalf("calc_pk_lawful_penalty(%d,%d)：Go=%+v Lua=%+v", level, lawful, got, want)
-		}
-
-		victim := int32(in.between(-32768, 32767))
-		if i%2 == 0 {
-			victim = int32(in.between(-32768, -1))
-		}
-		legacy := func() PKItemDropResult {
-			rt, ok := callLegacy(L, "calc_pk_item_drop", luaFields(L, map[string]int{"victim_lawful": int(victim)})).(*lua.LTable)
-			if !ok {
-				return PKItemDropResult{}
-			}
-			return PKItemDropResult{ShouldDrop: rt.RawGetString("should_drop") == lua.LTrue, Count: lInt(rt, "count")}
-		}
-		l, g, ln, gn := sameRandomPath(int64(i), legacy, func() PKItemDropResult { return PKItemDrop(victim) })
-		if l != g || ln != gn {
-			t.Fatalf("calc_pk_item_drop(%d)：Go=%+v Lua=%+v 亂數序列相同=%v", victim, g, l, ln == gn)
 		}
 	}
 }

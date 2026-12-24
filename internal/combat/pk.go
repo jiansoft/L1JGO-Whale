@@ -7,12 +7,6 @@ type PKLawfulResult struct {
 	NewLawful int32
 }
 
-// PKItemDropResult 是被 PK 死亡時是否掉寶與件數。
-type PKItemDropResult struct {
-	ShouldDrop bool
-	Count      int
-}
-
 // PKTimers 是 PK 相關計時（tick，200ms 一個）。
 type PKTimers struct {
 	PinkNameTicks int
@@ -48,26 +42,29 @@ func PKLawfulPenalty(killerLevel int, killerLawful int32) PKLawfulResult {
 	return PKLawfulResult{NewLawful: int32(newLawful)}
 }
 
-// PKItemDrop 決定被 PK 死亡是否掉寶：紅名才會掉，掉落率依正義值，件數依正義值區間 1~4。
-func PKItemDrop(victimLawful int32) PKItemDropResult {
-	lawful := int(victimLawful)
-	if lawful >= 0 {
-		return PKItemDropResult{}
+// deathDropRate 是死亡掉落道具的千分率（Java L1PcInstance.Death.run）：
+// 正義值約 32000 以上不掉，越低越容易掉，負值再加倍（最高 520）。
+func deathDropRate(lawful int32) int {
+	rate := -int(((float64(lawful)+32768)/1000 - 65) * 4)
+	if lawful < 0 {
+		rate *= 2
 	}
-	// 掉落率 = -floor(((正義值+32768)/1000 - 65) × 4) × 2（紅名加倍）。正義值 < 0 時括號內必為負，
-	// 舊 Lua 的「>= 0 不掉」分支永遠走不到，這裡省略。
-	lostRate := -int(math.Floor((float64(lawful+32768)/1000-65)*4)) * 2
-	if random(1, 1000) > lostRate {
-		return PKItemDropResult{}
+	return max(0, rate)
+}
+
+// DeathItemDrop 決定這次死亡掉落幾件道具（0～4）。
+func DeathItemDrop(lawful int32) int {
+	if random(1, 1000) > deathDropRate(lawful) {
+		return 0
 	}
-	count := 1
 	switch {
 	case lawful <= -30000:
-		count = random(1, 4)
+		return random(1, 4)
 	case lawful <= -20000:
-		count = random(1, 3)
+		return random(1, 3)
 	case lawful <= -10000:
-		count = random(1, 2)
+		return random(1, 2)
+	default:
+		return 1
 	}
-	return PKItemDropResult{ShouldDrop: true, Count: count}
 }

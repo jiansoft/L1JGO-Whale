@@ -395,6 +395,9 @@ func (s *SkillSystem) applyFoeSlayerPlayerDamage(sess *net.Session, caster, targ
 	if damage <= 0 || target.Dead {
 		return
 	}
+	if s.deps.PvP != nil {
+		s.deps.PvP.TriggerPinkName(caster, target)
+	}
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)
 	}

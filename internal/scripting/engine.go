@@ -203,10 +203,9 @@ func (e *Engine) CalcNpcRanged(ctx CombatContext) CombatResult { return combat.N
 
 // PK 型別已搬到 combat 套件。
 type (
-	PKLawfulResult   = combat.PKLawfulResult
-	PKItemDropResult = combat.PKItemDropResult
-	PKTimers         = combat.PKTimers
-	PKThresholds     = combat.PKThresholds
+	PKLawfulResult = combat.PKLawfulResult
+	PKTimers       = combat.PKTimers
+	PKThresholds   = combat.PKThresholds
 )
 
 // CalcPKLawfulPenalty 回傳 PK 後的新正義值。見 combat.PKLawfulPenalty。
@@ -214,9 +213,9 @@ func (e *Engine) CalcPKLawfulPenalty(killerLevel int, killerLawful int32) PKLawf
 	return combat.PKLawfulPenalty(killerLevel, killerLawful)
 }
 
-// CalcPKItemDrop 決定被 PK 死亡是否掉寶。見 combat.PKItemDrop。
-func (e *Engine) CalcPKItemDrop(victimLawful int32) PKItemDropResult {
-	return combat.PKItemDrop(victimLawful)
+// CalcDeathItemDrop 決定死亡掉落幾件道具。見 combat.DeathItemDrop。
+func (e *Engine) CalcDeathItemDrop(lawful int32) int {
+	return combat.DeathItemDrop(lawful)
 }
 
 // GetPKTimers 回傳 PK 計時。

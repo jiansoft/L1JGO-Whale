@@ -109,7 +109,7 @@ func TestItemFlowPrivateShopAndDrops(t *testing.T) {
 	npc := &world.NpcInfo{Name: "妖魔", Fed: map[int32]int32{world.AdenaItemID: 50}}
 	(&ItemUseSystem{deps: w.deps}).dropFed(a, npc)
 	for b.Inv.FindByItemID(itemDagger) != nil { // 隨機挑到金幣時不會掉落
-		(&PvPSystem{deps: w.deps}).dropOneItem(b)
+		(&DeathSystem{deps: w.deps}).dropOneItem(b, reasonPKDrop)
 	}
 	wantFlow(t, stop(),
 		flowEntry{"買家", reasonPKDrop, "", itemDagger, -1},

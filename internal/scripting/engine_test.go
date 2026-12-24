@@ -120,7 +120,9 @@ func TestEngineBridges(t *testing.T) {
 	if e.CalcPKLawfulPenalty(50, 0).NewLawful >= 0 {
 		t.Error("PK 應降低正義值")
 	}
-	e.CalcPKItemDrop(-32768)
+	if n := e.CalcDeathItemDrop(32767); n != 0 {
+		t.Errorf("正義值滿時掉落 %d 件", n)
+	}
 	if timers := e.GetPKTimers(); timers.PinkNameTicks <= 0 || timers.WantedTicks <= 0 {
 		t.Errorf("PK 計時=%+v", timers)
 	}

@@ -16,6 +16,7 @@ const (
 	reasonShoot        = "射擊消耗"
 	reasonWeaponEffect = "武器特效消耗"
 	reasonPKDrop       = "PK 死亡掉落"
+	reasonDeathDrop    = "死亡掉落"
 	reasonEnchantBreak = "強化失敗消失"
 	reasonTrade        = "交易完成"
 	reasonTradeCancel  = "交易取消歸還"

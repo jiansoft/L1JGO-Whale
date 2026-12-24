@@ -80,6 +80,9 @@ func (s *SkillSystem) applySelfAreaSkillDamageToPlayerNoVisual(sess *net.Session
 	if dmg <= 0 {
 		return 0
 	}
+	if s.deps.PvP != nil {
+		s.deps.PvP.TriggerPinkName(player, target)
+	}
 
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)
@@ -92,7 +95,7 @@ func (s *SkillSystem) applySelfAreaSkillDamageToPlayerNoVisual(sess *net.Session
 	if target.HP <= 0 {
 		target.HP = 0
 		if s.deps.Death != nil {
-			s.deps.Death.KillPlayer(target)
+			s.deps.Death.KillPlayerBy(target, player)
 		}
 		return dmg
 	}

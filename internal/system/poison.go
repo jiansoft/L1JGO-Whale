@@ -63,12 +63,16 @@ func TickPlayerPoison(p *world.PlayerInfo, deps *handler.Deps) {
 			if p.PoisonDmgAmount > 0 {
 				dmg = int32(p.PoisonDmgAmount)
 			}
+			attacker := deps.World.GetBySession(p.PoisonAttacker)
+			if attacker != nil && deps.PvP != nil {
+				deps.PvP.TriggerPinkName(attacker, p)
+			}
 			p.HP -= dmg
 			p.Dirty = true
 			if p.HP <= 0 {
 				p.HP = 0
 				CurePoison(p, deps)
-				deps.Death.KillPlayer(p)
+				deps.Death.KillPlayerBy(p, attacker)
 				return
 			}
 			handler.SendHpUpdate(p.Session, p)

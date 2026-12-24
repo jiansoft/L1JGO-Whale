@@ -24,18 +24,33 @@ const tombEffectDurationTicks = 300 * groundEffectTickSec
 
 // KillPlayer implements handler.DeathManager — 處理非玩家造成的死亡。
 func (s *DeathSystem) KillPlayer(player *world.PlayerInfo) {
-	s.KillPlayerBy(player, nil)
+	s.kill(player, nil, false)
 }
 
 // KillPlayerBy implements handler.DeathManager — 處理玩家死亡；killer 為最後一擊的玩家，沒有則為 nil。
 func (s *DeathSystem) KillPlayerBy(player, killer *world.PlayerInfo) {
+	s.kill(player, killer, true)
+}
+
+// KillPlayerByEffect implements handler.DeathManager — 火牢、立方等地面效果造成的死亡。
+// 不算施放者 PK，否則別人故意走進來就能害人（Java: 兇手是 L1EffectInstance）。
+func (s *DeathSystem) KillPlayerByEffect(player, owner *world.PlayerInfo) {
+	s.kill(player, owner, false)
+}
+
+func (s *DeathSystem) kill(player, killer *world.PlayerInfo, pk bool) {
 	if player.Dead {
 		return
+	}
+	if killer == player {
+		killer = nil
 	}
 	player.GresValid = false // 這次死亡扣了經驗才允許終極返生術找回（Java: setGresValid）
 
 	// 決鬥死亡：清除雙方決鬥狀態（在其他處理之前）；決鬥死亡不扣經驗（Java Death.run）
-	isDuel := handler.ClearDuelOnDeath(player, s.deps.World)
+	// 決鬥中被其他人或怪物打死照常處罰
+	byRival := killer != nil && player.FightId == killer.CharID
+	isDuel := handler.ClearDuelOnDeath(player, s.deps.World) && byRival
 
 	player.Dead = true
 	player.HP = 0
@@ -76,10 +91,8 @@ func (s *DeathSystem) KillPlayerBy(player, killer *world.PlayerInfo) {
 	// 發送 HP 更新（0）
 	handler.SendHpUpdate(player.Session, player)
 
-	// 經驗懲罰（對齊 Java L1PcInstance.death / deathPenalty）；扣完可能降級
-	if !isDuel && deathExpPenaltyApplies(player, killer, s.deps) && applyDeathExpPenalty(player, s.deps) {
-		player.GresValid = true
-		player.ExpRes = 1
+	if !isDuel && !PvPDeathExempt(player, killer, s.deps) {
+		s.applyDeathPenalty(player, killer, pk && killer != nil)
 	}
 
 	// 發出 PlayerDied 事件（下一 tick 可讀取）
@@ -325,14 +338,6 @@ func clearPlayerTomb(ws *world.State, player *world.PlayerInfo) {
 			delete(viewer.Known.GroundEffects, tomb.ID)
 		}
 	}
-}
-
-// deathExpPenaltyApplies 依 Java L1PcInstance.death 的順序判斷這次死亡是否扣經驗（決鬥由呼叫端處理）。
-func deathExpPenaltyApplies(victim, killer *world.PlayerInfo, deps *handler.Deps) bool {
-	return !PvPDeathExempt(victim, killer, deps) &&
-		mapDeathPenaltyEnabled(victim.MapID, deps) &&
-		!NoviceProtected(victim, killer, deps) &&
-		!inCastleWar(victim, deps)
 }
 
 // PvPDeathExempt 在安全區或戰鬥區被玩家打死，且雙方不在同一座城的攻城戰中時，

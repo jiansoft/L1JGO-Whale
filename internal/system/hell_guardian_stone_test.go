@@ -13,8 +13,9 @@ func TestHellSentence(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
 	for pk, seconds := range map[int32]int32{10: 300, 11: 600, 15: 1800} {
-		p.PKCount = pk
-		sendToHell(w.deps, p)
+		p.PKCount, p.MapID = pk, 4
+		sentenceToHell(p)
+		tickHell(w.deps, p)
 		if p.HellTime != seconds || p.MapID != handler.HellMapID || p.X != handler.HellX {
 			t.Fatalf("PK %d：刑期 %d 位置 %d,%d", pk, p.HellTime, p.X, p.MapID)
 		}
@@ -59,18 +60,26 @@ func TestHellSentence(t *testing.T) {
 func TestTenthKillGoesToHell(t *testing.T) {
 	w := newFullWorld(t)
 	killer, victim := w.player(t, 1, "兇手"), w.player(t, 2, "死者")
-	pvp := w.deps.PvP.(*PvPSystem)
+	w.inField(t, killer) // 村莊是安全區，不算 PK
+	w.deps.World.UpdatePosition(victim.SessionID, killer.X+1, killer.Y, killer.MapID, 0)
+	death := w.deps.Death.(*DeathSystem)
+	kill := func() {
+		victim.Dead = false
+		death.KillPlayerBy(victim, killer)
+		tickHell(w.deps, killer)
+		w.drain()
+	}
 	killer.PKCount = 8
-	pvp.processPKKill(killer, victim)
+	kill()
 	if killer.PKCount != 9 || killer.HellTime != 0 {
 		t.Fatalf("第 9 次只警告：PK %d 刑期 %d", killer.PKCount, killer.HellTime)
 	}
-	pvp.processPKKill(killer, victim)
+	kill()
 	if killer.PKCount != 10 || killer.HellTime != 300 || killer.MapID != handler.HellMapID {
 		t.Fatalf("第 10 次要下地獄：PK %d 刑期 %d", killer.PKCount, killer.HellTime)
 	}
 	killer.HellTime, killer.Lawful = 0, 32000
-	pvp.processPKKill(killer, victim)
+	kill()
 	if killer.PKCount != 10 || killer.HellTime != 0 {
 		t.Fatal("正義值夠高時不計 PK，也不下地獄")
 	}

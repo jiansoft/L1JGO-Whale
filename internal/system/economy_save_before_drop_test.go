@@ -54,13 +54,13 @@ func TestPKDropCancelledWhenSaveFails(t *testing.T) {
 	w := newFullWorld(t)
 	w.deps.ItemRepo = persist.NewItemRepo(db)
 	victim := w.player(t, 1, "甲")
-	pvp := w.deps.PvP.(*PvPSystem)
+	death := w.deps.Death.(*DeathSystem)
 	give(t, w.deps, victim, 1, 1)
 	give(t, w.deps, victim, itemPotion, 5) // 背包不會是空的，存檔一定有寫入
 
 	restore := failOn(t, db, "character_items", "INSERT")
 	for range 30 {
-		pvp.dropOneItem(victim)
+		death.dropOneItem(victim, reasonPKDrop)
 	}
 	restore()
 	if total(victim, 1) != 1 || total(victim, itemPotion) != 5 {
