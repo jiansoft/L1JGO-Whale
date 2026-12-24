@@ -13002,6 +13002,29 @@ mob_skills:
           summon_max: 4
           poly_id: 0
           reuse_delay: 10000
+        - act_no: 4
+          name: 吸血鬼-召喚蝙蝠
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45290
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
     - mob_id: 45500
       skills:
         - act_no: 0
@@ -15794,6 +15817,29 @@ mob_skills:
           summon_max: 4
           poly_id: 0
           reuse_delay: 10000
+        - act_no: 4
+          name: 巴風特-召喚骷髏
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45107
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
     - mob_id: 45574
       skills:
         - act_no: 0
@@ -17307,6 +17353,52 @@ mob_skills:
           summon_max: 0
           poly_id: 0
           reuse_delay: 15000
+        - act_no: 4
+          name: 死亡騎士-召喚史巴托
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45161
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
+        - act_no: 5
+          name: 死亡騎士-召喚史巴托
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45161
+          summon_min: 1
+          summon_max: 1
+          poly_id: 0
+          reuse_delay: 10000
     - mob_id: 45602
       skills:
         - act_no: 1
@@ -19647,6 +19739,213 @@ mob_skills:
           summon_min: 0
           summon_max: 0
           poly_id: 0
+        - act_no: 3
+          name: 惡魔-召喚鬼魂
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45174
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
+        - act_no: 4
+          name: 惡魔-召喚烈炎獸
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45341
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
+        - act_no: 5
+          name: 惡魔-召喚熔岩高崙
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45365
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
+        - act_no: 6
+          name: 惡魔-召喚獨眼巨人
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45420
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
+        - act_no: 7
+          name: 惡魔-召喚阿魯巴
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45373
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
+        - act_no: 8
+          name: 惡魔-召喚骷髏神射手
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45270
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
+        - act_no: 9
+          name: 惡魔-召喚骷髏警衛
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45269
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
+        - act_no: 10
+          name: 惡魔-召喚骷髏鬥士
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45286
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
+        - act_no: 11
+          name: 惡魔-召喚地獄犬
+          type: 3
+          mp_consume: 0
+          trigger_random: 5
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 3
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 19
+          summon_id: 45241
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
     - mob_id: 45650
       skills:
         - act_no: 1
@@ -38049,6 +38348,29 @@ mob_skills:
           summon_min: 0
           summon_max: 0
           poly_id: 0
+        - act_no: 1
+          name: 黑暗妖精將軍-召喚黑暗妖精盜賊
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 50
+          trigger_companion_hp: 0
+          trigger_range: 1
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 45191
+          summon_min: 2
+          summon_max: 4
+          poly_id: 0
+          reuse_delay: 10000
     - mob_id: 46053
       skills:
         - act_no: 0
@@ -38073,6 +38395,29 @@ mob_skills:
           summon_min: 0
           summon_max: 0
           poly_id: 0
+        - act_no: 1
+          name: 惡靈-召喚惡靈召喚物
+          type: 3
+          mp_consume: 0
+          trigger_random: 100
+          trigger_hp: 0
+          trigger_companion_hp: 0
+          trigger_range: -3
+          trigger_count: 1
+          change_target: 0
+          range: 0
+          area_width: 0
+          area_height: 0
+          leverage: 0
+          skill_id: 0
+          skill_area: 0
+          gfx_id: 0
+          act_id: 1
+          summon_id: 45722
+          summon_min: 2
+          summon_max: 3
+          poly_id: 0
+          reuse_delay: 10000
     - mob_id: 46054
       skills:
         - act_no: 0
