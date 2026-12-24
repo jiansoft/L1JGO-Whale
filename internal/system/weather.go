@@ -3,46 +3,42 @@ package system
 import (
 	"time"
 
+	"github.com/l1jgo/server/internal/config"
 	coresys "github.com/l1jgo/server/internal/core/system"
-	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 )
 
-// WeatherSystem checks for game-hour changes and randomizes weather on each
-// new hour. Broadcasts S_WEATHER to all online players. Phase 3 (PostUpdate).
+// WeatherSystem 每隔一段時間隨機變換天氣，並通知所有在線玩家。Phase 3（PostUpdate）。
 type WeatherSystem struct {
-	world   *world.State
-	enabled bool
+	world    *world.State
+	interval int // 每隔幾個 tick 變一次，0 = 不自動變天
+	left     int // 還有幾個 tick 要變
 }
 
-// NewWeatherSystem 建立天氣系統。enabled 對應設定檔 weather_enabled：關閉時不自動變天，
+// NewWeatherSystem 建立天氣系統。設定檔關閉 weather_enabled 或間隔為 0 時不自動變天，
 // 維持晴天或 GM 設定的天氣（Java 預設不自動變天）。
-func NewWeatherSystem(ws *world.State, enabled bool) *WeatherSystem {
-	return &WeatherSystem{world: ws, enabled: enabled}
+func NewWeatherSystem(ws *world.State, cfg config.WorldConfig) *WeatherSystem {
+	s := &WeatherSystem{world: ws}
+	if cfg.WeatherEnabled && cfg.WeatherInterval > 0 {
+		s.interval, s.left = cfg.WeatherInterval, cfg.WeatherInterval
+		ws.RandomizeWeather()
+	}
+	return s
 }
 
 func (s *WeatherSystem) Phase() coresys.Phase { return coresys.PhasePostUpdate }
 
 func (s *WeatherSystem) Update(_ time.Duration) {
-	if !s.enabled {
+	if s.interval == 0 {
 		return
 	}
-	gt := world.GameTimeNow()
-	curHour := gt.Hour()
-	if s.world.LastHour < 0 {
-		// First tick — initialize without broadcast
-		s.world.LastHour = curHour
-		s.world.RandomizeWeather()
+	if s.left--; s.left > 0 {
 		return
 	}
-	if curHour != s.world.LastHour {
-		s.world.LastHour = curHour
-		s.world.RandomizeWeather()
-		weather := s.world.Weather
-		s.world.AllPlayers(func(p *world.PlayerInfo) {
-			w := packet.NewWriterWithOpcode(packet.S_OPCODE_WEATHER)
-			w.WriteC(weather)
-			p.Session.Send(w.Bytes())
-		})
-	}
+	s.left = s.interval
+	s.world.RandomizeWeather()
+	s.world.AllPlayers(func(p *world.PlayerInfo) {
+		handler.SendWeather(p.Session, s.world.Weather)
+	})
 }

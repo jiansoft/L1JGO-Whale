@@ -692,8 +692,7 @@ type State struct {
 	Clans       *ClanManager
 
 	// Weather & game time (accessed from game loop only)
-	Weather  byte // current weather type (0=clear, 1-3=snow, 17-19=rain)
-	LastHour int  // last game hour for hour-change detection (-1 = uninitialized)
+	Weather byte // current weather type (0=clear, 1-3=snow, 17-19=rain)
 
 	// 可重用 AOI 查詢 buffer（遊戲迴圈單線程，無需鎖）
 	aoiBuf       []uint64
@@ -739,7 +738,6 @@ func NewState() *State {
 		groundItems:   make(map[int32]*GroundItem),
 		groundEffects: make(map[int32]*GroundEffect),
 		furnitureNpcs: make(map[int32]int32),
-		LastHour:      -1,
 	}
 }
 

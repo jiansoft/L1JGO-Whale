@@ -21,7 +21,6 @@ conn_max_lifetime = "30m"     # 連線最大存活時間
 # ── 持久化設定 ────────────────────────────────────────────
 [persistence]
 batch_interval_ticks = 1500    # 自動存檔間隔（1500 ticks = 5 分鐘）
-wal_sync_mode = "sync"         # WAL 寫入模式："sync"（同步）或 "async"（非同步）
 
 # ── 網路與遊戲迴圈設定 ────────────────────────────────────
 [network]
@@ -47,8 +46,8 @@ pet_exp_rate = 1.0             # 寵物經驗倍率
 # ── 世界設定 ────────────────────────────────────────────────
 [world]
 weather_enabled = true         # 啟用天氣系統
-weather_interval_ticks = 100   # 天氣變化間隔（ticks）
-ground_item_expiry = 300       # 地面物品過期時間（ticks, 300=60秒）
+weather_interval_ticks = 3000  # 多久變一次天氣（ticks，3000=10 分鐘，0=不自動變天）
+ground_item_expiry = 1500      # 地上的道具多久後消失（ticks，1500=5 分鐘，0=不會消失）
 
 # ── 衝裝設定 ────────────────────────────────────────────────
 [enchant]
@@ -92,12 +91,6 @@ max_food_satiety = 225             # 飽食度上限
 login = []                     # 登入時顯示的公告，依序顯示，例如 ["歡迎來到伺服器", "週三早上例行維護"]
 cycle = []                     # 全服輪流播放的公告，每次播一則
 cycle_minutes = 10             # 播放間隔（分鐘，0=不播放）
-
-# ── 反作弊設定 ────────────────────────────────────────────
-[anti_cheat]
-speed_threshold = 15.0         # 最大移動速度（格/秒，正常約5，加速約8）
-teleport_validation = true     # 驗證傳送目的地
-duplicate_item_check = true    # 偵測複製物品
 
 # ── 日誌設定 ────────────────────────────────────────────────
 [logging]

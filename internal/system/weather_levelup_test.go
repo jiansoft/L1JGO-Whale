@@ -4,22 +4,25 @@ import (
 	"testing"
 	"time"
 
+	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/net/packet"
 )
 
-// 設定 weather_enabled = false 時不自動變天、不通知玩家。
+// 設定 weather_enabled = false 或間隔為 0 時不自動變天、不通知玩家。
 func TestWeatherDisabledKeepsWeather(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
 	ws := w.deps.World
-	ws.Weather = 0
-	weather := NewWeatherSystem(ws, false)
-	setGameHour(t, 10)
-	ws.LastHour = 9
-	drainSkillTestPackets(p.Session)
-	weather.Update(time.Second)
-	if ws.LastHour != 9 || ws.Weather != 0 || len(drainSkillTestPackets(p.Session)) != 0 {
-		t.Fatal("關閉自動天氣時不可變天")
+	for _, cfg := range []config.WorldConfig{{WeatherInterval: 1}, {WeatherEnabled: true}} {
+		ws.Weather = 99
+		weather := NewWeatherSystem(ws, cfg)
+		drainSkillTestPackets(p.Session)
+		for range 5 {
+			weather.Update(time.Second)
+		}
+		if ws.Weather != 99 || len(drainSkillTestPackets(p.Session)) != 0 {
+			t.Errorf("%+v：不可自動變天", cfg)
+		}
 	}
 }
 
