@@ -84,6 +84,13 @@ func TestGuardianTowerReturnsAfterSiege(t *testing.T) {
 	}
 
 	open()
+	for range 20 { // 還沒宣戰，用魔法也打不倒
+		towers[0].HP = 1
+		s.cast(s.attacker, 4, towers[0].ID)
+	}
+	if towers[0].Dead || towers[0].HP != 1 {
+		t.Fatalf("沒有宣戰的人不能打倒塔，HP=%d", towers[0].HP)
+	}
 	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
 	s.drain()
 	s.breakTower(t, towers[0])

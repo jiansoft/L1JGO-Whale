@@ -7,10 +7,12 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
-// castleAtWar 讓所有城堡都在攻城戰中；平時守護塔打不倒。
+// castleAtWar 讓所有城堡都在攻城戰中，而且每個人都宣戰了；不然守護塔打不倒。
 type castleAtWar struct{ handler.CastleManager }
 
 func (castleAtWar) IsWarNow(int32) bool { return true }
+
+func (castleAtWar) CanDamageTower(*world.PlayerInfo, *world.NpcInfo) bool { return true }
 
 // 塔與投石車死亡不給經驗也不重生；群體隊長死亡時依設定解散或讓下一隻接任。
 func TestSpecialNpcDeaths(t *testing.T) {
