@@ -122,7 +122,7 @@ const (
 	C_OPCODE_PERSONAL_SHOP           byte = 20
 	C_OPCODE_BOARD_LIST              byte = 23
 	C_OPCODE_DROP                    byte = 25
-	C_OPCODE_RETURN_SUMMON           byte = 26
+	C_OPCODE_CHAT_SWITCH             byte = 26 // Java: C_LoginToServerOK（聊天頻道開關）
 	C_OPCODE_MOVE                    byte = 29
 	C_OPCODE_LEAVE_PARTY             byte = 33
 	C_OPCODE_DIALOG                  byte = 34

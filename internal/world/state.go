@@ -21,6 +21,11 @@ type ResetOriginal struct {
 	HP, MP int32
 }
 
+// ChannelsOff 記錄哪些聊天頻道被玩家關掉，零值是全部開啟。
+type ChannelsOff struct {
+	World, Whisper, Trade, Clan, Party bool
+}
+
 // PlayerInfo holds in-memory data for a player currently in-world.
 // Accessed only from the game loop goroutine — no locks needed.
 type PlayerInfo struct {
@@ -147,18 +152,19 @@ type PlayerInfo struct {
 	ResetStats    StatBlock     // 目前分配中的基礎值，完成時套用
 	ResetOriginal ResetOriginal // 重置前的狀態，中途斷線或存檔時寫入這組
 
-	Dead             bool  // true when HP <= 0, waiting for restart
-	PendingResSkill  int32 // 待同意的復活技能 ID（61/75），0=無待復活
-	PendingResGres   bool  // 待確認的復活來自終極返生術技能，可找回經驗（Java: isGres）
-	PendingResCaster int32 // 施法者 CharID
-	TombEffectID     int32 // 死亡時生成的墓碑 GroundEffect ID（Java: pc.get_tomb）
-	Invisible        bool  // true when under Invisibility
-	Paralyzed        bool  // true when frozen/stunned/bound
-	Sleeped          bool  // true when under sleep effect
-	Silenced         bool  // 沉默狀態（沉默毒 / silence 技能）— 禁止施法
-	AbsoluteBarrier  bool  // 絕對屏障（skill 78）— 免疫所有傷害，攻擊/施法/使用道具時解除
-	AttackView       bool  // 浮動傷害數字開關（Java: is_attack_view，預設 true，聊天輸入 dmg 切換）
-	WaterOff         bool  // GM 切換：true 時即使在 underwater 地圖也不送水的旗標給客戶端
+	Dead             bool        // true when HP <= 0, waiting for restart
+	PendingResSkill  int32       // 待同意的復活技能 ID（61/75），0=無待復活
+	PendingResGres   bool        // 待確認的復活來自終極返生術技能，可找回經驗（Java: isGres）
+	PendingResCaster int32       // 施法者 CharID
+	TombEffectID     int32       // 死亡時生成的墓碑 GroundEffect ID（Java: pc.get_tomb）
+	Invisible        bool        // true when under Invisibility
+	Paralyzed        bool        // true when frozen/stunned/bound
+	Sleeped          bool        // true when under sleep effect
+	Silenced         bool        // 沉默狀態（沉默毒 / silence 技能）— 禁止施法
+	AbsoluteBarrier  bool        // 絕對屏障（skill 78）— 免疫所有傷害，攻擊/施法/使用道具時解除
+	ChannelsOff      ChannelsOff // 關掉的聊天頻道；客戶端登入時會重送，不用存檔
+	AttackView       bool        // 浮動傷害數字開關（Java: is_attack_view，預設 true，聊天輸入 dmg 切換）
+	WaterOff         bool        // GM 切換：true 時即使在 underwater 地圖也不送水的旗標給客戶端
 
 	// ShowID 副本實例隔離標籤（對應 Java L1PcInstance.set_showId）。
 	// 0 = 主世界（預設）；>=100 = 副本實例 ID（QuestWorldSystem 分配，從 100 起遞增）。

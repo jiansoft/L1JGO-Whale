@@ -274,6 +274,11 @@ func RegisterAll(reg *packet.Registry, deps *Deps) {
 			HandleSay(sess.(*net.Session), r, deps)
 		},
 	)
+	reg.Register(packet.C_OPCODE_CHAT_SWITCH, inWorldStates,
+		func(sess any, r *packet.Reader) {
+			HandleChatSwitch(sess.(*net.Session), r, deps)
+		},
+	)
 	reg.Register(packet.C_OPCODE_TELL, inWorldStates,
 		func(sess any, r *packet.Reader) {
 			HandleWhisper(sess.(*net.Session), r, deps)

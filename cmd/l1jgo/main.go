@@ -692,6 +692,7 @@ func run() (runErr error) {
 	shutdownSys := system.NewShutdownSystem(worldState)
 	deps.Shutdown = shutdownSys
 	runner.Register(shutdownSys)
+	runner.Register(system.NewAnnounceSystem(worldState, cfg.Announcement))
 	banWatch := system.NewBanWatchSystem(inputSys, accountRepo.BannedOnline, log)
 	runner.Register(banWatch)
 	// Phase 1: Event dispatch (double-buffer swap + deliver previous tick's events)

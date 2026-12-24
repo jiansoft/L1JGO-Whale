@@ -24,6 +24,15 @@ func TestLoad(t *testing.T) {
 	if len(cfg.UnknownKeys) != 0 || !cfg.Gameplay.DamageNumbers || cfg.Logging.FileDir != "logs" || cfg.Logging.FileLevel != "info" || cfg.Logging.FileRetentionDays != 30 {
 		t.Fatalf("未知名稱 %v，日誌 %+v", cfg.UnknownKeys, cfg.Logging)
 	}
+	if cfg.Gameplay.WorldChatMinLevel != 30 || cfg.Gameplay.WhisperMinLevel != 5 || cfg.Announcement.CycleMinutes != 10 || len(cfg.Announcement.Login)+len(cfg.Announcement.Cycle) != 0 {
+		t.Fatalf("聊天等級與公告的預設值 %+v %+v", cfg.Gameplay, cfg.Announcement)
+	}
+	if err := os.WriteFile(path, []byte("[announcement]\nlogin = [\"歡迎\"]\ncycle = [\"一\", \"二\"]\ncycle_minutes = 3\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg, err = Load(path); err != nil || !slices.Equal(cfg.Announcement.Login, []string{"歡迎"}) || len(cfg.Announcement.Cycle) != 2 || cfg.Announcement.CycleMinutes != 3 {
+		t.Fatalf("公告設定 %+v err=%v", cfg.Announcement, err)
+	}
 	if err := os.WriteFile(path, []byte("[network]\nread_timeout = \"1s\"\n[lua]\npath = \"x\"\n[lua.sub]\na = 1\n[rates]\nexp_rate = 2.0\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}

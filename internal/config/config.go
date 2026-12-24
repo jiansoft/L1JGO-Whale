@@ -10,21 +10,22 @@ import (
 )
 
 type Config struct {
-	Server      ServerConfig      `toml:"server"`
-	Database    DatabaseConfig    `toml:"database"`
-	Persistence PersistenceConfig `toml:"persistence"`
-	Network     NetworkConfig     `toml:"network"`
-	Rates       RatesConfig       `toml:"rates"`
-	Enchant     EnchantConfig     `toml:"enchant"`
-	World       WorldConfig       `toml:"world"`
-	Character   CharacterConfig   `toml:"character"`
-	Gameplay    GameplayConfig    `toml:"gameplay"`
-	AntiCheat   AntiCheatConfig   `toml:"anti_cheat"`
-	Debug       DebugConfig       `toml:"debug"`
-	Logging     LoggingConfig     `toml:"logging"`
-	RateLimit   RateLimitConfig   `toml:"rate_limit"`
-	ItemFlow    ItemFlowConfig    `toml:"item_flow"`
-	Backup      BackupConfig      `toml:"backup"`
+	Server       ServerConfig       `toml:"server"`
+	Database     DatabaseConfig     `toml:"database"`
+	Persistence  PersistenceConfig  `toml:"persistence"`
+	Network      NetworkConfig      `toml:"network"`
+	Rates        RatesConfig        `toml:"rates"`
+	Enchant      EnchantConfig      `toml:"enchant"`
+	World        WorldConfig        `toml:"world"`
+	Character    CharacterConfig    `toml:"character"`
+	Gameplay     GameplayConfig     `toml:"gameplay"`
+	AntiCheat    AntiCheatConfig    `toml:"anti_cheat"`
+	Debug        DebugConfig        `toml:"debug"`
+	Logging      LoggingConfig      `toml:"logging"`
+	RateLimit    RateLimitConfig    `toml:"rate_limit"`
+	ItemFlow     ItemFlowConfig     `toml:"item_flow"`
+	Backup       BackupConfig       `toml:"backup"`
+	Announcement AnnouncementConfig `toml:"announcement"`
 
 	// UnknownKeys 是設定檔裡伺服器不認得的名稱（拼錯或已改名），這些設定不會生效。
 	UnknownKeys []string `toml:"-"`
@@ -140,6 +141,8 @@ type GameplayConfig struct {
 	// Chat
 	WorldChatMinFood  int `toml:"world_chat_min_food"`  // minimum food to world chat
 	WorldChatFoodCost int `toml:"world_chat_food_cost"` // food consumed per world chat
+	WorldChatMinLevel int `toml:"world_chat_min_level"` // 世界與交易頻道的最低等級（Java GlobalChatLevel）
+	WhisperMinLevel   int `toml:"whisper_min_level"`    // 密語的最低等級（Java WhisperChatLevel）
 
 	// PvP
 	KillMessageLevel int `toml:"kill_message_level"` // min victim level for kill broadcast (0=disabled, default 90)
@@ -193,6 +196,13 @@ type LoggingConfig struct {
 	FileDir           string `toml:"file_dir"`            // 日誌檔目錄，空字串 = 不存檔
 	FileLevel         string `toml:"file_level"`          // 寫入檔案的最低等級
 	FileRetentionDays int    `toml:"file_retention_days"` // 日誌檔保留天數，0 = 永久保留
+}
+
+// AnnouncementConfig 是送到玩家聊天視窗的公告。
+type AnnouncementConfig struct {
+	Login        []string `toml:"login"`         // 登入時依序顯示
+	Cycle        []string `toml:"cycle"`         // 全服輪流播放，每次一則
+	CycleMinutes int      `toml:"cycle_minutes"` // 播放間隔（分鐘），0 = 不播放
 }
 
 type RateLimitConfig struct {
@@ -299,6 +309,8 @@ func defaults() *Config {
 			RepairCostPerDurability: 200,
 			WorldChatMinFood:        6,
 			WorldChatFoodCost:       5,
+			WorldChatMinLevel:       30,
+			WhisperMinLevel:         5,
 			MaxExcludeList:          16,
 			InitialFood:             40,
 			BaseAC:                  10,
@@ -324,8 +336,9 @@ func defaults() *Config {
 			Level:             "info",
 			Format:            "console",
 		},
-		ItemFlow: ItemFlowConfig{Enabled: true, RetentionDays: 90},
-		Backup:   BackupConfig{Enabled: true, Dir: "backups", Interval: 24 * time.Hour, KeepDays: 14},
+		ItemFlow:     ItemFlowConfig{Enabled: true, RetentionDays: 90},
+		Announcement: AnnouncementConfig{CycleMinutes: 10},
+		Backup:       BackupConfig{Enabled: true, Dir: "backups", Interval: 24 * time.Hour, KeepDays: 14},
 		RateLimit: RateLimitConfig{
 			Enabled:                true,
 			LoginAttemptsPerMinute: 10,

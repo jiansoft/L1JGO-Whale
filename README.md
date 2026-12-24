@@ -190,6 +190,7 @@ L1JGO-Whale/
 | `[rates]` | 經驗 / 掉寶 / 金幣倍率 |
 | `[enchant]` | 衝裝成功率 |
 | `[character]` | 角色欄位數、自動建帳、刪除等待期 |
+| `[announcement]` | 登入公告與定時公告 |
 | `[logging]` | 日誌等級與格式 |
 | `[item_flow]` | 道具流向紀錄 |
 | `[backup]` | 資料庫自動備份 |

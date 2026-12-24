@@ -76,6 +76,8 @@ warehouse_elf_fee = 2              # 精靈倉庫提領費（秘銀數量）
 repair_cost_per_durability = 200   # 修理費用（每點耐久金幣）
 world_chat_min_food = 6            # 世界頻道最低飽食度
 world_chat_food_cost = 5           # 世界頻道消耗飽食度
+world_chat_min_level = 30          # 世界與交易頻道的最低等級（Java: GlobalChatLevel，0=不限制）
+whisper_min_level = 5              # 密語的最低等級（Java: WhisperChatLevel，0=不限制）
 kill_message_level = 90            # PvP 擊殺公告最低等級（受害者等級 ≥ 此值才廣播，0=關閉）
 max_exclude_list = 16              # 黑名單上限
 initial_food = 40                  # 建角/重生初始飽食度
@@ -93,6 +95,12 @@ novice_max_level = 20              # 新手保護適用的最高等級
 novice_level_range = 10            # 兇手比受害者高出超過這麼多級才保護
 level_down_range = 0               # 比歷史最高等級低這麼多級時強制斷線（Java: LevelDownRange，0=關閉）
 revival_potion = false             # 升到 99 級時給一瓶返生藥水（Java: RevivalPotion）
+
+# ── 公告設定 ────────────────────────────────────────────────
+[announcement]
+login = []                     # 登入時顯示的公告，依序顯示，例如 ["歡迎來到伺服器", "週三早上例行維護"]
+cycle = []                     # 全服輪流播放的公告，每次播一則
+cycle_minutes = 10             # 播放間隔（分鐘，0=不播放）
 
 # ── 反作弊設定 ────────────────────────────────────────────
 [anti_cheat]
