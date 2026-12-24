@@ -417,10 +417,8 @@ func (s *SkillSystem) applyFoeSlayerPlayerDamage(sess *net.Session, caster, targ
 }
 
 func (s *SkillSystem) applyFoeSlayerNpcDamage(sess *net.Session, caster *world.PlayerInfo, npc *world.NpcInfo, damage int32, nearby []*world.PlayerInfo) {
+	damage = playerDamageToNpc(caster, npc, damage)
 	if damage <= 0 || npc.Dead {
-		return
-	}
-	if npcImmuneToPlayer(caster, npc) {
 		return
 	}
 	// 副本武器需求檢查（火龍窟「必須裝備真死亡騎士烈炎之劍」）：FoeSlayer 龍騎士魔法傷害同樣受限。

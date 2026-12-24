@@ -177,6 +177,7 @@ func (s *ItemUseSystem) useLightningWand(sess *net.Session, player *world.Player
 		handler.BroadcastToPlayers(nearby, effectData)
 
 		damageBlocked := npcImmuneToPlayer(player, npc)
+		dmg = playerDamageToNpc(player, npc, dmg)
 		if !damageBlocked {
 			npc.HP -= dmg
 			if npc.HP < 0 {

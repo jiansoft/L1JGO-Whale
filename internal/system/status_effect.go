@@ -62,6 +62,18 @@ func npcImmuneToPlayer(player *world.PlayerInfo, npc *world.NpcInfo) bool {
 	return ok && (player == nil || !player.HasBuff(weakness))
 }
 
+// playerDamageToNpc 是玩家對這個 NPC 的最後傷害：傷不了的是 0，
+// 帶著安塔瑞斯的血痕打法利昂是 1.5 倍（Java: L1MonsterInstance.receiveDamage）。
+func playerDamageToNpc(player *world.PlayerInfo, npc *world.NpcInfo, damage int32) int32 {
+	if damage <= 0 || npcImmuneToPlayer(player, npc) {
+		return min(damage, 0)
+	}
+	if player.HasBuff(bloodstainAntharas) && slices.Contains(dragonLairs[1].dragons[:], npc.NpcID) {
+		return damage + damage/2
+	}
+	return damage
+}
+
 // statusEffect 是有時效的狀態。
 type statusEffect struct {
 	buff  world.ActiveBuff
@@ -84,6 +96,8 @@ func newStatusEffects() map[int32]statusEffect {
 			DeltaHPR: 3, DeltaMPR: 3, DeltaEarthRes: 30, DeltaDmgMod: 1, DeltaHitMod: 5, DeltaWeightPct: 40}},
 		skillBlessSaell: {gfx: 7680, group: dragonBless, buff: world.ActiveBuff{DeltaMaxHP: 80, DeltaMaxMP: 10,
 			DeltaWaterRes: 30, DeltaAC: -8}},
+		bloodstainAntharas: {gfx: 7783, buff: world.ActiveBuff{DeltaAC: -2, DeltaWaterRes: 50}},
+		bloodstainFafurion: {gfx: 7783, buff: world.ActiveBuff{DeltaWindRes: 50}},
 
 		// 火焰武器、風之神射、烈炎氣息、暴風之眼、烈炎武器、暴風神射不能與媽祖的祝福並存
 		itemMazuBless: {gfx: 7321, group: []int32{148, 149, 155, 156, 163, 166},
@@ -166,6 +180,7 @@ func applyBless(deps *handler.Deps, player *world.PlayerInfo, id int32, seconds 
 	case skillBrandBarlog:
 		handler.SendIconBrand(sess, 2, uint16(seconds))
 	}
+	handler.SendBloodstain(sess, id, seconds/60)
 	handler.BroadcastEffectOnPlayer(sess, player, effect.gfx, deps)
 	handler.SendPlayerStatus(sess, player)
 	handler.SendAbilityScores(sess, player)

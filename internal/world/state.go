@@ -1,6 +1,7 @@
 package world
 
 import (
+	"maps"
 	"math/rand"
 	"time"
 
@@ -1084,6 +1085,11 @@ func (s *State) RemoveGroundItem(id int32) *GroundItem {
 	}
 	delete(s.groundItems, id)
 	return item
+}
+
+// ClearGroundItems 移除地圖上所有地面物品，不通知客戶端。
+func (s *State) ClearGroundItems(mapID int16) {
+	maps.DeleteFunc(s.groundItems, func(_ int32, item *GroundItem) bool { return item.MapID == mapID })
 }
 
 // GetGroundItem returns a ground item by its object ID.

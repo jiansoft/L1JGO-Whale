@@ -83,10 +83,18 @@ func TestSkillDragonKnightWeaknessFoeSlayerConsumesWeaknessBonusAndClearsWeaknes
 		ActionID:   18,
 	}
 
-	s.executeAttackSkillOnPlayer(caster.Session, caster, skill, target)
-
-	if target.HP > 700 {
-		t.Fatalf("屠宰者應吃弱點 Lv3 的三段加傷，HP=%d", target.HP)
+	// 每一段都可能揮空，取打得最重的一次；沒有弱點加成時三段全中也到不了門檻。
+	lowest := target.MaxHP
+	for range 10 {
+		target.HP = target.MaxHP
+		caster.WeaknessLevel, caster.WeaknessTargetID = 3, target.CharID
+		s.executeAttackSkillOnPlayer(caster.Session, caster, skill, target)
+		lowest = min(lowest, target.HP)
+		drainSkillTestPackets(caster.Session)
+		drainSkillTestPackets(target.Session)
+	}
+	if lowest > 550 {
+		t.Fatalf("屠宰者應吃弱點 Lv3 的三段加傷，HP=%d", lowest)
 	}
 	if caster.WeaknessLevel != 0 || caster.WeaknessTargetID != 0 {
 		t.Fatalf("屠宰者第三段後應清除弱點，level=%d target=%d", caster.WeaknessLevel, caster.WeaknessTargetID)

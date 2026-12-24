@@ -384,8 +384,7 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 		return
 	}
 
-	// 龍之鑰匙（物品 47010）— 開啟龍門選擇 UI
-	// Java: DragonKey.execute() — 獨立的 ItemExecutor 處理
+	// 龍之鑰匙（物品 47010）— 開啟龍門選單
 	if invItem.ItemID == 47010 {
 		HandleDragonKeyUse(sess, player, invItem, deps)
 		return

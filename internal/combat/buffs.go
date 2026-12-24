@@ -218,6 +218,7 @@ var nonCancellable = map[int]bool{
 	112: true, 208: true, // 破壞盔甲、骷髏毀壞
 	185: true, 190: true, 195: true, // 龍騎士覺醒
 	204: true, 209: true, 214: true, 219: true, // 幻術師幻覺
+	97008: true, 97046: true, // 龍之血痕
 }
 
 // IsNonCancellable 回報技能效果是否不可被相消術解除。

@@ -99,50 +99,6 @@ func TestHauntedHouse(t *testing.T) {
 	}
 }
 
-func TestDragonDoorKeepers(t *testing.T) {
-	w := newFullWorld(t)
-	ws := w.deps.World
-	dd := w.deps.DragonDoor.(*DragonDoorSystem)
-	p := w.player(t, 1, "甲")
-	run := func(n int) {
-		for range n {
-			dd.Update(0)
-		}
-		w.drain()
-	}
-	run(1)
-	dd.SpawnKeeper(p.Session, p, 12345)
-
-	// 走到定點的守門人：從目標旁出發
-	for id, profile := range keeperProfiles {
-		if profile.walking {
-			p.X, p.Y = profile.targetX-3, profile.targetY
-		}
-		dd.SpawnKeeper(p.Session, p, id)
-	}
-	if a, b, c := dd.GetAvailableCounts(); a != 5 || b != 5 || c != 5 {
-		t.Fatalf("剩餘數量 %d %d %d", a, b, c)
-	}
-	run(200)
-	for _, k := range dd.keepers {
-		if npc := ws.GetNpc(k.npcObjID); npc != nil {
-			npc.Dead = true // 擊殺型守門人
-		}
-	}
-	run(2)
-	if a, b, c := dd.GetAvailableCounts(); a != 6 || b != 6 || c != 6 {
-		t.Fatalf("結束後 %d %d %d", a, b, c)
-	}
-
-	// 時間到自動移除
-	dd.SpawnKeeper(p.Session, p, 70934)
-	dd.keepers[0].lifetime = 1
-	run(1)
-	if len(dd.keepers) != 0 {
-		t.Fatal("逾時應移除")
-	}
-}
-
 // TestEveryDungeonCanBeClearedAndLeft 每個副本都能進場、清光、離場，且怪物不殘留。
 func TestEveryDungeonCanBeClearedAndLeft(t *testing.T) {
 	w := newFullWorld(t)

@@ -84,7 +84,7 @@ func TestPacketBuilders(t *testing.T) {
 			SendMailNotify(sess, "乙", 9005, false, []byte("主旨"))
 			SendMailNotify(sess, "乙", 9005, true, nil)
 		}},
-		{"龍門", 0, d32(9006), func() { sendDragonDoor(sess, 9006, 1, 0, 1, 0) }},
+		{"龍門", 0, d32(9006), func() { sendDragonGate(sess, 9006, [4]bool{true, false, true}) }},
 		{"光環圖示", 0, nil, func() { sendIconAura(sess, 1, 60) }},
 		{"附帶參數訊息", packet.S_OPCODE_MESSAGE_CODE, nil, func() { sendServerMessageS(sess, 79, "甲", "乙") }},
 		{"交易物品", 0, nil, func() { sendTradeAddItem(sess, 10, "劍", 1, 0) }},

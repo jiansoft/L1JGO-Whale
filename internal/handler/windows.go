@@ -32,9 +32,8 @@ func HandleWindows(sess *net.Session, r *packet.Reader, deps *Deps) {
 		handleBookmarkRename(player, r)
 
 	case 6:
-		// 龍門（副本傳送門）
-		// Java: C_Windows.java case 6 — readD(itemObjID) + readD(selectDoor) → 消耗鑰匙 + 生成門衛
-		HandleDragonDoorSelect(sess, player, r, deps)
+		// 龍門選單（Java: C_SendLocation type 6）
+		HandleDragonGateSelect(sess, player, r, deps)
 
 	case 13:
 		// 多用途：原版 Java 在點 NPC 時送、靜默忽略。

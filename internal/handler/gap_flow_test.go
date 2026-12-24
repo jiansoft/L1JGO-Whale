@@ -289,30 +289,11 @@ type queuedSkills struct {
 
 func (q *queuedSkills) QueueSkill(r handler.SkillRequest) { q.got = append(q.got, r) }
 
-// 龍之鑰匙選單：只有有效選項消耗鑰匙；任務 NPC 依進度顯示對話。
-func TestDragonKeyFurnitureAndQuestTalk(t *testing.T) {
+// 任務 NPC 依進度顯示對話。
+func TestQuestNpcTalk(t *testing.T) {
 	deps := newServerDeps(t)
 	deps.NpcSvc = system.NewNpcServiceSystem(deps)
 	p, sess := newPlayer(t, deps, 1, "甲")
-	key := give(t, deps, p, 47010, 3)
-	other := give(t, deps, p, 40010, 3)
-	choose := func(objID, door int32) {
-		handler.HandleDragonDoorSelect(sess, p, request(objID, door), deps)
-	}
-	choose(other.ObjectID, 0)
-	choose(999999, 0)
-	for _, door := range []int32{-1, 3, 7, 0} {
-		choose(key.ObjectID, door)
-	}
-	if key.Count != 3 {
-		t.Fatalf("系統未啟用或無效選項不可消耗鑰匙：%d", key.Count)
-	}
-	deps.DragonDoor = system.NewDragonDoorSystem(deps.World, deps)
-	choose(key.ObjectID, 0)
-	if key.Count != 2 {
-		t.Fatalf("開門應消耗一把：%d", key.Count)
-	}
-
 	for npcID := int32(70000); npcID < 90000; npcID++ {
 		if len(deps.QuestData.GetNpcDialogs(npcID)) == 0 || deps.Npcs.Get(npcID) == nil {
 			continue

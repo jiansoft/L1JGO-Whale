@@ -867,9 +867,9 @@ func run() (runErr error) {
 	deps.QuestWorld = questWorldSys
 	inputSys.SetQuestWorld(questWorldSys)
 	runner.Register(questWorldSys)
-	dragonDoorSys := system.NewDragonDoorSystem(worldState, deps)
-	deps.DragonDoor = dragonDoorSys
-	runner.Register(dragonDoorSys)
+	dragonSlayerSys := system.NewDragonSlayerSystem(deps)
+	deps.DragonSlayer = dragonSlayerSys
+	runner.Register(dragonSlayerSys)
 	runner.Register(system.NewNpcChatSystem(worldState, deps))
 	runner.Register(system.NewGroundItemSystem(worldState))
 	runner.Register(system.NewGroundEffectSystem(worldState, deps))

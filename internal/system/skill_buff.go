@@ -132,6 +132,9 @@ func (s *SkillSystem) sendBuffIcon(target *world.PlayerInfo, skillID int32, dura
 
 // cancelBuffIcon 取消 buff 圖示。
 func (s *SkillSystem) cancelBuffIcon(target *world.PlayerInfo, skillID int32) {
+	if handler.SendBloodstain(target.Session, skillID, 0) {
+		return
+	}
 	s.sendBuffIcon(target, skillID, 0)
 }
 
