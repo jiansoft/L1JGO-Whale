@@ -17,6 +17,12 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 	if transformNpc(npc, nearby, deps) {
 		return nil
 	}
+	// 平時守護塔打不倒：魔法、火牆、魔杖都會走到這裡（Java: L1TowerInstance.receiveDamage 只在攻城戰中扣血）
+	if npc.Impl == "L1Tower" && deps.Castle != nil &&
+		!deps.Castle.IsWarNow(deps.Castle.GetCastleIDByNpcLocation(npc.X, npc.Y, npc.MapID)) {
+		npc.HP = npc.MaxHP
+		return nil
+	}
 	npc.Dead = true
 	npc.AggroTarget = 0
 	dropHeldItems(deps, npc)

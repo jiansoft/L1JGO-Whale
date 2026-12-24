@@ -71,7 +71,7 @@ func (s *VisibilitySystem) updatePlayerVisibility(p *world.PlayerInfo) {
 
 		if _, known := p.Known.Players[other.CharID]; !known {
 			// 新進入視野
-			handler.SendPutObject(p.Session, other)
+			handler.ShowPlayer(p, other, s.world)
 			p.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
 
 			// 同步毒/詛咒色調（讓新進入視野的玩家看到正確的中毒視覺）

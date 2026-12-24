@@ -207,7 +207,7 @@ func rejectMove(sess *net.Session, player *world.PlayerInfo, ws *world.State, de
 		if !player.CanSee(other) {
 			continue
 		}
-		SendPutObject(sess, other)
+		ShowPlayer(player, other, ws)
 		if player.Known != nil {
 			player.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
 		}

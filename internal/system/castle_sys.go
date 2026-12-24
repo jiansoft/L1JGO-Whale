@@ -258,10 +258,13 @@ func (s *CastleSystem) CheckInWarArea(castleID int32, x, y int32, mapID int16) b
 	return s.deps.Castles.CheckInWarAreaOrInner(castleID, x, y, mapID)
 }
 
+// maxPublicMoney 寶庫到這個金額後不再收稅（Java: L1Shop.payCastleTax）。
+const maxPublicMoney = 2_000_000_000
+
 // AddPublicMoney 增加城堡寶庫金額（用於稅收自動存入）。
 func (s *CastleSystem) AddPublicMoney(castleID int32, amount int64) {
 	ci := s.castles[castleID]
-	if ci == nil || amount <= 0 {
+	if ci == nil || amount <= 0 || ci.PublicMoney >= maxPublicMoney {
 		return
 	}
 	ci.PublicMoney += amount
@@ -286,6 +289,7 @@ func (s *CastleSystem) TransferCastle(castleID int32, newClanID int32) {
 		oldClan := s.deps.World.Clans.GetClan(ci.OwnerClanID)
 		if oldClan != nil {
 			oldClan.HasCastle = 0
+			handler.BroadcastCrown(oldClan, 0, s.deps.World)
 			if s.deps.ClanRepo != nil {
 				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 				defer cancel()
@@ -300,6 +304,7 @@ func (s *CastleSystem) TransferCastle(castleID int32, newClanID int32) {
 		newClan := s.deps.World.Clans.GetClan(newClanID)
 		if newClan != nil {
 			newClan.HasCastle = castleID
+			handler.BroadcastCrown(newClan, castleID, s.deps.World)
 			if s.deps.ClanRepo != nil {
 				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 				defer cancel()
@@ -394,6 +399,9 @@ func (s *CastleSystem) endWar(castleID int32, ci *handler.CastleInfo) {
 	// 清除戰爭旗
 	s.ClearWarFlags(castleID)
 
+	// 收掉皇冠，重新放上守護塔
+	s.resetTower(castleID)
+
 	// 重生投石車（Java: ServerWarExecutor — 攻城結束後重新生成滿血投石車）
 	s.ClearCatapults(castleID)
 	s.SpawnCatapults(castleID)
@@ -442,7 +450,8 @@ func (s *CastleSystem) distributeWarGifts(castleID int32, ci *handler.CastleInfo
 	}
 }
 
-// teleportNonClanPlayers 將城區內非城盟玩家傳送出城。
+// teleportNonClanPlayers 把城區與內城裡不是城盟的人請到附近的村莊，GM 不受影響
+// （Java: WarTimeController.checkWarTime、L1CrownInstance.onAction）。
 func (s *CastleSystem) teleportNonClanPlayers(castleID int32, ci *handler.CastleInfo) {
 	if s.deps.Castles == nil || s.deps.World == nil {
 		return
@@ -452,21 +461,27 @@ func (s *CastleSystem) teleportNonClanPlayers(castleID int32, ci *handler.Castle
 		return
 	}
 
-	// 傳送目標座標（城區外）
-	tx := castleCfg.WarArea.X1 - 5
-	ty := castleCfg.WarArea.Y1 - 5
-	tmap := castleCfg.WarArea.Map
-
 	s.deps.World.AllPlayers(func(player *world.PlayerInfo) {
-		if !s.deps.Castles.CheckInWarArea(castleID, player.X, player.Y, player.MapID) {
+		if player.Dead || player.IsGM() || !s.deps.Castles.CheckInWarAreaOrInner(castleID, player.X, player.Y, player.MapID) {
 			return
 		}
 		// 城盟成員不傳送
 		if ci.OwnerClanID != 0 && player.ClanID == ci.OwnerClanID {
 			return
 		}
-		handler.TeleportPlayer(player.Session, player, tx, ty, tmap, 5, s.deps)
+		handler.CancelTradeIfActive(player, s.deps)
+		x, y, mapID := s.returnPoint(castleCfg)
+		handler.TeleportPlayer(player.Session, player, x, y, mapID, 5, s.deps)
 	})
+}
+
+// returnPoint 隨機挑一個離開城堡後的落點。
+func (s *CastleSystem) returnPoint(castle *data.CastleConfig) (x, y int32, mapID int16) {
+	if len(castle.Getback) == 0 {
+		return townReturn(s.deps, castle.GetbackTown)
+	}
+	loc := castle.Getback[world.RandInt(len(castle.Getback))]
+	return loc.X, loc.Y, loc.Map
 }
 
 // repairCastleGates 修復城堡所有城門。
@@ -512,11 +527,61 @@ func (s *CastleWarTickSystem) Update(dt time.Duration) {
 
 // --- 戰場實體管理 ---
 
+const (
+	guardianTower int32 = 81111 // 守護者之塔
+	adenMainTower int32 = 81189 // 亞丁城的主塔
+	adenSubTower  int32 = 81190 // 亞丁城四座子塔的第一座，後面三座編號相連
+	adenCastle    int32 = 7
+)
+
+func isSubTower(npcID int32) bool { return npcID >= adenSubTower && npcID < adenSubTower+4 }
+
+// resetTower 收掉城堡裡的皇冠與守護塔（包括已經倒下的），在原位重新放上滿血的塔。
+// 塔倒下後不會自己重生，不重放的話下一場攻城戰就沒有塔可打（Java: L1WarSpawn.SpawnTower）。
+func (s *CastleSystem) resetTower(castleID int32) {
+	if s.deps.Castles == nil || s.deps.Npcs == nil {
+		return
+	}
+	castle := s.deps.Castles.Get(castleID)
+	if castle == nil {
+		return
+	}
+	for _, npc := range slices.Clone(s.deps.World.NpcList()) {
+		if (npc.Impl != "L1Tower" && npc.Impl != "L1Crown") ||
+			!s.deps.Castles.CheckInWarAreaOrInner(castleID, npc.X, npc.Y, npc.MapID) {
+			continue
+		}
+		if npc.Dead {
+			s.deps.World.NpcCorpseCleanup(npc)
+		}
+		s.deps.World.RemoveNpc(npc.ID)
+	}
+	mainTower := guardianTower
+	if castleID == adenCastle {
+		mainTower = adenMainTower
+	}
+	s.spawnTower(mainTower, castle.Tower.X, castle.Tower.Y, castle.Tower.Map)
+	for i, sub := range castle.SubTowers {
+		s.spawnTower(adenSubTower+int32(i), sub.X, sub.Y, sub.Map)
+	}
+}
+
+func (s *CastleSystem) spawnTower(npcID, x, y int32, mapID int16) {
+	tmpl := s.deps.Npcs.Get(npcID)
+	if tmpl == nil {
+		return
+	}
+	s.deps.World.AddNpc(world.NewNpc(tmpl, x, y, mapID, 0, s.deps.SprTable))
+	if s.deps.MapData != nil {
+		s.deps.MapData.SetImpassable(mapID, x, y, true)
+	}
+}
+
 // OnTowerDeath 守護塔被摧毀 → 在塔座標生成王冠（NPC 81125）。
 // Java: L1TowerInstance.Death → L1WarSpawn.SpawnCrown
 func (s *CastleSystem) OnTowerDeath(npc *world.NpcInfo) {
-	// 亞丁子塔（81190-81193）不生成王冠
-	if npc.NpcID >= 81190 && npc.NpcID <= 81193 {
+	// 亞丁子塔不生成王冠
+	if isSubTower(npc.NpcID) {
 		return
 	}
 
@@ -647,6 +712,9 @@ func (s *CastleSystem) HandleCrownClick(sess *net.Session, player *world.PlayerI
 	handler.BroadcastPacketBoxWar(s.deps.World, 3, castleID) // MSG_WAR_INITIATIVE
 	handler.BroadcastPacketBoxWar(s.deps.World, 4, castleID) // MSG_WAR_OCCUPY
 
+	// 重新放上守護塔，其他血盟才能繼續搶
+	s.resetTower(castleID)
+
 	// 修復城門
 	s.repairCastleGates(castleID)
 
@@ -689,12 +757,12 @@ func (s *CastleSystem) CanDamageTower(player *world.PlayerInfo, npc *world.NpcIn
 		}
 	}
 
-	// 亞丁城主塔（81189）：4 座子塔（81190～81193）至少倒下 3 座才可攻擊
-	// （Java L1TowerInstance.receiveDamage：subTowerDeadCount < 3 時不受傷害）。
-	if npc.NpcID == 81189 {
+	// 亞丁城主塔：4 座子塔至少倒下 3 座才可攻擊（Java L1TowerInstance.receiveDamage）。
+	// 看城堡而不看編號，因為開機時放的主塔用的是一般守護塔的編號。
+	if castleID == adenCastle && !isSubTower(npc.NpcID) {
 		alive := 0
 		for _, n := range s.deps.World.NpcList() {
-			if n.NpcID >= 81190 && n.NpcID <= 81193 && !n.Dead {
+			if isSubTower(n.NpcID) && !n.Dead {
 				alive++
 			}
 		}

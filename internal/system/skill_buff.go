@@ -413,7 +413,7 @@ func (s *SkillSystem) sendPlayerReappearToVisible(player *world.PlayerInfo) {
 		if viewer.CharID == player.CharID {
 			continue
 		}
-		handler.SendPutObject(viewer.Session, player)
+		handler.ShowPlayer(viewer, player, s.deps.World)
 	}
 }
 

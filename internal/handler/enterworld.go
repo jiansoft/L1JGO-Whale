@@ -275,11 +275,11 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	nearby := deps.World.GetNearbyPlayersInShow(ch.X, ch.Y, ch.MapID, sess.ID, player.ShowID)
 	for _, other := range nearby {
 		if player.CanSee(other) {
-			SendPutObject(sess, other)
+			ShowPlayer(player, other, deps.World)
 			player.Known.Players[other.CharID] = world.KnownPos{X: other.X, Y: other.Y}
 		}
 		if other.CanSee(player) {
-			SendPutObject(other.Session, player)
+			ShowPlayer(other, player, deps.World)
 		}
 	}
 
@@ -368,11 +368,8 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	sendLight(sess, player.CharID, player.LightSize)
 
 	// 城主皇冠標誌（Java: C_LoginToServer → S_CastleMaster）
-	if player.ClanID > 0 && deps.Castle != nil {
-		clan := deps.World.Clans.GetClan(player.ClanID)
-		if clan != nil && clan.HasCastle > 0 {
-			SendCastleMaster(sess, clan.HasCastle, player.CharID)
-		}
+	if castleID := lordCastle(player, deps.World); castleID != 0 {
+		SendCastleMaster(sess, castleID, player.CharID)
 	}
 
 	// 攻城戰進行中通知（Java: C_LoginToServer → L1War.checkCastleWar）

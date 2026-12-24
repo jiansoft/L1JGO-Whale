@@ -26,16 +26,18 @@ func NewShopSystem(deps *handler.Deps) *ShopSystem {
 // warTaxRate 是所有商店固定收取的戰爭稅（百分比）。
 const warTaxRate = 15
 
-// castleTax 回傳商人所屬的城堡與稅率，不屬於任何城堡時都是 0。
+// castleTax 回傳商人向哪座城堡繳稅與稅率，不用繳時都是 0。
+// 看的是商人屬於哪個村莊，不是站在哪裡：商店都在村莊，不在城堡範圍內（Java: L1CastleLocation.getCastleIdByNpcid）。
 func (s *ShopSystem) castleTax(npc *world.NpcInfo) (castleID, rate int32) {
-	if s.deps.Castle == nil || npc == nil {
+	if s.deps.Castle == nil || s.deps.Castles == nil || npc == nil {
 		return 0, 0
 	}
-	castleID = s.deps.Castle.GetCastleIDByNpcLocation(npc.X, npc.Y, npc.MapID)
-	if castleID > 0 {
-		rate = s.deps.Castle.GetTaxRate(castleID)
+	if town := s.deps.Towns.ByShop(npc.NpcID); town != nil {
+		castleID = s.deps.Castles.GetCastleIDByTown(town.ID)
+	} else {
+		castleID = s.deps.Castles.GetCastleIDByShop(npc.NpcID)
 	}
-	return castleID, rate
+	return castleID, s.deps.Castle.GetTaxRate(castleID)
 }
 
 // TaxRate implements handler.ShopManager：城堡稅、戰爭稅與村莊稅（含 2% 固定稅）的總和（Java: L1TaxCalculator.layTax）。

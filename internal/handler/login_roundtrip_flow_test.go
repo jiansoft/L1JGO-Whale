@@ -214,18 +214,31 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	deps.LoginRelocations = must[*data.LoginRelocationTable](t)(data.LoadLoginRelocationTable("../../data/yaml/getback_restart.yaml"))
 	boat := newRow("船客", func(r *persist.CharacterRow) { r.MapID, r.X, r.Y = 5, 32700, 32800 })
 	ghost := newRow("幽魂", func(r *persist.CharacterRow) { r.HP, r.Level, r.HighLevel, r.MapID = 0, 0, 0, 30000 })
-	// 有城的血盟成員；身邊有門與地面魔法
-	ws.Clans.AddClan(&world.ClanInfo{ClanID: 777, ClanName: "城主盟", LeaderID: 1, HasCastle: 4, Members: map[int32]*world.ClanMember{}})
+	// 有城的血盟：盟主與一般成員；身邊有門與地面魔法
 	lord := newRow("城主", func(r *persist.CharacterRow) {
-		r.ClanID, r.ClanName, r.ClanRank, r.X, r.Y = 777, "城主盟", 10, 33500, 32800
+		r.ClassType, r.ClanID, r.ClanName, r.ClanRank, r.X, r.Y = 0, 777, "城主盟", 10, 33500, 32800
 	})
+	knight := newRow("盟友", func(r *persist.CharacterRow) {
+		r.ClassType, r.ClanID, r.ClanName, r.X, r.Y = 1, 777, "城主盟", 33503, 32800
+	})
+	ws.Clans.AddClan(&world.ClanInfo{ClanID: 777, ClanName: "城主盟", LeaderID: lord.ID, HasCastle: 4, Members: map[int32]*world.ClanMember{}})
 	ws.AddDoor(&world.DoorInfo{ID: 9_200_001, X: 33501, Y: 32800, MapID: 4, OpenStatus: world.DoorActionClose})
 	ws.AddGroundEffect(&world.GroundEffect{ID: 9_200_002, X: 33502, Y: 32800, MapID: 4})
-	for i, c := range []*persist.CharacterRow{boat, ghost, lord} {
+	seen := map[string][][]byte{}
+	for i, c := range []*persist.CharacterRow{boat, ghost, lord, knight} {
 		s := newSession(t, uint64(20+i))
 		s.AccountName = "acc"
 		handler.HandleEnterWorld(s, request(c.Name), deps)
-		drain(s)
+		seen[c.Name] = drain(s)
+	}
+	crown := func(p *persist.CharacterRow) []byte { return append([]byte{4}, le32(p.ID)...) }
+	for _, who := range []*persist.CharacterRow{lord, knight} { // 城主自己與旁邊的盟友都看得到皇冠
+		if !contains(seen[who.Name], packet.S_OPCODE_CASTLEMASTER, crown(lord)) {
+			t.Errorf("%s 登入後看不到城主的皇冠", who.Name)
+		}
+	}
+	if contains(seen[knight.Name], packet.S_OPCODE_CASTLEMASTER, crown(knight)) {
+		t.Error("一般盟友頭上不該有皇冠")
 	}
 	b := ws.GetByCharID(boat.ID)
 	if b == nil || b.MapID != 0 {
