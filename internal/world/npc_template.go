@@ -147,8 +147,10 @@ func (n *NpcInfo) TickRegen() {
 }
 
 // StrongerAtNight 回報怪物在夜晚普攻是否比較痛（Java: isUndeadDamage）。
-func (n *NpcInfo) StrongerAtNight() bool {
-	switch n.UndeadType {
+func (n *NpcInfo) StrongerAtNight() bool { return strongerAtNight(n.UndeadType) }
+
+func strongerAtNight(undead int16) bool {
+	switch undead {
 	case data.UndeadNormal, data.UndeadBoss, data.UndeadNoWeakness:
 		return true
 	}

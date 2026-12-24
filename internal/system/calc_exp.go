@@ -49,34 +49,23 @@ func (a *expAcquirer) owner() *world.PlayerInfo {
 	return a.master
 }
 
-// collectExpAcquirers 從仇恨列表整理出分經驗的對象。寵物、召喚獸的仇恨已算進主人，這裡把它拆出來。
+// collectExpAcquirers 從仇恨列表整理出分經驗的對象。
 func collectExpAcquirers(npc *world.NpcInfo, killer *world.PlayerInfo, ws *world.State) []*expAcquirer {
 	var list []*expAcquirer
-	fromCompanions := map[uint64]int64{}
-	for id, hate := range npc.CompanionHate {
-		var master *world.PlayerInfo
-		var pet *world.PetInfo
-		alive := false
-		if p := ws.GetPet(id); p != nil {
-			master, pet, alive = ws.GetByCharID(p.OwnerCharID), p, !p.Dead
-		} else if s := ws.GetSummon(id); s != nil {
-			master, alive = ws.GetByCharID(s.OwnerCharID), !s.Dead
-		}
-		if master == nil {
+	for id, c := range npc.CompanionHate {
+		master := ws.GetByCharID(c.Owner)
+		pet := ws.GetPet(id)
+		if master == nil || findCompanion(ws, id) == nil {
 			continue
 		}
-		fromCompanions[master.SessionID] += int64(hate)
-		if alive && hate > 0 {
-			list = append(list, &expAcquirer{pet: pet, master: master, hate: int64(hate)})
-		}
+		list = append(list, &expAcquirer{pet: pet, master: master, hate: int64(c.Hate)})
 	}
 	for sid, hate := range npc.HateList {
 		p := ws.GetBySession(sid)
-		own := int64(hate) - fromCompanions[sid]
-		if p == nil || p.Dead || own <= 0 {
+		if p == nil || p.Dead || hate <= 0 {
 			continue
 		}
-		list = append(list, &expAcquirer{player: p, hate: own})
+		list = append(list, &expAcquirer{player: p, hate: int64(hate)})
 	}
 	if len(list) == 0 && killer != nil && !killer.Dead {
 		// 沒有記到仇恨的擊殺（例如毒、反擊）：整份給擊殺者

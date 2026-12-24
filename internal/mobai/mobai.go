@@ -296,7 +296,7 @@ func buildCommand(sk MobSkillEntry) AICommand {
 	case sk.Type == 16 && sk.SummonID > 0: // SpawnEffect
 		return AICommand{Type: "spawn_effect", ActNo: sk.ActNo, SkillType: sk.Type, ActID: sk.ActID, Leverage: sk.Leverage, SummonID: sk.SummonID, ReuseDelay: sk.ReuseDelay}
 	case sk.Type == 3 && sk.SummonID > 0: // 召喚
-		return AICommand{Type: "summon", ActNo: sk.ActNo, SkillType: sk.Type, SkillID: sk.SkillID, GfxID: sk.GfxID, SummonID: sk.SummonID, SummonMin: sk.SummonMin, SummonMax: sk.SummonMax, ReuseDelay: sk.ReuseDelay}
+		return AICommand{Type: "summon", ActNo: sk.ActNo, SkillType: sk.Type, SkillID: sk.SkillID, ActID: sk.ActID, GfxID: sk.GfxID, SummonID: sk.SummonID, SummonMin: sk.SummonMin, SummonMax: sk.SummonMax, ReuseDelay: sk.ReuseDelay}
 	case sk.Type == 4 && sk.PolyID > 0: // 群體變形（poly）
 		return AICommand{Type: "poly", ActNo: sk.ActNo, SkillType: sk.Type, ActID: sk.ActID, PolyID: sk.PolyID, ReuseDelay: sk.ReuseDelay}
 	}

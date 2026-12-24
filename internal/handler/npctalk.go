@@ -14,7 +14,7 @@ func HandleNpcTalk(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// Check if target is a summon — show summon control menu
 	if sum := deps.World.GetSummon(objID); sum != nil {
 		player := deps.World.GetBySession(sess.ID)
-		if player != nil && sum.OwnerCharID == player.CharID {
+		if player != nil && sum.OwnerCharID == player.CharID && !sum.Dead {
 			sendSummonMenu(sess, sum)
 		}
 		return

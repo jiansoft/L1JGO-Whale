@@ -22,7 +22,7 @@ func TestNpcHelpersHandleMissingParticipants(t *testing.T) {
 	if got := nearbyNpcViewersFromState(nil, npc, 0, 0, 1); got != nil {
 		t.Error("沒有世界沒有觀看者")
 	}
-	if got := ai.npcPhysicalSkillAreaTargetsLikeJava(npc, p, 1, 0); got != nil {
+	if got := ai.npcPhysicalSkillAreaTargetsLikeJava(npc, 1, 0); got != nil {
 		t.Error("範圍高度為零沒有目標")
 	}
 	if ai.npcHasMoveDirectionToTargetLikeJava(nil, p) || ai.npcHasMoveDirectionToTargetLikeJava(npc, nil) {

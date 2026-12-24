@@ -396,7 +396,7 @@ func sendPetInventory(sess *net.Session, pet *world.PetInfo) {
 		w.WriteS(item.Name) // display name
 	}
 
-	w.WriteC(byte(-pet.AC)) // pet AC value (displayed as positive)
+	w.WriteC(byte(pet.AC)) // 寵物防禦
 	sess.Send(w.Bytes())
 }
 
@@ -408,7 +408,7 @@ func sendPetEquipUpdate(sess *net.Session, pet *world.PetInfo, equipMode byte, e
 	w.WriteC(equipMode) // equipment type/mode
 	w.WriteD(pet.ID)    // pet object ID
 	w.WriteC(equipStatus)
-	w.WriteC(byte(-pet.AC)) // pet AC
+	w.WriteC(byte(pet.AC)) // 寵物防禦
 	sess.Send(w.Bytes())
 }
 

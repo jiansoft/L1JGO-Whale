@@ -76,7 +76,7 @@ func TestCompanionAIAcrossCommandsAndTargets(t *testing.T) {
 			pet := &world.PetInfo{
 				ID: world.NextNpcID(), OwnerCharID: who.CharID, NpcID: highWolf, Name: "狗", Level: int16(1 + r.IntN(50)),
 				HP: int32(1 + r.IntN(300)), MaxHP: 300, X: sweepX - int32(i), Y: sweepY + int32(r.IntN(12)), MapID: sweepMap,
-				Status: world.PetStatus(1 + r.IntN(7)), AtkDmg: int32(r.IntN(3) * 60), Ranged: int16(1 + r.IntN(2)*8),
+				Status: world.PetStatus(1 + r.IntN(7)), Ranged: int16(1 + r.IntN(2)*8),
 				STR: int16(r.IntN(40)), DEX: int16(r.IntN(40)), AggroTarget: target(),
 			}
 			if r.IntN(3) == 0 {

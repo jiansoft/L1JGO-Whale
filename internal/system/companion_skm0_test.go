@@ -96,7 +96,7 @@ func TestCompanionPetAttackNpcIceLanceBlocksDamageLikeJava(t *testing.T) {
 		HP:          500,
 		MaxHP:       500,
 		Level:       50,
-		AtkDmg:      80,
+		STR:         80,
 		Ranged:      1,
 		AggroTarget: npc.ID,
 	}

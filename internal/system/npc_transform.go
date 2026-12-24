@@ -66,11 +66,11 @@ const (
 
 // npcTeleportToTarget 讓會瞬移的怪物跳到打不到的目標身邊（Java: L1NpcInstance.onTarget、nearTeleport）。
 // 第一次在 4～14 格就會跳；之後要在 7～14 格、魔力夠，而且每走一步只有兩成機率。
-func (s *NpcAISystem) npcTeleportToTarget(npc *world.NpcInfo, target *world.PlayerInfo) bool {
+func (s *NpcAISystem) npcTeleportToTarget(npc *world.NpcInfo, targetX, targetY int32) bool {
 	if !npc.Behavior.Teleports || npc.MoveSpeed <= 0 || npc.MoveTimer > 0 || npc.AttackTimer > 0 || s.deps.MapData == nil {
 		return false
 	}
-	dist := chebyshev32(npc.X, npc.Y, target.X, target.Y)
+	dist := chebyshev32(npc.X, npc.Y, targetX, targetY)
 	if dist <= int32(npc.Ranged) || dist >= 15 {
 		return false
 	}
@@ -82,12 +82,12 @@ func (s *NpcAISystem) npcTeleportToTarget(npc *world.NpcInfo, target *world.Play
 	start := world.RandInt(8)
 	for i := range 8 {
 		h := (start + i) % 8
-		x, y := target.X+npcHeadingDX[h], target.Y+npcHeadingDY[h]
+		x, y := targetX+npcHeadingDX[h], targetY+npcHeadingDY[h]
 		if !s.deps.MapData.IsPassablePoint(npc.MapID, x, y) || s.world.OccupantAt(x, y, npc.MapID) > 0 {
 			continue
 		}
 		handler.BroadcastToPlayers(s.npcNearbyPlayersLikeJava(npc), handler.BuildSkillEffect(npc.ID, npcTeleportGfx))
-		s.npcTeleport(npc, npc.MapID, x, y, calcNpcHeading(x, y, target.X, target.Y))
+		s.npcTeleport(npc, npc.MapID, x, y, calcNpcHeading(x, y, targetX, targetY))
 		npc.MP = max(npc.MP-npcTeleportCost, 0)
 		npc.Teleported = true
 		npc.MoveTimer = calcNpcMoveTicks(npc)

@@ -236,7 +236,6 @@ func (s *PetMatchSystem) withdrawPet(sess *net.Session, player *world.PlayerInfo
 		ID:          world.NextNpcID(),
 		OwnerCharID: player.CharID,
 		ItemObjID:   amuletObjID,
-		NpcID:       petRow.NpcID,
 		Name:        petRow.Name,
 		Level:       petRow.Level,
 		HP:          maxHP,
@@ -245,23 +244,14 @@ func (s *PetMatchSystem) withdrawPet(sess *net.Session, player *world.PlayerInfo
 		MaxMP:       maxMP,
 		Exp:         petRow.Exp,
 		Lawful:      petRow.Lawful,
-		GfxID:       tmpl.GfxID,
-		NameID:      tmpl.NameID,
-		MoveSpeed:   tmpl.PassiveSpeed,
 		X:           player.X + int32(world.RandInt(3)) - 1,
 		Y:           player.Y + int32(world.RandInt(3)) - 1,
 		MapID:       player.MapID,
 		ShowID:      player.ShowID,
 		Heading:     player.Heading,
 		Status:      world.PetStatusRest,
-		AC:          tmpl.AC,
-		STR:         tmpl.STR,
-		DEX:         tmpl.DEX,
-		MR:          tmpl.MR,
-		AtkDmg:      tmpl.HP / 4,
-		AtkSpeed:    tmpl.AtkSpeed,
-		Ranged:      tmpl.Ranged,
 	}
+	pet.UseTemplate(tmpl, s.deps.SprTable)
 
 	ws := s.deps.World
 	ws.AddPet(pet)

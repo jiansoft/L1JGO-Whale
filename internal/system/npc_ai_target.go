@@ -172,13 +172,15 @@ func mobSkillTriggerDistanceLikeJava(triggerRange int, distance int32) bool {
 }
 
 func npcSkillTargetInRangeLikeJava(npc *world.NpcInfo, target *world.PlayerInfo, skillRange int) bool {
-	if npc == nil || target == nil {
-		return false
-	}
+	return npc != nil && target != nil && skillReaches(npc.X, npc.Y, target.X, target.Y, skillRange)
+}
+
+// skillReaches 回報目標座標在不在技能距離內，-1 代表整個畫面。
+func skillReaches(x, y, targetX, targetY int32, skillRange int) bool {
 	if skillRange != -1 {
-		return chebyshev32(npc.X, npc.Y, target.X, target.Y) <= int32(skillRange)
+		return chebyshev32(x, y, targetX, targetY) <= int32(skillRange)
 	}
-	return npcTargetInScreenLikeJava(npc.X, npc.Y, target.X, target.Y)
+	return npcTargetInScreenLikeJava(x, y, targetX, targetY)
 }
 
 func npcSkillPlayerTargetAllowedLikeJava(npc *world.NpcInfo, target *world.PlayerInfo) bool {

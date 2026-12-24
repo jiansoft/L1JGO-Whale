@@ -608,12 +608,7 @@ func (s *InputSystem) cleanupCompanions(player *world.PlayerInfo) {
 
 	// Remove summons
 	for _, sum := range ws.GetSummonsByOwner(player.CharID) {
-		ws.RemoveSummon(sum.ID)
-		nearby := ws.GetNearbyPlayersInShow(sum.X, sum.Y, sum.MapID, 0, sum.ShowID)
-		for _, viewer := range nearby {
-			sendCompanionEffectPacket(viewer.Session, sum.ID, 169) // death sound
-			sendRemoveCompanionPacket(viewer.Session, sum.ID)
-		}
+		removeSummon(ws, sum)
 	}
 
 	// Remove dolls (no bonus reversal — player is leaving world)

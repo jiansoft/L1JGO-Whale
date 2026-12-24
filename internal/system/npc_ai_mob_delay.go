@@ -1,6 +1,7 @@
 package system
 
 import (
+	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -52,13 +53,47 @@ func recordNpcMobSkillReuseDelayLikeJava(npc *world.NpcInfo, actNo, skillType, r
 	}
 }
 
-func recordNpcSubMagicMobSkillSuccessLikeJava(npc *world.NpcInfo, cmd scripting.AICommand, used bool) {
+// recordMobSkillSuccess 在技能用成功後記下次數、技能冷卻與施法後的等待。
+func (s *NpcAISystem) recordMobSkillSuccess(npc *world.NpcInfo, cmd scripting.AICommand, used bool) {
 	if !used {
 		return
 	}
 	recordNpcMobSkillUseLikeJava(npc, cmd.ActNo)
 	recordNpcMobSkillReuseDelayLikeJava(npc, cmd.ActNo, cmd.SkillType, cmd.ReuseDelay)
-	setNpcSubMagicCooldown(npc)
+	s.setMobSkillCooldown(npc, cmd)
+}
+
+// setMobSkillCooldown 讓怪物等施法動作做完再行動；查不到動作長度時用模板的施法速度。
+func (s *NpcAISystem) setMobSkillCooldown(npc *world.NpcInfo, cmd scripting.AICommand) {
+	millis := skillMillis(s.deps, npc.GfxID, cmd)
+	switch {
+	case millis > 0:
+		setNpcMagicCooldown(npc, millis)
+	case cmd.Type != "skill":
+		setNpcSubMagicCooldown(npc)
+	case cmd.SkillType == 2:
+		s.setNpcMobSkillTypeTwoCooldownLikeJava(npc, cmd.SkillID)
+	default:
+		setNpcAtkCooldown(npc)
+	}
+}
+
+// skillMillis 是這個外型做技能動作的毫秒數，0 代表查不到（Java: L1MobSkillUse 的 _sleepTime）。
+// 種類 5 以上的範圍技能 l1j-tw 沒有，沿用模板的施法速度。
+func skillMillis(deps *handler.Deps, gfxID int32, cmd scripting.AICommand) int {
+	if deps == nil || deps.SprTable == nil || cmd.SkillType < 1 || cmd.SkillType > 4 {
+		return 0
+	}
+	actID := cmd.ActID
+	if actID == 0 && cmd.SkillType == 2 && deps.Skills != nil { // 魔法沒有指定動作時用技能本身的
+		if skill := deps.Skills.Get(int32(cmd.SkillID)); skill != nil {
+			actID = skill.ActionID
+		}
+	}
+	if actID == 0 {
+		return 0
+	}
+	return deps.SprTable.GetSprSpeed(int(gfxID), actID)
 }
 
 func npcMobSkillUsesTypeDelayLikeJava(skillType int) bool {

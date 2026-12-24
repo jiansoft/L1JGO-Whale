@@ -181,7 +181,7 @@ func TestMonsterTeleportsToTarget(t *testing.T) {
 		w.deps.World.UpdateNpcPosition(mob.ID, p.X+dist, p.Y, 0)
 		mob.MoveTimer, mob.AttackTimer, mob.MP = 0, 0, 100
 	}
-	jump := func() bool { return w.npcAI.npcTeleportToTarget(mob, p) }
+	jump := func() bool { return w.npcAI.npcTeleportToTarget(mob, p.X, p.Y) }
 
 	for _, dist := range []int32{1, 3, 15} {
 		if place(dist); jump() {

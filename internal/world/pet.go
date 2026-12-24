@@ -92,7 +92,7 @@ type PetInfo struct {
 	// Appearance (from NPC template)
 	GfxID     int32
 	NameID    string // client string table key (e.g. "$1554")
-	MoveSpeed int16  // move animation speed (0 = default)
+	MoveSpeed int16  // 0=普通、1=加速（綠色藥水）
 
 	X       int32
 	Y       int32
@@ -108,9 +108,13 @@ type PetInfo struct {
 	DEX      int16
 	CON      int16
 	MR       int16
-	AtkDmg   int32
 	AtkSpeed int16 // attack animation speed (ms, 0 = default)
 	Ranged   int16 // attack range (1 = melee, >1 = ranged)
+
+	BaseLevel       int16 // 模板的等級；寵物的傷害骰看這個，不看目前等級
+	DamageReduction int32 // 每次受到的物理傷害固定減少的點數
+	HPRegen         NpcRegen
+	MPRegen         NpcRegen
 
 	// Equipment bonuses (added on top of base stats)
 	HitByWeapon    int // hit modifier from equipped weapon

@@ -248,25 +248,6 @@ func (s *SummonSystem) ExecuteSummonMonster(sess *net.Session, player *world.Pla
 		sum := &world.SummonInfo{
 			ID:          world.NextNpcID(),
 			OwnerCharID: player.CharID,
-			NpcID:       npcID,
-			GfxID:       tmpl.GfxID,
-			NameID:      tmpl.NameID,
-			Name:        tmpl.Name,
-			Level:       tmpl.Level,
-			HP:          tmpl.HP,
-			MaxHP:       tmpl.HP,
-			MP:          tmpl.MP,
-			MaxMP:       tmpl.MP,
-			AC:          tmpl.AC,
-			STR:         tmpl.STR,
-			DEX:         tmpl.DEX,
-			MR:          tmpl.MR,
-			AtkDmg:      int32(tmpl.Level) + int32(tmpl.STR)/3,
-			AtkSpeed:    tmpl.AtkSpeed,
-			MoveSpd:     tmpl.PassiveSpeed,
-			Ranged:      tmpl.Ranged,
-			Lawful:      tmpl.Lawful,
-			Size:        tmpl.Size,
 			PetCost:     petCost,
 			X:           player.X + int32(world.RandInt(5)) - 2,
 			Y:           player.Y + int32(world.RandInt(5)) - 2,
@@ -277,6 +258,7 @@ func (s *SummonSystem) ExecuteSummonMonster(sess *net.Session, player *world.Pla
 			Tamed:       false,
 			TimerTicks:  3600 * 5, // 3600 秒 × 5 tick/秒 = 18000 ticks
 		}
+		sum.UseTemplate(tmpl, s.deps.SprTable)
 
 		ws.AddSummon(sum)
 
@@ -342,25 +324,6 @@ func (s *SummonSystem) ExecuteElementalSummon(sess *net.Session, player *world.P
 	sum := &world.SummonInfo{
 		ID:          world.NextNpcID(),
 		OwnerCharID: player.CharID,
-		NpcID:       npcID,
-		GfxID:       tmpl.GfxID,
-		NameID:      tmpl.NameID,
-		Name:        tmpl.Name,
-		Level:       tmpl.Level,
-		HP:          tmpl.HP,
-		MaxHP:       tmpl.HP,
-		MP:          tmpl.MP,
-		MaxMP:       tmpl.MP,
-		AC:          tmpl.AC,
-		STR:         tmpl.STR,
-		DEX:         tmpl.DEX,
-		MR:          tmpl.MR,
-		AtkDmg:      int32(tmpl.Level) + int32(tmpl.STR)/3,
-		AtkSpeed:    tmpl.AtkSpeed,
-		MoveSpd:     tmpl.PassiveSpeed,
-		Ranged:      tmpl.Ranged,
-		Lawful:      tmpl.Lawful,
-		Size:        tmpl.Size,
 		PetCost:     petCost,
 		X:           player.X + int32(world.RandInt(5)) - 2,
 		Y:           player.Y + int32(world.RandInt(5)) - 2,
@@ -371,6 +334,7 @@ func (s *SummonSystem) ExecuteElementalSummon(sess *net.Session, player *world.P
 		Tamed:       false,
 		TimerTicks:  3600 * 5,
 	}
+	sum.UseTemplate(tmpl, s.deps.SprTable)
 
 	s.deps.World.AddSummon(sum)
 	nearby := companionViewersAt(s.deps.World, sum.X, sum.Y, sum.MapID, sum.ShowID)
@@ -432,36 +396,40 @@ func (s *SummonSystem) ExecuteTamingMonster(sess *net.Session, player *world.Pla
 
 	// 從 NPC 建立召喚獸
 	sum := &world.SummonInfo{
-		ID:          world.NextNpcID(),
-		OwnerCharID: player.CharID,
-		NpcID:       npc.NpcID,
-		GfxID:       npc.GfxID,
-		NameID:      npc.NameID,
-		Name:        npc.Name,
-		Level:       npc.Level,
-		HP:          npc.HP,
-		MaxHP:       npc.MaxHP,
-		MP:          npc.MP,
-		MaxMP:       npc.MaxMP,
-		AC:          npc.AC,
-		STR:         npc.STR,
-		DEX:         npc.DEX,
-		MR:          npc.MR,
-		AtkDmg:      npc.AtkDmg,
-		AtkSpeed:    npc.AtkSpeed,
-		MoveSpd:     npc.MoveSpeed,
-		Ranged:      npc.Ranged,
-		Lawful:      npc.Lawful,
-		Size:        npc.Size,
-		PetCost:     6,
-		X:           npc.X,
-		Y:           npc.Y,
-		MapID:       npc.MapID,
-		ShowID:      player.ShowID,
-		Heading:     npc.Heading,
-		Status:      world.SummonRest, // 馴服的召喚獸預設休憩
-		Tamed:       true,
-		TimerTicks:  0, // 永久（馴服無計時器）
+		ID:              world.NextNpcID(),
+		OwnerCharID:     player.CharID,
+		NpcID:           npc.NpcID,
+		GfxID:           npc.GfxID,
+		NameID:          npc.NameID,
+		Name:            npc.Name,
+		Level:           npc.Level,
+		HP:              npc.HP,
+		MaxHP:           npc.MaxHP,
+		MP:              npc.MP,
+		MaxMP:           npc.MaxMP,
+		AC:              npc.AC,
+		STR:             npc.STR,
+		DEX:             npc.DEX,
+		MR:              npc.MR,
+		AtkDmg:          npc.AtkDmg,
+		DamageReduction: npc.DamageReduction,
+		StrongerAtNight: npc.StrongerAtNight(),
+		HPRegen:         npc.HPRegen,
+		MPRegen:         npc.MPRegen,
+		AtkSpeed:        npc.AtkSpeed,
+		MoveSpd:         npc.MoveSpeed,
+		Ranged:          npc.Ranged,
+		Lawful:          npc.Lawful,
+		Size:            npc.Size,
+		PetCost:         6,
+		X:               npc.X,
+		Y:               npc.Y,
+		MapID:           npc.MapID,
+		ShowID:          player.ShowID,
+		Heading:         npc.Heading,
+		Status:          world.SummonRest, // 馴服的召喚獸預設休憩
+		Tamed:           true,
+		TimerTicks:      0, // 永久（馴服無計時器）
 	}
 
 	// 移除原始 NPC + 解鎖格子
@@ -558,25 +526,6 @@ func (s *SummonSystem) ExecuteCreateZombie(sess *net.Session, player *world.Play
 	sum := &world.SummonInfo{
 		ID:          world.NextNpcID(),
 		OwnerCharID: player.CharID,
-		NpcID:       zombieNpcID,
-		GfxID:       tmpl.GfxID,
-		NameID:      tmpl.NameID,
-		Name:        tmpl.Name,
-		Level:       tmpl.Level,
-		HP:          tmpl.HP,
-		MaxHP:       tmpl.HP,
-		MP:          tmpl.MP,
-		MaxMP:       tmpl.MP,
-		AC:          tmpl.AC,
-		STR:         tmpl.STR,
-		DEX:         tmpl.DEX,
-		MR:          tmpl.MR,
-		AtkDmg:      int32(tmpl.Level) + int32(tmpl.STR)/3,
-		AtkSpeed:    tmpl.AtkSpeed,
-		MoveSpd:     tmpl.PassiveSpeed,
-		Ranged:      tmpl.Ranged,
-		Lawful:      tmpl.Lawful,
-		Size:        tmpl.Size,
 		PetCost:     6,
 		X:           npc.X,
 		Y:           npc.Y,
@@ -587,6 +536,7 @@ func (s *SummonSystem) ExecuteCreateZombie(sess *net.Session, player *world.Play
 		Tamed:       true,
 		TimerTicks:  0, // 永久
 	}
+	sum.UseTemplate(tmpl, s.deps.SprTable)
 
 	// 移除屍體
 	nearby := companionViewersAt(ws, npc.X, npc.Y, npc.MapID, npc.ShowID)
@@ -616,7 +566,7 @@ func (s *SummonSystem) ExecuteCreateZombie(sess *net.Session, player *world.Play
 func (s *SummonSystem) ExecuteReturnToNature(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, targetID int32) {
 	ws := s.deps.World
 	sum := ws.GetSummon(targetID)
-	if sum == nil {
+	if sum == nil || sum.Dead {
 		handler.SendServerMessage(sess, msgInvalidTarget)
 		return
 	}
@@ -717,13 +667,7 @@ func (s *SummonSystem) liberateSummon(sum *world.SummonInfo) {
 
 // killSummon 銷毀技能召喚的生物。
 func (s *SummonSystem) killSummon(sum *world.SummonInfo) {
-	ws := s.deps.World
-	ws.RemoveSummon(sum.ID)
-	nearby := companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID)
-	for _, viewer := range nearby {
-		handler.SendCompanionEffect(viewer.Session, sum.ID, 169) // 召喚獸消失音效
-		handler.SendRemoveObject(viewer.Session, sum.ID)
-	}
+	removeSummon(s.deps.World, sum)
 }
 
 // hasSummonRing 檢查玩家是否裝備召喚控制戒指。

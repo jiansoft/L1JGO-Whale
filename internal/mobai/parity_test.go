@@ -102,7 +102,7 @@ func randomContext(in luaparity.Inputs) AIContext {
 
 // javaSkillTrigger 回傳一份把舊 Lua 的技能觸發改成 Java 做法的腳本目錄（l1j-tw L1MobSkillUse.isSkillUseble）：
 // 每個技能一開始先擲 1~100（大於 trigger_random 就放棄），召喚與群體變形一定算可用，
-// 選出候選後不再擲第二次。這是與舊 Lua 唯一刻意不同的地方，其餘邏輯與亂數順序都要完全一致。
+// 選出候選後不再擲第二次。召喚也要帶動作編號，施法間隔才能照動作長度算。這是與舊 Lua 刻意不同的地方，其餘邏輯與亂數順序都要完全一致。
 func javaSkillTrigger(t *testing.T) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "legacy_lua", "default.lua"))
@@ -112,6 +112,7 @@ func javaSkillTrigger(t *testing.T) string {
 	src := strings.ReplaceAll(string(raw), "\r\n", "\n")
 	for _, r := range [][2]string{
 		{"        local ok = true\n        local usable = false\n", "        local ok = math.random(100) <= (sk.trigger_random or 0)\n        local usable = (sk.type == 3 or sk.type == 4)\n"},
+		{"            type = \"summon\",\n", "            type = \"summon\",\n            act_id = sk.act_id,\n"},
 		{"    local selected = candidates[math.random(#candidates)]\n    if selected.trigger_random <= 0 or selected.trigger_random > math.random(100) then\n        return nil\n    end\n    return selected.command\n", "    return candidates[math.random(#candidates)].command\n"},
 	} {
 		if strings.Count(src, r[0]) != 1 {

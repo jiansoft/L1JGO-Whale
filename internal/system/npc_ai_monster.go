@@ -1,6 +1,8 @@
 package system
 
 import (
+	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -62,9 +64,15 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 		// Java 行為：隱藏之谷等新手區整張地圖都是安全區域，怪物被打一定會反擊。
 	}
 
+	// 寵物或召喚獸打得比玩家兇時，改打牠們
+	foe := s.companionTarget(npc)
+	if foe != nil {
+		target = nil
+	}
+
 	// 沒有目標就找附近會主動攻擊的玩家
 	var nearbyPlayers []*world.PlayerInfo
-	if target == nil {
+	if target == nil && foe == nil {
 		nearbyPlayers = s.npcNearbyPlayersLikeJava(npc)
 		bestDist := int32(999)
 		for _, p := range nearbyPlayers {
@@ -89,9 +97,11 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 		}
 	}
 
-	s.updateMimic(npc, target)
+	if foe == nil {
+		s.updateMimic(npc, target)
+	}
 
-	if target == nil {
+	if target == nil && foe == nil {
 		// 附近無玩家 → 回家 + 跳過 Lua
 		if len(nearbyPlayers) == 0 {
 			// 無目標 + 無附近玩家 → 傳送回出生點
@@ -106,28 +116,32 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 		if s.tickNpcPickup(npc) {
 			return
 		}
-	} else {
-		npc.PickupID = 0
-		if s.npcTeleportToTarget(npc, target) {
-			return
-		}
 	}
 
 	// --- Build AIContext for Lua ---
 	targetDist := int32(0)
 	targetID, targetAC, targetLevel := 0, 0, 0
 	targetX, targetY := int32(0), int32(0)
-	if target != nil {
-		targetDist = chebyshev32(npc.X, npc.Y, target.X, target.Y)
-		targetID = int(target.CharID)
-		targetAC = int(target.AC)
-		targetLevel = int(target.Level)
-		targetX = target.X
-		targetY = target.Y
+	canUseMobSkill := false
+	switch {
+	case target != nil:
+		targetID, targetAC, targetLevel = int(target.CharID), int(target.AC), int(target.Level)
+		targetX, targetY = target.X, target.Y
+		canUseMobSkill = s.npcCanUseMobSkillAgainstTargetLikeJava(npc, target)
+	case foe != nil:
+		targetID, targetAC, targetLevel = int(foe.id), foe.ac, int(foe.level)
+		targetX, targetY = foe.x, foe.y
+		canUseMobSkill = s.npcSeesPoint(npc, foe.x, foe.y)
+	}
+	if targetID != 0 {
+		npc.PickupID = 0
+		if s.npcTeleportToTarget(npc, targetX, targetY) {
+			return
+		}
+		targetDist = chebyshev32(npc.X, npc.Y, targetX, targetY)
 	}
 
 	spawnDist := chebyshev32(npc.X, npc.Y, npc.SpawnX, npc.SpawnY)
-	canUseMobSkill := s.npcCanUseMobSkillAgainstTargetLikeJava(npc, target)
 
 	// Convert mob skills to Lua entries
 	var mobSkills []scripting.MobSkillEntry
@@ -159,31 +173,9 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 						triggerCompanionHP = 0
 					}
 				}
-				mobSkills = append(mobSkills, scripting.MobSkillEntry{
-					ActNo:              sk.ActNo,
-					SkillID:            sk.SkillID,
-					Type:               sk.Type,
-					MpConsume:          sk.MpConsume,
-					TriggerRandom:      sk.TriggerRandom,
-					TriggerHP:          sk.TriggerHP,
-					TriggerCompanionHP: triggerCompanionHP,
-					TriggerRange:       sk.TriggerRange,
-					TriggerCount:       sk.TriggerCount,
-					ReuseDelay:         sk.ReuseDelay,
-					TargetDist:         int(skillTargetDist),
-					Range:              sk.Range,
-					AreaWidth:          sk.AreaWidth,
-					AreaHeight:         sk.AreaHeight,
-					ActID:              sk.ActID,
-					GfxID:              sk.GfxID,
-					Leverage:           sk.Leverage,
-					ChangeTarget:       sk.ChangeTarget,
-					CompanionTargetID:  companionTargetID,
-					SummonID:           sk.SummonID,
-					SummonMin:          sk.SummonMin,
-					SummonMax:          sk.SummonMax,
-					PolyID:             sk.PolyID,
-				})
+				entry := mobSkillEntry(sk, int(skillTargetDist))
+				entry.TriggerCompanionHP, entry.CompanionTargetID = triggerCompanionHP, companionTargetID
+				mobSkills = append(mobSkills, entry)
 			}
 		}
 	}
@@ -221,6 +213,9 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 
 	// --- Execute commands ---
 	for _, cmd := range cmds {
+		if foe != nil && s.actOnCompanion(npc, foe, cmd) {
+			continue
+		}
 		switch cmd.Type {
 		case "attack":
 			if target != nil {
@@ -242,101 +237,103 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 			} else if cmd.ChangeTarget == 2 {
 				// 自我施法（治療/加速等）
 				used = s.executeNpcSelfSkill(npc, cmd.SkillID, cmd.GfxID, cmd.Leverage)
-			} else if target != nil {
+			} else {
 				skillTarget := target
 				if cmd.ChangeTarget == 3 {
 					skillTarget = s.npcRandomMobSkillTargetLikeJava(npc, target, cmd.TriggerRange)
 				}
-				if cmd.SkillType == 1 {
+				switch {
+				case skillTarget != nil && cmd.SkillType == 1:
 					used = s.executeNpcPhysicalSkill(npc, skillTarget, cmd.ActID, cmd.GfxID, cmd.Leverage, cmd.Range, cmd.AreaWidth, cmd.AreaHeight)
-				} else {
+				case skillTarget != nil:
 					used = s.executeNpcSkill(npc, skillTarget, cmd.SkillID, cmd.ActID, cmd.GfxID, cmd.Leverage)
+				case foe != nil:
+					used = s.useSkillOnCompanion(npc, foe, cmd)
 				}
 			}
-			if used {
-				recordNpcMobSkillUseLikeJava(npc, cmd.ActNo)
-				recordNpcMobSkillReuseDelayLikeJava(npc, cmd.ActNo, cmd.SkillType, cmd.ReuseDelay)
-				if cmd.SkillType == 2 {
-					s.setNpcMobSkillTypeTwoCooldownLikeJava(npc, cmd.SkillID)
-				} else {
-					setNpcAtkCooldown(npc)
-				}
+			s.recordMobSkillSuccess(npc, cmd, used)
+			if !used && foe != nil {
+				s.npcAttackCompanion(npc, foe)
 			}
 		case "summon":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcSummon(npc, cmd.SummonID, cmd.SummonMin, cmd.SummonMax, cmd.GfxID))
+			used := s.executeNpcSummon(npc, cmd.SummonID, cmd.SummonMin, cmd.SummonMax, cmd.GfxID)
+			if used && cmd.ActID > 0 {
+				handler.BroadcastToPlayers(s.npcNearbyPlayersLikeJava(npc), handler.BuildActionGfx(npc.ID, byte(cmd.ActID)))
+			}
+			s.recordMobSkillSuccess(npc, cmd, used)
 		case "poly":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcPolyLikeJava(npc, cmd.PolyID, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcPolyLikeJava(npc, cmd.PolyID, cmd.ActID))
 		case "area_shock_stun":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaShockStun(npc, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaShockStun(npc, cmd.ActID))
 		case "area_silence":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaSilenceLikeJava(npc, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaSilenceLikeJava(npc, cmd.ActID))
 		case "area_cancellation":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaCancellationLikeJava(npc, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaCancellationLikeJava(npc, cmd.ActID))
 		case "area_weapon_break":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaWeaponBreakLikeJava(npc, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaWeaponBreakLikeJava(npc, cmd.ActID))
 		case "area_potion_turn_to_damage":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaPotionTurnToDamageLikeJava(npc, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaPotionTurnToDamageLikeJava(npc, cmd.ActID))
 		case "area_pollute_water_wave":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaPolluteWaterWaveLikeJava(npc, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaPolluteWaterWaveLikeJava(npc, cmd.ActID))
 		case "area_heal_turn_to_damage":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaHealTurnToDamageLikeJava(npc, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaHealTurnToDamageLikeJava(npc, cmd.ActID))
 		case "area_wind_shackle":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaWindShackleLikeJava(npc, cmd.ActID, cmd.GfxID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaWindShackleLikeJava(npc, cmd.ActID, cmd.GfxID))
 		case "area_debuff":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaDebuffLikeJava(npc, cmd.SkillID, cmd.Leverage, cmd.ActID, cmd.GfxID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaDebuffLikeJava(npc, cmd.SkillID, cmd.Leverage, cmd.ActID, cmd.GfxID))
 		case "area_decay_potion":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaDecayPotionLikeJava(npc, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaDecayPotionLikeJava(npc, cmd.ActID))
 		case "area_poison":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaPoisonLikeJava(npc, cmd.SummonID, cmd.Leverage, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaPoisonLikeJava(npc, cmd.SummonID, cmd.Leverage, cmd.ActID))
 		case "spawn_effect":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcSpawnEffectLikeJava(npc, cmd.SummonID, cmd.Leverage, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcSpawnEffectLikeJava(npc, cmd.SummonID, cmd.Leverage, cmd.ActID))
 		case "area_curse_paralyze":
 			if !canUseMobSkill {
 				continue
 			}
-			recordNpcSubMagicMobSkillSuccessLikeJava(npc, cmd, s.executeNpcAreaCurseParalyzeLikeJava(npc, cmd.ActID))
+			s.recordMobSkillSuccess(npc, cmd, s.executeNpcAreaCurseParalyzeLikeJava(npc, cmd.ActID))
 		case "flee":
 			if target != nil {
 				npcFleeFrom(s.world, npc, target.X, target.Y, s.deps.MapData)
@@ -352,5 +349,33 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 		case "lose_aggro":
 			npc.AggroTarget = 0
 		}
+	}
+}
+
+// mobSkillEntry 把技能表的一筆資料轉成 AI 決策用的格式。
+func mobSkillEntry(sk data.MobSkill, targetDist int) scripting.MobSkillEntry {
+	return scripting.MobSkillEntry{
+		ActNo:              sk.ActNo,
+		SkillID:            sk.SkillID,
+		Type:               sk.Type,
+		MpConsume:          sk.MpConsume,
+		TriggerRandom:      sk.TriggerRandom,
+		TriggerHP:          sk.TriggerHP,
+		TriggerCompanionHP: sk.TriggerCompanionHP,
+		TriggerRange:       sk.TriggerRange,
+		TriggerCount:       sk.TriggerCount,
+		ReuseDelay:         sk.ReuseDelay,
+		TargetDist:         targetDist,
+		Range:              sk.Range,
+		AreaWidth:          sk.AreaWidth,
+		AreaHeight:         sk.AreaHeight,
+		ActID:              sk.ActID,
+		GfxID:              sk.GfxID,
+		Leverage:           sk.Leverage,
+		ChangeTarget:       sk.ChangeTarget,
+		SummonID:           sk.SummonID,
+		SummonMin:          sk.SummonMin,
+		SummonMax:          sk.SummonMax,
+		PolyID:             sk.PolyID,
 	}
 }

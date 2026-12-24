@@ -20,11 +20,11 @@ func TestNpcExpSplitByHateLikeJava(t *testing.T) {
 	w.deps.World.AddPet(&world.PetInfo{ID: 9303, OwnerCharID: 777}) // 主人不在線上，不算
 
 	npc := &world.NpcInfo{Exp: 1200, Lawful: -400}
-	addCompanionHate(npc, a, pet.ID, 100)
-	addCompanionHate(npc, b, 9302, 100)
+	addCompanionHate(npc, a.CharID, pet.ID, 100)
+	addCompanionHate(npc, b.CharID, 9302, 100)
 	AddHate(npc, a.SessionID, 300)
 	AddHate(npc, b.SessionID, 100)
-	npc.CompanionHate[9303] = 50
+	addCompanionHate(npc, 777, 9303, 50)
 	aExp, bExp := a.Exp, b.Exp
 	distributeNpcExp(npc, a, w.deps)
 	w.drain()
@@ -68,7 +68,7 @@ func TestNpcExpPartyShareLikeJava(t *testing.T) {
 	npc := &world.NpcInfo{Exp: 1000}
 	AddHate(npc, k.SessionID, 100)
 	AddHate(npc, out.SessionID, 100)
-	addCompanionHate(npc, m, mPet.ID, 50)
+	addCompanionHate(npc, m.CharID, mPet.ID, 50)
 	AddHate(npc, m.SessionID, 50)
 	before := map[*world.PlayerInfo]int32{k: k.Exp, m: m.Exp, far: far.Exp, out: out.Exp}
 	distributeNpcExp(npc, k, w.deps)
