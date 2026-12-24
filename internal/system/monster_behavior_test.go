@@ -245,8 +245,9 @@ func TestMonsterPicksUpItems(t *testing.T) {
 	ws := w.deps.World
 	mob := w.npc(t, 45008, p.X+3, p.Y)
 	mob.Agro, mob.Behavior = false, world.NpcBehavior{PicksUpItems: true}
+	// 以出生點為準：怪物會先隨機走一步，跟著牠放可能會放到走不上去的格子
 	drop := func(itemID, dx int32) *world.GroundItem {
-		g := &world.GroundItem{ID: world.NextGroundItemID(), ItemID: itemID, Count: 1, EnchantLvl: 7, X: mob.X + dx, Y: mob.Y, MapID: mob.MapID, TTL: 100}
+		g := &world.GroundItem{ID: world.NextGroundItemID(), ItemID: itemID, Count: 1, EnchantLvl: 7, X: mob.SpawnX + dx, Y: mob.SpawnY, MapID: mob.MapID, TTL: 100}
 		ws.AddGroundItem(g)
 		return g
 	}
