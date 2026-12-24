@@ -45,7 +45,7 @@ func TestZombieCostsLawful(t *testing.T) {
 	d := newDuel(t)
 	d.refresh(t)
 	corpse := d.npc(t, highWolf, duelX+1, duelY+1)
-	corpse.Dead, corpse.Level = true, 1
+	corpse.Dead, corpse.DeleteTimer, corpse.Level = true, 100, 1
 	d.cast(d.caster, 41, corpse.ID)
 	if d.caster.Lawful != -10 {
 		t.Errorf("正義值 %d，應為 -10", d.caster.Lawful)
