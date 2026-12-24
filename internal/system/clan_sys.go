@@ -147,7 +147,7 @@ func (s *ClanSystem) JoinRequest(sess *net.Session, player *world.PlayerInfo) {
 		if member == nil {
 			continue
 		}
-		if !canAcceptClanJoin(member.Rank) {
+		if !world.IsClanOfficer(member.Rank) {
 			continue
 		}
 
@@ -202,7 +202,21 @@ func (s *ClanSystem) JoinResponse(sess *net.Session, responder *world.PlayerInfo
 		handler.SendServerMessageArgs(applicant.Session, 96, responder.Name) // "拒絕你的請求"
 		return
 	}
+	s.join(sess, responder, applicant, world.ClanRankPublic)
+}
 
+// ApproveApplicant 核准推薦血盟的入盟申請。由聯盟階級的幹部核准時，
+// 新成員是聯盟一般成員（Java C_PledgeRecommendation）。
+func (s *ClanSystem) ApproveApplicant(sess *net.Session, responder, applicant *world.PlayerInfo) {
+	rank := world.ClanRankPublic
+	if responder.ClanRank < world.ClanRankPublic {
+		rank = world.ClanRankLeaguePublic
+	}
+	s.join(sess, responder, applicant, rank)
+}
+
+// join 讓申請者以指定階級加入同意者的血盟；申請者已有血盟時改為聯合血盟。
+func (s *ClanSystem) join(sess *net.Session, responder, applicant *world.PlayerInfo, rank int16) {
 	if responder.ClanID == 0 {
 		return
 	}
@@ -212,9 +226,9 @@ func (s *ClanSystem) JoinResponse(sess *net.Session, responder *world.PlayerInfo
 		return
 	}
 
-	// 只有君主與守護騎士能同意入盟（與 JoinRequest 找對象的條件一致）
+	// 只有血盟幹部能同意入盟（與 JoinRequest 找對象的條件一致）
 	member := clan.Members[responder.CharID]
-	if member == nil || !canAcceptClanJoin(member.Rank) {
+	if member == nil || !world.IsClanOfficer(member.Rank) {
 		return
 	}
 
@@ -237,7 +251,6 @@ func (s *ClanSystem) JoinResponse(sess *net.Session, responder *world.PlayerInfo
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	rank := world.ClanRankPublic // 7 = 一般成員
 	err := s.deps.ClanRepo.AddMember(ctx, clan.ClanID, clan.ClanName, applicant.CharID, applicant.Name, rank)
 	if err != nil {
 		s.deps.Log.Error(fmt.Sprintf("血盟加入失敗  applicant=%s  clan=%s  err=%v", applicant.Name, clan.ClanName, err))
@@ -619,11 +632,6 @@ func (s *ClanSystem) ChangeRank(sess *net.Session, player *world.PlayerInfo, ran
 		return
 	}
 
-	// 聯盟階級 (2-6) 未實作
-	if rank >= 2 && rank <= 6 {
-		return
-	}
-
 	// 權限矩陣
 	myRank := player.ClanRank
 	if !canGrantRank(myRank, rank) {
@@ -644,22 +652,9 @@ func (s *ClanSystem) ChangeRank(sess *net.Session, player *world.PlayerInfo, ran
 		return
 	}
 
-	// 不能變更 rank 9/10 成員的階級（除非自己是 rank 10）
-	if (target.ClanRank == world.ClanRankGuardian || target.ClanRank == world.ClanRankPrince) && myRank != world.ClanRankPrince {
-		handler.SendServerMessage(sess, 2065)
+	if msg := rankChangeRefusal(player, target, clan, rank); msg != 0 {
+		handler.SendServerMessage(sess, msg)
 		return
-	}
-
-	// 守護騎士 (rank 9) 等級需求
-	if rank == world.ClanRankGuardian {
-		if myRank != world.ClanRankPrince && player.Level < 40 {
-			handler.SendServerMessage(sess, 2472)
-			return
-		}
-		if target.Level < 40 {
-			handler.SendServerMessage(sess, 2473)
-			return
-		}
 	}
 
 	// DB 更新
@@ -689,17 +684,45 @@ func (s *ClanSystem) ChangeRank(sess *net.Session, player *world.PlayerInfo, ran
 // canGrantRank 檢查操作者是否有權授予目標階級。
 // 權限矩陣（Java C_RestartMenu.java）：
 //
-//	rank 10 (Prince): 可授予 7, 8, 9
-//	rank 9  (Guardian): 可授予 7, 8
+//	君主 10:         一般 7、見習 8、守護騎士 9
+//	守護騎士 9:      一般 7、見習 8
+//	聯盟君主 4:      聯盟一般 2、聯盟副君主 3、聯盟見習 5、聯盟守護騎士 6
+//	聯盟副君主 3:    聯盟一般 2、聯盟見習 5、聯盟守護騎士 6
+//	聯盟守護騎士 6:  聯盟一般 2、聯盟見習 5
 func canGrantRank(myRank, targetRank int16) bool {
-	switch myRank {
-	case world.ClanRankPrince: // 10
-		return targetRank == 7 || targetRank == 8 || targetRank == 9
-	case world.ClanRankGuardian: // 9
-		return targetRank == 7 || targetRank == 8
-	default:
-		return false
+	switch targetRank {
+	case world.ClanRankPublic, world.ClanRankProbation:
+		return myRank == world.ClanRankPrince || myRank == world.ClanRankGuardian
+	case world.ClanRankGuardian:
+		return myRank == world.ClanRankPrince
+	case world.ClanRankLeaguePublic, world.ClanRankLeagueProbation:
+		return myRank == world.ClanRankLeaguePrince || myRank == world.ClanRankLeagueVicePrince || myRank == world.ClanRankLeagueGuardian
+	case world.ClanRankLeagueGuardian:
+		return myRank == world.ClanRankLeaguePrince || myRank == world.ClanRankLeagueVicePrince
+	case world.ClanRankLeagueVicePrince:
+		return myRank == world.ClanRankLeaguePrince
 	}
+	return false
+}
+
+// rankChangeRefusal 檢查授予者與對象的條件，傳回拒絕的訊息編號；可以授予時傳回 0。
+// 盟主本人的階級誰都不能改：l1j-tw 沒擋，聯盟副君主或守護騎士可以把盟主降成一般成員。
+func rankChangeRefusal(player, target *world.PlayerInfo, clan *world.ClanInfo, rank int16) uint16 {
+	myRank := player.ClanRank
+	isGuardian := myRank == world.ClanRankGuardian || myRank == world.ClanRankLeagueGuardian
+	switch {
+	case target.CharID == clan.LeaderID,
+		isGuardian && world.IsClanOfficer(target.ClanRank),
+		rank == world.ClanRankLeagueGuardian && world.IsClanOfficer(target.ClanRank):
+		return 2065
+	case rank == world.ClanRankLeagueVicePrince && target.ClassType != 0: // 只有王族能當副君主
+		return 2064
+	case myRank == world.ClanRankLeagueGuardian && player.Level < 25:
+		return 2471
+	case (rank == world.ClanRankGuardian || rank == world.ClanRankLeagueGuardian) && target.Level < 40:
+		return 2473
+	}
+	return 0
 }
 
 // ==================== 稱號 ====================
@@ -806,7 +829,7 @@ func (s *ClanSystem) UploadEmblem(sess *net.Session, player *world.PlayerInfo, e
 		return
 	}
 
-	if player.ClanRank != world.ClanRankPrince {
+	if !world.IsClanLord(player.ClanRank) {
 		return
 	}
 
@@ -1147,15 +1170,4 @@ func (s *ClanSystem) mergeClans(sess *net.Session, responder, applicant *world.P
 		}
 	}
 	s.deps.Log.Info(fmt.Sprintf("聯合血盟  舊血盟=%s  併入=%s  人數=%d", oldName, clan.ClanName, len(oldMembers)))
-}
-
-// canAcceptClanJoin 判斷這個階級的盟員能不能受理入盟申請：
-// 君主、守護騎士，以及聯合血盟後的聯盟君主、聯盟副君主、聯盟守護騎士（Java C_JoinClan）。
-func canAcceptClanJoin(rank int16) bool {
-	switch rank {
-	case world.ClanRankPrince, world.ClanRankGuardian,
-		world.ClanRankLeaguePrince, world.ClanRankLeagueVicePrince, world.ClanRankLeagueGuardian:
-		return true
-	}
-	return false
 }

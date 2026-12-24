@@ -423,17 +423,17 @@ func handleClanMatchingApply(sess *net.Session, player *world.PlayerInfo, clanID
 	sess.Send(w.Bytes())
 }
 
-// canApproveJoin 只有君主與守護騎士能處理入盟申請。
+// canApproveJoin 只有血盟幹部能處理入盟申請。
 func canApproveJoin(player *world.PlayerInfo, deps *Deps) bool {
 	clan := deps.World.Clans.GetClan(player.ClanID)
 	if clan == nil {
 		return false
 	}
 	member := clan.Members[player.CharID]
-	return member != nil && (member.Rank == world.ClanRankPrince || member.Rank == world.ClanRankGuardian)
+	return member != nil && world.IsClanOfficer(member.Rank)
 }
 
-// approveApplicant 核准申請並透過 JoinResponse 加入血盟；沒有成功加入時保留申請。
+// approveApplicant 核准申請並讓申請者加入血盟；沒有成功加入時保留申請。
 func approveApplicant(sess *net.Session, player *world.PlayerInfo, targetID int32, deps *Deps) bool {
 	// 只能核准真的提出過申請的人，否則任何人都能被直接拉進血盟
 	if deps.Clan == nil || player.ClanID == 0 || !deps.ClanMatching.HasApplied(player.ClanID, targetID) || !canApproveJoin(player, deps) {
@@ -445,8 +445,8 @@ func approveApplicant(sess *net.Session, player *world.PlayerInfo, targetID int3
 		SendServerMessageArgs(sess, 73, deps.ClanMatching.GetApplies(player.ClanID)[i].PCName) // %0 目前不在線上
 		return false
 	}
-	if applicant.ClanID == 0 { // 申請後已加入或自創血盟的，申請作廢；不能讓 JoinResponse 當成聯合血盟
-		deps.Clan.JoinResponse(sess, player, targetID, true)
+	if applicant.ClanID == 0 { // 申請後已加入或自創血盟的，申請作廢；不能當成聯合血盟
+		deps.Clan.ApproveApplicant(sess, player, applicant)
 		if applicant.ClanID != player.ClanID {
 			return false
 		}

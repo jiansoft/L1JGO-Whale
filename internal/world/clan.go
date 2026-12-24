@@ -22,16 +22,32 @@ func SetEmblemIDStart(v int32) {
 
 // Clan rank constants (Java: L1Clan.java)
 const (
-	ClanRankLeaguePublic     int16 = 2  // 聯盟一般 (deferred)
-	ClanRankLeagueVicePrince int16 = 3  // 聯盟副君主 (deferred)
-	ClanRankLeaguePrince     int16 = 4  // 聯盟君主 (deferred)
-	ClanRankLeagueProbation  int16 = 5  // 聯盟見習 (deferred)
-	ClanRankLeagueGuardian   int16 = 6  // 聯盟守護騎士 (deferred)
+	ClanRankLeaguePublic     int16 = 2  // 聯盟一般
+	ClanRankLeagueVicePrince int16 = 3  // 聯盟副君主
+	ClanRankLeaguePrince     int16 = 4  // 聯盟君主（聯合血盟後的盟主）
+	ClanRankLeagueProbation  int16 = 5  // 聯盟見習
+	ClanRankLeagueGuardian   int16 = 6  // 聯盟守護騎士
 	ClanRankPublic           int16 = 7  // 一般成員
 	ClanRankProbation        int16 = 8  // 見習成員
 	ClanRankGuardian         int16 = 9  // 守護騎士
 	ClanRankPrince           int16 = 10 // 君主（盟主）
 )
+
+// IsClanLord 判斷是否為盟主階級：君主，或聯合血盟後的聯盟君主。
+func IsClanLord(rank int16) bool {
+	return rank == ClanRankPrince || rank == ClanRankLeaguePrince
+}
+
+// IsClanOfficer 判斷是否為血盟幹部：盟主、聯盟副君主、守護騎士與聯盟守護騎士。
+// 幹部能受理入盟申請（Java C_JoinClan）。
+func IsClanOfficer(rank int16) bool {
+	switch rank {
+	case ClanRankPrince, ClanRankGuardian,
+		ClanRankLeaguePrince, ClanRankLeagueVicePrince, ClanRankLeagueGuardian:
+		return true
+	}
+	return false
+}
 
 // ClanMember holds data for a single clan member.
 type ClanMember struct {

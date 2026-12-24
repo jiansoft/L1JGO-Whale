@@ -17,6 +17,9 @@ const (
 	ChatClan   = 4
 	ChatParty  = 11
 	ChatTrade  = 12
+	// ChatOfficer 是聯合血盟的幹部頻道，ChatClanNotice 是盟主對全盟的公告。
+	ChatOfficer    = 13
+	ChatClanNotice = 17
 	// ChatAlliance 定義在 alliance.go（= 15）
 )
 
@@ -116,20 +119,26 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	case ChatClan:
 		// Clan chat: send to all online clan members
-		if player.ClanID == 0 {
+		sendToClan(player, fmt.Sprintf("{%s} %s", player.Name, text), ChatClan, deps, func(m *world.PlayerInfo) bool {
+			return !IsExcluded(m, player.Name)
+		})
+
+	case ChatOfficer:
+		// 幹部頻道：聯合血盟的幹部與守護騎士互通，用血盟頻道的顏色顯示（Java C_Chat 13）。
+		// 一般血盟的君主不在內，與 l1j-tw 相同。
+		if !hearsOfficerChat(player.ClanRank) {
 			return
 		}
-		clan := deps.World.Clans.GetClan(player.ClanID)
-		if clan == nil {
+		sendToClan(player, fmt.Sprintf("{{%s}} %s", player.Name, text), ChatClan, deps, func(m *world.PlayerInfo) bool {
+			return hearsOfficerChat(m.ClanRank) && !IsExcluded(m, player.Name)
+		})
+
+	case ChatClanNotice:
+		// 盟主公告：全盟都收得到，封鎖名單也擋不住（Java C_Chat 17）
+		if !world.IsClanLord(player.ClanRank) {
 			return
 		}
-		msg := fmt.Sprintf("{%s} %s", player.Name, text)
-		for charID := range clan.Members {
-			member := deps.World.GetByCharID(charID)
-			if member != nil && !IsExcluded(member, player.Name) {
-				sendGlobalChat(member.Session, ChatClan, msg)
-			}
-		}
+		sendToClan(player, fmt.Sprintf("{%s}%s", player.Name, text), ChatClanNotice, deps, nil)
 
 	case ChatParty:
 		// Party chat: send to all party members
@@ -151,6 +160,25 @@ func HandleChat(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	default:
 		deps.Log.Debug("unhandled chat type", zap.Uint8("type", chatType))
+	}
+}
+
+// hearsOfficerChat 判斷能不能使用與收聽聯合血盟的幹部頻道。
+func hearsOfficerChat(rank int16) bool {
+	return rank != world.ClanRankPrince && world.IsClanOfficer(rank)
+}
+
+// sendToClan 把訊息送給同血盟的線上成員；accept 不是 nil 時只送給符合的人。
+func sendToClan(player *world.PlayerInfo, msg string, chatType byte, deps *Deps, accept func(*world.PlayerInfo) bool) {
+	clan := deps.World.Clans.GetClan(player.ClanID)
+	if clan == nil {
+		return
+	}
+	for charID := range clan.Members {
+		member := deps.World.GetByCharID(charID)
+		if member != nil && (accept == nil || accept(member)) {
+			sendGlobalChat(member.Session, chatType, msg)
+		}
 	}
 }
 

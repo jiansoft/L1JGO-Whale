@@ -140,4 +140,13 @@ func TestClanMatchingApplicants(t *testing.T) {
 	if outsider.ClanID != 0 || !deps.ClanMatching.HasApplied(clanID, outsider.CharID) {
 		t.Fatal("沒有成功加入時申請要保留")
 	}
+
+	// 聯合血盟的幹部也能核准，新成員是聯盟一般成員
+	leader.Cha = 18
+	leader.ClanRank = world.ClanRankLeagueVicePrince
+	deps.World.Clans.GetClan(clanID).Members[leader.CharID].Rank = world.ClanRankLeagueVicePrince
+	op(byte(6), outsider.CharID, byte(1))
+	if outsider.ClanID != clanID || outsider.ClanRank != world.ClanRankLeaguePublic || deps.ClanMatching.HasApplied(clanID, outsider.CharID) {
+		t.Fatalf("聯盟副君主核准後 血盟=%d 階級=%d", outsider.ClanID, outsider.ClanRank)
+	}
 }
