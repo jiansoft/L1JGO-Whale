@@ -1,0 +1,77 @@
+package data
+
+import "testing"
+
+// 不可刪除與使用時限對齊 l1j-tw；預期值直接取自該專案的 weapon.sql、armor.sql、etcitem.sql。
+func TestItemLimitsAlignWithJava(t *testing.T) {
+	const dir = "../../data/yaml/"
+	items, err := LoadItemTable(dir+"weapon_list.yaml", dir+"armor_list.yaml", dir+"etcitem_list.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		id         int32
+		name       string
+		cantDelete bool
+		maxUseTime int32
+	}{
+		{65, "天空之劍", true, 0},
+		{133, "古代人的智慧", true, 0},
+		{231, "蒼天匕首", false, 300000},
+		{279, "艾爾摩奇古獸", false, 360000},
+		{21135, "艾爾摩皮盔甲", false, 360000},
+		{40312, "旅館鑰匙", true, 0},
+		{40533, "古代鑰匙(下半部)", true, 0},
+		{41121, "火焰之影的契約書", true, 0},
+		{35, "象牙塔單手劍", false, 0},
+		{40308, "金幣", false, 0},
+	} {
+		got := items.Get(tt.id)
+		if got == nil || got.Name != tt.name || got.CantDelete != tt.cantDelete || got.MaxUseTime != tt.maxUseTime {
+			t.Errorf("道具 %d = %+v，應為 %s 不可刪除=%v 時限=%d", tt.id, got, tt.name, tt.cantDelete, tt.maxUseTime)
+		}
+	}
+	var locked, timed int
+	for _, info := range items.items {
+		if info.CantDelete {
+			locked++
+		}
+		if info.MaxUseTime > 0 {
+			timed++
+		}
+	}
+	if locked != 104 || timed != 11 {
+		t.Errorf("不可刪除 %d 件、有時限 %d 件，應為 104、11", locked, timed)
+	}
+}
+
+// 地圖的瞬移與離開限制對齊 l1j-tw 的 mapids.sql。
+func TestMapTeleportFlagsAlignWithJava(t *testing.T) {
+	maps, err := LoadMapData("../../data/yaml/map_list.yaml", "../../map")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		id                      int16
+		teleportable, escapable bool
+	}{
+		{4, true, true},      // 亞丁大陸
+		{5, false, true},     // 開往古魯丁的船
+		{72, true, true},     // 水晶洞穴
+		{88, false, true},    // 奇岩競技場
+		{99, false, false},   // 管理者房間
+		{240, false, true},   // 肯特城地監
+		{602, true, true},    // 炎魔謁見所
+		{1005, false, true},  // 安塔瑞斯棲息地
+		{5300, false, false}, // 釣魚池
+		{666, true, false},   // 地獄：Java 可以離開，這裡刻意不行
+		// 這兩張只有進入的 NPC，不准離開會把玩家困住
+		{1700, false, true},
+		{6301, true, true},
+	} {
+		mi := maps.GetInfo(tt.id)
+		if mi == nil || mi.Teleportable != tt.teleportable || mi.Escapable != tt.escapable {
+			t.Errorf("地圖 %d = %+v，應為可瞬移=%v 可離開=%v", tt.id, mi, tt.teleportable, tt.escapable)
+		}
+	}
+}

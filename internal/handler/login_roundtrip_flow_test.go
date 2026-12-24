@@ -63,7 +63,7 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	adena := put(world.AdenaItemID, 12345)
 	sword := put(35, 1)
 	sword.EnchantLvl, sword.Identified, sword.Durability, sword.Equipped = 7, true, 2, true
-	sword.AttrEnchantKind, sword.AttrEnchantLevel = 1, 3
+	sword.AttrEnchantKind, sword.AttrEnchantLevel, sword.RemainTime = 1, 3, 1234
 	equip.Set(world.SlotWeapon, sword)
 	armor := put(20016, 1)
 	armor.Bless, armor.EnchantLvl = 0, 4
@@ -161,7 +161,7 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 
 	got := p.Inv.FindByObjectID(sword.ObjectID)
 	if got == nil || got.EnchantLvl != 7 || !got.Identified || got.Durability != 2 || !got.Equipped ||
-		got.AttrEnchantKind != 1 || got.AttrEnchantLevel != 3 || p.Equip.Weapon() != got || p.CurrentWeapon == 0 {
+		got.AttrEnchantKind != 1 || got.AttrEnchantLevel != 3 || got.RemainTime != 1234 || p.Equip.Weapon() != got || p.CurrentWeapon == 0 {
 		t.Errorf("武器未完整還原：%+v", got)
 	}
 	if a := p.Inv.FindByObjectID(armor.ObjectID); a == nil || a.Bless != 0 || a.EnchantLvl != 4 || a.Equipped {

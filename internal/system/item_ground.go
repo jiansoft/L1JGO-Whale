@@ -64,6 +64,10 @@ func (s *ItemGroundSystem) DestroyItem(sess *net.Session, player *world.PlayerIn
 	if item.Equipped {
 		return
 	}
+	if info := s.deps.Items.Get(item.ItemID); info != nil && info.CantDelete {
+		handler.SendServerMessage(sess, 125) // 你不能夠放棄此樣物品
+		return
+	}
 	// 封印道具不可銷毀（Java: C_DeleteInventoryItem）
 	if item.Bless >= 128 {
 		handler.SendServerMessageArgs(sess, 210, item.Name)

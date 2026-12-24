@@ -62829,6 +62829,7 @@ armors:
     regist_stone: 10
     bless: 1
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 21136
@@ -62867,6 +62868,7 @@ armors:
     regist_stun: 10
     bless: 1
     tradeable: false
+    max_use_time: 360000
     min_level: 0
     max_level: 0
   - item_id: 310137

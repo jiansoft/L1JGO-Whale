@@ -26,6 +26,7 @@ const (
 	reasonWithdraw     = "領出倉庫"
 	reasonCastleGift   = "攻城獎勵"
 	reasonFishing      = "釣魚"
+	reasonTimeUp       = "使用時間用完"
 	reasonLeave        = "離線"
 	reasonSystem       = "系統處理"
 )

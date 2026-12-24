@@ -386,6 +386,7 @@ type WarehouseCache struct {
 	InnNpcID         int32
 	InnHall          bool
 	InnDueTime       int64
+	RemainTime       int32
 	Name             string
 	InvGfx           int32
 	Weight           int32

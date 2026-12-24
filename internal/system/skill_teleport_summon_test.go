@@ -292,18 +292,18 @@ func TestSkillTeleportBookmarkMapRuleMatchesJava(t *testing.T) {
 		wantMsgID uint16
 	}{
 		{
-			name:      "單人指定傳送依 teleportable 允許，不受 escapable=false 阻擋",
+			name:      "單人指定傳送在 escapable=false 時使用訊息 647",
 			skillID:   5,
 			info:      &data.MapInfo{Teleportable: true, Escapable: false},
-			wantOK:    true,
-			wantMsgID: 0,
-		},
-		{
-			name:      "單人指定傳送在 teleportable=false 時使用 Java 訊息 647",
-			skillID:   5,
-			info:      &data.MapInfo{Teleportable: false, Escapable: true},
 			wantOK:    false,
 			wantMsgID: 647,
+		},
+		{
+			name:      "單人指定傳送依 escapable 允許，不受 teleportable=false 阻擋",
+			skillID:   5,
+			info:      &data.MapInfo{Teleportable: false, Escapable: true},
+			wantOK:    true,
+			wantMsgID: 0,
 		},
 		{
 			name:      "集體指定傳送依 escapable 拒絕並使用 Java 訊息 276",

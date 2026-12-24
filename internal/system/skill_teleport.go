@@ -62,44 +62,7 @@ func (s *SkillSystem) executeTeleportSpell(sess *net.Session, player *world.Play
 		}
 
 		destMapID = player.MapID
-		destX = player.X
-		destY = player.Y
-
-		minRX := player.X - 200
-		maxRX := player.X + 200
-		minRY := player.Y - 200
-		maxRY := player.Y + 200
-		if s.deps.MapData != nil {
-			if mi := s.deps.MapData.GetInfo(destMapID); mi != nil {
-				if minRX < mi.StartX {
-					minRX = mi.StartX
-				}
-				if maxRX > mi.EndX {
-					maxRX = mi.EndX
-				}
-				if minRY < mi.StartY {
-					minRY = mi.StartY
-				}
-				if maxRY > mi.EndY {
-					maxRY = mi.EndY
-				}
-			}
-		}
-
-		diffX := maxRX - minRX
-		diffY := maxRY - minRY
-		if diffX > 0 && diffY > 0 {
-			for attempt := 0; attempt < 40; attempt++ {
-				rx := minRX + int32(world.RandInt(int(diffX)+1))
-				ry := minRY + int32(world.RandInt(int(diffY)+1))
-				if s.deps.MapData != nil && s.deps.MapData.IsInMap(destMapID, rx, ry) &&
-					s.deps.MapData.IsPassablePoint(destMapID, rx, ry) {
-					destX = rx
-					destY = ry
-					break
-				}
-			}
-		}
+		destX, destY = randomTeleportPoint(s.deps.MapData, player)
 	}
 
 	// --- 驗證通過，消耗 MP ---
@@ -114,42 +77,60 @@ func (s *SkillSystem) executeTeleportSpell(sess *net.Session, player *world.Play
 	// 傳送時取消交易
 	handler.CancelTradeIfActive(player, s.deps)
 
-	// --- 集體傳送(69)：施法者傳送前先收集同公會成員 ---
-	var clanMembers []*world.PlayerInfo
-	if skill.SkillID == 69 && player.ClanID != 0 {
-		for _, member := range nearby {
-			if member.CharID == player.CharID {
-				continue
-			}
-			if member.ClanID != player.ClanID {
-				continue
-			}
-			if member.PrivateShop {
-				continue
-			}
-			if chebyshevDist(player.X, player.Y, member.X, member.Y) > 3 {
-				continue
-			}
-			if !member.NoAskMassTeleport {
-				member.TeleportX = destX
-				member.TeleportY = destY
-				member.TeleportMapID = destMapID
-				member.TeleportHeading = destHeading
-				member.PendingYesNoType = 748
-				member.PendingYesNoData = player.CharID
-				handler.SendYesNoDialog(member.Session, 748)
-				continue
-			}
-			clanMembers = append(clanMembers, member)
+	if skill.SkillID == 69 {
+		massTeleport(s.deps, player, destX, destY, destMapID, destHeading)
+		return
+	}
+	handler.TeleportPlayer(sess, player, destX, destY, destMapID, destHeading, s.deps)
+}
+
+// randomTeleportPoint 在玩家周圍 200 格內找一個能站的位置；找不到就留在原地（Java: L1Location.randomLocation(200, true)）。
+func randomTeleportPoint(maps *data.MapDataTable, player *world.PlayerInfo) (x, y int32) {
+	if maps == nil {
+		return player.X, player.Y
+	}
+	minX, maxX := player.X-200, player.X+200
+	minY, maxY := player.Y-200, player.Y+200
+	if mi := maps.GetInfo(player.MapID); mi != nil {
+		minX, maxX = max(minX, mi.StartX), min(maxX, mi.EndX)
+		minY, maxY = max(minY, mi.StartY), min(maxY, mi.EndY)
+	}
+	if maxX <= minX || maxY <= minY {
+		return player.X, player.Y
+	}
+	for range 40 {
+		x := minX + int32(world.RandInt(int(maxX-minX)+1))
+		y := minY + int32(world.RandInt(int(maxY-minY)+1))
+		if maps.IsInMap(player.MapID, x, y) && maps.IsPassablePoint(player.MapID, x, y) {
+			return x, y
 		}
 	}
+	return player.X, player.Y
+}
 
-	handler.TeleportPlayer(sess, player, destX, destY, destMapID, destHeading, s.deps)
-
-	// --- 集體傳送(69)：傳送血盟成員到相同目的地 ---
-	for _, member := range clanMembers {
-		handler.CancelTradeIfActive(member, s.deps)
-		handler.TeleportPlayer(member.Session, member, destX, destY, destMapID, destHeading, s.deps)
+// massTeleport 把玩家與 3 格內的血盟成員傳送到同一個地點；沒有設定自動接受的成員會先跳出詢問視窗。
+// 集體傳送術（69）與全體傳送術的卷軸（40086）共用。
+func massTeleport(deps *handler.Deps, player *world.PlayerInfo, x, y int32, mapID, heading int16) {
+	var members []*world.PlayerInfo
+	if player.ClanID != 0 {
+		for _, m := range deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID) {
+			if m.CharID == player.CharID || m.ClanID != player.ClanID || m.PrivateShop ||
+				chebyshevDist(player.X, player.Y, m.X, m.Y) > 3 {
+				continue
+			}
+			if !m.NoAskMassTeleport {
+				m.TeleportX, m.TeleportY, m.TeleportMapID, m.TeleportHeading = x, y, mapID, heading
+				m.PendingYesNoType, m.PendingYesNoData = 748, player.CharID
+				handler.SendYesNoDialog(m.Session, 748)
+				continue
+			}
+			members = append(members, m)
+		}
+	}
+	handler.TeleportPlayer(player.Session, player, x, y, mapID, heading, deps)
+	for _, m := range members {
+		handler.CancelTradeIfActive(m, deps)
+		handler.TeleportPlayer(m.Session, m, x, y, mapID, heading, deps)
 	}
 }
 
@@ -163,7 +144,11 @@ func checkBookmarkTeleportMapRule(skillID int32, mi *data.MapInfo, player *world
 		}
 		return true, 0
 	}
-	if !mi.Teleportable && !hasTowerTeleportPermit(player, mi.MapID) {
+	if isTowerFloor(mi.MapID) {
+		if !hasTowerTeleportPermit(player, mi.MapID) {
+			return false, 647
+		}
+	} else if !mi.Escapable {
 		return false, 647
 	}
 	return true, 0
@@ -179,8 +164,11 @@ func checkRandomTeleportMapRule(skillID int32, mi *data.MapInfo, player *world.P
 	return false, 647
 }
 
+// isTowerFloor 是要有通行證才能在樓層內傳送的傲慢之塔。
+func isTowerFloor(mapID int16) bool { return mapID >= 3301 && mapID <= 3310 }
+
 func hasTowerTeleportPermit(player *world.PlayerInfo, mapID int16) bool {
-	if player == nil || player.Inv == nil || mapID < 3301 || mapID > 3310 {
+	if player == nil || player.Inv == nil || !isTowerFloor(mapID) {
 		return false
 	}
 	if hasInventoryItem(player, 84071) {

@@ -13,6 +13,8 @@ import (
 
 // ---------- 傳送卷軸 ----------
 
+const itemMassTeleportScroll int32 = 40086 // 全體傳送術的卷軸：連同 3 格內的血盟成員一起傳送
+
 // UseTeleportScroll 處理傳送卷軸使用。
 // 封包接續: [H mapID][D bookmarkID]
 // Java ref: C_ItemUSe.java lines 1572-1625, L1Teleport.teleport()
@@ -28,11 +30,6 @@ func (s *ItemUseSystem) UseTeleportScroll(sess *net.Session, r *packet.Reader, p
 		return
 	}
 
-	// 取消交易
-	if s.deps.Trade != nil {
-		s.deps.Trade.CancelIfActive(player)
-	}
-
 	// 查找書籤
 	var target *world.Bookmark
 	if bookmarkID != 0 {
@@ -44,77 +41,49 @@ func (s *ItemUseSystem) UseTeleportScroll(sess *net.Session, r *packet.Reader, p
 		}
 	}
 
-	if target != nil {
-		// 書籤傳送
-		removed := player.Inv.RemoveItem(invItem.ObjectID, 1)
-		if removed {
-			handler.SendRemoveInventoryItem(sess, invItem.ObjectID)
-		} else {
-			handler.SendItemCountUpdate(sess, invItem)
+	// 地圖限制與傳送術相同，GM 不受限制；不能傳送時不消耗卷軸
+	if s.deps.MapData != nil && player.AccessLevel < 200 {
+		rule := checkRandomTeleportMapRule
+		if target != nil {
+			rule = checkBookmarkTeleportMapRule
 		}
-		handler.SendWeightUpdate(sess, player)
-
-		// 出發特效
-		s.BroadcastEffect(sess, player, 169)
-
-		handler.TeleportPlayer(sess, player, target.X, target.Y, target.MapID, 5, s.deps)
-
-		s.deps.Log.Info(fmt.Sprintf("書籤傳送  角色=%s  書籤=%s  x=%d  y=%d  地圖=%d", player.Name, target.Name, target.X, target.Y, target.MapID))
-	} else {
-		// 無書籤 → 200 格內隨機傳送 (Java: randomLocation(200, true))
-		removed := player.Inv.RemoveItem(invItem.ObjectID, 1)
-		if removed {
-			handler.SendRemoveInventoryItem(sess, invItem.ObjectID)
-		} else {
-			handler.SendItemCountUpdate(sess, invItem)
+		if ok, msgID := rule(5, s.deps.MapData.GetInfo(player.MapID), player); !ok {
+			handler.SendServerMessage(sess, msgID)
+			handler.SendParalysis(sess, handler.TeleportUnlock)
+			return
 		}
-		handler.SendWeightUpdate(sess, player)
-
-		curMap := player.MapID
-		newX := player.X
-		newY := player.Y
-		minRX := player.X - 200
-		maxRX := player.X + 200
-		minRY := player.Y - 200
-		maxRY := player.Y + 200
-		if s.deps.MapData != nil {
-			if mi := s.deps.MapData.GetInfo(curMap); mi != nil {
-				if minRX < mi.StartX {
-					minRX = mi.StartX
-				}
-				if maxRX > mi.EndX {
-					maxRX = mi.EndX
-				}
-				if minRY < mi.StartY {
-					minRY = mi.StartY
-				}
-				if maxRY > mi.EndY {
-					maxRY = mi.EndY
-				}
-			}
-		}
-		diffX := maxRX - minRX
-		diffY := maxRY - minRY
-		if diffX > 0 && diffY > 0 {
-			for attempt := 0; attempt < 40; attempt++ {
-				rx := minRX + int32(world.RandInt(int(diffX)+1))
-				ry := minRY + int32(world.RandInt(int(diffY)+1))
-				if s.deps.MapData != nil && s.deps.MapData.IsInMap(curMap, rx, ry) &&
-					s.deps.MapData.IsPassablePoint(curMap, rx, ry) {
-					newX = rx
-					newY = ry
-					break
-				}
-			}
-		}
-
-		// 出發特效
-		s.BroadcastEffect(sess, player, 169)
-
-		handler.TeleportPlayer(sess, player, newX, newY, curMap, 5, s.deps)
-
-		s.deps.Log.Info(fmt.Sprintf("隨機傳送  角色=%s  x=%d  y=%d", player.Name, newX, newY))
 	}
+
+	// 取消交易
+	if s.deps.Trade != nil {
+		s.deps.Trade.CancelIfActive(player)
+	}
+
+	kind, mapID := "隨機傳送", player.MapID
+	var x, y int32
+	if target != nil {
+		kind, x, y, mapID = "書籤傳送", target.X, target.Y, target.MapID
+	} else {
+		x, y = randomTeleportPoint(s.deps.MapData, player)
+	}
+
+	if player.Inv.RemoveItem(invItem.ObjectID, 1) {
+		handler.SendRemoveInventoryItem(sess, invItem.ObjectID)
+	} else {
+		handler.SendItemCountUpdate(sess, invItem)
+	}
+	handler.SendWeightUpdate(sess, player)
+
+	// 出發特效
+	s.BroadcastEffect(sess, player, 169)
+
+	if invItem.ItemID == itemMassTeleportScroll {
+		massTeleport(s.deps, player, x, y, mapID, 5)
+	} else {
+		handler.TeleportPlayer(sess, player, x, y, mapID, 5, s.deps)
+	}
+
+	s.deps.Log.Info(fmt.Sprintf("%s  角色=%s  x=%d  y=%d  地圖=%d", kind, player.Name, x, y, mapID))
 }
 
 // UseHomeScroll 處理回家卷軸使用。

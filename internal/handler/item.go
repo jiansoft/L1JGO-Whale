@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"strconv"
@@ -308,6 +309,10 @@ func buildViewName(item *world.InvItem, itemInfo *data.ItemInfo) string {
 	}
 	if item.Lit {
 		name += " ($10)" // 照明中
+	}
+	if itemInfo != nil && itemInfo.MaxUseTime > 0 && item.Identified {
+		minutes := (cmp.Or(item.RemainTime, itemInfo.MaxUseTime) + 59) / 60
+		name += fmt.Sprintf(" [%d時%d分]", minutes/60, minutes%60)
 	}
 	return name
 }
@@ -678,6 +683,9 @@ func itemStatusX(item *world.InvItem, info *data.ItemInfo) byte {
 	statusX := byte(1) // bit 0: identified
 	if info != nil && !info.Tradeable {
 		statusX |= 2 // cannot trade
+	}
+	if info != nil && info.CantDelete {
+		statusX |= 4 // cannot delete
 	}
 	if info != nil && info.SafeEnchant < 0 {
 		statusX |= 8 | 16 // cannot enchant + warehouse restriction
