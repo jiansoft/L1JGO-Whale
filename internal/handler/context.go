@@ -39,6 +39,8 @@ type Deps struct {
 	MapData          *data.MapDataTable
 	Polys            *data.PolymorphTable
 	ArmorSets        *data.ArmorSetTable
+	ItemSets         *data.ItemSetTable   // GM 指令 .itemset 的套裝
+	Spawns           []data.SpawnEntry    // 所有重生點，GM 指令 .tospawn 用
 	ItemPowers       *data.ItemPowerTable // 物品強化加成（MISS-P1-005，L1ItemPower）
 	SprTable         *data.SprTable
 	WarehouseRepo    *persist.WarehouseRepo

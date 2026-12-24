@@ -197,6 +197,8 @@ type SummonManager interface {
 	ExecuteCreateZombie(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, targetID int32)
 	// ExecuteReturnToNature 處理技能 145 歸返自然。
 	ExecuteReturnToNature(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, targetID int32)
+	// SummonFollowers 召喚 count 隻怪物當隨從，不佔魅力也不檢查條件（GM 用）。
+	SummonFollowers(sess *net.Session, player *world.PlayerInfo, tmpl *data.NpcTemplate, count int)
 	// DismissSummon 自願解散召喚獸。
 	DismissSummon(sum *world.SummonInfo, player *world.PlayerInfo)
 }

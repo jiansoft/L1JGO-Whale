@@ -103,6 +103,15 @@ type BossSpawnTable struct {
 // Cycle 回傳指定名稱的週期；載入時已確認每個重生點的週期都存在。
 func (t *BossSpawnTable) Cycle(name string) *BossCycle { return t.cycles[name] }
 
+// SpawnEntries 以一般重生點的格式列出 Boss 重生點。
+func (t *BossSpawnTable) SpawnEntries() []SpawnEntry {
+	entries := make([]SpawnEntry, 0, len(t.Spawns))
+	for _, s := range t.Spawns {
+		entries = append(entries, SpawnEntry{NpcID: s.NpcID, MapID: s.MapID, X: s.X, Y: s.Y, Count: s.Count})
+	}
+	return entries
+}
+
 // LoadBossSpawnTable 載入 Boss 重生表。startup 用來決定沒有指定起算日的週期。
 func LoadBossSpawnTable(path string, startup time.Time) (*BossSpawnTable, error) {
 	raw, err := os.ReadFile(path)

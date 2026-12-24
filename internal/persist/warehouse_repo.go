@@ -142,6 +142,34 @@ func (r *WarehouseRepo) WithdrawWithInventory(ctx context.Context, whItemID, cou
 	return removed, err
 }
 
+// maxWarehouseStack 是一疊道具的上限（Java L1Inventory.MAX_AMOUNT）。
+const maxWarehouseStack = 2_000_000_000
+
+// Present 把同樣的道具放進每個帳號的倉庫，全部成功或全部不寫入；不使用 item 的帳號名稱。
+// 可堆疊的併入同一種道具（會超過上限的另外放一疊），不可堆疊的每件各一列。
+func (r *WarehouseRepo) Present(ctx context.Context, accounts []string, item WarehouseItem, stackable bool) error {
+	if !stackable {
+		_, err := r.db.Pool.Exec(ctx,
+			`INSERT INTO warehouse_items (account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified, charge_count)
+			 SELECT name, $2, $3, $4, 1, $5, $6, $7, $8 FROM unnest($1::text[]) AS name, generate_series(1, $9::int)`,
+			accounts, item.CharName, item.WhType, item.ItemID, item.EnchantLvl, item.Bless, item.Identified, item.ChargeCount, item.Count)
+		return err
+	}
+	_, err := r.db.Pool.Exec(ctx,
+		`WITH merged AS (
+			UPDATE warehouse_items SET count = count + $4 WHERE id IN (
+				SELECT MIN(id) FROM warehouse_items
+				WHERE account_name = ANY($1::text[]) AND wh_type = $2 AND item_id = $3 AND bless = $5 AND count <= $6
+				GROUP BY account_name)
+			RETURNING account_name
+		 )
+		 INSERT INTO warehouse_items (account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified, charge_count)
+		 SELECT name, $7, $2, $3, $4, $8, $5, $9, $10 FROM unnest($1::text[]) AS name
+		 WHERE name NOT IN (SELECT account_name FROM merged)`,
+		accounts, item.WhType, item.ItemID, item.Count, item.Bless, maxWarehouseStack-item.Count, item.CharName, item.EnchantLvl, item.Identified, item.ChargeCount)
+	return err
+}
+
 func (r *WarehouseRepo) inTx(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {

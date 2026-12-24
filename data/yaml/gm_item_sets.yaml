@@ -1,0 +1,11 @@
+# GM 指令 .itemset <名稱> 給的套裝，名稱不分大小寫。
+# count 省略時為 1；enchant 是強化值，省略時為 0。修改後需重啟伺服器。
+
+sets:
+  - name: DKSet
+    items:
+      - {item_id: 58, enchant: 10}    # 死亡騎士的烈炎之劍
+      - {item_id: 20010, enchant: 10} # 死亡騎士頭盔
+      - {item_id: 20100, enchant: 10} # 死亡騎士盔甲
+      - {item_id: 20166, enchant: 10} # 死亡騎士手套
+      - {item_id: 20198, enchant: 10} # 死亡騎士長靴

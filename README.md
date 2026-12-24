@@ -207,6 +207,9 @@ L1JGO-Whale/
 | `.hp/mp <n>` | 設定 HP/MP |
 | `.move <x> <y> <map>` | 傳送到座標 |
 | `.item <id> [count] [enchant]` | 生成道具 |
+| `.itemset [name]` | 生成一整套道具，沒有參數時列出套裝（`data/yaml/gm_item_sets.yaml`） |
+| `.present <name\|*> <item> [+enchant] [count]` | 放進個人倉庫，不必在線上；`*` 代表所有帳號 |
+| `.lvpresent <min> <max> <item> [+enchant] [count]` | 放進有該等級角色的帳號的個人倉庫 |
 | `.announce <text>` | 全服公告 |
 | `.shutdown <minutes>` | 倒數關閉伺服器，`.shutdown cancel` 取消 |
 | `.kick <name>` | 讓玩家斷線 |
@@ -215,7 +218,14 @@ L1JGO-Whale/
 | `.kill` | 擊殺目標 |
 | `.heal` | 回滿 HP/MP |
 | `.speed <n>` | 設定移動速度 |
-| `.spawn <npc_id>` | 生成 NPC |
+| `.spawn <npc_id\|name> [count]` | 生成 NPC |
+| `.summon <npc_id\|name> [count]` | 召喚怪物當隨從一小時，不佔魅力 |
+| `.tospawn <npc_id\|name>` | 傳送到怪物的重生點，`.tospawn +` 下一個、`.tospawn -` 上一個 |
+| `.partyrecall <name>` | 召喚玩家的整個隊伍到身邊 |
+| `.findinvis on\|off` | 看見隱身的玩家 |
+| `.hpbar on\|off` | 顯示附近怪物與玩家的血條 |
+| `.showtrap on\|off` | 顯示陷阱 |
+| `.cleaning` | 清除所有地上的道具 |
 | `.weather <type> <intensity>` | 設定天氣 |
 | `.who` | 列出線上玩家 |
 

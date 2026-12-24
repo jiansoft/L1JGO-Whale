@@ -16,6 +16,7 @@ type trapTileKey struct {
 
 // TrapInstance 運行時陷阱實例。
 type TrapInstance struct {
+	ID       int32              // 物件編號，GM 顯示陷阱時用
 	Template *data.TrapTemplate // 陷阱範本
 	Spawn    *data.TrapSpawn    // 生成點定義
 	X        int32              // 當前座標 X
@@ -75,6 +76,7 @@ func NewTrapManager(trapData *data.TrapData, checker MapPassableChecker) *TrapMa
 		// 每個生成點可產生多個陷阱實例
 		for j := int32(0); j < sp.Count; j++ {
 			inst := &TrapInstance{
+				ID:       NextGroundItemID(),
 				Template: tpl,
 				Spawn:    sp,
 				MapID:    int16(sp.MapID),

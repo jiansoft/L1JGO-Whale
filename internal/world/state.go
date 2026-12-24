@@ -5,6 +5,7 @@ import (
 	"math/rand"
 	"time"
 
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
 )
 
@@ -288,6 +289,10 @@ type PlayerInfo struct {
 	HPBars    bool // 顯示附近怪物與玩家的血條
 	ShowTraps bool // 顯示陷阱
 
+	// .tospawn 找到的重生點與目前停在第幾個，不存檔
+	SpawnTour      []data.SpawnEntry
+	SpawnTourIndex int
+
 	// Pending yes/no dialog (S_Message_YN response tracking)
 	PendingYesNoType int16 // 0=none, 252=trade confirm, 953=party invite, etc.
 	PendingYesNoData int32 // related charID (trade partner or party inviter)
@@ -542,6 +547,8 @@ type KnownEntities struct {
 	GroundItems   map[int32]KnownPos // 地面物品 ID → 位置
 	GroundEffects map[int32]KnownPos // 地面技能效果 ID → 位置
 	Doors         map[int32]KnownPos // 門 ID → 位置
+	Traps         map[int32]KnownPos // 陷阱 ID → 位置（GM 開了 .showtrap 才有）
+	HPBars        map[int32]int16    // 物件 ID → 畫面上的血量百分比（GM 開了 .hpbar 才有）
 }
 
 // NewKnownEntities 建立空白的已知實體集合。
@@ -557,6 +564,8 @@ func NewKnownEntities() *KnownEntities {
 		GroundItems:   make(map[int32]KnownPos),
 		GroundEffects: make(map[int32]KnownPos),
 		Doors:         make(map[int32]KnownPos),
+		Traps:         make(map[int32]KnownPos),
+		HPBars:        make(map[int32]int16),
 	}
 }
 
@@ -572,6 +581,8 @@ func (k *KnownEntities) Reset() {
 	clear(k.GroundItems)
 	clear(k.GroundEffects)
 	clear(k.Doors)
+	clear(k.Traps)
+	clear(k.HPBars)
 }
 
 // Bookmark is a saved teleport location for a player.
@@ -1106,6 +1117,19 @@ func (s *State) ClearGroundItems(mapID int16) {
 // GetGroundItem returns a ground item by its object ID.
 func (s *State) GetGroundItem(id int32) *GroundItem {
 	return s.groundItems[id]
+}
+
+// SweepGroundItems 移除 remove 回傳 true 的地面物品並回傳它們，不通知客戶端。
+func (s *State) SweepGroundItems(remove func(*GroundItem) bool) []*GroundItem {
+	var swept []*GroundItem
+	maps.DeleteFunc(s.groundItems, func(_ int32, item *GroundItem) bool {
+		if !remove(item) {
+			return false
+		}
+		swept = append(swept, item)
+		return true
+	})
+	return swept
 }
 
 // GetNearbyGroundItems returns all ground items visible from the given position (Chebyshev <= 20).

@@ -54,6 +54,9 @@ func (m *captureSummonManager) ExecuteCreateZombie(_ *l1net.Session, _ *world.Pl
 func (m *captureSummonManager) ExecuteReturnToNature(_ *l1net.Session, _ *world.PlayerInfo, _ *data.SkillInfo, _ int32) {
 }
 
+func (m *captureSummonManager) SummonFollowers(_ *l1net.Session, _ *world.PlayerInfo, _ *data.NpcTemplate, _ int) {
+}
+
 func (m *captureSummonManager) DismissSummon(_ *world.SummonInfo, _ *world.PlayerInfo) {}
 
 func TestHandleNpcActionRoutesMonlistSelectionToPolySkill(t *testing.T) {

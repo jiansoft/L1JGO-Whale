@@ -262,6 +262,11 @@ func run() (runErr error) {
 	}
 	printStat("道具模板", itemTable.Count())
 
+	itemSets, err := data.LoadItemSetTable("data/yaml/gm_item_sets.yaml", itemTable)
+	if err != nil {
+		return fmt.Errorf("load gm item sets: %w", err)
+	}
+
 	shopTable, err := data.LoadShopTable("data/yaml/shop_list.yaml")
 	if err != nil {
 		return fmt.Errorf("load shop table: %w", err)
@@ -583,6 +588,8 @@ func run() (runErr error) {
 		Polys:            polymorphTable,
 		ArmorSets:        armorSetTable,
 		ItemPowers:       itemPowerTable,
+		ItemSets:         itemSets,
+		Spawns:           append(spawnList, bossTable.SpawnEntries()...),
 		SprTable:         sprTable,
 		WarehouseRepo:    warehouseRepo,
 		WALRepo:          walRepo,

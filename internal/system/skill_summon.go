@@ -243,31 +243,8 @@ func (s *SummonSystem) ExecuteSummonMonster(sess *net.Session, player *world.Pla
 		handler.SendCloseList(sess, player.CharID)
 	}
 
-	masterName := player.Name
-	for i := 0; i < count; i++ {
-		sum := &world.SummonInfo{
-			ID:          world.NextNpcID(),
-			OwnerCharID: player.CharID,
-			PetCost:     petCost,
-			X:           player.X + int32(world.RandInt(5)) - 2,
-			Y:           player.Y + int32(world.RandInt(5)) - 2,
-			MapID:       player.MapID,
-			ShowID:      player.ShowID,
-			Heading:     player.Heading,
-			Status:      world.SummonAggressive,
-			Tamed:       false,
-			TimerTicks:  summonLifeTicks,
-		}
-		sum.UseTemplate(tmpl, s.deps.SprTable)
-
-		ws.AddSummon(sum)
-
-		nearby := companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID)
-		for _, viewer := range nearby {
-			isOwner := viewer.CharID == player.CharID
-			handler.SendSummonPack(viewer.Session, sum, isOwner, masterName)
-		}
-		handler.SendSummonPack(sess, sum, true, masterName)
+	for range count {
+		s.summonNear(sess, player, tmpl, petCost, false)
 	}
 
 	// 顯示第一隻召喚獸的控制選單
@@ -321,29 +298,46 @@ func (s *SummonSystem) ExecuteElementalSummon(sess *net.Session, player *world.P
 	s.deps.Skill.ConsumeSkillResources(sess, player, skill)
 	s.broadcastSummonCastVisual(player, skill, player.CharID)
 
+	handler.SendSummonMenu(sess, s.summonNear(sess, player, tmpl, petCost, false))
+}
+
+// SummonFollowers 召喚 count 隻怪物當隨從，不佔魅力也不檢查條件（Java: L1Summon）。
+func (s *SummonSystem) SummonFollowers(sess *net.Session, player *world.PlayerInfo, tmpl *data.NpcTemplate, count int) {
+	for range min(count, handler.MaxNpcsPerCommand) {
+		s.summonNear(sess, player, tmpl, 0, true)
+	}
+	if summons := s.deps.World.GetSummonsByOwner(player.CharID); len(summons) > 0 {
+		handler.SendSummonMenu(sess, summons[0])
+	}
+}
+
+// summonNear 在玩家身邊召喚一隻怪物，跟隨一小時。
+func (s *SummonSystem) summonNear(sess *net.Session, player *world.PlayerInfo, tmpl *data.NpcTemplate, petCost int, free bool) *world.SummonInfo {
 	sum := &world.SummonInfo{
 		ID:          world.NextNpcID(),
 		OwnerCharID: player.CharID,
 		PetCost:     petCost,
+		NoPetCost:   free,
 		X:           player.X + int32(world.RandInt(5)) - 2,
 		Y:           player.Y + int32(world.RandInt(5)) - 2,
 		MapID:       player.MapID,
 		ShowID:      player.ShowID,
 		Heading:     player.Heading,
 		Status:      world.SummonAggressive,
-		Tamed:       false,
 		TimerTicks:  summonLifeTicks,
 	}
 	sum.UseTemplate(tmpl, s.deps.SprTable)
+	s.addSummon(sess, player, sum)
+	return sum
+}
 
+// addSummon 讓召喚獸進入世界，並顯示給主人與附近的玩家。
+func (s *SummonSystem) addSummon(sess *net.Session, player *world.PlayerInfo, sum *world.SummonInfo) {
 	s.deps.World.AddSummon(sum)
-	nearby := companionViewersAt(s.deps.World, sum.X, sum.Y, sum.MapID, sum.ShowID)
-	for _, viewer := range nearby {
-		isOwner := viewer.CharID == player.CharID
-		handler.SendSummonPack(viewer.Session, sum, isOwner, player.Name)
+	for _, viewer := range companionViewersAt(s.deps.World, sum.X, sum.Y, sum.MapID, sum.ShowID) {
+		handler.SendSummonPack(viewer.Session, sum, viewer.CharID == player.CharID, player.Name)
 	}
 	handler.SendSummonPack(sess, sum, true, player.Name)
-	handler.SendSummonMenu(sess, sum)
 }
 
 // ========================================================================
@@ -436,15 +430,7 @@ func (s *SummonSystem) ExecuteTamingMonster(sess *net.Session, player *world.Pla
 	}
 
 	// 加入召喚獸
-	ws.AddSummon(sum)
-
-	masterName := player.Name
-	nearby = companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID)
-	for _, viewer := range nearby {
-		isOwner := viewer.CharID == player.CharID
-		handler.SendSummonPack(viewer.Session, sum, isOwner, masterName)
-	}
-	handler.SendSummonPack(sess, sum, true, masterName)
+	s.addSummon(sess, player, sum)
 	handler.SendSummonMenu(sess, sum)
 }
 
@@ -533,15 +519,7 @@ func (s *SummonSystem) ExecuteCreateZombie(sess *net.Session, player *world.Play
 	npc.DeleteTimer = 1 // 屍體用掉了，下一個 tick 就會消失
 
 	// 加入召喚獸
-	ws.AddSummon(sum)
-
-	masterName := player.Name
-	nearby := companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID)
-	for _, viewer := range nearby {
-		isOwner := viewer.CharID == player.CharID
-		handler.SendSummonPack(viewer.Session, sum, isOwner, masterName)
-	}
-	handler.SendSummonPack(sess, sum, true, masterName)
+	s.addSummon(sess, player, sum)
 	handler.SendSummonMenu(sess, sum)
 }
 

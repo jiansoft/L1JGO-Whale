@@ -47,6 +47,8 @@ func (s *VisibilitySystem) Update(_ time.Duration) {
 		s.updateGroundItemVisibility(p)
 		s.updateGroundEffectVisibility(p)
 		s.updateDoorVisibility(p)
+		s.updateTrapVisibility(p)
+		s.updateHPBars(p)
 	})
 }
 
