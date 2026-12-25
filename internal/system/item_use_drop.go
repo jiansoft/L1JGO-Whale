@@ -19,7 +19,7 @@ const questLyra int32 = 10
 
 // GiveDrops 為擊殺的 NPC 擲骰掉落物品。
 // 若擊殺者所在隊伍為自動分配模式（PartyTypeAutoShare），
-// 則按仇恨比例加權隨機分配給範圍內的隊伍成員（Java: DropShare.java）。
+// 數量夠每人一份的道具平均分，不夠分的按仇恨比例抽一個人（Java: DropTable.dropShare）。
 func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) {
 	s.dropFed(killer, npc)
 	if s.deps.Drops == nil || npc.NoDrop || keepsTreasure(npc) {
@@ -42,6 +42,17 @@ func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) 
 		if info := s.deps.MapData.GetInfo(npc.MapID); info != nil {
 			mapRate = info.DropRate
 		}
+	}
+
+	give := func(receiver *world.PlayerInfo, drop data.DropItem, qty int32) {
+		if receiver.Inv.IsFull() {
+			receiver = killer
+		}
+		if receiver.Inv.IsFull() {
+			return
+		}
+		s.giveDropToPlayer(receiver, drop, qty)
+		s.deps.ItemFlow.Record(receiver, reasonDrop, npc.Name)
 	}
 
 	for _, drop := range dropList {
@@ -91,18 +102,18 @@ func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) 
 			continue
 		}
 
-		if receiver.Inv.IsFull() {
-			// 接收者背包滿，退回給 killer
-			if receiver.CharID != killer.CharID {
-				receiver = killer
+		// 除不盡的部分給抽到的人
+		if n := int32(len(candidates)); n > 1 && qty >= n {
+			for _, member := range candidates {
+				share := qty / n
+				if member == receiver {
+					share += qty % n
+				}
+				give(member, drop, share)
 			}
-			if receiver.Inv.IsFull() {
-				continue // 兩者都滿，跳過
-			}
+			continue
 		}
-
-		s.giveDropToPlayer(receiver, drop, qty)
-		s.deps.ItemFlow.Record(receiver, reasonDrop, npc.Name)
+		give(receiver, drop, qty)
 	}
 }
 

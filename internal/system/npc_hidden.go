@@ -80,6 +80,7 @@ const (
 	motionHide         = 11
 	motionAntharasHide = 20
 	motionFlyUp        = 44
+	motionFlyDown      = 45
 )
 
 var (
@@ -209,7 +210,7 @@ func npcAppearOnGroundLikeJava(npc *world.NpcInfo, ws *world.State, p *world.Pla
 		action = clearNpcKirtasBarrierLikeJava(npc)
 	} else {
 		if npc.HiddenStatus == world.NpcHiddenFly {
-			action = 45 // Java ActionCodes.ACTION_Movedown
+			action = motionFlyDown
 		}
 		clearNpcHidden(npc)
 		if npc.GfxID == 1245 || npc.PolyOriginalGfxID == 1245 {

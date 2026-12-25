@@ -518,7 +518,7 @@ func handleUseEtcItem(sess *net.Session, r *packet.Reader, player *world.PlayerI
 
 	// 釣竿
 	if IsFishingPole(invItem.ItemID) {
-		HandleFishingPole(sess, player, invItem, deps)
+		HandleFishingPole(r, player, deps)
 		return
 	}
 

@@ -281,6 +281,7 @@ func (s *SkillSystem) reduceSkillDamage(player, target *world.PlayerInfo, skill 
 
 // hurtPlayerWithSkill 結算攻擊魔法對玩家的傷害：變粉名、叫醒、扣血與死亡，回傳造成的傷害。
 func (s *SkillSystem) hurtPlayerWithSkill(sess *net.Session, player, target *world.PlayerInfo, dmg int32) int32 {
+	dmg = fadeMagic(target, dmg)
 	if player.AttackView {
 		handler.SendDamageNumbers(sess, target.CharID, dmg)
 	}

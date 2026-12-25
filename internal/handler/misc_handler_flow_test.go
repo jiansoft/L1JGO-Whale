@@ -10,7 +10,6 @@ import (
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/scripting"
-	"github.com/l1jgo/server/internal/system"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
@@ -187,28 +186,22 @@ func TestCompanionMenus(t *testing.T) {
 	}
 }
 
-// 拿起釣竿要在釣魚池、有魚餌、還沒在釣魚。
-func TestFishingPoleRequirements(t *testing.T) {
-	deps := newServerDeps(t)
-	deps.Fishing = system.NewFishingSystem(deps)
-	p, sess := newPlayer(t, deps, 1, "甲")
-	// 商店賣的魔法釣竿與新鮮的餌
-	pole := give(t, deps, p, 41293, 1)
-	if !handler.IsFishingPole(pole.ItemID) {
-		t.Fatal("魔法釣竿應該是釣竿")
-	}
-	use := func() { handler.HandleUseItem(sess, request(pole.ObjectID), deps); drain(sess) }
+type fishingSpy struct {
+	handler.FishingManager
+	x, y int32
+}
 
-	use() // 不在釣魚池
-	p.MapID = 5300
-	use() // 沒有魚餌
-	if p.Fishing {
-		t.Fatal("沒有魚餌不能釣魚")
+func (s *fishingSpy) StartFishing(_ *world.PlayerInfo, x, y int32) { s.x, s.y = x, y }
+
+// 使用釣竿時，釣線要拋到玩家點的位置。
+func TestFishingPoleCastsWhereClicked(t *testing.T) {
+	deps := newServerDeps(t)
+	p, sess := newPlayer(t, deps, 1, "甲")
+	pole := give(t, deps, p, 41293, 1)
+	handler.HandleUseItem(sess, request(pole.ObjectID, uint16(32700), uint16(32800)), deps) // 沒有釣魚系統時不動作
+	spy := &fishingSpy{}
+	deps.Fishing = spy
+	if handler.HandleUseItem(sess, request(pole.ObjectID, uint16(32700), uint16(32800)), deps); spy.x != 32700 || spy.y != 32800 {
+		t.Errorf("釣線拋到 (%d,%d)", spy.x, spy.y)
 	}
-	give(t, deps, p, 47103, 3)
-	use()
-	if !p.Fishing {
-		t.Fatal("應開始釣魚")
-	}
-	use() // 已在釣魚
 }

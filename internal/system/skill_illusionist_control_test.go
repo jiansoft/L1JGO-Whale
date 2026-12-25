@@ -2,6 +2,7 @@ package system
 
 import (
 	"testing"
+	"time"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/world"
@@ -124,7 +125,7 @@ func TestJoyOfPainHurtsByCasterWounds(t *testing.T) {
 		{"聖結界不減傷", 68, 160},
 		{"大地屏障中不會受傷", npcEarthBindSkillID, 0},
 	} {
-		target.HP, target.MaxHP, target.ActiveBuffs = 500, 500, nil
+		target.HP, target.MaxHP, target.ActiveBuffs, target.MagicHitAt = 500, 500, nil, time.Time{}
 		if tt.buff != 0 {
 			target.AddBuff(&world.ActiveBuff{SkillID: tt.buff, TicksLeft: 100})
 		}

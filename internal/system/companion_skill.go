@@ -96,6 +96,9 @@ func (s *CompanionAISystem) useCompanionSkill(c *companion, f foe, cmd scripting
 	// 範圍魔法只波及怪物；打玩家或別人的寵物時不傷旁人
 	if skill.Area <= 0 || f.npc == nil {
 		damage := s.companionMagicDamage(c, f, skill, cmd.Leverage)
+		if f.player != nil {
+			damage = fadeMagic(f.player, damage)
+		}
 		handler.BroadcastToPlayers(nearby, buildNpcUseAttackSkill(c.id, f.id, int16(damage), heading, gfx, 6, c.x, c.y, f.x, f.y))
 		s.hitFoe(c, f, damage, nearby)
 		return true

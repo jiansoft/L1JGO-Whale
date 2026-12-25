@@ -3,6 +3,7 @@ package system
 import (
 	"encoding/binary"
 	"testing"
+	"time"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -93,6 +94,7 @@ func TestMonsterAreaMagicRespectsReduction(t *testing.T) {
 	skill := &data.SkillInfo{SkillID: 4, DamageValue: 200, Area: 3}
 	lost := func() int32 {
 		d.target.HP, d.target.MaxHP, d.target.MR, d.target.BaseMR = 30000, 30000, 0, 0
+		d.target.MagicHitAt = time.Time{}
 		d.npcAI.npcAreaMagic(mob, skill, 10, d.target.X, d.target.Y, []*world.PlayerInfo{d.target})
 		d.drain()
 		return 30000 - d.target.HP
@@ -113,6 +115,7 @@ func TestFinalBurnRespectsResistance(t *testing.T) {
 	for mr, want := range map[int16]int32{0: 1000, 100: 500} {
 		d.caster.MP, d.caster.Intel, d.caster.InitBonus.MagicHit = 1000, 12, 0
 		d.target.HP, d.target.MaxHP, d.target.MR, d.target.BaseMR = 30000, 30000, mr, 0
+		d.target.MagicHitAt = time.Time{}
 		d.skill.executeAttackSkillOnPlayer(d.caster.Session, d.caster, skill, d.target)
 		if got := 30000 - d.target.HP; got != want {
 			t.Errorf("抗魔 %d：%d，應為 %d", mr, got, want)
