@@ -61,6 +61,9 @@ func TestHomeScrollLocation(t *testing.T) {
 	if l := HomeScrollLocation(13, 0, 0); !inTown("古魯丁", l.X, l.Y, l.Map) {
 		t.Errorf("古魯丁地下城回古魯丁：%+v", l)
 	}
+	if l := HomeScrollLocation(0, 32640, 32950); !inTown("說話之島", l.X, l.Y, l.Map) {
+		t.Errorf("在說話之島應該回島上的村莊：%+v", l)
+	}
 	if l := HomeScrollLocation(70, 1, 1); l != (Location{32828, 32848, 70}) {
 		t.Errorf("遺忘之島固定座標：%+v", l)
 	}

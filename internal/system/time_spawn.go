@@ -59,7 +59,7 @@ func (s *TimeSpawnSystem) spawn(i int) {
 	}
 	rule := NpcSpawnRule{
 		MapID: sp.MapID, X: sp.X, Y: sp.Y, Count: sp.Count,
-		LocX1: sp.LocX1, LocY1: sp.LocY1, LocX2: sp.LocX2, LocY2: sp.LocY2,
+		LocX1: sp.LocX1, LocY1: sp.LocY1, LocX2: sp.LocX2, LocY2: sp.LocY2, AvoidPC: true,
 	}
 	var m npcSpawnMap
 	if s.maps != nil {
@@ -67,12 +67,17 @@ func (s *TimeSpawnSystem) spawn(i int) {
 	}
 	for range sp.Count {
 		x, y, ok := FindNpcSpawnPoint(rule, s.world, m, 0, nil)
-		if !ok {
-			continue
+		if !ok { // 玩家把整個範圍都看在眼裡：還是要出現，不然這個時段就沒有了
+			seen := rule
+			seen.AvoidPC = false
+			if x, y, ok = FindNpcSpawnPoint(seen, s.world, m, 0, nil); !ok {
+				continue
+			}
 		}
 		npc := world.NewNpc(tmpl, x, y, sp.MapID, 0, s.deps.SprTable)
-		npc.RespawnDelay = sp.RespawnDelay
+		npc.RespawnDelay, npc.RespawnMin = sp.RespawnDelay, sp.RespawnMin
 		ApplyNpcSpawnRule(npc, rule)
+		SettleNpcHome(npc)
 		ApplyNpcInitialHideLikeJava(npc)
 		s.world.AddNpc(npc)
 		if s.maps != nil {

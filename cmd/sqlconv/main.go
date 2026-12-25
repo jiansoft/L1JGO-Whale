@@ -80,11 +80,13 @@ type spawnEntryYAML struct {
 	LocY2         int32  `yaml:"locy2"`
 	Heading       int16  `yaml:"heading"`
 	RespawnDelay  int    `yaml:"respawn_delay"`
+	RespawnMin    int    `yaml:"respawn_min,omitempty"`
 	MobGroupID    int32  `yaml:"mob_group_id"`
 	RespawnScreen bool   `yaml:"respawn_screen"`
 	MovementDist  int    `yaml:"movement_distance"`
 	Rest          bool   `yaml:"rest"`
 	AvoidPC       bool   `yaml:"avoid_pc"`
+	NearPlayer    bool   `yaml:"near_player,omitempty"`
 	Spread        string `yaml:"spread,omitempty"`
 }
 
@@ -706,11 +708,15 @@ func convertSpawn(sqlDir, outDir string) error {
 		if count == 0 {
 			continue
 		}
-		minDelay := parseInt(r[14])
-		maxDelay := parseInt(r[15])
-		delay := maxDelay
-		if minDelay > maxDelay {
-			delay = minDelay
+		shortest := parseInt(r[14])
+		delay := max(shortest, parseInt(r[15]))
+		if shortest == delay {
+			shortest = 0 // 固定的秒數只寫 respawn_delay
+		}
+		screen, last := parseBool01(r[17]), parseBool01(r[20])
+		avoid, near := !screen, last // l1j-tw 最後一欄是 near_spawn
+		if sqlFormat == "yiwei" {    // yiwei 最後一欄是 avoid_pc
+			avoid, near = last, false
 		}
 		spawns = append(spawns, spawnEntryYAML{
 			NpcID:         parseInt32(r[3]),
@@ -726,11 +732,13 @@ func convertSpawn(sqlDir, outDir string) error {
 			LocY2:         parseInt32(r[12]),
 			Heading:       parseInt16(r[13]),
 			RespawnDelay:  delay,
+			RespawnMin:    shortest,
 			MobGroupID:    parseInt32(r[4]),
-			RespawnScreen: parseBool01(r[17]),
+			RespawnScreen: screen,
 			MovementDist:  parseInt(r[18]),
 			Rest:          parseBool01(r[19]),
-			AvoidPC:       parseBool01(r[20]),
+			AvoidPC:       avoid,
+			NearPlayer:    near,
 		})
 	}
 	monsterCount := len(spawns)

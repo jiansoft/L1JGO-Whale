@@ -61,10 +61,13 @@ func (s *NpcRespawnSystem) Update(_ time.Duration) {
 }
 
 func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
-	rule := NpcSpawnRuleFromNpc(npc)
-	spawnX, spawnY, ok := FindNpcSpawnPoint(rule, s.world, s.maps, npc.ID, nil)
+	var maps npcSpawnMap
+	if s.maps != nil {
+		maps = s.maps
+	}
+	spawnX, spawnY, ok := findRespawnPoint(npc, s.world, maps)
 	if !ok {
-		npc.RespawnTimer = 25
+		npc.RespawnTimer = 15 // 玩家看得到或沒有空位，3 秒後再試
 		return
 	}
 

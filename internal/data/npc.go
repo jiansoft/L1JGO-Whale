@@ -122,13 +122,15 @@ type SpawnEntry struct {
 	LocX2         int32  `yaml:"locx2"`
 	LocY2         int32  `yaml:"locy2"`
 	Heading       int16  `yaml:"heading"`
-	RespawnDelay  int    `yaml:"respawn_delay"` // seconds
+	RespawnDelay  int    `yaml:"respawn_delay"` // 重生秒數，0=屍體消失後馬上重生
+	RespawnMin    int    `yaml:"respawn_min"`   // 最短重生秒數，實際在最短與 RespawnDelay 之間隨機；0=固定用 RespawnDelay
 	MobGroupID    int32  `yaml:"mob_group_id"`  // 怪物群體 ID（0=無群體）
 	RespawnScreen bool   `yaml:"respawn_screen"`
 	MovementDist  int    `yaml:"movement_distance"`
 	Rest          bool   `yaml:"rest"`
-	AvoidPC       bool   `yaml:"avoid_pc"`
-	Spread        string `yaml:"spread"` // "point"=固定座標 "area"=散佈（預設 area）
+	AvoidPC       bool   `yaml:"avoid_pc"`    // 玩家看得到的地方不重生
+	NearPlayer    bool   `yaml:"near_player"` // 在同地圖隨機一位玩家的附近重生
+	Spread        string `yaml:"spread"`      // "point"=固定座標 "area"=散佈（預設 area）
 }
 
 type npcListFile struct {

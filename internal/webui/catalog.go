@@ -39,7 +39,8 @@ type spawnSpot struct {
 	MapID          int32
 	Count          int
 	Area           string // 座標範圍或定點
-	RespawnSec     int
+	RespawnSec     int    // 最長
+	RespawnMin     int    // 最短，0=固定
 	Cycle          string // Boss 週期名稱；一般怪物為空
 	X1, Y1, X2, Y2 int32
 }
@@ -134,7 +135,7 @@ func loadCatalog(dir string) (*catalog, error) {
 		}
 		for _, s := range f.Spawns {
 			c.addSpawn(s.NpcID, spawnSpot{
-				MapID: int32(s.MapID), Count: s.Count, RespawnSec: s.RespawnDelay,
+				MapID: int32(s.MapID), Count: s.Count, RespawnSec: s.RespawnDelay, RespawnMin: s.RespawnMin,
 				X1: s.LocX1, Y1: s.LocY1, X2: s.LocX2, Y2: s.LocY2,
 			}, s.X, s.Y)
 		}
@@ -197,7 +198,7 @@ func (c *catalog) addSpawn(npcID int32, s spawnSpot, x, y int32) {
 	}
 	list := c.spawns[npcID]
 	for i := range list {
-		if list[i].MapID == s.MapID && list[i].Area == s.Area && list[i].Cycle == s.Cycle && list[i].RespawnSec == s.RespawnSec {
+		if list[i].MapID == s.MapID && list[i].Area == s.Area && list[i].Cycle == s.Cycle && list[i].RespawnSec == s.RespawnSec && list[i].RespawnMin == s.RespawnMin {
 			list[i].Count += s.Count
 			return
 		}

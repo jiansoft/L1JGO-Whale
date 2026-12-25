@@ -1,0 +1,661 @@
+package main
+
+import (
+	"cmp"
+	"slices"
+	"time"
+
+	"github.com/l1jgo/server/internal/data"
+
+	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/worldcalc"
+)
+
+// ============================================================
+// 隊伍：13 級離開隱藏之谷以後沒有免費的治療，一個人打一隻怪掉的血要坐好幾分鐘才補得回來。
+// 自己練功時編成四、五人一隊：很快打倒、受的傷大家分擔，就不太需要喝水。
+// 隊長挑地方、挑怪，人到齊才出發，血不夠時整隊一起休息。
+// ============================================================
+
+const (
+	squadFull  = 3                // 一個隊長至少帶幾個人；先把人不夠的隊伍補滿
+	squadMost  = 4                // 最多帶幾個人：打得比較快、傷有人分擔，抵得過經驗分得比較薄
+	squadNear  = 3                // 跟到隊長幾格內
+	squadFresh = 15 * time.Second // 多久沒有近況就當作不在
+	squadGrace = time.Minute      // 隊長沒有消息時，隊員等他多久
+	squadWait  = 15 * time.Second // 隊長一次最多停下來等落後的人多久
+	squadGap   = 6                // 等級差幾級以內才編在一起：經驗照等級分，也打不了同樣的怪物
+	squadBand  = 8                // 離隊長幾格內算在隊伍裡
+	squadReach = 400              // 隊長在同一張地圖的幾格內才去找他，再遠一個人趕路太危險
+	squadSoon  = 16               // 幾格內的隊友幾秒就到，開打時算得上幫手；要比 squadLag 大，否則隊長不等人又不敢打
+	squadLag   = 14               // 落後超過幾格，隊長才停下來等；太近就等會走走停停
+	squadStray = 60               // 幾格內落後的人才等；這個距離內他自己會跟上，不必回村集合
+	pullFrom   = 8                // 隊長離怪物幾格內時，拿弓和放魔法的就先把怪物引過來，省下一半走路的時間
+	rallyFor   = 2 * time.Minute  // 回村裡集合，連走路最多花多久
+	rallyStay  = 45 * time.Second // 到了村裡，最多等大家買東西多久
+	rallyEvery = 4 * time.Minute  // 隔多久才再集合一次；回村買水的話加倍
+	scrollFrom = 60               // 離集合的地方超過幾格，就用卷軸回去
+	townNear   = 40               // 卷軸送到離集合點幾格內才算回得去
+	squadDry   = 3                // 平均每人剩幾瓶水以下，才一起回村買
+	squadHaul  = 6                // 平均每人買得起幾瓶以上，才值得跑一趟
+	frontWater = 20               // 有幾瓶水以上才接手走在最前面
+	frontDry   = 10               // 走在最前面的人剩不到幾瓶水，就換別人
+	squadHurt  = 60               // 隊伍平均血量低於幾 % 就一起休息
+	squadHale  = 85               // 休息到幾 %
+	squadWeak  = 40               // 有人血量低於幾 % 也休息，等他回到六成
+	squadRest  = 90 * time.Second // 一次最多休息多久
+	squadParty = time.Minute      // 隔多久邀一次還沒入隊的隊員
+
+	bottleGold = 50               // 一瓶治癒藥水連稅大約多少錢
+	bottleHeal = 15               // 一瓶大約補多少血
+	sitting    = 0.4              // 坐著時一個人平均每秒回多少血
+	shopStop   = 20 * time.Second // 在村裡買一趟東西大約要多久
+
+	whySquad = "去找隊長"
+	whyRally = "去集合"
+)
+
+// rally 是第一個基地：銀騎士村中間，商店多，13 級離開隱藏之谷時也會被送到這裡。
+var rally = place{4, point{33084, 33391}}
+
+// squadding 判斷現在要不要編隊：自己練功、已經離開隱藏之谷。
+func (b *companion) squadding() bool {
+	return b.growing() && b.grown() && b.mode == modeFree && !inValley(b.mapID) && !b.graduating()
+}
+
+// grown 判斷是不是不靠隱藏之谷了：13 級以上，或是那裡太擠而提早離開。
+func (b *companion) grown() bool { return b.level >= tutorBelow || b.weaned && b.level >= leaveLevel }
+
+// leads 是能當隊長的職業：耐打的，或伺服器會給隊伍經驗加成的王族。
+func leads(class int) bool {
+	return class == classRoyal || class == classKnight || class == classDragonKnight
+}
+
+// member 是編進小隊的隊員。
+type member struct {
+	captain string
+	when    time.Time // 最近一次確認隊長還在
+}
+
+// enlist 回傳自己的隊長；自己就是隊長或沒有人可以跟時是空的。changed 代表換了隊長。
+func (c *crew) enlist(name string, now time.Time) (captain string, changed bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	able := func(who string) bool {
+		p, ok := c.posts[who]
+		return ok && p.squad && c.members[who] != nil && now.Sub(p.when) < squadFresh
+	}
+	if !able(name) {
+		delete(c.squads, name)
+		return "", false
+	}
+	old, had := c.squads[name]
+	if had && able(old.captain) {
+		c.squads[name] = member{old.captain, now}
+		return old.captain, false
+	}
+	if p, known := c.posts[old.captain]; had && known && p.squad && now.Sub(old.when) < squadGrace {
+		return "", false // 等他回來，先自己練
+	}
+	delete(c.squads, name)
+	size := map[string]int{}
+	for who, m := range c.squads {
+		if able(who) {
+			size[m.captain]++
+		}
+	}
+	if size[name] > 0 { // 已經有人跟著自己
+		return c.yield(name, now), false
+	}
+	best, me := name, c.posts[name]
+	for who, p := range c.posts {
+		if _, follows := c.squads[who]; follows || !able(who) || size[who] >= squadMost || p.camp != me.camp || max(p.level, me.level)-min(p.level, me.level) > squadGap || p.mapID != me.mapID || p.at.distance(me.at) > squadReach {
+			continue
+		}
+		b := c.posts[best]
+		if order := cmp.Or(cmp.Compare(appeal(size[who]), appeal(size[best])), compareBool(leads(p.class), leads(b.class)), cmp.Compare(p.level, b.level), cmp.Compare(best, who)); order > 0 {
+			best = who
+		}
+	}
+	if best == name {
+		return "", false
+	}
+	if c.squads == nil {
+		c.squads = map[string]member{}
+	}
+	c.squads[name] = member{best, now}
+	return best, !had || best != old.captain
+}
+
+// front 是這個人有多適合走在最前面，0 代表不行。走在前面的人受的傷最多，十分鐘就喝掉一整袋，
+// 而袋子裡的水不能給別人，所以有水的先上；水量相同時讓耐打的上。enough 是至少要有幾瓶才算有水。
+func (p post) front(enough int32) int {
+	switch {
+	case p.class == classWizard || p.class == classIllusionist:
+		return 0
+	case leads(p.class) && p.water >= enough:
+		return 4
+	case p.water >= enough:
+		return 3
+	case leads(p.class):
+		return 2
+	}
+	return 1
+}
+
+// yield 把隊長讓給旁邊更適合走在前面的隊員，回傳新的隊長；不用讓時是空的。呼叫前要先鎖住 c.mu。
+func (c *crew) yield(name string, now time.Time) string {
+	me, heir := c.posts[name], ""
+	enough := int32(frontDry)
+	if camps[me.camp].within(me.mapID, me.at, townNear) { // 出發前就先換好，不要走到半路才發現水不夠
+		enough = frontWater
+	}
+	best, most := me.front(enough), int32(0)
+	for who, m := range c.squads {
+		p, ok := c.posts[who]
+		if m.captain != name || !ok || c.members[who] == nil || !p.squad || now.Sub(p.when) >= squadFresh || p.hp < 50 || p.mapID != me.mapID || p.at.distance(me.at) > squadBand {
+			continue
+		}
+		fit := p.front(frontWater)
+		if fit > best || heir != "" && fit == best && cmp.Or(cmp.Compare(p.water, most), cmp.Compare(heir, who)) > 0 {
+			heir, best, most = who, fit, p.water
+		}
+	}
+	if heir == "" {
+		return ""
+	}
+	for who, m := range c.squads {
+		if m.captain == name {
+			c.squads[who] = member{heir, now}
+		}
+	}
+	delete(c.squads, heir)
+	c.squads[name] = member{heir, now}
+	return heir
+}
+
+// astray 判斷是不是離大家練功的地方太遠，找不到隊伍。
+func (b *companion) astray() bool {
+	return b.squadding() && !b.atBase(squadReach)
+}
+
+// appeal 是帶著 size 個人的隊長有多值得跟：先補滿快滿的隊伍，再加入已經滿的，最後才找落單的人重新組隊。
+func appeal(size int) int {
+	switch {
+	case size == 0:
+		return 0
+	case size >= squadFull:
+		return 1
+	}
+	return 1 + size
+}
+
+func compareBool(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	}
+	return -1
+}
+
+// band 是跟著自己的所有隊員，不管在哪裡；自己不是隊長時是空的。
+func (b *companion) band() map[string]post {
+	if !b.squadding() || b.captain != "" {
+		return nil
+	}
+	b.crew.mu.Lock()
+	defer b.crew.mu.Unlock()
+	all := map[string]post{}
+	for who, m := range b.crew.squads {
+		if p, ok := b.crew.posts[who]; ok && m.captain == b.charName && b.crew.members[who] != nil {
+			all[who] = p
+		}
+	}
+	return all
+}
+
+// squad 是和自己同一隊、在 reach 格內的隊友；沒有編隊時是空的。
+func (b *companion) squad(reach int32) map[string]post {
+	if !b.squadding() {
+		return nil
+	}
+	near := b.mates(reach)
+	b.crew.mu.Lock()
+	defer b.crew.mu.Unlock()
+	head := func(name string) string {
+		if m, ok := b.crew.squads[name]; ok {
+			return m.captain
+		}
+		return name
+	}
+	mine := head(b.charName)
+	for name := range near {
+		if head(name) != mine {
+			delete(near, name)
+		}
+	}
+	return near
+}
+
+// squadHelp 是 reach 格內的隊友加起來有自己的幾倍強。隊長的火力比較強，隊員保守一點算。
+func (b *companion) squadHelp(reach int32) float64 {
+	help := 0.0
+	for _, p := range b.squad(reach) {
+		if p.hp < 50 {
+			continue
+		}
+		power := 0.5
+		if leads(p.class) {
+			power = 1
+		}
+		if leads(b.class) {
+			power *= 0.8
+		}
+		help += power * float64(p.level) / float64(max(b.level, 1))
+	}
+	return help
+}
+
+// scorch 是這種怪放一次範圍魔法，每個人大約受多少傷；不會放時是 0。
+func (b *companion) scorch(t *data.NpcTemplate) float64 {
+	if t == nil || b.crew.book == nil {
+		return 0
+	}
+	if hurt, known := b.blasts[t.NpcID]; known {
+		return hurt
+	}
+	crowd, hurt := b.crowd, 0.0
+	b.crowd = 0 // 只要一個人受的傷
+	for _, trick := range b.crew.book.tricks.Get(t.NpcID) {
+		if s := b.crew.book.skills.Get(int32(trick.SkillID)); trick.Type == 2 && s != nil && s.Area != 0 {
+			hurt = max(hurt, b.magicHurt(trick))
+		}
+	}
+	b.crowd = crowd
+	if b.blasts == nil {
+		b.blasts = map[int32]float64{}
+	}
+	b.blasts[t.NpcID] = hurt
+	return hurt
+}
+
+// jolt 是這種怪最痛的一次魔法平均多少傷害；不會放攻擊魔法時是 0。
+func (b *companion) jolt(t *data.NpcTemplate) float64 {
+	if t == nil || b.crew.book == nil {
+		return 0
+	}
+	if hurt, known := b.jolts[t.NpcID]; known {
+		return hurt
+	}
+	crowd, hurt := b.crowd, 0.0
+	b.crowd = 0 // 只要一個人受的傷
+	for _, trick := range b.crew.book.tricks.Get(t.NpcID) {
+		if trick.Type == 2 {
+			hurt = max(hurt, b.magicHurt(trick))
+		}
+	}
+	b.crowd = crowd
+	if b.jolts == nil {
+		b.jolts = map[int32]float64{}
+	}
+	b.jolts[t.NpcID] = hurt
+	return hurt
+}
+
+// unlucky 是骰得比較高時，傷害是平均的幾倍。
+const unlucky = 1.3
+
+// felled 判斷會不會被一次魔法打倒。這種魔法不常放，平均起來不痛，但只要中一次就倒下。
+func (b *companion) felled(group []actor, hp int32) bool {
+	left := min(hp, b.maxHP) // 有隊友分擔時 hp 會大於滿血，但魔法只打一個人
+	if b.squadding() && b.frail > 0 {
+		left = min(left, b.frail)
+	}
+	return slices.ContainsFunc(group, func(a actor) bool { return b.jolt(a.foe)*unlucky >= float64(left) })
+}
+
+// blown 判斷這群怪物一起放範圍魔法時，血最少的隊員撐不撐得過去。
+func (b *companion) blown(group []actor) bool {
+	if b.frail == 0 {
+		return false
+	}
+	total := 0.0
+	for _, a := range group {
+		total += b.scorch(a.foe)
+	}
+	return total*1.5 > float64(b.frail)
+}
+
+// weakest 是整隊滿血時血最少的人有多少血。
+func (b *companion) weakest() int32 {
+	least := b.maxHP
+	for _, p := range b.band() {
+		if p.life > 0 {
+			least = min(least, p.life)
+		}
+	}
+	return least
+}
+
+// shared 是有幫手時，受的傷大約由幾個人分擔。
+func (b *companion) shared(help float64) float64 { return 1 + help*0.75 }
+
+// orders 是隊長正在打、自己該幫忙的怪物；隊長沒有在打時，幫被攻擊的隊友。
+func (b *companion) orders(now time.Time) (int32, bool) {
+	if id, ok := b.captainFoe(now); ok {
+		return id, true
+	}
+	for _, p := range b.squad(followFar) {
+		if a, seen := b.actors[p.target]; seen && p.hunted && a.monster && !now.Before(b.skip[p.target]) {
+			return p.target, true
+		}
+	}
+	return 0, false
+}
+
+func (b *companion) captainFoe(now time.Time) (int32, bool) {
+	p, ok := b.captainPost(now)
+	if !ok || p.mapID != b.mapID || p.target == 0 || b.at.distance(p.at) > followFar {
+		return 0, false
+	}
+	a, seen := b.actors[p.target]
+	if !seen || !a.monster || now.Before(b.skip[p.target]) {
+		return 0, false
+	}
+	gap := p.at.distance(a.at)
+	pull := b.reach() > 1 && gap <= pullFrom && b.hp*10 >= b.maxHP*7 && b.scorch(a.foe) == 0
+	if gap > 2 && !p.hunted && !pull && p.class != classElf { // 等隊長先靠近，怪物才會打他；拿弓的隊長不會靠近
+		return 0, false
+	}
+	return p.target, true
+}
+
+func (b *companion) captainPost(now time.Time) (post, bool) {
+	if b.captain == "" || !b.squadding() {
+		return post{}, false
+	}
+	b.crew.mu.Lock()
+	defer b.crew.mu.Unlock()
+	p, ok := b.crew.posts[b.captain]
+	return p, ok && now.Sub(p.when) < squadFresh
+}
+
+// march 讓隊員跟著隊長走；ok 是 false 代表沒有隊長，自己決定要做什麼。
+func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if now.After(b.nextEnlist) {
+		b.nextEnlist = now.Add(2 * time.Second)
+		captain, changed := "", false
+		if b.growing() && b.level < tutorBelow {
+			b.weaned = b.crew.wean(b.charName, now)
+		}
+		if b.growing() && b.grown() {
+			b.camp = b.crew.settle(b.charName, now)
+		}
+		if b.squadding() {
+			captain, changed = b.crew.enlist(b.charName, now)
+		}
+		if changed && now.Sub(b.partyAt) < partyFresh { // 換了隊長，先離開原本的隊伍
+			b.partyAt = time.Time{}
+			b.later(0, packet.NewWriterWithOpcode(packet.C_OPCODE_LEAVE_PARTY))
+		}
+		b.captain = captain
+		b.muster(now)
+	}
+	p, ok := b.captainPost(now)
+	if !ok {
+		if b.trip.why == whySquad {
+			b.trip = journey{}
+		}
+		return b.regroup(now)
+	}
+	b.rallyBy, b.huddleBy = time.Time{}, time.Time{}                         // 剛把隊長讓給別人時，原本的安排不算了
+	if p.homing && (p.scroll || b.base().within(p.mapID, p.at, squadBand)) { // 隊長要大家回村裡
+		if b.atBase(townNear) {
+			b.trip = journey{}
+			pkt, wait = b.idle(now)
+			return pkt, wait, true
+		}
+		if pkt := b.homeward(now); pkt != nil {
+			return pkt, 2 * time.Second, true
+		}
+	}
+	d := b.at.distance(p.at)
+	if p.mapID == b.mapID && d <= squadNear {
+		if b.trip.why != "" {
+			b.trip = journey{}
+		}
+		pkt, wait = b.idle(now)
+		return pkt, wait, true
+	}
+	if p.mapID == b.mapID && d <= rescueRange {
+		if pkt, wait, ok := b.walk(p.at, squadNear-1); ok {
+			b.trip = journey{}
+			return pkt, wait, true
+		}
+	}
+	if b.trip.why != whySquad || b.trip.place.mapID != p.mapID || b.trip.place.at.distance(p.at) > followFar {
+		if now.Before(b.nextMarch) && b.trip.why != whySquad {
+			return nil, 0, false
+		}
+		trip, found := b.tripTo(place{p.mapID, p.at}, squadNear, whySquad, now)
+		if !found {
+			b.nextMarch = now.Add(shopCheck)
+			return nil, 0, false
+		}
+		b.trip = trip
+	}
+	return b.travel(now)
+}
+
+// muster 讓隊長把旁邊還沒入隊的隊員邀進隊伍。
+func (b *companion) muster(now time.Time) {
+	if b.captain != "" || now.Before(b.nextMuster) || !b.squadding() {
+		return
+	}
+	for _, p := range b.squad(partyRange) {
+		if !p.partied {
+			b.nextMuster = now.Add(squadParty)
+			b.recruitBy, b.invited = now.Add(recruitFor), map[int32]invitation{}
+			return
+		}
+	}
+}
+
+// recruits 判斷要不要邀這個人入隊：自己練功時只邀自己的隊員，不去打擾主人。
+func (b *companion) recruits(name string) bool {
+	if !b.squadding() {
+		return true
+	}
+	_, ok := b.squad(partyRange)[name]
+	return ok
+}
+
+// teamed 判斷自己是不是在一支隊伍裡。
+func (b *companion) teamed() bool {
+	return b.squadding() && (b.captain != "" || len(b.band()) > 0)
+}
+
+// scattered 判斷有沒有隊員落後：隊長先等一下再去找下一隻。
+func (b *companion) scattered() bool {
+	for _, p := range b.band() {
+		d := b.at.distance(p.at)
+		if p.mapID == b.mapID && d > squadLag && d <= squadStray && p.follows && p.hp >= 50 {
+			return true
+		}
+	}
+	return false
+}
+
+// scrollsHome 判斷在這裡用回家的卷軸，會不會送回基地；伺服器會送到最近的城鎮。
+func (b *companion) scrollsHome() bool {
+	to := worldcalc.HomeScrollLocation(int(b.mapID), int(b.at.x), int(b.at.y))
+	return b.base().within(int16(to.Map), point{int32(to.X), int32(to.Y)}, townNear)
+}
+
+// homeScroll 是一張現在用了會回到集合村莊的卷軸，沒有時是 0。
+func (b *companion) homeScroll() int32 {
+	if !b.scrollsHome() {
+		return 0
+	}
+	return cmp.Or(b.find(ivoryHomeID), b.find(homeScrollID))
+}
+
+// deserted 判斷是不是大家都跟著隊長回村了，只剩自己還在這裡打。
+func (b *companion) deserted(now time.Time) bool {
+	p, ok := b.captainPost(now)
+	return ok && (p.homing || b.base().within(p.mapID, p.at, squadBand)) && !b.atBase(squadBand) && b.squadHelp(squadSoon) == 0
+}
+
+// homeward 用卷軸回集合的村莊；已經在附近或沒有卷軸時是 nil。
+func (b *companion) homeward(now time.Time) *packet.Writer {
+	scroll := b.homeScroll()
+	if scroll == 0 || now.Before(b.nextHome) || b.atBase(scrollFrom) {
+		return nil
+	}
+	b.nextHome, b.nextShop, b.trip = now.Add(shopStop), time.Time{}, journey{} // 到了馬上去買東西
+	return useItem(scroll)
+}
+
+// bottles 是帶著 gold 元回村裡，大約會買幾瓶水；room 是還背得動幾瓶。
+func bottles(gold, water, room int32) int32 {
+	full := int32(potionsFull)
+	if gold > stockGold {
+		full = stockFull
+	}
+	return max(min(gold/bottleGold, room, full-water), 0)
+}
+
+// refill 是現在回村裡大約補得到幾瓶水。
+func (b *companion) refill() int32 {
+	if b.saving() && b.purse() >= potionBagGold {
+		return caseBottles
+	}
+	return bottles(b.purse(), b.potions(), b.canCarry())
+}
+
+// worthRestock 判斷整隊現在回村買水划不划算：買得到的水要夠多，補的血也要比同樣的時間坐著回的多。
+// 身上只夠買幾瓶時，不如留在原地打怪存錢。
+func (b *companion) worthRestock(band map[string]post) bool {
+	water := b.refill()
+	people, scrolls := int32(1), b.homeScroll() != 0
+	for _, p := range band {
+		if p.mapID != b.mapID || b.at.distance(p.at) > squadStray {
+			continue
+		}
+		people++
+		water += p.refill
+		scrolls = scrolls && p.scroll
+	}
+	if b.pooling(band) { // 大家湊得出一份魔法袋的錢
+		water = max(water, caseBottles)
+	}
+	walk := float64(b.at.distance(b.base().at)) * detourRate * b.stepEvery().Seconds()
+	trip := walk + shopStop.Seconds()
+	if !scrolls {
+		trip += walk
+	}
+	return water >= people*squadHaul && float64(water)*bottleHeal > trip*float64(people)*sitting
+}
+
+// regroup 是隊長出發前要做的事：人不到一半或缺水時回村裡，大家血不夠就一起休息。
+// ok 是 false 代表可以繼續練功。
+func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	band := b.band()
+	if len(band) == 0 {
+		if b.trip.why == whyRally {
+			b.trip = journey{}
+		}
+		b.rallyBy = time.Time{}
+		return nil, 0, false
+	}
+	if len(b.attackers(now)) > 0 {
+		return nil, 0, false
+	}
+	own := int32(100)
+	if b.maxHP > 0 {
+		own = b.hp * 100 / b.maxHP
+	}
+	near, coming, busy, water, health, lowest, scrolls := int32(1), 0, 0, min(b.potions(), 2*squadDry), own, own, true
+	for _, p := range band {
+		d := b.at.distance(p.at)
+		if p.mapID != b.mapID || d > squadStray {
+			continue
+		}
+		coming++
+		scrolls = scrolls && p.scroll
+		if !p.follows {
+			busy++
+		}
+		if d > squadBand {
+			continue
+		}
+		near++
+		health += p.hp
+		lowest = min(lowest, p.hp)
+		water += min(p.water, 2*squadDry) // 一個人有很多，別人還是會缺
+	}
+	health /= near
+	dry := water <= near*squadDry || b.potions() <= fewWater // 大家的水會互相分，全隊都快喝完了才一起回村買；隊長快沒水又沒人能接手時也要回去
+	restock := dry && b.worthRestock(band)
+	pooling := b.atBase(townNear) && b.pooling(band) // 已經在村裡，湊好錢買了魔法袋再走
+	gathered := coming*2 >= len(band)
+
+	if b.rallyBy.IsZero() && (!gathered || restock || pooling) && now.After(b.nextRally) {
+		b.rallyBy, b.nextRally, b.ralliedAt = now.Add(rallyFor), now.Add(rallyEvery), time.Time{}
+		if restock {
+			b.nextRally = now.Add(2 * rallyEvery)
+		}
+	}
+	if now.Before(b.rallyBy) {
+		if b.atBase(squadBand) {
+			stay := rallyStay
+			if pooling {
+				stay *= 2
+			}
+			if b.ralliedAt.IsZero() {
+				b.ralliedAt, b.rallyBy = now, now.Add(2*rallyStay)
+			}
+			b.trip = journey{}
+			stayed := now.Sub(b.ralliedAt)
+			if stayed < stay && (stayed < squadWait/3 || !gathered || busy > 0 || pooling) { // 等大家到齊、買好東西
+				pkt, wait = b.idle(now)
+				return pkt, wait, true
+			}
+			b.rallyBy = time.Time{}
+		} else {
+			if pkt := b.homeward(now); scrolls && pkt != nil {
+				return pkt, 2 * time.Second, true
+			}
+			if b.trip.why != whyRally {
+				if trip, found := b.tripTo(b.base(), squadNear, whyRally, now); found {
+					b.trip = trip
+				}
+			}
+			if b.trip.why == whyRally {
+				if pkt, wait, ok := b.travel(now); ok {
+					return pkt, wait, true
+				}
+			}
+			b.rallyBy = time.Time{} // 走不過去，就在這裡繼續
+		}
+	} else {
+		b.rallyBy = time.Time{}
+		if b.trip.why == whyRally {
+			b.trip = journey{}
+		}
+	}
+
+	switch {
+	case b.huddleBy.IsZero() && (health < squadHurt || lowest < squadWeak) && now.After(b.nextHuddle):
+		b.huddleBy = now.Add(squadRest)
+	case !b.huddleBy.IsZero() && (health >= squadHale && lowest >= squadHurt || now.After(b.huddleBy)):
+		b.huddleBy, b.nextHuddle = time.Time{}, now.Add(squadRest/3)
+	}
+	if !b.huddleBy.IsZero() {
+		pkt, wait = b.idle(now)
+		return pkt, wait, true
+	}
+	return nil, 0, false
+}

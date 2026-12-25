@@ -1,6 +1,7 @@
 package system
 
 import (
+	"cmp"
 	"math/rand"
 
 	"github.com/l1jgo/server/internal/world"
@@ -25,10 +26,14 @@ type NpcSpawnRule struct {
 	LocY2         int32
 	AvoidPC       bool
 	RespawnScreen bool
+	Post          bool // 不會走動的 NPC：指定的座標就算不能站（櫃台後面、牆上）也照放
 }
 
-// FindNpcSpawnPoint 依 yiwei L1Spawn 的順序抽候選點，並額外保證不進牆、不重疊。
+// FindNpcSpawnPoint 依 yiwei L1Spawn 的順序抽候選點，並額外保證會走動的不進牆、不重疊。
 func FindNpcSpawnPoint(rule NpcSpawnRule, ws *world.State, maps npcSpawnMap, excludeID int32, rng *rand.Rand) (int32, int32, bool) {
+	if rule.Post && isFixedSpawnRule(rule) && isUsableNpcFallbackPoint(rule.MapID, rule.X, rule.Y, ws, excludeID, rule.AvoidPC) {
+		return rule.X, rule.Y, true
+	}
 	var fallbackX, fallbackY int32
 	hasFallback := false
 	avoidPC := rule.AvoidPC
@@ -101,6 +106,7 @@ func NpcSpawnRuleFromNpc(npc *world.NpcInfo) NpcSpawnRule {
 		LocY2:         npc.SpawnLocY2,
 		AvoidPC:       npc.SpawnAvoidPC,
 		RespawnScreen: npc.SpawnScreen,
+		Post:          npc.MoveSpeed == 0,
 	}
 }
 
@@ -121,6 +127,59 @@ func ApplyNpcSpawnRule(npc *world.NpcInfo, rule NpcSpawnRule) {
 	npc.SpawnLocY2 = rule.LocY2
 	npc.SpawnAvoidPC = rule.AvoidPC
 	npc.SpawnScreen = rule.RespawnScreen
+}
+
+// 出生點的規則，對齊 l1j-tw altsettings 的 SpawnHomePoint 與 L1Spawn.PC_AROUND_DISTANCE。
+const (
+	homeRange    = 8   // 重生時離最初出生點最多幾格
+	homeCount    = 2   // 這麼多隻以上的才有固定的出生點
+	homeMaxDelay = 100 // 最短重生時間超過這麼多秒的沒有固定的出生點
+	nearPCRange  = 30
+)
+
+// SettleNpcHome 記住最初的出生點，之後重生都回到這附近；要先放好位置並套用出生規則。
+func SettleNpcHome(npc *world.NpcInfo) {
+	if npc.SpawnCount >= homeCount && cmp.Or(npc.RespawnMin, npc.RespawnDelay) <= homeMaxDelay && isAreaSpawnRule(NpcSpawnRuleFromNpc(npc)) {
+		npc.HomeX, npc.HomeY = npc.X, npc.Y
+	}
+}
+
+// findRespawnPoint 挑重生的位置（Java: L1Spawn.doSpawn）：先看是不是要在玩家附近，再看有沒有固定的出生點，
+// 都沒有就在出沒範圍裡挑。挑到的地方玩家看得到時回傳 false，過一會兒再試。
+func findRespawnPoint(npc *world.NpcInfo, ws *world.State, maps npcSpawnMap) (int32, int32, bool) {
+	rule := NpcSpawnRuleFromNpc(npc)
+	x, y, reach := npc.HomeX, npc.HomeY, int32(homeRange)
+	if npc.SpawnNearPC {
+		if p := randomPlayerOn(ws, npc.SpawnMapID); p != nil {
+			x, y, reach = p.X, p.Y, nearPCRange
+		}
+	}
+	around := rule
+	if x != 0 {
+		around.LocX1, around.LocY1, around.LocX2, around.LocY2 = x-reach, y-reach, x+reach+1, y+reach+1
+	}
+	for range 50 {
+		x, y := randomSpawnCandidate(around, nil)
+		if isValidNpcSpawnPoint(rule.MapID, x, y, ws, maps, npc.ID, false) {
+			return x, y, !rule.AvoidPC || len(ws.GetNearbyPlayersAt(x, y, rule.MapID)) == 0
+		}
+	}
+	return FindNpcSpawnPoint(rule, ws, maps, npc.ID, nil)
+}
+
+func randomPlayerOn(ws *world.State, mapID int16) *world.PlayerInfo {
+	var picked *world.PlayerInfo
+	seen := 0
+	ws.AllPlayers(func(p *world.PlayerInfo) {
+		if p.MapID != mapID {
+			return
+		}
+		seen++
+		if rand.Intn(seen) == 0 {
+			picked = p
+		}
+	})
+	return picked
 }
 
 func randomSpawnCandidate(rule NpcSpawnRule, rng *rand.Rand) (int32, int32) {
@@ -150,6 +209,11 @@ func randomSpawnCandidate(rule NpcSpawnRule, rng *rand.Rand) (int32, int32) {
 func isAreaSpawnRule(rule NpcSpawnRule) bool {
 	return rule.LocX1 != 0 && rule.LocY1 != 0 && rule.LocX2 != 0 && rule.LocY2 != 0 &&
 		rule.LocX2 > rule.LocX1 && rule.LocY2 > rule.LocY1
+}
+
+// isFixedSpawnRule 回報這條規則是不是只指定了一個座標。
+func isFixedSpawnRule(rule NpcSpawnRule) bool {
+	return !isAreaSpawnRule(rule) && rule.RandomX <= 0 && rule.RandomY <= 0 && rule.Count <= 1
 }
 
 func randomInHalfOpenRange(min, max int32, rng *rand.Rand) int32 {

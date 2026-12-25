@@ -1,0 +1,412 @@
+package main
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/net/packet"
+)
+
+const giftArrowID = 49310 // 象牙塔的箭
+
+func TestGrowsBeforeJoiningOwner(t *testing.T) {
+	b := fighter(t, 8, 100)
+	b.crew.cfg.goal = 20
+	b.crew.expect(place{4, point{33426, 32823}}, time.Now())
+	if _, _, ok := b.reunite(time.Now()); ok {
+		t.Error("還沒練到指定的等級，不該去找主人")
+	}
+	b.observe(objectPacket(objectSpec{id: ownerID, at: point{b.at.x + 2, b.at.y}, name: "主人"}))
+	if b.mode != modeFree {
+		t.Error("看到主人也不用跟著")
+	}
+	b.observe(chatFrom(channelNormal, "主人: 跟我來"))
+	if b.mode != modeFollow || b.growing() {
+		t.Error("主人叫了就要聽他的")
+	}
+	b.mode, b.level = modeFree, 20
+	if b.growing() {
+		t.Error("已經練到了")
+	}
+}
+
+func TestStaysInValleyUntilThirteen(t *testing.T) {
+	b := growingCompanion(t, classKnight, 7)
+	b.onTerrain(t)
+	b.crew.cfg.goal = 20
+	out, cave := gate{mapID: beginnerMap, toMap: 4}, gate{mapID: beginnerMap, toMap: valleyCave}
+	if !b.nestling() || b.suitable(out) || b.suitable(cave) {
+		t.Error("7 級應該留在隱藏之谷，還不能進地監")
+	}
+	b.level = caveLevel
+	b.give(t, 700, healPotionID, 20, " (20)")
+	b.give(t, 701, valleyScrollID, caveScrolls, " (2)")
+	if !b.suitable(cave) {
+		t.Error("水和卷軸都夠，可以進地監了")
+	}
+	b.mapID = valleyCave
+	if b.homesick() {
+		t.Error("水還很多，不用回來")
+	}
+	b.bag = b.bag[1:]
+	if pkt := b.resupply(time.Now()); !b.homesick() || pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_USE_ITEM {
+		t.Error("水喝完了應該用卷軸回來")
+	}
+	b.mapID, b.level = beginnerMap, 13
+	if b.nestling() || !b.suitable(out) {
+		t.Error("13 級該去大陸了")
+	}
+}
+
+func TestSavesSecondLessonForLevelTwelve(t *testing.T) {
+	b := growingCompanion(t, classKnight, 6)
+	b.tutored, b.coached = 1, 1
+	if !b.unequipped() {
+		t.Error("平常 5 級就去領裝備")
+	}
+	b.crew.cfg.goal = 20
+	if b.unequipped() {
+		t.Error("要自己練上去的，12 級再領送得比較多")
+	}
+	b.level, b.exp = 12, 21000
+	if b.unequipped() {
+		t.Error("還能在隱藏之谷練很久，不急著領")
+	}
+	b.exp = 28400
+	if !b.unequipped() {
+		t.Error("快 13 級了，該去領了")
+	}
+	b.outfits = uniformTries
+	if b.unequipped() {
+		t.Error("去過了")
+	}
+}
+
+func TestDropsDeadWeight(t *testing.T) {
+	const crossbowID, twoHandedID = 174, 48
+	b := growingCompanion(t, classKnight, 8)
+	now := time.Now()
+	b.give(t, 700, longSwordID, 1, " ($9)")
+	b.give(t, 701, twoHandedID, 1, "")
+	b.give(t, 702, healPotionID, 90, " (90)")
+	b.give(t, 703, giftArrowID, 1000, " (1000)")
+	b.load = loadComfort
+	if b.unburden(now) != nil {
+		t.Error("還背得動，不用丟")
+	}
+	b.load = loadComfort + 1
+	dropped := map[int32]bool{}
+	for i := range 5 {
+		if pkt := b.unburden(now.Add(time.Duration(i) * 2 * time.Second)); pkt != nil {
+			r := packet.NewReader(pkt.RawBytes())
+			if pkt.RawBytes()[0] != packet.C_OPCODE_DESTROY_ITEM {
+				t.Fatal("應該是丟棄道具")
+			}
+			dropped[r.ReadD()] = true
+		}
+	}
+	if !dropped[701] || !dropped[703] || dropped[700] || dropped[702] {
+		t.Errorf("該丟雙手劍與箭，留下手上的劍與藥水，丟了 %v", dropped)
+	}
+	elf := growingCompanion(t, classElf, 8)
+	elf.give(t, 700, crossbowID, 1, " ($9)")
+	elf.give(t, 701, longSwordID, 1, "")
+	elf.give(t, 703, giftArrowID, 1000, " (1000)")
+	elf.load = 200
+	if elf.unburden(now) != nil {
+		t.Error("妖精要留著箭，也要留一把劍")
+	}
+}
+
+func TestDrinksInsteadOfWalkingBack(t *testing.T) {
+	b := growingCompanion(t, classKnight, 8)
+	b.onTerrain(t)
+	b.at = point{32580, 32880} // 離新手導師很遠
+	b.hp, b.maxHP = 50, 100
+	b.give(t, 700, healPotionID, 40, " (40)")
+	b.crew.cfg.goal = 20
+	if _, _, ok := b.treat(time.Now()); ok {
+		t.Error("水很多，不用走回去補")
+	}
+	b.hp = 65
+	if b.drink(time.Now()) == nil {
+		t.Error("沒有怪的時候先把血喝回來")
+	}
+	b.at = point{32677, 32846}
+	if b.selfHealing() {
+		t.Error("新手導師就在旁邊，不用喝水")
+	}
+}
+
+func TestCarefulWhenDeathCostsExp(t *testing.T) {
+	b := fighter(t, 10, 100)
+	b.crew.cfg.goal = 20
+	b.exp = 20000
+	if b.caution() != 1 {
+		t.Error("10 級以下倒下不扣經驗")
+	}
+	b.level = 13
+	if b.caution() <= 1 {
+		t.Error("倒下會扣經驗，要更小心")
+	}
+	b.crew.cfg.goal = 0
+	if b.caution() != 1 {
+		t.Error("陪主人的時候照平常判斷")
+	}
+}
+
+func TestGivesUpEndlessChase(t *testing.T) {
+	b := fighter(t, 13, 250)
+	b.onTerrain(t)
+	b.crew.cfg.goal = 20
+	b.mode = modeFree
+	now := time.Now()
+	b.wild(t, mobID, goblinID, point{b.at.x + 14, b.at.y})
+	if _, ok := b.prey(now); ok {
+		t.Error("13 級不用特地跑十幾格去打哥布林")
+	}
+	b.wild(t, mobID, wolfID, point{b.at.x + 4, b.at.y})
+	b.engage(mobID, false)
+	if _, _, ok := b.fight(now.Add(5 * time.Second)); !ok {
+		t.Fatal("應該追過去")
+	}
+	if _, _, ok := b.fight(now.Add(chaseFor + time.Second)); ok || b.target != 0 {
+		t.Error("追了很久都碰不到，應該放棄")
+	}
+}
+
+func TestSkipsPoorPreyForAWhile(t *testing.T) {
+	b := fighter(t, 9, 150)
+	b.crew.cfg.goal = 20
+	now := time.Now()
+	b.wild(t, mobID, wolfID, point{b.at.x + 3, b.at.y})
+	if id, _ := b.prey(now); id != mobID {
+		t.Fatal("應該打狼人")
+	}
+	delete(b.actors, mobID)
+	b.wild(t, mobID+1, 97000, point{b.at.x + 12, b.at.y})
+	if _, ok := b.prey(now.Add(time.Second)); ok {
+		t.Error("剛打完狼人，不用特地走過去打哥布林")
+	}
+	if _, ok := b.prey(now.Add(3 * time.Minute)); !ok {
+		t.Error("一直沒有好的，哥布林也可以打")
+	}
+	b.crew.cfg.goal = 0
+	if _, ok := b.prey(now.Add(time.Second)); !ok {
+		t.Error("平常陪主人時不用這麼挑")
+	}
+}
+
+// 伺服器不會告訴射箭的人怪物倒下了。
+func TestKnowsWhenShotKills(t *testing.T) {
+	b := growingCompanion(t, classElf, 8)
+	b.give(t, 700, 174, 1, " ($9)")
+	wolf := b.wild(t, mobID, wolfID, point{b.at.x + 5, b.at.y})
+	b.exp, b.expSince = 5000, time.Now()
+	b.engage(mobID, true)
+	b.observe(hitPacket(b.id, mobID, uint16(wolf.HP/2)))
+	b.gainExp(5010)
+	if _, ok := b.actors[mobID]; !ok {
+		t.Fatal("才射掉一半的血，還沒死")
+	}
+	b.observe(hitPacket(b.id, mobID, uint16(wolf.HP/2)))
+	if _, ok := b.actors[mobID]; !ok {
+		t.Fatal("還沒拿到經驗，不一定死了")
+	}
+	b.gainExp(5092)
+	if _, ok := b.actors[mobID]; ok || b.kills != 1 {
+		t.Error("射死了就該換下一隻")
+	}
+}
+
+func TestReportsProgress(t *testing.T) {
+	b := fighter(t, 8, 100)
+	b.exp, b.expSince = 5000, time.Now()
+	seen, now := map[string]*progress{}, time.Now()
+	if line := b.bulletin(seen, true, time.Minute, now); !strings.Contains(line, "8級 經5000") {
+		t.Errorf("回報「%s」", line)
+	}
+	b.exp, b.level, b.deaths = 7000, 9, 1
+	line := b.bulletin(seen, false, time.Minute, now.Add(30*time.Second))
+	if !strings.Contains(line, "8 → 9 級") || !strings.Contains(line, "第 1 次倒下") {
+		t.Errorf("回報「%s」", line)
+	}
+	if line = b.bulletin(seen, false, time.Minute, now.Add(time.Hour)); !strings.Contains(line, "沒有經驗") {
+		t.Errorf("很久沒進展卻回報「%s」", line)
+	}
+}
+
+// 沒錢沒水時，掉的東西抵不過受的傷的怪不划算；跑不還手的怪不受影響。
+func TestCountsTheCostOfWounds(t *testing.T) {
+	b := fighter(t, 13, 260)
+	b.crew.cfg.goal = 20
+	b.con = 16
+	if poor, rich := b.mend(150, 6, 0), b.mend(150, 6, 480); rich != 0 || poor < 60 {
+		t.Errorf("沒掉錢要坐 %.0f 秒、掉的錢夠買水要坐 %.0f 秒", poor, rich)
+	}
+	broke := b.mend(150, 6, 0)
+	b.give(t, 1, adenaID, 50000, "")
+	if saved := b.mend(150, 6, 0); saved >= broke {
+		t.Errorf("有存款可以買水，應該恢復得比較快：%.0f 秒、沒錢 %.0f 秒", saved, broke)
+	}
+	b.load = loadNoRegen
+	if b.regen() != 0 {
+		t.Error("背太重時不會自然回血")
+	}
+}
+
+func TestSellsScrollsWhilePoor(t *testing.T) {
+	b := growingCompanion(t, classKnight, 14)
+	b.onTerrain(t)
+	b.mode, b.mapID, b.at, b.crew.cfg.goal = modeFree, 4, rally.at, 30
+	b.give(t, 701, weaponScrollID, 1, "")
+	b.give(t, 702, adenaID, 500, "")
+	b.give(t, 703, healPotionID, 20, " (20)")
+	if b.treasure() != weaponScrollID {
+		t.Fatal("窮的時候，武器卷軸應該拿去賣")
+	}
+	now := time.Now()
+	if b.enchant(now) != nil {
+		t.Error("要賣的卷軸不該用掉")
+	}
+	m, _, ok := b.planShopping(shopRange, now)
+	if !ok || !buys(m.shop, weaponScrollID) {
+		t.Errorf("應該去收購卷軸的店：%v %v", ok, m.place)
+	}
+	b.bag = b.bag[:len(b.bag)-1] // 水喝完了
+	if m, _, ok = b.planShopping(shopRange, now); !ok || !sells(m.shop, healPotionID) {
+		t.Errorf("身上有卷軸要賣，也要先買水：%v %v", ok, m.place)
+	}
+	b.give(t, 702, adenaID, pawnBelow, "")
+	if b.count(adenaID) >= pawnBelow && b.treasure() != 0 {
+		t.Error("有錢了，卷軸留著自己用")
+	}
+}
+
+func TestBuysOnlyWhatItCanCarry(t *testing.T) {
+	b := growingCompanion(t, classKnight, 14)
+	b.load = 60
+	if b.canCarry() < potionsFull {
+		t.Errorf("還很輕，卻只背得動 %d 瓶", b.canCarry())
+	}
+	light := b.canCarry()
+	b.load = 111
+	if n := b.canCarry(); n <= 0 || n >= light {
+		t.Errorf("負重 111 應該還能背幾瓶，卻是 %d", n)
+	}
+	b.load = loadNoRegen
+	if b.canCarry() != 0 {
+		t.Error("再重就不會自然回血了")
+	}
+}
+
+func TestDropsSurplusFreebiesWhenHeavy(t *testing.T) {
+	b := growingCompanion(t, classIllusionist, 12)
+	b.kept = map[int32]time.Time{}
+	b.give(t, 700, ivoryHasteID, 30, " (30)")
+	b.load = loadComfort
+	if b.unburden(time.Now()) != nil {
+		t.Error("還背得動，不必丟")
+	}
+	b.load = loadNoRegen + 5
+	w := b.unburden(time.Now())
+	if w == nil {
+		t.Fatal("背著一大疊新手藥水超重，應該丟掉一些")
+	}
+	r := packet.NewReader(w.RawBytes())
+	if id, n := r.ReadD(), r.ReadD(); id != 700 || n != 22 {
+		t.Errorf("應該丟掉 22 瓶、留 8 瓶，卻丟了 %d 的 %d 個", id, n)
+	}
+}
+
+func TestDropsBulkyJunkToCarryWater(t *testing.T) {
+	const bigShieldID = 20242
+	b := growingCompanion(t, classElf, 14)
+	b.onTerrain(t)
+	b.mode, b.mapID, b.at, b.crew.cfg.goal = modeFree, 4, rally.at, 30
+	b.kept = map[int32]time.Time{}
+	b.give(t, 700, 174, 1, " ($9)") // 拿弓就不能拿盾
+	b.give(t, 701, bigShieldID, 1, "")
+	b.load = loadNoRegen + 5
+	if b.unburden(time.Now()) == nil {
+		t.Error("用不到又重的盾牌應該丟掉，換成背水")
+	}
+}
+
+// 只有到不了的地方才收購的東西等於不值錢；編隊練功時早一點丟，才背得動水。
+func TestDropsWhatNobodyBuys(t *testing.T) {
+	const bigShieldID = 20242
+	b, _ := squadOf(t)
+	if price := b.crew.book.price[bigShieldID]; price != 0 {
+		t.Fatalf("大盾牌只有海賊島的商人收，走不到，卻算成 %d 元", price)
+	}
+	b.give(t, 920, 172, 1, "") // 騎士用不到的弓
+	b.give(t, 921, blindPotionID, 2, " (2)")
+	b.load = loadTidy
+	if b.unburden(time.Now()) != nil {
+		t.Error("還很輕，不急著丟")
+	}
+	b.load = loadTidy + 10
+	dropped := map[int32]bool{}
+	for i := range 4 {
+		if pkt := b.unburden(time.Now().Add(time.Duration(i) * 2 * time.Second)); pkt != nil {
+			dropped[packet.NewReader(pkt.RawBytes()).ReadD()] = true
+		}
+	}
+	if !dropped[920] || !dropped[921] {
+		t.Errorf("用不到又賣不掉的應該丟掉，只丟了 %v", dropped)
+	}
+}
+
+// 剛打開整袋藥水時可能差一點就太重，重到不能攻擊時丟掉幾瓶。
+func TestShedsWaterWhenTooHeavyToFight(t *testing.T) {
+	b, _ := squadOf(t)
+	now := time.Now()
+	b.bag = nil
+	b.give(t, 900, ivoryWaterID, 100, " (100)")
+	b.load = loadNoHit - 1
+	if b.unburden(now) != nil {
+		t.Error("還能攻擊，水不要丟")
+	}
+	b.load = loadNoHit
+	pkt := b.unburden(now.Add(2 * time.Second))
+	if pkt == nil {
+		t.Fatal("重到不能攻擊，應該丟掉幾瓶水")
+	}
+	if r := packet.NewReader(pkt.RawBytes()); r.ReadD() != 900 || r.ReadD() != 4 {
+		t.Error("應該只丟四瓶")
+	}
+}
+
+func TestElfDropsWeaponsAndBooksSheCannotUse(t *testing.T) {
+	now := time.Now()
+	b := fighter(t, 21, 281)
+	b.onTerrain(t)
+	b.class, b.crew.cfg.goal, b.mode, b.mapID, b.at, b.load = classElf, 45, modeFree, rally.mapID, rally.at, 130
+	b.give(t, 501, 143, 1, "")   // 戰斧：妖精不能拿
+	b.give(t, 502, 40265, 1, "") // 黑暗精靈水晶(暗隱術)：妖精學不會
+	b.give(t, 504, 40173, 1, "") // 魔法書(吸血鬼之吻)：以後學得會
+	b.give(t, 505, 40173, 1, "") // 但不用留兩本
+	b.give(t, 503, 40005, 1, "") // 蠟燭
+	dropped := map[int32]bool{}
+	for i := range 6 {
+		if pkt := b.unburden(now.Add(time.Duration(i) * 2 * time.Second)); pkt != nil {
+			r := packet.NewReader(pkt.Bytes())
+			dropped[r.ReadD()] = true
+		}
+	}
+	if !dropped[501] || !dropped[502] || !dropped[503] || !dropped[505] || dropped[504] {
+		t.Errorf("背太重時應該只丟用不到的東西，卻丟了 %v", dropped)
+	}
+	swords := []int32{}
+	for _, it := range b.bag {
+		if it.info != nil && it.info.Category == data.CategoryWeapon && b.sidearm(it) {
+			swords = append(swords, it.info.ItemID)
+		}
+	}
+	if len(swords) != 1 {
+		t.Errorf("備用武器只留一把，現在留了 %v", swords)
+	}
+}

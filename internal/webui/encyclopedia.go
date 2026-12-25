@@ -357,10 +357,14 @@ func regenText(amount int32, intervalMillis int) string {
 	return fmt.Sprintf("每 %g 秒 %s", float64(intervalMillis)/1000, formatNumber(amount))
 }
 
-func respawnText(sec int) string {
+func respawnText(shortest, sec int) string {
 	switch {
-	case sec <= 0:
-		return "—"
+	case shortest > 0 && shortest < sec && shortest%60 == 0 && sec%60 == 0:
+		return fmt.Sprintf("%d～%d 分鐘", shortest/60, sec/60)
+	case shortest > 0 && shortest < sec:
+		return fmt.Sprintf("%d～%d 秒", shortest, sec)
+	case sec <= 0: // 屍體消失後就重生
+		return "馬上"
 	case sec%3600 == 0:
 		return fmt.Sprintf("%d 小時", sec/3600)
 	case sec%60 == 0:
@@ -464,7 +468,7 @@ func (a *app) monsterDetail(_ context.Context, r *http.Request) (string, view, e
 	}
 
 	for _, s := range a.data.cat.spawns[m.NpcID] {
-		row := spawnRow{MapName: lookup(a.data.maps, s.MapID), Area: s.Area, Count: s.Count, Respawn: respawnText(s.RespawnSec), Cycle: s.Cycle}
+		row := spawnRow{MapName: lookup(a.data.maps, s.MapID), Area: s.Area, Count: s.Count, Respawn: respawnText(s.RespawnMin, s.RespawnSec), Cycle: s.Cycle}
 		p.Spawns = append(p.Spawns, row)
 	}
 	drops := slices.Clone(a.data.cat.dropsByMob[m.NpcID])

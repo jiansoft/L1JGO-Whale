@@ -7,9 +7,12 @@ import (
 )
 
 func TestRespawnText(t *testing.T) {
-	for sec, want := range map[int]string{0: "—", -5: "—", 7200: "2 小時", 120: "2 分鐘", 45: "45 秒", 3661: "3661 秒"} {
-		if got := respawnText(sec); got != want {
-			t.Errorf("%d 秒：%q，要 %q", sec, got, want)
+	for sec, want := range map[[2]int]string{
+		{0, 0}: "馬上", {0, -5}: "馬上", {0, 7200}: "2 小時", {0, 120}: "2 分鐘", {0, 45}: "45 秒", {0, 3661}: "3661 秒",
+		{60, 120}: "1～2 分鐘", {20, 30}: "20～30 秒", {60, 60}: "1 分鐘",
+	} {
+		if got := respawnText(sec[0], sec[1]); got != want {
+			t.Errorf("%v 秒：%q，要 %q", sec, got, want)
 		}
 	}
 }

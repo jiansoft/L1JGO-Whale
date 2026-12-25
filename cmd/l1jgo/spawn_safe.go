@@ -17,6 +17,11 @@ func spawnNpcsSafe(ws *world.State, npcTable *data.NpcTable, spawns []data.Spawn
 		}
 
 		rule := npcSpawnRuleFromEntry(spawn)
+		rule.Post = tmpl.PassiveSpeed == 0
+		delay := max(spawn.RespawnDelay, 1) // 資料寫 0 秒是屍體消失後馬上重生，不是不重生（Java：L1Spawn.calcRespawnDelay）
+		if tmpl.Impl == "L1Tower" {
+			delay = 0 // 守護塔倒下後由攻城戰重新放置
+		}
 		for i := 0; i < spawn.Count; i++ {
 			x, y, ok := system.FindNpcSpawnPoint(rule, ws, maps, 0, nil)
 			if !ok {
@@ -28,10 +33,12 @@ func spawnNpcsSafe(ws *world.State, npcTable *data.NpcTable, spawns []data.Spawn
 				continue
 			}
 
-			leader := createNpcFromTemplate(tmpl, x, y, spawn.MapID, spawn.Heading, spawn.RespawnDelay, sprTable)
+			leader := createNpcFromTemplate(tmpl, x, y, spawn.MapID, spawn.Heading, delay, sprTable)
 			system.ApplyNpcInitialHideLikeJava(leader)
 			leader.MobGroupID = spawn.MobGroupID
 			system.ApplyNpcSpawnRule(leader, rule)
+			leader.RespawnMin, leader.SpawnNearPC = spawn.RespawnMin, spawn.NearPlayer
+			system.SettleNpcHome(leader)
 			leader.RoamLimit, leader.StandStill = int32(spawn.MovementDist), spawn.Rest
 			ws.AddNpc(leader)
 			if maps != nil {

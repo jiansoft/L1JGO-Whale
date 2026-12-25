@@ -1,6 +1,7 @@
 package world
 
 import (
+	"math/rand/v2"
 	"sync/atomic"
 	"time"
 )
@@ -131,7 +132,9 @@ type NpcInfo struct {
 	SpawnX       int32
 	SpawnY       int32
 	SpawnMapID   int16
-	RespawnDelay int   // seconds
+	RespawnDelay int   // 重生秒數，0=不重生
+	RespawnMin   int   // 最短重生秒數，0=固定用 RespawnDelay
+	HomeX, HomeY int32 // 最初的出生點，重生時回到這附近；0=在整個出沒範圍重新挑
 	MobGroupID   int32 // 群體 ID（隊長記憶，重生時重新建立群體）
 	SpawnBaseX   int32 // spawnlist 原始中心 X
 	SpawnBaseY   int32 // spawnlist 原始中心 Y
@@ -143,6 +146,7 @@ type NpcInfo struct {
 	SpawnLocX2   int32
 	SpawnLocY2   int32
 	SpawnAvoidPC bool
+	SpawnNearPC  bool // 在同地圖隨機一位玩家的附近重生
 	SpawnScreen  bool
 	RoamLimit    int32 // 走到離出生點超過這個距離就傳回去，0 = 不限
 	StandStill   bool  // 沒有目標時站著不動
@@ -150,6 +154,7 @@ type NpcInfo struct {
 	// State
 	Dead               bool
 	Summoned           bool // 臨時召喚的怪物（道具、陷阱、怪物技能、GM），屍體消失後從世界移除
+	StressTest         bool // GM 壓力測試生的，.cleartest 只清這些
 	NoDrop             bool // 不掉落模板設定的道具（Java: _storeDroped）；吃下或撿走的道具仍會掉
 	LifeTicks          int  // 召喚的怪物剩餘時間，0 代表不會自己消失
 	DeleteTimer        int  // ticks until S_RemoveObject is sent (Java: NPC_DELETION_TIME, default 10s = 50 ticks)
@@ -272,4 +277,16 @@ func (n *NpcInfo) RemoveDebuff(skillID int32) {
 	if n.ActiveDebuffs != nil {
 		delete(n.ActiveDebuffs, skillID)
 	}
+}
+
+// ScheduleRespawn 排定重生時間：最短與最長之間隨機（Java: L1Spawn.calcRespawnDelay）；不重生的不排。
+func (n *NpcInfo) ScheduleRespawn() {
+	if n.RespawnDelay <= 0 {
+		return
+	}
+	seconds := n.RespawnDelay
+	if n.RespawnMin > 0 && n.RespawnMin < seconds {
+		seconds = n.RespawnMin + rand.IntN(seconds-n.RespawnMin)
+	}
+	n.RespawnTimer = seconds * 5
 }

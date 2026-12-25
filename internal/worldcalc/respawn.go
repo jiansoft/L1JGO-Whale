@@ -60,6 +60,7 @@ var towns = []town{
 
 // homeScrollTown 是非主大陸地圖的回家目的地：城鎮名稱，或固定座標。
 var homeScrollTown = map[int]string{
+	0:    "說話之島",
 	1:    "說話之島",
 	2:    "說話之島",
 	3:    "說話之島",

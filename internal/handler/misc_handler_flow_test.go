@@ -155,7 +155,14 @@ func TestGMDiagnosticCommands(t *testing.T) {
 	if n := len(deps.World.NpcList()); n == 0 || n > 25 {
 		t.Errorf("壓力測試生成 %d 隻", n)
 	}
+	keeper := &world.NpcInfo{ID: world.NextNpcID(), NpcID: 50111, Impl: "L1Merchant", MapID: p.MapID, X: p.X + 1, Y: p.Y, HP: 1, MaxHP: 1}
+	deps.World.AddNpc(keeper)
 	run(".cleartest")
+	for _, npc := range deps.World.NpcList() {
+		if npc.Dead != npc.StressTest {
+			t.Errorf("%s：壓力測試的怪物 %v，清除後死亡 %v", npc.Name, npc.StressTest, npc.Dead)
+		}
+	}
 
 	run(".slottest", ".slottest clearall", ".slottest clear", ".slottest clear x", ".slottest clear 5",
 		".slottest scan", ".slottest scan x", ".slottest scan 35", ".slottest x", ".slottest 35",

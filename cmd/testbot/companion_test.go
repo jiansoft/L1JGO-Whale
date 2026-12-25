@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/l1jgo/server/internal/charcalc"
@@ -133,44 +135,6 @@ func TestCompanionStatsAreAccepted(t *testing.T) {
 	}
 }
 
-func TestRouteGoesAroundWalls(t *testing.T) {
-	// x=5 是一道牆，只有 y=8 有缺口
-	open := func(from point, h byte) bool {
-		p := from.step(h)
-		return p.x != 5 || p.y == 8
-	}
-	at, goal := point{0, 0}, point{10, 0}
-	for range 40 {
-		h, ok := route(at, goal, 1, open)
-		if !ok {
-			break
-		}
-		if !open(at, h) {
-			t.Fatalf("在 %v 往 %d 撞牆", at, h)
-		}
-		at = at.step(h)
-	}
-	if at.distance(goal) > 1 {
-		t.Errorf("停在 %v，沒有走到 %v", at, goal)
-	}
-	// 牆沒有缺口：走到牆邊就停
-	closed := func(from point, h byte) bool { return from.step(h).x != 5 }
-	at = point{0, 0}
-	for range 40 {
-		h, ok := route(at, goal, 1, closed)
-		if !ok {
-			break
-		}
-		at = at.step(h)
-	}
-	if at.x != 4 {
-		t.Errorf("過不去時停在 %v，應該在牆邊 x=4", at)
-	}
-	if _, ok := route(at, goal, 1, func(point, byte) bool { return false }); ok {
-		t.Error("四面都是牆還走得動")
-	}
-}
-
 func TestOnlyWildMonstersAreTargets(t *testing.T) {
 	b := testCompanion(t, "甲", nil)
 	at := point{102, 100}
@@ -197,6 +161,7 @@ func TestOnlyWildMonstersAreTargets(t *testing.T) {
 func TestOwnerOrders(t *testing.T) {
 	b := testCompanion(t, "甲", nil)
 	mate := testCompanion(t, "乙", b.crew)
+	b.crew.dismissed = true
 	say := func(msg string) {
 		b.observe(chatFrom(channelNormal, msg))
 		mate.observe(chatFrom(channelNormal, msg))
@@ -259,6 +224,7 @@ func TestAnswersOnlyOwner(t *testing.T) {
 
 func TestAssistsOwner(t *testing.T) {
 	b := testCompanion(t, "甲", nil)
+	b.crew.dismissed = true
 	b.observe(objectPacket(objectSpec{id: ownerID, at: point{102, 100}, name: "主人"}))
 	b.observe(objectPacket(objectSpec{id: mobID, at: point{101, 100}, exp: 9, level: 60}))
 	b.observe(attackPacket(ownerID, mobID))
@@ -360,4 +326,37 @@ func TestRepliesDoNotFlood(t *testing.T) {
 	if talking < 1 || talking > 2 {
 		t.Errorf("%d 個人同時回答，應該是 1 或 2 個", talking)
 	}
+}
+
+// 名字要夠一人一個，而且不能重複或太長，不然角色會建不起來。
+func TestDefaultNamesAreUnique(t *testing.T) {
+	seen := map[string]bool{}
+	for i := range maxCompanions {
+		name := companionConfig{}.name(i)
+		if seen[name] || len([]rune(name)) > 4 {
+			t.Errorf("第 %d 個名字 %q 重複或太長", i, name)
+		}
+		seen[name] = true
+	}
+}
+
+// 剛建立新帳號時下一個要多等一會，已經有帳號的可以很快接著上線。
+func TestQueueSlowsDownForNewAccounts(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := &crew{cfg: companionConfig{join: joinEvery}}
+		start := time.Now()
+		if !c.queue(t.Context()) || time.Since(start) != joinEvery {
+			t.Errorf("舊帳號之間等了 %v", time.Since(start))
+		}
+		start = time.Now()
+		c.founded.Store(&start)
+		if !c.queue(t.Context()) || time.Since(start) != settleIn {
+			t.Errorf("建立新帳號以後等了 %v", time.Since(start))
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		if c.queue(ctx) {
+			t.Error("要結束了還讓人上線")
+		}
+	})
 }

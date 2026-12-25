@@ -1,8 +1,10 @@
 package main
 
 import (
-	"cmp"
 	"context"
+	"fmt"
+	"maps"
+	"math"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -28,9 +30,17 @@ const (
 	followReach = 2  // 跟到主人幾格以內就停下
 	followFar   = 10 // 離主人超過幾格就先不打怪
 	huntRange   = 15
-	walkRange   = 40  // 一次找路的範圍
-	huntTravel  = 120 // 最遠走幾格去練功
 	spellRange  = 8
+	shootRange  = 13               // 弓箭的射程，伺服器的畫面範圍再保守一點
+	spellPause  = 2 * time.Second  // 兩次魔法的間隔
+	targetFor   = 40 * time.Second // 一隻怪物最多打多久
+	chaseFor    = 15 * time.Second // 追這麼久還碰不到就放棄
+
+	excuseAfter  = 90 * time.Second // 主人停多久之後，留一個人陪他，其他的先去附近練功
+	clearRange   = 10               // 主人停下來時，在他身邊幾格內找怪打
+	ownerStill   = 12 * time.Second // 主人多久沒走動算停下來
+	lostPatience = 45 * time.Second // 找不到主人多久之後，先在附近打怪等他
+	whisperLevel = 5                // 伺服器預設幾級才能密語
 )
 
 // live 不斷決定下一個動作並送出，直到 ctx 結束。
@@ -59,6 +69,7 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	if !b.entered || b.maxHP == 0 {
 		return nil, thinkEvery
 	}
+	b.catchUp(now)
 	if b.hp <= 0 {
 		return b.recover(now), thinkEvery
 	}
@@ -66,9 +77,14 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		return nil, thinkEvery
 	}
 	b.restartAt = time.Time{}
+	b.report(now)
 	if b.trading {
 		if now.Before(b.confirmAt) {
 			return nil, thinkEvery
+		}
+		if pkt := b.handOver(); pkt != nil {
+			b.confirmAt = now.Add(time.Second)
+			return pkt, thinkEvery
 		}
 		b.confirmAt = now.Add(3 * time.Second)
 		return packet.NewWriterWithOpcode(packet.C_OPCODE_ACCEPT_XCHG), thinkEvery
@@ -76,10 +92,31 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	if pkt := b.takeCare(now); pkt != nil {
 		return pkt, thinkEvery
 	}
+	if pkt, wait, ok := b.shun(now); ok {
+		return pkt, wait
+	}
+	if pkt, wait, ok := b.flee(now); ok {
+		return pkt, wait
+	}
+	b.warn(now)
+	if pkt := b.lookFor(now); pkt != nil {
+		return pkt, thinkEvery
+	}
+	b.nextOrder(now)
+	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.aid, b.stepAside, b.recruit, b.deliver, b.tidy, b.resupplying, b.school} {
+		if pkt, wait, ok := task(now); ok {
+			return pkt, wait
+		}
+	}
 	switch b.mode {
 	case modeFollow:
 		return b.follow(now)
 	case modeStay:
+		if now.Before(b.clearTill) && b.target == 0 {
+			if id, ok := b.preyNear(b.at, clearRange, now); ok {
+				b.engage(id, false)
+			}
+		}
 		if pkt, wait, ok := b.fight(now); ok {
 			return pkt, wait
 		}
@@ -92,7 +129,8 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 // recover 倒地幾秒後回村重生。
 func (b *companion) recover(now time.Time) *packet.Writer {
 	if b.restartAt.IsZero() {
-		b.target, b.chasing, b.store = 0, false, merchant{}
+		b.learnDeath(now)
+		b.dropPlans()
 		clear(b.buffed) // 倒下後輔助魔法都會消失
 		b.restartAt = now.Add(jitter(6 * time.Second))
 		return nil
@@ -113,26 +151,42 @@ func (b *companion) takeCare(now time.Time) *packet.Writer {
 			return useItem(id)
 		}
 	}
-	if b.hp*2 < b.maxHP && now.After(b.nextPotion) {
-		for _, it := range b.bag {
-			if strings.Contains(it.name, "治癒藥水") {
-				b.nextPotion = now.Add(time.Second)
-				return useItem(it.id)
-			}
-		}
-	}
-	if pkt := b.support(now); pkt != nil {
-		b.nextSpell = now.Add(2 * time.Second)
+	if pkt := b.drink(now); pkt != nil {
 		return pkt
 	}
-	if b.target != 0 || b.crew.book == nil || now.Before(b.nextGrowth) {
+	if pkt := b.cure(now); pkt != nil {
+		return pkt
+	}
+	if pkt := b.support(now); pkt != nil {
+		b.nextSpell = now.Add(spellPause)
+		return pkt
+	}
+	if pkt := b.boost(now); pkt != nil {
+		return pkt
+	}
+	if pkt := b.replenish(now); pkt != nil {
+		return pkt
+	}
+	if b.crew.book == nil {
+		return nil
+	}
+	if pkt := b.unpack(now); pkt != nil { // 打到一半水喝完了也要馬上開
+		return pkt
+	}
+	if now.Before(b.nextGrowth) || b.target != 0 && !b.outOfArrows() {
 		return nil
 	}
 	b.nextGrowth = now.Add(time.Second)
+	if pkt := b.unburden(now); pkt != nil {
+		return pkt
+	}
 	if pkt := b.wear(now); pkt != nil {
 		return pkt
 	}
 	if pkt := b.enchant(now); pkt != nil {
+		return pkt
+	}
+	if pkt := b.readUp(now); pkt != nil {
 		return pkt
 	}
 	return b.study(now)
@@ -145,7 +199,7 @@ func (b *companion) support(now time.Time) *packet.Writer {
 	}
 	ownerID, ownerAt := int32(0), point{}
 	for id, a := range b.actors {
-		if b.mode == modeFollow && a.player && a.name == b.crew.cfg.owner && b.at.distance(a.at) <= spellRange {
+		if a.player && a.name == b.crew.cfg.owner && b.at.distance(a.at) <= spellRange {
 			ownerID, ownerAt = id, a.at
 		}
 	}
@@ -153,14 +207,46 @@ func (b *companion) support(now time.Time) *packet.Writer {
 		if b.hp*10 < b.maxHP*6 {
 			return castSpell(heal.SkillID, b.id, b.at)
 		}
-		if ownerID != 0 && b.ownerHP < 80 {
+		if ownerID != 0 && (b.ownerHP < 80 || now.Before(b.healOwner)) {
+			b.healOwner = time.Time{}
 			return castSpell(heal.SkillID, ownerID, ownerAt)
 		}
+		if id := b.patient(); id != 0 {
+			return castSpell(heal.SkillID, id, b.actors[id].at)
+		}
+	}
+	if !b.restUntil.IsZero() {
+		return nil // 正在回魔，先不放輔助魔法
+	}
+	if pkt := b.channel(); pkt != nil {
+		return pkt
+	}
+	if pkt := b.inspire(now); pkt != nil {
+		return pkt
+	}
+	if pkt := b.bless(now); pkt != nil {
+		return pkt
 	}
 	if pkt := b.buff(now, b.id, b.at); pkt != nil || ownerID == 0 {
 		return pkt
 	}
 	return b.buff(now, ownerID, ownerAt)
+}
+
+// patient 是最需要補血的隊友，沒有時是 0。有水的會自己喝，快倒下了才補；沒水的只能靠別人補，早一點補。
+func (b *companion) patient() int32 {
+	worst, least := int32(0), int32(100)
+	mates := b.mates(spellRange)
+	for id, a := range b.actors {
+		p, ok := mates[a.name]
+		if !a.player || !ok || p.hp <= 0 || p.hp >= least {
+			continue
+		}
+		if p.hp < 50 || p.water < frontDry && p.hp < 75 {
+			worst, least = id, p.hp
+		}
+	}
+	return worst
 }
 
 // pickWeapon 挑一把還沒裝備的武器：先找職業適合的新手武器，沒有就用第一把。
@@ -189,20 +275,34 @@ func (b *companion) pickWeapon() int32 {
 
 // follow 跟著主人，並幫忙打他的目標。
 func (b *companion) follow(now time.Time) (*packet.Writer, time.Duration) {
+	if excused := b.excused(now); excused != b.offDuty {
+		b.offDuty, b.trip, b.target = excused, journey{}, 0
+		if excused && b.crew.claimFor("excused", 1, now, repeatGap) {
+			b.tell(0, pick([]string{"你先忙 我們去附近練一下 你動了我們就回來", "你在忙嗎 我們先在附近打怪 有事叫一聲"}))
+		}
+	}
+	if b.offDuty {
+		return b.roam(now)
+	}
 	owner, visible := b.owner()
 	if !visible {
-		if b.chasing {
-			if b.at != b.lostAt {
-				if pkt, wait, ok := b.walk(b.lostAt, 0); ok {
-					return pkt, wait
-				}
-			}
-			b.chasing = false
-		}
-		return b.idle(now)
+		return b.search(now)
+	}
+	if b.lostSince = (time.Time{}); b.trip.why == whyOwner || b.trip.why == whyLook {
+		b.trip = journey{}
 	}
 	d := b.at.distance(owner.at)
-	if d <= followFar {
+	if d > followReach+4 {
+		if pkt := b.hasten(now); pkt != nil {
+			return pkt, thinkEvery
+		}
+	}
+	if d <= followFar && (d <= followReach || now.After(b.hurryTill)) { // 叫人過來時先過來，不管怪物
+		if still := b.crew.still(now) > ownerStill; b.target == 0 && !b.peaceful(now) && (still || now.Before(b.clearTill)) {
+			if id, ok := b.preyNear(owner.at, clearRange, now); ok { // 主人停下來時，順便清附近的怪
+				b.engage(id, false)
+			}
+		}
 		if pkt, wait, ok := b.fight(now); ok {
 			return pkt, wait
 		}
@@ -210,42 +310,194 @@ func (b *companion) follow(now time.Time) (*packet.Writer, time.Duration) {
 			return pkt, wait
 		}
 	}
-	if d > followReach {
-		if pkt, wait, ok := b.walk(owner.at, followReach); ok {
+	if d > followReach+2 { // 主人走開了才移動，免得他每轉身一次大家就跟著繞
+		b.catching = true
+	}
+	if b.catching {
+		if pkt, wait, ok := b.walk(b.station(owner), 0); ok {
 			return pkt, wait
+		}
+		b.catching = false
+		if d > followReach+2 {
+			if pkt, wait, ok := b.walk(owner.at, followReach); ok {
+				return pkt, wait
+			}
 		}
 	}
 	return b.idle(now)
 }
 
-// roam 自由活動：輪流打怪、散步、休息、找人。
+// excused 判斷可以先離開主人去附近練功：他停了很久，而且有別人陪著他。
+func (b *companion) excused(now time.Time) bool {
+	c := b.crew
+	if c.still(now) < excuseAfter {
+		return false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if b.mode != modeFollow || now.Sub(c.ownerSeen) > 3*time.Second || c.ownerAt.mapID != b.mapID ||
+		b.errand.item != 0 || now.Before(b.clearTill) {
+		return false
+	}
+	gap := func(name string) (int32, bool) {
+		p, ok := c.posts[name]
+		return p.at.distance(c.ownerAt.at), ok && now.Sub(p.when) < 3*time.Second && p.mode != modeFree && p.mapID == c.ownerAt.mapID
+	}
+	if d, ok := gap(c.keeper); !ok || d > hearRange-4 { // 陪他的人不在了，換最近的
+		best := int32(math.MaxInt32)
+		for _, name := range slices.Sorted(maps.Keys(c.posts)) {
+			if d, ok := gap(name); ok && d < best {
+				c.keeper, best = name, d
+			}
+		}
+	}
+	return c.keeper != b.charName
+}
+
+// hasten 落後太多時喝加速藥水追上去；不用喝或沒有時是 nil。
+func (b *companion) hasten(now time.Time) *packet.Writer {
+	if b.haste != 0 || now.Before(b.nextBoost) {
+		return nil
+	}
+	b.nextBoost = now.Add(20 * time.Second)
+	for _, it := range b.bag {
+		if strings.Contains(it.name, "加速藥水") {
+			return useItem(it.id)
+		}
+	}
+	return nil
+}
+
+// search 看不到主人時去找他：先走到他消失的地方（可能是傳送點），
+// 再依隊友看到的或隊伍通報的位置去找，跨地圖也會自己搭傳送。
+func (b *companion) search(now time.Time) (*packet.Writer, time.Duration) {
+	if b.lostSince.IsZero() {
+		b.lostSince = now
+	}
+	if len(b.attackers(now)) > 0 {
+		if pkt, wait, ok := b.fight(now); ok {
+			return pkt, wait
+		}
+	}
+	if b.chasing {
+		if pkt, wait, ok := b.walk(b.lostAt, 0); ok {
+			return pkt, wait
+		}
+		b.chasing = false
+	}
+	if at, ok := b.crew.whereabouts(now); ok && b.crew.book != nil && (at.mapID != b.mapID || b.at.distance(at.at) > followReach) {
+		if at.mapID == beginnerMap {
+			if pkt := b.enterValley(now); pkt != nil {
+				return pkt, 2 * time.Second
+			}
+		}
+		if b.trip.why != whyOwner || b.trip.mapID != at.mapID || b.trip.at.distance(at.at) > followFar {
+			found := false
+			if b.trip, found = b.tripTo(at, followReach, whyOwner, now); !found && b.crew.claimFor("cut off:"+b.charName, 1, now, 5*time.Minute) {
+				b.tell(time.Second, b.blocked(at, now)+" 你出來的時候再叫我")
+			}
+		}
+		if pkt, wait, ok := b.travel(now); ok {
+			return pkt, wait
+		}
+	}
+	if _, known := b.crew.whereabouts(now); !known && b.willing { // 本來就是自己跟著的，他不在就去忙自己的
+		b.mode, b.willing = modeFree, false
+		return b.roam(now)
+	}
+	if now.Sub(b.lostSince) < lostPatience {
+		return b.idle(now)
+	}
+	if now.After(b.nextWarn) && b.level >= whisperLevel && b.crew.claimFor("where", 1, now, askAgain) {
+		b.nextWarn = now.Add(askAgain)
+		b.crew.asked(now)
+		return whisper(b.crew.cfg.owner, pick(linesLost)), thinkEvery
+	}
+	if pkt, wait, ok := b.patrol(now); ok {
+		return pkt, wait
+	}
+	return b.roam(now) // 真的找不到，先在附近打怪等他
+}
+
+// roam 自由活動：打怪、補給、換地方練功，偶爾散步、休息、找人。
 func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if pkt, wait, ok := b.fight(now); ok {
 		return pkt, wait
 	}
+	if b.trip.why == whyOrder { // 主人交代要去的地方，先趕路
+		if pkt, wait, ok := b.travel(now); ok {
+			return pkt, wait
+		}
+	}
 	if owner, ok := b.owner(); ok && facing(owner, b.at) {
 		return b.idle(now) // 主人正對著自己，可能要說話或交易，先不要走開
+	}
+	if pkt, wait, ok := b.treat(now); ok {
+		return pkt, wait
+	}
+	if pkt, wait, ok := b.welfare(b.errandReach(now), now); ok {
+		return pkt, wait
+	}
+	if pkt, wait, ok := b.reunite(now); ok {
+		return pkt, wait
+	}
+	if pkt := b.donate(now); pkt != nil {
+		return pkt, thinkEvery
+	}
+	if pkt, wait, ok := b.collect(now); ok {
+		return pkt, wait
+	}
+	if pkt, wait, ok := b.sponsor(now); ok {
+		return pkt, wait
+	}
+	if pkt := b.resupply(now); pkt != nil {
+		return pkt, 2 * time.Second
 	}
 	if pkt, wait, ok := b.shopping(now, shopRange); ok {
 		return pkt, wait
 	}
-	if b.hp*10 < b.maxHP*4 {
-		b.activity, b.activeTill = activityRest, now.Add(20*time.Second)
+	if b.resting(now) {
+		return b.idle(now)
+	}
+	if pkt, wait, ok := b.march(now); ok {
+		return pkt, wait
+	}
+	if b.scattered() && len(b.attackers(now)) == 0 && now.After(b.waitTill.Add(squadWait)) {
+		b.waitTill = now.Add(squadWait)
+	}
+	if now.Before(b.waitTill) && b.scattered() {
+		return b.idle(now)
+	}
+	if b.trip.why != "" && b.trip.far { // 路還很遠，先趕路
+		if pkt, wait, ok := b.travel(now); ok {
+			return pkt, wait
+		}
 	}
 	if now.After(b.activeTill) {
 		b.chooseActivity(now)
 	}
 	switch b.activity {
 	case activityHunt:
+		if b.peaceful(now) {
+			return b.idle(now)
+		}
 		if id, ok := b.prey(now); ok {
 			b.engage(id, false)
 			return b.roam(now)
 		}
-		if b.at.distance(b.goal) <= 3 {
-			b.goal = b.huntGoal()
+		if id, ok := b.raid(now); ok {
+			b.engage(id, false)
+			b.raiding = true
+			if b.crew.claim("raid", 1, now) {
+				b.say(0, fmt.Sprintf(pick(linesRaid), b.actors[id].foe.Name))
+			}
+			return b.roam(now)
 		}
-		if pkt, wait, ok := b.walk(b.goal, 2); ok { // 邊走邊找怪
+		if pkt, wait, ok := b.travel(now); ok { // 邊走邊找怪
 			return pkt, wait
+		}
+		if b.seekGround(now) {
+			return nil, thinkEvery
 		}
 		b.activity, b.goal = activityStroll, b.randomGoal()
 	case activityStroll, activityVisit:
@@ -260,15 +512,56 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	return b.idle(now)
 }
 
+// errandReach 是為了領東西願意走幾格：自由活動時可以去別的村莊，在主人附近或正要去找他時不繞遠路。
+func (b *companion) errandReach(now time.Time) float64 {
+	if b.teamed() { // 跟隊伍在一起時順路才去，不要自己離隊
+		return shopRange * detourRate
+	}
+	if _, known := b.crew.whereabouts(now); b.mode == modeFree && b.level >= leaveLevel && (!known || b.crew.free()) {
+		return shopFar
+	}
+	return shopRange * detourRate
+}
+
+// seekGround 安排去下一個練功的地方；附近沒有適合的，或每隔一陣子，也看看別的村莊與地監。
+func (b *companion) seekGround(now time.Time) bool {
+	if b.crew.book == nil {
+		return false
+	}
+	if (b.astray() || b.weaned && inValley(b.mapID) && !b.graduating()) && b.captain == "" { // 先去基地，不要一個人走過去
+		if trip, ok := b.tripTo(b.base(), squadBand, whyHunt, now); ok {
+			b.trip, b.promise = trip, 0
+			return true
+		}
+	}
+	_, beside := b.owner()
+	far := !b.offDuty && b.level >= leaveLevel && b.hp*10 >= b.maxHP*8 && b.potions() > potionsLow && now.After(b.nextTrip) && !beside
+	if far {
+		b.nextTrip = now.Add(tripEvery)
+	}
+	trip, ok := b.huntTrip(far, now)
+	if !ok && !far && !b.offDuty { // 這附近沒有適合自己的，非換地方不可
+		trip, ok = b.huntTrip(true, now)
+	}
+	if !ok {
+		return false
+	}
+	b.trip, b.promise = trip, trip.promise
+	if trip.far && b.crew.claim("trip", 1, now) {
+		b.say(time.Second, fmt.Sprintf(pick(linesTrip), b.crew.book.placeName(trip.place)))
+	}
+	return true
+}
+
 func (b *companion) chooseActivity(now time.Time) {
 	b.activeTill = now.Add(20*time.Second + rand.N(40*time.Second))
-	switch n := rand.IntN(10); {
-	case n < 7:
-		b.activity, b.goal = activityHunt, b.huntGoal()
-		b.activeTill = now.Add(time.Minute + rand.N(time.Minute)) // 走到練功的地方要一段時間
-	case n < 8:
+	switch n := rand.IntN(20); {
+	case n < 17 || b.trip.why != "" || b.growing():
+		b.activity = activityHunt
+		b.activeTill = now.Add(2*time.Minute + rand.N(2*time.Minute))
+	case n < 18:
 		b.activity, b.goal = activityStroll, b.randomGoal()
-	case n < 9:
+	case n < 19:
 		b.activity = activityRest
 		b.activeTill = now.Add(5*time.Second + rand.N(10*time.Second))
 	default:
@@ -279,25 +572,6 @@ func (b *companion) chooseActivity(now time.Time) {
 func (b *companion) randomGoal() point {
 	const reach = 10
 	return point{b.at.x + rand.Int32N(2*reach+1) - reach, b.at.y + rand.Int32N(2*reach+1) - reach}
-}
-
-// huntGoal 挑一處附近、怪物等級適合的地方，沒有就隨便走走。
-func (b *companion) huntGoal() point {
-	if b.crew.book == nil {
-		return b.randomGoal()
-	}
-	var near []point
-	for _, g := range b.crew.book.grounds {
-		d := b.at.distance(g.at)
-		if g.mapID == b.mapID && g.level <= b.preyLimit() && d > 3 && d <= huntTravel && !slices.Contains(near, g.at) {
-			near = append(near, g.at)
-		}
-	}
-	if len(near) == 0 {
-		return b.randomGoal()
-	}
-	slices.SortFunc(near, func(p, q point) int { return cmp.Compare(b.at.distance(p), b.at.distance(q)) })
-	return near[rand.IntN(min(len(near), 3))] // 從最近的三處挑，大家才會分散
 }
 
 // friendGoal 找畫面內的主人或別的機器人，沒有就隨便走走。
@@ -321,26 +595,14 @@ func (b *companion) preyLimit() byte {
 	return b.level
 }
 
-// prey 找最近、打得過的怪物。
-func (b *companion) prey(now time.Time) (int32, bool) {
-	limit := b.preyLimit()
-	best, found := int32(0), false
-	for id, a := range b.actors {
-		if !a.monster || a.level > limit || now.Before(b.skip[id]) {
-			continue
-		}
-		d := b.at.distance(a.at)
-		if d <= huntRange && (!found || d < b.at.distance(b.actors[best].at)) {
-			best, found = id, true
-		}
-	}
-	return best, found
-}
-
 // fight 打目前的目標；沒有目標或打不到時 ok 是 false。
 func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
 	if b.target == 0 {
-		return nil, 0, false
+		id, found := b.nextFoe(now)
+		if !found {
+			return nil, 0, false
+		}
+		b.engage(id, true)
 	}
 	enemy, seen := b.actors[b.target]
 	if !seen {
@@ -348,25 +610,23 @@ func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration
 		return nil, 0, false
 	}
 	d := b.at.distance(enemy.at)
-	if d <= spellRange && now.After(b.nextSpell) && now.Before(b.targetBy) {
-		if s := b.bestAttack(); s != nil {
-			b.nextSpell = now.Add(2 * time.Second)
+	if d <= shootRange && now.After(b.nextSpell) && now.Before(b.targetBy) && b.seesAt(enemy.at) {
+		if s := b.nuke(b.target, now); s != nil {
+			b.nextSpell = now.Add(max(spellPause, time.Duration(s.ReuseDelay)*time.Millisecond))
 			return castSpell(s.SkillID, b.target, enemy.at), thinkEvery, true
 		}
 	}
-	if d <= 1 && now.Before(b.targetBy) {
+	shoot := b.arrows() > 0 && b.holdsBow() && b.at.steps(enemy.at) <= shootRange && b.seesAt(enemy.at)
+	if (d <= 1 || shoot) && now.Before(b.targetBy) {
 		if now.Before(b.nextAttack) {
+			if pkt, wait, ok := b.backstep(enemy, now); ok {
+				return pkt, wait, true
+			}
 			return nil, b.nextAttack.Sub(now), true
 		}
-		b.heading = b.at.headingTo(enemy.at)
-		b.nextAttack = now.Add(b.attackEvery())
-		w := packet.NewWriterWithOpcode(packet.C_OPCODE_ATTACK)
-		w.WriteD(b.target)
-		w.WriteH(uint16(enemy.at.x))
-		w.WriteH(uint16(enemy.at.y))
-		return w, thinkEvery, true
+		return b.strikeAt(b.target, enemy.at, shoot), thinkEvery, true
 	}
-	if now.Before(b.targetBy) {
+	if now.Before(b.targetBy) && now.Before(b.chaseBy) {
 		if pkt, wait, ok := b.walk(enemy.at, 1); ok {
 			return pkt, wait, true
 		}
@@ -374,6 +634,21 @@ func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration
 	b.skip[b.target] = now.Add(time.Minute)
 	b.target = 0
 	return nil, 0, false
+}
+
+// strikeAt 用手上的武器攻擊，並排好下一次出手的時間。
+func (b *companion) strikeAt(id int32, at point, shoot bool) *packet.Writer {
+	b.heading, b.nextAttack = b.at.headingTo(at), time.Now().Add(b.attackEvery())
+	b.chaseBy = time.Now().Add(chaseFor)
+	opcode := packet.C_OPCODE_ATTACK
+	if shoot {
+		opcode = packet.C_OPCODE_FAR_ATTACK
+	}
+	w := packet.NewWriterWithOpcode(opcode)
+	w.WriteD(id)
+	w.WriteH(uint16(at.x))
+	w.WriteH(uint16(at.y))
+	return w
 }
 
 // idle 站著：轉向面前的主人、做動作、聊天。
@@ -396,80 +671,6 @@ func (b *companion) idle(now time.Time) (*packet.Writer, time.Duration) {
 // facing 判斷 a 是不是站在 at 的旁邊並面向它。
 func facing(a actor, at point) bool {
 	return a.at != at && a.at.step(a.heading) == at
-}
-
-// walk 往 goal 走一步，走到 reach 格以內為止；找不到路時 ok 是 false。
-func (b *companion) walk(goal point, reach int32) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	taken := make(map[point]bool, len(b.actors))
-	for _, a := range b.actors {
-		taken[a.at] = true
-	}
-	heading, ok := route(b.at, waypoint(b.at, goal), reach, func(from point, h byte) bool {
-		return !taken[from.step(h)] && b.crew.maps.IsPassableIgnoreOccupant(b.mapID, from.x, from.y, int(h))
-	})
-	if !ok {
-		return nil, 0, false
-	}
-	b.at, b.heading = b.at.step(heading), heading
-	w := packet.NewWriterWithOpcode(packet.C_OPCODE_MOVE)
-	w.WriteH(uint16(b.at.x))
-	w.WriteH(uint16(b.at.y))
-	w.WriteC(heading ^ 0x49)
-	return w, b.stepEvery(), true
-}
-
-// waypoint 是往 goal 走時這一段的目的地；goal 超過找路的範圍時，先往那個方向走一段。
-func waypoint(from, goal point) point {
-	const leg = walkRange - 5
-	d := from.distance(goal)
-	if d <= walkRange {
-		return goal
-	}
-	return point{from.x + (goal.x-from.x)*leg/d, from.y + (goal.y-from.y)*leg/d}
-}
-
-// route 找出從 from 走到 goal 的 reach 格內的第一步。走不到時先走到能到的最近的地方；
-// 太遠、已經在範圍內或無法更靠近時 ok 是 false。
-func route(from, goal point, reach int32, open func(from point, heading byte) bool) (first byte, ok bool) {
-	const (
-		maxRange = walkRange // 只在這個範圍內找
-		maxSeen  = 7000      // 最多看幾格，要能涵蓋整個範圍
-	)
-	if d := from.distance(goal); d <= reach || d > maxRange {
-		return 0, false
-	}
-	type node struct {
-		at    point
-		first byte
-	}
-	queue := []node{{at: from}}
-	seen := map[point]bool{from: true}
-	nearest := from.distance(goal)
-	for i := 0; i < len(queue) && len(seen) < maxSeen; i++ {
-		n := queue[i]
-		toward := n.at.headingTo(goal) // 先試正對目標的方向，路線比較直
-		for turn := range byte(8) {
-			h := (toward + turn) % 8
-			next := n.at.step(h)
-			if seen[next] || from.distance(next) > maxRange || !open(n.at, h) {
-				continue
-			}
-			seen[next] = true
-			step := n.first
-			if i == 0 {
-				step = h
-			}
-			d := next.distance(goal)
-			if d <= reach {
-				return step, true
-			}
-			if d < nearest {
-				nearest, first, ok = d, step, true
-			}
-			queue = append(queue, node{next, step})
-		}
-	}
-	return first, ok
 }
 
 // stepEvery 是走一步的時間，與真的客戶端播放動作的速度相同。

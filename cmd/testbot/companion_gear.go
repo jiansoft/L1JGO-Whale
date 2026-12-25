@@ -1,7 +1,9 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"strconv"
@@ -10,7 +12,6 @@ import (
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net/packet"
-	"github.com/l1jgo/server/internal/skillcalc"
 	"github.com/l1jgo/server/internal/world"
 	"gopkg.in/yaml.v3"
 )
@@ -24,39 +25,140 @@ const (
 	healPotionID   = 40010
 	weaponScrollID = 40087
 	armorScrollID  = 40074
+	strongPotionID = 40011 // 強力治癒藥水
+	hastePotionID  = 40013
+	bravePotionID  = 40014
+	homeScrollID   = 40079
+	arrowID        = 40743
+
+	teleportScrollID = 40100 // 瞬間移動卷軸
+	ivoryHomeID      = 40095 // 新手給的，只能回村
+	ivoryTeleportID  = 40099
+	ivoryHasteID     = 40030
 
 	potionsLow  = 5   // 少於幾瓶就去補
 	potionsFull = 20  // 補到幾瓶
-	heavyLoad   = 110 // 負重（滿載 242）超過這個值就不再買水
+	plentyWater = 40  // 有這麼多瓶就不用省
+	heavyLoad   = 110 // 靠魔法的職業，負重（滿載 242）不超過這個值
 
-	dealRange  = 4                // 離商人幾格內買賣，伺服器允許 5 格
-	shopRange  = 40               // 找路的範圍
-	shopCheck  = 20 * time.Second // 多久想一次要不要買東西
-	shopEvery  = 2 * time.Minute  // 逛完一家之後隔多久再逛
-	retryEvery = 10 * time.Minute // 穿不上的裝備隔多久再試
+	dealRange    = 4                // 離商人幾格內買賣，伺服器允許 5 格
+	villageRange = 60               // 幾格內有藥水商人才算村莊
+	shopRange    = 40               // 平常只逛幾格內的店
+	shopFar      = 800              // 缺水或錢夠買好裝備時，最遠走幾格去買
+	shopNear     = 250              // 快沒水又沒什麼錢時，走幾格以內還願意去買
+	shopCheck    = 20 * time.Second // 多久想一次要不要買東西
+	shopEvery    = 2 * time.Minute  // 逛完一家之後隔多久再逛
+	farShopEvery = 30 * time.Minute // 多久才會再為了裝備跑遠
+	farShopLevel = 10               // 幾級以後才為了裝備跑遠
+	retryEvery   = 10 * time.Minute // 穿不上的裝備隔多久再試
 )
 
 // merchant 是一個有固定位置的商人。
 type merchant struct {
 	nameID string
-	at     point
-	mapID  int16
-	shop   *data.Shop
+	place
+	shop *data.Shop
 }
 
 // ground 是一處會出現怪物的地方。
 type ground struct {
-	at    point
+	at    point // 範圍的中心
+	span  point // 從中心往橫、直各延伸幾格
 	mapID int16
-	level byte
+	count int32
+	foe   *data.NpcTemplate
 }
 
 // handbook 是機器人需要的遊戲資料。
 type handbook struct {
 	items     *data.ItemTable
 	skills    *data.SkillTable
+	reqs      *data.SpellbookReqTable // 技能書各職業幾級能學
+	attacks   []*data.SkillInfo       // 攻擊魔法
+	lessons   []*data.SkillInfo       // 值得學的魔法
 	merchants []merchant
 	grounds   []ground
+	spots     []spot
+	spotAt    map[place]int // 一區的左上角 → 在 spots 的位置
+	gates     []gate
+	gatesOn   map[int16][]int          // 地圖 → 從那裡出發的門在 gates 的位置
+	entered   map[int16]bool           // 有門可以從別的地圖進去的地圖
+	portals   map[int16]map[point]bool // 踩上去就會被送走的格子
+	drops     *data.DropTable
+	tricks    *data.MobSkillTable // 怪物的技能
+	towns     []town
+	mapNames  map[int16]string
+	foeNames  map[string][]*data.NpcTemplate // 名稱 → 怪物，同名的可能有好幾種
+	itemNames map[string]*data.ItemInfo
+	spells    map[string]*data.SkillInfo    // 名稱 → 值得學的魔法
+	areas     map[string]place              // 地名 → 進去之後站的地方
+	services  map[string][]place            // 設施的種類 → 在哪些地方
+	helpers   map[int32][]stand             // NPC 編號 → 會免費幫忙的 NPC 站的地方
+	dummies   []place                       // 木人
+	dummyGfx  map[uint16]bool               // 木人的外型
+	sources   map[int32][]*data.NpcTemplate // 道具編號 → 會掉的怪物
+	price     map[int32]int32               // 道具編號 → 商店用多少錢收購
+	pawn      []map[int32]int32             // 第幾個基地 → 道具編號 → 那個村莊用多少錢收購
+	coins     map[int32]float64             // 怪物編號 → 穩定掉落（不算稀有的）平均值多少錢
+	loot      map[int32]float64             // 怪物編號 → 平均掉多少錢（道具用商店收購價計算）
+	foes      map[foeKey]*data.NpcTemplate
+}
+
+// foeKey 是畫面上看得出怪物種類的特徵。同名同外型的怪物在不同地圖可能習性不同，
+// 所以先連地圖一起比對；anyMap 與 level 0 代表不看地圖、不看等級。
+type foeKey struct {
+	nameID string
+	gfx    uint16
+	mapID  int16
+	level  byte
+}
+
+const anyMap = -1
+
+// foe 找出畫面上的怪物是哪一種，找不到時回傳 nil。
+func (h *handbook) foe(name string, gfx uint16, mapID int16, level byte) *data.NpcTemplate {
+	if h == nil {
+		return nil
+	}
+	name, _, _ = strings.Cut(name, "#")
+	return cmp.Or(h.foes[foeKey{name, gfx, mapID, level}], h.foes[foeKey{name, gfx, mapID, 0}], h.foes[foeKey{name, gfx, anyMap, level}])
+}
+
+// addFoe 登記一種怪物；特徵相同時留下會主動攻擊的，寧可小心一點。
+func (h *handbook) addFoe(npc *data.NpcTemplate, mapID int16) {
+	name, gfx, level := npc.NameID, uint16(npc.GfxID), byte(min(npc.Level, 255))
+	for _, key := range []foeKey{{name, gfx, mapID, level}, {name, gfx, mapID, 0}, {name, gfx, anyMap, level}} {
+		if old := h.foes[key]; old == nil || npc.Agro && !old.Agro {
+			h.foes[key] = npc
+		}
+	}
+}
+
+// addPack 登記一隻怪物和牠帶的隨從。
+func (h *handbook) addPack(npcs *data.NpcTable, gangs *data.MobGroupTable, npcID, groupID int32, mapID int16) {
+	ids := []int32{npcID}
+	if gang := gangs.Get(groupID); gang != nil {
+		for _, m := range gang.Minions {
+			ids = append(ids, m.NpcID)
+		}
+	}
+	for _, id := range ids {
+		if npc := npcs.Get(id); npc != nil && npc.Impl == "L1Monster" && npc.Level > 0 {
+			h.addFoe(npc, mapID)
+		}
+	}
+}
+
+// loadYAML 讀取一份 YAML 檔。
+func loadYAML(path string, into any) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("載入 %s: %w", path, err)
+	}
+	if err := yaml.Unmarshal(raw, into); err != nil {
+		return fmt.Errorf("解析 %s: %w", path, err)
+	}
+	return nil
 }
 
 // loadHandbook 讀取道具、魔法與商人的資料。
@@ -69,6 +171,10 @@ func loadHandbook() (*handbook, error) {
 	if err != nil {
 		return nil, fmt.Errorf("載入魔法: %w", err)
 	}
+	reqs, err := data.LoadSpellbookReqTable("data/yaml/spellbook_level_req.yaml")
+	if err != nil {
+		return nil, fmt.Errorf("載入技能書: %w", err)
+	}
 	shops, err := data.LoadShopTable("data/yaml/shop_list.yaml")
 	if err != nil {
 		return nil, fmt.Errorf("載入商店: %w", err)
@@ -77,46 +183,227 @@ func loadHandbook() (*handbook, error) {
 	if err != nil {
 		return nil, fmt.Errorf("載入 NPC: %w", err)
 	}
-	raw, err := os.ReadFile("data/yaml/spawn_list.yaml")
-	if err != nil {
-		return nil, fmt.Errorf("載入重生點: %w", err)
-	}
 	var spawns struct {
 		Spawns []struct {
-			NpcID int32 `yaml:"npc_id"`
-			MapID int16 `yaml:"map_id"`
-			X     int32 `yaml:"x"`
-			Y     int32 `yaml:"y"`
-			X1    int32 `yaml:"locx1"`
-			Y1    int32 `yaml:"locy1"`
-			X2    int32 `yaml:"locx2"`
-			Y2    int32 `yaml:"locy2"`
+			NpcID      int32 `yaml:"npc_id"`
+			MapID      int16 `yaml:"map_id"`
+			X          int32 `yaml:"x"`
+			Y          int32 `yaml:"y"`
+			Count      int32 `yaml:"count"`
+			X1         int32 `yaml:"locx1"`
+			Y1         int32 `yaml:"locy1"`
+			X2         int32 `yaml:"locx2"`
+			Y2         int32 `yaml:"locy2"`
+			RandomX    int32 `yaml:"randomx"`
+			RandomY    int32 `yaml:"randomy"`
+			MobGroupID int32 `yaml:"mob_group_id"`
 		} `yaml:"spawns"`
 	}
-	if err := yaml.Unmarshal(raw, &spawns); err != nil {
-		return nil, fmt.Errorf("解析重生點: %w", err)
+	if err := loadYAML("data/yaml/spawn_list.yaml", &spawns); err != nil {
+		return nil, err
 	}
-	book := &handbook{items: items, skills: skills}
-	for _, s := range spawns.Spawns {
-		shop, npc := shops.Get(s.NpcID), npcs.Get(s.NpcID)
-		if npc != nil && npc.Impl == "L1Monster" && npc.Level > 0 {
-			at := point{s.X, s.Y}
-			if s.X1 > 0 && s.X2 > 0 { // 在一塊範圍內出現
-				at = point{(s.X1 + s.X2) / 2, (s.Y1 + s.Y2) / 2}
-			}
-			book.grounds = append(book.grounds, ground{at, s.MapID, byte(min(npc.Level, 255))})
-		}
-		// 「古代」商人是測試用的 1 金幣商店，機器人不去那裡買
-		if shop == nil || npc == nil || strings.HasPrefix(npc.Name, "古代") {
+	var travel struct {
+		Teleports []data.TeleportDest `yaml:"teleports"`
+	}
+	if err := loadYAML("data/yaml/teleport_list.yaml", &travel); err != nil {
+		return nil, err
+	}
+	var portals []data.PortalEntry
+	if err := loadYAML("data/yaml/portal_list.yaml", &portals); err != nil {
+		return nil, err
+	}
+	var towns struct {
+		Towns []town `yaml:"towns"`
+	}
+	if err := loadYAML("data/yaml/town_list.yaml", &towns); err != nil {
+		return nil, err
+	}
+	var maps struct {
+		Maps []data.MapInfo `yaml:"maps"`
+	}
+	if err := loadYAML("data/yaml/map_list.yaml", &maps); err != nil {
+		return nil, err
+	}
+	drops, err := data.LoadDropTable("data/yaml/drop_list.yaml")
+	if err != nil {
+		return nil, fmt.Errorf("載入掉落: %w", err)
+	}
+	tricks, err := data.LoadMobSkillTable("data/yaml/mob_skill_list.yaml")
+	if err != nil {
+		return nil, fmt.Errorf("載入怪物技能: %w", err)
+	}
+	bosses, err := data.LoadBossSpawnTable("data/yaml/boss_spawn.yaml", time.Now())
+	if err != nil {
+		return nil, fmt.Errorf("載入頭目: %w", err)
+	}
+	gangs, err := data.LoadMobGroupTable("data/yaml/mobgroup_list.yaml")
+	if err != nil {
+		return nil, fmt.Errorf("載入怪物群體: %w", err)
+	}
+	book := &handbook{
+		items: items, skills: skills, reqs: reqs, drops: drops, tricks: tricks, towns: towns.Towns,
+		mapNames: map[int16]string{}, loot: map[int32]float64{}, gatesOn: map[int16][]int{}, entered: map[int16]bool{}, foes: map[foeKey]*data.NpcTemplate{},
+		helpers: map[int32][]stand{}, dummyGfx: map[uint16]bool{}, services: map[string][]place{},
+	}
+	for _, m := range maps.Maps {
+		book.mapNames[m.MapID] = strings.Trim(m.Name, " '\"")
+	}
+	book.addPortals(portals)
+	for _, s := range skills.All() {
+		if !learnable(s) {
 			continue
 		}
-		book.merchants = append(book.merchants, merchant{npc.NameID, point{s.X, s.Y}, s.MapID, shop})
+		if attackSpell(s) || s.SkillID == turnUndeadID {
+			book.attacks = append(book.attacks, s)
+		}
+		if useful(s) {
+			book.lessons = append(book.lessons, s)
+		}
 	}
+	stands := map[int32][]gate{} // 傳送師站的地方
+	for _, s := range spawns.Spawns {
+		shop, npc := shops.Get(s.NpcID), npcs.Get(s.NpcID)
+		if npc == nil {
+			continue
+		}
+		if npc.Impl == "L1Teleporter" {
+			stands[s.NpcID] = append(stands[s.NpcID], gate{keeper: npc.Name, nameID: npc.NameID, at: point{s.X, s.Y}, mapID: s.MapID})
+		}
+		if npc.Impl == "L1Scarecrow" {
+			book.dummies = append(book.dummies, place{s.MapID, point{s.X, s.Y}})
+			book.dummyGfx[uint16(npc.GfxID)] = true
+		}
+		if slices.Contains(helperNPCs, s.NpcID) {
+			book.helpers[s.NpcID] = append(book.helpers[s.NpcID], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
+		}
+		if npc.Impl == "L1Monster" && npc.Level > 0 {
+			book.addFoe(npc, s.MapID)
+			at, span := point{s.X, s.Y}, point{}
+			if s.X1 > 0 && s.X2 > 0 { // 在一塊範圍內出現
+				at = point{(s.X1 + s.X2) / 2, (s.Y1 + s.Y2) / 2}
+				span = point{max(s.X2-s.X1, 0) / 2, max(s.Y2-s.Y1, 0) / 2}
+			} else if s.RandomX > 0 || s.RandomY > 0 {
+				span = point{s.RandomX, s.RandomY}
+			} else if s.Count > 1 { // 沒寫範圍的散在附近，和伺服器的規則一樣
+				radius := min(s.Count*6, 30)
+				span = point{radius, radius}
+			}
+			book.grounds = append(book.grounds, ground{at, span, s.MapID, max(s.Count, 1), npc})
+		}
+		// 「古代」商人是測試用的 1 金幣商店，機器人不去那裡買
+		if strings.HasPrefix(npc.Name, "古代") {
+			continue
+		}
+		book.register(npc, shop, place{s.MapID, point{s.X, s.Y}})
+		if shop == nil {
+			continue
+		}
+		book.merchants = append(book.merchants, merchant{npc.NameID, place{s.MapID, point{s.X, s.Y}}, shop})
+	}
+	for _, s := range bosses.Spawns { // 頭目只要認得就好，不當成練功的地方
+		for i := range max(s.MapRandom, 1) {
+			book.addPack(npcs, gangs, s.NpcID, s.GroupID, s.MapID+int16(i))
+		}
+	}
+	for _, s := range spawns.Spawns {
+		book.addPack(npcs, gangs, 0, s.MobGroupID, s.MapID)
+	}
+	for _, d := range travel.Teleports {
+		town := (d.MapID == 0 || d.MapID == 4) && !strings.Contains(d.Action, "elvenforest") && book.village(d.MapID, point{d.X, d.Y}, villageRange)
+		if !town && d.MapID != valleyCave {
+			continue // 只去說話之島與大陸上有補給的村莊，以及新手村的地監；妖精森林只讓妖精住
+		}
+		for _, g := range stands[d.NpcID] {
+			g.action, g.to, g.toMap, g.price = d.Action, point{d.X, d.Y}, d.MapID, d.Price
+			book.gates = append(book.gates, g)
+		}
+	}
+	for _, t := range book.towns {
+		book.services[villages] = append(book.services[villages], t.place())
+	}
+	for i, g := range book.gates {
+		if at := (place{g.mapID, g.at}); !g.stepped() && !slices.Contains(book.services[teleporters], at) {
+			book.services[teleporters] = append(book.services[teleporters], at)
+		}
+		book.gatesOn[g.mapID] = append(book.gatesOn[g.mapID], i)
+		if g.mapID != g.toMap {
+			book.entered[g.toMap] = true
+		}
+	}
+	book.spots, book.spotAt = spotsOf(book.grounds, nil)
+	book.appraise(npcs)
+	book.index()
 	return book, nil
 }
 
-// identify 由背包顯示的名稱與圖示找出是哪一種道具，找不到時回傳 nil。
-func (h *handbook) identify(name string, gfx uint16) *data.ItemInfo {
+// appraise 算出每種怪物平均掉多少錢。
+func (h *handbook) appraise(npcs *data.NpcTable) {
+	h.price, h.pawn, h.coins = map[int32]int32{adenaID: 1}, make([]map[int32]int32, len(camps)), map[int32]float64{}
+	for i := range h.pawn {
+		h.pawn[i] = map[int32]int32{}
+	}
+	within := h.connected(rally.mapID)
+	for _, home := range camps {
+		maps.Copy(within, h.connected(home.mapID))
+	}
+	for _, m := range h.merchants {
+		if !within[m.mapID] {
+			continue // 去不了的地方，出價再高也賣不掉
+		}
+		for _, item := range m.shop.PurchasingItems {
+			h.price[item.ItemID] = max(h.price[item.ItemID], item.PurchasingPrice)
+			for i, home := range camps {
+				if home.within(m.mapID, m.at, 2*townNear) {
+					h.pawn[i][item.ItemID] = max(h.pawn[i][item.ItemID], item.PurchasingPrice)
+				}
+			}
+		}
+	}
+	for _, g := range h.grounds {
+		if _, done := h.loot[g.foe.NpcID]; done {
+			continue
+		}
+		total := 0.0
+		for _, d := range h.drops.Get(g.foe.NpcID) {
+			worth := float64(d.Chance) / 1e6 * float64(d.Min+max(d.Max, d.Min)) / 2 * float64(h.price[d.ItemID])
+			total += worth
+			if d.Chance >= steadyDrop {
+				h.coins[g.foe.NpcID] += worth
+			}
+		}
+		h.loot[g.foe.NpcID] = total
+	}
+}
+
+// connected 是從 mapID 出發，沿著門與傳送師到得了的所有地圖。
+func (h *handbook) connected(mapID int16) map[int16]bool {
+	seen, queue := map[int16]bool{mapID: true}, []int16{mapID}
+	for len(queue) > 0 {
+		from := queue[0]
+		queue = queue[1:]
+		for _, i := range h.gatesOn[from] {
+			if to := h.gates[i].toMap; !seen[to] {
+				seen[to] = true
+				queue = append(queue, to)
+			}
+		}
+	}
+	return seen
+}
+
+// village 判斷 reach 格內有沒有賣治癒藥水的商人。
+func (h *handbook) village(mapID int16, at point, reach int32) bool {
+	return slices.ContainsFunc(h.merchants, func(m merchant) bool {
+		return m.mapID == mapID && m.at.distance(at) <= reach && sells(m.shop, healPotionID)
+	})
+}
+
+func sells(shop *data.Shop, itemID int32) bool {
+	return slices.ContainsFunc(shop.SellingItems, func(item *data.ShopItem) bool { return item.ItemID == itemID })
+}
+
+// identify 由背包顯示的名稱、圖示與祝福狀態找出是哪一種道具，找不到時回傳 nil。
+func (h *handbook) identify(name string, gfx uint16, bless byte) *data.ItemInfo {
 	if h == nil {
 		return nil
 	}
@@ -125,12 +412,23 @@ func (h *handbook) identify(name string, gfx uint16) *data.ItemInfo {
 	if _, rest := splitEnchant(name); rest != "" {
 		name = rest
 	}
+	const sealed = 128
+	var found *data.ItemInfo // 還沒鑑定時不知道是不是祝福的，當成普通的
 	for _, info := range h.items.FindByName(name) {
-		if info.Name == name && uint16(info.InvGfx) == gfx {
+		if info.Name != name || uint16(info.InvGfx) != gfx {
+			continue
+		}
+		if info.ItemID == oldValleyScrollID {
+			return h.items.Get(valleyScrollID)
+		}
+		if int(info.Bless) == int(bless%sealed) {
 			return info
 		}
+		if found == nil {
+			found = info
+		}
 	}
-	return nil
+	return found
 }
 
 // splitEnchant 拆開「+3 長劍」；沒有強化時等級是 0。
@@ -146,6 +444,11 @@ func splitEnchant(name string) (level int, rest string) {
 	return n, tail
 }
 
+// classesOf 依職業編號列出誰能用這件裝備；全部都是 false 代表沒有限制。
+func classesOf(info *data.ItemInfo) [7]bool {
+	return [...]bool{info.UseRoyal, info.UseKnight, info.UseElf, info.UseMage, info.UseDarkElf, info.UseDragonKnight, info.UseIllusionist}
+}
+
 // usable 判斷職業與等級能不能用這件裝備。受詛咒的裝備脫不下來，不穿。
 func usable(info *data.ItemInfo, class int, level byte) bool {
 	const cursed = 2
@@ -153,15 +456,16 @@ func usable(info *data.ItemInfo, class int, level byte) bool {
 		(info.MinLevel > 0 && int(level) < info.MinLevel) || (info.MaxLevel > 0 && int(level) > info.MaxLevel) {
 		return false
 	}
-	allowed := [...]bool{info.UseRoyal, info.UseKnight, info.UseElf, info.UseMage, info.UseDarkElf, info.UseDragonKnight, info.UseIllusionist}
-	if !allowed[class] && slices.Contains(allowed[:], true) {
+	if allowed := classesOf(info); !allowed[class] && slices.Contains(allowed[:], true) {
 		return false
 	}
 	if info.Category == data.CategoryArmor {
 		return world.ArmorSlotFromType(info.Type) != world.SlotNone
 	}
 	switch info.Type {
-	case "bow", "singlebow", "gauntlet", "arrow", "sting": // 只會近戰
+	case "bow":
+		return class == classElf
+	case "singlebow", "gauntlet", "arrow", "sting":
 		return false
 	case "claw", "edoryu":
 		return class == classDarkElf
@@ -172,16 +476,62 @@ func usable(info *data.ItemInfo, class int, level byte) bool {
 	return !world.IsTwoHanded(info.Type) // 單手武器才能拿盾
 }
 
-const classDarkElf = 4
+const (
+	classDarkElf      = 4
+	classDragonKnight = 5
+)
+
+// perks 是裝備附加的能力值合計。
+func perks(info *data.ItemInfo) int {
+	return info.AddStr + info.AddDex + info.AddCon + info.AddInt + info.AddWis + 2*info.AddSP + info.AddHP/10 + info.AddMP/10
+}
 
 // score 估計一件裝備的價值，只用來和同部位的比較。
 func score(info *data.ItemInfo, enchant int) int {
-	extra := info.AddStr + info.AddDex + info.AddCon + info.AddInt + info.AddWis + 2*info.AddSP + info.AddHP/10 + info.AddMP/10
+	extra := perks(info)
 	if info.Category == data.CategoryWeapon {
 		return (info.DmgSmall+info.DmgLarge)/2 + 2*info.DmgMod + info.HitMod + 2*enchant + info.MagicDmgMod + 2*extra
 	}
 	return 2*(max(info.AC, -info.AC)+enchant+info.DmgReduction) + info.MDef/4 + extra
 }
+
+// value 是這件裝備對自己的價值：妖精有箭時用弓比較好，沒箭時弓沒有用；打木人時只看打不打得中。
+func (b *companion) value(info *data.ItemInfo, enchant int) int {
+	if b.drilling && info.Category == data.CategoryWeapon {
+		return int(b.tempo(info, enchant) * 100)
+	}
+	if info.Category != data.CategoryWeapon {
+		return score(info, enchant)
+	}
+	if info.Type == "bow" {
+		if b.arrows() > 0 {
+			return score(info, enchant) + 30
+		}
+		return 1
+	}
+	if b.casts() {
+		return score(info, enchant)
+	}
+	return max(int(b.force(info, enchant)*2)+2*perks(info), 1)
+}
+
+// arrows 是剩下的箭。
+func (b *companion) arrows() int32 {
+	total := int32(0)
+	for _, it := range b.bag {
+		if it.info != nil && it.info.ItemType == "arrow" {
+			total += it.count
+		}
+	}
+	return total
+}
+
+func (b *companion) holdsBow() bool {
+	i := b.wearing(world.SlotWeapon)
+	return i >= 0 && b.bag[i].info.Type == "bow"
+}
+
+func (b *companion) outOfArrows() bool { return b.holdsBow() && b.arrows() == 0 }
 
 // slotOf 是裝備的部位；武器固定是 SlotWeapon。
 func slotOf(info *data.ItemInfo) world.EquipSlot {
@@ -209,6 +559,9 @@ func (b *companion) gain(info *data.ItemInfo, enchant int) int {
 		if slot == world.SlotGuarder && other == world.SlotShield || slot == world.SlotShield && other == world.SlotGuarder {
 			return 0 // 盾牌與臂甲只能擇一
 		}
+		if slot == world.SlotShield && other == world.SlotWeapon && world.IsTwoHanded(it.info.Type) {
+			return 0 // 雙手武器不能拿盾
+		}
 		if other != slot {
 			continue
 		}
@@ -216,17 +569,17 @@ func (b *companion) gain(info *data.ItemInfo, enchant int) int {
 		if it.gift {
 			continue // 主人給的不換掉
 		}
-		if s := score(it.info, it.enchant); !replaceable || s < worst {
+		if s := b.value(it.info, it.enchant); !replaceable || s < worst {
 			worst, replaceable = s, true
 		}
 	}
 	switch {
 	case worn < room:
-		return score(info, enchant)
+		return b.value(info, enchant)
 	case !replaceable:
 		return 0
 	}
-	return score(info, enchant) - worst
+	return b.value(info, enchant) - worst
 }
 
 // wear 換上背包裡更好的裝備。內衣要在盔甲與斗篷之前穿，外層擋住時先脫外層。
@@ -279,10 +632,11 @@ func (b *companion) enchant(now time.Time) *packet.Writer {
 	}
 	b.nextEnchant = now.Add(3 * time.Second)
 	for _, scroll := range b.bag {
-		if scroll.info == nil || (scroll.info.ItemID != weaponScrollID && scroll.info.ItemID != armorScrollID) {
-			continue
+		kind := scroll.kind()
+		if kind != weaponScrollID && kind != armorScrollID || kind == scroll.info.ItemID && b.pawns() {
+			continue // 窮的時候賣掉換水；祝福的沒有人收，自己用
 		}
-		if target := b.enchantTarget(scroll.info.ItemID); target != 0 {
+		if target := b.enchantTarget(kind); target != 0 {
 			w := useItem(scroll.id)
 			w.WriteD(target)
 			return w
@@ -309,17 +663,25 @@ func (b *companion) enchantTarget(scrollID int32) int32 {
 func (b *companion) count(itemID int32) int32 {
 	total := int32(0)
 	for _, it := range b.bag {
-		if it.info != nil && it.info.ItemID == itemID {
+		if it.info != nil && it.kind() == itemID {
 			total += it.count
 		}
 	}
 	return total
 }
 
-// afford 判斷買完之後還留有 keep 分之一以上的錢；稅率不知道，先多算三成。
+// afford 判斷買完之後還留有 keep 分之一以上的錢；稅率不知道，先多算三成。要買魔法袋的錢另外留著。
 func (b *companion) afford(price int64, keep int64) bool {
 	gold := int64(b.count(adenaID))
-	return price*13/10 <= gold-gold/keep
+	if b.saving() {
+		gold -= potionBagGold
+	}
+	return gold > 0 && price*13/10 <= gold-gold/keep
+}
+
+// vital 是沒有就不能練功的東西，存錢時也要買。
+func vital(itemID int32) bool {
+	return itemID == healPotionID || itemID == arrowID || itemID == homeScrollID
 }
 
 // deal 決定在這家店要做的下一筆買賣，沒有時回傳 nil。
@@ -327,20 +689,16 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 	if w := b.sellSpare(shop, npc); w != nil {
 		return w
 	}
-	potionsWanted := int32(0)
-	if b.count(healPotionID) < potionsLow && b.load < heavyLoad {
-		potionsWanted = potionsFull - b.count(healPotionID)
-	}
 	best, bestGain := -1, 0
 	for i, item := range shop.SellingItems {
-		switch item.ItemID {
-		case healPotionID:
-			for n := potionsWanted; n > 0; n /= 2 {
-				if b.afford(int64(item.SellingPrice)*int64(n), 3) {
-					return buy(npc, i, n)
-				}
+		pack := max(item.PackCount, 1) // 箭是一次賣好幾支
+		for n := (b.wanted(item.ItemID, shop) + pack - 1) / pack; n > 0; n /= 2 {
+			cost := int64(item.SellingPrice) * int64(n)
+			if b.afford(cost, 3) || vital(item.ItemID) && b.saving() && cost*13/10 <= int64(b.count(adenaID)) {
+				return buy(npc, i, n)
 			}
-			continue
+		}
+		switch item.ItemID {
 		case weaponScrollID, armorScrollID:
 			if b.count(item.ItemID) == 0 && b.enchantTarget(item.ItemID) != 0 && b.afford(int64(item.SellingPrice), 2) {
 				return buy(npc, i, 1)
@@ -359,6 +717,48 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 		return buy(npc, best, 1)
 	}
 	return nil
+}
+
+// wanted 是還缺幾個補給品。
+func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
+	gold, water := b.count(adenaID), b.potions()
+	thirsty := water < b.thirstyBelow() && b.canCarry() >= fewWater
+	strong := b.maxHP >= 150 && gold >= 15000 && sells(shop, strongPotionID) // 血多時小瓶的補不夠快
+	missing := func(low, full int32) int32 {
+		if n := b.count(itemID); n < low {
+			return full - n
+		}
+		return 0
+	}
+	if e := b.errand; e.buy && e.item == itemID {
+		return max(e.count-b.count(itemID), 0) // 主人託買的
+	}
+	switch {
+	case itemID == healPotionID && thirsty && b.saving():
+		if name, _, _ := b.crew.nextBuyer(b.camp, time.Now()); name == b.charName {
+			return 0 // 隊友正在湊錢給自己，馬上就有一整袋
+		}
+		return min(savingWater-water, b.canCarry())
+	case itemID == healPotionID && thirsty && !strong, itemID == strongPotionID && thirsty && strong:
+		return min(b.stockUpTo()-water, b.canCarry())
+	case itemID == homeScrollID && b.squadding() && gold >= 300 && b.count(ivoryHomeID) == 0:
+		return missing(1, 2) // 走散了要靠它回村，而且只要一個人沒有，整隊就得用走的
+	case itemID == homeScrollID && gold >= 3000:
+		return missing(1, 2)
+	case itemID == teleportScrollID && gold >= 3000 && b.level >= leaveLevel && !b.squadding():
+		return missing(2, 5)
+	case itemID == hastePotionID && b.squadding() && b.potions() >= potionsLow && gold >= 1200:
+		return missing(1, 2+gold/2500) // 走路和攻擊都快三成，換到的比花掉的多
+	case itemID == hastePotionID && gold >= 12000:
+		return missing(1, 3)
+	case itemID == bravePotionID && gold >= 30000 && b.class == classKnight:
+		return missing(1, 2)
+	case itemID == arrowID && b.class == classElf && b.arrows() < 100:
+		return 300
+	case itemID == curePotionID && gold >= 8000 && b.level >= farShopLevel && b.bestCure() == nil:
+		return missing(1, 3)
+	}
+	return 0
 }
 
 func (b *companion) owns(info *data.ItemInfo) bool {
@@ -380,32 +780,72 @@ func dealPacket(npc int32, kind byte, which, count int32) *packet.Writer {
 	return w
 }
 
-// sellSpare 賣掉用不到的裝備。強化過的與主人給的留著。
+// sellSpare 賣掉用不到的東西。強化過的與主人給的留著。
 func (b *companion) sellSpare(shop *data.Shop, npc int32) *packet.Writer {
 	for _, it := range b.bag {
-		if it.equipped || it.gift || it.enchant != 0 || it.info == nil || it.info.Category == data.CategoryEtcItem || b.gain(it.info, 0) > 0 {
-			continue
-		}
-		if slices.ContainsFunc(shop.PurchasingItems, func(p *data.ShopItem) bool { return p.ItemID == it.info.ItemID && p.PurchasingPrice > 0 }) {
-			return dealPacket(npc, 1, it.id, 1)
+		if n := b.excess(it); n > 0 && buys(shop, it.info.ItemID) {
+			return dealPacket(npc, 1, it.id, n)
 		}
 	}
 	return nil
 }
 
-// planShopping 找 reach 格內最近、現在值得去的店。
-func (b *companion) planShopping(reach int32) (merchant, bool) {
-	best, found := merchant{}, false
+// planShopping 找最近、現在值得去的店；reach 是平常願意走幾格。
+// 缺水時走遠一點也要買到，錢夠買好裝備時偶爾也會跑去別的村莊。
+func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey, bool) {
+	stroll := float64(reach) * detourRate // 順路就會去的距離
+	limit := stroll
+	gold := b.count(adenaID)
+	thirsty := b.potions() < b.thirstyBelow() && b.canCarry() >= fewWater && gold >= 200
+	parched := thirsty && (!b.teamed() || b.captain != "" && b.potions() == 0) // 有隊伍時等隊長帶大家一起回村買水，喝完了就自己去
+	treasure := b.treasure()
+	if thirsty || b.hp*10 < b.maxHP*8 { // 別的村莊外面怪物很強，先買水、把血補回來再去
+		treasure = 0
+	}
+	laden := b.laden()
+	browse := b.level >= farShopLevel && now.After(b.nextFarShop)
+	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || treasure != 0) {
+		limit = shopFar
+	}
+	best, bestCost, from, urgent := merchant{}, limit, -1, false
+	reached := b.outings(limit, now)
+	if treasure != 0 && limit > stroll { // 賣掉就有一大筆錢，傳送費花得起；自己去，不帶著隊伍
+		reached = b.explore(limit, int64(gold)/2, now)
+	}
 	for _, m := range b.crew.book.merchants {
-		d := b.at.distance(m.at)
-		if m.mapID != b.mapID || d > reach || found && d >= b.at.distance(best.at) {
+		i, cost := nearest(reached, m.place)
+		pays := treasure != 0 && buys(m.shop, treasure)
+		first := pays && !thirsty // 快沒水時先買水，不然先去賣值錢的東西
+		if i < 0 || cost >= limit || urgent && !first || urgent == first && cost >= bestCost || now.Before(b.noWay[m.place]) || thirsty && !pays && !sells(m.shop, healPotionID) || b.deal(m.shop, 0) == nil {
 			continue
 		}
-		if b.deal(m.shop, 0) != nil {
-			best, found = m, true
+		if cost > stroll && (!parched && !laden && !pays && b.bargain(m.shop) < worthTravel || b.hazard(reached, i)+b.perils(m.mapID, reached[i].at, m.at) > mostPeril) {
+			continue
+		}
+		best, bestCost, from, urgent = m, cost, i, first
+	}
+	if from < 0 {
+		return merchant{}, journey{}, false
+	}
+	if bestCost > float64(reach)*detourRate && treasure == 0 { // 剛賣掉值錢的東西時，馬上可以再去買裝備
+		b.nextFarShop = now.Add(farShopEvery)
+	}
+	trip := b.tripFrom(reached, from, bestCost, best.place, dealRange-1, whyShop, now)
+	trip.apart, trip.who = bestCost > shopNear || len(trip.legs) > 0, best.nameID // 要搭傳送的自己去就好，不要每個人都付一次錢
+	return best, trip, true
+}
+
+const worthTravel = 3 // 裝備要好多少才值得跑到別的村莊買
+
+// bargain 是這家店買得起的裝備裡，最好的一件比現在好多少。
+func (b *companion) bargain(shop *data.Shop) int {
+	best := 0
+	for _, item := range shop.SellingItems {
+		if info := b.crew.book.items.Get(item.ItemID); info != nil && b.afford(int64(item.SellingPrice), 5) && !b.owns(info) {
+			best = max(best, b.gain(info, 0))
 		}
 	}
-	return best, found
+	return best
 }
 
 // shopping 需要時走到商人旁邊，一次做一筆買賣，做完為止；ok 是 false 代表沒有要買東西。
@@ -415,181 +855,45 @@ func (b *companion) shopping(now time.Time, reach int32) (pkt *packet.Writer, wa
 			return nil, 0, false
 		}
 		b.nextShop = now.Add(shopCheck)
-		m, found := b.planShopping(reach)
+		m, trip, found := b.planShopping(reach, now)
 		if !found {
 			return nil, 0, false
 		}
-		b.store, b.storeBy, b.dealsLeft = m, now.Add(90*time.Second), 12
+		b.store, b.trip, b.dealsLeft = m, trip, 12
 	}
-	if now.Before(b.storeBy) && b.dealsLeft > 0 {
-		if b.at.distance(b.store.at) > dealRange {
-			pkt, wait, ok = b.walk(b.store.at, dealRange-1)
-		} else {
-			pkt, wait, ok = b.trade(now)
-		}
+	arrived := b.mapID == b.store.mapID && b.at.distance(b.whereis(b.store.nameID, b.store.at)) <= dealRange
+	switch {
+	case b.dealsLeft <= 0:
+	case arrived:
+		b.trip = journey{}
+		pkt, wait, ok = b.trade()
+	case b.trip.why == whyShop:
+		pkt, wait, ok = b.travel(now)
 	}
 	if !ok {
-		b.store, b.nextShop = merchant{}, now.Add(shopEvery)
+		rest := shopEvery
+		switch {
+		case b.dealsLeft <= 0:
+		case !arrived:
+			rest = shopCheck / 4 // 路上被別的事打斷，還沒買到
+		case b.npcNear(b.store.nameID) == 0: // 應該在這裡卻沒看到，換別家
+			b.noWay[b.store.place], rest = now.Add(noWayFor), shopCheck/4
+		}
+		b.store, b.nextShop = merchant{}, now.Add(rest)
+		if b.trip.why == whyShop {
+			b.trip = journey{}
+		}
 	}
 	return pkt, wait, ok
 }
 
 // trade 和旁邊的商人做下一筆買賣。
-func (b *companion) trade(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	for id, a := range b.actors {
-		name, _, _ := strings.Cut(a.name, "#") // 伺服器可以設定在名稱後面加上 NPC 編號
-		if a.player || a.monster || name != b.store.nameID || b.at.distance(a.at) > dealRange {
-			continue
-		}
+func (b *companion) trade() (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if id := b.npcNear(b.store.nameID); id != 0 {
 		if w := b.deal(b.store.shop, id); w != nil {
 			b.dealsLeft--
 			return w, jitter(1500 * time.Millisecond), true
 		}
 	}
 	return nil, 0, false
-}
-
-// ---------- 魔法 ----------
-
-// buffGroups 是會自己施放的輔助魔法。同一組效果會互相取代，後面的比較好，只放學會的最後一個。
-var buffGroups = [][]int32{
-	{3}, {21}, {8, 12, 48}, {26}, {42}, {43, 54}, {79}, // 法師
-	{88},         // 騎士
-	{114}, {117}, // 王族
-	{99}, {101}, {109}, {110}, // 黑暗妖精
-	{181},                      // 龍騎士
-	{201}, {206}, {211}, {216}, // 幻術師
-}
-
-// itemBuffs 是施放在裝備上的魔法：擬似魔法武器與鎧甲護持。
-var itemBuffs = map[int32]world.EquipSlot{12: world.SlotWeapon, 21: world.SlotArmor}
-
-// healSpells 由弱到強。
-var healSpells = []int32{1, 19, 35}
-
-const fireWallID = 58 // 要指定地點，不當成一般攻擊魔法
-
-func attackSpell(s *data.SkillInfo) bool {
-	const typeAttack = 64
-	return s.Type == typeAttack && s.Target == "attack" && s.Area == 0 && s.ItemConsumeID == 0 && s.SkillID != fireWallID && spellDamage(s) > 0
-}
-
-func spellDamage(s *data.SkillInfo) int {
-	return s.DamageValue + s.DamageDiceCount*(s.DamageDice+1)/2
-}
-
-// learnSpells 讀取魔法清單封包：每個位元組是一級，每個位元是該級的一個魔法。
-func (b *companion) learnSpells(r *packet.Reader) {
-	_ = r.ReadC()
-	for level := range b.spells {
-		if r.Remaining() == 0 {
-			return
-		}
-		b.spells[level] |= r.ReadC()
-	}
-}
-
-func (b *companion) knows(s *data.SkillInfo) bool {
-	return s != nil && s.SkillLevel >= 1 && s.SkillLevel <= len(b.spells) && b.spells[s.SkillLevel-1]&byte(s.IDBitmask) != 0
-}
-
-// study 買下一個魔法；學魔法不用走到商人旁邊。
-func (b *companion) study(now time.Time) *packet.Writer {
-	s := b.nextLesson(now)
-	if s == nil {
-		return nil
-	}
-	b.lessons[s.SkillID] = now.Add(retryEvery)
-	w := packet.NewWriterWithOpcode(packet.C_OPCODE_BUYABLE_SPELL)
-	w.WriteH(1)
-	w.WriteD(s.SkillID)
-	return w
-}
-
-// nextLesson 是現在買得起、學得會、又用得到的下一個魔法。
-func (b *companion) nextLesson(now time.Time) *data.SkillInfo {
-	var best *data.SkillInfo
-	for _, tier := range skillcalc.SpellTiers(b.class) {
-		if int(b.level) < tier.MinCharLevel || !b.afford(int64(tier.Cost), 3) {
-			continue
-		}
-		for _, s := range b.crew.book.skills.All() {
-			if s.SkillLevel < tier.MinSkillLevel || s.SkillLevel > tier.MaxSkillLevel || b.knows(s) || !useful(s) || now.Before(b.lessons[s.SkillID]) {
-				continue
-			}
-			if best == nil || s.SkillID < best.SkillID {
-				best = s
-			}
-		}
-	}
-	return best
-}
-
-// useful 判斷機器人會不會用這個魔法。
-func useful(s *data.SkillInfo) bool {
-	return attackSpell(s) || slices.Contains(healSpells, s.SkillID) ||
-		slices.ContainsFunc(buffGroups, func(g []int32) bool { return slices.Contains(g, s.SkillID) })
-}
-
-// bestAttack 是目前魔力放得出來、傷害最高的攻擊魔法；至少留一半魔力給補血。
-func (b *companion) bestAttack() *data.SkillInfo {
-	if b.crew.book == nil {
-		return nil
-	}
-	var best *data.SkillInfo
-	for _, s := range b.crew.book.skills.All() {
-		if !attackSpell(s) || !b.knows(s) || int32(s.MpConsume) > b.mp/2 || int32(s.HpConsume) >= b.hp/4 && s.HpConsume > 0 {
-			continue
-		}
-		if best == nil || spellDamage(s) > spellDamage(best) || spellDamage(s) == spellDamage(best) && s.MpConsume < best.MpConsume {
-			best = s
-		}
-	}
-	return best
-}
-
-// bestHeal 是目前放得出來最強的治癒術。
-func (b *companion) bestHeal() *data.SkillInfo {
-	if b.crew.book == nil {
-		return nil
-	}
-	for _, id := range slices.Backward(healSpells) {
-		if s := b.crew.book.skills.Get(id); b.knows(s) && int32(s.MpConsume) <= b.mp {
-			return s
-		}
-	}
-	return nil
-}
-
-// cast 是對某個人放的一個魔法。
-type cast struct{ skill, target int32 }
-
-// buff 替 target 補上已經過期的輔助魔法。
-func (b *companion) buff(now time.Time, target int32, at point) *packet.Writer {
-	if b.crew.book == nil || b.target != 0 || b.mp*2 < b.maxMP {
-		return nil
-	}
-	for _, group := range buffGroups {
-		for _, id := range slices.Backward(group) {
-			s := b.crew.book.skills.Get(id)
-			if !b.knows(s) || target != b.id && s.Target != "buff" {
-				continue // 有些魔法只能對自己放
-			}
-			aim := target
-			if slot, ok := itemBuffs[id]; ok { // 目標是身上的裝備
-				i := b.wearing(slot)
-				if i < 0 {
-					continue
-				}
-				aim = b.bag[i].id
-			}
-			key := cast{id, aim}
-			if int32(s.MpConsume) <= b.mp && int32(s.HpConsume) < b.hp/4+1 && now.After(b.buffed[key]) {
-				b.buffed[key] = now.Add(time.Duration(s.BuffDuration) * time.Second * 9 / 10)
-				return castSpell(id, aim, at)
-			}
-			break
-		}
-	}
-	return nil
 }

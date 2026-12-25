@@ -1,0 +1,139 @@
+package main
+
+import (
+	"testing"
+	"time"
+)
+
+func noExtra(point) int32 { return 0 }
+
+func TestPathGoesAroundWalls(t *testing.T) {
+	// x=5 是一道牆，只有 y=8 有缺口
+	open := func(from point, h byte) bool {
+		p := from.step(h)
+		return p.x != 5 || p.y == 8
+	}
+	start, goal := point{0, 0}, point{10, 0}
+	at := start
+	steps := findPath(start, goal, 1, open, noExtra)
+	for _, h := range steps {
+		if !open(at, h) {
+			t.Fatalf("在 %v 往 %d 撞牆", at, h)
+		}
+		at = at.step(h)
+	}
+	if at.distance(goal) != 1 || len(steps) != 15 {
+		t.Errorf("走 %d 步停在 %v，最短是 15 步走到旁邊", len(steps), at)
+	}
+
+	closed := func(from point, h byte) bool { return from.step(h).x != 5 }
+	if at := walked(start, findPath(start, goal, 1, closed, noExtra)); at.x != 4 {
+		t.Errorf("過不去時停在 %v，應該在牆邊 x=4", at)
+	}
+	if steps := findPath(start, goal, 1, func(point, byte) bool { return false }, noExtra); len(steps) != 0 {
+		t.Error("四面都是牆還走得動")
+	}
+	if steps := findPath(start, start, 0, open, noExtra); len(steps) != 0 {
+		t.Error("已經到了還在走")
+	}
+}
+
+func TestPathIsStraightAndAvoidsThreats(t *testing.T) {
+	open := func(point, byte) bool { return true }
+	start, goal := point{0, 0}, point{60, 0}
+	steps := findPath(start, goal, 0, open, noExtra)
+	for _, h := range steps {
+		if h != 2 {
+			t.Fatalf("空地上應該直直往東走，卻走了 %v", steps)
+		}
+	}
+	threat := point{30, 0}
+	steps = findPath(start, goal, 0, open, avoiding([]point{threat}))
+	at := start
+	for _, h := range steps {
+		if at = at.step(h); at.distance(threat) <= threatNear {
+			t.Fatalf("走進 %v，離危險的怪物太近", at)
+		}
+	}
+	if at != goal {
+		t.Errorf("沒有走到目的地，停在 %v", at)
+	}
+}
+
+func TestWalkFollowsPlannedPath(t *testing.T) {
+	b := fighter(t, 5, 60)
+	b.onTerrain(t)
+	goal := point{b.at.x + 30, b.at.y}
+	if _, _, ok := b.walk(goal, 2); !ok {
+		t.Fatal("走不動")
+	}
+	planned := len(b.path.steps)
+	if _, _, ok := b.walk(goal, 2); !ok || len(b.path.steps) != planned-1 {
+		t.Errorf("第二步應該照著原本的路線走，剩 %d 步變成 %d 步", planned, len(b.path.steps))
+	}
+	next := b.at.step(b.path.steps[0])
+	b.observe(objectPacket(objectSpec{id: 50, at: next, name: "路人"})) // 有人擋在前面
+	if _, _, ok := b.walk(goal, 2); !ok || b.at == next {
+		t.Error("前面有人時應該繞過去")
+	}
+	for range 80 {
+		if _, _, ok := b.walk(goal, 2); !ok {
+			break
+		}
+	}
+	if b.at.distance(goal) > 2 {
+		t.Errorf("停在 %v，沒有走到 %v", b.at, goal)
+	}
+	if _, _, ok := b.walk(goal, 2); ok {
+		t.Error("到了還在走")
+	}
+}
+
+func TestDoesNotStepOnPortals(t *testing.T) {
+	b := fighter(t, 5, 60)
+	b.onTerrain(t)
+	entrance := point{32477, 32851} // 說話之島地監的入口
+	b.mapID, b.at = 0, point{32483, 32857}
+	open := b.opening(point{}, nil)
+	from := entrance.step(4)
+	if open(from, 0) {
+		t.Error("路過時踩到傳送點")
+	}
+	if !b.opening(entrance, nil)(from, 0) {
+		t.Error("要去的就是傳送點，應該可以踩")
+	}
+	if !b.crew.book.portals[0][entrance] {
+		t.Error("沒有登記傳送點")
+	}
+}
+
+// 隔著牆的怪物直線很近，走過去卻很遠；應該先打走得比較快的。
+func TestCountsTheWayAroundWalls(t *testing.T) {
+	b := fighter(t, 20, 600)
+	b.onTerrain(t)
+	b.mapID, b.at = valleyCave, point{32871, 32866}
+	var hidden, open point
+	for x := b.at.x - 12; x <= b.at.x+12; x++ {
+		for y := b.at.y - 12; y <= b.at.y+12; y++ {
+			at := point{x, y}
+			if !b.crew.maps.IsPassablePoint(b.mapID, x, y) {
+				continue
+			}
+			steps, ok := b.trek(at)
+			switch gap := b.at.distance(at); {
+			case ok && !b.seesAt(at) && gap <= 9 && steps > 24:
+				hidden = at
+			case ok && b.seesAt(at) && gap == 12 && steps < 16:
+				open = at
+			}
+		}
+	}
+	if hidden == (point{}) || open == (point{}) {
+		t.Fatalf("地監裡找不到適合的位置：%v %v", hidden, open)
+	}
+	b.wild(t, mobID, wolfID, hidden)
+	b.wild(t, mobID+1, wolfID, open)
+	if id, _ := b.prey(time.Now()); id != mobID+1 {
+		t.Errorf("該打 %v 的，不是牆後面 %v 的，選了 %d（打得贏：%v、%v）", open, hidden, id, b.winnable(mobID, time.Now()), b.winnable(mobID+1, time.Now()))
+	}
+}

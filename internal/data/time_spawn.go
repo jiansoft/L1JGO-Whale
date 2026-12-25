@@ -20,6 +20,7 @@ type TimeSpawn struct {
 	LocX2        int32  `yaml:"locx2"`
 	LocY2        int32  `yaml:"locy2"`
 	RespawnDelay int    `yaml:"respawn_delay"` // 秒
+	RespawnMin   int    `yaml:"respawn_min"`   // 最短秒數，同 SpawnEntry
 	Start        string `yaml:"start"`         // 遊戲時間 hh:mm
 	End          string `yaml:"end"`
 

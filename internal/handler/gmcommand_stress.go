@@ -73,7 +73,8 @@ func gmStressTest(sess *net.Session, player *world.PlayerInfo, args []string, de
 			}
 		}
 
-		npc := world.NewNpc(tmpl, x, y, player.MapID, int16(rand.Intn(8)), deps.SprTable) // 不重生
+		npc := world.NewNpc(tmpl, x, y, player.MapID, int16(rand.Intn(8)), deps.SprTable)
+		npc.Summoned, npc.StressTest = true, true // 不重生，清掉後從世界移除
 		deps.World.AddNpc(npc)
 		spawned++
 	}
@@ -82,11 +83,11 @@ func gmStressTest(sess *net.Session, player *world.PlayerInfo, args []string, de
 	gmMsg(sess, "走動即可看到怪物，使用 .cleartest 清除")
 }
 
-// gmClearTest 清除所有壓力測試用怪物（RespawnDelay == 0 的非永久 NPC）。
+// gmClearTest 清除所有壓力測試用怪物。
 func gmClearTest(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	removed := 0
 	for _, npc := range deps.World.NpcList() {
-		if npc.Dead || npc.RespawnDelay > 0 {
+		if npc.Dead || !npc.StressTest {
 			continue
 		}
 		npc.HP = 0

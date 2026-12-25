@@ -1,0 +1,213 @@
+package main
+
+import (
+	"slices"
+	"time"
+
+	"github.com/l1jgo/server/internal/net/packet"
+)
+
+// ============================================================
+// 找路：整條路線一次算好再照著走，繞過牆壁、站著人或怪物的格子、
+// 傳送點，以及會主動攻擊又打不贏的怪物。
+// ============================================================
+
+const (
+	stepCost   = 10 // 走一步的代價；斜走多 1，路線才不會左右搖擺
+	threatCost = 40 // 走進危險範圍的每一格多幾分，相當於寧可多繞四步
+	threatNear = 8  // 主動怪看得到人的距離
+
+	detourSteps = 25              // 有人擋路或遇到危險時，只重算接下來的這幾步
+	rethink     = 2 * time.Second // 附近有危險的怪物時，多久重看一次路
+)
+
+// path 是一條算好的路線。
+type path struct {
+	goal  point
+	reach int32
+	at    point  // 走到這一格時，下一步是 steps[0]
+	steps []byte // 剩下每一步的方向
+	check time.Time
+}
+
+// leads 判斷這條路線還能不能用。目標稍微移動時，走近一點再重算。
+func (p path) leads(at, goal point, reach int32) bool {
+	return len(p.steps) > 0 && p.at == at && p.reach == reach && goal.distance(p.goal) <= int32(len(p.steps))/5
+}
+
+// walk 往 goal 走一步，走到 reach 格以內為止；到了或沒有路時 ok 是 false。
+func (b *companion) walk(goal point, reach int32) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.at.distance(goal) <= reach {
+		return nil, 0, false
+	}
+	now := time.Now()
+	taken := b.occupied()
+	threats := b.threats(now)
+	switch {
+	case !b.path.leads(b.at, goal, reach):
+		b.path = path{goal: goal, reach: reach, steps: findPath(b.at, goal, reach, b.opening(goal, taken), avoiding(threats))}
+	case taken[b.at.step(b.path.steps[0])], len(threats) > 0 && now.After(b.path.check):
+		b.detour(taken, threats)
+	}
+	if now.After(b.path.check) {
+		b.path.check = now.Add(rethink)
+	}
+	if len(b.path.steps) == 0 {
+		return nil, 0, false
+	}
+	heading := b.path.steps[0]
+	b.path.steps = b.path.steps[1:]
+	b.at, b.heading = b.at.step(heading), heading
+	b.path.at = b.at
+	w := packet.NewWriterWithOpcode(packet.C_OPCODE_MOVE)
+	w.WriteH(uint16(b.at.x))
+	w.WriteH(uint16(b.at.y))
+	w.WriteC(heading ^ 0x49)
+	return w, b.stepEvery(), true
+}
+
+// trek 是走到 goal 旁邊實際要幾步；ok 是 false 代表走不到。
+func (b *companion) trek(goal point) (steps int, ok bool) {
+	way := findPath(b.at, goal, 1, b.opening(goal, nil), func(point) int32 { return 0 })
+	return len(way), walked(b.at, way).distance(goal) <= 1
+}
+
+// detour 重新算接下來的一小段，接回原本的路線；接不回去就整條重算。
+func (b *companion) detour(taken map[point]bool, threats []point) {
+	open, extra := b.opening(b.path.goal, taken), avoiding(threats)
+	at := b.at
+	for i, h := range b.path.steps {
+		at = at.step(h)
+		if i+1 < min(detourSteps, len(b.path.steps)) || taken[at] {
+			continue
+		}
+		around := findPath(b.at, at, 0, open, extra)
+		if len(around) == 0 || walked(b.at, around) != at {
+			break
+		}
+		b.path.steps = append(around, b.path.steps[i+1:]...)
+		return
+	}
+	b.path.steps = findPath(b.at, b.path.goal, b.path.reach, open, extra)
+}
+
+// walked 是照著 steps 走完會到的地方。
+func walked(at point, steps []byte) point {
+	for _, h := range steps {
+		at = at.step(h)
+	}
+	return at
+}
+
+// occupied 是畫面內站著人或怪物的格子。
+func (b *companion) occupied() map[point]bool {
+	taken := make(map[point]bool, len(b.actors))
+	for _, a := range b.actors {
+		taken[a.at] = true
+	}
+	return taken
+}
+
+// threats 是走路時該繞開的地方：會主動攻擊又打不贏的怪物，以及最近有隊友倒下的地點。
+func (b *companion) threats(now time.Time) []point {
+	var spots []point
+	for id, a := range b.actors {
+		if id != b.target && a.monster && a.foe != nil && a.foe.Agro && !b.winnable(id, now) {
+			spots = append(spots, a.at)
+		}
+	}
+	return append(spots, b.crew.dangersNear(b.mapID, b.at, b.level, now)...)
+}
+
+func avoiding(threats []point) func(point) int32 {
+	return func(at point) int32 {
+		if slices.ContainsFunc(threats, func(t point) bool { return t.distance(at) <= threatNear }) {
+			return threatCost
+		}
+		return 0
+	}
+}
+
+// opening 回傳「從某一格往某個方向走不走得過去」。踩到傳送點就會被送走，所以除非目的地就是它，否則繞開；
+// 傳送點常常在地圖資料裡標成不能走，但伺服器先看傳送點才看地形，所以踩得上去。
+func (b *companion) opening(goal point, taken map[point]bool) func(point, byte) bool {
+	var portals map[point]bool
+	if b.crew.book != nil {
+		portals = b.crew.book.portals[b.mapID]
+	}
+	return func(from point, h byte) bool {
+		to := from.step(h)
+		if portals[to] {
+			return to == goal
+		}
+		return !taken[to] && b.crew.maps.IsPassableIgnoreOccupant(b.mapID, from.x, from.y, int(h))
+	}
+}
+
+// findPath 用 A* 找出從 from 走到 goal 的 reach 格以內的路線，回傳每一步的方向。
+// 走不到時回傳到最近處的路線；已經到了或無法更靠近時是空的。
+func findPath(from, goal point, reach int32, open func(from point, heading byte) bool, extra func(at point) int32) []byte {
+	const padMin, padMax = 40, 250 // 只在起點與終點圍成的長方形再往外這幾格內找
+	d := from.distance(goal)
+	if d <= reach {
+		return nil
+	}
+	pad := min(max(d/2, padMin), padMax)
+	low := point{min(from.x, goal.x) - pad, min(from.y, goal.y) - pad}
+	w, h := max(from.x, goal.x)+pad-low.x+1, max(from.y, goal.y)+pad-low.y+1
+	cell := func(p point) int32 { return (p.x-low.x)*h + p.y - low.y }
+	left := func(p point) int32 { // 至少還要的代價
+		dx, dy := max(p.x-goal.x, goal.x-p.x), max(p.y-goal.y, goal.y-p.y)
+		return stepCost*max(max(dx, dy)-reach, 0) + max(min(dx, dy)-reach, 0)
+	}
+	type node struct {
+		at   point
+		cost int32
+	}
+	costs := make([]int32, w*h) // 從起點走到每一格的代價加 1，0 代表還沒走到
+	came := make([]byte, w*h)   // 走進每一格的方向
+	base := left(from)
+	queue := [][]node{{{from, 1}}} // 第 i 層是預估總代價為 base+i 的格子
+	costs[cell(from)] = 1
+	nearest, best := from, base
+search:
+	for i := 0; i < len(queue); i++ {
+		for len(queue[i]) > 0 {
+			n := queue[i][len(queue[i])-1] // 後放的先看，沿著同一個方向往前
+			queue[i] = queue[i][:len(queue[i])-1]
+			if n.cost > costs[cell(n.at)] {
+				continue // 後來找到更短的走法
+			}
+			if togo := left(n.at); togo < best {
+				nearest, best = n.at, togo
+				if togo == 0 {
+					break search
+				}
+			}
+			toward := n.at.headingTo(goal)
+			for turn := range byte(8) { // 正對目標的方向最後放，最先看
+				heading := (toward + 7 - turn) % 8
+				next := n.at.step(heading)
+				if next.x < low.x || next.y < low.y || next.x >= low.x+w || next.y >= low.y+h || !open(n.at, heading) {
+					continue
+				}
+				cost := n.cost + stepCost + int32(heading%2) + extra(next)
+				if old := costs[cell(next)]; old != 0 && old <= cost {
+					continue
+				}
+				costs[cell(next)], came[cell(next)] = cost, heading
+				layer := int(cost - 1 + left(next) - base)
+				for len(queue) <= layer {
+					queue = append(queue, nil)
+				}
+				queue[layer] = append(queue[layer], node{next, cost})
+			}
+		}
+	}
+	var steps []byte
+	for at := nearest; at != from; at = at.step((came[cell(at)] + 4) % 8) {
+		steps = append(steps, came[cell(at)])
+	}
+	slices.Reverse(steps)
+	return steps
+}
