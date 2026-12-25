@@ -529,7 +529,7 @@ func (b *companion) seekGround(now time.Time) bool {
 		return false
 	}
 	if (b.astray() || b.weaned && inValley(b.mapID) && !b.graduating()) && b.captain == "" { // 先去基地，不要一個人走過去
-		if trip, ok := b.tripTo(b.base(), squadBand, whyHunt, now); ok {
+		if trip, ok := b.tripTo(b.base(), squadBand, whyHunt, now); ok && !b.tooFar(trip, now) {
 			b.trip, b.promise = trip, 0
 			return true
 		}

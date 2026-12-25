@@ -81,3 +81,36 @@ func TestStepsAwayFromOneHitKiller(t *testing.T) {
 		t.Error("挨得起的時候不用躲")
 	}
 }
+
+// 長者的落雷兩次就能打倒血少的人，隊友再多也分擔不了：不去惹牠，也不去牠出沒的地方。
+func TestAvoidsPainfulCasters(t *testing.T) {
+	const elderID = 45215
+	b, mate := squadOf(t)
+	b.mapID, b.at, b.hp, b.maxHP, b.crowd = 0, point{32580, 32930}, 160, 160, 3
+	elder := b.crew.book.foes[foeKey{"$19", 32, 0, 21}]
+	if elder == nil || elder.NpcID != elderID {
+		t.Fatalf("找不到說話之島的長者：%+v", elder)
+	}
+	if !b.deadly(elder) {
+		t.Error("兩次魔法就會倒，應該避開")
+	}
+	lair := b.crew.book.spots[b.crew.book.spotAt[place{0, point{32600, 33120}}]]
+	if v := b.worth(lair, b.reward); v != 0 {
+		t.Errorf("長者出沒的地方不該去練功，卻值 %.2f", v)
+	}
+	b.wild(t, mobID, elderID, point{b.at.x + 5, b.at.y})
+	if len(b.menaces()) != 1 {
+		t.Error("看到長者應該讓開")
+	}
+	b.hp, b.maxHP = 400, 400
+	if b.deadly(elder) {
+		t.Error("血夠多，不用怕")
+	}
+	if b.frail = mate.maxHP; !b.deadly(elder) {
+		t.Error("隊伍裡有人血少，也要避開")
+	}
+	b.mode, b.maxHP = modeFollow, 160
+	if b.deadly(elder) {
+		t.Error("跟著主人時，一次打不倒的就一起打")
+	}
+}

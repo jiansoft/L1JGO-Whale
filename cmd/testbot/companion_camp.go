@@ -44,7 +44,43 @@ var campOrder = []int{4, 0, 5, 1, 2, 3, islandCamp}
 // takes 判斷這個等級適不適合這裡。
 func (c camp) takes(level byte) bool { return level >= c.from && (c.to == 0 || level <= c.to) }
 
-const campStay = 30 * time.Minute // 在一個基地至少待多久，才考慮換到更好的
+const (
+	campStay   = 30 * time.Minute // 在一個基地至少待多久，才考慮換到更好的
+	movingGold = 500              // 搬去別的基地，身上至少要有多少錢：付得起傳送費，到了還買得起幾瓶水
+	sailGold   = 200              // 離開說話之島只要 50 元
+)
+
+// islanded 判斷是不是該離開說話之島了，卻還在島上。
+func (b *companion) islanded() bool {
+	return b.squadding() && b.level >= sailLevel && b.mapID == camps[islandCamp].mapID
+}
+
+// broke 判斷現在搬不了家：錢不夠，或是剛發現只能用走的。硬要走過去，路上會一直被打倒。
+func (b *companion) broke(now time.Time) bool {
+	if b.islanded() {
+		return b.count(adenaID) < sailGold
+	}
+	return b.count(adenaID) < movingGold || now.Before(b.grounded)
+}
+
+// tooFar 判斷這趟是不是要一個人走很遠的路，沒有傳送可以搭，而附近就有能練功的基地；是的話一陣子內不搬家。
+func (b *companion) tooFar(trip journey, now time.Time) bool {
+	if len(trip.legs) > 0 || b.at.distance(trip.at) <= squadReach || campNear(post{mapID: b.mapID, at: b.at, level: b.level}) < 0 {
+		return false
+	}
+	b.grounded = now.Add(campStay)
+	return true
+}
+
+// campNear 是 p 附近適合他的基地，沒有時是 -1。說話之島整座都算，等級上限是為了讓人離開，走不了時不算。
+func campNear(p post) int {
+	return slices.IndexFunc(camps, func(c camp) bool {
+		if c.place == camps[islandCamp].place {
+			return c.within(p.mapID, p.at, squadReach)
+		}
+		return c.takes(p.level) && c.within(p.mapID, p.at, squadReach/2)
+	})
+}
 
 // lodging 是一個人現在的基地。
 type lodging struct {
@@ -71,6 +107,13 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodgings = map[string]lodging{}
 	}
 	me, known := c.posts[name]
+	if here := campNear(me); known && me.broke && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
+		if home, had := c.lodgings[name]; had && home.camp != here {
+			delete(c.squads, name)
+		}
+		c.lodgings[name] = lodging{here, now}
+		return here
+	}
 	if home, had := c.lodgings[name]; had && known && !camps[home.camp].takes(me.level) { // 太強了，離開原本的隊伍自己走
 		delete(c.lodgings, name)
 		maps.DeleteFunc(c.squads, func(who string, m member) bool { return who == name || m.captain == name })

@@ -316,6 +316,22 @@ func (b *companion) felled(group []actor, hp int32) bool {
 	return slices.ContainsFunc(group, func(a actor) bool { return b.jolt(a.foe)*unlucky >= float64(left) })
 }
 
+// deadly 判斷這種怪物是不是會主動攻擊、又兩次魔法就能打倒自己或血最少的隊員，例如說話之島的長者。
+// 魔法只打一個人，隊友再多也分擔不了，所以不去惹牠，也不去牠出沒的地方。跟著主人時只怕一次就倒的。
+func (b *companion) deadly(t *data.NpcTemplate) bool {
+	if t == nil || !t.Agro {
+		return false
+	}
+	least, casts := b.maxHP, 1.0
+	if b.growing() {
+		casts = 2
+		if b.squadding() && b.frail > 0 {
+			least = min(least, b.frail)
+		}
+	}
+	return b.jolt(t)*unlucky*casts >= float64(least)
+}
+
 // blown 判斷這群怪物一起放範圍魔法時，血最少的隊員撐不撐得過去。
 func (b *companion) blown(group []actor) bool {
 	if b.frail == 0 {
@@ -440,7 +456,7 @@ func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration
 			return nil, 0, false
 		}
 		trip, found := b.tripTo(place{p.mapID, p.at}, squadNear, whySquad, now)
-		if !found {
+		if !found || b.tooFar(trip, now) {
 			b.nextMarch = now.Add(shopCheck)
 			return nil, 0, false
 		}

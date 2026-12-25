@@ -83,6 +83,67 @@ func TestTeleportsToAssignedCamp(t *testing.T) {
 	}
 }
 
+// 沒錢搬家的人先在附近的基地練功存錢，不要付不起傳送費又一直想跟著隊長走。
+func TestStaysNearbyWhenBroke(t *testing.T) {
+	b, mate := squadOf(t)
+	now := time.Now()
+	c := b.crew
+	c.squads = map[string]member{mate.charName: {b.charName, now}}
+	c.lodgings = map[string]lodging{b.charName: {1, now}, mate.charName: {1, now}}
+	mate.camp = 1
+	settle := func() int {
+		mate.report(now)
+		return c.settle(mate.charName, now)
+	}
+	if got := settle(); got != 0 || c.squads[mate.charName].captain != "" {
+		t.Errorf("人在銀騎士村又沒錢，卻要去第 %d 個基地，隊長是 %q", got, c.squads[mate.charName].captain)
+	}
+	mate.camp = 0
+	if got := settle(); got != 0 {
+		t.Errorf("已經在附近的基地練功，卻要去第 %d 個", got)
+	}
+
+	mate.give(t, 960, adenaID, movingGold, fmt.Sprintf(" (%d)", movingGold))
+	c.lodgings[mate.charName], c.squads[mate.charName] = lodging{1, now}, member{b.charName, now}
+	if got := settle(); got != 1 {
+		t.Errorf("有錢了，應該跟著隊長去肯特，卻去第 %d 個基地", got)
+	}
+	mate.camp, mate.trip = 1, journey{}
+	if trip, ok := mate.tripTo(mate.base(), squadBand, whyHunt, now); !ok || len(trip.legs) == 0 {
+		t.Errorf("付得起傳送費就該搭傳送：%+v", trip)
+	}
+	if mate.tooFar(journey{place: camps[1].place}, now); !mate.broke(now) {
+		t.Error("只能用走的，應該先不搬家")
+	}
+	if mate.at = (point{33300, 32000}); mate.tooFar(journey{place: camps[1].place}, now) {
+		t.Error("附近沒有別的基地，走路也要去")
+	}
+}
+
+// 11 級以後該離開說話之島：錢留著付船費，夠了就走，不夠就先在島上練。
+func TestSavesForLeavingIsland(t *testing.T) {
+	b, _ := squadOf(t)
+	now := time.Now()
+	b.level, b.exp, b.weaned, b.mapID, b.at = sailLevel, 18000, true, camps[islandCamp].mapID, camps[islandCamp].at
+	b.give(t, 970, adenaID, sailGold-1, fmt.Sprintf(" (%d)", sailGold-1))
+	b.report(now)
+	if got := b.crew.settle(b.charName, now); got != islandCamp {
+		t.Errorf("付不起船費，應該先在島上練，卻要去第 %d 個基地", got)
+	}
+	b.give(t, 971, adenaID, 1, " (1)")
+	b.report(now)
+	b.camp = b.crew.settle(b.charName, now)
+	if b.camp == islandCamp {
+		t.Fatal("錢夠了，應該離開說話之島")
+	}
+	if n := b.wanted(healPotionID, b.crew.book.merchants[0].shop); n != 0 {
+		t.Errorf("還沒離開島上，不該花錢買 %d 瓶水", n)
+	}
+	if trip, ok := b.tripTo(b.base(), squadBand, whyHunt, now); !ok || len(trip.legs) == 0 || trip.legs[0].price > sailGold {
+		t.Errorf("應該搭傳送去大陸：%+v", trip)
+	}
+}
+
 // 新手區太擠時，5 級以上的由等級高的先去說話之島，到 13 級再去大陸。
 func TestCrowdedValleySendsStrongerOnesAway(t *testing.T) {
 	b, _ := squadOf(t)

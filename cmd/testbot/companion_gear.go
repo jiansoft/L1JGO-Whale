@@ -722,8 +722,8 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 // wanted 是還缺幾個補給品。
 func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 	gold, water := b.count(adenaID), b.potions()
-	thirsty := water < b.thirstyBelow() && b.canCarry() >= fewWater
-	strong := b.maxHP >= 150 && gold >= 15000 && sells(shop, strongPotionID) // 血多時小瓶的補不夠快
+	thirsty := water < b.thirstyBelow() && b.canCarry() >= fewWater && !b.islanded() // 該離開說話之島的，錢留著付傳送費
+	strong := b.maxHP >= 150 && gold >= 15000 && sells(shop, strongPotionID)         // 血多時小瓶的補不夠快
 	missing := func(low, full int32) int32 {
 		if n := b.count(itemID); n < low {
 			return full - n
@@ -796,7 +796,7 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	stroll := float64(reach) * detourRate // 順路就會去的距離
 	limit := stroll
 	gold := b.count(adenaID)
-	thirsty := b.potions() < b.thirstyBelow() && b.canCarry() >= fewWater && gold >= 200
+	thirsty := b.potions() < b.thirstyBelow() && b.canCarry() >= fewWater && gold >= 200 && !b.islanded()
 	parched := thirsty && (!b.teamed() || b.captain != "" && b.potions() == 0) // 有隊伍時等隊長帶大家一起回村買水，喝完了就自己去
 	treasure := b.treasure()
 	if thirsty || b.hp*10 < b.maxHP*8 { // 別的村莊外面怪物很強，先買水、把血補回來再去

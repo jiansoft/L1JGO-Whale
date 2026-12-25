@@ -40,9 +40,10 @@ func (b *companion) growing() bool {
 
 // graduating 判斷該不該回新手村領修練場管理員的第二次升級。他送的是升下一級要的經驗，
 // 12 級是最後的機會，也送得最多。升到 13 級就不能再待在隱藏之谷，所以留到快升級時才領。
+// 人在外面又沒有卷軸可以回去的就不領了，繼續跟隊伍練功。
 func (b *companion) graduating() bool {
 	return b.crew.book != nil && b.growing() && b.level == tutorBelow-1 && b.outfits < uniformTries &&
-		b.exp >= int64(expcalc.ForLevel(tutorBelow))-lastLesson
+		b.exp >= int64(expcalc.ForLevel(tutorBelow))-lastLesson && (inValley(b.mapID) || b.count(valleyScrollID) > 0)
 }
 
 // ---------- 留在隱藏之谷 ----------
