@@ -58,6 +58,12 @@ func (r *PetRepo) LoadByItemObjIDs(ctx context.Context, itemObjIDs []int32) ([]P
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[PetRow])
 }
 
+// NameExists 回報有沒有寵物叫這個名字，不分大小寫。
+func (r *PetRepo) NameExists(ctx context.Context, name string) (exists bool, err error) {
+	err = r.db.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM character_pets WHERE lower(name) = lower($1))`, name).Scan(&exists)
+	return exists, err
+}
+
 // Save inserts or updates a pet record (upsert by item_obj_id).
 func (r *PetRepo) Save(ctx context.Context, p *PetRow) error {
 	_, err := r.db.Pool.Exec(ctx,

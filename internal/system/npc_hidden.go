@@ -67,30 +67,58 @@ func ApplyNpcMinionHideLikeJava(minion, leader *world.NpcInfo) {
 	}
 }
 
-func TryNpcHideOnDamageLikeJava(npc *world.NpcInfo, ws *world.State) bool {
-	return tryNpcHideOnDamageRoll(npc, ws, rand.Intn(10))
+// npcEscape 是怪物血量低於 1/below 時，每次受傷有 percent% 機率怎麼躲。
+type npcEscape struct {
+	below   int32
+	percent int
+	hidden  int  // 躲到地下或飛到空中
+	status  byte // 躲著的時候給客戶端看的姿勢
+	motion  byte // 躲起來的動作
 }
 
+const (
+	motionHide         = 11
+	motionAntharasHide = 20
+	motionFlyUp        = 44
+)
+
+var (
+	spartoiEscape  = npcEscape{3, 20, world.NpcHiddenSink, 13, motionHide}
+	mandrakeEscape = npcEscape{4, 20, world.NpcHiddenSink, 13, motionHide}
+	birdEscape     = npcEscape{3, 20, world.NpcHiddenFly, 4, motionFlyUp}
+
+	// npcEscapes 是血少時會躲起來的怪物（Java: L1MonsterInstance.hide）。
+	npcEscapes = map[int32]npcEscape{
+		45061: spartoiEscape, 45161: spartoiEscape, 45181: spartoiEscape, 45455: spartoiEscape,
+		46107: mandrakeEscape, 46108: mandrakeEscape, // 底比斯曼陀羅草
+		45067: birdEscape, 45264: birdEscape, 45452: birdEscape, // 哈維
+		45090: birdEscape, 45321: birdEscape, 45445: birdEscape, // 格利芬
+		45681: {3, 2, world.NpcHiddenFly, 11, motionFlyUp},         // 林德拜爾
+		45682: {3, 2, world.NpcHiddenSink, 20, motionAntharasHide}, // 安塔瑞斯
+	}
+)
+
+func TryNpcHideOnDamageLikeJava(npc *world.NpcInfo, ws *world.State) bool {
+	return tryNpcHideOnDamageRoll(npc, ws, rand.Intn(100))
+}
+
+// tryNpcHideOnDamageRoll 用百分比擲骰 roll 決定怪物受傷後要不要躲起來。
 func tryNpcHideOnDamageRoll(npc *world.NpcInfo, ws *world.State, roll int) bool {
 	if npc == nil || ws == nil || npc.Dead || npc.HP <= 0 || npc.HiddenStatus != world.NpcHiddenNone {
 		return false
 	}
-	if npc.MaxHP <= 0 || npc.MaxHP/3 <= npc.HP || roll != 0 {
-		return false
-	}
-	switch npc.NpcID {
-	case 45061, 45161, 45181, 45455:
-	default:
+	escape, ok := npcEscapes[npc.NpcID]
+	if !ok || npc.MaxHP/escape.below <= npc.HP || roll >= escape.percent {
 		return false
 	}
 
 	npc.AggroTarget = 0
 	ClearHateList(npc)
-	setNpcHidden(npc, world.NpcHiddenSink, 13)
+	setNpcHidden(npc, escape.hidden, escape.status)
 
 	nearby := npcHiddenViewers(ws, npc)
 	for _, viewer := range nearby {
-		handler.SendActionGfx(viewer.Session, npc.ID, 11)
+		handler.SendActionGfx(viewer.Session, npc.ID, escape.motion)
 		handler.SendNpcPack(viewer.Session, npc)
 	}
 	return true

@@ -124,7 +124,7 @@ func TestMonsterFightsCompanionNotMaster(t *testing.T) {
 
 	pet.AggroTarget = mob.ID
 	strikeUntil(t, func() { f.compAI.petAttackTarget(pet) }, func() bool { return mob.HP < mob.MaxHP })
-	if hate := mob.CompanionHate[pet.ID]; hate.Owner != p.CharID || hate.Hate != mob.MaxHP-mob.HP || len(mob.HateList) != 0 || mob.AggroTarget != 0 {
+	if hate := mob.CompanionHate[pet.ID]; hate.Owner != p.CharID || hate.Hate != mob.MaxHP-mob.HP+mob.MaxHP/10 || len(mob.HateList) != 0 || mob.AggroTarget != 0 {
 		t.Fatalf("仇恨 %+v 玩家仇恨 %v 目標 %d", hate, mob.HateList, mob.AggroTarget)
 	}
 

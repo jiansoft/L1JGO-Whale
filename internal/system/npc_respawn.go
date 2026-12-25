@@ -96,6 +96,7 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 	npc.SpawnY = spawnY
 	npc.AggroTarget = 0
 	npc.HateList = nil // 清空仇恨列表
+	npc.Provoked = false
 	npc.CompanionHate = nil
 	npc.Fed = nil
 	npc.Held = nil

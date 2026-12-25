@@ -71,6 +71,10 @@ func (s *DeathSystem) kill(player, killer *world.PlayerInfo, pk bool, cause stri
 		handler.SendMapTimer(player.Session, 0) // 告知客戶端清除倒計時
 	}
 
+	if s.deps.War != nil {
+		s.deps.War.LeaderDied(player)
+	}
+
 	// 死亡玩家不再佔用格子
 	s.deps.World.VacateEntity(player.MapID, player.X, player.Y, player.CharID)
 

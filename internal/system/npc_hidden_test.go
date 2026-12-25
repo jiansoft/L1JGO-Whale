@@ -434,6 +434,33 @@ func TestNpcHiddenStateBroadcastsOnlySameShowLikeJava(t *testing.T) {
 	})
 }
 
+// 血少時躲起來的機率與方式：一般 20%，兩隻龍 2%；底比斯曼陀羅草要血更少才躲。
+func TestWoundedMonstersEscape(t *testing.T) {
+	for _, c := range []struct {
+		npcID, hp int32
+		roll      int
+		want      int
+	}{
+		{45161, 29, 19, world.NpcHiddenSink},
+		{45161, 29, 20, world.NpcHiddenNone},
+		{45161, 30, 0, world.NpcHiddenNone},
+		{46107, 21, 19, world.NpcHiddenSink},
+		{46108, 22, 0, world.NpcHiddenNone},
+		{45321, 29, 19, world.NpcHiddenFly},
+		{45264, 29, 20, world.NpcHiddenNone},
+		{45681, 29, 1, world.NpcHiddenFly},
+		{45681, 29, 2, world.NpcHiddenNone},
+		{45682, 29, 1, world.NpcHiddenSink},
+		{45005, 1, 0, world.NpcHiddenNone},
+	} {
+		npc := &world.NpcInfo{ID: 2001, NpcID: c.npcID, HP: c.hp, MaxHP: 90}
+		hid := tryNpcHideOnDamageRoll(npc, world.NewState(), c.roll)
+		if npc.HiddenStatus != c.want || hid != (c.want != world.NpcHiddenNone) {
+			t.Errorf("怪物 %d 血量 %d/90 擲 %d：躲藏=%d，應為 %d", c.npcID, c.hp, c.roll, npc.HiddenStatus, c.want)
+		}
+	}
+}
+
 func TestTryNpcHideOnDamageDeathRuinsSpartoiDoesNotSinkLikeJava(t *testing.T) {
 	ws := world.NewState()
 	npc := &world.NpcInfo{

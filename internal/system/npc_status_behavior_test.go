@@ -31,8 +31,8 @@ func TestNpcPoisonTicksEveryThreeSecondsAndNeverKills(t *testing.T) {
 	if npc.HP != 40 || npc.PoisonDmgTimer != 0 {
 		t.Fatalf("第 15 tick 扣毒傷：HP=%d 計時=%d", npc.HP, npc.PoisonDmgTimer)
 	}
-	if npc.HateList[77] != 150 {
-		t.Fatalf("施毒者仇恨 %d，每 tick 累加毒傷共 150", npc.HateList[77])
+	if npc.HateList[77] != 160 {
+		t.Fatalf("施毒者仇恨 %d，每 tick 累加毒傷共 150，第一個動手多 10", npc.HateList[77])
 	}
 
 	npc.HP = 5

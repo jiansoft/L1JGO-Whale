@@ -54,6 +54,7 @@ func (w *fullWorld) arm(t *testing.T, p *world.PlayerInfo) {
 	resetPlayer(p, classWizard)
 	p.Level, p.Intel, p.SP, p.HitMod, p.ElfAttr, p.CurrentWeapon = 90, 45, 40, 40, 1, 50
 	p.HP, p.MaxHP = 900, 1000
+	p.Lawful = disintegrateLawful
 	for skillID := range int32(239) {
 		p.KnownSpells = append(p.KnownSpells, skillID+1)
 	}
@@ -368,7 +369,7 @@ func TestSelfAreaSpellsHitWarFoesInSiegeArea(t *testing.T) {
 		}
 	}
 	s.info.IsWar = true
-	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
+	s.declare()
 	if !s.war.IsWar(s.red.ClanName, s.blue.ClanName) {
 		t.Fatal("測試前提：應已交戰")
 	}

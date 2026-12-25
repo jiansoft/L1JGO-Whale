@@ -240,4 +240,29 @@ func TestGuardianAttacksIntruders(t *testing.T) {
 	if npc.AggroTarget != 0 {
 		t.Fatalf("闖入者倒下後不應改打妖精：%d", npc.AggroTarget)
 	}
+
+	// 殺過同族的妖精會被追殺，死在守護神手上就一筆勾銷
+	victim := w.player(t, 3, "同族")
+	resetPlayer(victim, 2)
+	w.deps.Death.(*DeathSystem).countPK(elf, victim)
+	victim.X += 200
+	w.drain()
+	if elf.ElfWantedTicks != elfWantedTicks {
+		t.Fatalf("殺了同族應記住 24 小時：%d", elf.ElfWantedTicks)
+	}
+	w.npcAI.tickGuardianAI(npc)
+	if npc.AggroTarget != elf.SessionID {
+		t.Fatalf("守護神應追殺殺過同族的妖精：%d", npc.AggroTarget)
+	}
+	elf.PKCount, elf.WantedTicks = 3, 100
+	killedByNpc(w.deps, elf, npc)
+	if elf.ElfWantedTicks != 0 || !elf.Dead || elf.PKCount != 2 {
+		t.Errorf("死在守護神手上：剩 %d tick 倒下=%v PK=%d", elf.ElfWantedTicks, elf.Dead, elf.PKCount)
+	}
+	knight.PKCount, knight.WantedTicks = 3, 100
+	knight.Dead = false
+	killedByNpc(w.deps, knight, &world.NpcInfo{Impl: "L1Guard", Name: "警衛"})
+	if knight.PKCount != 1 || knight.WantedTicks != 0 {
+		t.Errorf("死在警衛手上多抵一次 PK：PK=%d 通緝=%d", knight.PKCount, knight.WantedTicks)
+	}
 }

@@ -84,6 +84,11 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		)
 	}
 
+	if deps.Castle != nil && ch.AccessLevel < 200 { // 攻城時不能在別人的城堡裡上線
+		if x, y, mapID, ok := deps.Castle.LoginExit(ch.ClanID, ch.X, ch.Y, ch.MapID); ok {
+			ch.X, ch.Y, ch.MapID = x, y, mapID
+		}
+	}
 	if ch.HellTime > 0 { // 刑期未滿的回到地獄
 		ch.X, ch.Y, ch.MapID = HellX, HellY, HellMapID
 	}
@@ -254,6 +259,8 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		}
 		sendClanAttention(sess)
 	}
+
+	announceLogin(player, deps)
 
 	// 12b. S_Karma — 善惡值
 	SendKarma(sess, player.Karma)
@@ -882,4 +889,29 @@ func loadExcludesFromDB(player *world.PlayerInfo, deps *Deps) {
 		return
 	}
 	player.ExcludeList = names
+}
+
+// 上線時通知親友（Java: C_LoginToServer）。
+const (
+	msgClanMemberOnline = 843 // 血盟成員 %0 進入遊戲了。
+	msgPartnerIsHere    = 548 // 你的伴侶目前在遊戲中。
+	msgPartnerArrived   = 549 // 你的伴侶剛剛登入遊戲。
+)
+
+// announceLogin 告訴線上的盟員與伴侶，這名玩家上線了。
+func announceLogin(player *world.PlayerInfo, deps *Deps) {
+	if clan := deps.World.Clans.GetClan(player.ClanID); clan != nil {
+		for charID := range clan.Members {
+			if m := deps.World.GetByCharID(charID); m != nil && m != player {
+				SendServerMessageArgs(m.Session, msgClanMemberOnline, player.Name)
+			}
+		}
+	}
+	if player.PartnerID == 0 {
+		return
+	}
+	if partner := deps.World.GetByCharID(player.PartnerID); partner != nil && partner.PartnerID == player.CharID {
+		SendServerMessage(player.Session, msgPartnerIsHere)
+		SendServerMessage(partner.Session, msgPartnerArrived)
+	}
 }

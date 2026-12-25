@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
@@ -568,6 +569,11 @@ func handleHouseHall(sess *net.Session, player *world.PlayerInfo, npcID int32, d
 	return true
 }
 
+const (
+	houseNameMaxLength  = 16
+	msgHouseNameTooLong = 513 // 血盟小屋名稱太長。
+)
+
 // HandleHouseRename 處理改名確認回呼（S_Message_YN 512 的 yes 回應）。
 // 由 C_Attr / handleYesNoResponse 呼叫。
 func HandleHouseRename(sess *net.Session, player *world.PlayerInfo, houseID int32, newName string, deps *Deps) {
@@ -575,7 +581,11 @@ func HandleHouseRename(sess *net.Session, player *world.PlayerInfo, houseID int3
 		return
 	}
 	newName = strings.TrimSpace(newName)
-	if newName == "" || len(newName) > 32 {
+	if newName == "" {
+		return
+	}
+	if utf8.RuneCountInString(newName) > houseNameMaxLength {
+		SendServerMessage(sess, msgHouseNameTooLong)
 		return
 	}
 

@@ -91,7 +91,7 @@ func TestGuardianTowerReturnsAfterSiege(t *testing.T) {
 	if towers[0].Dead || towers[0].HP != 1 {
 		t.Fatalf("沒有宣戰的人不能打倒塔，HP=%d", towers[0].HP)
 	}
-	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
+	s.declare()
 	s.drain()
 	s.breakTower(t, towers[0])
 	_, crowns := s.towersIn(1)
@@ -109,7 +109,7 @@ func TestGuardianTowerReturnsAfterSiege(t *testing.T) {
 
 	// 塔又被打倒、沒人點皇冠，攻城時間到
 	s.info.OwnerClanID, s.blue.HasCastle, s.red.HasCastle = s.blue.ClanID, 1, 0
-	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
+	s.declare()
 	s.drain()
 	s.breakTower(t, tower)
 	s.castle.warEnd[1] = time.Now().Add(-time.Second)
@@ -122,7 +122,7 @@ func TestGuardianTowerReturnsAfterSiege(t *testing.T) {
 
 	// 下一場攻城戰可以再打
 	open()
-	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
+	s.declare()
 	s.drain()
 	s.breakTower(t, tower)
 

@@ -25,6 +25,14 @@ func NewWarSystem(deps *handler.Deps) *WarSystem {
 	}
 }
 
+// 宣戰失敗的原因（Java: C_War）。
+const (
+	msgWarLevelTooLow = 475 // 等級 25 以上才能宣布攻城戰。
+	msgWarNotNow      = 476 // 還不是攻城戰的時間。
+	msgWarMemberIn    = 477 // 包括你在內，所有血盟成員都要離開城堡才能宣布攻城戰。
+	msgWarAlready     = 234 // 你的血盟已經在戰爭中。
+)
+
 // DeclareWar 宣戰（Java: C_War type=0）。
 func (s *WarSystem) DeclareWar(sess *net.Session, player *world.PlayerInfo, targetClanName string) {
 	// 驗證：必須是君主
@@ -75,7 +83,7 @@ func (s *WarSystem) declareCastleWar(sess *net.Session, player *world.PlayerInfo
 
 	// 驗證：君主等級 >= 25
 	if player.Level < 25 {
-		handler.SendServerMessage(sess, 478)
+		handler.SendServerMessage(sess, msgWarLevelTooLow)
 		return
 	}
 
@@ -87,14 +95,20 @@ func (s *WarSystem) declareCastleWar(sess *net.Session, player *world.PlayerInfo
 
 	// 驗證：必須在攻城戰期間
 	if s.deps.Castle == nil || !s.deps.Castle.IsWarNow(castleID) {
-		handler.SendServerMessage(sess, 182) // 攻城戰未開始
+		handler.SendServerMessage(sess, msgWarNotNow)
 		return
+	}
+	for charID := range attackClan.Members {
+		if m := s.deps.World.GetByCharID(charID); m != nil && s.deps.Castle.CheckInWarArea(castleID, m.X, m.Y, m.MapID) {
+			handler.SendServerMessage(sess, msgWarMemberIn)
+			return
+		}
 	}
 
 	// 檢查是否已經在該城堡的戰爭中
 	for _, w := range s.wars {
 		if w.CastleID == castleID && w.AttackClans[attackClan.ClanName] {
-			handler.SendServerMessage(sess, 235) // 已在戰爭中
+			handler.SendServerMessage(sess, msgWarAlready)
 			return
 		}
 	}
@@ -139,7 +153,7 @@ const (
 // declareSimWar 向對方盟主提出模擬戰。
 func (s *WarSystem) declareSimWar(sess *net.Session, player *world.PlayerInfo, attackClan, defenceClan *world.ClanInfo) {
 	if s.IsClanInWar(attackClan.ClanName) {
-		handler.SendServerMessage(sess, 234) // 你的血盟已經在戰爭中
+		handler.SendServerMessage(sess, msgWarAlready)
 		return
 	}
 	if player.Level <= 15 {
@@ -317,6 +331,24 @@ func (s *WarSystem) CeaseWar(sess *net.Session, player *world.PlayerInfo, target
 			s.wars = append(s.wars[:i], s.wars[i+1:]...)
 			return
 		}
+	}
+}
+
+// LeaderDied 盟主倒下，由他的血盟進攻的攻城戰就此結束（Java: L1PcInstance.castleWarResult）。
+func (s *WarSystem) LeaderDied(player *world.PlayerInfo) {
+	clan := s.deps.World.Clans.GetClan(player.ClanID)
+	if clan == nil || clan.LeaderID != player.CharID {
+		return
+	}
+	for i, w := range s.wars {
+		if w.WarType != 1 || !w.AttackClans[clan.ClanName] {
+			continue
+		}
+		handler.BroadcastWarPacket(s.deps.World, 3, clan.ClanName, w.DefenceClan)
+		if delete(w.AttackClans, clan.ClanName); len(w.AttackClans) == 0 {
+			s.wars = append(s.wars[:i], s.wars[i+1:]...)
+		}
+		return
 	}
 }
 

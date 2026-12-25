@@ -708,6 +708,8 @@ type CastleManager interface {
 	Deposit(sess *net.Session, player *world.PlayerInfo, castleID int32, amount int32)
 	// Withdraw 從城堡寶庫領出金幣。
 	Withdraw(sess *net.Session, player *world.PlayerInfo, castleID int32, amount int32)
+	// LoginExit 攻城時在城堡範圍內上線的外人要從哪裡開始；ok 是要不要換地方。
+	LoginExit(clanID, x, y int32, mapID int16) (exitX, exitY int32, exitMap int16, ok bool)
 	// GetTaxRate 取得城堡當前稅率（緩存值）。
 	GetTaxRate(castleID int32) int32
 	// GetCastleIDByNpcLocation 依 NPC 座標查詢所屬城堡 ID。
@@ -765,6 +767,8 @@ type WarManager interface {
 	SurrenderWar(sess *net.Session, player *world.PlayerInfo, targetClanName string)
 	// CeaseWar 休戰。
 	CeaseWar(sess *net.Session, player *world.PlayerInfo, targetClanName string)
+	// LeaderDied 盟主倒下，由他的血盟進攻的攻城戰就此結束。
+	LeaderDied(player *world.PlayerInfo)
 	// WinCastleWar 攻城勝利（王冠被取得時呼叫）。
 	WinCastleWar(winnerClanName string, castleID int32)
 	// CeaseCastleWar 攻城戰時間到（防禦方勝利）。
