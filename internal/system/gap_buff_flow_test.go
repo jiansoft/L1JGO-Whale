@@ -50,7 +50,7 @@ func TestSpeedBuffsCancelEachOther(t *testing.T) {
 func TestParalysisBuffsEndCleanly(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
-	for _, id := range []int32{87, 508, 157, 50, 80, 30, 194, 192, 66, 20, 40, 4000, 4001, 11} {
+	for _, id := range []int32{87, 208, 157, 50, 80, 30, 194, 192, 66, 20, 40, 4000, 4001, 11} {
 		for _, flags := range []world.ActiveBuff{{SetParalyzed: true}, {SetSleeped: true}, {SetParalyzed: true, SetSleeped: true}} {
 			buff := flags
 			buff.SkillID, buff.TicksLeft = id, 1

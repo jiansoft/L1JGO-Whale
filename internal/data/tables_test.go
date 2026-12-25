@@ -422,7 +422,17 @@ func TestWorldTables(t *testing.T) {
 	}
 
 	gifts := load(t, LoadWarGiftTable, "castle_war_gifts.yaml")
-	eachKey(t, "wargift", gifts.byCastle, gifts.Count(), func(k int32) bool { return gifts.GetByCastle(k) != nil })
+	items, err := LoadItemTable(filepath.Join(yamlDir, "weapon_list.yaml"), filepath.Join(yamlDir, "armor_list.yaml"), filepath.Join(yamlDir, "etcitem_list.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for castleID, gift := range gifts.byCastle { // 可以不送禮，要送的話道具要存在
+		for _, it := range gift.Items {
+			if items.Get(it.ItemID) == nil {
+				t.Errorf("城堡 %d 的禮物 %d 不在道具表", castleID, it.ItemID)
+			}
+		}
+	}
 
 	doors, err := LoadDoorTable(filepath.Join(yamlDir, "door_gfx.yaml"), filepath.Join(yamlDir, "door_spawn.yaml"))
 	if err != nil {

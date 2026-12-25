@@ -53,7 +53,8 @@ func (s *DeathSystem) kill(player, killer *world.PlayerInfo, pk bool, cause stri
 	if killer == player {
 		killer = nil
 	}
-	player.GresValid = false // 這次死亡扣了經驗才允許終極返生術找回（Java: setGresValid）
+	handler.CancelTradeIfActive(player, s.deps) // 先把交易視窗裡的東西拿回來，不然不會噴（Java: Death.run）
+	player.GresValid = false                    // 這次死亡扣了經驗才允許終極返生術找回（Java: setGresValid）
 
 	// 決鬥死亡：清除雙方決鬥狀態（在其他處理之前）；決鬥死亡不扣經驗（Java Death.run）
 	// 決鬥中被其他人或怪物打死照常處罰

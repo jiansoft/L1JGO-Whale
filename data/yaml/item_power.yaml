@@ -43,6 +43,10 @@ rules:
   - { item_id: 401031, stat: MR, per_enchant: 1, note: "滅魔的金屬盔甲" }
   - { item_id: 400052, stat: MR, per_enchant: 2, note: "神聖的魔法防禦頭盔" }
   - { item_id: 21227,  stat: MR, per_enchant: 1, note: "戰士團頭盔" }
+  - { item_id: 21208,  stat: MR, per_enchant: 1, note: "林德拜爾的力量" }
+  - { item_id: 21209,  stat: MR, per_enchant: 1, note: "林德拜爾的魅惑" }
+  - { item_id: 21210,  stat: MR, per_enchant: 1, note: "林德拜爾的泉源" }
+  - { item_id: 21211,  stat: MR, per_enchant: 1, note: "林德拜爾的霸氣" }
 
   # ── MPR（回魔量加成）─ 2 個物品 ─────────────────────────────────────
   - { item_id: 800,    stat: MPR, per_enchant: 1, note: "冥想魔杖" }

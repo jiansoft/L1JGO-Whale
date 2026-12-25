@@ -1017,6 +1017,19 @@ func (s *State) GetDoorsByMap(mapID int16) []*DoorInfo {
 	return result
 }
 
+// TickDoors 倒數會自動關上的門，回傳這一 tick 剛關上的。
+func (s *State) TickDoors() (closed []*DoorInfo) {
+	for _, door := range s.doorList {
+		if door.closeIn == 0 {
+			continue
+		}
+		if door.closeIn--; door.closeIn == 0 && door.Close() {
+			closed = append(closed, door)
+		}
+	}
+	return closed
+}
+
 // RemoveDoor removes a door by its object ID.
 func (s *State) RemoveDoor(id int32) {
 	door, ok := s.doors[id]

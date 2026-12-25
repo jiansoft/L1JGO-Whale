@@ -270,7 +270,7 @@ func (s *SkillSystem) applyBuffEffect(target *world.PlayerInfo, skill *data.Skil
 			buff.SetParalyzed = true
 			target.Paralyzed = true
 			switch skill.SkillID {
-			case 87, 508:
+			case 87, 208:
 				handler.SendParalysis(target.Session, handler.StunApply)
 			case 157, 50, 80, 30:
 				handler.SendParalysis(target.Session, handler.FreezeApply)
@@ -774,7 +774,7 @@ func (s *SkillSystem) cancelAllBuffs(target *world.PlayerInfo) {
 				needStunRemove = true
 			case 157, 50, 80, 30:
 				needFreezeRemove = true
-			case 192:
+			case 192, statusFetter:
 				needBindRemove = true
 			default:
 				needParalysisRemove = true

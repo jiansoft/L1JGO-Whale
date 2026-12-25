@@ -237,7 +237,8 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 	case "exp":
 		handleExpRecoveryRequest(sess, player, deps)
 	case "pk":
-		sendHypertext(sess, objID, "pkr")
+		atone(sess, player, deps)
+		sendHypertext(sess, objID, "") // 關掉對話框
 
 	// ---------- NPC Services (data-driven from npc_services.yaml) ----------
 

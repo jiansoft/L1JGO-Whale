@@ -201,11 +201,11 @@ func (s *SkillSystem) GMClearAllStatuses(target *world.PlayerInfo) {
 
 			if buff.SetParalyzed {
 				switch skillID {
-				case 87, 508:
+				case 87, 208:
 					needStunRemove = true
 				case 157, 50, 80, 30:
 					needFreezeRemove = true
-				case 192:
+				case 192, statusFetter:
 					needBindRemove = true
 				default:
 					needParalysisRemove = true

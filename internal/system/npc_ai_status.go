@@ -47,7 +47,7 @@ func removeNpcDebuffEffect(npc *world.NpcInfo, skillID int32, ws *world.State) {
 	clearPoison := handler.BuildPoison(npc.ID, 0) // 預建清除色調封包
 
 	switch skillID {
-	case 87, 192, 208: // 衝擊之暈、奪命之雷、骷髏毀壞 — 解除麻痺
+	case 87, 192, 208, statusFetter: // 衝擊之暈、奪命之雷、骷髏毀壞、束縛 — 解除麻痺
 		npc.Paralyzed = false
 	case 157: // 大地屏障 — 解除凍結 + 灰色色調
 		npc.Paralyzed = false

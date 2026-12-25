@@ -1,6 +1,7 @@
 package system
 
 import (
+	"slices"
 	"time"
 
 	"github.com/l1jgo/server/internal/handler"
@@ -333,8 +334,20 @@ func canApplyPoisonToPlayer(target *world.PlayerInfo) bool {
 	return !hasPoisonResistance(target)
 }
 
+// poisonProofArmor 是穿著就不會中毒的裝備（l1j-tw L1Poison.isValidTarget）。
+var poisonProofArmor = []int32{
+	20298,                      // 潔尼斯戒指
+	20117,                      // 巴風特盔甲
+	21200, 21201, 21202, 21203, // 安塔瑞斯的力量、魅惑、泉源、霸氣（l1j-tw 的編號是 21115～21118）
+}
+
 func hasPoisonResistance(target *world.PlayerInfo) bool {
-	return target != nil && (target.HasBuff(104) || target.HasBuff(6687))
+	if target == nil {
+		return false
+	}
+	return target.HasBuff(104) || target.HasBuff(6687) || slices.ContainsFunc(target.Equip.Slots[:], func(it *world.InvItem) bool {
+		return it != nil && slices.Contains(poisonProofArmor, it.ItemID)
+	})
 }
 
 // broadcastPlayerPoison 廣播 S_Poison 到附近所有玩家（含自己）。

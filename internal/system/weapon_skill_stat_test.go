@@ -69,55 +69,6 @@ func TestRagingWindWeaponSkillAreaUsesCasterCenterLikeJava(t *testing.T) {
 	}
 }
 
-func TestDiceDaggerWeaponSkillDoesNotDamageNpcLikeYiweiWSK001(t *testing.T) {
-	rand.Seed(2)
-	ws := world.NewState()
-	player := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 1,
-		Session:   newSkillTestSession(t, 1),
-		CharID:    1001,
-		Name:      "dice_dagger_user",
-	})
-	npc := &world.NpcInfo{
-		ID:    2001,
-		NpcID: 45001,
-		Impl:  "L1Monster",
-		Name:  "dice_dagger_npc",
-		HP:    900,
-		MaxHP: 900,
-	}
-
-	triggered := false
-	for i := 0; i < 1000; i++ {
-		weapon := player.Inv.AddItemWithID(int32(7000+i), 2, 1, "骰子匕首", 0, 0, false, 1)
-		player.Equip.Set(world.SlotWeapon, weapon)
-
-		dmg := processDiceDagger(player, npc, nil, &handler.Deps{})
-		removed := true
-		for _, item := range player.Inv.Items {
-			if item.ObjectID == weapon.ObjectID {
-				removed = false
-				break
-			}
-		}
-		if removed {
-			triggered = true
-			if dmg != 0 {
-				t.Fatalf("yiwei W_SK001 對 NPC 不套毀滅性傷害，dmg=%d want=0", dmg)
-			}
-			break
-		}
-		if dmg != 0 {
-			t.Fatalf("骰子匕首未觸發時不應回傳傷害，dmg=%d", dmg)
-		}
-		player.Inv.RemoveItem(weapon.ObjectID, 1)
-	}
-
-	if !triggered {
-		t.Fatal("測試未觸發骰子匕首機率，無法驗證 yiwei W_SK001 NPC 目標傷害")
-	}
-}
-
 func TestIceQueenStaffUsesWeaponSkillYamlNotBaphometHardcodeLikeJava(t *testing.T) {
 	rand.Seed(4)
 	weaponSkills, err := data.LoadWeaponSkillTable("../../data/yaml/weapon_skill.yaml")

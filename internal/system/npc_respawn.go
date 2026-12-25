@@ -26,6 +26,9 @@ func NewNpcRespawnSystem(ws *world.State, maps *data.MapDataTable, deps *handler
 func (s *NpcRespawnSystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
 
 func (s *NpcRespawnSystem) Update(_ time.Duration) {
+	for _, door := range s.world.TickDoors() {
+		handler.BroadcastDoorClose(door, s.deps)
+	}
 	for _, npc := range s.world.NpcList() {
 		if !npc.Dead {
 			npc.TickRegen()
@@ -117,6 +120,10 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 
 	// Re-add to NPC AOI grid + entity grid
 	s.world.NpcRespawn(npc)
+
+	if s.deps != nil {
+		moveCrystalDoor(s.deps, npc, false)
+	}
 
 	// 通知附近玩家：顯示 NPC + 封鎖格子
 	nearby := s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)

@@ -67,6 +67,8 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 		return nil
 	}
 
+	moveCrystalDoor(deps, npc, true)
+
 	// 死亡聊天（Java: ChatTiming=DEAD）
 	StartNpcChat(npc, data.ChatTimingDead, deps.NpcChats)
 
@@ -143,6 +145,23 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 	}
 
 	return killResult
+}
+
+// moveCrystalDoor 在水晶洞窟看門的冰之女王禁衛兵倒下時開門，重生時關門。
+func moveCrystalDoor(deps *handler.Deps, guard *world.NpcInfo, open bool) {
+	doorID := handler.CrystalDoorOf(guard.NpcID)
+	if doorID == 0 {
+		return
+	}
+	for _, door := range deps.World.GetDoorsByMap(guard.SpawnMapID) {
+		switch {
+		case door.DoorID != doorID:
+		case open && door.Open():
+			handler.BroadcastDoorOpen(door, deps)
+		case !open && door.Close():
+			handler.BroadcastDoorClose(door, deps)
+		}
+	}
 }
 
 // ==================== 群體死亡處理 ====================

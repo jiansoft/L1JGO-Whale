@@ -42,7 +42,7 @@ func newSiege(t *testing.T) *siege {
 	}
 	s.red, s.blue = w.deps.World.Clans.GetClan(100), w.deps.World.Clans.GetClan(101)
 	s.blue.HasCastle = 1
-	// 正式禮物表指向的道具 56329 不在道具表中，這裡改用測試用禮物表驗證發放
+	// 正式的禮物表是空的，這裡改用測試用禮物表驗證發放
 	gifts := filepath.Join(t.TempDir(), "gifts.yaml")
 	if err := os.WriteFile(gifts, []byte("gifts:\n  - castle_id: 1\n    items:\n      - { item_id: 40308, count: 7 }\n"), 0o600); err != nil {
 		t.Fatal(err)

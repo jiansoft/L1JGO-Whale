@@ -27,7 +27,7 @@ func TestCancellationAndCures(t *testing.T) {
 	str := o.Str
 	o.AddBuff(&world.ActiveBuff{SkillID: 42, TicksLeft: 1000, DeltaStr: 5})
 	o.Str += 5
-	for _, id := range []int32{508, 157, 192, 4000} { // 87 衝擊之暈不能被相消
+	for _, id := range []int32{157, 192, statusFetter} { // 87 衝擊之暈與 208 骷髏毀壞不能被相消
 		o.AddBuff(&world.ActiveBuff{SkillID: id, TicksLeft: 1000, SetParalyzed: true})
 	}
 	o.AddBuff(&world.ActiveBuff{SkillID: 62, TicksLeft: 1000, SetSleeped: true})

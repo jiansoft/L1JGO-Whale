@@ -99,6 +99,33 @@ func ClearDuelOnDisconnect(player *world.PlayerInfo, ws *world.State) {
 	player.FightId = 0
 }
 
+// 贖罪（Java: C_NPCAction "pk"）。
+const (
+	atoneLawful       = 30000
+	atoneCount        = 5
+	atonePrice  int32 = 700000
+
+	msgAtoneNotGood   = 559 // 你還沒做足夠的善事來贖罪。
+	msgAtoneNoNeed    = 560 // 你還不需要贖罪。
+	msgAtoneRemaining = 561 // PK 次數變成 %0 次。
+)
+
+// atone 付錢減少 PK 次數：正義值夠高、PK 滿五次才行。
+func atone(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
+	switch {
+	case player.Lawful < atoneLawful:
+		SendServerMessage(sess, msgAtoneNotGood)
+	case player.PKCount < atoneCount:
+		SendServerMessage(sess, msgAtoneNoNeed)
+	case deps.NpcSvc == nil || !deps.NpcSvc.ConsumeAdena(sess, player, atonePrice):
+		SendServerMessage(sess, msgNotEnoughAdena)
+	default:
+		player.PKCount -= atoneCount
+		player.Dirty = true
+		SendServerMessageN(sess, msgAtoneRemaining, player.PKCount)
+	}
+}
+
 // HandleCheckPK processes C_CHECK_PK (opcode 51).
 // Server responds with S_ServerMessage(562) containing the player's PK count.
 func HandleCheckPK(sess *net.Session, _ *packet.Reader, deps *Deps) {
