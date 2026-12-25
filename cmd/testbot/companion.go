@@ -24,7 +24,7 @@ import (
 // ============================================================
 
 const (
-	maxCompanions = 300
+	maxCompanions = 600
 	// sameIP 是伺服器預設的同一 IP 連線上限。全部用掉時，同一台電腦的玩家自己會連不進去。
 	sameIP    = 20
 	roomyTeam = 15 // 超過這麼多個就提醒連線數不夠用
@@ -129,14 +129,23 @@ func (c companionConfig) name(i int) string {
 	if i < len(defaultNames) {
 		return defaultNames[i]
 	}
-	k := i - len(defaultNames) // 兩邊的個數互質，前 14×15 個都不會重複
-	return nameMoods[k%len(nameMoods)] + nameAnimals[k%len(nameAnimals)]
+	k := i - len(defaultNames)
+	moods := nameMoods // 個數和動物互質，前「心情×動物」個都不會重複
+	if most := len(nameMoods) * len(nameAnimals); k >= most {
+		k, moods = k-most, moreMoods
+	}
+	return moods[k%len(moods)] + nameAnimals[k%len(nameAnimals)]
 }
 
 // 內建名稱用完以後，用心情加動物湊出來。
 var (
 	nameMoods = []string{
 		"愛睏", "貪吃", "迷路", "害羞", "開心", "發呆", "暴走", "淡定", "勤勞", "偷懶", "好奇", "嘴饞", "怕冷", "快樂",
+	}
+	// moreMoods 是 nameMoods 用完以後才用的，前面的人名字不會跟著變。
+	moreMoods = []string{
+		"賴床", "早起", "挑食", "打呼", "想家", "散步", "唱歌", "跳舞", "調皮", "機靈", "安靜",
+		"溫柔", "健忘", "失眠", "路過", "慢跑", "大方", "微笑", "聽話", "認真", "淘氣", "聰明",
 	}
 	nameAnimals = []string{
 		"河馬", "松鼠", "柴犬", "橘貓", "水獺", "企鵝", "刺蝟", "兔子", "烏龜", "狐狸", "浣熊", "鸚鵡", "山羊", "熊貓", "海豹",
