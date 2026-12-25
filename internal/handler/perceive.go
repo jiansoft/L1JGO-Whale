@@ -17,7 +17,7 @@ func ShowPlayer(viewer, other *world.PlayerInfo, ws *world.State) {
 	switch {
 	case other.PrivateShop:
 		sess.Send(BuildShopAction(other.CharID, other.ShopChat))
-	case other.Fishing && other.MapID == fishingMap: // 釣到一半被傳走的人，狀態要自己點取消才會清掉
+	case other.Fishing && IsFishingMap(other.MapID): // 剛被傳走的人，下一個 tick 才會收竿
 		SendFishingAction(sess, other, other.FishX, other.FishY)
 	}
 	if castleID := lordCastle(other, ws); castleID != 0 {

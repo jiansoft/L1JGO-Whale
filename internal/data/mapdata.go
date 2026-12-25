@@ -181,6 +181,12 @@ func (t *MapDataTable) accessOriginalTile(mapID int16, x, y int32) byte {
 	return t.accessTile(mapID, x, y) & ^tileImpassable
 }
 
+// IsFishingZone 回報這一格是不是釣魚池的水面。
+func (t *MapDataTable) IsFishingZone(mapID int16, x, y int32) bool {
+	const pond = 28
+	return t.accessOriginalTile(mapID, x, y) == pond
+}
+
 // IsInMap checks if world coordinates are within the map bounds.
 func (t *MapDataTable) IsInMap(mapID int16, x, y int32) bool {
 	e := t.maps[mapID]

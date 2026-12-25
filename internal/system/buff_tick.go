@@ -37,6 +37,9 @@ func (s *BuffTickSystem) Update(_ time.Duration) {
 		TickPlayerCurse(p, s.deps)
 		TickCatapultSilence(p)
 		tickChasers(p, s.deps)
+		if p.Fishing && s.deps.Fishing != nil {
+			s.deps.Fishing.Tick(p)
+		}
 		if tickLight {
 			handler.TickPlayerLightFuel(p, s.deps)
 			tickTimedEquipment(p, s.deps)

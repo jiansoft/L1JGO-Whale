@@ -2,6 +2,7 @@ package system
 
 import (
 	"math"
+	"time"
 
 	"github.com/l1jgo/server/internal/combat"
 	"github.com/l1jgo/server/internal/data"
@@ -240,6 +241,24 @@ func guardPlayer(target *world.PlayerInfo, damage int32) int32 {
 		damage += damage * illusionAvatarHurt / 100
 	}
 	return damage
+}
+
+// magicFadeWindow 是連續中魔法會互相影響的時間。
+const magicFadeWindow = 2 * time.Second
+
+// fadeMagic 讓玩家 2 秒內連續中的魔法傷害遞減：間隔越短減越多，最多減三分之二
+// （Java: L1PcInstance.receiveDamage）。
+func fadeMagic(target *world.PlayerInfo, damage int32) int32 {
+	if damage <= 0 {
+		return damage
+	}
+	now := time.Now()
+	left := magicFadeWindow - now.Sub(target.MagicHitAt)
+	target.MagicHitAt = now
+	if left <= 0 {
+		return damage
+	}
+	return int32(float64(damage) * (1 - float64(left)/float64(magicFadeWindow)*2/3))
 }
 
 // strikePlayer 是怪物、寵物或召喚獸物理攻擊玩家一下的傷害，0 代表沒打中或被完全擋下

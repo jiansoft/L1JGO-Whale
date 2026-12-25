@@ -7,51 +7,24 @@ import (
 )
 
 // --- 釣魚系統 ---
-// Java: FishingPole.java, PcFishingTimer.java, FishingTable.java, C_FishClick.java
+// Java: C_ItemUSe.startFishing、C_FishClick、FishingTimeController
 
 const (
-	fishingPoleID int32 = 83001 // 高彈力釣竿
-	fishingPoleA  int32 = 83014 // 裝上捲線器 A
-	fishingPoleB  int32 = 83024 // 裝上捲線器 B
-	fishingBaitID int32 = 83002 // 營養釣餌
-	// 道具表與商店用的是 l1j-tw 的編號；83xxx 是另一套客戶端的編號，兩套都接受
 	magicFishingPole int32 = 41293 // 魔法釣竿
-	freshBaitID      int32 = 47103 // 新鮮的餌
-	fishingMap       int16 = 5300
-	fishingAction    byte  = 71 // ACTION_Fishing
+	fishingAction    byte  = 71    // ACTION_Fishing
 )
 
 // IsFishingPole 檢查物品是否為釣竿。
-func IsFishingPole(itemID int32) bool {
-	return itemID == magicFishingPole || itemID == fishingPoleID || itemID == fishingPoleA || itemID == fishingPoleB
-}
+func IsFishingPole(itemID int32) bool { return itemID == magicFishingPole }
 
-// FindFishingBait 回傳背包中可用的魚餌，沒有時回 nil。
-func FindFishingBait(inv *world.Inventory) *world.InvItem {
-	if inv == nil {
-		return nil
-	}
-	if bait := inv.FindByItemID(freshBaitID); bait != nil {
-		return bait
-	}
-	return inv.FindByItemID(fishingBaitID)
-}
+// IsFishingMap 檢查地圖是不是釣魚池。
+func IsFishingMap(mapID int16) bool { return mapID == 5300 || mapID == 5301 }
 
-// HandleFishingPole 處理使用釣竿開始釣魚。驗證後委派給 FishingSystem。
-func HandleFishingPole(sess *net.Session, player *world.PlayerInfo, item *world.InvItem, deps *Deps) {
-	if player.MapID != fishingMap {
-		SendServerMessage(sess, 1135) // "這裡無法釣魚"
-		return
-	}
-	if player.Fishing {
-		return
-	}
-	if FindFishingBait(player.Inv) == nil {
-		SendServerMessage(sess, 1136) // "你沒有釣魚餌"
-		return
-	}
+// HandleFishingPole 處理使用釣竿；道具編號後面接著玩家點的水面座標（H x、H y）。
+func HandleFishingPole(r *packet.Reader, player *world.PlayerInfo, deps *Deps) {
+	x, y := int32(r.ReadH()), int32(r.ReadH())
 	if deps.Fishing != nil {
-		deps.Fishing.StartFishing(player, item)
+		deps.Fishing.StartFishing(player, x, y)
 	}
 }
 
@@ -62,7 +35,7 @@ func HandleFishClick(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 	if deps.Fishing != nil {
-		deps.Fishing.StopFishing(player, true)
+		deps.Fishing.StopFishing(player)
 	}
 }
 

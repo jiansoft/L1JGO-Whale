@@ -25,7 +25,7 @@ func groundItemTTL(deps *handler.Deps) int {
 // tickNpcPickup 讓會撿東西的怪物在沒有目標時走過去撿地上的道具，回報這個 tick 是否已經有動作
 // （Java: L1NpcInstance.searchTargetItem、onTargetItem）。
 func (s *NpcAISystem) tickNpcPickup(npc *world.NpcInfo) bool {
-	if !npc.Behavior.PicksUpItems || npc.MoveSpeed <= 0 {
+	if !npc.Behavior.PicksUpItems && npc.PickupID == 0 || npc.MoveSpeed <= 0 {
 		return false
 	}
 	if npc.MoveTimer > 0 {
@@ -61,6 +61,9 @@ func (s *NpcAISystem) npcPickupTarget(npc *world.NpcInfo) *world.GroundItem {
 		return g
 	}
 	npc.PickupID = 0
+	if !npc.Behavior.PicksUpItems {
+		return nil
+	}
 	items := slices.DeleteFunc(s.world.GetNearbyGroundItemsInShow(npc.X, npc.Y, npc.MapID, npc.ShowID), func(g *world.GroundItem) bool {
 		return !reachable(g) || s.deps.MapData != nil && !s.deps.MapData.HasLineOfSight(npc.MapID, npc.X, npc.Y, g.X, g.Y)
 	})
@@ -70,6 +73,31 @@ func (s *NpcAISystem) npcPickupTarget(npc *world.NpcInfo) *world.GroundItem {
 	item := items[world.RandInt(len(items))]
 	npc.PickupID, npc.PickupSteps = item.ID, npcPickupSteps
 	return item
+}
+
+// npcSwoopForFood 讓受傷後飛在天上的怪物看到地上的藥水或食物時飛下來撿，回報有沒有飛下來
+// （Java: L1NpcInstance.searchItemFromAir）。
+func npcSwoopForFood(deps *handler.Deps, npc *world.NpcInfo) bool {
+	if npc.HiddenStatus != world.NpcHiddenFly || npc.HP >= npc.MaxHP {
+		return false
+	}
+	items := slices.DeleteFunc(deps.World.GetNearbyGroundItemsInShow(npc.X, npc.Y, npc.MapID, npc.ShowID), func(g *world.GroundItem) bool {
+		return g.NoExpire || chebyshev32(npc.X, npc.Y, g.X, g.Y) > npcPickupRange
+	})
+	if len(items) == 0 {
+		return false
+	}
+	item := items[world.RandInt(len(items))]
+	if info := deps.Items.Get(item.ItemID); info == nil || info.ItemType != "potion" && info.ItemType != "food" {
+		return false
+	}
+	npc.PickupID, npc.PickupSteps = item.ID, npcPickupSteps
+	clearNpcHidden(npc)
+	for _, viewer := range npcHiddenViewers(deps.World, npc) {
+		handler.SendActionGfx(viewer.Session, npc.ID, motionFlyDown)
+		handler.SendNpcPack(viewer.Session, npc)
+	}
+	return true
 }
 
 func (s *NpcAISystem) npcTakeItem(npc *world.NpcInfo, item *world.GroundItem) {

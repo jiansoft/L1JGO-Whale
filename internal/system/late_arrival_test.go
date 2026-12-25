@@ -27,9 +27,8 @@ func TestLateArrivalSeesPlayerState(t *testing.T) {
 			w.deps.PrivShop.SetupShop(host, nil, nil, chat)
 			handler.HandleShop(host.Session, reqBytes(byte(1)), w.deps)
 		}, nil},
-		{"釣魚", 5300, func(w *fullWorld, host, _ *world.PlayerInfo) {
-			give(t, w.deps, host, 47103, 5)
-			handler.HandleFishingPole(host.Session, host, &world.InvItem{ItemID: 41293}, w.deps)
+		{"釣魚", fishingPond, func(_ *fullWorld, host, _ *world.PlayerInfo) {
+			host.Fishing, host.FishX, host.FishY = true, host.X-3, host.Y
 		}, func(host *world.PlayerInfo) []byte {
 			return handler.BuildFishingAction(host, host.FishX, host.FishY)
 		}},

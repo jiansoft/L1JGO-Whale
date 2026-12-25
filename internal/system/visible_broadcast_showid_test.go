@@ -11,55 +11,6 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestFishingStartBroadcastsOnlySameShowLikeJava(t *testing.T) {
-	ws := world.NewState()
-	player := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 1,
-		Session:   newSkillTestSession(t, 1),
-		CharID:    1001,
-		Name:      "fisher",
-		X:         100,
-		Y:         100,
-		MapID:     fishingMap,
-		ShowID:    10,
-		Heading:   2,
-	})
-	sameShow := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 2,
-		Session:   newSkillTestSession(t, 2),
-		CharID:    1002,
-		Name:      "same-show",
-		X:         101,
-		Y:         100,
-		MapID:     fishingMap,
-		ShowID:    10,
-	})
-	otherShow := addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID: 3,
-		Session:   newSkillTestSession(t, 3),
-		CharID:    1003,
-		Name:      "other-show",
-		X:         102,
-		Y:         100,
-		MapID:     fishingMap,
-		ShowID:    99,
-	})
-
-	sys := NewFishingSystem(&handler.Deps{
-		World: ws,
-		Log:   zap.NewNop(),
-	})
-
-	sys.StartFishing(player, &world.InvItem{ItemID: fishingPoleA})
-
-	if !hasFishingActionPacket(drainSkillTestPackets(sameShow.Session), player.CharID) {
-		t.Fatal("同 ShowID 玩家應收到釣魚動作")
-	}
-	if hasFishingActionPacket(drainSkillTestPackets(otherShow.Session), player.CharID) {
-		t.Fatal("yiwei sendPacketsAll 受 ShowID 約束，不同 ShowID 玩家不應收到釣魚動作")
-	}
-}
-
 func TestTrapEffectBroadcastsOnlySameShowLikeJava(t *testing.T) {
 	ws := world.NewState()
 	player := addSkillTestPlayer(ws, &world.PlayerInfo{

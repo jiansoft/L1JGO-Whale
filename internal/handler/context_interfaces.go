@@ -636,10 +636,10 @@ type ShopSellOrder struct {
 
 // FishingManager 處理釣魚邏輯（開始/結束/tick）。由 system.FishingSystem 實作。
 type FishingManager interface {
-	// StartFishing 開始釣魚（設定狀態 + 廣播動作）。
-	StartFishing(player *world.PlayerInfo, item *world.InvItem)
-	// StopFishing 結束釣魚狀態。
-	StopFishing(player *world.PlayerInfo, sendMsg bool)
+	// StartFishing 把釣線拋到 (x, y)。
+	StartFishing(player *world.PlayerInfo, x, y int32)
+	// StopFishing 收竿。
+	StopFishing(player *world.PlayerInfo)
 	// Tick 每 tick 更新釣魚計時器。
 	Tick(player *world.PlayerInfo)
 }

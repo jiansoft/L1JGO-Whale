@@ -261,7 +261,7 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 				npc.X, npc.Y, target.X, target.Y)
 			handler.BroadcastToPlayers(nearby, skillAtkData)
 
-			hurtPlayer(s.deps, target, int32(damage))
+			hurtPlayer(s.deps, target, fadeMagic(target, damage))
 			if target.HP <= 0 {
 				killedByNpc(s.deps, target, npc)
 				npc.AggroTarget = 0
@@ -346,7 +346,7 @@ func (s *NpcAISystem) npcAreaMagic(npc *world.NpcInfo, skill *data.SkillInfo, le
 		damage = guardPlayer(p, applyNpcMagicLeverageLikeJava(damage, leverage))
 		s.clearEraseMagic(p)
 		damage = applyDragonEyeMagicDamageReductionLikeYiwei(p, damage, world.RandInt(100), nearby)
-		hurtPlayer(s.deps, p, damage)
+		hurtPlayer(s.deps, p, fadeMagic(p, damage))
 		if p.HP > 0 {
 			sendHPUpdate(p.Session, p.HP, p.MaxHP)
 			continue

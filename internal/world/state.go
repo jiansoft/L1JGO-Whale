@@ -135,11 +135,12 @@ type PlayerInfo struct {
 	FoeSlayerBonusDmg int32 // 屠宰者額外傷害加成來源，例如娃娃效果
 
 	// 釣魚系統
-	Fishing       bool  // 是否正在釣魚
-	FishX         int32 // 釣點 X 座標
-	FishY         int32 // 釣點 Y 座標
-	FishingPoleID int32 // 使用中的釣竿物品 ID
-	FishingTick   int   // 釣魚計時器（tick 計數）
+	Fishing     bool  // 是否正在釣魚
+	FishX       int32 // 釣點 X 座標
+	FishY       int32 // 釣點 Y 座標
+	FishingTick int   // 再過幾個 tick 就有東西上鉤
+
+	MagicHitAt time.Time // 上次被魔法打傷的時間
 
 	Karma             int32 // 善惡值（Java: L1Karma）— 正=善, 負=惡
 	PinkName          bool  // temporary red name (180 seconds after attacking blue player)

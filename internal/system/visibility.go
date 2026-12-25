@@ -135,7 +135,7 @@ func (s *VisibilitySystem) updateNpcVisibility(p *world.PlayerInfo) {
 
 func (s *VisibilitySystem) approachHiddenNpc(p *world.PlayerInfo, npc *world.NpcInfo) bool {
 	if !npcShouldAppearForPlayerLikeJava(npc, p) {
-		return false
+		return !p.Invisible && npcSwoopForFood(s.deps, npc)
 	}
 	return npcAppearOnGroundLikeJava(npc, s.world, p)
 }

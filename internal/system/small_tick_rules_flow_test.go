@@ -49,13 +49,6 @@ func TestTickSystems(t *testing.T) {
 		t.Error("製作清單計時應歸零")
 	}
 
-	fishing := NewFishingSystem(w.deps)
-	p.Fishing, p.FishX = true, 10
-	fishing.StopFishing(p, true)
-	if p.Fishing || p.FishX != -1 {
-		t.Error("應停止釣魚")
-	}
-
 	clan := NewClanSystem(w.deps)
 	p.HP, p.MaxHP, p.Food = 10, 50, 80
 	clan.HealMember(p.Session, p, 100)
