@@ -118,3 +118,48 @@ func TestFindNpcSpawnPointAvoidsPlayersEvenWhenRespawnScreenLikeJava(t *testing.
 		t.Fatalf("應選擇第一個避開玩家畫面的可通行替代座標，got (%d,%d)", x, y)
 	}
 }
+
+// 商人常站在櫃台後面，那一格不能走也要照資料放；會走動的才挪到能走的格子。
+func TestFindNpcSpawnPointKeepsPosts(t *testing.T) {
+	open := fakeSpawnMap{passable: map[[2]int32]bool{{101, 100}: true, {105, 105}: true}}
+	post := NpcSpawnRule{MapID: 1, X: 100, Y: 100, Post: true}
+	area := post
+	area.LocX1, area.LocY1, area.LocX2, area.LocY2 = 105, 105, 106, 106
+	walker := post
+	walker.Post = false
+	tests := []struct {
+		name  string
+		rule  NpcSpawnRule
+		taken bool
+		want  [2]int32
+	}{
+		{"站在櫃台後面", post, false, [2]int32{100, 100}},
+		{"已經有人站著", post, true, [2]int32{101, 100}},
+		{"指定範圍的照範圍放", area, false, [2]int32{105, 105}},
+		{"會走動的不進牆", walker, false, [2]int32{101, 100}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ws := world.NewState()
+			if tt.taken {
+				ws.AddNpc(&world.NpcInfo{ID: 200_000_001, X: 100, Y: 100, MapID: 1})
+			}
+			x, y, ok := FindNpcSpawnPoint(tt.rule, ws, open, 0, rand.New(rand.NewSource(1)))
+			if !ok || [2]int32{x, y} != tt.want {
+				t.Fatalf("放在 (%d,%d)，應該在 %v", x, y, tt.want)
+			}
+		})
+	}
+}
+
+// 重生時也要回到原本的崗位。
+func TestRespawnRuleKeepsPost(t *testing.T) {
+	shopkeeper := &world.NpcInfo{SpawnBaseX: 100, SpawnBaseY: 100, SpawnMapID: 1, SpawnCount: 1}
+	if !NpcSpawnRuleFromNpc(shopkeeper).Post {
+		t.Error("不會走動的 NPC 重生時應該站回原位")
+	}
+	shopkeeper.MoveSpeed = 640
+	if NpcSpawnRuleFromNpc(shopkeeper).Post {
+		t.Error("會走動的 NPC 不應該放在不能走的格子")
+	}
+}

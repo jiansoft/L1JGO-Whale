@@ -752,10 +752,15 @@ func main() {
 	play := flag.Int("play", 0, "陪玩機器人數；會自動建立帳號與角色，必須同時指定 -addr 與 -owner")
 	owner := flag.String("owner", "", "陪玩模式中主人的角色名稱，機器人只聽這個角色的話")
 	names := flag.String("names", "", "陪玩機器人的角色名稱，用逗號分開；沒寫的用內建名稱")
+	goal := flag.Int("level", 0, "陪玩機器人先各自練到幾級，再去找主人；0 代表不用")
+	status := flag.Duration("status", 0, "每隔多久印出所有陪玩機器人的近況；0 代表不印")
+	notes := flag.String("notes", "", "陪玩機器人記錄各地練功效率的檔案，下次執行會接著用；空的代表不存檔")
+	join := flag.Duration("join", joinEvery, "每隔多久讓下一個陪玩機器人上線；一次建立很多新帳號時要放慢，免得超過伺服器的登入次數限制")
 	flag.Parse()
 
 	if *play > 0 {
 		cfg := newCompanionConfig(*addr, *owner, *password, *names, *play, *duration)
+		cfg.goal, cfg.status, cfg.notes, cfg.join = *goal, *status, *notes, *join
 		if err := cfg.validate(flagGiven("addr")); err != nil {
 			fmt.Println("❌", err)
 			os.Exit(2)

@@ -25,6 +25,14 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 		}
 		return nil
 	}
+	// 木人打不倒：魔法、火牆、魔杖都會走到這裡
+	if npc.Impl == "L1Scarecrow" {
+		npc.HP = npc.MaxHP
+		ClearHateList(npc)
+		handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, 100))
+		hitScarecrow(npc, killer, nearby, deps)
+		return nil
+	}
 	npc.Dead = true
 	npc.AggroTarget = 0
 	dropHeldItems(deps, npc)
@@ -103,9 +111,8 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 		deps.QuestWorld.OnNpcDeath(npc)
 	}
 
-	// 設定重生計時器（ticks: delay_seconds * 5，200ms tick）
-	if npc.RespawnDelay > 0 && !npc.IsMinion {
-		npc.RespawnTimer = npc.RespawnDelay * 5
+	if !npc.IsMinion {
+		npc.ScheduleRespawn()
 	}
 
 	deps.Log.Info(fmt.Sprintf("NPC 被擊殺  擊殺者=%s  NPC=%s  經驗=%d", killer.Name, npc.Name, expGain))

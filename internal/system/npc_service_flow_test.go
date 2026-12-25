@@ -156,8 +156,8 @@ func TestNpcServicesCostAndEffects(t *testing.T) {
 
 	p.HP, p.MP = 10, 10
 	svc.NpcFullHeal(p.Session, p, 999999)
-	if p.HP != p.MaxHP || p.MP != p.MaxMP {
-		t.Fatal("通用治療應補滿")
+	if p.HP != 10 || p.MP != 10 {
+		t.Fatal("不是治療師的 NPC 不可補血")
 	}
 	p.HP = 10
 	svc.NpcFullHeal(p.Session, p, 70512)

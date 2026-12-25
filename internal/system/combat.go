@@ -462,7 +462,8 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 	damage = braveAuraDamage(player, damage)
 	damage = applyDollRandomDamageAdd(player, damage)
 
-	nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, sessID, npc.ShowID)
+	// 射箭的人也要收到攻擊、血條與倒下的動作
+	nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 
 	// 武器技能觸發（命中時機率觸發額外傷害 + GFX）
 	if damage > 0 {
@@ -477,8 +478,6 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 
 	// 廣播遠程攻擊動畫（含箭矢投射物）
 	gfx := handler.ArrowGfx(player, arrow)
-	handler.SendArrowAttackPacket(player.Session, player.CharID, npc.ID, damage, player.Heading, gfx,
-		player.X, player.Y, npc.X, npc.Y)
 	for _, viewer := range nearby {
 		handler.SendArrowAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, gfx,
 			player.X, player.Y, npc.X, npc.Y)
@@ -585,13 +584,21 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 	}
 
 	// 不扣血、不加仇恨、不檢查死亡 — 木人是不朽的
-
-	// Java: level < 5 的新手打木人可獲得少量經驗
-	if player.Level < 5 && damage > 0 {
-		addExp(player, 1, s.deps)
+	if damage > 0 {
+		hitScarecrow(npc, player, nearby, s.deps)
 	}
-
 	return nil
+}
+
+const scarecrowExpBelow = 5 // 幾級以下打木人才有經驗
+
+// hitScarecrow 讓木人被打中時轉一格，並給新手一點經驗（Java: L1ScarecrowInstance.receiveDamage）。
+func hitScarecrow(npc *world.NpcInfo, attacker *world.PlayerInfo, nearby []*world.PlayerInfo, deps *handler.Deps) {
+	npc.Heading = (npc.Heading + 1) % 8
+	handler.BroadcastToPlayers(nearby, handler.BuildChangeHeading(npc.ID, npc.Heading))
+	if attacker != nil && attacker.Level < scarecrowExpBelow {
+		addExp(attacker, scaledExp(npc.Exp, deps.Config.Rates.ExpRate), deps)
+	}
 }
 
 // takeArrow 取出並用掉一支箭；沒有箭就不能射擊，只有沙哈之弓會改射不用箭矢的魔法箭（回傳 nil, true）。

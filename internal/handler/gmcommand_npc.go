@@ -72,9 +72,7 @@ func gmKill(sess *net.Session, player *world.PlayerInfo, args []string, deps *De
 				SendNpcDeadPack(v.Session, npc)
 			}
 			npc.DeleteTimer = 50 // 10 seconds for death animation
-			if npc.RespawnDelay > 0 {
-				npc.RespawnTimer = npc.RespawnDelay * 5
-			}
+			npc.ScheduleRespawn()
 			killed++
 		}
 	}
@@ -97,9 +95,7 @@ func gmKillAll(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 			SendNpcDeadPack(v.Session, npc)
 		}
 		npc.DeleteTimer = 50 // 10 seconds for death animation
-		if npc.RespawnDelay > 0 {
-			npc.RespawnTimer = npc.RespawnDelay * 5
-		}
+		npc.ScheduleRespawn()
 		killed++
 	}
 	gmMsgf(sess, "已擊殺附近 %d 個NPC", killed)

@@ -1035,7 +1035,7 @@ func (s *PetSystem) takeWildNpc(npc *world.NpcInfo) {
 		return
 	}
 	hideNpc(s.deps, npc)
-	npc.RespawnTimer = npc.RespawnDelay * 5
+	npc.ScheduleRespawn()
 }
 
 // buyPet 給玩家一隻指定等級的寵物，寵物收在新的項圈裡（Java: PetTable.buyNewPet）。

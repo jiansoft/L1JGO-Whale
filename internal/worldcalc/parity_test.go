@@ -44,6 +44,9 @@ func TestParityHomeScroll(t *testing.T) {
 	}
 	// 每張地圖都試，主大陸另外用隨機座標與各城鎮中心
 	for m := -1; m <= 2100; m++ {
+		if m == 0 { // 舊 Lua 漏了說話之島，會送到大陸；現在照 l1j-tw 留在島上
+			continue
+		}
 		for s := range 4 {
 			check(int64(m*10+s), m, in.Between(32000, 34500), in.Between(32000, 33600))
 		}

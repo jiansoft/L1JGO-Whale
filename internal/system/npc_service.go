@@ -21,21 +21,12 @@ func NewNpcServiceSystem(deps *handler.Deps) *NpcServiceSystem {
 	return &NpcServiceSystem{deps: deps}
 }
 
-// NpcFullHeal 處理 NPC 完整治療。
+// NpcFullHeal 處理 NPC 治療。只有 npc_services.yaml 列出的治療師會補血（Java C_NPCAction 也只認那三位），
+// 其他 NPC 收到治療的要求時不理會，否則改封包就能找任何人免費補滿。
 func (s *NpcServiceSystem) NpcFullHeal(sess *net.Session, player *world.PlayerInfo, npcID int32) {
 	if healer := s.deps.NpcServices.GetHealer(npcID); healer != nil {
 		s.execHeal(sess, player, healer)
-		return
 	}
-	// 未在 YAML 中定義的通用 NPC 完整治療
-	player.HP = player.MaxHP
-	player.MP = player.MaxMP
-	player.Dirty = true
-	handler.SendHpUpdate(sess, player)
-	handler.SendMpUpdate(sess, player)
-	handler.SendServerMessage(sess, 77) // "你覺得舒服多了"
-	handler.BroadcastEffectOnPlayer(sess, player, 830, s.deps)
-	handler.UpdatePartyMiniHP(player, s.deps)
 }
 
 // execHeal 依 YAML 定義的治療參數執行治療。

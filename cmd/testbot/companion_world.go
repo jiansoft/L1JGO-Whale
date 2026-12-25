@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -21,12 +22,21 @@ const (
 
 // actor 是畫面內的一個玩家、怪物或 NPC。
 type actor struct {
-	at      point
-	heading byte
-	name    string
-	level   byte
-	player  bool
-	monster bool
+	at       point
+	heading  byte
+	name     string
+	level    byte
+	player   bool
+	monster  bool
+	dead     bool              // 玩家倒在地上
+	hp       int32             // 血量百分比
+	foe      *data.NpcTemplate // 怪物的資料，認不出來時是 nil
+	dummy    bool              // 木人
+	poisoned bool              // 中毒
+
+	foughtBy int32 // 最後打牠的玩家
+	foughtAt time.Time
+	struck   int32 // 看著牠受了多少傷害
 }
 
 // bagItem 是背包裡的一件道具。
@@ -35,6 +45,7 @@ type bagItem struct {
 	name     string
 	gfx      uint16 // 背包圖示
 	use      byte
+	bless    byte // 0 祝福、1 普通、2 詛咒、3 還沒鑑定；封印的再加 128
 	count    int32
 	enchant  int
 	equipped bool
@@ -53,46 +64,169 @@ type companion struct {
 	*TestClient
 	crew  *crew
 	class int
+	schooling
 
 	tasksMu sync.Mutex // 只保護 tasks；其他機器人也會排進來，拿著它時不可以再拿 mu
 	tasks   []task
 
-	mu      sync.Mutex
-	entered bool
-	held    bool // 麻痺、暈眩或被固定，送出移動也沒用
-	id      int32
-	mapID   int16
-	at      point
-	heading byte
-	gfx     uint16
-	weapon  byte
-	haste   byte
-	brave   byte
-	level   byte
-	hp, mp  int32
-	maxHP   int32
-	maxMP   int32
+	mu       sync.Mutex
+	entered  bool
+	held     bool // 麻痺、暈眩或被固定，送出移動也沒用
+	poisoned bool
+	id       int32
+	mapID    int16
+	at       point
+	heading  byte
+	gfx      uint16
+	weapon   byte
+	haste    byte
+	brave    byte
+	level    byte
+	exp      int64
+	hp, mp   int32
+	maxHP    int32
+	maxMP    int32
+	str      int
+	dex      int
+	intel    int
+	wis      int
+	con      int
+	sp       int // 魔法攻擊
+	mr       int // 抗魔
+	ac       int
+
+	foes       map[int32]foe         // 正在打自己或主人的怪物
+	rates      map[strikeKey]float64 // 公式算出的每次平均傷害
+	spellRates map[spellKey]float64  // 公式算出的魔法平均傷害
+	dealt      map[strikeKey]tally   // 實際打出的傷害
+	taken      map[int32]tally       // 怪物編號 → 實際受到的傷害
+	blows      map[blowKey]float64   // 公式算出的怪物每次平均傷害
+	ownerHits  tally                 // 主人實際打出的傷害
+	fears      map[int32]fear        // 怪物編號 → 剛被牠打倒過
+	raiding    bool                  // 正在找隊友合力打 target
+	markAt     point                 // 用來判斷有沒有卡住
+	marked     time.Time
+	nextHome   time.Time
+	nextWarn   time.Time
+	fleeUntil  time.Time
+	nextFlee   time.Time
+	nextVanish time.Time
+	restUntil  time.Time // 坐下休息到什麼時候，零值代表沒有在休息
+	nextRest   time.Time
+	nextBoost  time.Time
+	trip       journey // 正要去的地方
+	jumped     bool    // 剛被傳送到別的地方
+	nextTrip   time.Time
+	path       path
+	noWay      map[place]time.Time // 走不到的地方，這個時間之前不再試
+	nextCount  time.Time           // 什麼時候再數一次附近的怪物
+	wants      map[int32]bool      // 主人交代要打的怪物
+
+	expFrom   int64 // 上線時的經驗值，用來估計練功速度
+	expSince  time.Time
+	kills     int       // 上線後打倒幾隻
+	killedAt  time.Time // 最近一次打倒怪物
+	loot      []string  // 打到的裝備與道具
+	news      []string  // 剛發生、還沒說過的事
+	lastDeath string    // 上次怎麼倒下的
+	fledWhy   string    // 上次為什麼逃跑
+	fledAt    time.Time
+
+	wantsBy   time.Time // 主人指定的怪物打到什麼時候
+	peaceTill time.Time // 這個時間之前主人不要大家動手
+	yieldTill time.Time // 這個時間之前不碰主人正在打的怪物
+	cureTill  time.Time // 這個時間之前要去替主人解毒
+	nextCure  time.Time
+	healOwner time.Time            // 這個時間之前要補主人，不管他剩多少血
+	reviveBy  time.Time            // 這個時間之前要去復活主人
+	clearTill time.Time            // 這個時間之前在主人附近找怪打
+	supplyBy  time.Time            // 這個時間之前要去補給，不管離主人多遠
+	pickTill  time.Time            // 這個時間之前撿地上的東西
+	errand    errand               // 主人要的東西
+	queue     []request            // 主人一起交代、還沒輪到的事
+	queueBy   time.Time            // 到時候還沒輪到就算了
+	hurryTill time.Time            // 主人叫人過來，這個時間之前先不管怪物
+	holdTill  time.Time            // 帶路時主人要大家等一下
+	partyAt   time.Time            // 最近一次收到隊伍通報
+	recruitBy time.Time            // 這個時間之前要把主人與隊友邀進隊伍
+	invited   map[int32]invitation // 角色編號 → 邀請過他幾次
+	hearing   string               // 正在處理主人的哪一句話
+	local     bool                 // 正在做的事只有主人身邊的人能做
+	leading   bool                 // 正在帶路
+	stayThere bool                 // 到了之後在那裡等
+	awaiting  bool                 // 在約好的地方等主人，看到他就跟上
+	loose     bool                 // 主人要大家站開一點
+	willing   bool                 // 自己跟上主人的，不是他叫的
+	offDuty   bool                 // 主人停很久，先在附近練功
+	dreaded   map[dread]bool       // 會主動攻擊又打不贏的怪物
+	waitSince time.Time            // 帶路時從什麼時候開始等主人
+	told      place                // 帶路時已經說明過的傳送點
+	toldAt    time.Time
+	heardOn   byte            // 主人剛剛在哪個頻道說話
+	serving   bool            // 正在回答主人，可以順便提議幫忙
+	stock     map[int32]int32 // 給隊友看的背包內容
+	litter    map[int32]point // 地上的道具
 
 	actors map[int32]actor
 	bag    []bagItem
-	load   byte     // 負重，滿載是 242
-	spells [28]byte // 學會的魔法：每個位元組一級，每個位元一個魔法
+	load   byte // 負重，滿載是 242
+	spells spellbook
 	mode   mode
 
 	store       merchant // 正要去的商店，shop 是 nil 代表沒有要買東西
-	storeBy     time.Time
 	nextShop    time.Time
+	nextGift    time.Time // 什麼時候可以再找旅人諮詢員領裝備
+	nextBag     time.Time // 什麼時候可以再找他買魔法袋
+	nextUnpack  time.Time
+	nextOpen    time.Time // 什麼時候可以再試著打開魔法袋
+	stops       []place   // 找主人時，這個村莊還沒去看的地方
+	nextFarShop time.Time // 什麼時候可以再為了裝備跑遠
 	dealsLeft   int
-	tried       map[int32]time.Time // 試穿過的道具，這個時間之前不再試
-	lessons     map[int32]time.Time // 買過的魔法，這個時間之前不再買
-	buffed      map[cast]time.Time  // 輔助魔法什麼時候要補
+	tried       map[int32]time.Time   // 試穿過的道具，這個時間之前不再試
+	lessons     map[int32]time.Time   // 買過的魔法，這個時間之前不再買
+	buffed      map[cast]time.Time    // 輔助魔法什麼時候要補
+	blessings   map[blessed]time.Time // 替隊友放的魔法什麼時候要補
+	pledge      int32                 // 留給隊友加持的魔力，不拿去打怪
 	nextEnchant time.Time
+	nextDiscard time.Time
+	lastPrize   float64 // 最近挑的怪物有多划算，每秒幾點經驗
+	promise     float64 // 現在這個練功的地方，照估計每秒有多少好處
+	harvestExp  int64   // 上次記錄練功效率時的經驗與時間
+	harvestAt   time.Time
+	kiteHP      int32 // 上次記錄邊退邊打時的血量與時間
+	kiteAt      time.Time
+	nextTonic   time.Time // 什麼時候可以再為了加速去找新手導師
+	rallyBy     time.Time // 隊長：在村裡集合到什麼時候
+	ralliedAt   time.Time // 隊長：什麼時候到村裡的
+	nextRally   time.Time
+	huddleBy    time.Time // 隊長：整隊休息到什麼時候
+	nextHuddle  time.Time
+	nextAlms    time.Time
+	nextChip    time.Time         // 什麼時候可以再拿錢去湊魔法袋
+	crowd       float64           // 旁邊的隊員合計的戰力，以自己為 1
+	frail       int32             // 隊伍裡血最少的人滿血是多少；沒有隊伍時是 0
+	blasts      map[int32]float64 // 怪物編號 → 放一次範圍魔法的傷害
+	jolts       map[int32]float64 // 每種怪物最痛的一次魔法
+	captain     string            // 一起練功的隊長，自己是隊長或沒有編隊時是空的
+	camp        int               // 自己這一隊的基地（camps 的位置）
+	weaned      bool              // 新手區太擠，還不到 13 級就離開了
+	nextEnlist  time.Time         // 什麼時候再確認隊長、去找隊長、邀隊員
+	nextMarch   time.Time
+	nextMuster  time.Time
+	waitTill    time.Time // 隊長等落後的隊員等到什麼時候
+	prizedAt    time.Time
+	kept        map[int32]time.Time // 丟過的道具，這個時間之前不再丟
+	deaths      int                 // 上線後倒下幾次
 	nextGrowth  time.Time
 
-	ownerHP    int32 // 主人的血量百分比；不知道時是 100
-	lostAt     point // 主人消失前要去的那一格
-	chasing    bool  // 正在走去 lostAt
-	target     int32 // 正在打的怪物
+	ownerHP    int32     // 主人的血量百分比；不知道時是 100
+	lostAt     point     // 主人消失前要去的那一格
+	catching   bool      // 正在走去主人身邊
+	chasing    bool      // 正在走去 lostAt
+	lostSince  time.Time // 什麼時候開始看不到主人
+	ownerLeft  time.Time // 主人最近一次離開畫面
+	target     int32     // 正在打的怪物
+	chaseBy    time.Time // 到這時候還碰不到目標就放棄
 	targetBy   time.Time
 	assisting  bool                // 目標是主人或怪物自己找上門的，不看等級
 	skip       map[int32]time.Time // 打不到或打不死的怪物，這個時間之前不再找牠
@@ -114,8 +248,12 @@ type companion struct {
 func newCompanion(tc *TestClient, c *crew, class int) *companion {
 	return &companion{
 		TestClient: tc, crew: c, class: class, ownerHP: 100,
-		actors: map[int32]actor{}, skip: map[int32]time.Time{},
+		actors: map[int32]actor{}, litter: map[int32]point{}, skip: map[int32]time.Time{},
 		tried: map[int32]time.Time{}, lessons: map[int32]time.Time{}, buffed: map[cast]time.Time{},
+		noWay: map[place]time.Time{}, kept: map[int32]time.Time{},
+		dreaded: map[dread]bool{}, foes: map[int32]foe{}, rates: map[strikeKey]float64{}, spellRates: map[spellKey]float64{}, dealt: map[strikeKey]tally{}, taken: map[int32]tally{}, blows: map[blowKey]float64{}, fears: map[int32]fear{}, str: 10, dex: 10, ac: 10,
+		nextTrip:    time.Now().Add(20 * time.Second), // 剛上線先看看附近
+		nextFarShop: time.Now().Add(farShopEvery / 3),
 	}
 }
 
@@ -155,8 +293,12 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_WORLD:
 		b.mapID = int16(r.ReadH())
 		clear(b.actors)
+		clear(b.litter)
 		b.target, b.chasing, b.held, b.activeTill = 0, false, false, time.Time{}
-		b.store = merchant{}
+		b.jumped, b.path, b.entered = true, path{}, false // 等收到自己的新位置再行動
+		b.fleeUntil, b.restUntil = time.Time{}, time.Time{}
+		clear(b.foes)
+		clear(b.skip)
 	case packet.S_OPCODE_PUT_OBJECT:
 		b.seeObject(r)
 	case packet.S_OPCODE_MOVE_OBJECT: // 座標是移動前的位置
@@ -164,8 +306,11 @@ func (b *companion) observe(raw []byte) {
 		from := point{int32(r.ReadH()), int32(r.ReadH())}
 		heading := r.ReadC()
 		if a, ok := b.actors[id]; ok && heading < 8 {
-			a.at, a.heading = from.step(heading), heading
+			a.at, a.heading, a.dead = from.step(heading), heading, false
 			b.actors[id] = a
+			if b.sight(a) {
+				b.crew.stir(time.Now())
+			}
 		}
 	case packet.S_OPCODE_CHANGEHEADING:
 		id, heading := r.ReadD(), r.ReadC()
@@ -176,12 +321,14 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_REMOVE_OBJECT:
 		b.loseObject(r.ReadD())
 	case packet.S_OPCODE_ACTION:
-		if id, action := r.ReadD(), r.ReadC(); action == actionDie && b.actors[id].monster {
-			delete(b.actors, id)
+		if id, action := r.ReadD(), r.ReadC(); action == actionDie {
+			b.seeDeath(id)
 		}
 	case packet.S_OPCODE_ATTACK:
 		_ = r.ReadC() // 動作
-		b.seeAttack(r.ReadD(), r.ReadD())
+		attacker, victim := r.ReadD(), r.ReadD()
+		b.learnHit(attacker, victim, int32(r.ReadH()))
+		b.seeAttack(attacker, victim)
 	case packet.S_OPCODE_CHANGE_DESC:
 		if id, weapon := r.ReadD(), r.ReadC(); id == b.id {
 			b.weapon = weapon
@@ -194,26 +341,38 @@ func (b *companion) observe(raw []byte) {
 		if id, haste := r.ReadD(), r.ReadC(); id == b.id {
 			b.haste = haste
 		}
+	case packet.S_OPCODE_SKILLBRAVE:
+		if id, brave := r.ReadD(), r.ReadC(); id == b.id {
+			b.brave = brave
+		}
 	case packet.S_OPCODE_HIT_POINT:
 		b.hp, b.maxHP = r.ReadD(), r.ReadD()
 	case packet.S_OPCODE_MANA_POINT:
 		b.mp, b.maxMP = r.ReadD(), r.ReadD()
 	case packet.S_OPCODE_STATUS:
 		b.readStatus(r)
+	case packet.S_OPCODE_MAGIC_STATUS:
+		b.sp, b.mr = int(r.ReadC()), int(r.ReadH())
 	case packet.S_OPCODE_HP_METER:
-		if id, percent := r.ReadD(), int32(r.ReadH()); b.actors[id].name == b.crew.cfg.owner {
-			b.ownerHP = min(percent, 100)
+		id, percent := r.ReadD(), min(int32(r.ReadH()), 100)
+		if a, ok := b.actors[id]; ok {
+			a.hp = percent
+			b.actors[id] = a
+			if a.name == b.crew.cfg.owner {
+				b.ownerHP = percent
+			}
 		}
 	case packet.S_OPCODE_ADD_INVENTORY_BATCH:
 		b.bag = readBag(r)
 		for i := range b.bag {
-			b.bag[i].info = b.crew.book.identify(b.bag[i].name, b.bag[i].gfx)
+			b.bag[i].info = b.crew.book.identify(b.bag[i].name, b.bag[i].gfx, b.bag[i].bless)
 		}
 	case packet.S_OPCODE_ADD_ITEM:
 		it := readItem(r)
-		it.info = b.crew.book.identify(it.name, it.gfx)
+		it.info = b.crew.book.identify(it.name, it.gfx, it.bless)
 		it.gift = b.trading || time.Now().Before(b.tradeUntil)
 		b.bag = append(b.bag, it)
+		b.noteLoot(it)
 		if equipment(it.use) && it.gift {
 			b.tried[it.id] = time.Now().Add(retryEvery)
 			b.later(time.Second, useItem(it.id)) // 主人給的裝備直接穿上
@@ -226,9 +385,14 @@ func (b *companion) observe(raw []byte) {
 		b.renameItem(r.ReadD(), r.ReadS())
 	case packet.S_OPCODE_ADD_SPELL:
 		b.learnSpells(r)
+	case packet.S_OPCODE_EXP:
+		_ = r.ReadC()
+		b.gainExp(int64(r.ReadD()))
 	case packet.S_OPCODE_EVENT:
-		if r.ReadC() == eventWeight {
+		if kind := r.ReadC(); kind == eventWeight {
 			b.load = r.ReadC()
+		} else {
+			b.readParty(kind, r)
 		}
 	case packet.S_OPCODE_REMOVE_INVENTORY:
 		id := r.ReadD()
@@ -238,6 +402,19 @@ func (b *companion) observe(raw []byte) {
 		b.hear(channel, r.ReadS())
 	case packet.S_OPCODE_MESSAGE:
 		b.hear(r.ReadC(), r.ReadS())
+	case packet.S_OPCODE_MESSAGE_CODE:
+		if code, args := r.ReadH(), r.ReadC(); args > 0 {
+			b.hearNotice(code, r.ReadS())
+		} else {
+			b.hearNotice(code, "")
+		}
+	case packet.S_OPCODE_POISON: // 後面兩個位元組是綠色與灰色
+		id, green, gray := r.ReadD(), r.ReadC(), r.ReadC()
+		b.poison(id, green+gray != 0)
+	case packet.S_OPCODE_RESURRECTION:
+		if a, ok := b.actors[r.ReadD()]; ok && a.name == b.crew.cfg.owner {
+			b.owned(func(a *actor) { a.dead = false })
+		}
 	case packet.S_OPCODE_TELL:
 		b.hearWhisper(r.ReadS(), r.ReadS())
 	case packet.S_OPCODE_YES_NO:
@@ -246,13 +423,83 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_TRADE:
 		b.trading, b.confirmAt = true, time.Now().Add(statusBusy)
 	case packet.S_OPCODE_TRADESTATUS:
-		b.trading, b.tradeUntil = false, time.Now().Add(statusBusy)
+		b.closeTrade(r.ReadC() == 0)
+	}
+	switch raw[0] {
+	case packet.S_OPCODE_ADD_INVENTORY_BATCH, packet.S_OPCODE_ADD_ITEM, packet.S_OPCODE_CHANGE_ITEM_USE, packet.S_OPCODE_REMOVE_INVENTORY:
+		b.takeStock()
+	}
+}
+
+// takeStock 更新給隊友看的背包內容；每次都換一份新的，隊友才不會讀到改到一半的。
+func (b *companion) takeStock() {
+	stock := make(map[int32]int32, len(b.bag))
+	for _, it := range b.bag {
+		if it.info != nil && !it.equipped {
+			stock[it.kind()] += max(it.count, 1)
+		}
+	}
+	b.stock = stock
+}
+
+// seeDeath 處理畫面上有人倒下：記下自己的戰績，主人倒下時想辦法救他。
+func (b *companion) seeDeath(id int32) {
+	a := b.actors[id]
+	now := time.Now()
+	if a.monster {
+		if a.foughtBy == b.id {
+			b.kills++
+			b.killedAt = now
+		}
+		delete(b.actors, id)
+		return
+	}
+	if !a.player {
+		return
+	}
+	a.dead = true
+	b.actors[id] = a
+	if a.name != b.crew.cfg.owner {
+		return
+	}
+	if b.find(reviveScrollID) != 0 && b.crew.claim("revive", 1, now) {
+		b.reviveBy = now.Add(20 * time.Second)
+		b.say(time.Second, pick([]string{"撐住 我拉你", "等我 我有復活卷軸"}))
+	} else if b.crew.claim("mourn", 1, now) {
+		b.say(2*time.Second, pick([]string{"你倒了! 我去找你", "啊 你掛了 回村等我"}))
+	}
+}
+
+// gainExp 更新經驗值，並記下剛上線時有多少，用來估計練功的速度。
+func (b *companion) gainExp(exp int64) {
+	if b.expSince.IsZero() {
+		b.expFrom, b.expSince = exp, time.Now()
+	}
+	if exp > b.exp {
+		b.confirmShot(time.Now())
+		b.earnedAt = time.Now()
+	}
+	b.exp = exp
+}
+
+// noteLoot 記下打怪掉的裝備與稀有道具；買來的與主人給的不算。
+func (b *companion) noteLoot(it bagItem) {
+	const worthTelling = 500
+	if it.info == nil || it.gift || b.store.shop != nil || time.Since(b.killedAt) > 3*time.Second {
+		return
+	}
+	if it.info.Category == data.CategoryEtcItem && b.crew.book.price[it.info.ItemID] < worthTelling {
+		return
+	}
+	b.loot = append(b.loot, it.info.Name)
+	if !b.share(it, time.Now()) {
+		b.recall("打到" + it.info.Name + " 運氣不錯")
 	}
 }
 
 // seeObject 讀取外觀封包。玩家、怪物、NPC 與地上的道具都用同一種格式。
 func (b *companion) seeObject(r *packet.Reader) {
-	a := actor{at: point{int32(r.ReadH()), int32(r.ReadH())}}
+	a := actor{at: point{int32(r.ReadH()), int32(r.ReadH())}, hp: 100}
 	id := r.ReadD()
 	gfx, status := r.ReadH(), r.ReadC()
 	a.heading = r.ReadC() % 8
@@ -273,43 +520,138 @@ func (b *companion) seeObject(r *packet.Reader) {
 	case id < firstNpcID && a.name == b.charName:
 		b.id, b.at, b.heading, b.gfx, b.weapon, b.haste = id, a.at, a.heading, gfx, status, haste
 		b.brave = flags >> 4
+		b.poisoned = flags&1 != 0
 		b.entered = true
 	case id < firstNpcID:
-		a.player = true
+		a.player, a.dead, a.poisoned = true, status == actionDie, flags&1 != 0
 		b.actors[id] = a
-		if a.name == b.crew.cfg.owner {
-			b.chasing = false
-			b.greet()
+		if b.sight(a) {
+			b.crew.recognize(gfx)
+			b.welcome()
 		}
 	case id < firstDoorID && status != actionDie:
 		// 商人、警衛的經驗值是 0；寵物、召喚獸與隨從的主人欄位有名字
 		a.monster = exp > 0 && master == ""
+		if a.monster {
+			a.foe = b.crew.book.foe(a.name, gfx, b.mapID, a.level)
+		}
+		if a.monster && a.foe == nil && b.crew.book != nil && b.crew.book.dummyGfx[gfx] {
+			a.monster, a.dummy = false, true
+		}
+		if old, ok := b.actors[id]; ok {
+			a.hp, a.foughtBy, a.foughtAt = old.hp, old.foughtBy, old.foughtAt
+		}
 		b.actors[id] = a
+	case id >= firstGroundID:
+		b.litter[id] = a.at
 	}
+}
+
+// owned 更新主人在畫面上的狀態。
+func (b *companion) owned(change func(*actor)) {
+	for id, a := range b.actors {
+		if a.player && a.name == b.crew.cfg.owner {
+			change(&a)
+			b.actors[id] = a
+		}
+	}
+}
+
+// sight 把主人的位置告訴大家，沒看到主人的機器人才知道去哪裡找；回傳看到的是不是主人。
+func (b *companion) sight(a actor) bool {
+	if !a.player || a.name != b.crew.cfg.owner {
+		return false
+	}
+	b.crew.sighted(place{b.mapID, a.at}, time.Now())
+	return true
+}
+
+// welcome 看到主人出現：約好等他的就跟上，留在原地的問要不要一起走。
+func (b *companion) welcome() {
+	now := time.Now()
+	away := now.Sub(b.ownerLeft)
+	b.chasing = false
+	b.crew.stir(now)
+	b.greet()
+	switch {
+	case b.mode != modeStay || b.ownerLeft.IsZero() && !b.awaiting:
+	case b.awaiting:
+		b.mode, b.awaiting = modeFollow, false
+		if b.crew.claim("met", 1, now) {
+			b.say(time.Second, pick([]string{"你來啦 走吧", "等到你了"}))
+		}
+	case away > 20*time.Second && b.crew.claimFor("back", 1, now, time.Minute):
+		b.say(time.Second, b.offer("你回來啦 要走了嗎", request{order: orderFollow}, true, now))
+	}
+	b.ownerLeft = time.Time{}
+}
+
+// stir 記下主人剛剛有動靜。
+func (c *crew) stir(now time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ownerStir = now
+}
+
+// still 是主人停了多久沒有動靜。
+func (c *crew) still(now time.Time) time.Duration {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.ownerStir.IsZero() { // 還沒見過他
+		return 0
+	}
+	return now.Sub(c.ownerStir)
+}
+
+// sighted 記下主人最後出現的地方。
+func (c *crew) sighted(at place, now time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ownerAt, c.ownerSeen, c.toldBy = at, now, time.Time{}
+}
+
+// whereabouts 是主人最近出現的地方；太久以前的不算。
+func (c *crew) whereabouts(now time.Time) (place, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if now.Sub(c.ownerSeen) >= 10*time.Minute && now.Before(c.toldBy) {
+		return c.toldAt, true // 他說過自己在哪
+	}
+	return c.ownerAt, now.Sub(c.ownerSeen) < 10*time.Minute
 }
 
 // firstDoorID 以上是門、地面魔法與地上的道具。
 const firstDoorID = 300_000_000
 
 func (b *companion) loseObject(id int32) {
-	if a := b.actors[id]; a.player && a.name == b.crew.cfg.owner && b.mode == modeFollow {
-		// 主人走遠或進了傳送點：往他最後的方向多走一步，才會踩到同一個傳送點
-		b.chasing, b.lostAt = true, a.at.step(a.heading)
+	if a := b.actors[id]; a.player && a.name == b.crew.cfg.owner {
+		b.ownerLeft = time.Now()
+		b.crew.stir(b.ownerLeft)
+		if b.mode == modeFollow {
+			// 主人走遠或進了傳送點：往他最後的方向多走一步，才會踩到同一個傳送點
+			b.chasing, b.lostAt = true, a.at.step(a.heading)
+		}
 	}
 	delete(b.actors, id)
+	delete(b.litter, id)
 }
 
 // seeAttack 決定要不要加入戰鬥：主人打的怪、打主人或打自己的怪。
 func (b *companion) seeAttack(attacker, victim int32) {
+	b.noteFight(attacker, victim)
 	enemy := victim
 	switch {
 	case attacker == b.id:
 		return
 	case b.actors[attacker].name == b.crew.cfg.owner:
-		if b.mode != modeFollow {
+		b.crew.stir(time.Now())
+		if !b.escorting() || b.errand.item != 0 || b.yields(time.Now()) {
 			return
 		}
-	case victim == b.id, b.mode == modeFollow && b.actors[victim].name == b.crew.cfg.owner:
+		b.peaceTill = time.Time{} // 他自己動手了，就是可以打了
+	case b.peaceful(time.Now()), victim != b.id && b.yields(time.Now()):
+		return
+	case victim == b.id, b.escorting() && b.actors[victim].name == b.crew.cfg.owner:
 		enemy = attacker
 	default:
 		return
@@ -319,20 +661,40 @@ func (b *companion) seeAttack(attacker, victim int32) {
 	}
 }
 
+// noteFight 記下誰在打誰。
+func (b *companion) noteFight(attacker, victim int32) {
+	now := time.Now()
+	if a, ok := b.actors[victim]; ok && a.monster && (attacker == b.id || b.actors[attacker].player) {
+		a.foughtBy, a.foughtAt = attacker, now
+		b.actors[victim] = a
+	}
+	mine := victim == b.id
+	if b.actors[attacker].monster && (mine || b.actors[victim].name == b.crew.cfg.owner) {
+		b.foes[attacker] = foe{now, mine}
+	}
+}
+
 func (b *companion) engage(id int32, assisting bool) {
-	b.target, b.assisting, b.targetBy = id, assisting, time.Now().Add(40*time.Second)
+	b.target, b.assisting, b.raiding, b.targetBy = id, assisting, false, time.Now().Add(targetFor)
+	b.chaseBy = time.Now().Add(chaseFor)
 }
 
 func (b *companion) readStatus(r *packet.Reader) {
 	_ = r.ReadD() // 角色編號
 	level := r.ReadC()
-	_ = r.ReadD() // 經驗值
-	for range 6 {
-		_ = r.ReadC()
-	}
+	b.gainExp(int64(r.ReadD()))
+	b.str = int(r.ReadC())
+	b.intel, b.wis = int(r.ReadC()), int(r.ReadC())
+	b.dex = int(r.ReadC())
+	b.con = int(r.ReadC())
+	_ = r.ReadC() // 魅
 	b.hp, b.maxHP, b.mp, b.maxMP = r.ReadD(), r.ReadD(), r.ReadD(), r.ReadD()
+	b.ac = int(int8(r.ReadC()))
+	_ = r.ReadD() // 遊戲時間
+	_ = r.ReadC() // 飽食
+	b.load = r.ReadC()
 	if b.level > 0 && level > b.level {
-		b.say(time.Second, pick(linesLevelUp))
+		b.say(time.Second, fmt.Sprintf(pick(linesLevelUp), level))
 	}
 	b.level = level
 }
@@ -343,11 +705,25 @@ func readItem(r *packet.Reader) bagItem {
 	it.use = r.ReadC()
 	_ = r.ReadC()
 	it.gfx = r.ReadH()
-	_ = r.ReadC()
+	it.bless = r.ReadC()
 	it.count = r.ReadD()
 	_ = r.ReadC()
 	it.rename(r.ReadS())
 	return it
+}
+
+// blessedShift 是祝福道具與普通道具的編號差距；兩種的名稱與圖示完全一樣。
+const blessedShift = 100_000
+
+// kind 是道具的種類。祝福的用起來一樣或更好，當成同一種；詛咒的不行，強化卷軸用了反而會變差。
+func (it bagItem) kind() int32 {
+	if it.info == nil {
+		return 0
+	}
+	if id := it.info.ItemID; id > blessedShift && id < 2*blessedShift && it.info.Bless == 0 {
+		return id - blessedShift
+	}
+	return it.info.ItemID
 }
 
 // rename 更新顯示名稱；強化等級與有沒有穿著都寫在名稱裡。
@@ -362,6 +738,9 @@ func (b *companion) renameItem(id int32, name string) int {
 	i := slices.IndexFunc(b.bag, func(it bagItem) bool { return it.id == id })
 	if i >= 0 {
 		b.bag[i].rename(name)
+		if b.bag[i].equipped {
+			delete(b.tried, id) // 穿上了，換下來之後還可以再穿
+		}
 	}
 	return i
 }

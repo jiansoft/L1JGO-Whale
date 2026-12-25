@@ -247,9 +247,7 @@ func (s *CompanionAISystem) hitNpc(c *companion, npc *world.NpcInfo, damage int3
 	npc.Dead = true
 	ws.NpcDied(npc)
 	npc.DeleteTimer = 50
-	if npc.RespawnDelay > 0 {
-		npc.RespawnTimer = npc.RespawnDelay * 5
-	}
+	npc.ScheduleRespawn()
 	ClearHateList(npc)
 	for _, viewer := range nearby {
 		handler.SendActionGfx(viewer.Session, npc.ID, actionDie)

@@ -18,6 +18,20 @@ var testBook = sync.OnceValues(func() (*handbook, error) {
 	return loadHandbook()
 })
 
+// testTerrain 是真的地形。讀取要一點時間，只有測試走路與挑練功點時才用。
+var testTerrain = sync.OnceValues(func() (*data.MapDataTable, error) {
+	return data.LoadMapData("../../data/yaml/map_list.yaml", "../../map")
+})
+
+func (b *companion) onTerrain(t *testing.T) {
+	t.Helper()
+	maps, err := testTerrain()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.crew.maps = maps
+}
+
 // growingCompanion 是帶著遊戲資料、站在新手村商人佛朗旁邊的機器人。
 func growingCompanion(t *testing.T, class int, level byte) *companion {
 	t.Helper()
@@ -44,7 +58,7 @@ func (b *companion) give(t *testing.T, id, itemID, count int32, suffix string) {
 	w.WriteC(1)
 	w.WriteC(0)
 	w.WriteH(uint16(info.InvGfx))
-	w.WriteC(1)
+	w.WriteC(byte(info.Bless))
 	w.WriteD(count)
 	w.WriteC(0)
 	w.WriteS(info.Name + suffix)
@@ -67,11 +81,11 @@ func TestIdentifyItems(t *testing.T) {
 	b := growingCompanion(t, 1, 5)
 	potion := b.crew.book.items.Get(healPotionID)
 	for _, name := range []string{"治癒藥水", "治癒藥水 (20)", "+3 治癒藥水 (2)"} {
-		if got := b.crew.book.identify(name, uint16(potion.InvGfx)); got == nil || got.Name != potion.Name {
+		if got := b.crew.book.identify(name, uint16(potion.InvGfx), 1); got == nil || got.Name != potion.Name {
 			t.Errorf("%q 認成 %v", name, got)
 		}
 	}
-	if got := b.crew.book.identify("沒有這種東西", 1); got != nil {
+	if got := b.crew.book.identify("沒有這種東西", 1, 1); got != nil {
 		t.Errorf("認出不存在的道具 %v", got)
 	}
 	if level, rest := splitEnchant("-1 長劍"); level != -1 || rest != "長劍" {
@@ -100,15 +114,56 @@ func TestBuysPotionsThenGear(t *testing.T) {
 		t.Fatalf("第一筆應該買 %d 瓶水：npc %d 種類 %d 筆數 %d 商品 %d 數量 %d", potionsFull, npc, kind, lines, index, count)
 	}
 	b.give(t, 2, healPotionID, potionsFull, " (20)")
-	pkt, _, ok = b.shopping(now, shopRange)
-	if !ok || pkt == nil {
-		t.Fatal("有錢卻沒有買裝備")
+	for id := int32(3); id < 10; id++ { // 補給品買齊之後才買裝備
+		pkt, _, ok = b.shopping(now, shopRange)
+		if !ok || pkt == nil {
+			t.Fatal("有錢卻沒有買裝備")
+		}
+		r = packet.NewReader(pkt.RawBytes())
+		_, _, _ = r.ReadD(), r.ReadC(), r.ReadH()
+		info := b.crew.book.items.Get(b.store.shop.SellingItems[r.ReadD()].ItemID)
+		if info.Category != data.CategoryEtcItem {
+			if !usable(info, b.class, b.level) || b.gain(info, 0) <= 0 {
+				t.Errorf("買了用不到的 %s", info.Name)
+			}
+			return
+		}
+		b.give(t, id, info.ItemID, r.ReadD(), "")
 	}
-	r = packet.NewReader(pkt.RawBytes())
-	_, _, _ = r.ReadD(), r.ReadC(), r.ReadH()
-	info := b.crew.book.items.Get(b.store.shop.SellingItems[r.ReadD()].ItemID)
-	if !usable(info, b.class, b.level) || b.gain(info, 0) <= 0 {
-		t.Errorf("買了用不到的 %s", info.Name)
+	t.Error("一直買補給品，沒有買裝備")
+}
+
+// 鋼爪與雙刀的特殊效果要算進去，黑暗妖精才不會一直拿新手的單手劍。
+func TestDarkElfPrefersHisOwnWeapons(t *testing.T) {
+	const sword, claw, twin = 35, 156, 73
+	b := growingCompanion(t, classDarkElf, 9)
+	b.str, b.dex = 16, 15
+	b.give(t, 1, sword, 1, " ($9)")
+	for _, id := range []int32{claw, twin} {
+		if info := b.crew.book.items.Get(id); b.gain(info, 0) <= 0 {
+			t.Errorf("%s 每秒 %.1f，單手劍 %.1f，應該要換", info.Name, b.force(info, 0), b.force(b.crew.book.items.Get(sword), 0))
+		}
+	}
+	if b.gain(b.crew.book.items.Get(147), 0) > 0 {
+		t.Error("黑暗妖精不能拿象牙塔斧頭")
+	}
+}
+
+// 去買水的路上先去治療或打怪，忙完要接著去買，不能當作已經逛過了。
+func TestResumesShoppingAfterDetour(t *testing.T) {
+	b := growingCompanion(t, classKnight, 8)
+	b.onTerrain(t)
+	b.at = point{32640, 32900}
+	b.give(t, 1, adenaID, 5000, " (5000)")
+	now := time.Now()
+	if _, _, ok := b.shopping(now, shopRange); !ok || b.trip.why != whyShop {
+		t.Fatalf("沒水了應該去買，卻在 %q", b.trip.why)
+	}
+	b.trip = journey{why: whyTreat}
+	b.shopping(now, shopRange)
+	b.trip = journey{}
+	if _, _, ok := b.shopping(now.Add(10*time.Second), shopRange); !ok || b.trip.why != whyShop {
+		t.Errorf("治療完應該接著去買水，卻在 %q，下次要等 %v", b.trip.why, b.nextShop.Sub(now))
 	}
 }
 
@@ -179,12 +234,8 @@ func TestLearnsAndCastsSpells(t *testing.T) {
 		}
 		b.observe(w.Bytes())
 	}
-	if !learned[1] || !learned[6] || learned[19] {
-		t.Errorf("10 級法師學了 %v", learned)
-	}
-
-	if s := b.bestAttack(); s == nil || s.SkillID == 4 {
-		t.Errorf("有更強的魔法卻選了 %v", s)
+	if !learned[1] || !learned[15] && !learned[16] || learned[4] || learned[10] || learned[19] {
+		t.Errorf("10 級法師應該學補血與 2 級的攻擊魔法，不買比較弱的，卻學了 %v", learned)
 	}
 	if pkt := b.support(now); pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_USE_SPELL {
 		t.Error("沒有替自己放輔助魔法")
@@ -263,21 +314,6 @@ func TestEnchantsOnlyToSafeLevel(t *testing.T) {
 	}
 }
 
-func TestHuntsFarAwayMonsters(t *testing.T) {
-	b := growingCompanion(t, 1, 1)
-	start := b.at
-	b.goal = b.huntGoal()
-	if d := start.distance(b.goal); d <= walkRange || d > huntTravel {
-		t.Fatalf("新手村的練功點在 40 格外，卻挑了 %v（距離 %d）", b.goal, d)
-	}
-	if got := waypoint(point{100, 100}, point{200, 0}); got != (point{135, 65}) {
-		t.Errorf("往 100 格外走時先到 %v", got)
-	}
-	if got := waypoint(point{100, 100}, point{110, 100}); got != (point{110, 100}) {
-		t.Errorf("近的地方應該直接走過去，卻是 %v", got)
-	}
-}
-
 func TestBeginnerHuntsWeakMonsters(t *testing.T) {
 	b := testCompanion(t, "甲", nil)
 	b.level = 1
@@ -288,5 +324,105 @@ func TestBeginnerHuntsWeakMonsters(t *testing.T) {
 	b.hp = 30
 	if _, ok := b.prey(time.Now()); ok {
 		t.Error("血少時不該找比自己強的怪")
+	}
+}
+
+// 商人不一定站在資料寫的那一格，要走到他本人旁邊才買得到；人不在就換別家。
+func TestWalksUpToTheShopkeeper(t *testing.T) {
+	visit := func(present bool) (b *companion, shopkeeper point, bought bool) {
+		b = growingCompanion(t, classKnight, 8)
+		b.onTerrain(t)
+		b.at = point{32640, 32900}
+		b.give(t, 1, adenaID, 5000, " (5000)")
+		now := time.Now()
+		b.shopping(now, shopRange)
+		first := b.store.place
+		shopkeeper = first.at
+		for d := int32(5); present && d > 0; d-- { // 站在幾格外走得到的地方
+			if at := (point{first.at.x + d, first.at.y}); b.crew.maps.IsPassablePoint(b.mapID, at.x, at.y) {
+				shopkeeper = at
+				break
+			}
+		}
+		if present {
+			b.actors[300] = actor{name: b.store.nameID + "#70000", at: shopkeeper}
+		}
+		for range 300 {
+			pkt, _, ok := b.shopping(now, shopRange)
+			if !ok {
+				break
+			}
+			if pkt != nil && pkt.RawBytes()[0] == packet.C_OPCODE_BUY_SELL {
+				return b, shopkeeper, true
+			}
+		}
+		if !present && !b.noWay[first].After(now) {
+			t.Error("沒看到商人，應該先換別家")
+		}
+		return b, shopkeeper, false
+	}
+	if b, shopkeeper, bought := visit(true); !bought || b.at.distance(shopkeeper) > dealRange {
+		t.Errorf("商人在 %v，機器人停在 %v，買到 %v", shopkeeper, b.at, bought)
+	}
+	if _, _, bought := visit(false); bought {
+		t.Error("商人不在還買得到東西")
+	}
+}
+
+// 祝福、普通、詛咒的道具名稱與圖示都一樣，要看祝福狀態才分得出來。
+func TestTellsBlessedItemsApart(t *testing.T) {
+	b := growingCompanion(t, classKnight, 15)
+	scroll := b.crew.book.items.Get(weaponScrollID)
+	const holy, cursed = 140087, 240087
+	for bless, want := range map[byte]int32{0: holy, 1: weaponScrollID, 2: cursed, 3: weaponScrollID, 128: holy, 129: weaponScrollID} {
+		if got := b.crew.book.identify(scroll.Name, uint16(scroll.InvGfx), bless); got == nil || got.ItemID != want {
+			t.Errorf("祝福狀態 %d 認成 %v，應該是 %d", bless, got, want)
+		}
+	}
+	b.give(t, 900, holy, 2, " (2)")
+	b.give(t, 901, cursed, 1, "")
+	if n := b.count(weaponScrollID); n != 2 || b.find(weaponScrollID) != 900 {
+		t.Errorf("祝福的可以當普通的用，詛咒的不行：算成 %d 張，找到 %d", n, b.find(weaponScrollID))
+	}
+}
+
+// 祝福的強化卷軸沒有商人收購，再窮也自己用掉；詛咒的會讓裝備變差，不能用。
+func TestUsesBlessedScrollItself(t *testing.T) {
+	b, _ := squadOf(t)
+	now := time.Now()
+	b.bag = nil
+	b.give(t, 900, 4, 1, " ($9)") // 沒強化過的武器
+	b.give(t, 901, 240087, 1, "")
+	if b.enchant(now) != nil {
+		t.Fatal("詛咒的強化卷軸不能用")
+	}
+	b.give(t, 902, 140087, 1, "")
+	if !b.pawns() || b.treasure() != 0 {
+		t.Errorf("沒有人收購，不用特地去賣：窮 %v，要賣 %d", b.pawns(), b.treasure())
+	}
+	pkt := b.enchant(now.Add(time.Minute))
+	if pkt == nil {
+		t.Fatal("賣不掉的祝福卷軸應該自己用")
+	}
+	if r := packet.NewReader(pkt.RawBytes()); r.ReadD() != 902 || r.ReadD() != 900 {
+		t.Error("應該用祝福的卷軸強化手上的武器")
+	}
+}
+
+// 編隊時身上一定要有回家的卷軸：走散了才回得了村，也才不會害整隊用走的。
+func TestCarriesHomeScroll(t *testing.T) {
+	b, _ := squadOf(t)
+	b.give(t, 1, adenaID, 1000, "")
+	if n := b.wanted(homeScrollID, nil); n != 2 {
+		t.Errorf("沒有卷軸，應該買 2 張，卻是 %d", n)
+	}
+	b.give(t, 2, ivoryHomeID, 1, "")
+	if n := b.wanted(homeScrollID, nil); n != 0 {
+		t.Errorf("象牙塔的也能用，不必再買，卻要買 %d 張", n)
+	}
+	b.crew.cfg.goal = 0 // 陪著主人時，錢夠多才買
+	b.bag = b.bag[:len(b.bag)-1]
+	if n := b.wanted(homeScrollID, nil); n != 0 {
+		t.Errorf("沒有編隊又沒什麼錢，先不買，卻要買 %d 張", n)
 	}
 }
