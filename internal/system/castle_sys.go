@@ -475,6 +475,20 @@ func (s *CastleSystem) teleportNonClanPlayers(castleID int32, ci *handler.Castle
 	})
 }
 
+// LoginExit 攻城時在城堡範圍內上線、又不是城主血盟的人，改從城堡外開始（Java: C_LoginToServer）。
+func (s *CastleSystem) LoginExit(clanID, x, y int32, mapID int16) (exitX, exitY int32, exitMap int16, ok bool) {
+	if s.deps.Castles == nil {
+		return 0, 0, 0, false
+	}
+	for castleID, ci := range s.castles {
+		if s.IsWarNow(castleID) && (clanID == 0 || clanID != ci.OwnerClanID) && s.CheckInWarArea(castleID, x, y, mapID) {
+			exitX, exitY, exitMap = s.returnPoint(s.deps.Castles.Get(castleID))
+			return exitX, exitY, exitMap, true
+		}
+	}
+	return 0, 0, 0, false
+}
+
 // returnPoint 隨機挑一個離開城堡後的落點。
 func (s *CastleSystem) returnPoint(castle *data.CastleConfig) (x, y int32, mapID int16) {
 	if len(castle.Getback) == 0 {

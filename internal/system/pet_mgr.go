@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -199,14 +200,29 @@ func (s *PetSystem) HandlePetAction(sess *net.Session, player *world.PlayerInfo,
 	}
 }
 
-// HandlePetNameChange 處理寵物改名。
+const (
+	msgPetLevelUp    = 320 // %0 升級了。
+	msgNameDecided   = 326 // 一旦你已決定就不能再變更。
+	msgNameTaken     = 327 // 同樣的名稱已經存在。
+	petNameMaxLength = 16
+)
+
+// HandlePetNameChange 處理寵物改名：只能改一次，不能和別的寵物同名（Java: C_Attr.renamePet）。
 func (s *PetSystem) HandlePetNameChange(sess *net.Session, player *world.PlayerInfo, petID int32, newName string) {
 	pet := s.deps.World.GetPet(petID)
 	if pet == nil || pet.OwnerCharID != player.CharID {
 		return
 	}
 	newName = strings.TrimSpace(newName)
-	if newName == "" || len(newName) > 16 {
+	if newName == "" || utf8.RuneCountInString(newName) > petNameMaxLength {
+		return
+	}
+	if s.petNameTaken(newName) {
+		handler.SendServerMessage(sess, msgNameTaken)
+		return
+	}
+	if !s.hasDefaultName(pet) {
+		handler.SendServerMessage(sess, msgNameDecided)
 		return
 	}
 	pet.Name = newName
@@ -218,6 +234,28 @@ func (s *PetSystem) HandlePetNameChange(sess *net.Session, player *world.PlayerI
 		isOwner := viewer.CharID == player.CharID
 		handler.SendPetPack(viewer.Session, pet, isOwner, player.Name)
 	}
+}
+
+// hasDefaultName 回報寵物是不是還沒取過名字。
+func (s *PetSystem) hasDefaultName(pet *world.PetInfo) bool {
+	tmpl, petType := s.deps.Npcs.Get(pet.NpcID), s.deps.PetTypes.Get(pet.NpcID)
+	return tmpl != nil && strings.EqualFold(pet.Name, tmpl.Name) || petType != nil && strings.EqualFold(pet.Name, petType.Name)
+}
+
+// petNameTaken 回報有沒有寵物叫這個名字，包括還沒存檔的；查不到資料庫時當成有，免得重複。
+func (s *PetSystem) petNameTaken(name string) (taken bool) {
+	s.deps.World.AllPets(func(p *world.PetInfo) { taken = taken || strings.EqualFold(p.Name, name) })
+	if taken || s.deps.PetRepo == nil {
+		return taken
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	taken, err := s.deps.PetRepo.NameExists(ctx, name)
+	if err != nil {
+		s.deps.Log.Error("查詢寵物名稱失敗", zap.Error(err))
+		return true
+	}
+	return taken
 }
 
 // changePetStatus 變更寵物 AI 狀態（含等級檢查）。
@@ -352,6 +390,7 @@ func (s *PetSystem) AddPetExp(pet *world.PetInfo, expGain int32) {
 	}
 	pet.Exp += expGain
 
+	before := pet.Level
 	maxLevel := int16(50) // Java: 寵物最高 50 級
 	for {
 		nextLevelExp := int32(s.deps.Scripting.ExpForLevel(int(pet.Level) + 1))
@@ -370,6 +409,9 @@ func (s *PetSystem) AddPetExp(pet *world.PetInfo, expGain int32) {
 		pet.MP = pet.MaxMP
 	}
 	pet.Dirty = true
+	if owner := s.deps.World.GetByCharID(pet.OwnerCharID); owner != nil && pet.Level > before {
+		handler.SendServerMessageArgs(owner.Session, msgPetLevelUp, pet.Name)
+	}
 }
 
 // PetExpPercent 計算寵物經驗百分比（0-100）。
@@ -805,6 +847,9 @@ func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *
 	pet.Level = 1
 	pet.Exp = 0
 	pet.ItemObjID = newCollar.ObjectID
+	if s.hasDefaultName(pet) { // 沒取過名字的換成新的種類，之後才能取名
+		pet.Name = newTmpl.Name
+	}
 	pet.UseTemplate(newTmpl, s.deps.SprTable)
 	pet.Dirty = true
 

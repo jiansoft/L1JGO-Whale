@@ -12,6 +12,8 @@ import (
 	"go.uber.org/zap"
 )
 
+const msgCannotPlaceHere = 539 // 你無法將它放在這。
+
 // ItemGroundSystem 實作 handler.ItemGroundManager。
 type ItemGroundSystem struct {
 	deps *handler.Deps
@@ -104,6 +106,10 @@ func (s *ItemGroundSystem) DestroyItem(sess *net.Session, player *world.PlayerIn
 
 // DropItem 將物品掉落至地面。
 func (s *ItemGroundSystem) DropItem(sess *net.Session, player *world.PlayerInfo, objectID, count int32) {
+	if player.MapID >= mapFirstInn && player.MapID <= mapLastInn {
+		handler.SendServerMessage(sess, msgCannotPlaceHere)
+		return
+	}
 	item := player.Inv.FindByObjectID(objectID)
 	if item == nil {
 		return

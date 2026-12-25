@@ -22,6 +22,8 @@ func HandleQueryBuddy(sess *net.Session, _ *packet.Reader, deps *Deps) {
 	sendBuddyList(sess, player, deps)
 }
 
+const msgBuddyExists = 1052 // %0 已經登錄了。
+
 // HandleAddBuddy processes C_ADD_BUDDY (opcode 207) — add a buddy.
 // Java: C_AddBuddy.java → validates name, inserts into DB + memory.
 func HandleAddBuddy(sess *net.Session, r *packet.Reader, deps *Deps) {
@@ -43,7 +45,8 @@ func HandleAddBuddy(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// Check if already in buddy list
 	for _, b := range player.Buddies {
 		if strings.EqualFold(b.Name, name) {
-			return // duplicate
+			SendServerMessageArgs(sess, msgBuddyExists, b.Name)
+			return
 		}
 	}
 

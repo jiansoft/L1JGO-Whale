@@ -104,12 +104,7 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 
 	hurtPlayer(s.deps, target, int32(damage))
 	if target.HP <= 0 {
-		// 守衛擊殺：PK count -1 + 清除通緝（Java L1PcInstance:7393）
-		if npc.Impl == "L1Guard" && target.PKCount > 0 {
-			target.PKCount--
-			target.WantedTicks = 0
-		}
-		s.deps.Death.KillPlayer(target, npc.Name)
+		killedByNpc(s.deps, target, npc)
 		npc.AggroTarget = 0
 		return
 	}
@@ -155,12 +150,7 @@ func (s *NpcAISystem) npcRangedAttack(npc *world.NpcInfo, target *world.PlayerIn
 
 	hurtPlayer(s.deps, target, int32(damage))
 	if target.HP <= 0 {
-		// 守衛擊殺：PK count -1 + 清除通緝（Java L1PcInstance:7393）
-		if npc.Impl == "L1Guard" && target.PKCount > 0 {
-			target.PKCount--
-			target.WantedTicks = 0
-		}
-		s.deps.Death.KillPlayer(target, npc.Name)
+		killedByNpc(s.deps, target, npc)
 		npc.AggroTarget = 0
 		return
 	}
@@ -273,7 +263,7 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 
 			hurtPlayer(s.deps, target, int32(damage))
 			if target.HP <= 0 {
-				s.deps.Death.KillPlayer(target, npc.Name)
+				killedByNpc(s.deps, target, npc)
 				npc.AggroTarget = 0
 				return true
 			}
@@ -361,7 +351,7 @@ func (s *NpcAISystem) npcAreaMagic(npc *world.NpcInfo, skill *data.SkillInfo, le
 			sendHPUpdate(p.Session, p.HP, p.MaxHP)
 			continue
 		}
-		s.deps.Death.KillPlayer(p, npc.Name)
+		killedByNpc(s.deps, p, npc)
 		if p.SessionID == npc.AggroTarget {
 			npc.AggroTarget = 0
 		}

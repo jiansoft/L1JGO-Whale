@@ -58,6 +58,14 @@ func newSiege(t *testing.T) *siege {
 	return s
 }
 
+// declare 讓攻方盟主先走到城外再宣戰，然後回到原地；城堡範圍內有盟員就不能宣戰。
+func (s *siege) declare() {
+	x, y, mapID := s.attacker.X, s.attacker.Y, s.attacker.MapID
+	s.attacker.X, s.attacker.Y, s.attacker.MapID = 32600, 32800, 0
+	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
+	s.attacker.X, s.attacker.Y, s.attacker.MapID = x, y, mapID
+}
+
 func (s *siege) sess(p *world.PlayerInfo) *l1net.Session { return p.Session }
 
 func (s *siege) countNpc(npcID int32) (n int) {
@@ -214,7 +222,7 @@ func TestSiegeScheduleCrownAndTransfer(t *testing.T) {
 	if click() != s.blue.ClanID {
 		t.Fatal("未宣戰或條件不符時不可佔領")
 	}
-	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
+	s.declare()
 	if click() != s.red.ClanID {
 		t.Fatal("宣戰後點擊王冠應佔領城堡")
 	}

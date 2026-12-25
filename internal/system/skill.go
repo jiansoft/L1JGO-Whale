@@ -13,6 +13,11 @@ import (
 	"go.uber.org/zap"
 )
 
+const (
+	disintegrateLawful = 500 // 施放究極光裂術要的正義值
+	msgNeedAlignment   = 352 // 若要使用這個法術，屬性必須成為 %0。
+)
+
 // 技能相關訊息 ID
 const (
 	skillMsgNotEnoughMP uint16 = 278 // "因魔力不足而無法使用魔法。"
@@ -352,6 +357,11 @@ func (s *SkillSystem) processSkill(req handler.SkillRequest) {
 
 	// 檢查是否已學會此法術
 	if !s.playerKnowsSpell(player, skillID) {
+		return
+	}
+
+	if skillID == 77 && player.Lawful < disintegrateLawful { // 究極光裂術
+		handler.SendServerMessageArgs(sess, msgNeedAlignment, "$967")
 		return
 	}
 

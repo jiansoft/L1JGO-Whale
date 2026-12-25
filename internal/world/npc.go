@@ -159,6 +159,7 @@ type NpcInfo struct {
 	LifeTicks          int  // 召喚的怪物剩餘時間，0 代表不會自己消失
 	DeleteTimer        int  // ticks until S_RemoveObject is sent (Java: NPC_DELETION_TIME, default 10s = 50 ticks)
 	RespawnTimer       int  // ticks remaining until respawn
+	Provoked           bool // 已經有人動手打過，第一擊的額外仇恨只給一次
 	HiddenStatus       int  // Java L1NpcInstance.HIDDEN_STATUS_*，0=none, 1=sink
 	HiddenActionStatus byte // Java setStatus() for hidden NPC packs; 0 uses the default mapping.
 	KirtasBarrierTicks int  // Java KIRTAS_Timer _barrierTime，以 200ms tick 計數。

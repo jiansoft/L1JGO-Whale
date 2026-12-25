@@ -25,7 +25,8 @@ func TestDarkSpellsCostLawful(t *testing.T) {
 		{"寒冷戰慄", 10, 100, 98},
 		{"木乃伊的詛咒", 33, 100, -400},
 		{"冰雪暴（範圍）", 59, 100, 90},
-		{"究極光裂術", 77, 100, 101},
+		{"究極光裂術", 77, 500, 501},
+		{"究極光裂術（正義值不夠）", 77, 499, 499},
 		{"到底了", 33, -32600, -32767},
 	} {
 		packets, got := cast(tt.skillID, tt.from)
@@ -47,7 +48,7 @@ func TestZombieCostsLawful(t *testing.T) {
 	corpse := d.npc(t, highWolf, duelX+1, duelY+1)
 	corpse.Dead, corpse.DeleteTimer, corpse.Level = true, 100, 1
 	d.cast(d.caster, 41, corpse.ID)
-	if d.caster.Lawful != -10 {
-		t.Errorf("正義值 %d，應為 -10", d.caster.Lawful)
+	if d.caster.Lawful != disintegrateLawful-10 {
+		t.Errorf("正義值 %d，應少 10", d.caster.Lawful)
 	}
 }

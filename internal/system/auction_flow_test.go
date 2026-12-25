@@ -108,7 +108,12 @@ func TestAuctionSettlement(t *testing.T) {
 			t.Fatal("未到期不可結算")
 		}
 		s.GetEntry(flowHouse).Deadline = past
+		drainSkillTestPackets(seller.Session)
+		drainSkillTestPackets(buyer.Session)
 		settle(s)
+		if !hasServerMessage(drainSkillTestPackets(seller.Session), msgAuctionSold) || !hasServerMessage(drainSkillTestPackets(buyer.Session), msgAuctionWon) {
+			t.Error("要通知賣方與得標者")
+		}
 		if total(seller, world.AdenaItemID) != 2701 || buyerClan.HasHouse != flowHouse || sellerClan.HasHouse != 0 {
 			t.Fatalf("賣方金=%d 買方屋=%d 賣方屋=%d", total(seller, world.AdenaItemID), buyerClan.HasHouse, sellerClan.HasHouse)
 		}

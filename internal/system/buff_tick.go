@@ -52,6 +52,8 @@ func (s *BuffTickSystem) Update(_ time.Duration) {
 	})
 }
 
+const msgEnchantFaded = 308 // 你的 %0 失去了光芒。
+
 // tickItemMagicEnchants 遞減裝備魔法附魔計時器。
 // 到期時歸零並重新計算裝備屬性。
 func tickItemMagicEnchants(p *world.PlayerInfo, deps *handler.Deps) {
@@ -64,6 +66,9 @@ func tickItemMagicEnchants(p *world.PlayerInfo, deps *handler.Deps) {
 			continue
 		}
 		changed := tickItemMagicEnchant(item)
+		if changed {
+			handler.SendServerMessageArgs(p.Session, msgEnchantFaded, itemLogName(item))
+		}
 		if changed && item.Equipped {
 			equippedChanged = true
 		}

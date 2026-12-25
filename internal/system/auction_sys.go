@@ -2,6 +2,7 @@ package system
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
@@ -306,6 +307,8 @@ func (s *AuctionSystem) settleWithOwnerAndBidder(ctx context.Context, entry *per
 
 	s.payOwner(ctx, entry.OldOwnerID, entry.OldOwner, refund)
 	s.transferHouse(ctx, entry.HouseID, entry.BidderID)
+	s.tell(entry.OldOwnerID, msgAuctionSold, strconv.FormatInt(refund, 10))
+	s.tell(entry.BidderID, msgAuctionWon, strconv.FormatInt(entry.Price, 10), entry.Bidder)
 
 	s.log.Info("拍賣結標：轉讓",
 		zap.Int32("houseID", entry.HouseID),
@@ -324,6 +327,7 @@ func (s *AuctionSystem) settleNewOwner(ctx context.Context, entry *persist.Aucti
 		return
 	}
 	delete(s.entries, entry.HouseID)
+	s.tell(entry.BidderID, msgAuctionWon, strconv.FormatInt(entry.Price, 10), entry.Bidder)
 
 	s.log.Info("拍賣結標：新屋主",
 		zap.Int32("houseID", entry.HouseID),
@@ -339,10 +343,25 @@ func (s *AuctionSystem) settleCancelAuction(ctx context.Context, entry *persist.
 		return
 	}
 	delete(s.entries, entry.HouseID)
+	s.tell(entry.OldOwnerID, msgAuctionUnsold)
 
 	s.log.Info("拍賣取消：無人出價",
 		zap.Int32("houseID", entry.HouseID),
 		zap.String("原屋主", entry.OldOwner))
+}
+
+// 拍賣結果的通知（Java: AuctionTimeController.endAuction）。
+const (
+	msgAuctionWon    = 524 // 恭喜，你以 %0 金幣得標。
+	msgAuctionSold   = 527 // 你的房子賣掉了，扣掉一成手續費後得到 %0 金幣。
+	msgAuctionUnsold = 528 // 沒有人出價，房子還給你。
+)
+
+// tell 通知在線上的人拍賣結果。
+func (s *AuctionSystem) tell(charID int32, msg uint16, args ...string) {
+	if p := s.ws.GetByCharID(charID); p != nil {
+		handler.SendServerMessageArgs(p.Session, msg, args...)
+	}
 }
 
 // extendDeadline 無屋主+無競標者：延期 1 天。

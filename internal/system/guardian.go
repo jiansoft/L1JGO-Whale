@@ -128,16 +128,16 @@ func guardianRefuse(deps *handler.Deps, player *world.PlayerInfo, itemID int32) 
 	}
 }
 
-// tickGuardianAI 攻擊看得到的非妖精玩家，沒有目標時在附近走動。
+// tickGuardianAI 攻擊看得到的非妖精玩家與殺過同族的妖精，沒有目標時在附近走動。
 // 有目標後和一般怪物用同一套攻擊流程（Java 都是 L1NpcInstance.onTarget），安特才會把闖入者變成妖魔。
 func (s *NpcAISystem) tickGuardianAI(npc *world.NpcInfo) {
 	if npc.AggroTarget == 0 {
 		for _, p := range s.nearbyNpcViewersAt(npc, npc.X, npc.Y, npc.MapID) {
-			if p.ClassType == classElf || p.Dead || p.Invisible || p.AccessLevel >= 200 {
+			if !npcAttacksOnSight(npc, p) || p.Dead || p.AccessLevel >= gmAccessLevel {
 				continue
 			}
 			npc.AggroTarget = p.SessionID
-			s.broadcastGuardianWarning(npc)
+			s.broadcastGuardianWarning(npc, p)
 			break
 		}
 	}
@@ -153,7 +153,11 @@ func (s *NpcAISystem) tickGuardianAI(npc *world.NpcInfo) {
 	}
 }
 
-// broadcastGuardianWarning 大喊警告闖入者。
-func (s *NpcAISystem) broadcastGuardianWarning(npc *world.NpcInfo) {
-	handler.BroadcastToPlayers(s.nearbyNpcViewersAt(npc, npc.X, npc.Y, npc.MapID), buildNpcChatPacket(npc.ID, 2, "$804"))
+// broadcastGuardianWarning 警告闖入者，或殺過同族的妖精。
+func (s *NpcAISystem) broadcastGuardianWarning(npc *world.NpcInfo, target *world.PlayerInfo) {
+	chatType, text := byte(2), "$804" // 妖精以外的人，珍惜生命的話就快點離開。
+	if target.ClassType == classElf {
+		chatType, text = 1, "$815" // 殺害同族的人，要用自己的血償還。
+	}
+	handler.BroadcastToPlayers(s.nearbyNpcViewersAt(npc, npc.X, npc.Y, npc.MapID), buildNpcChatPacket(npc.ID, chatType, text))
 }

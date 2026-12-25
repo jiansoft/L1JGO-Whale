@@ -53,13 +53,22 @@ var npcWeakness = map[int32]int32{
 	81341: itemDestroyMedicine, // 再生之祭壇
 }
 
+// 友好度任務變身後，傷不了同陣營的魔族（Java: L1Character.isAttackMiss）。
+const (
+	nativeDemonFirst, nativeDemonLast int32 = 46068, 46091 // 原生魔族
+	undeadDemonFirst, undeadDemonLast int32 = 46092, 46106 // 不死魔族
+)
+
 // npcImmuneToPlayer 檢查玩家（或玩家的同伴）現在傷不了這個 NPC。
 func npcImmuneToPlayer(player *world.PlayerInfo, npc *world.NpcInfo) bool {
 	if npcNeverHurt(npc) || npcDamageBlockedBySkm0LikeJava(npc) {
 		return true
 	}
-	weakness, ok := npcWeakness[npc.NpcID]
-	return ok && (player == nil || !player.HasBuff(weakness))
+	if weakness, ok := npcWeakness[npc.NpcID]; ok {
+		return player == nil || !player.HasBuff(weakness)
+	}
+	return player != nil && (player.TempCharGfx == gfxYaheeAlly && npc.NpcID >= nativeDemonFirst && npc.NpcID <= nativeDemonLast ||
+		player.TempCharGfx == gfxBalrogAlly && npc.NpcID >= undeadDemonFirst && npc.NpcID <= undeadDemonLast)
 }
 
 // playerDamageToNpc 是玩家對這個 NPC 的最後傷害：傷不了的是 0，

@@ -200,13 +200,24 @@ func TestPetCommandsItemsAndEvolution(t *testing.T) {
 	if f.owner.TempID != pet.ID {
 		t.Error("改名應記住寵物")
 	}
-	f.pets.HandlePetNameChange(sess, f.owner, pet.ID, "  小黑  ")
-	f.pets.HandlePetNameChange(sess, f.owner, pet.ID, "   ")
-	f.pets.HandlePetNameChange(sess, f.owner, pet.ID, "一二三四五六七八九十")
-	f.pets.HandlePetNameChange(sess, f.owner, pet.ID+1, "無")
-	if pet.Name != "小黑" {
-		t.Errorf("寵物名稱 %q", pet.Name)
+	other, _ := f.adopt(t, wildDog)
+	other.Name = "大白"
+	pet.Name = f.deps.Npcs.Get(wildDog).Name
+	for _, c := range []struct{ to, want string }{
+		{"   ", pet.Name},
+		{"一二三四五六七八九十一二三四五六七", pet.Name},
+		{"大白", pet.Name}, // 還沒存檔的寵物也算
+		{"寵物", pet.Name}, // 資料庫裡已經有
+		{"  小黑  ", "小黑"},
+		{"小花", "小黑"}, // 只能改一次
+	} {
+		if f.pets.HandlePetNameChange(sess, f.owner, pet.ID, c.to); pet.Name != c.want {
+			t.Errorf("改名成 %q 後是 %q，應該是 %q", c.to, pet.Name, c.want)
+		}
 	}
+	f.pets.HandlePetNameChange(sess, f.owner, pet.ID+100, "無")
+	f.pets.CollectPet(other, f.owner)
+	f.drain()
 
 	// 藥水：滿血或已加速時不消耗
 	red := give(t, f.deps, f.owner, 40010, 3)

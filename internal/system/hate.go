@@ -16,7 +16,7 @@ func AddHate(npc *world.NpcInfo, sessionID uint64, damage int32) {
 	if npc.HateList == nil {
 		npc.HateList = make(map[uint64]int32)
 	}
-	npc.HateList[sessionID] += damage
+	npc.HateList[sessionID] += damage + firstBlood(npc)
 
 	// 首次受擊或仇恨超過當前目標 → 切換
 	if npc.AggroTarget == 0 {
@@ -30,6 +30,15 @@ func AddHate(npc *world.NpcInfo, sessionID uint64, damage int32) {
 		}
 	}
 	linkMobGroupHateLikeJava(npc, sessionID)
+}
+
+// firstBlood 是第一個動手的人多得到的仇恨：最大血量的十分之一，重生後才會再有（Java: L1NpcInstance.setHate）。
+func firstBlood(npc *world.NpcInfo) int32 {
+	if npc.Provoked {
+		return 0
+	}
+	npc.Provoked = true
+	return npc.MaxHP / 10
 }
 
 func AddPlayerHateLikeJava(ws *world.State, npc *world.NpcInfo, player *world.PlayerInfo, damage int32) {
@@ -137,7 +146,7 @@ func addCompanionHate(npc *world.NpcInfo, ownerID, companionID, damage int32) {
 	if npc.CompanionHate == nil {
 		npc.CompanionHate = make(map[int32]world.CompanionHate)
 	}
-	npc.CompanionHate[companionID] = world.CompanionHate{Owner: ownerID, Hate: npc.CompanionHate[companionID].Hate + damage}
+	npc.CompanionHate[companionID] = world.CompanionHate{Owner: ownerID, Hate: npc.CompanionHate[companionID].Hate + damage + firstBlood(npc)}
 }
 
 // hateWithCompanions 把寵物、召喚獸的仇恨加回主人，分配掉落物時用。

@@ -145,6 +145,7 @@ type PlayerInfo struct {
 	PinkName          bool  // temporary red name (180 seconds after attacking blue player)
 	PinkNameTicks     int   // remaining ticks for pink name timer
 	WantedTicks       int   // >0 = wanted by guards (24h = 432000 ticks at 200ms/tick)
+	ElfWantedTicks    int   // 殺過同族的妖精，守護神會攻擊的剩餘時間
 	FightId           int32 // 0=無決鬥, >0=決鬥對手角色 ID（Java: L1PcInstance.fightId）
 	WarehousePassword int32 // 倉庫密碼（0=未設定, >0=6位數密碼）。從帳號載入。
 	RegenHPAcc        int   // 回血累積的點數，每秒加 RegenPoints 點

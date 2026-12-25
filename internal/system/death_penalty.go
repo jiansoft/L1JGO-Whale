@@ -34,6 +34,20 @@ func (s *DeathSystem) applyDeathPenalty(victim, killer *world.PlayerInfo, pk boo
 	}
 }
 
+const elfWantedTicks = 24 * 60 * 60 * statusTicksPerSec // 殺了同族的妖精，守護神記得 24 小時
+
+// killedByNpc 讓玩家被 NPC 打倒：死在警衛手上多抵一次 PK，死在妖精森林的守護神手上不再被牠們追殺（Java: L1PcInstance.Death）。
+func killedByNpc(deps *handler.Deps, victim *world.PlayerInfo, npc *world.NpcInfo) {
+	switch npc.Impl {
+	case "L1Guard":
+		victim.PKCount = max(0, victim.PKCount-1)
+		victim.WantedTicks = 0
+	case "L1Guardian":
+		victim.ElfWantedTicks = 0
+	}
+	deps.Death.KillPlayer(victim, npc.Name)
+}
+
 // forgivePK 死亡抵掉一次 PK 並解除通緝。
 func forgivePK(victim *world.PlayerInfo) {
 	victim.PKCount = max(0, victim.PKCount-1)
@@ -47,6 +61,9 @@ func (s *DeathSystem) countPK(killer, victim *world.PlayerInfo) {
 		return
 	}
 	killer.WantedTicks = s.deps.Scripting.GetPKTimers().WantedTicks
+	if killer.ClassType == classElf && victim.ClassType == classElf {
+		killer.ElfWantedTicks = elfWantedTicks
+	}
 	counted := killer.Lawful < 30000
 	if counted {
 		killer.PKCount++
