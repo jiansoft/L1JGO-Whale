@@ -107,7 +107,7 @@ func TestDeathForgivesPK(t *testing.T) {
 	} {
 		f.deps.World.UpdatePosition(f.victim.SessionID, f.victim.X, f.victim.Y, tt.mapID, 0)
 		f.victim.Dead, f.victim.PKCount, f.victim.WantedTicks = false, tt.pk, 100
-		f.deps.Death.KillPlayer(f.victim)
+		f.deps.Death.KillPlayer(f.victim, "測試")
 		f.drain()
 		if f.victim.PKCount != tt.wantPK || int32(f.victim.WantedTicks) != tt.wanted {
 			t.Errorf("地圖 %d：PK %d → %d 通緝 %d", tt.mapID, tt.pk, f.victim.PKCount, f.victim.WantedTicks)

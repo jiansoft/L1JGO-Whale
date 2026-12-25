@@ -70,7 +70,11 @@ func TickPlayerPoison(p *world.PlayerInfo, deps *handler.Deps) {
 			hurtPlayer(deps, p, dmg)
 			if p.HP <= 0 {
 				CurePoison(p, deps)
-				deps.Death.KillPlayerBy(p, attacker)
+				if attacker == nil { // 怪物下的毒，或下毒的人已經離線
+					deps.Death.KillPlayer(p, "中毒")
+				} else {
+					deps.Death.KillPlayerBy(p, attacker)
+				}
 				return
 			}
 			handler.SendHpUpdate(p.Session, p)

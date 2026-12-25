@@ -133,6 +133,14 @@ func TestRepositories(t *testing.T) {
 	if got.Level != 11 || got.Exp != 5000 || got.Title != "稱號" || got.X != 30 || got.ExpRes != 1 || !slices.Equal(got.InitialStats, hero.InitialStats) {
 		t.Fatalf("角色=%+v", got)
 	}
+	for _, want := range []bool{true, false} { // 只動指定的角色
+		ok(t, chars.SetOnline(ctx, hero.ID, want))
+		var me, others bool
+		ok(t, db.Pool.QueryRow(ctx, `SELECT bool_or(online_status AND id = $1), bool_or(online_status AND id <> $1) FROM characters`, hero.ID).Scan(&me, &others))
+		if me != want || others {
+			t.Fatalf("角色上線=%v 別人=%v，預期 %v", me, others, want)
+		}
+	}
 	if list := must[[]CharacterRow](t)(chars.LoadByAccount(ctx, "tester")); len(list) != 2 || list[0].ID != hero.ID || !slices.Equal(list[0].InitialStats, hero.InitialStats) || len(list[1].InitialStats) != 0 {
 		t.Fatalf("帳號角色=%d", len(list))
 	}

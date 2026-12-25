@@ -1136,7 +1136,7 @@ func (s *CastleSystem) applyCatapultDamage(target *world.PlayerInfo, npc *world.
 		nearby := s.deps.World.GetNearbyPlayers(target.X, target.Y, target.MapID, target.Session.ID)
 		handler.BroadcastToPlayers(nearby, dmgPkt)
 		if s.deps.Death != nil {
-			s.deps.Death.KillPlayer(target)
+			s.deps.Death.KillPlayer(target, npc.Name)
 		}
 		return
 	}

@@ -136,7 +136,7 @@ func (s *TrapSystem) trapDamage(sess *net.Session, player *world.PlayerInfo, tra
 	}
 	handler.SendHpUpdate(sess, player)
 	if player.HP == 0 && s.deps.Death != nil {
-		s.deps.Death.KillPlayer(player)
+		s.deps.Death.KillPlayer(player, "陷阱")
 	}
 }
 

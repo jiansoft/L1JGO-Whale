@@ -182,6 +182,12 @@ func (r *CharacterRepo) SavePosition(ctx context.Context, name string, x, y int3
 	return err
 }
 
+// SetOnline 記錄角色是不是在遊戲裡（l1j-tw CharacterTable.updateOnlineStatus）；當機殘留的由 BeginOnlineState 清除。
+func (r *CharacterRepo) SetOnline(ctx context.Context, id int32, online bool) error {
+	_, err := r.db.Pool.Exec(ctx, `UPDATE characters SET online_status = $2 WHERE id = $1`, id, online)
+	return err
+}
+
 // SaveCharacter updates all mutable character fields (position, stats, combat, clan).
 func (r *CharacterRepo) SaveCharacter(ctx context.Context, c *CharacterRow) error {
 	_, err := r.db.Pool.Exec(ctx,

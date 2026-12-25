@@ -163,6 +163,11 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	player.ShowID = SceneOn(player, player.MapID, deps) // 在旅館房間裡登入
 	deps.World.AddPlayer(player)
 	deps.ItemFlow.Baseline(player)
+	onlineCtx, cancelOnline := context.WithTimeout(context.Background(), loginDBTimeout)
+	if err := deps.CharRepo.SetOnline(onlineCtx, player.CharID, true); err != nil { // 只是給後台看的紀錄，失敗不擋登入
+		deps.Log.Error("記錄角色上線失敗", zap.String("name", player.Name), zap.Error(err))
+	}
+	cancelOnline()
 
 	// 死亡復活時標記 dirty，確保新位置與 HP 立刻被 batch save 持久化（避免再次崩潰仍卡舊位置）
 	if revivedOnLogin {

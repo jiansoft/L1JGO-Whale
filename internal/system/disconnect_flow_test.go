@@ -56,8 +56,16 @@ func TestDisconnectKeepsSpellsAndDropsExpiredBuffs(t *testing.T) {
 	p.KnownSpells = []int32{4, 26}
 	p.ActiveBuffs = nil
 	give(t, f.deps, p, world.AdenaItemID, 777)
+	if err := f.deps.CharRepo.SetOnline(ctx, p.CharID, true); err != nil {
+		t.Fatal(err)
+	}
 
 	f.in.handleDisconnect(p.Session)
+
+	var online bool
+	if err := f.db.Pool.QueryRow(ctx, "SELECT online_status FROM characters WHERE id = $1", p.CharID).Scan(&online); err != nil || online {
+		t.Errorf("離開後角色要記成離線 online=%v err=%v", online, err)
+	}
 
 	spells, err := f.deps.CharRepo.LoadKnownSpells(ctx, "法師")
 	if err != nil || len(spells) != 2 {

@@ -130,6 +130,10 @@ func TestEnterWorldRestoresEverything(t *testing.T) {
 	if p == nil {
 		t.Fatal("應進入世界")
 	}
+	var online bool
+	if err := db.Pool.QueryRow(ctx, "SELECT online_status FROM characters WHERE id = $1", p.CharID).Scan(&online); err != nil || !online {
+		t.Errorf("進入世界後角色要記成在線 online=%v err=%v", online, err)
+	}
 
 	// 防禦、抗性、魔防要排在其他所有封包（裝備欄位、buff 圖示…）之後，只有遊戲時間可以在它們後面，
 	// 否則客戶端會顯示未計入裝備的值
