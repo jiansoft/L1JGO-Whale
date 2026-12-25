@@ -175,7 +175,7 @@ type fakeResurrectionDeathManager struct {
 	clearTombCalled bool
 }
 
-func (f *fakeResurrectionDeathManager) KillPlayer(_ *world.PlayerInfo) {}
+func (f *fakeResurrectionDeathManager) KillPlayer(*world.PlayerInfo, string) {}
 
 func (f *fakeResurrectionDeathManager) KillPlayerBy(_, _ *world.PlayerInfo) {}
 

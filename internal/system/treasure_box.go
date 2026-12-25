@@ -56,7 +56,7 @@ func (s *ItemUseSystem) OpenTreasureBox(sess *net.Session, player *world.PlayerI
 		}
 	}
 	if deadlyBoxes[box.BoxID] && s.deps.Death != nil {
-		s.deps.Death.KillPlayer(player)
+		s.deps.Death.KillPlayer(player, "寶箱")
 	}
 }
 

@@ -82,8 +82,8 @@ type SkillManager interface {
 
 // DeathManager 處理玩家死亡與重生。由 system.DeathSystem 實作。
 type DeathManager interface {
-	// KillPlayer 處理玩家死亡（動畫、掉落、經驗懲罰、清 buff）。
-	KillPlayer(player *world.PlayerInfo)
+	// KillPlayer 處理玩家死亡（動畫、掉落、經驗懲罰、清 buff）；cause 是死因（怪物名稱、陷阱等），寫進日誌。
+	KillPlayer(player *world.PlayerInfo, cause string)
 	// KillPlayerBy 同 KillPlayer，killer 是造成最後一擊的玩家：會算 PK，也用於安全區、戰鬥區與新手保護的判斷。
 	KillPlayerBy(player, killer *world.PlayerInfo)
 	// KillPlayerByEffect 同 KillPlayerBy，但死於 owner 留下的地面效果，不算 PK。

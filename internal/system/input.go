@@ -460,6 +460,9 @@ func (s *InputSystem) LeaveWorld(sess *net.Session) *world.PlayerInfo {
 				zap.Error(err),
 			)
 		}
+		if err := s.charRepo.SetOnline(ctx, player.CharID, false); err != nil {
+			s.log.Error("記錄角色下線失敗", zap.String("name", player.Name), zap.Error(err))
+		}
 		cancel()
 
 		// Save inventory items to DB

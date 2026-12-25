@@ -78,7 +78,15 @@ func TestSavesSecondLessonForLevelTwelve(t *testing.T) {
 	if !b.unequipped() {
 		t.Error("快 13 級了，該去領了")
 	}
-	b.outfits = uniformTries
+	b.mode, b.weaned, b.mapID, b.at = modeFree, true, rally.mapID, rally.at
+	if !b.squadding() {
+		t.Error("沒有卷軸可以回隱藏之谷，應該繼續跟隊伍練功")
+	}
+	b.give(t, 980, valleyScrollID, 1, "")
+	if b.squadding() {
+		t.Error("有卷軸就該回去領了")
+	}
+	b.mapID, b.outfits = beginnerMap, uniformTries
 	if b.unequipped() {
 		t.Error("去過了")
 	}

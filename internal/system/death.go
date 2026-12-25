@@ -22,23 +22,31 @@ const tombEffectDurationTicks = 300 * groundEffectTickSec
 
 // ==================== 玩家死亡 ====================
 
-// KillPlayer implements handler.DeathManager — 處理非玩家造成的死亡。
-func (s *DeathSystem) KillPlayer(player *world.PlayerInfo) {
-	s.kill(player, nil, false)
+// KillPlayer implements handler.DeathManager — 處理非玩家造成的死亡；cause 是死因，只寫進日誌。
+func (s *DeathSystem) KillPlayer(player *world.PlayerInfo, cause string) {
+	s.kill(player, nil, false, cause)
 }
 
 // KillPlayerBy implements handler.DeathManager — 處理玩家死亡；killer 為最後一擊的玩家，沒有則為 nil。
 func (s *DeathSystem) KillPlayerBy(player, killer *world.PlayerInfo) {
-	s.kill(player, killer, true)
+	s.kill(player, killer, true, "玩家 "+killerName(killer))
 }
 
 // KillPlayerByEffect implements handler.DeathManager — 火牢、立方等地面效果造成的死亡。
 // 不算施放者 PK，否則別人故意走進來就能害人（Java: 兇手是 L1EffectInstance）。
 func (s *DeathSystem) KillPlayerByEffect(player, owner *world.PlayerInfo) {
-	s.kill(player, owner, false)
+	s.kill(player, owner, false, "寵物、召喚獸或地面效果，主人是 "+killerName(owner))
 }
 
-func (s *DeathSystem) kill(player, killer *world.PlayerInfo, pk bool) {
+// killerName 是寫進日誌的名字；打死人之後可能已經離線。
+func killerName(killer *world.PlayerInfo) string {
+	if killer == nil {
+		return "不明"
+	}
+	return killer.Name
+}
+
+func (s *DeathSystem) kill(player, killer *world.PlayerInfo, pk bool, cause string) {
 	if player.Dead {
 		return
 	}
@@ -105,7 +113,7 @@ func (s *DeathSystem) kill(player, killer *world.PlayerInfo, pk bool) {
 		})
 	}
 
-	s.deps.Log.Info(fmt.Sprintf("玩家死亡  角色=%s  x=%d  y=%d", player.Name, player.X, player.Y))
+	s.deps.Log.Info(fmt.Sprintf("玩家死亡  角色=%s  x=%d  y=%d  地圖=%d  死因=%s", player.Name, player.X, player.Y, player.MapID, cause))
 }
 
 // ==================== 死亡重生 ====================

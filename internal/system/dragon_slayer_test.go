@@ -457,7 +457,7 @@ func TestDragonBloodstain(t *testing.T) {
 	}
 
 	f.deps.Skill.CancelAllBuffs(p)
-	f.deps.Death.KillPlayer(p)
+	f.deps.Death.KillPlayer(p, "測試")
 	if !p.HasBuff(bloodstainAntharas) || !p.HasBuff(bloodstainFafurion) {
 		t.Error("相消術與死亡都不應解除血痕")
 	}

@@ -854,7 +854,7 @@ func run() (runErr error) {
 	regenSys.SetEnvDrain(func(mapID int16) bool {
 		info := mapDataTable.GetInfo(mapID)
 		return info != nil && info.Underwater
-	}, deathSys.KillPlayer)
+	}, func(p *world.PlayerInfo) { deathSys.KillPlayer(p, "環境傷害（水中等）") })
 	runner.Register(regenSys)
 	runner.Register(system.NewWeatherSystem(worldState, cfg.World))
 	runner.Register(system.NewLightSpawnSystem(worldState, lightSpawnList, npcTable, log))

@@ -134,7 +134,7 @@ func applyPlayerHealDeltaLikeJava(deps *handler.Deps, target *world.PlayerInfo, 
 	if target.HP <= 0 {
 		target.HP = 0
 		if deps != nil && deps.Death != nil {
-			deps.Death.KillPlayer(target)
+			deps.Death.KillPlayer(target, "治癒變成傷害")
 			return true
 		}
 	}

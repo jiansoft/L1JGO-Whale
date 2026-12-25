@@ -18,7 +18,7 @@ func TestDeathTombKillPlayerDoesNotSpawnTombByDefaultFor38Client(t *testing.T) {
 	ws.AddPlayer(player)
 
 	death := NewDeathSystem(newDeathTombDeps(t, ws, false))
-	death.KillPlayer(player)
+	death.KillPlayer(player, "測試")
 
 	if player.TombEffectID != 0 {
 		t.Fatalf("3.80C 原生客戶端沒有墓碑圖檔，預設不應生成墓碑，TombEffectID=%d", player.TombEffectID)
@@ -34,7 +34,7 @@ func TestDeathTombKillPlayerSpawnsYiweiTombWhenAssetEnabled(t *testing.T) {
 	ws.AddPlayer(player)
 
 	death := NewDeathSystem(newDeathTombDeps(t, ws, true))
-	death.KillPlayer(player)
+	death.KillPlayer(player, "測試")
 
 	if player.TombEffectID == 0 {
 		t.Fatal("玩家死亡後應記錄對應墓碑物件 ID")

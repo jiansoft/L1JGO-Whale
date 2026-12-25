@@ -115,7 +115,7 @@ func TestKillPlayerSetsExpRecovery(t *testing.T) {
 	victim.Exp = 140_000_000
 	ws.AddPlayer(victim)
 
-	NewDeathSystem(deps).KillPlayer(victim)
+	NewDeathSystem(deps).KillPlayer(victim, "測試")
 
 	if victim.Exp >= 140_000_000 {
 		t.Fatalf("一般區死亡應扣經驗 Exp=%d", victim.Exp)
@@ -133,7 +133,7 @@ func TestDeathInCastleWarKeepsExp(t *testing.T) {
 	victim.Exp = 140_000_000
 	ws.AddPlayer(victim)
 
-	NewDeathSystem(deps).KillPlayer(victim)
+	NewDeathSystem(deps).KillPlayer(victim, "測試")
 
 	if victim.Exp != 140_000_000 {
 		t.Fatalf("攻城戰範圍內死亡不應扣經驗 Exp=%d", victim.Exp)

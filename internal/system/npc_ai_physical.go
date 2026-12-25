@@ -70,7 +70,7 @@ func (s *NpcAISystem) npcPhysicalSkillHurts(npc *world.NpcInfo, target *world.Pl
 	hurtPlayer(s.deps, target, damage)
 	if target.HP <= 0 {
 		if s.deps.Death != nil {
-			s.deps.Death.KillPlayer(target)
+			s.deps.Death.KillPlayer(target, npc.Name)
 		}
 		if target.SessionID == npc.AggroTarget {
 			npc.AggroTarget = 0

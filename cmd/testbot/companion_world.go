@@ -199,6 +199,7 @@ type companion struct {
 	rallyBy     time.Time // 隊長：在村裡集合到什麼時候
 	ralliedAt   time.Time // 隊長：什麼時候到村裡的
 	nextRally   time.Time
+	grounded    time.Time // 在這之前不搬家：沒有傳送可以搭，只能走很遠的路
 	huddleBy    time.Time // 隊長：整隊休息到什麼時候
 	nextHuddle  time.Time
 	nextAlms    time.Time

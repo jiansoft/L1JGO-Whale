@@ -14,7 +14,7 @@ func TestDeathExpPenaltyUsesJavaNeedExpRate(t *testing.T) {
 	player.Exp = 140_000_000 // 52 級門檻 127,941,146 之上
 	ws.AddPlayer(player)
 
-	NewDeathSystem(newDeathTombDeps(t, ws, false)).KillPlayer(player)
+	NewDeathSystem(newDeathTombDeps(t, ws, false)).KillPlayer(player, "測試")
 
 	// needExp(52→53) = 36,065,092；×5% = 1,803,254
 	if want := int32(140_000_000 - 1_803_254); player.Exp != want {
@@ -33,7 +33,7 @@ func TestDeathExpPenaltyLevelsDownLikeJava(t *testing.T) {
 	player.Exp = 127_941_146 + 100 // 剛過 52 級門檻
 	ws.AddPlayer(player)
 
-	NewDeathSystem(newDeathTombDeps(t, ws, false)).KillPlayer(player)
+	NewDeathSystem(newDeathTombDeps(t, ws, false)).KillPlayer(player, "測試")
 
 	if player.Level != 51 {
 		t.Fatalf("經驗跌破 52 級門檻應降為 51 級，Level=%d Exp=%d", player.Level, player.Exp)
@@ -54,7 +54,7 @@ func TestDeathExpPenaltySkipsLowLevel(t *testing.T) {
 	player.Exp = 10_100
 	ws.AddPlayer(player)
 
-	NewDeathSystem(newDeathTombDeps(t, ws, false)).KillPlayer(player)
+	NewDeathSystem(newDeathTombDeps(t, ws, false)).KillPlayer(player, "測試")
 
 	if player.Exp != 10_100 || player.Level != 10 {
 		t.Fatalf("10 級以下不應扣經驗 Exp=%d Level=%d", player.Exp, player.Level)

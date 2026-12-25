@@ -73,7 +73,7 @@ func (s *SkillSystem) applyNpcKirtasMirrorMagicDamageLikeJava(attacker *world.Pl
 		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 4395))
 	}
 	if attacker.HP <= 0 && s.deps != nil && s.deps.Death != nil {
-		s.deps.Death.KillPlayer(attacker)
+		s.deps.Death.KillPlayer(attacker, npc.Name)
 	}
 	return 0
 }
@@ -741,11 +741,8 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 		}
 	}
 
-	// 奪命之雷（192）：傷害後束縛 NPC（Java: THUNDER_GRAB.java:54-83）
-	// Java 對 NPC 目標：a) STATUS_FREEZE(4000) 免疫；b) bindtime stack with cap 4；
-	// c) 廣播 S_SkillSound(4184) + spawnEffect(81182, bindtime, npc.X, npc.Y)；
-	// d) **不**呼叫 setParalyzed（明確 commented out），改用 setPassispeed(0) 速度鎖。
-	// Go 目前缺 passispeed 欄位，暫以 npc.Paralyzed 替代（broader gap：NPC passispeed 系統未實作）。
+	// 奪命之雷（192）：傷害後束縛怪物，期間不能移動也不能攻擊（l1j-tw L1SkillUse THUNDER_GRAB：setParalyzed(true)）。
+	// 已經被束縛（4000）的不受影響；重複打中時加上剩下的秒數，最多 4 秒。
 	if skill.SkillID == 192 {
 		for _, t := range hits {
 			if t.npc.Dead || t.npc.Paralyzed {
@@ -762,7 +759,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 				if bindSec > 4 {
 					bindSec = 4
 				}
-				t.npc.Paralyzed = true // broader gap: 應為 passispeed=0 而非 Paralyzed
+				t.npc.Paralyzed = true
 				t.npc.AddDebuff(192, bindSec*5)
 				nearby := s.deps.World.GetNearbyPlayersInShow(t.npc.X, t.npc.Y, t.npc.MapID, 0, t.npc.ShowID)
 				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(t.npc.ID, 4184))

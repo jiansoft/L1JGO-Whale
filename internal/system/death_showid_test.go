@@ -44,7 +44,7 @@ func TestDeathKillPlayerBroadcastsDeathActionOnlySameShowLikeJava(t *testing.T) 
 		Session:   newSkillTestSession(t, 3),
 	})
 
-	NewDeathSystem(newDeathTombDeps(t, ws, false)).KillPlayer(player)
+	NewDeathSystem(newDeathTombDeps(t, ws, false)).KillPlayer(player, "測試")
 
 	if !hasActionGfxPacket(drainSkillTestPackets(sameViewer.Session), player.CharID, 8) {
 		t.Fatalf("同 ShowID 玩家應收到玩家死亡動作")

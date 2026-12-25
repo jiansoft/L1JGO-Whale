@@ -24,7 +24,7 @@ import (
 // ============================================================
 
 const (
-	maxCompanions = 600
+	maxCompanions = 1000
 	// sameIP 是伺服器預設的同一 IP 連線上限。全部用掉時，同一台電腦的玩家自己會連不進去。
 	sameIP    = 20
 	roomyTeam = 15 // 超過這麼多個就提醒連線數不夠用
@@ -130,9 +130,13 @@ func (c companionConfig) name(i int) string {
 		return defaultNames[i]
 	}
 	k := i - len(defaultNames)
-	moods := nameMoods // 個數和動物互質，前「心情×動物」個都不會重複
-	if most := len(nameMoods) * len(nameAnimals); k >= most {
-		k, moods = k-most, moreMoods
+	moods := nameMoods
+	for _, more := range [][]string{moreMoods, extraMoods} { // 個數都和動物互質，前「心情×動物」個不會重複
+		most := len(moods) * len(nameAnimals)
+		if k < most {
+			break
+		}
+		k, moods = k-most, more
 	}
 	return moods[k%len(moods)] + nameAnimals[k%len(nameAnimals)]
 }
@@ -142,10 +146,14 @@ var (
 	nameMoods = []string{
 		"愛睏", "貪吃", "迷路", "害羞", "開心", "發呆", "暴走", "淡定", "勤勞", "偷懶", "好奇", "嘴饞", "怕冷", "快樂",
 	}
-	// moreMoods 是 nameMoods 用完以後才用的，前面的人名字不會跟著變。
+	// moreMoods 與 extraMoods 是前一組用完以後才用的，前面的人名字不會跟著變。
 	moreMoods = []string{
 		"賴床", "早起", "挑食", "打呼", "想家", "散步", "唱歌", "跳舞", "調皮", "機靈", "安靜",
 		"溫柔", "健忘", "失眠", "路過", "慢跑", "大方", "微笑", "聽話", "認真", "淘氣", "聰明",
+	}
+	extraMoods = []string{
+		"吃飽", "逛街", "看海", "爬山", "游泳", "釣魚", "種花", "畫畫", "寫詩", "彈琴", "吹風", "淋雨", "賞月",
+		"追星", "喝茶", "煮飯", "烤肉", "織布", "打鼓", "堆雪", "放空", "冒險", "勇敢", "樂觀", "害怕", "謙虛",
 	}
 	nameAnimals = []string{
 		"河馬", "松鼠", "柴犬", "橘貓", "水獺", "企鵝", "刺蝟", "兔子", "烏龜", "狐狸", "浣熊", "鸚鵡", "山羊", "熊貓", "海豹",

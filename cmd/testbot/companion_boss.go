@@ -15,7 +15,7 @@ const (
 	bossRoom = 16   // 離頭目至少這麼遠；火焰放射一類的範圍魔法打得到 10 格
 	bossLair = 25   // 看過頭目的地方幾格內先不去
 
-	menaceRoom = 9 // 離一次就能打倒自己的怪物至少這麼遠，牠們的魔法大約打得到 6 格
+	menaceRoom = 9 // 離魔法很痛的怪物至少這麼遠，牠們的魔法大約打得到 6 格
 )
 
 // tyrant 判斷是不是絕對打不贏的頭目。牠們的範圍魔法一次就能打倒一整群人，沒有打到自己也要先讓開。
@@ -29,7 +29,7 @@ type menace struct {
 	room int32
 }
 
-// menaces 是畫面內該讓開的怪物：打不贏的頭目，以及會主動攻擊、一次魔法就能打倒自己的怪物。
+// menaces 是畫面內該讓開的怪物：打不贏的頭目，以及會主動攻擊、一兩次魔法就能打倒自己的怪物。
 func (b *companion) menaces() []menace {
 	var found []menace
 	for _, a := range b.actors {
@@ -37,7 +37,7 @@ func (b *companion) menaces() []menace {
 		case !a.monster || a.foe == nil:
 		case b.tyrant(a.foe):
 			found = append(found, menace{a, bossRoom})
-		case a.foe.Agro && b.jolt(a.foe)*unlucky >= float64(b.maxHP):
+		case b.deadly(a.foe):
 			found = append(found, menace{a, menaceRoom})
 		}
 	}

@@ -83,7 +83,7 @@ func TestDeathPenaltyByCause(t *testing.T) {
 		kill func()
 		want deathResult
 	}{
-		{"怪物或環境", func() { death.KillPlayer(victim) }, natural},
+		{"怪物或環境", func() { death.KillPlayer(victim, "測試") }, natural},
 		{"自殺", func() { death.KillPlayerBy(victim, victim) }, natural},
 		{"攻擊魔法", func() { skills.applySkillDamageToPlayer(killer.Session, killer, victim, bolt, 50, nil) }, all},
 		{"自身範圍魔法", func() {
@@ -131,7 +131,7 @@ func TestDuelDeathNeedsRival(t *testing.T) {
 	if got := f.die(duel(func() { f.deps.Death.KillPlayerBy(f.victim, f.killer) })); got != (deathResult{}) {
 		t.Errorf("決鬥落敗 %+v", got)
 	}
-	if got := f.die(duel(func() { f.deps.Death.KillPlayer(f.victim) })); got != (deathResult{false, true, true}) {
+	if got := f.die(duel(func() { f.deps.Death.KillPlayer(f.victim, "測試") })); got != (deathResult{false, true, true}) {
 		t.Errorf("決鬥中被怪物打死 %+v", got)
 	}
 }
@@ -143,7 +143,7 @@ func TestFullLawfulNeverDrops(t *testing.T) {
 	give(t, f.deps, f.victim, 40010, 1)
 	for range 300 {
 		f.victim.Dead = false
-		f.deps.Death.KillPlayer(f.victim)
+		f.deps.Death.KillPlayer(f.victim, "測試")
 		f.drain()
 	}
 	if total(f.victim, 40010) != 1 {

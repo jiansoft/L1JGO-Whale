@@ -14,7 +14,7 @@ type recordingDeath struct {
 	killed []*world.PlayerInfo
 }
 
-func (r *recordingDeath) KillPlayer(p *world.PlayerInfo) { r.killed = append(r.killed, p) }
+func (r *recordingDeath) KillPlayer(p *world.PlayerInfo, _ string) { r.killed = append(r.killed, p) }
 
 // 對有奇塔斯反射屏障的怪物施法，傷害會反彈給施法者，怪物不受傷；反彈致死時施法者死亡。
 func TestKirtasMirrorReflectsMagicDamage(t *testing.T) {

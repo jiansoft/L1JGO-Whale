@@ -67,6 +67,7 @@ type post struct {
 	refill int32           // 現在回村大約補得到幾瓶水
 	saving bool            // 正在存錢買魔法袋
 	pocket int32           // 湊錢給別人時，自己要留多少
+	broke  bool            // 沒錢搬去別的基地
 	hastes int32           // 有幾瓶加速藥水
 	fast   bool            // 正在加速
 
@@ -86,7 +87,7 @@ func (b *companion) report(now time.Time) {
 		mapID: b.mapID, at: b.at, hp: 100, life: b.maxHP, target: b.target, hunted: b.pressure(now) > 0, level: b.level, raid: b.raiding,
 		class: b.class, heals: b.bestHeal() != nil, water: b.potions(), stock: b.stock, buffs: b.gifts(), spells: b.spells, leading: b.leading,
 		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.spares(),
-		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp,
+		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp, broke: b.broke(now),
 	}
 	if b.squadding() && b.crew.book != nil {
 		p.room, p.scroll, p.purse, p.hastes = b.canCarry(), b.homeScroll() != 0, b.purse(), b.hastes()

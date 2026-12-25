@@ -170,6 +170,9 @@ func (b *companion) perils(mapID int16, from, to point) float64 {
 		for _, h := range b.crew.book.spots[block].herds {
 			if b.dreads(h.foe) {
 				total += h.count * share
+				if b.deadly(h.foe) {
+					total += h.count * share
+				}
 			}
 		}
 	}
@@ -268,7 +271,11 @@ func nearest(reached []arrival, to place) (index int, cost float64) {
 
 // tripTo 安排從現在的位置去 to 的走法。
 func (b *companion) tripTo(to place, reach int32, why string, now time.Time) (journey, bool) {
-	reached := b.survey(farthest, now)
+	purse := int64(b.count(adenaID))
+	if !b.astray() || why != whyHunt && why != whySquad { // 搬去基地或找隊長時，錢全部拿去付傳送費也划算
+		purse /= fareShare
+	}
+	reached := b.explore(farthest, purse, now)
 	i, cost := nearest(reached, to)
 	if i < 0 || now.Before(b.noWay[to]) {
 		return journey{}, false
@@ -559,8 +566,11 @@ func (b *companion) worth(s spot, goal taste) float64 {
 			}
 		}
 		seconds, ok := b.effort(group, refill)
-		if !ok || b.afraid(h.foe) {
-			if h.foe.Agro {
+		if deadly := b.deadly(h.foe); deadly || !ok || b.afraid(h.foe) {
+			switch {
+			case deadly:
+				risk += 2 * h.count
+			case h.foe.Agro:
 				risk += h.count / (1 + b.crowd) // 有隊友時不會一個人被圍
 			}
 			continue
