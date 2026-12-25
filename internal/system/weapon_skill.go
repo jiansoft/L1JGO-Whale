@@ -20,6 +20,9 @@ const (
 // 在攻擊命中後呼叫，回傳額外傷害（加到物理攻擊傷害上）。
 // Java: L1WeaponSkill.getWeaponSkillDamage()
 func processWeaponSkillProc(player *world.PlayerInfo, npc *world.NpcInfo, weaponItemID int32, nearby []*world.PlayerInfo, deps *handler.Deps) int32 {
+	if damage, ok := weaponCurseOnNpc(player, npc, weaponItemID, nearby, deps); ok {
+		return damage
+	}
 	if deps.WeaponSkills == nil {
 		return 0
 	}
@@ -28,8 +31,6 @@ func processWeaponSkillProc(player *world.PlayerInfo, npc *world.NpcInfo, weapon
 	switch weaponItemID {
 	case 124: // 巴風特魔杖 Baphomet Staff
 		return processBaphometStaff(player, npc, nearby, deps)
-	case 2: // 骰子匕首 Dice Dagger
-		return processDiceDagger(player, npc, nearby, deps)
 	case 263: // 酷寒之矛 Freezing Lancer
 		return processAreaSkillWeapon(player, npc, weaponItemID, nearby, deps)
 	case 260: // 狂風之劍 Raging Wind
@@ -279,27 +280,6 @@ func processBaphometStaff(player *world.PlayerInfo, npc *world.NpcInfo, nearby [
 		dmg = 0
 	}
 	return int32(dmg)
-}
-
-// processDiceDagger 骰子匕首（item 2）：2% 觸發，目標 HP*2/3 傷害，消耗武器。
-// Java: L1WeaponSkill.getDiceDaggerDamage()
-func processDiceDagger(player *world.PlayerInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo, deps *handler.Deps) int32 {
-	if world.RandInt(100)+1 > 2 {
-		return 0
-	}
-
-	// 消耗武器（Java: removeItem(weapon, 1)）
-	wpn := player.Equip.Weapon()
-	if wpn != nil {
-		player.Inv.RemoveItem(wpn.ObjectID, 1)
-		deps.ItemFlow.Record(player, reasonWeaponEffect, npc.Name)
-		handler.SendRemoveInventoryItem(player.Session, wpn.ObjectID)
-		player.Equip.Set(world.SlotWeapon, nil)
-		handler.SendServerMessage(player.Session, 158) // "%0 消失了。"
-	}
-
-	// yiwei W_SK001 只對 L1PcInstance 套用毀滅性傷害；NPC 目標只會觸發武器消失。
-	return 0
 }
 
 // processLightningEdge 雷雨之劍（item 264）：4% 觸發，INT/SP 係數傷害，風屬性。

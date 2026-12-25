@@ -6,6 +6,44 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
+const (
+	crystalDoorFirst int32 = 5001 // 水晶洞窟的門，打倒對應的冰之女王禁衛兵才會開
+	crystalDoorLast  int32 = 5010
+
+	doorAutoCloseTicks = 25 // 用鑰匙打開的門 5 秒後關上
+)
+
+// doorKeys 是要用鑰匙開的門：說話之島地監二樓，巴風特房間兩側（l1j-tw C_Door）。
+var doorKeys = map[int32]int32{
+	6006: 40163, // 黃金鑰匙
+	6007: 40313, // 銀鑰匙
+}
+
+// CrystalDoorOf 是打倒 guardNpcID 之後會打開的水晶洞窟的門，不是看門的回傳 0。
+func CrystalDoorOf(guardNpcID int32) int32 {
+	const firstGuard int32 = 46143
+	if door := crystalDoorFirst + guardNpcID - firstGuard; door >= crystalDoorFirst && door <= crystalDoorLast {
+		return door
+	}
+	return 0
+}
+
+// unlockDoor 用掉一把鑰匙打開門，過幾秒自動關上；門開著的時候不用鑰匙。
+func unlockDoor(sess *net.Session, player *world.PlayerInfo, door *world.DoorInfo, keyID int32, deps *Deps) {
+	key := player.Inv.FindByItemID(keyID)
+	if key == nil || !door.Open() {
+		return
+	}
+	if player.Inv.RemoveItem(key.ObjectID, 1) {
+		sendRemoveInventoryItem(sess, key.ObjectID)
+	} else {
+		sendItemCountUpdate(sess, key)
+	}
+	sendWeightUpdate(sess, player)
+	door.CloseAfter(doorAutoCloseTicks)
+	broadcastDoorOpen(door, deps)
+}
+
 // HandleOpen processes C_OPEN (opcode 41) — player clicks a door to open/close.
 // Packet: [H padding][H padding][D objectID]
 func HandleOpen(sess *net.Session, r *packet.Reader, deps *Deps) {
@@ -25,6 +63,14 @@ func HandleOpen(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	// Dead doors can't be toggled
 	if door.Dead {
+		return
+	}
+
+	if door.DoorID >= crystalDoorFirst && door.DoorID <= crystalDoorLast {
+		return
+	}
+	if keyID, locked := doorKeys[door.DoorID]; locked {
+		unlockDoor(sess, player, door, keyID, deps)
 		return
 	}
 

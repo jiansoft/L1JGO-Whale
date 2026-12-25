@@ -1,6 +1,7 @@
 package system
 
 import (
+	"cmp"
 	"fmt"
 	"strconv"
 
@@ -34,6 +35,15 @@ func (s *ItemUseSystem) EnchantItem(sess *net.Session, r *packet.Reader, player 
 	// 封印物品不可衝裝 (Java: getBless() >= 128)
 	if target.Bless >= 128 {
 		handler.SendServerMessage(sess, 79) // "沒有任何事情發生。"
+		return
+	}
+
+	if scroll.ItemID == destroyArmorScroll {
+		s.destroyArmor(sess, player, scroll, target, targetInfo)
+		return
+	}
+	if (scroll.ItemID == trialWeaponScroll) != isTrialWeapon(target.ItemID) { // 試煉卷軸只能用在試煉之劍，試煉之劍也只能用它
+		handler.SendServerMessage(sess, msgNothingHappened)
 		return
 	}
 
@@ -120,16 +130,7 @@ func (s *ItemUseSystem) EnchantItem(sess *net.Session, r *packet.Reader, player 
 		}
 		handler.SendServerMessageArgs(sess, 164, itemLogName, breakColor)
 
-		if target.Equipped && s.deps.Equip != nil {
-			slot := s.deps.Equip.FindEquippedSlot(player, target)
-			if slot != world.SlotNone {
-				s.deps.Equip.UnequipSlot(sess, player, slot)
-			}
-		}
-		player.Inv.RemoveItem(target.ObjectID, target.Count)
-		s.deps.ItemFlow.Record(player, reasonEnchantBreak, "")
-		handler.SendRemoveInventoryItem(sess, target.ObjectID)
-		handler.SendWeightUpdate(sess, player)
+		destroyItem(s.deps, player, target, reasonEnchantBreak, "")
 
 		s.deps.Log.Info(fmt.Sprintf("衝裝碎裂  角色=%s  道具=%s", player.Name, targetInfo.Name))
 
@@ -147,6 +148,35 @@ func (s *ItemUseSystem) EnchantItem(sess *net.Session, r *packet.Reader, player 
 
 		s.deps.Log.Info(fmt.Sprintf("衝裝降級  角色=%s  道具=%s  衝裝等級=%d", player.Name, targetInfo.Name, target.EnchantLvl))
 	}
+}
+
+// ---------- 試煉卷軸、毀滅盔甲的卷軸 ----------
+
+const (
+	trialWeaponScroll  int32 = 40660 // 試煉卷軸
+	destroyArmorScroll int32 = 40075 // 毀滅盔甲的卷軸
+
+	msgScrollScattered = 154 // \f1這個卷軸散開了。
+	msgSkinItches      = 167 // \f1你的皮膚癢。
+)
+
+// isTrialWeapon 是試煉之劍 A～D。
+func isTrialWeapon(itemID int32) bool { return itemID >= 246 && itemID <= 249 }
+
+// armorCrumbles 是毀掉各種防具時的訊息，其他部位是「你的皮膚癢」。
+var armorCrumbles = map[string]uint16{
+	"cloak": 168, "armor": 169, "T": 170, "helm": 171, "glove": 172, "boots": 173, "shield": 174,
+}
+
+// destroyArmor 毀掉指定的一件防具；選到別的東西時只有卷軸會消失（l1j-tw C_ItemUSe 40075）。
+func (s *ItemUseSystem) destroyArmor(sess *net.Session, player *world.PlayerInfo, scroll, target *world.InvItem, targetInfo *data.ItemInfo) {
+	msg := uint16(msgScrollScattered)
+	if targetInfo.Category == data.CategoryArmor {
+		msg = cmp.Or(armorCrumbles[targetInfo.Type], msgSkinItches)
+		destroyItem(s.deps, player, target, reasonDestroyScroll, "")
+	}
+	handler.SendServerMessage(sess, msg)
+	s.consumeUsedItem(sess, player, scroll)
 }
 
 // ---------- 鑑定卷軸 ----------

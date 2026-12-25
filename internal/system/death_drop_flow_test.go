@@ -8,6 +8,27 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
+// 倒下時先取消交易，放在交易視窗裡的東西也可能噴出來。
+func TestDeathCancelsTrade(t *testing.T) {
+	w := newFullWorld(t)
+	victim, friend := w.player(t, 1, "甲"), w.player(t, 2, "乙")
+	trade := w.deps.Trade.(*TradeSystem)
+	openTrade(trade, victim, friend)
+	sword := give(t, w.deps, victim, 1, 1)
+	trade.AddItem(victim.Session, victim, sword.ObjectID, 1)
+	if total(victim, 1) != 0 {
+		t.Fatal("放進交易視窗的東西已經離開背包")
+	}
+	w.deps.Death.KillPlayer(victim, "測試")
+	w.drain()
+	if victim.TradePartnerID != 0 || friend.TradePartnerID != 0 || len(victim.TradeItems) != 0 {
+		t.Error("倒下時應該取消交易")
+	}
+	if total(victim, 1) != 1 && w.deps.World.GetGroundItem(sword.ObjectID) == nil {
+		t.Error("武器應該回到背包，或是噴在地上")
+	}
+}
+
 func TestPKDropKeepsItemState(t *testing.T) {
 	w := newFullWorld(t)
 	victim, thief := w.player(t, 1, "甲"), w.player(t, 2, "乙")

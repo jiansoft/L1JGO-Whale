@@ -50,6 +50,8 @@ type DoorInfo struct {
 	OpenStatus byte // DoorActionOpen or DoorActionClose
 	DmgStatus  byte // 0 = healthy, DoorActionDmg1-5, DoorActionDie
 	Dead       bool
+
+	closeIn int // 再過幾 tick 自動關上；0 是不會自動關
 }
 
 // IsPassable returns true if the door allows passage (open or destroyed).
@@ -105,6 +107,9 @@ func (d *DoorInfo) Close() bool {
 	d.OpenStatus = DoorActionClose
 	return true
 }
+
+// CloseAfter 讓開著的門過 ticks 之後自動關上。
+func (d *DoorInfo) CloseAfter(ticks int) { d.closeIn = ticks }
 
 // ReceiveDamage applies damage and returns true if door just died.
 func (d *DoorInfo) ReceiveDamage(damage int32) bool {

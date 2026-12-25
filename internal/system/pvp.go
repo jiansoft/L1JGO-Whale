@@ -76,6 +76,9 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	}
 	damage = braveAuraDamage(attacker, damage)
 	damage = applyDollRandomDamageAdd(attacker, damage)
+	if damage > 0 {
+		damage += weaponCurseOnPlayer(s.deps, attacker, target, nearby)
+	}
 	damage = guardPlayer(target, damage)
 
 	// 燃燒擊砍（182）：一次性 +10 + 廣播 S_EffectLocation + 消耗 buff（Java L1AttackPc.calcBuffDamage:2434-2438）
@@ -220,6 +223,9 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	}
 	damage = braveAuraDamage(attacker, damage)
 	damage = applyDollRandomDamageAdd(attacker, damage)
+	if damage > 0 {
+		damage += weaponCurseOnPlayer(s.deps, attacker, target, s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID))
+	}
 	damage = guardPlayer(target, damage)
 
 	handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, damage, attacker.Heading, gfx,

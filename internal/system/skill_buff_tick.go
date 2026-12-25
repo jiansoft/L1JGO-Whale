@@ -50,13 +50,13 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 			// 麻痺/睡眠/致盲到期
 			if buff.SetParalyzed {
 				switch skillID {
-				case 87, 508:
+				case 87, 208:
 					handler.SendParalysis(p.Session, handler.StunRemove)
 				case 157, 50, 80, 30:
 					handler.SendParalysis(p.Session, handler.FreezeRemove)
 					// 清除灰色色調
 					broadcastPlayerPoison(p, 0, s.deps)
-				case 192:
+				case 192, statusFetter:
 					handler.SendParalysis(p.Session, handler.BindRemove)
 				default:
 					handler.SendParalysis(p.Session, handler.ParalysisRemove)
