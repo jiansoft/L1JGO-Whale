@@ -16,6 +16,7 @@ import (
 type NpcAISystem struct {
 	world *world.State
 	deps  *handler.Deps
+	up    [maxWorkers][]*world.NpcInfo // awake 重複使用，每個核心各自一份
 }
 
 type npcShockStunApplier interface {
@@ -55,8 +56,8 @@ func NewNpcAISystem(ws *world.State, deps *handler.Deps) *NpcAISystem {
 func (s *NpcAISystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
 
 func (s *NpcAISystem) Update(_ time.Duration) {
-	for _, npc := range s.world.NpcList() {
-		if npc.Dead {
+	for _, npc := range s.awake(s.world.NpcList()) {
+		if npc.Dead || s.world.GetNpc(npc.ID) != npc { // 輪到牠之前就死掉或被移走了
 			continue
 		}
 		x, y := npc.X, npc.Y
@@ -65,6 +66,45 @@ func (s *NpcAISystem) Update(_ time.Duration) {
 			s.npcTeleport(npc, npc.SpawnMapID, npc.SpawnX, npc.SpawnY, npc.Heading)
 		}
 	}
+}
+
+// awakeShare 是一個核心至少看幾隻怪物。
+const awakeShare = 2048
+
+// awake 挑出這一圈需要行動的 NPC，順序不變。全世界有幾萬隻，大部分附近都沒有人、站在原地沒事做，
+// 分給幾個核心先篩掉。回傳的內容到下一次呼叫為止有效。
+func (s *NpcAISystem) awake(list []*world.NpcInfo) []*world.NpcInfo {
+	workers := inParallel(len(list), awakeShare, func(worker, from, to int) {
+		up := s.up[worker][:0]
+		for _, npc := range list[from:to] {
+			if !s.resting(npc) {
+				up = append(up, npc)
+			}
+		}
+		s.up[worker] = up
+	})
+	first := s.up[0]
+	for _, up := range s.up[1:workers] {
+		first = append(first, up...)
+	}
+	s.up[0] = first
+	return first
+}
+
+// resting 回報這一圈不用理這隻 NPC：tickNpc 對牠不會做任何事。會同時在好幾個 goroutine 執行，只可以讀。
+func (s *NpcAISystem) resting(npc *world.NpcInfo) bool {
+	switch {
+	case npc.Dead:
+		return true
+	case npc.Impl == "L1Guard" || npc.Impl == "L1Guardian":
+		return false
+	case npc.Impl != "L1Monster":
+		return npc.MoveSpeed <= 0 || npc.StandStill
+	}
+	return npc.AggroTarget == 0 && npc.X == npc.SpawnX && npc.Y == npc.SpawnY && s.world.NobodyAround(npc.X, npc.Y, npc.MapID) &&
+		npc.AttackTimer <= 0 && npc.MoveTimer <= 0 && npc.PoisonDmgAmt <= 0 && npc.PickupID == 0 && !npc.Mimicking &&
+		len(npc.Held) == 0 && len(npc.HateList) == 0 && len(npc.CompanionHate) == 0 && len(npc.ActiveDebuffs) == 0 &&
+		len(npc.MobSkillDelayTicks) == 0 && len(npc.MobSkillTypeDelayTicks) == 0
 }
 
 func (s *NpcAISystem) tickNpc(npc *world.NpcInfo) {

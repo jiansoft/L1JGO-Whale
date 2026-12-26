@@ -195,9 +195,7 @@ func (s *ItemUseSystem) useLightningWand(sess *net.Session, player *world.Player
 			if npc.MaxHP > 0 {
 				hpRatio = int16((npc.HP * 100) / npc.MaxHP)
 			}
-			for _, viewer := range nearby {
-				handler.SendHpMeter(viewer.Session, npc.ID, hpRatio)
-			}
+			handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
 
 			// 死亡檢查
 			if npc.HP <= 0 {

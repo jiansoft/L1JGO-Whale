@@ -425,9 +425,7 @@ func (s *SummonSystem) ExecuteTamingMonster(sess *net.Session, player *world.Pla
 	npc.Dead = true
 	ws.NpcDied(npc)
 	nearby := companionViewersAt(ws, npc.X, npc.Y, npc.MapID, npc.ShowID)
-	for _, viewer := range nearby {
-		handler.SendRemoveObject(viewer.Session, npc.ID)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(npc.ID))
 
 	// 加入召喚獸
 	s.addSummon(sess, player, sum)

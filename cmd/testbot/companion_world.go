@@ -330,6 +330,7 @@ func (b *companion) observe(raw []byte) {
 	switch raw[0] {
 	case packet.S_OPCODE_WORLD:
 		b.mapID = int16(r.ReadH())
+		b.delved = b.delved || b.auditing() && b.mapID == keepStaffs[b.keep].dungeon
 		clear(b.actors)
 		clear(b.litter)
 		b.target, b.chasing, b.held, b.activeTill = 0, false, false, time.Time{}

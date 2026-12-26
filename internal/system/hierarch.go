@@ -92,9 +92,7 @@ func (s *HierarchSystem) dismissHierarch(h *world.HierarchInfo, player *world.Pl
 
 	// 廣播移除
 	nearby := companionViewersAt(ws, h.X, h.Y, h.MapID, h.ShowID)
-	for _, viewer := range nearby {
-		handler.SendRemoveObject(viewer.Session, h.ID)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(h.ID))
 
 	// 解散音效
 	handler.SendCompanionEffect(player.Session, h.ID, 5936)

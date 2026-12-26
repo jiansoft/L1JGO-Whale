@@ -1,5 +1,7 @@
 package world
 
+import "slices"
+
 // --- NPC methods ---
 
 // AddNpc registers an NPC in the world.
@@ -245,13 +247,10 @@ func (s *State) RemoveNpc(npcID int32) *NpcInfo {
 		s.entity.Vacate(npc.MapID, npc.X, npc.Y, npc.ID)
 	}
 	delete(s.npcs, npcID)
-	// Remove from npcList (swap-delete for O(1))
-	for i, n := range s.npcList {
-		if n.ID == npcID {
-			s.npcList[i] = s.npcList[len(s.npcList)-1]
-			s.npcList = s.npcList[:len(s.npcList)-1]
-			break
-		}
+	// 只比對指標，不用把幾萬隻 NPC 都讀出來。最後一格留著原值：可能有人正在走訪同一份清單
+	if i, last := slices.Index(s.npcList, npc), len(s.npcList)-1; i >= 0 {
+		s.npcList[i] = s.npcList[last]
+		s.npcList = s.npcList[:last]
 	}
 	return npc
 }

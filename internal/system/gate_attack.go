@@ -37,18 +37,14 @@ func (s *CombatSystem) attackGate(player *world.PlayerInfo, door *world.DoorInfo
 			return
 		}
 		damage := braveAuraDamage(player, int32(shotAtNpc(s.deps, player, body, arrow).Attack().Damage))
-		for _, viewer := range nearby {
-			handler.SendArrowAttackPacket(viewer.Session, player.CharID, door.ID, damage, player.Heading, gfx, player.X, player.Y, door.X, door.Y)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(player.CharID, door.ID, damage, player.Heading, gfx, player.X, player.Y, door.X, door.Y))
 		damageGate(s.deps, door, damage)
 		return
 	}
 	strike, weaponType := meleeOnNpc(player, body, s.deps.Items)
 	damage, effect := swing(player, strike, weaponType, door.ID, 0, nearby)
 	damage = braveAuraDamage(player, damage)
-	for _, viewer := range nearby {
-		handler.SendMeleeAttackPacket(viewer.Session, player.CharID, door.ID, damage, player.Heading, effect)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildMeleeAttackPacket(player.CharID, door.ID, damage, player.Heading, effect))
 	damageGate(s.deps, door, damage)
 }
 
@@ -90,8 +86,6 @@ func (s *SkillSystem) executeAttackSkillOnGate(sess *net.Session, player *world.
 	if skill.Area > 0 {
 		useType = 8
 	}
-	for _, viewer := range s.deps.World.GetNearbyPlayersAt(door.X, door.Y, door.MapID) {
-		handler.SendUseAttackSkill(viewer.Session, player.CharID, door.ID, int16(damage), player.Heading, gfx, useType, player.X, player.Y, door.X, door.Y)
-	}
+	handler.BroadcastToPlayers(s.deps.World.GetNearbyPlayersAt(door.X, door.Y, door.MapID), handler.BuildUseAttackSkill(player.CharID, door.ID, int16(damage), player.Heading, gfx, useType, player.X, player.Y, door.X, door.Y))
 	damageGate(s.deps, door, damage)
 }

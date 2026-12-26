@@ -80,9 +80,7 @@ func (s *DeathSystem) kill(player, killer *world.PlayerInfo, pk bool, cause stri
 
 	// 廣播死亡動畫
 	nearby := s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID)
-	for _, viewer := range nearby {
-		handler.SendActionGfx(viewer.Session, player.CharID, 8) // ACTION_Die = 8
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, 8)) // ACTION_Die = 8
 	handler.SendActionGfx(player.Session, player.CharID, 8)
 	if s.deps.Config != nil && s.deps.Config.Gameplay.EnableTombEffect {
 		s.spawnPlayerTomb(player)
@@ -161,9 +159,7 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 
 	// 廣播從舊位置移除
 	nearby := s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, sess.ID, player.ShowID)
-	for _, other := range nearby {
-		handler.SendRemoveObject(other.Session, player.CharID)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(player.CharID))
 
 	// 移動到重生點
 	player.ShowID = handler.SceneOn(player, rmap, s.deps)

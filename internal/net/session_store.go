@@ -6,11 +6,25 @@ import (
 	"time"
 )
 
+// readyList 是等主迴圈處理的連線：收到封包或已經斷線。幾千條連線裡，每次輪詢只有幾條有事，不用全部看一遍。
+type readyList struct {
+	mu   sync.Mutex
+	list []*Session
+}
+
+func (r *readyList) push(s *Session) {
+	r.mu.Lock()
+	r.list = append(r.list, s)
+	r.mu.Unlock()
+}
+
 // SessionStore 管理伺服器所有活躍連線。
 // 僅由遊戲主迴圈單一 goroutine 存取（Phase 0 與 Phase 4），因此不需要互斥鎖。
 type SessionStore struct {
 	sessions map[uint64]*Session
 	due      []*Session // FlushAll 重複使用
+	ready    readyList
+	woken    []*Session // Ready 重複使用
 
 	FlushedAt time.Time // 上次 FlushAll 的時間
 }
@@ -20,8 +34,27 @@ func NewSessionStore() *SessionStore {
 	return &SessionStore{sessions: make(map[uint64]*Session)}
 }
 
-// Add 加入一條新連線。
-func (ss *SessionStore) Add(s *Session) { ss.sessions[s.ID] = s }
+// Add 加入一條新連線。加入之前就收到的封包，下一次輪詢會處理。
+func (ss *SessionStore) Add(s *Session) {
+	ss.sessions[s.ID] = s
+	s.ready.Store(&ss.ready)
+	s.wake()
+}
+
+// Ready 取出有事要處理的連線；沒處理完的要再 Again。回傳的內容到下一次呼叫 Ready 為止有效。
+func (ss *SessionStore) Ready() []*Session {
+	clear(ss.woken) // 不要留著已經離線的人
+	ss.ready.mu.Lock()
+	ss.woken, ss.ready.list = ss.ready.list, ss.woken[:0]
+	ss.ready.mu.Unlock()
+	for _, s := range ss.woken {
+		s.waiting.Store(false) // 先放下再處理，處理途中收到的封包才會再排一次
+	}
+	return ss.woken
+}
+
+// Again 讓這條連線下一次輪詢時再處理一次。
+func (ss *SessionStore) Again(s *Session) { s.wake() }
 
 // Remove 依 Session ID 移除連線。
 func (ss *SessionStore) Remove(id uint64) { delete(ss.sessions, id) }

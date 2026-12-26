@@ -105,6 +105,15 @@ func (r *Recorder) Forget(p *world.PlayerInfo) {
 	}
 }
 
+// Changed 回報 p 的背包和上次比對時是不是不一樣，要 Record 才會記錄。只讀，可以同時問好幾個人。
+func (r *Recorder) Changed(p *world.PlayerInfo) bool {
+	if r == nil || p == nil || p.Inv == nil {
+		return false
+	}
+	old, ok := r.snaps[p.CharID]
+	return !ok || !same(old, p.Inv.Items)
+}
+
 // Record 記錄 p 的背包自上次比對後的所有變動；other 是對象，可以留空。
 func (r *Recorder) Record(p *world.PlayerInfo, reason, other string) {
 	if r == nil || p == nil || p.Inv == nil {

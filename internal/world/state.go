@@ -955,6 +955,11 @@ func (s *State) PlayerCount() int {
 	return len(s.bySession)
 }
 
+// NobodyAround 回報這個座標周圍 3×3 格都沒有玩家，畫面內一定沒有人；回傳 false 時不一定有人。
+func (s *State) NobodyAround(x, y int32, mapID int16) bool {
+	return s.aoi.near[cellAt(x, y, mapID)] == 0
+}
+
 // AllPlayers iterates all in-world players.
 func (s *State) AllPlayers(fn func(*PlayerInfo)) {
 	for _, p := range s.bySession {

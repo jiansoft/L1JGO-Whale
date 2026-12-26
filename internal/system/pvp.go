@@ -31,18 +31,14 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	// 開著絕對屏障或被冰凍的人不會受傷
 	if playerDamageBlockedBySkm0LikeJava(target) {
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
-		for _, viewer := range nearby {
-			handler.SendAttackPacket(viewer.Session, attacker.CharID, target.CharID, 0, attacker.Heading)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildAttackPacket(attacker.CharID, target.CharID, 0, attacker.Heading))
 		return
 	}
 
 	// 安全區內只播放動畫，不造成傷害（Java: isSafetyZone 檢查）
 	if s.inSafetyZone(attacker) || s.inSafetyZone(target) {
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
-		for _, viewer := range nearby {
-			handler.SendAttackPacket(viewer.Session, attacker.CharID, target.CharID, 0, attacker.Heading)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildAttackPacket(attacker.CharID, target.CharID, 0, attacker.Heading))
 		return
 	}
 
@@ -127,9 +123,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	if damage <= 0 {
 		effect = 0
 	}
-	for _, viewer := range nearby {
-		handler.SendMeleeAttackPacket(viewer.Session, attacker.CharID, target.CharID, damage, attacker.Heading, effect)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildMeleeAttackPacket(attacker.CharID, target.CharID, damage, attacker.Heading, effect))
 
 	// 浮動傷害數字（PvP 近戰）
 	if attacker.AttackView {
@@ -180,10 +174,8 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 		handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
 			attacker.X, attacker.Y, target.X, target.Y)
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
-		for _, viewer := range nearby {
-			handler.SendArrowAttackPacket(viewer.Session, attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
-				attacker.X, attacker.Y, target.X, target.Y)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
+				attacker.X, attacker.Y, target.X, target.Y))
 		return
 	}
 
@@ -192,10 +184,8 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 		handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
 			attacker.X, attacker.Y, target.X, target.Y)
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
-		for _, viewer := range nearby {
-			handler.SendArrowAttackPacket(viewer.Session, attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
-				attacker.X, attacker.Y, target.X, target.Y)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
+				attacker.X, attacker.Y, target.X, target.Y))
 		return
 	}
 
@@ -231,10 +221,8 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	handler.SendArrowAttackPacket(attacker.Session, attacker.CharID, target.CharID, damage, attacker.Heading, gfx,
 		attacker.X, attacker.Y, target.X, target.Y)
 	nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
-	for _, viewer := range nearby {
-		handler.SendArrowAttackPacket(viewer.Session, attacker.CharID, target.CharID, damage, attacker.Heading, gfx,
-			attacker.X, attacker.Y, target.X, target.Y)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(attacker.CharID, target.CharID, damage, attacker.Heading, gfx,
+			attacker.X, attacker.Y, target.X, target.Y))
 
 	// 浮動傷害數字（PvP 遠程）
 	if attacker.AttackView {

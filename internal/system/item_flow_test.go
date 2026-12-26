@@ -26,6 +26,39 @@ func (s *flowStore) Insert(_ context.Context, rows []persist.ItemFlowRow) error 
 }
 func (s *flowStore) Purge(context.Context, time.Time) (int64, error) { return 0, nil }
 
+// 人很多時分給幾個核心比對，還是要一個不漏、也不能記錯人。
+func TestItemFlowFindsEveryChange(t *testing.T) {
+	ws, st := world.NewState(), &flowStore{}
+	flow := itemflow.New(st, zap.NewNop(), 0)
+	const crowd = 5*itemFlowShare + 3
+	for i := range int32(crowd) {
+		p := &world.PlayerInfo{CharID: i + 1, SessionID: uint64(i + 1), Name: strconv.Itoa(int(i)), Inv: world.NewInventory()}
+		p.Inv.Items = []*world.InvItem{{ObjectID: i + 1, ItemID: 40001, Count: 1}}
+		ws.AddPlayer(p)
+		flow.Baseline(p)
+		if i%7 == 0 {
+			p.Inv.Items[0].Count = 5
+		}
+	}
+	sys := NewItemFlowSystem(flow, ws)
+	sys.Update(0)
+	sys.Update(0) // 已經記錄過的不可以再記一次
+	flow.Close()
+	names := map[string]bool{}
+	for _, r := range st.rows {
+		if n, _ := strconv.Atoi(r.CharName); n%7 != 0 || r.Delta != 4 || r.Reason != reasonSystem {
+			t.Errorf("記錯了：%+v", r)
+		}
+		names[r.CharName] = true
+	}
+	if want := (crowd + 6) / 7; len(names) != want || len(st.rows) != want {
+		t.Errorf("%d 個人有變動，記了 %d 筆、%d 個人", want, len(st.rows), len(names))
+	}
+	if len(sys.players) != 0 {
+		t.Error("不要留著已經離線的人")
+	}
+}
+
 type flowEntry struct {
 	char, reason, other string
 	itemID              int32

@@ -407,9 +407,7 @@ func (s *PetMatchSystem) cleanupPlayer(pc *world.PlayerInfo, slotIdx int) {
 			ws.ReturnPetItems(pc, pet)
 			ws.RemovePet(pet.ID)
 			nearby := companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID)
-			for _, viewer := range nearby {
-				handler.SendRemoveObject(viewer.Session, pet.ID)
-			}
+			handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(pet.ID))
 			handler.SendPetCtrlMenu(pc.Session, pet, false)
 		}
 

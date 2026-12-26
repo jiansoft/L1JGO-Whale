@@ -2,6 +2,7 @@ package system
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
@@ -75,9 +76,14 @@ func packetReason(opcode byte) string {
 
 // ItemFlowSystem 在每個 tick 結束時記錄沒有經過封包處理的背包變動，並定期送出紀錄。Phase 5 (Persist)。
 type ItemFlowSystem struct {
-	flow  *itemflow.Recorder
-	world *world.State
+	flow    *itemflow.Recorder
+	world   *world.State
+	players []*world.PlayerInfo // Update 重複使用
+	changed []bool              // 對應 players，背包有沒有變動
 }
+
+// itemFlowShare 是一個核心至少比對幾個人的背包。
+const itemFlowShare = 128
 
 func NewItemFlowSystem(flow *itemflow.Recorder, ws *world.State) *ItemFlowSystem {
 	return &ItemFlowSystem{flow: flow, world: ws}
@@ -86,6 +92,20 @@ func NewItemFlowSystem(flow *itemflow.Recorder, ws *world.State) *ItemFlowSystem
 func (s *ItemFlowSystem) Phase() coresys.Phase { return coresys.PhasePersist }
 
 func (s *ItemFlowSystem) Update(_ time.Duration) {
-	s.world.AllPlayers(func(p *world.PlayerInfo) { s.flow.Record(p, reasonSystem, "") })
+	// 幾乎所有人的背包都沒變，分給幾個核心找出有變的，再一個一個記錄
+	s.world.AllPlayers(func(p *world.PlayerInfo) { s.players = append(s.players, p) })
+	s.changed = slices.Grow(s.changed[:0], len(s.players))[:len(s.players)]
+	inParallel(len(s.players), itemFlowShare, func(_, from, to int) {
+		for i := from; i < to; i++ {
+			s.changed[i] = s.flow.Changed(s.players[i])
+		}
+	})
+	for i, p := range s.players {
+		if s.changed[i] {
+			s.flow.Record(p, reasonSystem, "")
+		}
+	}
+	clear(s.players) // 不要留著已經離線的人
+	s.players = s.players[:0]
 	s.flow.Update()
 }

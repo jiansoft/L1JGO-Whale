@@ -320,7 +320,10 @@ func SendGroundEffectPack(viewer *net.Session, effect *world.GroundEffect) {
 	viewer.Send(w.Bytes())
 }
 
-func SendNpcDeadPack(viewer *net.Session, npc *world.NpcInfo) {
+func SendNpcDeadPack(viewer *net.Session, npc *world.NpcInfo) { viewer.Send(BuildNpcDeadPack(npc)) }
+
+// BuildNpcDeadPack 是躺在地上的 NPC，每個人看到的都一樣。
+func BuildNpcDeadPack(npc *world.NpcInfo) []byte {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_PUT_OBJECT)
 	w.WriteH(uint16(npc.X))
 	w.WriteH(uint16(npc.Y))
@@ -350,7 +353,7 @@ func SendNpcDeadPack(viewer *net.Session, npc *world.NpcInfo) {
 	w.WriteC(0xFF)            // reserved
 	w.WriteC(0xFF)            // reserved
 	w.WriteC(0x00)            // reserved
-	viewer.Send(w.Bytes())
+	return w.Bytes()
 }
 
 // sendAttackPacket sends S_ATTACK (opcode 30) — attack animation.
@@ -369,9 +372,9 @@ func BuildAttackPacketWithAction(attackerID, targetID, damage int32, heading int
 	return buildAttackPacket(attackerID, targetID, damage, heading, actionID, 0)
 }
 
-// SendMeleeAttackPacket 送出玩家近戰攻擊動畫；effect 是黑妖武器的特效（combat.EffectClaw 等，0 = 沒有）。
-func SendMeleeAttackPacket(viewer *net.Session, attackerID, targetID, damage int32, heading int16, effect byte) {
-	viewer.Send(buildAttackPacket(attackerID, targetID, damage, heading, 1, effect))
+// BuildMeleeAttackPacket 是玩家近戰攻擊動畫；effect 是黑妖武器的特效（combat.EffectClaw 等，0 = 沒有）。
+func BuildMeleeAttackPacket(attackerID, targetID, damage int32, heading int16, effect byte) []byte {
+	return buildAttackPacket(attackerID, targetID, damage, heading, 1, effect)
 }
 
 func buildAttackPacket(attackerID, targetID, damage int32, heading int16, actionID, effect byte) []byte {
@@ -409,9 +412,9 @@ func ArrowGfx(p *world.PlayerInfo, arrow *world.InvItem) int32 {
 	return gfxArrow
 }
 
-// sendArrowAttackPacket sends S_UseArrowSkill (same opcode 30) — ranged attack with arrow projectile.
+// BuildArrowAttackPacket builds S_UseArrowSkill (same opcode 30) — ranged attack with arrow projectile.
 // Java: S_UseArrowSkill uses actionId=1 + sequential number + projectile GFX + coordinates.
-func sendArrowAttackPacket(viewer *net.Session, attackerID, targetID, damage int32, heading int16, gfx, ax, ay, tx, ty int32) {
+func BuildArrowAttackPacket(attackerID, targetID, damage int32, heading int16, gfx, ax, ay, tx, ty int32) []byte {
 	seq := arrowSeqNum.Add(1)
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_ATTACK)
 	w.WriteC(1) // actionId: 1 = PC attack (same as melee per Java)
@@ -429,14 +432,14 @@ func sendArrowAttackPacket(viewer *net.Session, attackerID, targetID, damage int
 	w.WriteC(0)           // effect flags
 	w.WriteC(0)
 	w.WriteC(0)
-	viewer.Send(w.Bytes())
+	return w.Bytes()
 }
 
-// sendUseAttackSkill sends S_UseAttackSkill (opcode 30) — magic attack with projectile.
+// BuildUseAttackSkill builds S_UseAttackSkill (opcode 30) — magic attack with projectile.
 // Matches Java S_UseAttackSkill format exactly.
 // actionId: 18 = ACTION_SkillAttack
 // useType: 6 = ranged magic, 8 = ranged AoE magic
-func sendUseAttackSkill(viewer *net.Session, casterID, targetID int32, damage int16, heading int16, gfxID int32, useType byte, cx, cy, tx, ty int32) {
+func BuildUseAttackSkill(casterID, targetID int32, damage int16, heading int16, gfxID int32, useType byte, cx, cy, tx, ty int32) []byte {
 	seq := arrowSeqNum.Add(1)
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_ATTACK)
 	w.WriteC(18)             // actionId: 18 = ACTION_SkillAttack
@@ -454,7 +457,7 @@ func sendUseAttackSkill(viewer *net.Session, casterID, targetID int32, damage in
 	w.WriteC(0)              // padding
 	w.WriteC(0)              // padding
 	w.WriteC(0)              // effect flags
-	viewer.Send(w.Bytes())
+	return w.Bytes()
 }
 
 const (
@@ -713,7 +716,7 @@ func SendAttackPacket(viewer *net.Session, attackerID, targetID, damage int32, h
 
 // SendUseAttackSkill 廣播技能攻擊封包。
 func SendUseAttackSkill(viewer *net.Session, casterID, targetID int32, damage int16, heading int16, gfxID int32, useType byte, cx, cy, tx, ty int32) {
-	sendUseAttackSkill(viewer, casterID, targetID, damage, heading, gfxID, useType, cx, cy, tx, ty)
+	viewer.Send(BuildUseAttackSkill(casterID, targetID, damage, heading, gfxID, useType, cx, cy, tx, ty))
 }
 
 // SendEffectOnPlayer 發送 S_SkillSoundGFX（opcode 55）特效封包。
@@ -851,7 +854,7 @@ func SendInvisible(sess *net.Session, objectID int32, invisible bool) {
 
 // SendArrowAttackPacket 廣播遠程箭矢攻擊封包。
 func SendArrowAttackPacket(viewer *net.Session, attackerID, targetID, damage int32, heading int16, gfx, ax, ay, tx, ty int32) {
-	sendArrowAttackPacket(viewer, attackerID, targetID, damage, heading, gfx, ax, ay, tx, ty)
+	viewer.Send(BuildArrowAttackPacket(attackerID, targetID, damage, heading, gfx, ax, ay, tx, ty))
 }
 
 // BuildGreenMessage 建構 S_GreenMessage 封包位元組（不發送）。

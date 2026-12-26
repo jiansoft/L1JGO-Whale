@@ -127,9 +127,7 @@ func (s weaponSpell) show(player *world.PlayerInfo, targetID, x, y int32, nearby
 	switch {
 	case s.gfx == 0:
 	case s.arrow:
-		for _, viewer := range nearby {
-			handler.SendUseAttackSkill(viewer.Session, player.CharID, targetID, 0, player.Heading, s.gfx, 6, player.X, player.Y, x, y)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildUseAttackSkill(player.CharID, targetID, 0, player.Heading, s.gfx, 6, player.X, player.Y, x, y))
 	default:
 		if s.gfxOnSelf {
 			targetID = player.CharID
@@ -244,18 +242,14 @@ func (s weaponSpell) splashNpcs(deps *handler.Deps, player *world.PlayerInfo, ma
 		AddPlayerHateLikeJava(ws, target, player, int32(dmg))
 
 		// 廣播受傷動畫
-		for _, viewer := range nearby {
-			handler.SendActionGfx(viewer.Session, target.ID, 2) // ACTION_Damage = 2
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(target.ID, 2)) // ACTION_Damage = 2
 
 		// 血量更新
 		hpRatio := int16(0)
 		if target.MaxHP > 0 {
 			hpRatio = int16((target.HP * 100) / target.MaxHP)
 		}
-		for _, viewer := range nearby {
-			handler.SendHpMeter(viewer.Session, target.ID, hpRatio)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(target.ID, hpRatio))
 
 		// 死亡檢查
 		if target.HP <= 0 {

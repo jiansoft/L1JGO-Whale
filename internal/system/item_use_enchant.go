@@ -288,9 +288,7 @@ func (s *ItemUseSystem) UseSpellBook(sess *net.Session, player *world.PlayerInfo
 	// 學習特效 (GFX 224)
 	handler.SendSkillEffect(sess, player.CharID, 224)
 	nearby := s.itemUseViewers(player, sess.ID)
-	for _, other := range nearby {
-		handler.SendSkillEffect(other.Session, player.CharID, 224)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(player.CharID, 224))
 
 	// 消耗技能書
 	removed := player.Inv.RemoveItem(invItem.ObjectID, 1)

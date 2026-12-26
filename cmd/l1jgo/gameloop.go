@@ -17,6 +17,9 @@ const inputPollInterval = 2 * time.Millisecond
 // paceEvery 是每隔多久把主迴圈的快慢寫進日誌。
 const paceEvery = 5 * time.Minute
 
+// paceTop 是日誌裡列出最花時間的幾個系統。
+const paceTop = 6
+
 // pace 是一段時間內系統 tick 的快慢；平均接近 tickRate 就是快要撐不住了。
 type pace struct {
 	since        time.Time
@@ -24,8 +27,8 @@ type pace struct {
 	total, worst time.Duration
 }
 
-// add 加上一次 tick 花的時間；滿 paceEvery 時回傳要寫進日誌的內容並重新開始算。
-func (p *pace) add(spent time.Duration, now time.Time) []zap.Field {
+// add 加上一次 tick 花的時間；滿 paceEvery 時回傳要寫進日誌的內容並重新開始算。costs 回傳這段時間各系統花的時間。
+func (p *pace) add(spent time.Duration, now time.Time, costs func() []coresys.Cost) []zap.Field {
 	if p.since.IsZero() {
 		p.since = now
 	}
@@ -34,7 +37,18 @@ func (p *pace) add(spent time.Duration, now time.Time) []zap.Field {
 		return nil
 	}
 	ms := func(d time.Duration) float64 { return math.Round(d.Seconds()*1e4) / 10 }
-	fields := []zap.Field{zap.Float64("average_ms", ms(p.total/time.Duration(p.ticks))), zap.Float64("worst_ms", ms(p.worst)), zap.Int("ticks", p.ticks)}
+	var busy time.Duration // 包含兩圈之間處理玩家封包的時間
+	var top []string
+	for i, c := range costs() {
+		busy += c.Spent
+		if i < paceTop {
+			top = append(top, fmt.Sprintf("%s %.1f", c.Name, ms(c.Spent/time.Duration(p.ticks))))
+		}
+	}
+	fields := []zap.Field{
+		zap.Float64("average_ms", ms(p.total/time.Duration(p.ticks))), zap.Float64("worst_ms", ms(p.worst)), zap.Int("ticks", p.ticks),
+		zap.Int("busy_percent", int(100*busy/now.Sub(p.since))), zap.Strings("top", top),
+	}
 	*p = pace{since: now}
 	return fields
 }
@@ -86,7 +100,7 @@ func (l gameLoop) run() error {
 			// Phase 0 可能是空操作，因 inputPoll 已排空
 			begin := time.Now()
 			err = protect(func() { l.runner.Tick(l.tickRate) })
-			if fields := speed.add(time.Since(begin), time.Now()); fields != nil {
+			if fields := speed.add(time.Since(begin), time.Now(), l.runner.TakeCosts); fields != nil {
 				l.log.Info("遊戲主迴圈每圈花的時間", append(fields, zap.Int("players", l.online()))...)
 			}
 		case <-inputPoll.C:

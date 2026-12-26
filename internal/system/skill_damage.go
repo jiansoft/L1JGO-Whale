@@ -260,11 +260,9 @@ func showAttackSkill(player, target *world.PlayerInfo, skill *data.SkillInfo, dm
 	if skill.Area > 0 {
 		useType = 8
 	}
-	for _, viewer := range nearby {
-		handler.SendUseAttackSkill(viewer.Session, player.CharID, target.CharID,
+	handler.BroadcastToPlayers(nearby, handler.BuildUseAttackSkill(player.CharID, target.CharID,
 			int16(dmg), player.Heading, gfxID, useType,
-			player.X, player.Y, target.X, target.Y)
-	}
+			player.X, player.Y, target.X, target.Y))
 }
 
 // reduceSkillDamage 是攻擊魔法扣掉玩家身上各種減傷之後的傷害。疼痛的歡愉不受減傷影響，但是屏障與鏡反射擋得住。
@@ -654,11 +652,9 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			} else {
 				if i == 0 {
 					// 主目標：完整攻擊技能封包（含施法動畫）
-					for _, viewer := range nearby {
-						handler.SendUseAttackSkill(viewer.Session, player.CharID, t.npc.ID,
+					handler.BroadcastToPlayers(nearby, handler.BuildUseAttackSkill(player.CharID, t.npc.ID,
 							int16(dmg), player.Heading, gfxID, useType,
-							int32(player.X), int32(player.Y), int32(t.npc.X), int32(t.npc.Y))
-					}
+							int32(player.X), int32(player.Y), int32(t.npc.X), int32(t.npc.Y)))
 				} else {
 					// AoE 次要目標：只顯示命中特效，不重播施法動畫
 					if gfxID > 0 {
