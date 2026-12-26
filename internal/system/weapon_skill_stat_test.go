@@ -62,11 +62,10 @@ func TestRagingWindWeaponSkillAreaUsesCasterCenterLikeJava(t *testing.T) {
 	ws.AddNpc(primary)
 	ws.AddNpc(nearCasterOnly)
 
-	processAreaSkillWeapon(player, primary, 260, nil, &handler.Deps{World: ws})
-
-	if nearCasterOnly.HP >= 1000 {
-		t.Fatalf("yiwei L1WeaponSkill weaponId=260 以施法者為 AoE 中心，玩家 4 格內的次要 NPC 應被狂風之劍波及，HP=%d", nearCasterOnly.HP)
-	}
+	until(t, "狂風之劍以攻擊者為中心，波及背後 4 格內的怪物", func() bool {
+		processWeaponSkillProc(player, primary, 260, nil, &handler.Deps{World: ws})
+		return nearCasterOnly.HP < 1000
+	})
 }
 
 func TestIceQueenStaffUsesWeaponSkillYamlNotBaphometHardcodeLikeJava(t *testing.T) {

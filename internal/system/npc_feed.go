@@ -76,12 +76,11 @@ func eatItem(npc *world.NpcInfo, itemID, count int32) {
 	}
 }
 
-// dropFed 把怪物肚子裡的道具交給打倒牠的玩家。
-func (s *ItemUseSystem) dropFed(killer *world.PlayerInfo, npc *world.NpcInfo) {
+// dropFed 把怪物肚子裡的道具分給打倒牠的人。
+func (s *ItemUseSystem) dropFed(npc *world.NpcInfo, takers []dropTaker) {
 	for itemID, count := range npc.Fed {
 		if count > 0 {
-			s.giveDropToPlayer(killer, data.DropItem{ItemID: itemID}, count)
-			s.deps.ItemFlow.Record(killer, reasonDrop, npc.Name)
+			s.shareDrop(npc, takers, data.DropItem{ItemID: itemID}, count)
 		}
 	}
 	npc.Fed = nil

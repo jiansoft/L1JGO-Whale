@@ -1,7 +1,6 @@
 package system
 
 import (
-	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -120,7 +119,7 @@ func (s *FishingSystem) land(player *world.PlayerInfo, itemID int32) bool {
 	handler.SendServerMessageArgs(player.Session, msgItemObtained, info.Name)
 	addExp(player, scaledExp(fishingExp, s.deps.Config.Rates.ExpRate), s.deps)
 	if _, ok := s.deps.ItemCreate.GiveItem(player.Session, player, itemID, 1); !ok {
-		dropAtFeet(s.deps, player, info)
+		dropAtFeet(s.deps, player, info, 1, 0)
 		return false
 	}
 	s.deps.ItemFlow.Record(player, reasonFishing, "")
@@ -139,18 +138,6 @@ func fishCaught(roll int) int32 {
 		}
 	}
 	return 0
-}
-
-// dropAtFeet 把一個拿不下的新道具放在玩家腳邊。
-func dropAtFeet(deps *handler.Deps, player *world.PlayerInfo, info *data.ItemInfo) {
-	item := &world.GroundItem{
-		ID: world.NextGroundItemID(), ItemID: info.ItemID, Count: 1, Name: info.Name, GrdGfx: info.GrdGfx,
-		X: player.X, Y: player.Y, MapID: player.MapID, ShowID: player.ShowID, OwnerID: player.CharID, TTL: groundItemTTL(deps),
-	}
-	deps.World.AddGroundItem(item)
-	for _, viewer := range deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID) {
-		handler.SendDropItem(viewer.Session, item)
-	}
 }
 
 // tooHeavyMessage 是背不動時的訊息；釣魚時有自己的說法。

@@ -44,7 +44,6 @@ func TestSkillHelpersTolerateMissingTargets(t *testing.T) {
 		"NPC 方塊點燃免疫": func() { npcCubeIgnitionImmune(nil) },
 		"方塊地震免疫":     func() { playerCubeQuakeImmune(nil) },
 		"NPC 方塊地震免疫": func() { npcCubeQuakeImmune(nil) },
-		"雷電之刃":       func() { processLightningEdge(nil, nil, nil, w.deps) },
 	} {
 		func() {
 			defer func() {

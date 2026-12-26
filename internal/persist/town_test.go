@@ -1,6 +1,9 @@
 package persist
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestTownRepo(t *testing.T) {
 	db := testDB(t)
@@ -8,8 +11,9 @@ func TestTownRepo(t *testing.T) {
 	towns, chars := NewTownRepo(db), NewCharacterRepo(db)
 	must[*AccountRow](t)(NewAccountRepo(db).Create(ctx, "town", "pw-123456", "", ""))
 	ids := map[string]int32{}
+	killedAt := time.Date(2026, 12, 25, 8, 0, 0, 0, time.UTC)
 	for _, c := range []CharacterRow{
-		{Name: "甲", HomeTownID: 6, Contribution: 100, HellTime: 30},
+		{Name: "甲", HomeTownID: 6, Contribution: 100, HellTime: 30, LastPK: &killedAt},
 		{Name: "乙", HomeTownID: 6, Contribution: 300, TownPay: 5},
 		{Name: "丙", HomeTownID: -1, Contribution: 9},
 		{Name: "丁", HomeTownID: 7},
@@ -21,8 +25,10 @@ func TestTownRepo(t *testing.T) {
 	load := func(name string) *CharacterRow { return must[*CharacterRow](t)(chars.LoadByName(ctx, name)) }
 	if c := load("甲"); c.HomeTownID != 6 || c.Contribution != 100 || c.HellTime != 30 {
 		t.Fatalf("居民資料要存檔：%+v", c)
+	} else if c.LastPK == nil || !c.LastPK.Equal(killedAt) || c.LastElfPK != nil {
+		t.Fatalf("通緝要存檔：%v %v", c.LastPK, c.LastElfPK)
 	}
-	if list := must[[]CharacterRow](t)(chars.LoadByAccount(ctx, "town")); len(list) != 4 || list[1].TownPay != 5 {
+	if list := must[[]CharacterRow](t)(chars.LoadByAccount(ctx, "town")); len(list) != 4 || list[1].TownPay != 5 || list[0].LastPK == nil || list[1].LastPK != nil {
 		t.Fatalf("角色列表：%+v", list)
 	}
 

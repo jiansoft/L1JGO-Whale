@@ -146,12 +146,6 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 			p.PinkName = false
 		}
 	}
-
-	// 通緝狀態到期
-	p.ElfWantedTicks = max(0, p.ElfWantedTicks-1)
-	if p.WantedTicks > 0 {
-		p.WantedTicks--
-	}
 }
 
 // ========================================================================

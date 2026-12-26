@@ -568,7 +568,7 @@ func TestAttackSkillsDoNotKillTownNpcs(t *testing.T) {
 			shop.Dead, shop.Paralyzed, shop.ActiveDebuffs = false, false, nil
 		}
 	}
-	processWeaponSkillAoEFrom(p, p.X, p.Y, p.MapID, mob, 100, 5, 0, nil, w.deps)
+	weaponSpell{damage: 100, area: 5}.splash(w.deps, p, mob.ID, p.X, p.Y, true, nil)
 	if shop.Dead {
 		t.Error("武器的範圍效果不應打死商人")
 	}

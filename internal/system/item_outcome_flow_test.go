@@ -66,13 +66,13 @@ func TestEnchantOutcomesKeepInventoryConsistent(t *testing.T) {
 }
 
 // 自動分配隊伍：掉落只分給範圍內的存活隊員。
-func TestAutoShareDropsOnlyReachNearbyMembers(t *testing.T) {
+func TestAutoShareDropsOnlyReachSameMapMembers(t *testing.T) {
 	w := newFullWorld(t)
 	killer, near, far := w.player(t, 1, "甲"), w.player(t, 2, "乙"), w.player(t, 3, "丙")
 	party := w.deps.World.Parties.CreateParty(killer.CharID, near.CharID, world.PartyTypeAutoShare)
 	w.deps.World.Parties.AddMember(party.LeaderID, far.CharID)
 	killer.PartyID, near.PartyID, far.PartyID = party.LeaderID, party.LeaderID, party.LeaderID
-	far.X += 500
+	w.deps.World.UpdatePosition(far.SessionID, far.X, far.Y, 5, 0)
 	w.deps.Config.Rates.DropRate, w.deps.Config.Rates.GoldRate = 1000, 1000
 
 	var npcIDs []int32

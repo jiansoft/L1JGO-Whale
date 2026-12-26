@@ -102,17 +102,25 @@ func fetterPlayer(deps *handler.Deps, target *world.PlayerInfo, nearby []*world.
 	if target.Paralyzed || playerCubeIgnitionImmune(target) {
 		return
 	}
-	if target.HasBuff(skillCounterMagic) {
-		deps.Skill.RemoveBuffAndRevert(target, skillCounterMagic)
-		if shield := deps.Skills.Get(skillCounterMagic); shield != nil {
-			handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, shield.CastGfx))
-		}
+	if spendCounterMagic(deps, target, nearby) {
 		return
 	}
 	target.AddBuff(&world.ActiveBuff{SkillID: statusFetter, TicksLeft: fetterSeconds * statusTicksPerSec, SetParalyzed: true})
 	target.Paralyzed = true
 	handler.SendParalysis(target.Session, handler.BindApply)
 	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, fetterGfx))
+}
+
+// spendCounterMagic 用掉玩家身上的魔法屏障來抵銷一次武器的效果，沒有屏障時回傳 false。
+func spendCounterMagic(deps *handler.Deps, target *world.PlayerInfo, nearby []*world.PlayerInfo) bool {
+	if !target.HasBuff(skillCounterMagic) {
+		return false
+	}
+	deps.Skill.RemoveBuffAndRevert(target, skillCounterMagic)
+	if shield := deps.Skills.Get(skillCounterMagic); shield != nil {
+		handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, shield.CastGfx))
+	}
+	return true
 }
 
 // destroyItem 毀掉一件裝備，正穿著的先脫下來。

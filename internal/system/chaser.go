@@ -100,7 +100,7 @@ func chaserHit(player *world.PlayerInfo, targetID int32, deps *handler.Deps) boo
 	if chaser.attr == attrWater {
 		resist = target.WaterRes
 	}
-	dmg := applyImmuneToHarmDamage(target, int32(weaponMagicReduction(player, int(target.MR), int(resist), chaserDamage(player))))
+	dmg := applyImmuneToHarmDamage(target, int32(weaponMagicReduction(player, int(handler.TotalMR(target)), int(resist), chaserDamage(player))))
 	if playerDamageBlockedBySkm0LikeJava(target) {
 		dmg = 0
 	}

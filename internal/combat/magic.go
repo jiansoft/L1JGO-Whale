@@ -134,11 +134,11 @@ func AttrResistance(attr int, ctx SkillDamageContext) float64 {
 	default:
 		return 0
 	}
-	return resistRate(resist)
+	return ResistRate(resist)
 }
 
-// resistRate 是屬性抗性換算成的減傷比例，負抗性回傳負值（傷害增加）。
-func resistRate(resist int) float64 {
+// ResistRate 是屬性抗性換算成的減傷比例，負抗性回傳負值（傷害增加）。
+func ResistRate(resist int) float64 {
 	return math.Trunc(0.32*float64(resist)) / 32
 }
 
@@ -148,7 +148,7 @@ func AttrEnchantDamage(level, resist int) int {
 	if level <= 0 {
 		return 0
 	}
-	return max(0, int(float64(2*level-1)*(1-resistRate(resist))))
+	return max(0, int(float64(2*level-1)*(1-ResistRate(resist))))
 }
 
 // ApplyMRDefense 套用目標 MR 減傷（Java L1MagicPc.calcMrDefense，玩家施法公式）。

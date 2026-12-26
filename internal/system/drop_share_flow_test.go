@@ -47,7 +47,7 @@ func TestAutoShareDropsGoToNearbyLivingMembers(t *testing.T) {
 		t.Errorf("仇恨高的隊員應拿得多：擊殺者=%d 隊員=%d", count(killer), count(near))
 	}
 
-	// 只有擊殺者在範圍內時全部給擊殺者
+	// 打過的人走遠了就分不到，全部給擊殺者
 	ws.UpdatePosition(near.SessionID, killer.X+40, killer.Y+1, killer.MapID, 0)
 	before := count(killer)
 	for range 10 {
@@ -57,7 +57,8 @@ func TestAutoShareDropsGoToNearbyLivingMembers(t *testing.T) {
 		t.Errorf("擊殺者應拿到全部：%d → %d", before, count(killer))
 	}
 
-	// 一般隊伍不分配
+	// 一般隊伍也照仇恨抽，沒動手的隊員分不到
+	delete(mob.HateList, near.SessionID)
 	party.PartyType = world.PartyTypeNormal
 	ws.UpdatePosition(near.SessionID, killer.X+1, killer.Y, killer.MapID, 0)
 	nearBefore := count(near)
@@ -65,7 +66,7 @@ func TestAutoShareDropsGoToNearbyLivingMembers(t *testing.T) {
 		w.deps.ItemUse.GiveDrops(killer, mob)
 	}
 	if count(near) != nearBefore {
-		t.Error("一般隊伍不應分配掉落物")
+		t.Error("沒動手的隊員不應分到掉落物")
 	}
 	w.drain()
 }

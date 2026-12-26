@@ -65,9 +65,9 @@ func TestWeaponSkillDamageNeverNegative(t *testing.T) {
 			npc.HP, other.HP = 1000, 1000
 			for _, dmg := range []int32{
 				kiringkuDamage(p, npc.CurrentMR(), nearby),
-				processLightningEdge(p, npc, nearby, w.deps),
-				processAreaSkillWeapon(p, npc, 260, nearby, w.deps),
-				processAreaSkillWeapon(p, npc, 263, nearby, w.deps),
+				processWeaponSkillProc(p, npc, 264, nearby, w.deps),
+				processWeaponSkillProc(p, npc, 260, nearby, w.deps),
+				processWeaponSkillProc(p, npc, 263, nearby, w.deps),
 			} {
 				if dmg < 0 {
 					t.Fatalf("%+v：傷害 %d", c, dmg)
@@ -76,13 +76,13 @@ func TestWeaponSkillDamageNeverNegative(t *testing.T) {
 			w.drain()
 		}
 	}
-	if processAreaSkillWeapon(p, npc, 35, nearby, w.deps) != 0 {
+	if processWeaponSkillProc(p, npc, 35, nearby, w.deps) != 0 {
 		t.Fatal("非特殊武器")
 	}
 	npc.AddDebuff(50, 100)
 	npc.Paralyzed = true
 	for range 200 {
-		if isNpcFrozen(npc) && processAreaSkillWeapon(p, npc, 263, nearby, w.deps) != 0 {
+		if isNpcFrozen(npc) && processWeaponSkillProc(p, npc, 263, nearby, w.deps) != 0 {
 			t.Fatal("凍結目標不受傷害")
 		}
 	}
