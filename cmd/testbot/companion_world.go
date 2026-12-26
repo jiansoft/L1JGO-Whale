@@ -235,6 +235,8 @@ type companion struct {
 	weaned      bool                // 新手區太擠，還不到 13 級就離開了
 	nextEnlist  time.Time           // 什麼時候再確認隊長、去找隊長、邀隊員
 	nextMarch   time.Time
+	ownPrey     int32 // 自己挑來打的怪物，不是隊長選的
+	nextForage  time.Time
 	nextMuster  time.Time
 	waitTill    time.Time // 隊長等落後的隊員等到什麼時候
 	prizedAt    time.Time

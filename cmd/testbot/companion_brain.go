@@ -79,6 +79,8 @@ type post struct {
 	hunting int  // 正要去哪一區練功（handbook.spots 的位置），沒有時是 -1
 	squad   bool // 可以編隊
 	follows bool // 正要去找隊長，不是在忙別的
+	alone   bool // target 是自己挑的，不用別人幫忙
+	rushing bool // 正在趕去很遠的地方
 	camp    int  // 哪一個基地（camps 的位置）
 	when    time.Time
 
@@ -108,6 +110,7 @@ func (b *companion) report(now time.Time) {
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging
 	p.mentor, p.stuck = b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
+	p.alone, p.rushing = b.target != 0 && b.target == b.ownPrey, b.rushing()
 	p.follows = b.captain != "" && b.store.shop == nil && (b.trip.why == "" || b.trip.why == whySquad) && b.restUntil.IsZero()
 	b.checkHemmed(now)
 	p.mr, p.hemmed = b.mr, b.hemmed
@@ -565,12 +568,17 @@ func (b *companion) prey(now time.Time) (int32, bool) { return b.preyNear(b.at, 
 
 // preyNear 和 prey 一樣，但只找 center 的 leash 格以內的。
 func (b *companion) preyNear(center point, leash int32, now time.Time) (int32, bool) {
+	return b.preyWhere(center, leash, nil, now)
+}
+
+// preyWhere 和 preyNear 一樣，但只要 fits 也同意的；fits 是 nil 時都可以。group 是會一起打過來的怪物。
+func (b *companion) preyWhere(center point, leash int32, fits func(group []actor) bool, now time.Time) (int32, bool) {
 	best, bestValue := int32(0), 0.0
 	step, reach := b.stepEvery().Seconds(), b.reach()
 	least := b.standard(now)
 	refill := b.roundTrip(place{b.mapID, b.at})
 	help := 0.0
-	if b.squadding() {
+	if b.squadding() && fits == nil {
 		help = b.squadHelp(squadSoon)
 	}
 	threats, taken := b.menaces(now), b.matesPrey()
@@ -586,6 +594,9 @@ func (b *companion) preyNear(center point, leash int32, now time.Time) (int32, b
 			continue // 跑得比自己快，追不上
 		}
 		group := b.gang(id, now)
+		if fits != nil && !fits(group) {
+			continue
+		}
 		seconds, damage, _ := b.brawl(group)
 		seconds, damage = seconds/(1+help), damage/(1+help)/b.shared(help)
 		reward, loot := 0.0, 0.0
@@ -612,7 +623,7 @@ func (b *companion) preyNear(center point, leash int32, now time.Time) (int32, b
 			best, bestValue = id, value
 		}
 	}
-	if best != 0 {
+	if best != 0 && fits == nil {
 		b.lastPrize, b.prizedAt = max(bestValue, least/pickiness), now
 	}
 	return best, best != 0
@@ -663,7 +674,7 @@ func (b *companion) nextFoe(now time.Time) (int32, bool) {
 	if b.mode == modeStay || b.hp*10 < b.maxHP*6 {
 		return 0, false
 	}
-	if id, ok := b.orders(now); ok {
+	if id, ok := b.orders(now); ok && !b.covered(id) {
 		return id, true
 	}
 	for _, p := range b.mates(rescueRange) {

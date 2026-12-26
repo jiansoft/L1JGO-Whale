@@ -321,16 +321,25 @@ func (b *companion) squadHelp(reach int32) float64 {
 		if p.hp < 50 {
 			continue
 		}
-		power := 0.5
-		if leads(p.class) {
-			power = 1
+		power := b.strength(p)
+		if p.alone { // 手上的打完才能過來
+			power /= 2
 		}
-		if leads(b.class) {
-			power *= 0.8
-		}
-		help += power * float64(p.level) / float64(max(b.level, 1))
+		help += power
 	}
 	return help
+}
+
+// strength 是一個隊友大約有自己的幾倍強。
+func (b *companion) strength(p post) float64 {
+	power := 0.5
+	if leads(p.class) {
+		power = 1
+	}
+	if leads(b.class) {
+		power *= 0.8
+	}
+	return power * float64(p.level) / float64(max(b.level, 1))
 }
 
 // hurtKey 是估算過的魔法傷害：哪一種怪物、打在魔防多少的人身上。
