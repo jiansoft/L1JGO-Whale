@@ -581,3 +581,35 @@ func TestElfGoesToBuyArrows(t *testing.T) {
 		t.Error("還有五百支箭，不用再買")
 	}
 }
+
+// 新手區太擠、已經去說話之島練功的人，重新上線時不要先用卷軸回去，到了才發現沒有位子。
+func TestStaysOnIslandAfterLogin(t *testing.T) {
+	now := time.Now()
+	b, _ := squadOf(t)
+	b.mode, b.level, b.exp, b.mapID, b.at = modeFree, 6, 1500, camps[islandCamp].mapID, camps[islandCamp].at
+	b.weaned, b.captain = false, ""
+	b.give(t, 930, valleyScrollID, 3, " (3)")
+	b.give(t, 931, healPotionID, 30, " (30)")
+	for range 20 {
+		now = now.Add(time.Second)
+		if pkt, _ := b.decide(now); used(pkt) == 930 {
+			t.Fatal("一上線就用卷軸回隱藏之谷")
+		}
+	}
+	if !b.weaned || !b.squadding() {
+		t.Error("應該留在說話之島編隊練功")
+	}
+
+	// 13 級以前還有卷軸，新手區的地監也有位子時，決定好了才回去
+	b.level, b.exp, b.nextHome = caveLevel+1, 9000, time.Time{}
+	b.bag[len(b.bag)-1].count, b.bag[len(b.bag)-2].count = caveWater+10, cavePasses
+	back := false
+	for range 20 {
+		now = now.Add(time.Second)
+		pkt, _ := b.decide(now)
+		back = back || used(pkt) == 930
+	}
+	if !back {
+		t.Error("地監有空位，應該用卷軸回去")
+	}
+}
