@@ -283,9 +283,7 @@ func (s *ItemGroundSystem) PickupItem(sess *net.Session, player *world.PlayerInf
 
 	// 廣播移除給附近玩家
 	nearby := s.deps.World.GetNearbyPlayersInShow(gndItem.X, gndItem.Y, gndItem.MapID, 0, gndItem.ShowID)
-	for _, viewer := range nearby {
-		handler.SendRemoveObject(viewer.Session, gndItem.ID)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(gndItem.ID))
 
 	// 加入背包
 	itemInfo := pickupInfo

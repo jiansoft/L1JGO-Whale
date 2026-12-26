@@ -328,9 +328,7 @@ func (s *GroundEffectSystem) finishNpcCubeDamage(effect *world.GroundEffect, npc
 	if npc.MaxHP > 0 {
 		hpRatio = int16((npc.HP * 100) / npc.MaxHP)
 	}
-	for _, viewer := range nearby {
-		handler.SendHpMeter(viewer.Session, npc.ID, hpRatio)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
 	if npc.HP <= 0 {
 		if s.deps != nil && s.deps.Combat != nil {
 			owner := s.world.GetByCharID(effect.OwnerCharID)
@@ -430,9 +428,7 @@ func (s *GroundEffectSystem) applyFireWallDamage(effect *world.GroundEffect) {
 		if npc.MaxHP > 0 {
 			hpRatio = int16((npc.HP * 100) / npc.MaxHP)
 		}
-		for _, viewer := range nearby {
-			handler.SendHpMeter(viewer.Session, npc.ID, hpRatio)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
 		if npc.HP <= 0 {
 			if s.deps != nil && s.deps.Combat != nil {
 				owner := s.world.GetByCharID(effect.OwnerCharID)

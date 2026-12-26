@@ -3,6 +3,7 @@ package system
 import (
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -79,4 +80,24 @@ func TestRunnerStaysQuietWithinThreshold(t *testing.T) {
 	if called {
 		t.Fatal("未超過門檻不應回報")
 	}
+}
+
+// 各系統花的時間會累加，花最多的在前面；拿走以後重新開始算。
+func TestRunnerTakeCosts(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		runner := NewRunner()
+		runner.Register(sleeper{PhaseUpdate, 30 * time.Millisecond})
+		runner.Register(sleeper{PhaseInput, 20 * time.Millisecond})
+		runner.Tick(time.Second)
+		runner.TickPhase(PhaseInput, 0)
+		want := []Cost{{"system.sleeper", 40 * time.Millisecond}, {"system.sleeper", 30 * time.Millisecond}}
+		if got := runner.TakeCosts(); !slices.Equal(got, want) {
+			t.Errorf("花的時間 %v，應該是 %v", got, want)
+		}
+		for _, c := range runner.TakeCosts() {
+			if c.Spent != 0 {
+				t.Errorf("拿走以後要重新開始算：%v", c)
+			}
+		}
+	})
 }

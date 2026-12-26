@@ -45,10 +45,8 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 		if deps.MapData != nil {
 			deps.MapData.SetImpassable(npc.MapID, npc.X, npc.Y, false)
 		}
-		for _, viewer := range nearby {
-			handler.SendActionGfx(viewer.Session, npc.ID, 8)
-			handler.SendNpcDeadPack(viewer.Session, npc)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(npc.ID, 8))
+		handler.BroadcastToPlayers(nearby, handler.BuildNpcDeadPack(npc))
 		npc.DeleteTimer = 50
 		return nil
 	}
@@ -67,10 +65,8 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 	}
 
 	// 廣播死亡動畫 + 屍體狀態
-	for _, viewer := range nearby {
-		handler.SendActionGfx(viewer.Session, npc.ID, 8) // 播放死亡動畫
-		handler.SendNpcDeadPack(viewer.Session, npc)     // 設定屍體姿態（HP%=0xFF）
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(npc.ID, 8)) // 播放死亡動畫
+	handler.BroadcastToPlayers(nearby, handler.BuildNpcDeadPack(npc))     // 設定屍體姿態（HP%=0xFF）
 
 	// 延遲移除（Java: NPC_DELETION_TIME = 10 秒 = 50 ticks）
 	npc.DeleteTimer = 50

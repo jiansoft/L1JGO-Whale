@@ -187,9 +187,7 @@ func (s *DollSystem) DismissDoll(doll *world.DollInfo, player *world.PlayerInfo)
 
 	// 廣播移除
 	nearby := companionViewersAt(ws, doll.X, doll.Y, doll.MapID, doll.ShowID)
-	for _, viewer := range nearby {
-		handler.SendRemoveObject(viewer.Session, doll.ID)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(doll.ID))
 
 	// 解散音效 + 清除計時器 + 更新狀態
 	handler.SendCompanionEffect(player.Session, doll.ID, 5936) // 解散音效

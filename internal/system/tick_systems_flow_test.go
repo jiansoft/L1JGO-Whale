@@ -217,8 +217,8 @@ func TestInputSystemSessionLifecycle(t *testing.T) {
 	store.ForEach(func(s *l1net.Session) { sess = s })
 
 	// 直接把封包放進輸入佇列，模擬已解密的資料
-	sess.InQueue <- []byte{packet.C_OPCODE_VERSION}
-	sess.InQueue <- []byte{0xFE} // 未註冊的 opcode
+	sess.Receive([]byte{packet.C_OPCODE_VERSION})
+	sess.Receive([]byte{0xFE}) // 未註冊的 opcode
 	waitFor("處理封包", func() bool { return got == 1 })
 
 	// 密碼在背景驗證，由 InputSystem 輪詢完成登入

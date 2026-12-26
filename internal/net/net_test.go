@@ -6,6 +6,8 @@ import (
 	"errors"
 	"io"
 	"net"
+	"runtime"
+	"slices"
 	"testing"
 	"time"
 
@@ -406,5 +408,82 @@ func bytesLabel(n int) string {
 		return "_64B"
 	default:
 		return "_512B"
+	}
+}
+
+// 只有收到封包或斷線的連線要處理；同一條連線排一次就好，處理過就不再出現。
+func TestReadyListsOnlyBusySessions(t *testing.T) {
+	conn, other := net.Pipe()
+	defer conn.Close()
+	defer other.Close()
+	session := func(id uint64) *Session { return NewSession(conn, id, 4, 4, 0, zap.NewNop()) }
+	store := NewSessionStore()
+	ready := func(want ...uint64) {
+		t.Helper()
+		var got []uint64
+		for _, s := range store.Ready() {
+			got = append(got, s.ID)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("要處理的連線是 %v，應該是 %v", got, want)
+		}
+	}
+	early, quiet, busy, gone := session(1), session(2), session(3), session(4)
+	early.Receive([]byte("主迴圈還沒接手就收到的封包"))
+	for _, s := range []*Session{early, quiet, busy, gone} {
+		store.Add(s)
+	}
+	ready(1, 2, 3, 4) // 剛加入的都要看一次
+	ready()
+	busy.Receive([]byte("a"))
+	busy.Receive([]byte("b"))
+	gone.Close()
+	ready(3, 4)
+	ready()
+	store.Again(busy)
+	ready(3)
+	busy.Receive([]byte("c")) // 處理過以後收到新的，要再出現
+	ready(3)
+
+	full := session(5)
+	for range cap(full.InQueue) {
+		full.Receive([]byte("x"))
+	}
+	full.Close()
+	if full.Receive([]byte("x")) {
+		t.Error("佇列滿了又斷線時，不可以一直等")
+	}
+}
+
+// 封包在好幾個 goroutine 收進來時，一個都不能漏掉。
+func TestReadyNeverLosesPackets(t *testing.T) {
+	conn, other := net.Pipe()
+	defer conn.Close()
+	defer other.Close()
+	const sessions, packets = 8, 2000
+	store := NewSessionStore()
+	for id := range uint64(sessions) {
+		s := NewSession(conn, id, 16, 4, 0, zap.NewNop())
+		store.Add(s)
+		go func() {
+			for range packets {
+				s.Receive([]byte{1})
+			}
+		}()
+	}
+	deadline := time.After(20 * time.Second)
+	for got := 0; got < sessions*packets; {
+		select {
+		case <-deadline:
+			t.Fatalf("只處理到 %d 個封包，應該有 %d 個", got, sessions*packets)
+		default:
+			runtime.Gosched()
+		}
+		for _, s := range store.Ready() {
+			for len(s.InQueue) > 0 {
+				<-s.InQueue
+				got++
+			}
+		}
 	}
 }

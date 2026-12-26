@@ -293,9 +293,7 @@ func (s *PetSystem) DismissPet(pet *world.PetInfo, player *world.PlayerInfo) {
 
 	// 廣播移除
 	nearby := companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID)
-	for _, viewer := range nearby {
-		handler.SendRemoveObject(viewer.Session, pet.ID)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(pet.ID))
 
 	// 關閉寵物控制面板
 	handler.SendPetCtrlMenu(player.Session, pet, false)
@@ -347,9 +345,7 @@ func (s *PetSystem) CollectPet(pet *world.PetInfo, player *world.PlayerInfo) {
 
 	// 廣播移除
 	nearby := companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID)
-	for _, viewer := range nearby {
-		handler.SendRemoveObject(viewer.Session, pet.ID)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(pet.ID))
 
 	// 關閉寵物控制面板
 	handler.SendPetCtrlMenu(player.Session, pet, false)
@@ -371,9 +367,7 @@ func (s *PetSystem) PetDie(pet *world.PetInfo) {
 
 	// 廣播死亡動畫
 	nearby := companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID)
-	for _, viewer := range nearby {
-		handler.SendActionGfx(viewer.Session, pet.ID, 8) // ACTION_Die = 8
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(pet.ID, 8)) // ACTION_Die = 8
 }
 
 // AddPetExp 增加寵物經驗值並處理升級。
@@ -671,9 +665,7 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 	// 移除野生 NPC
 	nearby := companionViewersAt(ws, npc.X, npc.Y, npc.MapID, npc.ShowID)
 	s.takeWildNpc(npc)
-	for _, viewer := range nearby {
-		handler.SendRemoveObject(viewer.Session, npc.ID)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(npc.ID))
 
 	// 在玩家背包建立項圈物品
 	collarInfo := s.givePetCollarItem(sess, player, petCollarNormal)
@@ -825,9 +817,7 @@ func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *
 
 	// 廣播移除舊外觀
 	nearby := companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID)
-	for _, viewer := range nearby {
-		handler.SendRemoveObject(viewer.Session, pet.ID)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(pet.ID))
 
 	// 脫下所有寵物裝備（進化後屬性改變）
 	if pet.WeaponObjID != 0 {

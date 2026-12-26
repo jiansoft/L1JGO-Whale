@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -86,16 +87,22 @@ func TestPace(t *testing.T) {
 	var p pace
 	at := time.Unix(1000, 0)
 	for _, spent := range []time.Duration{10, 30} {
-		if fields := p.add(spent*time.Millisecond, at); fields != nil {
+		if fields := p.add(spent*time.Millisecond, at, nil); fields != nil {
 			t.Fatalf("時間還沒到就回報了：%v", fields)
 		}
 	}
 	got := zapcore.NewMapObjectEncoder()
-	for _, f := range p.add(50*time.Millisecond, at.Add(paceEvery)) {
+	costs := func() []coresys.Cost {
+		return []coresys.Cost{{Name: "CombatSystem", Spent: paceEvery / 4}, {Name: "RegenSystem", Spent: 3 * time.Millisecond}}
+	}
+	for _, f := range p.add(50*time.Millisecond, at.Add(paceEvery), costs) {
 		f.AddTo(got)
 	}
 	if got.Fields["average_ms"] != 30.0 || got.Fields["worst_ms"] != 50.0 || got.Fields["ticks"] != int64(3) {
 		t.Errorf("平均 30、最長 50、3 圈，結果是 %v", got.Fields)
+	}
+	if top := fmt.Sprint(got.Fields["top"]); got.Fields["busy_percent"] != int64(25) || top != "[CombatSystem 25000.0 RegenSystem 1.0]" {
+		t.Errorf("四分之一的時間在忙，要列出最花時間的系統每圈花多久：%v", got.Fields)
 	}
 	if p.ticks != 0 || p.worst != 0 || !p.since.Equal(at.Add(paceEvery)) {
 		t.Errorf("回報後要重新開始算：%+v", p)

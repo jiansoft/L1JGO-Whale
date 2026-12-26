@@ -249,10 +249,8 @@ func (s *CompanionAISystem) hitNpc(c *companion, npc *world.NpcInfo, damage int3
 	npc.DeleteTimer = 50
 	npc.ScheduleRespawn()
 	ClearHateList(npc)
-	for _, viewer := range nearby {
-		handler.SendActionGfx(viewer.Session, npc.ID, actionDie)
-		handler.SendNpcDeadPack(viewer.Session, npc)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(npc.ID, actionDie))
+	handler.BroadcastToPlayers(nearby, handler.BuildNpcDeadPack(npc))
 }
 
 // woundCompanion 讓寵物或召喚獸受傷：叫醒、通知主人血量，活著就依指令還手，血量歸零就死亡。
@@ -292,9 +290,7 @@ func summonDies(ws *world.State, sum *world.SummonInfo) {
 	}
 	sum.Dead, sum.TimerTicks = true, summonCorpseTicks
 	ws.SummonDied(sum)
-	for _, viewer := range companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID) {
-		handler.SendActionGfx(viewer.Session, sum.ID, actionDie)
-	}
+	handler.BroadcastToPlayers(companionViewersAt(ws, sum.X, sum.Y, sum.MapID, sum.ShowID), handler.BuildActionGfx(sum.ID, actionDie))
 }
 
 // removeSummon 讓召喚獸從世界消失；屍體消失時沒有特效。

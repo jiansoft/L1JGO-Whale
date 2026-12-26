@@ -17,6 +17,7 @@ type NpcRespawnSystem struct {
 	world *world.State
 	maps  *data.MapDataTable
 	deps  *handler.Deps
+	busy  sieve
 }
 
 func NewNpcRespawnSystem(ws *world.State, maps *data.MapDataTable, deps *handler.Deps) *NpcRespawnSystem {
@@ -29,7 +30,10 @@ func (s *NpcRespawnSystem) Update(_ time.Duration) {
 	for _, door := range s.world.TickDoors() {
 		handler.BroadcastDoorClose(door, s.deps)
 	}
-	for _, npc := range s.world.NpcList() {
+	for _, npc := range s.busy.pick(s.world.NpcList(), needsRespawnTick) {
+		if s.world.GetNpc(npc.ID) != npc {
+			continue // 隊長重生時移走的隊員
+		}
 		if !npc.Dead {
 			npc.TickRegen()
 			expireSummoned(s.deps, npc)
@@ -61,6 +65,11 @@ func (s *NpcRespawnSystem) Update(_ time.Duration) {
 			}
 		}
 	}
+}
+
+// needsRespawnTick 判斷 NPC 是不是正在等屍體消失、等重生、回血，或是時間到了會消失。
+func needsRespawnTick(npc *world.NpcInfo) bool {
+	return npc.Dead || npc.LifeTicks > 0 || npc.Regenerating()
 }
 
 func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {

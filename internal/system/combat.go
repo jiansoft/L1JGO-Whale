@@ -145,9 +145,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 
 		player.Heading = CalcHeading(player.X, player.Y, npc.X, npc.Y)
 		nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
-		for _, viewer := range nearby {
-			handler.SendAttackPacket(viewer.Session, player.CharID, npc.ID, 0, player.Heading)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildAttackPacket(player.CharID, npc.ID, 0, player.Heading))
 		return nil
 	}
 
@@ -233,9 +231,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 	if damage <= 0 {
 		effect = 0
 	}
-	for _, viewer := range nearby {
-		handler.SendMeleeAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, effect)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildMeleeAttackPacket(player.CharID, npc.ID, damage, player.Heading, effect))
 
 	// 浮動傷害數字（GFX 12266-12315 數字 / 12316 MISS）
 	if player.AttackView {
@@ -277,9 +273,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		if npc.MaxHP > 0 {
 			hpRatio = int16((npc.HP * 100) / npc.MaxHP)
 		}
-		for _, viewer := range nearby {
-			handler.SendHpMeter(viewer.Session, npc.ID, hpRatio)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
 
 		// 檢查死亡
 		if npc.HP <= 0 {
@@ -422,10 +416,8 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		handler.SendArrowAttackPacket(player.Session, player.CharID, npc.ID, 0, player.Heading, gfx,
 			player.X, player.Y, npc.X, npc.Y)
 		nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, sessID, npc.ShowID)
-		for _, viewer := range nearby {
-			handler.SendArrowAttackPacket(viewer.Session, player.CharID, npc.ID, 0, player.Heading, gfx,
-				player.X, player.Y, npc.X, npc.Y)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(player.CharID, npc.ID, 0, player.Heading, gfx,
+			player.X, player.Y, npc.X, npc.Y))
 		return nil
 	}
 
@@ -477,10 +469,8 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 
 	// 廣播遠程攻擊動畫（含箭矢投射物）
 	gfx := handler.ArrowGfx(player, arrow)
-	for _, viewer := range nearby {
-		handler.SendArrowAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, gfx,
-			player.X, player.Y, npc.X, npc.Y)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(player.CharID, npc.ID, damage, player.Heading, gfx,
+		player.X, player.Y, npc.X, npc.Y))
 
 	// 浮動傷害數字（遠程攻擊）
 	if player.AttackView {
@@ -520,9 +510,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		if npc.MaxHP > 0 {
 			hpRatio = int16((npc.HP * 100) / npc.MaxHP)
 		}
-		for _, viewer := range nearby {
-			handler.SendHpMeter(viewer.Session, npc.ID, hpRatio)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
 
 		if npc.HP <= 0 {
 			return handleNpcDeath(npc, player, nearby, s.deps)
@@ -566,15 +554,11 @@ func (s *CombatSystem) processScarecrowHit(player *world.PlayerInfo, npc *world.
 	damage, effect := swing(player, strike, weaponType, npc.ID, npc.CurrentMR(), nearby)
 
 	// 廣播攻擊動畫
-	for _, viewer := range nearby {
-		handler.SendMeleeAttackPacket(viewer.Session, player.CharID, npc.ID, damage, player.Heading, effect)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildMeleeAttackPacket(player.CharID, npc.ID, damage, player.Heading, effect))
 
 	// 命中時播放木人受傷動畫（Java: S_DoActionGFX action=2）
 	if damage > 0 {
-		for _, viewer := range nearby {
-			handler.SendActionGfx(viewer.Session, npc.ID, 2)
-		}
+		handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(npc.ID, 2))
 	}
 
 	// 浮動傷害數字

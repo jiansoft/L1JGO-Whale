@@ -63,8 +63,8 @@ func TestIdleTimeout(t *testing.T) {
 		}
 	}
 	in.SetIdleTimeout(15 * time.Minute)
-	active.Session.InQueue <- []byte{packet.C_OPCODE_ATTR}
-	alive.Session.InQueue <- []byte{packet.C_OPCODE_ALIVE}
+	active.Session.Receive([]byte{packet.C_OPCODE_ATTR})
+	alive.Session.Receive([]byte{packet.C_OPCODE_ALIVE})
 	in.Update(0)
 	for p, want := range map[*world.PlayerInfo]bool{idle: true, active: false, alive: true, shop: false} {
 		if p.Session.IsClosed() != want {
@@ -103,7 +103,7 @@ func TestInputAnswersFirstThenBystanders(t *testing.T) {
 	in := NewInputSystem(srv, reg, store, 8, nil, nil, nil, nil, w.deps.World, nil, nil, zap.NewNop())
 	w.drain()
 	store.FlushedAt = time.Now().Add(time.Hour) // 剛送過
-	mover.Session.InQueue <- []byte{packet.C_OPCODE_ATTR}
+	mover.Session.Receive([]byte{packet.C_OPCODE_ATTR})
 	in.Update(0)
 	if a, b := len(mover.Session.OutQueue), len(watcher.Session.OutQueue); a != 1 || b != 0 {
 		t.Errorf("送封包的人收到 %d 個、旁邊的人收到 %d 個，應該是 1 與 0", a, b)

@@ -30,6 +30,11 @@ var bufioReaderPool = sync.Pool{
 // Session 代表單一客戶端 TCP 連線。
 // 網路收發各自在獨立的 readLoop / writeLoop goroutine 執行，遊戲狀態與輸出暫存（outBuf）僅由遊戲主迴圈存取。
 type Session struct {
+	// 主迴圈送封包時每次都要碰的放在一起，和 readLoop、writeLoop 會寫的欄位隔開，不然幾個核心會一直互相搶同一條快取線。
+	outBuf [][]byte    // 主迴圈當前 tick 暫存的待發封包（僅主迴圈存取，無須加鎖）
+	closed atomic.Bool // 幾乎只讀
+	_      [64]byte
+
 	ID   uint64
 	conn net.Conn
 
@@ -45,12 +50,13 @@ type Session struct {
 
 	LastActive time.Time // 最後一次操作的時間（僅主迴圈存取），閒置斷線用
 
-	outBuf   [][]byte // 主迴圈當前 tick 暫存的待發封包（僅主迴圈存取，無須加鎖）
-	writeBuf []byte   // writeLoop 專用的批次合併寫入緩衝區，僅在同步 Write 返回後重用
+	ready   atomic.Pointer[readyList] // 有事要主迴圈處理時排進這裡；加入 SessionStore 之後才有
+	waiting atomic.Bool               // 已經在 ready 裡，不用再排一次
+
+	writeBuf []byte // writeLoop 專用的批次合併寫入緩衝區，僅在同步 Write 返回後重用
 
 	closeCh   chan struct{}
 	closeOnce sync.Once
-	closed    atomic.Bool
 	drain     bool     // 關閉時由 writeLoop 送完佇列再斷線；在 closeCh 關閉前寫入，之後唯讀
 	rest      [][]byte // 關閉時佇列放不下的封包，接在佇列後面送；和 drain 一起寫入
 
@@ -208,6 +214,7 @@ func (s *Session) markClosed() {
 	s.closed.Store(true)
 	s.SetState(packet.StateDisconnecting)
 	close(s.closeCh)
+	s.wake()
 }
 
 // IsClosed 回傳連線是否已關閉。
@@ -258,15 +265,30 @@ func (s *Session) readLoop() {
 			}
 		}
 
-		// 阻塞等待 InQueue 有空間或連線關閉：
-		// 台版 3.80C 客戶端移動採用伺服器端追蹤座標，不可隨意丟棄 C_MOVE 封包否則會造成永久錯位；
-		// 由於每條連線有獨立 readLoop，在此阻塞只會對該客戶端自身產生 TCP 背壓，不影響其他玩家。
-		select {
-		case s.InQueue <- decrypted:
-		case <-s.closeCh:
+		if !s.Receive(decrypted) {
 			releaseInput(payload)
 			return
 		}
+	}
+}
+
+// Receive 把一個已解密的封包交給主迴圈處理，佇列滿了就等到有空間；連線關閉時回傳 false。
+// 台版 3.80C 客戶端移動採用伺服器端追蹤座標，不可隨意丟棄 C_MOVE 封包否則會造成永久錯位；
+// 由於每條連線有獨立 readLoop，在此阻塞只會對該客戶端自身產生 TCP 背壓，不影響其他玩家。
+func (s *Session) Receive(data []byte) bool {
+	select {
+	case s.InQueue <- data:
+		s.wake()
+		return true
+	case <-s.closeCh:
+		return false
+	}
+}
+
+// wake 讓主迴圈下一次輪詢時處理這條連線。
+func (s *Session) wake() {
+	if list := s.ready.Load(); list != nil && !s.waiting.Swap(true) {
+		list.push(s)
 	}
 }
 

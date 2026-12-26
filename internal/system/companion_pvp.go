@@ -44,13 +44,11 @@ func (s *CombatSystem) attackCompanion(player *world.PlayerInfo, targetID int32,
 	nearby := companionViewersAt(s.deps.World, c.x, c.y, c.mapID, c.showID)
 	gfx := handler.ArrowGfx(player, handler.FindArrow(player, s.deps))
 	show := func(damage int32, effect byte) {
-		for _, viewer := range nearby {
-			if ranged {
-				handler.SendArrowAttackPacket(viewer.Session, player.CharID, c.id, damage, player.Heading, gfx, player.X, player.Y, c.x, c.y)
-			} else {
-				handler.SendMeleeAttackPacket(viewer.Session, player.CharID, c.id, damage, player.Heading, effect)
-			}
+		attack := handler.BuildMeleeAttackPacket(player.CharID, c.id, damage, player.Heading, effect)
+		if ranged {
+			attack = handler.BuildArrowAttackPacket(player.CharID, c.id, damage, player.Heading, gfx, player.X, player.Y, c.x, c.y)
 		}
+		handler.BroadcastToPlayers(nearby, attack)
 	}
 	if eitherInSafetyZone(s.deps, c.mapID, player.X, player.Y, c.x, c.y) {
 		show(0, 0)
@@ -177,9 +175,7 @@ func (s *SkillSystem) strikeCompanionWithSkill(sess *net.Session, player *world.
 		useType = 8
 	}
 	damage := s.hurtCompanionWithSkill(sess, player, skill, c, nearby)
-	for _, viewer := range nearby {
-		handler.SendUseAttackSkill(viewer.Session, player.CharID, c.id, int16(damage), player.Heading, gfx, useType, player.X, player.Y, c.x, c.y)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildUseAttackSkill(player.CharID, c.id, int16(damage), player.Heading, gfx, useType, player.X, player.Y, c.x, c.y))
 }
 
 // hurtCompanionWithSkill 結算攻擊魔法對寵物或召喚獸的傷害、吸血與附帶狀態，回傳造成的傷害。

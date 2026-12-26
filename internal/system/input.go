@@ -157,17 +157,21 @@ doneDead:
 		s.logins.Poll()
 	}
 
-	// Drain packets from each session (up to maxPerTick per session)
+	// 只看有封包或已經斷線的連線，每條最多處理 maxPerTick 個封包
 	var firstClosed time.Time // 這次輪詢開始處理斷線的時間
-	for id, sess := range s.store.Raw() {
+	for _, sess := range s.store.Ready() {
+		if s.store.Get(sess.ID) != sess {
+			continue // 已經收拾完了
+		}
 		if sess.IsClosed() {
 			// 每次至少處理一位，超過時間的留到下一次輪詢
 			if firstClosed.IsZero() {
 				firstClosed = time.Now()
 			} else if time.Since(firstClosed) >= s.disconnectBudget {
+				s.store.Again(sess)
 				continue
 			}
-			s.finishSession(id, sess)
+			s.finishSession(sess.ID, sess)
 			continue
 		}
 
@@ -186,6 +190,7 @@ doneDead:
 				goto nextSession
 			}
 		}
+		s.store.Again(sess) // 可能還有沒處理的
 	nextSession:
 		if processed { // 送封包來的人馬上看到結果
 			sess.FlushOutput()

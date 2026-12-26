@@ -16,6 +16,7 @@ import (
 type NpcAISystem struct {
 	world *world.State
 	deps  *handler.Deps
+	awake sieve
 }
 
 type npcShockStunApplier interface {
@@ -55,8 +56,8 @@ func NewNpcAISystem(ws *world.State, deps *handler.Deps) *NpcAISystem {
 func (s *NpcAISystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
 
 func (s *NpcAISystem) Update(_ time.Duration) {
-	for _, npc := range s.world.NpcList() {
-		if npc.Dead {
+	for _, npc := range s.awake.pick(s.world.NpcList(), func(npc *world.NpcInfo) bool { return !s.resting(npc) }) {
+		if npc.Dead || s.world.GetNpc(npc.ID) != npc { // 輪到牠之前就死掉或被移走了
 			continue
 		}
 		x, y := npc.X, npc.Y
@@ -65,6 +66,22 @@ func (s *NpcAISystem) Update(_ time.Duration) {
 			s.npcTeleport(npc, npc.SpawnMapID, npc.SpawnX, npc.SpawnY, npc.Heading)
 		}
 	}
+}
+
+// resting 回報這一圈不用理這隻 NPC：tickNpc 對牠不會做任何事。會同時在好幾個 goroutine 執行，只可以讀。
+func (s *NpcAISystem) resting(npc *world.NpcInfo) bool {
+	switch {
+	case npc.Dead:
+		return true
+	case npc.Impl == "L1Guard" || npc.Impl == "L1Guardian":
+		return false
+	case npc.Impl != "L1Monster":
+		return npc.MoveSpeed <= 0 || npc.StandStill
+	}
+	return npc.AggroTarget == 0 && npc.X == npc.SpawnX && npc.Y == npc.SpawnY && s.world.NobodyAround(npc.X, npc.Y, npc.MapID) &&
+		npc.AttackTimer <= 0 && npc.MoveTimer <= 0 && npc.PoisonDmgAmt <= 0 && npc.PickupID == 0 && !npc.Mimicking &&
+		len(npc.Held) == 0 && len(npc.HateList) == 0 && len(npc.CompanionHate) == 0 && len(npc.ActiveDebuffs) == 0 &&
+		len(npc.MobSkillDelayTicks) == 0 && len(npc.MobSkillTypeDelayTicks) == 0
 }
 
 func (s *NpcAISystem) tickNpc(npc *world.NpcInfo) {

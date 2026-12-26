@@ -137,6 +137,11 @@ func (r *NpcRegen) tick(cur, limit int32) int32 {
 	return min(cur+r.Amount, limit)
 }
 
+// Regenerating 回報怪物的血或魔力還沒滿，或回復的計時還沒歸零，需要 TickRegen。
+func (n *NpcInfo) Regenerating() bool {
+	return n.HP < n.MaxHP || n.MP < n.MaxMP || n.HPRegen.wait != 0 || n.MPRegen.wait != 0
+}
+
 // TickRegen 讓活著的怪物自動回血回魔，戰鬥中也會回復（Java: L1NpcRegenerationTimer）。
 func (n *NpcInfo) TickRegen() {
 	if n.Dead || n.HP <= 0 {

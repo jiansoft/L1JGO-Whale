@@ -1,18 +1,44 @@
 package system
 
 import (
+	"cmp"
 	"fmt"
-	"sort"
+	"slices"
+	"strings"
 	"time"
 )
 
 // Runner executes systems in phase order each tick.
 type Runner struct {
-	systems []System
+	systems []timed
 	sorted  bool
 
 	slowThreshold time.Duration
 	onSlowTick    func(SlowTick)
+}
+
+// timed 是一個 System 和它從上次 TakeCosts 到現在總共花的時間。
+type timed struct {
+	System
+	spent time.Duration
+}
+
+// Cost 是一個 System 花的時間。
+type Cost struct {
+	Name  string
+	Spent time.Duration
+}
+
+// TakeCosts 回傳上次呼叫到現在各 System 花的時間，花最多的在前面，並重新開始算。
+func (r *Runner) TakeCosts() []Cost {
+	costs := make([]Cost, len(r.systems))
+	for i := range r.systems {
+		s := &r.systems[i]
+		costs[i] = Cost{strings.TrimPrefix(fmt.Sprintf("%T", s.System), "*system."), s.spent}
+		s.spent = 0
+	}
+	slices.SortStableFunc(costs, func(a, b Cost) int { return cmp.Compare(b.Spent, a.Spent) })
+	return costs
 }
 
 // SlowTick 描述一次超時的 tick 或單一階段，附上最花時間的 System 方便直接定位瓶頸。
@@ -32,12 +58,12 @@ func (r *Runner) OnSlowTick(threshold time.Duration, fn func(SlowTick)) {
 
 func NewRunner() *Runner {
 	return &Runner{
-		systems: make([]System, 0, 16),
+		systems: make([]timed, 0, 16),
 	}
 }
 
 func (r *Runner) Register(s System) {
-	r.systems = append(r.systems, s)
+	r.systems = append(r.systems, timed{System: s})
 	r.sorted = false
 }
 
@@ -47,16 +73,19 @@ func (r *Runner) Tick(dt time.Duration) {
 }
 
 // run 依序執行 systems，超時就回報。
-func (r *Runner) run(systems []System, dt time.Duration) {
+func (r *Runner) run(systems []timed, dt time.Duration) {
 	var slowest System
 	var slowestSpent time.Duration
 	start := time.Now()
 	last := start
-	for _, s := range systems {
+	for i := range systems {
+		s := &systems[i]
 		s.Update(dt)
 		now := time.Now()
-		if spent := now.Sub(last); slowest == nil || spent > slowestSpent {
-			slowest, slowestSpent = s, spent
+		spent := now.Sub(last)
+		s.spent += spent
+		if slowest == nil || spent > slowestSpent {
+			slowest, slowestSpent = s.System, spent
 		}
 		last = now
 	}
@@ -86,9 +115,7 @@ func (r *Runner) TickPhase(phase Phase, dt time.Duration) {
 
 func (r *Runner) ensureSorted() {
 	if !r.sorted {
-		sort.Slice(r.systems, func(i, j int) bool {
-			return r.systems[i].Phase() < r.systems[j].Phase()
-		})
+		slices.SortStableFunc(r.systems, func(a, b timed) int { return cmp.Compare(a.Phase(), b.Phase()) })
 		r.sorted = true
 	}
 }

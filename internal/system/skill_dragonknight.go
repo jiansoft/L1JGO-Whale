@@ -333,9 +333,7 @@ func (s *SkillSystem) applyFoeSlayerNpcDamage(sess *net.Session, caster *world.P
 }
 
 func (s *SkillSystem) broadcastFoeSlayerAttack(caster *world.PlayerInfo, targetID int32, damage int32, nearby []*world.PlayerInfo) {
-	for _, viewer := range nearby {
-		handler.SendAttackPacket(viewer.Session, caster.CharID, targetID, damage, caster.Heading)
-	}
+	handler.BroadcastToPlayers(nearby, handler.BuildAttackPacket(caster.CharID, targetID, damage, caster.Heading))
 }
 
 func (s *SkillSystem) broadcastFoeSlayerEffects(casterID, targetID int32, nearby []*world.PlayerInfo) {

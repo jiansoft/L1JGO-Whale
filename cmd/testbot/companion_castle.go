@@ -44,7 +44,7 @@ var keepStaffs = map[int32]keepStaff{
 	5: {70880, 71080, "teleport heine-Cdungeon", 252},
 	6: {chamberlain: 70665},
 	7: {chamberlain: 70721},
-	8: {chamberlain: 81155},
+	// 狄亞得的侍從長（81155）不會出現，和 l1j-tw 一樣
 }
 
 // castleStaff 判斷這是不是城主會找的 NPC。
@@ -68,6 +68,7 @@ type steward struct {
 	goldAt    int32     // 說的時候身上有多少錢
 	left      bool      // 用過卷軸了
 	delveBy   time.Time // 在地監裡待到什麼時候
+	delved    bool      // 進過地監了，可能一進去就被怪物趕出來
 }
 
 // chore 是請侍從長辦的一件事；action 是空的代表點他一下。
@@ -82,7 +83,7 @@ func (b *companion) auditing() bool { return !b.auditBy.IsZero() }
 
 // wantsAudit 判斷城主現在該不該準備回城。
 func (b *companion) wantsAudit(now time.Time) bool {
-	return b.keep != 0 && !b.auditing() && !b.nextAudit.IsZero() && now.After(b.nextAudit) && !b.crew.war.raging.Load()
+	return keepStaffs[b.keep].chamberlain != 0 && !b.auditing() && !b.nextAudit.IsZero() && now.After(b.nextAudit) && !b.crew.war.raging.Load()
 }
 
 // crowned 記下自己是哪座城的城主；castle 是 0 代表不再是了。
@@ -135,7 +136,9 @@ func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration
 	case !b.askedAt.IsZero() && now.Sub(b.askedAt) < choreWait:
 		return nil, thinkEvery, true
 	case !b.askedAt.IsZero(), b.count(adenaID) < delveGold:
-		if !b.askedAt.IsZero() {
+		if b.delved {
+			fmt.Printf("♜ %s 進過城裡的地監，怪物太兇先離開了\n", b.charName)
+		} else if !b.askedAt.IsZero() {
 			fmt.Printf("⚠ %s 付了錢卻進不去城裡的地監\n", b.charName)
 		}
 		return b.leaveKeep(now)

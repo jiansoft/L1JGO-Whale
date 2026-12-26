@@ -69,27 +69,52 @@ type Chaser struct {
 // NpcInfo holds runtime data for an NPC currently in-world.
 // Accessed only from the game loop goroutine — no locks.
 type NpcInfo struct {
+	// 全世界的 NPC 每一圈都要看的欄位放在一起，照用到的順序剛好幾條快取線（64 位元組），不要從中間插入別的欄位。
+	ID                     int32 // unique object ID (from NextNpcID)
+	NpcID                  int32 // template ID
+	GfxID                  int32
+	ShowID                 int32
+	X                      int32
+	Y                      int32
+	SpawnX                 int32
+	SpawnY                 int32
+	MapID                  int16
+	Heading                int16
+	Dead                   bool
+	Mimicking              bool                    // 變形怪正在模仿玩家
+	ChatActive             bool                    // 聊天計時器是否啟用
+	ChatAppearStarted      bool                    // 是否已嘗試過出現聊天（防重複啟動）
+	Impl                   string                  // L1Monster, L1Merchant, L1Guard, etc.
+	AggroTarget            uint64                  // SessionID of hate target (0 = no target)，由仇恨列表驅動
+	AttackTimer            int                     // ticks until next attack (cooldown)
+	MoveTimer              int                     // ticks until next move towards target
+	HateList               map[uint64]int32        // 仇恨列表 — key=SessionID, value=累積傷害仇恨值
+	CompanionHate          map[int32]CompanionHate // 寵物、召喚獸造成的仇恨（key=牠們的 ID），不算進主人的 HateList
+	ActiveDebuffs          map[int32]int           // skillID → 剩餘 ticks（NPC 不需 stat delta，只需計時）
+	MobSkillDelayTicks     map[int]int             // mobskill act_no -> remaining reuseDelay ticks
+	MobSkillTypeDelayTicks map[int]int             // mobskill type -> remaining type-level reuseDelay ticks
+	PoisonDmgAmt           int32                   // 每次扣血量（0=無毒）
+	PickupID               int32                   // 正要去撿的地上道具，0=沒有
+	Held                   []HeldItem              // 怪物從地上撿走的道具，打倒牠會掉回地上
+	DeleteTimer            int                     // ticks until S_RemoveObject is sent (Java: NPC_DELETION_TIME, default 10s = 50 ticks)
+	MoveSpeed              int16                   // passive/move speed (ms, 0 = default)
+	StandStill             bool                    // 沒有目標時站著不動
+	HP                     int32
+	MaxHP                  int32
+	MP                     int32
+	MaxMP                  int32
+	LifeTicks              int // 召喚的怪物剩餘時間，0 代表不會自己消失
+	HPRegen                NpcRegen
+	MPRegen                NpcRegen
+
 	Fed               map[int32]int32 // 玩家餵給怪物的道具與數量，打倒牠時取回
-	Held              []HeldItem      // 怪物從地上撿走的道具，打倒牠會掉回地上
 	Stock             map[int32]int32 // 守護神還能給出的材料
 	RefillAt          time.Time       // 材料給完後可以補滿的時間
-	ID                int32           // unique object ID (from NextNpcID)
-	NpcID             int32           // template ID
 	BornNpcID         int32           // 出生時的模板；被打倒後變身的怪物重生時要變回來
-	Impl              string          // L1Monster, L1Merchant, L1Guard, etc.
-	GfxID             int32
-	LightSize         byte // 光源半徑（路燈 NPC 用，0=無光源）
+	LightSize         byte            // 光源半徑（路燈 NPC 用，0=無光源）
 	Name              string
 	NameID            string // client string table key (e.g. "$936")
 	Level             int16
-	X                 int32
-	Y                 int32
-	MapID             int16
-	Heading           int16
-	HP                int32
-	MaxHP             int32
-	MP                int32
-	MaxMP             int32
 	AC                int16
 	STR               int16
 	DEX               int16
@@ -114,7 +139,6 @@ type NpcInfo struct {
 	AtkSpeed          int16 // attack animation speed (ms, 0 = default)
 	AtkMagicSpeed     int16 // attack magic animation delay (ms, 0 = fallback)
 	SubMagicSpeed     int16 // non-directional magic animation delay (ms, 0 = fallback)
-	MoveSpeed         int16 // passive/move speed (ms, 0 = default)
 	PoisonAtk         byte  // 怪物施毒能力（從模板載入）: 0=無, 1=傷害毒, 2=沉默毒, 4=麻痺毒
 	FireRes           int16 // 火抗
 	WaterRes          int16 // 水抗
@@ -124,14 +148,10 @@ type NpcInfo struct {
 	DamageReduction   int32 // 每次受到的物理傷害固定減少的點數
 	HitBonus          int16 // 普攻命中加成（等級有範圍的怪物抽到高等時）
 	DmgBonus          int16 // 普攻傷害加成
-	HPRegen           NpcRegen
-	MPRegen           NpcRegen
 	WeaponRequired    int32 // 副本武器需求：玩家右手裝備 item_id 必須等於此值才能造成傷害（0=不限）
 	Behavior          NpcBehavior
 
 	// Spawn data for respawning
-	SpawnX       int32
-	SpawnY       int32
 	SpawnMapID   int16
 	RespawnDelay int   // 重生秒數，0=不重生
 	RespawnMin   int   // 最短重生秒數，0=固定用 RespawnDelay
@@ -150,15 +170,11 @@ type NpcInfo struct {
 	SpawnNearPC  bool // 在同地圖隨機一位玩家的附近重生
 	SpawnScreen  bool
 	RoamLimit    int32 // 走到離出生點超過這個距離就傳回去，0 = 不限
-	StandStill   bool  // 沒有目標時站著不動
 
 	// State
-	Dead               bool
 	Summoned           bool // 臨時召喚的怪物（道具、陷阱、怪物技能、GM），屍體消失後從世界移除
 	StressTest         bool // GM 壓力測試生的，.cleartest 只清這些
 	NoDrop             bool // 不掉落模板設定的道具（Java: _storeDroped）；吃下或撿走的道具仍會掉
-	LifeTicks          int  // 召喚的怪物剩餘時間，0 代表不會自己消失
-	DeleteTimer        int  // ticks until S_RemoveObject is sent (Java: NPC_DELETION_TIME, default 10s = 50 ticks)
 	RespawnTimer       int  // ticks remaining until respawn
 	Provoked           bool // 已經有人動手打過，第一擊的額外仇恨只給一次
 	HiddenStatus       int  // Java L1NpcInstance.HIDDEN_STATUS_*，0=none, 1=sink
@@ -166,22 +182,13 @@ type NpcInfo struct {
 	KirtasBarrierTicks int  // Java KIRTAS_Timer _barrierTime，以 200ms tick 計數。
 
 	// AI state — 仇恨系統
-	AggroTarget   uint64                  // SessionID of hate target (0 = no target)，由仇恨列表驅動
-	HateList      map[uint64]int32        // 仇恨列表 — key=SessionID, value=累積傷害仇恨值
-	CompanionHate map[int32]CompanionHate // 寵物、召喚獸造成的仇恨（key=牠們的 ID），不算進主人的 HateList
-	AttackTimer   int                     // ticks until next attack (cooldown)
-	MoveTimer     int                     // ticks until next move towards target
-	StuckTicks    int                     // consecutive ticks blocked by another entity (for stuck detection)
-	Docile        bool                    // 不主動攻擊任何人，見 Pacify
-	Teleported    bool                    // 已經用過第一次瞬移
-	Mimicking     bool                    // 變形怪正在模仿玩家
-	WeaponStatus  byte                    // 手上拿著武器時的動作狀態（變形怪模仿玩家時），0=空手
-	PickupID      int32                   // 正要去撿的地上道具，0=沒有
-	PickupSteps   int                     // 還願意為這件道具走幾步
+	StuckTicks   int  // consecutive ticks blocked by another entity (for stuck detection)
+	Docile       bool // 不主動攻擊任何人，見 Pacify
+	Teleported   bool // 已經用過第一次瞬移
+	WeaponStatus byte // 手上拿著武器時的動作狀態（變形怪模仿玩家時），0=空手
+	PickupSteps  int  // 還願意為這件道具走幾步
 
-	MobSkillUseCounts      map[int]int // mobskill act_no -> successful uses (Java: _skillUseCount)
-	MobSkillDelayTicks     map[int]int // mobskill act_no -> remaining reuseDelay ticks
-	MobSkillTypeDelayTicks map[int]int // mobskill type -> remaining type-level reuseDelay ticks
+	MobSkillUseCounts map[int]int // mobskill act_no -> successful uses (Java: _skillUseCount)
 
 	// Idle wandering state (Java: _randomMoveDistance / _randomMoveDirection)
 	WanderDist  int   // remaining tiles to walk in current wander direction
@@ -189,10 +196,9 @@ type NpcInfo struct {
 	WanderTimer int   // ticks until next wander step
 
 	// 負面狀態（debuff）
-	Paralyzed     bool          // 麻痺/凍結/暈眩 — 跳過所有 AI 行為
-	Sleeped       bool          // 睡眠 — 跳過所有 AI 行為，受傷時解除
-	WeaponBroken  bool          // 壞物術狀態；Java L1NpcInstance.isWeaponBreaked()
-	ActiveDebuffs map[int32]int // skillID → 剩餘 ticks（NPC 不需 stat delta，只需計時）
+	Paralyzed    bool // 麻痺/凍結/暈眩 — 跳過所有 AI 行為
+	Sleeped      bool // 睡眠 — 跳過所有 AI 行為，受傷時解除
+	WeaponBroken bool // 壞物術狀態；Java L1NpcInstance.isWeaponBreaked()
 
 	ManaDrained           int32 // 玩家已經從這隻怪物吸走多少魔力，見 DrainMana
 	ElementalFallDownAttr int16 // 弱化屬性降低的屬性：1=地, 2=火, 4=水, 8=風
@@ -202,7 +208,6 @@ type NpcInfo struct {
 	FurnitureItemObjID int32 // 對應的道具 objectID（0 = 非家具 NPC）
 
 	// 法術中毒系統（Java L1DamagePoison 對 NPC）
-	PoisonDmgAmt      int32  // 每次扣血量（0=無毒）
 	PoisonDmgTimer    int    // 距下次扣血的 tick 計數（每 15 tick 扣一次）
 	PoisonAttackerSID uint64 // 施毒者 SessionID（仇恨歸屬用）
 
@@ -212,9 +217,7 @@ type NpcInfo struct {
 	ChatStep          int  // 目前播放到第幾個 chatId (0-based)
 	ChatIntervalTicks int  // 對話間隔剩餘 ticks
 	ChatRepeatTicks   int  // 重複間隔剩餘 ticks
-	ChatActive        bool // 聊天計時器是否啟用
 	ChatFirstAttack   bool // 是否已觸發過首次被攻擊聊天
-	ChatAppearStarted bool // 是否已嘗試過出現聊天（防重複啟動）
 
 	// 怪物群體系統（Java: L1MobGroupInfo）
 	GroupInfo *MobGroupInfo // 所屬群體資訊（nil=不屬於任何群體）
@@ -224,7 +227,6 @@ type NpcInfo struct {
 	// 0 = 主世界（預設）；>=100 = 副本實例 ID。
 	// AOI 過濾用：相同 ShowID 才互相可見（同 mapID 多副本實例隔離）。
 	// 副本內生成的 NPC 必須由 QuestInstance 設定 ShowID；主世界 NPC 維持 0。
-	ShowID int32
 
 	// Transient 標記是否為「副本內暫態 NPC」（不進入持久化、副本結束時直接銷毀）。
 	// 主世界生成的 NPC 預設 false。
