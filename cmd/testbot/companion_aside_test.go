@@ -40,12 +40,15 @@ func TestSquadUnplugsTheDoor(t *testing.T) {
 	if captain.hemmed {
 		t.Fatal("剛停下來還不算被圍住")
 	}
-	now = now.Add(hemAfter + time.Second)
+	for end := now.Add(hemAfter + time.Second); now.Before(end); now = now.Add(600 * time.Millisecond) { // 還沒有人被圍住時也一直在看
+		archer.giveWay(now)
+		archer.report(now)
+	}
 	tell()
 	if !captain.hemmed {
 		t.Fatal("三個人堵在門口，隊長應該知道自己走不出去")
 	}
-	for range 40 {
+	for range 10 {
 		now = now.Add(600 * time.Millisecond)
 		tell()
 		if !captain.hemmed {

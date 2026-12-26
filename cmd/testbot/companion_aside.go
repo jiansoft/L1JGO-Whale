@@ -1,6 +1,8 @@
 package main
 
 import (
+	"cmp"
+	"slices"
 	"time"
 
 	"github.com/l1jgo/server/internal/net/packet"
@@ -19,6 +21,7 @@ const (
 	asideNear = 10               // 幾格內有人走不出來，才檢查自己是不是擋到了
 	asideFor  = 15 * time.Second // 讓開以後多久內不要走回去
 	hemMost   = time.Minute      // 等這麼久還是出不來，就用卷軸離開
+	asideMost = 3                // 最多替最近的幾個人想辦法；人擠人的時候大家都走不出去，讓也沒有用
 )
 
 // spread 是從 from 開始走得到的格子和各要幾步，最多找 most 格；taken 是有人站著的地方。
@@ -69,26 +72,33 @@ func (b *companion) giveWay(now time.Time) (pkt *packet.Writer, wait time.Durati
 	}
 	var mates map[string]post
 	if !now.Before(b.nextAside) { // 沒有擋到人的話，過一會再看就好；要走好幾步才讓得開時會一直看到讓開為止
-		mates = b.mates(asideNear)
+		mates, b.nextAside = b.mates(asideNear), now.Add(hemEvery)
 	}
-	var taken map[point]bool
-	b.nextAside = now.Add(hemEvery)
+	var stuck []point             // 走不出來，而且自己離他很近的人
+	var mine, reach map[point]int // 自己走得到的地方，不管有沒有人站著、只算沒有人的
 	for name, p := range mates {
 		if !p.hemmed {
 			continue
 		}
-		steps := b.spread(p.at, roomy*10, nil)
-		if far, near := steps[b.at]; !near || far >= clearance {
-			if name == b.captain { // 在外面等他出來，不要又走進去
-				b.asideTill = now.Add(asideFor)
-			}
-			continue
+		if mine == nil {
+			mine = b.spread(b.at, roomy*10, nil)
 		}
-		if taken == nil {
-			taken = b.occupied()
+		if far, near := mine[p.at]; near && far < clearance {
+			stuck = append(stuck, p.at)
+		} else if name == b.captain { // 在外面等他出來，不要又走進去
+			b.asideTill = now.Add(asideFor)
 		}
+	}
+	slices.SortFunc(stuck, func(p, q point) int {
+		return cmp.Or(cmp.Compare(mine[p], mine[q]), cmp.Compare(p.x, q.x), cmp.Compare(p.y, q.y))
+	})
+	for _, at := range stuck[:min(len(stuck), asideMost)] {
+		if reach == nil {
+			reach = b.spread(b.at, roomy*10, b.occupied())
+		}
+		steps := b.spread(at, roomy*10, nil)
 		goal, least := point{}, 0
-		for at, n := range b.spread(b.at, roomy*10, taken) {
+		for at, n := range reach {
 			if steps[at] >= clearance && (least == 0 || n < least) {
 				goal, least = at, n
 			}
