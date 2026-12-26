@@ -106,7 +106,7 @@ func (c *crew) guard(name string, avoid map[string]time.Time, now time.Time) str
 		) < 0
 	}
 	best := ""
-	for who := range c.posts {
+	for _, who := range c.count(now).leaders {
 		if c.needsWarden(who, now) && !now.Before(avoid[who]) && (best == "" || better(who, best)) {
 			best = who
 		}

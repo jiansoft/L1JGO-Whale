@@ -2,6 +2,7 @@ package persist
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -151,45 +152,92 @@ func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.In
 	return tx.SendBatch(ctx, batch).Close()
 }
 
-// queueInventory 先刪掉舊資料再寫入目前背包。
+// queueInventory 先刪掉舊資料再寫入目前背包。全部道具一個語句寫完，一件一個語句時資料庫大半的時間都花在準備執行。
 func queueInventory(batch *pgx.Batch, charID int32, inv *world.Inventory, equip *world.Equipment) {
 	batch.Queue(`DELETE FROM character_items WHERE char_id = $1`, charID)
-	for _, item := range inv.Items {
-		equipSlot := int16(0)
-		if item.Equipped {
-			// Find which slot this item is in
-			for s := world.EquipSlot(1); s < world.SlotMax; s++ {
-				if equip.Get(s) == item {
-					equipSlot = int16(s)
-					break
-				}
-			}
-		}
-		// 旅館鑰匙到期時間：0 → NULL，非零 → 轉換為 timestamptz
-		var innDueTime interface{}
-		if item.InnDueTime != 0 {
-			innDueTime = time.Unix(item.InnDueTime, 0)
-		}
-		var lastUsedAt interface{}
-		if item.LastUsedAt != 0 {
-			lastUsedAt = time.Unix(item.LastUsedAt, 0)
-		}
-		batch.Queue(
-			`INSERT INTO character_items (char_id, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability, attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time, charge_count, last_used_at, acc_bonus, remain_time)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
-			charID, item.ItemID, item.Count, int16(item.EnchantLvl), int16(item.Bless),
-			item.Equipped, item.Identified, equipSlot, item.ObjectID, int16(item.Durability),
-			int16(item.AttrEnchantKind), int16(item.AttrEnchantLevel),
-			item.InnKeyID, item.InnNpcID, item.InnHall, innDueTime,
-			item.ChargeCount, lastUsedAt, accBonusOrEmpty(item.Acc), item.RemainTime,
-		)
+	if len(inv.Items) == 0 {
+		return
 	}
+	batch.Queue(insertItemsSQL,
+		charID,
+		column(inv, func(it *world.InvItem) int32 { return it.ItemID }),
+		column(inv, func(it *world.InvItem) int32 { return it.Count }),
+		column(inv, func(it *world.InvItem) int16 { return int16(it.EnchantLvl) }),
+		column(inv, func(it *world.InvItem) int16 { return int16(it.Bless) }),
+		column(inv, func(it *world.InvItem) bool { return it.Equipped }),
+		column(inv, func(it *world.InvItem) bool { return it.Identified }),
+		column(inv, func(it *world.InvItem) int16 { return slotOf(it, equip) }),
+		column(inv, func(it *world.InvItem) int32 { return it.ObjectID }),
+		column(inv, func(it *world.InvItem) int16 { return int16(it.Durability) }),
+		column(inv, func(it *world.InvItem) int16 { return int16(it.AttrEnchantKind) }),
+		column(inv, func(it *world.InvItem) int16 { return int16(it.AttrEnchantLevel) }),
+		column(inv, func(it *world.InvItem) int32 { return it.InnKeyID }),
+		column(inv, func(it *world.InvItem) int32 { return it.InnNpcID }),
+		column(inv, func(it *world.InvItem) bool { return it.InnHall }),
+		column(inv, func(it *world.InvItem) *time.Time { return timeOrNil(it.InnDueTime) }),
+		column(inv, func(it *world.InvItem) int16 { return it.ChargeCount }),
+		column(inv, func(it *world.InvItem) *time.Time { return timeOrNil(it.LastUsedAt) }),
+		column(inv, func(it *world.InvItem) string { return accBonusText(it.Acc) }),
+		column(inv, func(it *world.InvItem) int32 { return it.RemainTime }),
+	)
 }
 
-// accBonusOrEmpty 把飾品加成轉成要寫入的陣列；沒有加成寫空陣列（不可是 NULL）。
-func accBonusOrEmpty(b world.AccessoryBonus) []int16 {
-	if s := b.Slice(); s != nil {
-		return s
+// insertItemsSQL 的每個陣列是一個欄位；陣列的陣列展開後會變成一長串，所以飾品加成用文字傳。
+const insertItemsSQL = `INSERT INTO character_items (
+	char_id, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability,
+	attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time,
+	charge_count, last_used_at, acc_bonus, remain_time)
+SELECT $1, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability,
+	attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time,
+	charge_count, last_used_at, acc_bonus::smallint[], remain_time
+FROM unnest(
+	$2::int[], $3::int[], $4::smallint[], $5::smallint[], $6::bool[], $7::bool[], $8::smallint[], $9::int[], $10::smallint[],
+	$11::smallint[], $12::smallint[], $13::int[], $14::int[], $15::bool[], $16::timestamptz[],
+	$17::smallint[], $18::timestamptz[], $19::text[], $20::int[]
+) WITH ORDINALITY AS t(
+	item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability,
+	attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time,
+	charge_count, last_used_at, acc_bonus, remain_time, nth)
+ORDER BY nth`
+
+// column 是背包裡每件道具的某個欄位。
+func column[T any](inv *world.Inventory, of func(*world.InvItem) T) []T {
+	values := make([]T, len(inv.Items))
+	for i, it := range inv.Items {
+		values[i] = of(it)
 	}
-	return []int16{}
+	return values
+}
+
+// slotOf 是道具裝備在哪個位置，沒有裝備時是 0。
+func slotOf(it *world.InvItem, equip *world.Equipment) int16 {
+	if it.Equipped {
+		for s := world.EquipSlot(1); s < world.SlotMax; s++ {
+			if equip.Get(s) == it {
+				return int16(s)
+			}
+		}
+	}
+	return 0
+}
+
+// timeOrNil 把 Unix 秒轉成時間；0 是沒有設定，寫入 NULL。
+func timeOrNil(sec int64) *time.Time {
+	if sec == 0 {
+		return nil
+	}
+	t := time.Unix(sec, 0)
+	return &t
+}
+
+// accBonusText 是飾品加成寫成 PostgreSQL 陣列的文字；沒有加成是空陣列（不可是 NULL）。
+func accBonusText(b world.AccessoryBonus) string {
+	text := []byte{'{'}
+	for i, v := range b.Slice() {
+		if i > 0 {
+			text = append(text, ',')
+		}
+		text = strconv.AppendInt(text, int64(v), 10)
+	}
+	return string(append(text, '}'))
 }

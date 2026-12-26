@@ -204,14 +204,12 @@ const setOnlineSQL = `UPDATE characters SET online_status = $2 WHERE id = $1`
 
 // SaveCharacter updates all mutable character fields (position, stats, combat, clan).
 func (r *CharacterRepo) SaveCharacter(ctx context.Context, c *CharacterRow) error {
-	batch := &pgx.Batch{}
-	queueCharacter(batch, c)
-	return r.db.Pool.SendBatch(ctx, batch).Close()
+	_, err := r.db.Pool.Exec(ctx, `UPDATE characters SET `+characterColumns+` WHERE name = $38`, characterValues(c)...)
+	return err
 }
 
-func queueCharacter(batch *pgx.Batch, c *CharacterRow) {
-	batch.Queue(
-		`UPDATE characters SET
+// characterColumns 是存檔時寫入的欄位，$1～$37 依序是 characterValues 的內容，$38 是名稱。
+const characterColumns = `
 			level = $1, exp = $2, hp = $3, mp = $4, max_hp = $5, max_mp = $6,
 			x = $7, y = $8, map_id = $9, heading = $10,
 			lawful = $11, str = $12, dex = $13, con = $14, wis = $15, cha = $16, intel = $17,
@@ -220,8 +218,10 @@ func queueCharacter(batch *pgx.Batch, c *CharacterRow) {
 			title = $23, karma = $24, pk_count = $25, food = $26,
 			high_level = $27, exp_res = $28, partner_id = $29, elf_attr = $30,
 			hell_time = $31, home_town_id = $32, contribution = $33, town_pay = $34,
-			initial_stats = COALESCE($35::smallint[],'{}'), last_pk = $36, last_elf_pk = $37
-		WHERE name = $38`,
+			initial_stats = COALESCE($35::smallint[],'{}'), last_pk = $36, last_elf_pk = $37`
+
+func characterValues(c *CharacterRow) []any {
+	return []any{
 		c.Level, c.Exp, c.HP, c.MP, c.MaxHP, c.MaxMP,
 		c.X, c.Y, c.MapID, c.Heading,
 		c.Lawful, c.Str, c.Dex, c.Con, c.Wis, c.Cha, c.Intel,
@@ -231,7 +231,7 @@ func queueCharacter(batch *pgx.Batch, c *CharacterRow) {
 		c.HighLevel, c.ExpRes, c.PartnerID, c.ElfAttr,
 		c.HellTime, c.HomeTownID, c.Contribution, c.TownPay, c.InitialStats, c.LastPK, c.LastElfPK,
 		c.Name,
-	)
+	}
 }
 
 // BookmarkRow represents a single bookmark in the JSONB bookmarks column.
