@@ -453,10 +453,10 @@ func TestShedsExtraHastePotions(t *testing.T) {
 	b, _ := squadOf(t)
 	b.bag = nil
 	b.give(t, 900, hastePotionID, 403, " (403)")
-	b.load = loadNoHit
+	b.load = loadNoRegen
 	pkt := b.unburden(time.Now())
 	if pkt == nil {
-		t.Fatal("重到不能攻擊，應該丟掉多的加速藥水")
+		t.Fatal("重到不會自然回血，應該丟掉多的加速藥水")
 	}
 	if r := packet.NewReader(pkt.RawBytes()); r.ReadD() != 900 || r.ReadD() != 403-hastesMost {
 		t.Error("應該只留五十瓶")
