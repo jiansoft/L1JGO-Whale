@@ -76,6 +76,9 @@ func (b *companion) homesick() bool {
 	if b.weaned { // 從地監出來，再去別的地方
 		return b.mapID == valleyCave
 	}
+	if b.mapID != valleyCave && b.nextEnlist.IsZero() { // 剛上線，還沒決定要在哪裡練，不要先用掉一張
+		return false
+	}
 	return b.mapID != valleyCave || b.potions() <= cavePotionsLeft
 }
 
