@@ -2,6 +2,7 @@ package system
 
 import (
 	"runtime"
+	"slices"
 	"sync"
 	"time"
 
@@ -18,6 +19,8 @@ const (
 	visibilityWorkers = 8
 	// visibilityShare 是一個 goroutine 至少更新幾個人；人少時分開做反而比較慢。
 	visibilityShare = 32
+	// visibilitySkip 是對照上次的順序時，最多往後找幾個人。
+	visibilitySkip = 8
 )
 
 // VisibilitySystem 處理所有實體的 AOI（Area of Interest）進出視野。
@@ -43,6 +46,8 @@ type sight struct {
 	near   world.Nearby
 	still  map[int32]struct{}
 	lurked []encounter
+	seen   []*world.PlayerInfo // 這次看到的玩家
+	missed []*world.PlayerInfo // 上次看到，這次還沒找到的玩家
 }
 
 // encounter 是看得到躲著的怪物的玩家，靠近時牠會現身。
@@ -190,10 +195,24 @@ func track[T any](s *sight, p *world.PlayerInfo, known map[int32]world.KnownPos,
 }
 
 // updatePlayers 更新畫面上的其他玩家；隱身的人不會出現。
+//
+// 上千人擠在一起時，幾乎每個人都和上次一樣，順序也差不多。照上次的順序比對就能認出來，
+// 對不上的才查 known。
 func (s *sight) updatePlayers(p *world.PlayerInfo) {
-	known, visible := p.Known.Players, 0
+	known, last := p.Known.Players, p.Known.LastPlayers
+	if len(last) != len(known) {
+		last = nil
+	}
+	s.seen, s.missed = s.seen[:0], s.missed[:0]
 	for _, other := range s.near.Players {
-		_, seen := known[other.CharID]
+		k := slices.Index(last[:min(visibilitySkip, len(last))], other)
+		seen := k >= 0
+		if seen {
+			s.missed = append(s.missed, last[:k]...)
+			last = last[k+1:]
+		} else {
+			_, seen = known[other.CharID]
+		}
 		if !p.CanSee(other) {
 			// 之前看得到、現在隱身了，從畫面移除
 			if seen {
@@ -202,7 +221,7 @@ func (s *sight) updatePlayers(p *world.PlayerInfo) {
 			}
 			continue
 		}
-		visible++
+		s.seen = append(s.seen, other)
 		if seen {
 			continue
 		}
@@ -222,15 +241,31 @@ func (s *sight) updatePlayers(p *world.PlayerInfo) {
 			handler.SendPoison(p.Session, other.CharID, 2) // 灰色（詛咒麻痺）
 		}
 	}
-	for id := range known {
-		if len(known) == visible { // 離開的都找到了
-			return
-		}
+	visible := len(s.seen)
+	leave := func(id int32) {
 		if other := s.world.GetByCharID(id); other == nil || !p.InView(other) {
 			handler.SendRemoveObject(p.Session, id)
 			delete(known, id)
 		}
 	}
+	for _, list := range [][]*world.PlayerInfo{s.missed, last} {
+		for _, other := range list {
+			if len(known) == visible { // 離開的都找到了
+				break
+			}
+			if _, ok := known[other.CharID]; ok {
+				leave(other.CharID)
+			}
+		}
+	}
+	for id := range known { // 沒有上次的清單可以對照時
+		if len(known) == visible {
+			break
+		}
+		leave(id)
+	}
+	clear(p.Known.LastPlayers)
+	p.Known.LastPlayers = append(p.Known.LastPlayers[:0], s.seen...)
 }
 
 func (s *VisibilitySystem) approachHiddenNpc(p *world.PlayerInfo, npc *world.NpcInfo) bool {

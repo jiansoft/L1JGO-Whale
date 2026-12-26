@@ -190,3 +190,63 @@ func TestVisibilityUpdatesCrowdTogether(t *testing.T) {
 		}
 	}
 }
+
+// 平常照上次的順序比對就好；順序亂掉、有人離開、隱身、清單被清空時，結果都要一樣正確。
+func TestVisibilityFollowsLastOrder(t *testing.T) {
+	const crowd = 40
+	ws := world.NewState()
+	var players []*world.PlayerInfo
+	for i := range int32(crowd) {
+		p := &world.PlayerInfo{SessionID: uint64(i + 1), Session: newSkillTestSession(t, uint64(i+1)), CharID: i + 1, X: 32000 + i%10, Y: 32000 + i/10, MapID: 4, Known: world.NewKnownEntities()}
+		ws.AddPlayer(p)
+		players = append(players, p)
+	}
+	sys, me := NewVisibilitySystem(ws, &handler.Deps{World: ws}), players[0]
+	check := func(why string, want int) {
+		t.Helper()
+		drainSkillTestPackets(me.Session)
+		sys.refresh(me)
+		me.Session.FlushOutput()
+		if len(me.Known.Players) != want || len(me.Known.LastPlayers) != want {
+			t.Fatalf("%s：看到 %d 個人、清單 %d 個，應該是 %d", why, len(me.Known.Players), len(me.Known.LastPlayers), want)
+		}
+		for _, other := range me.Known.LastPlayers {
+			if _, ok := me.Known.Players[other.CharID]; !ok || !me.InView(other) || ws.GetByCharID(other.CharID) != other {
+				t.Fatalf("%s：%d 不該在畫面上", why, other.CharID)
+			}
+		}
+	}
+	check("剛進來", crowd-1)
+	check("沒有人動", crowd-1)
+
+	for _, p := range players[3:8] { // 從格子裡拿掉再放回去，順序會改變
+		ws.UpdatePosition(p.SessionID, 33000, 33000, 4, 0)
+		ws.UpdatePosition(p.SessionID, 32000, 32000, 4, 0)
+	}
+	check("順序改變", crowd-1)
+
+	for _, p := range players[1:15] { // 一次離開很多人，比最多往後找的人數還多
+		ws.UpdatePosition(p.SessionID, 33000, 33000, 4, 0)
+	}
+	ws.RemovePlayer(players[15].SessionID)
+	players[16].Invisible = true
+	check("有人走掉、離線、隱身", crowd-17)
+
+	for _, p := range players[1:15] {
+		ws.UpdatePosition(p.SessionID, 32000, 32000, 4, 0)
+	}
+	players[16].Invisible = false
+	check("又回來了", crowd-2)
+
+	delete(me.Known.Players, players[20].CharID) // 別的地方改過記錄，上次的清單就不能用
+	ws.UpdatePosition(players[21].SessionID, 33000, 33000, 4, 0)
+	check("記錄被改過，同時有人離開", crowd-3)
+	ws.UpdatePosition(players[21].SessionID, 32000, 32000, 4, 0)
+
+	me.Known.Reset()
+	if len(me.Known.LastPlayers) != 0 {
+		t.Error("清空畫面時，上次的清單也要清掉")
+	}
+	me.Known.Players[players[20].CharID] = world.KnownPos{} // 傳送時先放進來的
+	check("清空以後", crowd-2)
+}
