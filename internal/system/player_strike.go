@@ -98,7 +98,7 @@ func newPlayerShot(player *world.PlayerInfo, ammo int) combat.PlayerStrike {
 }
 
 func aimAtPlayer(s *combat.PlayerStrike, target *world.PlayerInfo) {
-	s.TargetIsPlayer, s.TargetAC, s.TargetDodge = true, int(target.AC), int(target.Dodge)
+	s.TargetIsPlayer, s.TargetAC, s.TargetDodge = true, target.ArmorClass(), int(target.Dodge)
 }
 
 // meleeOnNpc 是玩家近戰怪物的數值，含武器對這隻怪物的額外傷害。
@@ -264,7 +264,7 @@ func fadeMagic(target *world.PlayerInfo, damage int32) int32 {
 // strikePlayer 是怪物、寵物或召喚獸物理攻擊玩家一下的傷害，0 代表沒打中或被完全擋下
 // （l1j-tw L1Attack.calcNpcPcHit、calcNpcPcDamage）。寵物與召喚獸最後的八分之一由呼叫端處理。
 func (a npcStrike) strikePlayer(body *world.NpcInfo, target *world.PlayerInfo, leverage int) int32 {
-	if playerDamageBlockedBySkm0LikeJava(target) || !a.hits(int(target.AC), int(target.Dodge)) {
+	if playerDamageBlockedBySkm0LikeJava(target) || !a.hits(target.ArmorClass(), int(target.Dodge)) {
 		return 0
 	}
 	if body.Ranged >= rangedCompanionReach && chebyshev32(body.X, body.Y, target.X, target.Y) >= 2 &&
@@ -275,6 +275,6 @@ func (a npcStrike) strikePlayer(body *world.NpcInfo, target *world.PlayerInfo, l
 	if body.Level < lowLevelStrikeBelow {
 		a.bonus += lowLevelStrikeBonus
 	}
-	damage := a.damage(leverage) - int32(combat.ACDefense(int(target.ClassType), int(target.AC)))
+	damage := a.damage(leverage) - int32(combat.ACDefense(int(target.ClassType), target.ArmorClass()))
 	return max(0, guardPlayer(target, applyNpcWeaponBreakDamage(body, damage)))
 }

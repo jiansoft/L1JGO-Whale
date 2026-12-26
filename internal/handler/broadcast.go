@@ -561,7 +561,7 @@ func sendPlayerStatus(sess *net.Session, p *world.PlayerInfo) {
 	w.WriteD(p.MaxHP)
 	w.WriteD(p.MP)
 	w.WriteD(p.MaxMP)
-	w.WriteC(byte(p.AC))
+	w.WriteC(byte(p.ArmorClass()))
 
 	gameTime := int32(world.GameTimeNow().Seconds())
 	gameTime = gameTime - (gameTime % 300)

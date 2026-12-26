@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"math"
 	"time"
 
 	"github.com/l1jgo/server/internal/net"
@@ -63,7 +64,7 @@ func sendCharPack(sess *net.Session, c *persist.CharacterRow) {
 	w.WriteH(uint16(c.Lawful))
 	w.WriteD(c.MaxHP)
 	w.WriteD(c.MaxMP)
-	w.WriteC(byte(c.AC))
+	w.WriteC(byte(max(c.AC, math.MinInt8))) // 再低客戶端會顯示成正的
 	w.WriteC(byte(c.Level))
 	w.WriteC(byte(c.Str))
 	w.WriteC(byte(c.Dex))

@@ -125,7 +125,7 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 	canUseMobSkill := false
 	switch {
 	case target != nil:
-		targetID, targetAC, targetLevel = int(target.CharID), int(target.AC), int(target.Level)
+		targetID, targetAC, targetLevel = int(target.CharID), target.ArmorClass(), int(target.Level)
 		targetX, targetY = target.X, target.Y
 		canUseMobSkill = s.npcCanUseMobSkillAgainstTargetLikeJava(npc, target)
 	case foe != nil:

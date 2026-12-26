@@ -2,6 +2,7 @@ package world
 
 import (
 	"maps"
+	"math"
 	"math/rand"
 	"time"
 
@@ -75,7 +76,7 @@ type PlayerInfo struct {
 	BraveTicks                int                   // remaining ticks for brave buff (0 = expired)
 	WisdomTicks               int                   // remaining ticks for wisdom buff (0 = expired)
 	WisdomSP                  int16                 // SP bonus from wisdom potion (removed when buff expires)
-	AC                        int16                 // current AC (base 10 - equipment bonus; lower = better)
+	AC                        int16                 // 真正的防禦值，越低越好；送給客戶端與計算戰鬥時用 ArmorClass
 	MR                        int16                 // 裝備、魔法等加成的抗魔（S_SPMR 送的值）；判定時要加上 BaseMR
 	BaseACAdj                 int16                 // 等級與基礎敏捷帶來的 AC 調整（Java resetBaseAc 的 calcAc - 10，已算進 AC）
 	BaseMR                    int16                 // 職業、精神、等級/2 的基礎抗魔（Java resetBaseMr，不算進 MR）
@@ -483,6 +484,10 @@ type ActiveBuff struct {
 	SetSilenced        bool // buff made player unable to cast spells
 	SetAbsoluteBarrier bool // buff 設定了絕對屏障（到期/移除時清 flag）
 }
+
+// ArmorClass 是有效的防禦值，限制在 -128～127（l1j-tw L1Character.setAc）。客戶端用一個位元組顯示，
+// 再低就會變成正的。AC 保留真正的數值，脫下裝備時才減得回來。
+func (p *PlayerInfo) ArmorClass() int { return min(max(int(p.AC), math.MinInt8), math.MaxInt8) }
 
 // HasBuff returns true if the player has the given skill effect active.
 func (p *PlayerInfo) HasBuff(skillID int32) bool {
