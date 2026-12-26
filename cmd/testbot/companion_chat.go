@@ -239,7 +239,7 @@ func (b *companion) lookFor(now time.Time) *packet.Writer {
 
 // hearNotice 處理系統訊息：查詢的結果，以及主人已經在別的隊伍。
 func (b *companion) hearNotice(code uint16, detail string) {
-	const whoFound, whoCount, alreadyInParty = 166, 81, 415
+	const whoFound, whoCount, alreadyInParty, clanNameTaken = 166, 81, 415, 99
 	now := time.Now()
 	switch code {
 	case whoFound:
@@ -262,6 +262,8 @@ func (b *companion) hearNotice(code uint16, detail string) {
 		b.crew.mu.Lock()
 		b.crew.online = false
 		b.crew.mu.Unlock()
+	case clanNameTaken:
+		b.nameTries++
 	case alreadyInParty:
 		if b.crew.claimFor("in party", 1, now, time.Minute) {
 			b.say(0, "你已經在隊伍裡了 換你邀我們")
@@ -697,19 +699,24 @@ const (
 	askTrade      = 252
 	askRevive     = 321
 	askRevivePlus = 322
+	askJoinClan   = 97
 	askChatParty  = 951
 	askParty      = 953
 	askAutoParty  = 954
 )
 
-// answer 回答詢問視窗：主人的組隊與交易、隊友的組隊、任何人的復活都答應，其他一律拒絕。
+// answer 回答詢問視窗：主人的組隊與交易、隊友的組隊與入盟、任何人的復活都答應，其他一律拒絕。
 func (b *companion) answer(question uint16, from string) {
 	fromOwner := from == b.crew.cfg.owner
 	yes := false
 	switch question {
 	case askRevive, askRevivePlus:
 		yes = true
-	case askTrade, askChatParty:
+	case askTrade:
+		yes = fromOwner || b.hosting && b.crew.member(from) != nil // 隊友拿錢來給自己創盟
+	case askJoinClan:
+		yes = fromOwner || b.crew.member(from) != nil
+	case askChatParty:
 		yes = fromOwner
 	case askParty, askAutoParty:
 		yes = fromOwner || b.crew.member(from) != nil

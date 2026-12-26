@@ -215,8 +215,11 @@ func (b *companion) stepAside(now time.Time) (*packet.Writer, time.Duration, boo
 
 // handOver 把主人要的東西放進交易視窗；已經放過或沒有要給的時候是 nil。
 func (b *companion) handOver() *packet.Writer {
+	if pkt := b.payDues(); pkt != nil {
+		return pkt
+	}
 	e := &b.errand
-	if e.item == 0 || e.given {
+	if e.item == 0 || e.given || b.crew.member(b.partner) != nil {
 		return nil
 	}
 	e.given = true
@@ -238,7 +241,11 @@ func (b *companion) handOver() *packet.Writer {
 
 // closeTrade 在交易結束時收尾。
 func (b *companion) closeTrade(done bool) {
-	b.trading, b.tradeUntil = false, time.Now().Add(statusBusy)
+	b.trading, b.partner, b.tradeUntil = false, "", time.Now().Add(statusBusy)
+	if b.call.given {
+		b.hangUp()
+		return
+	}
 	if !b.errand.given {
 		return
 	}

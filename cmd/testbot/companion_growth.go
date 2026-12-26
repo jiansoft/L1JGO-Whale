@@ -447,6 +447,7 @@ func (c *crew) watch(done <-chan struct{}, every time.Duration) {
 			for _, line := range c.ranking(5) {
 				fmt.Println(line)
 			}
+			fmt.Println(c.clanReport())
 			if c.kiteShare() != kiteGuess {
 				fmt.Printf("◎ 邊退邊打只挨到 %.0f%% 的傷害\n", c.kiteShare()*100)
 			}

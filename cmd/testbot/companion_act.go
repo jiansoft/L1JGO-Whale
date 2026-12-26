@@ -456,6 +456,12 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if pkt, wait, ok := b.shopping(now, shopRange); ok {
 		return pkt, wait
 	}
+	if pkt, wait, ok := b.visitRoyal(now); ok {
+		return pkt, wait
+	}
+	if pkt, wait, ok := b.host(now); ok {
+		return pkt, wait
+	}
 	if b.resting(now) {
 		return b.idle(now)
 	}

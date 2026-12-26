@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -24,7 +25,8 @@ import (
 // ============================================================
 
 const (
-	maxCompanions = 1000
+	maxCompanions = 1500
+	royalCrew     = 1000 // 前面這麼多個才有王族；再多的都是盟員，血盟才不會越來越多
 	// sameIP 是伺服器預設的同一 IP 連線上限。全部用掉時，同一台電腦的玩家自己會連不進去。
 	sameIP    = 20
 	roomyTeam = 15 // 超過這麼多個就提醒連線數不夠用
@@ -122,6 +124,15 @@ var defaultNames = []string{
 // companionClasses 依序分配給每個機器人：騎士、法師、妖精、王族、黑暗妖精、龍騎士、幻術師。
 var companionClasses = []int{1, 3, 2, 0, 4, 5, 6}
 
+// classFor 是第 i 個機器人的職業。
+func classFor(i int) int {
+	if i < royalCrew {
+		return companionClasses[i%len(companionClasses)]
+	}
+	common := slices.DeleteFunc(slices.Clone(companionClasses), func(class int) bool { return class == classRoyal })
+	return common[(i-royalCrew)%len(common)]
+}
+
 func (c companionConfig) name(i int) string {
 	if i < len(c.names) {
 		return c.names[i]
@@ -131,7 +142,7 @@ func (c companionConfig) name(i int) string {
 	}
 	k := i - len(defaultNames)
 	moods := nameMoods
-	for _, more := range [][]string{moreMoods, extraMoods} { // 個數都和動物互質，前「心情×動物」個不會重複
+	for _, more := range [][]string{moreMoods, extraMoods, lateMoods} { // 個數都和動物互質，前「心情×動物」個不會重複
 		most := len(moods) * len(nameAnimals)
 		if k < most {
 			break
@@ -146,7 +157,7 @@ var (
 	nameMoods = []string{
 		"愛睏", "貪吃", "迷路", "害羞", "開心", "發呆", "暴走", "淡定", "勤勞", "偷懶", "好奇", "嘴饞", "怕冷", "快樂",
 	}
-	// moreMoods 與 extraMoods 是前一組用完以後才用的，前面的人名字不會跟著變。
+	// 下面幾組是前一組用完以後才用的，前面的人名字不會跟著變。
 	moreMoods = []string{
 		"賴床", "早起", "挑食", "打呼", "想家", "散步", "唱歌", "跳舞", "調皮", "機靈", "安靜",
 		"溫柔", "健忘", "失眠", "路過", "慢跑", "大方", "微笑", "聽話", "認真", "淘氣", "聰明",
@@ -154,6 +165,11 @@ var (
 	extraMoods = []string{
 		"吃飽", "逛街", "看海", "爬山", "游泳", "釣魚", "種花", "畫畫", "寫詩", "彈琴", "吹風", "淋雨", "賞月",
 		"追星", "喝茶", "煮飯", "烤肉", "織布", "打鼓", "堆雪", "放空", "冒險", "勇敢", "樂觀", "害怕", "謙虛",
+	}
+	lateMoods = []string{
+		"午睡", "晨跑", "騎車", "滑雪", "划船", "露營", "採茶", "摘花", "做夢", "拍照", "買菜", "洗碗", "掃地",
+		"澆花", "念書", "考試", "上學", "加班", "出差", "搭車", "排隊", "問路", "投籃", "跳繩", "下棋", "猜拳",
+		"抓蟲", "曬衣", "捏陶", "剪紙", "折紙", "打球", "踢球", "練功", "搬家", "尋寶", "挖礦",
 	}
 	nameAnimals = []string{
 		"河馬", "松鼠", "柴犬", "橘貓", "水獺", "企鵝", "刺蝟", "兔子", "烏龜", "狐狸", "浣熊", "鸚鵡", "山羊", "熊貓", "海豹",
@@ -180,6 +196,8 @@ type crew struct {
 	lodgings map[string]lodging        // 角色名稱 → 基地
 	weaned   map[string]bool           // 新手區太擠，提早離開的人
 	lands    lands                     // 哪些地方走得到
+	clans    map[string]string         // 角色名稱 → 血盟
+	visits   map[string]visit          // 王族 → 正要去找他的人
 
 	mishaps  []mishap  // 最近有誰倒下
 	hushTill time.Time // 這個時間之前主人要大家安靜
@@ -376,7 +394,8 @@ func (c *crew) session(ctx context.Context, account string, i int) error {
 		return err
 	}
 	defer tc.close()
-	b := newCompanion(tc, c, companionClasses[i%len(companionClasses)])
+	b := newCompanion(tc, c, classFor(i))
+	b.number = i
 	if err := b.enter(account, c.cfg.password, c.cfg.name(i), byte(i%2)); err != nil {
 		return err
 	}
