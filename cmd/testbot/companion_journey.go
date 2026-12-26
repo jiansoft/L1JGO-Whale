@@ -276,7 +276,8 @@ func nearest(reached []arrival, to place) (index int, cost float64) {
 // tripTo 安排從現在的位置去 to 的走法。
 func (b *companion) tripTo(to place, reach int32, why string, now time.Time) (journey, bool) {
 	purse := int64(b.count(adenaID))
-	if !b.astray() || why != whyHunt && why != whySquad { // 搬去基地或找隊長時，錢全部拿去付傳送費也划算
+	sails := why == whyClan && to.mapID != b.mapID                    // 出發前已經看過錢夠不夠
+	if !sails && (!b.astray() || why != whyHunt && why != whySquad) { // 搬去基地或找隊長時，錢全部拿去付傳送費也划算
 		purse /= fareShare
 	}
 	reached := b.explore(farthest, purse, now)

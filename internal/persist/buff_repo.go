@@ -2,7 +2,8 @@ package persist
 
 import (
 	"context"
-	"fmt"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // BuffRow represents a single active buff persisted for a character.
@@ -85,21 +86,17 @@ func (r *BuffRepo) LoadByCharID(ctx context.Context, charID int32) ([]BuffRow, e
 
 // SaveBuffs persists all active buffs for a character (replaces existing).
 func (r *BuffRepo) SaveBuffs(ctx context.Context, charID int32, buffs []BuffRow) error {
-	tx, err := r.db.Pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin buff save: %w", err)
-	}
-	defer tx.Rollback(ctx)
+	batch := &pgx.Batch{}
+	queueBuffs(batch, charID, buffs)
+	return r.db.Pool.SendBatch(ctx, batch).Close() // 一次送出的語句是同一個交易
+}
 
-	// Clear old buffs
-	if _, err := tx.Exec(ctx, `DELETE FROM character_buffs WHERE char_id = $1`, charID); err != nil {
-		return fmt.Errorf("delete old buffs: %w", err)
-	}
-
-	// Insert current buffs
+// queueBuffs 先刪掉舊的 buff 再寫入目前的。
+func queueBuffs(batch *pgx.Batch, charID int32, buffs []BuffRow) {
+	batch.Queue(`DELETE FROM character_buffs WHERE char_id = $1`, charID)
 	for i := range buffs {
 		b := &buffs[i]
-		if _, err := tx.Exec(ctx,
+		batch.Queue(
 			`INSERT INTO character_buffs (
 				char_id, skill_id, remaining_time, poly_id,
 				delta_ac, delta_str, delta_dex, delta_con, delta_wis, delta_intel, delta_cha,
@@ -116,12 +113,8 @@ func (r *BuffRepo) SaveBuffs(ctx context.Context, charID int32, buffs []BuffRow)
 			b.DeltaBowHit, b.DeltaBowDmg,
 			b.DeltaFireRes, b.DeltaWaterRes, b.DeltaWindRes, b.DeltaEarthRes,
 			b.DeltaDodge, b.SetMoveSpeed, b.SetBraveSpeed,
-		); err != nil {
-			return fmt.Errorf("insert buff skill=%d: %w", b.SkillID, err)
-		}
+		)
 	}
-
-	return tx.Commit(ctx)
 }
 
 // DeleteByCharID removes all persisted buffs for a character.

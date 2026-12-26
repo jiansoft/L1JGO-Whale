@@ -196,13 +196,21 @@ func (r *CharacterRepo) SavePosition(ctx context.Context, name string, x, y int3
 
 // SetOnline 記錄角色是不是在遊戲裡（l1j-tw CharacterTable.updateOnlineStatus）；當機殘留的由 BeginOnlineState 清除。
 func (r *CharacterRepo) SetOnline(ctx context.Context, id int32, online bool) error {
-	_, err := r.db.Pool.Exec(ctx, `UPDATE characters SET online_status = $2 WHERE id = $1`, id, online)
+	_, err := r.db.Pool.Exec(ctx, setOnlineSQL, id, online)
 	return err
 }
 
+const setOnlineSQL = `UPDATE characters SET online_status = $2 WHERE id = $1`
+
 // SaveCharacter updates all mutable character fields (position, stats, combat, clan).
 func (r *CharacterRepo) SaveCharacter(ctx context.Context, c *CharacterRow) error {
-	_, err := r.db.Pool.Exec(ctx,
+	batch := &pgx.Batch{}
+	queueCharacter(batch, c)
+	return r.db.Pool.SendBatch(ctx, batch).Close()
+}
+
+func queueCharacter(batch *pgx.Batch, c *CharacterRow) {
+	batch.Queue(
 		`UPDATE characters SET
 			level = $1, exp = $2, hp = $3, mp = $4, max_hp = $5, max_mp = $6,
 			x = $7, y = $8, map_id = $9, heading = $10,
@@ -224,7 +232,6 @@ func (r *CharacterRepo) SaveCharacter(ctx context.Context, c *CharacterRow) erro
 		c.HellTime, c.HomeTownID, c.Contribution, c.TownPay, c.InitialStats, c.LastPK, c.LastElfPK,
 		c.Name,
 	)
-	return err
 }
 
 // BookmarkRow represents a single bookmark in the JSONB bookmarks column.
@@ -257,14 +264,22 @@ func (r *CharacterRepo) LoadBookmarks(ctx context.Context, name string) ([]Bookm
 
 // SaveBookmarks saves the bookmarks JSONB column for a character.
 func (r *CharacterRepo) SaveBookmarks(ctx context.Context, name string, bookmarks []BookmarkRow) error {
-	data, err := json.Marshal(bookmarks)
+	return r.saveJSON(ctx, saveBookmarksSQL, name, bookmarks)
+}
+
+const (
+	saveBookmarksSQL = `UPDATE characters SET bookmarks = $1 WHERE name = $2`
+	saveSpellsSQL    = `UPDATE characters SET known_spells = $1 WHERE name = $2`
+	saveMapTimesSQL  = `UPDATE characters SET map_times = $1 WHERE name = $2`
+)
+
+// saveJSON 把 value 轉成 JSON 寫進角色的一個 JSONB 欄位。
+func (r *CharacterRepo) saveJSON(ctx context.Context, sql, name string, value any) error {
+	data, err := json.Marshal(value)
 	if err != nil {
 		return err
 	}
-	_, err = r.db.Pool.Exec(ctx,
-		`UPDATE characters SET bookmarks = $1 WHERE name = $2`,
-		data, name,
-	)
+	_, err = r.db.Pool.Exec(ctx, sql, data, name)
 	return err
 }
 
@@ -289,18 +304,15 @@ func (r *CharacterRepo) LoadKnownSpells(ctx context.Context, name string) ([]int
 
 // SaveKnownSpells saves the known_spells JSONB column for a character.
 func (r *CharacterRepo) SaveKnownSpells(ctx context.Context, name string, spells []int32) error {
+	return r.saveJSON(ctx, saveSpellsSQL, name, spellsOrEmpty(spells))
+}
+
+// spellsOrEmpty 沒有學過魔法時寫空陣列（不可是 null）。
+func spellsOrEmpty(spells []int32) []int32 {
 	if spells == nil {
-		spells = []int32{}
+		return []int32{}
 	}
-	data, err := json.Marshal(spells)
-	if err != nil {
-		return err
-	}
-	_, err = r.db.Pool.Exec(ctx,
-		`UPDATE characters SET known_spells = $1 WHERE name = $2`,
-		data, name,
-	)
-	return err
+	return spells
 }
 
 // LoadCharConfig loads the raw character config blob (hotkeys, UI positions).
@@ -367,20 +379,7 @@ func (r *CharacterRepo) ClearPartner(ctx context.Context, charID, partnerID int3
 
 // SaveMapTimes 儲存角色的限時地圖已使用時間（JSONB）。
 func (r *CharacterRepo) SaveMapTimes(ctx context.Context, name string, mapTimes map[int]int) error {
-	// 轉為 string key（JSON 要求）
-	m := make(map[string]int, len(mapTimes))
-	for k, v := range mapTimes {
-		m[fmt.Sprintf("%d", k)] = v
-	}
-	data, err := json.Marshal(m)
-	if err != nil {
-		return err
-	}
-	_, err = r.db.Pool.Exec(ctx,
-		`UPDATE characters SET map_times = $1 WHERE name = $2`,
-		data, name,
-	)
-	return err
+	return r.saveJSON(ctx, saveMapTimesSQL, name, mapTimes) // 整數的 key 會轉成 JSON 要求的字串
 }
 
 // ResetAllMapTimes 每日重置所有角色的限時地圖時間。

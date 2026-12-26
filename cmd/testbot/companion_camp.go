@@ -51,7 +51,7 @@ func (c camp) reaches(from int16) bool {
 	switch {
 	case c.mapID == lostIsland || from == lostIsland:
 		return c.mapID == from
-	case c.mapID == camps[islandCamp].mapID: // 大陸沒有路回說話之島
+	case c.mapID == camps[islandCamp].mapID: // 從大陸過去要五百到九百元，那裡只適合新手，不值得搬回去
 		return from != rally.mapID && from != cavernMap && from != fortressMap
 	}
 	return true

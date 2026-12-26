@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"hash/fnv"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
-	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/parallel"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
@@ -21,9 +22,7 @@ import (
 // 每位玩家仍走同一條同步存檔路徑，持久化保證不變。
 type PersistenceSystem struct {
 	world    *world.State
-	charRepo *persist.CharacterRepo
-	itemRepo *persist.ItemRepo
-	buffRepo *persist.BuffRepo
+	store    playerStore
 	walRepo  *persist.WALRepo
 	log      *zap.Logger
 	interval int // 一輪自動存檔的長度（ticks）
@@ -33,14 +32,16 @@ type PersistenceSystem struct {
 	walUpTo   int64   // 本輪開始時尚未處理的 WAL 最大 id
 	failed    bool    // 本輪是否有存檔失敗（有就不標記 WAL）
 	saved     int     // 本輪實際寫入的玩家數
+
+	turn  []*world.PlayerInfo // 這個 tick 要存的玩家
+	wrote []bool              // 對應 turn，有沒有寫入
+	errs  []error             // 對應 turn
 }
 
 func NewPersistenceSystem(ws *world.State, charRepo *persist.CharacterRepo, itemRepo *persist.ItemRepo, buffRepo *persist.BuffRepo, walRepo *persist.WALRepo, log *zap.Logger, intervalTicks int) *PersistenceSystem {
 	return &PersistenceSystem{
 		world:    ws,
-		charRepo: charRepo,
-		itemRepo: itemRepo,
-		buffRepo: buffRepo,
+		store:    playerStore{charRepo, itemRepo, buffRepo, log},
 		walRepo:  walRepo,
 		log:      log,
 		interval: max(intervalTicks, 1),
@@ -54,19 +55,22 @@ func (s *PersistenceSystem) Update(_ time.Duration) {
 		s.startRound()
 	}
 	quota := (len(s.queue) + s.ticksLeft - 1) / s.ticksLeft
+	s.turn = s.turn[:0]
 	for _, charID := range s.queue[:quota] {
-		p := s.world.GetByCharID(charID)
-		if p == nil {
-			continue // 已下線：登出流程會自己存檔
+		if p := s.world.GetByCharID(charID); p != nil { // 已下線的：登出流程會自己存檔
+			s.turn = append(s.turn, p)
 		}
-		wrote, err := s.savePlayer(p, true)
-		if err != nil {
-			s.failed = true
-		}
-		if wrote {
+	}
+	// 每個人各存各的，同一圈的幾個人一起存，主迴圈只要等最慢的那一個
+	s.wrote, s.errs = make([]bool, len(s.turn)), make([]error, len(s.turn))
+	parallel.Do(len(s.turn), 1, func(_, _, i, _ int) { s.wrote[i], s.errs[i] = s.savePlayer(s.turn[i], true) })
+	for i := range s.turn {
+		s.failed = s.failed || s.errs[i] != nil
+		if s.wrote[i] {
 			s.saved++
 		}
 	}
+	clear(s.turn) // 不要留著已經離線的人
 	s.queue = s.queue[quota:]
 	s.ticksLeft--
 	if s.ticksLeft == 0 {
@@ -115,13 +119,15 @@ func (s *PersistenceSystem) finishRound() {
 // SaveAllPlayers 立即存檔所有在線玩家（忽略變更標記），供關機與遊戲邏輯異常時使用。
 // 全部成功才把 WAL 標成已處理。
 func (s *PersistenceSystem) SaveAllPlayers() {
-	failed := false
-	s.world.AllPlayers(func(p *world.PlayerInfo) {
-		if !s.saveForShutdown(p) {
-			failed = true
+	var players []*world.PlayerInfo
+	s.world.AllPlayers(func(p *world.PlayerInfo) { players = append(players, p) })
+	var failed atomic.Bool
+	parallel.Do(len(players), 1, func(_, _, i, _ int) {
+		if !s.saveForShutdown(players[i]) {
+			failed.Store(true)
 		}
 	})
-	if s.walRepo == nil || failed {
+	if s.walRepo == nil || failed.Load() {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -131,7 +137,7 @@ func (s *PersistenceSystem) SaveAllPlayers() {
 	}
 }
 
-// savePlayer 存一位玩家。dirtyOnly 時沒有變動的玩家直接略過（wrote=false）。
+// savePlayer 存一位玩家，可以同時存不同的玩家。dirtyOnly 時沒有變動的玩家直接略過（wrote=false）。
 // 角色或背包存檔失敗時保留變更標記並回傳錯誤，留給下一輪重試。
 func (s *PersistenceSystem) savePlayer(p *world.PlayerInfo, dirtyOnly bool) (wrote bool, err error) {
 	// 交易、倉庫、商店等許多路徑不會打 Dirty，背包另外比對內容才不會漏存
@@ -140,35 +146,10 @@ func (s *PersistenceSystem) savePlayer(p *world.PlayerInfo, dirtyOnly bool) (wro
 	if dirtyOnly && !p.Dirty && fingerprint == p.SavedInventory {
 		return false, nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	if err := s.charRepo.SaveCharacter(ctx, handler.CharacterSaveRow(p)); err != nil {
-		s.log.Error("自動存檔角色失敗", zap.String("name", p.Name), zap.Error(err))
-		return false, err
-	}
-	if err := s.itemRepo.SaveInventory(ctx, p.CharID, inventory, &p.Equip); err != nil {
-		s.log.Error("自動存檔背包失敗", zap.String("name", p.Name), zap.Error(err))
+	if err := s.store.store(p, inventory, false); err != nil {
 		return false, err
 	}
 	p.SavedInventory = fingerprint
-	if err := s.charRepo.SaveBookmarks(ctx, p.Name, bookmarksToRows(p.Bookmarks)); err != nil {
-		s.log.Error("自動存檔書籤失敗", zap.String("name", p.Name), zap.Error(err))
-	}
-	if err := s.charRepo.SaveKnownSpells(ctx, p.Name, p.KnownSpells); err != nil {
-		s.log.Error("自動存檔魔法書失敗", zap.String("name", p.Name), zap.Error(err))
-	}
-	if len(p.MapTimeUsed) > 0 {
-		if err := s.charRepo.SaveMapTimes(ctx, p.Name, p.MapTimeUsed); err != nil {
-			s.log.Error("自動存檔限時地圖時間失敗", zap.String("name", p.Name), zap.Error(err))
-		}
-	}
-	// 沒有 buff 也要寫入，清掉上一次存檔留下的紀錄（含變身狀態）
-	if s.buffRepo != nil {
-		if err := s.buffRepo.SaveBuffs(ctx, p.CharID, handler.BuffRowsFromPlayer(p)); err != nil {
-			s.log.Error("自動存檔buff失敗", zap.String("name", p.Name), zap.Error(err))
-		}
-	}
 	p.Dirty = false
 	return true, nil
 }

@@ -480,77 +480,8 @@ func (s *InputSystem) LeaveWorld(sess *net.Session) *world.PlayerInfo {
 		// 廣播移除 + 解鎖格子給附近玩家
 		broadcastDisconnectRemoveObject(player, s.worldState, sess.ID)
 
-		// Save full character state to DB
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		row := handler.CharacterSaveRow(player)
-		if err := s.charRepo.SaveCharacter(ctx, row); err != nil {
-			s.log.Error("斷線存檔角色失敗",
-				zap.String("name", player.Name),
-				zap.Error(err),
-			)
-		}
-		if err := s.charRepo.SetOnline(ctx, player.CharID, false); err != nil {
-			s.log.Error("記錄角色下線失敗", zap.String("name", player.Name), zap.Error(err))
-		}
-		cancel()
-
-		// Save inventory items to DB
-		if s.itemRepo != nil {
-			ctx2, cancel2 := context.WithTimeout(context.Background(), 5*time.Second)
-			if err := s.itemRepo.SaveInventory(ctx2, player.CharID, player.Inv, &player.Equip); err != nil {
-				s.log.Error("斷線存檔背包失敗",
-					zap.String("name", player.Name),
-					zap.Error(err),
-				)
-			}
-			cancel2()
-		}
-
-		// Save bookmarks to DB (JSONB)
-		ctx3, cancel3 := context.WithTimeout(context.Background(), 3*time.Second)
-		if err := s.charRepo.SaveBookmarks(ctx3, player.Name, bookmarksToRows(player.Bookmarks)); err != nil {
-			s.log.Error("斷線存檔書籤失敗",
-				zap.String("name", player.Name),
-				zap.Error(err),
-			)
-		}
-		cancel3()
-
-		// 魔法書學會的魔法；漏存的話，下次自動存檔前斷線就會遺失
-		ctxSpell, cancelSpell := context.WithTimeout(context.Background(), 3*time.Second)
-		if err := s.charRepo.SaveKnownSpells(ctxSpell, player.Name, player.KnownSpells); err != nil {
-			s.log.Error("斷線存檔魔法書失敗",
-				zap.String("name", player.Name),
-				zap.Error(err),
-			)
-		}
-		cancelSpell()
-
-		// 存檔限時地圖已使用時間（JSONB）
-		if len(player.MapTimeUsed) > 0 {
-			ctx3b, cancel3b := context.WithTimeout(context.Background(), 3*time.Second)
-			if err := s.charRepo.SaveMapTimes(ctx3b, player.Name, player.MapTimeUsed); err != nil {
-				s.log.Error("斷線存檔限時地圖時間失敗",
-					zap.String("name", player.Name),
-					zap.Error(err),
-				)
-			}
-			cancel3b()
-		}
-
-		// Save active buffs to DB (including polymorph state)
-		// 沒有 buff 也要寫入：要清掉先前自動存檔留下的紀錄，否則下次登入會復活
-		if s.buffRepo != nil {
-			buffRows := handler.BuffRowsFromPlayer(player)
-			ctx4, cancel4 := context.WithTimeout(context.Background(), 3*time.Second)
-			if err := s.buffRepo.SaveBuffs(ctx4, player.CharID, buffRows); err != nil {
-				s.log.Error("斷線存檔buff失敗",
-					zap.String("name", player.Name),
-					zap.Error(err),
-				)
-			}
-			cancel4()
-		}
+		// 存檔失敗會寫日誌；角色已經離開，這裡沒有別的補救辦法
+		_ = playerStore{s.charRepo, s.itemRepo, s.buffRepo, s.log}.store(player, player.Inv, true)
 	}
 	return player
 }

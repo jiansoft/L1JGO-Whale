@@ -104,6 +104,47 @@ func TestLordOpensDesk(t *testing.T) {
 	}
 }
 
+// 剛離開新手區的人都在說話之島，那裡沒有盟主住：大陸的盟主錢夠時搭傳送過去收人，錢不夠就不去。
+func TestLordSailsToIsland(t *testing.T) {
+	book, err := testBook()
+	if err != nil {
+		t.Fatal(err)
+	}
+	royal, elf := court(t)
+	royal.crew.book = book
+	royal.onTerrain(t)
+	now := time.Now()
+	royal.crew.cfg.bots = 26
+	royal.observe(clanPacket(royal.id, "蒼狼騎士團", true))
+	royal.mapID, royal.at, royal.camp = 4, camps[1].at, 1
+	elf.mapID, elf.at, elf.camp = 0, camps[islandCamp].at, islandCamp
+	for _, tc := range []struct {
+		gold  int32
+		sails bool
+	}{{crossGold - 1, false}, {crossGold, true}} {
+		royal.hosting, royal.desk, royal.nextHost = false, 0, time.Time{}
+		royal.bag = nil
+		royal.give(t, 900, adenaID, tc.gold, "")
+		royal.report(now)
+		elf.report(now)
+		if royal.openDesk(now); royal.hosting != tc.sails {
+			t.Fatalf("身上有 %d 元，要不要去說話之島：%v", tc.gold, royal.hosting)
+		}
+	}
+	if _, _, ok := royal.goHost(now); !ok || royal.trip.place != camps[islandCamp].place {
+		t.Fatalf("要出發去說話之島，卻要去 %+v", royal.trip.place)
+	}
+	last := royal.trip.legs[len(royal.trip.legs)-1]
+	if last.toMap != 0 || last.price == 0 || int32(last.price) > crossGold {
+		t.Errorf("要找傳送師過去：%+v", last)
+	}
+	royal.mapID, royal.at, royal.trip = 0, last.to, journey{}
+	royal.hosting, royal.desk = false, 0
+	if trip, ok := royal.tripTo(royal.base(), squadBand, whyHunt, now); !ok || trip.legs[0].toMap != 4 {
+		t.Errorf("收完人要回得了大陸：%v %+v", ok, trip)
+	}
+}
+
 // 還沒有血盟的人聽說盟主在村裡等，會回去申請；沒有盟主在等就繼續練功。
 func TestGoesToPledge(t *testing.T) {
 	royal, elf := court(t)
