@@ -566,9 +566,13 @@ func (b *companion) seekGround(now time.Time) bool {
 		return false
 	}
 	if (b.astray() || b.weaned && inValley(b.mapID) && !b.graduating()) && b.captain == "" { // 先去基地，不要一個人走過去
-		if trip, ok := b.tripTo(b.base(), squadBand, whyHunt, now); ok && !b.tooFar(trip, now) {
+		trip, ok := b.tripTo(b.base(), squadBand, whyHunt, now)
+		if ok && !b.tooFar(trip, now) {
 			b.trip, b.promise = trip, 0
 			return true
+		}
+		if !ok && b.islanded() { // 大家都在找同一個傳送師，擠不過去；先在島上練功，不要站在村裡把路堵死
+			b.grounded = now.Add(jitter(sailAgain))
 		}
 	}
 	_, beside := b.owner()

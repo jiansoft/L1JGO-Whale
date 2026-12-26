@@ -230,6 +230,75 @@ func TestIslandOverflowsToMainland(t *testing.T) {
 	}
 }
 
+// 幾百人一起去找同一個傳送師時，旁邊站滿了人就擠不過去。先在島上練功，過一會兒再試，不要一直站在村裡。
+func TestHuntsWhileFerryIsJammed(t *testing.T) {
+	b, _ := squadOf(t)
+	now := time.Now()
+	ferry := point{32583, 32922}
+	b.weaned, b.level, b.exp, b.mapID, b.at = true, 7, 3000, camps[islandCamp].mapID, point{32595, 32915}
+	b.give(t, 950, adenaID, 3000, " (3000)")
+	b.report(now)
+	b.camp = b.crew.settle(b.charName, now)
+	b.crew.lodgings[b.charName] = lodging{12, now} // 分到銀騎士村
+	b.camp = 12
+	b.actors[700] = actor{at: ferry, name: "$829"}
+	b.noWay[place{b.mapID, point{32577, 32957}}] = now.Add(time.Hour) // 去燃柳村的另一個傳送師也過不去
+	id := int32(1000)
+	for x := ferry.x - dealRange - 1; x <= ferry.x+dealRange+1; x++ {
+		for y := ferry.y - dealRange - 1; y <= ferry.y+dealRange+1; y++ {
+			if at := (point{x, y}); at != ferry && at != b.at {
+				b.actors[id] = actor{at: at, player: true, name: fmt.Sprintf("路人%d", id), hp: 100}
+				id++
+			}
+		}
+	}
+	if !b.seekGround(now) || len(b.trip.legs) == 0 {
+		t.Fatalf("應該去搭船，實際 %+v", b.trip)
+	}
+	for range 100 {
+		now = now.Add(time.Second)
+		if _, _, ok := b.travel(now); !ok {
+			break
+		}
+	}
+	if wait := b.noWay[place{b.mapID, ferry}].Sub(now); b.trip.why != "" || wait <= 0 || wait > 2*jamFor {
+		t.Fatalf("只是人太多，過 %v 才再試太久了", wait)
+	}
+	b.seekGround(now)
+	b.report(now)
+	if b.camp = b.crew.settle(b.charName, now); b.camp != islandCamp || !b.squadding() {
+		t.Fatalf("擠不過去時先在島上練功，卻要去第 %d 個基地", b.camp)
+	}
+	if b.trip = (journey{}); !b.seekGround(now) || b.trip.mapID != b.mapID || b.trip.spot < 0 {
+		t.Errorf("應該在島上找地方打怪，實際 %+v", b.trip)
+	}
+
+	// 人散了以後再去搭船
+	for i := range id {
+		delete(b.actors, i+1000)
+	}
+	b.actors[700] = actor{at: ferry, name: "$829"}
+	for name, p := range b.crew.posts { // 島上還是很擠
+		p.when = now.Add(2 * sailAgain)
+		b.crew.posts[name] = p
+	}
+	now = now.Add(2 * sailAgain)
+	for i := range camps[islandCamp].room {
+		who := fmt.Sprintf("島民%d", i)
+		b.crew.members[who] = b
+		b.crew.posts[who] = post{mapID: b.mapID, at: b.at, level: 6, hp: 100, squad: true, when: now}
+		b.crew.lodgings[who] = lodging{islandCamp, now}
+	}
+	b.trip = journey{}
+	b.report(now)
+	if b.camp = b.crew.settle(b.charName, now); camps[b.camp].mapID != rally.mapID {
+		t.Fatalf("可以走了，應該去大陸，卻是第 %d 個基地", b.camp)
+	}
+	if !b.seekGround(now) || len(b.trip.legs) == 0 {
+		t.Errorf("人散了就去搭船，實際 %+v", b.trip)
+	}
+}
+
 // 在大陸倒下掉到 10 級時，不要馬上離開隊伍一個人練。
 func TestKeepsSquadAfterLosingLevel(t *testing.T) {
 	b, _ := squadOf(t)

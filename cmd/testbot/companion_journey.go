@@ -38,6 +38,8 @@ const (
 	countEvery = 2 * time.Second  // 多久數一次附近的怪物
 	inView     = 18               // 看得到幾格內的怪物
 	noWayFor   = 10 * time.Minute // 走不到的地方多久內不再試
+	jamFor     = 2 * time.Minute  // 只是旁邊站滿了人時，多久後再試
+	jamPeople  = 15               // NPC 旁邊有這麼多人，就是擠不過去
 	roamRange  = 14               // 村裡的 NPC 會在原位 8 格內閒晃，一次最多走 6 格
 	leaveLevel = 5                // 幾級以後才離開新手村
 	fareShare  = 5                // 一次傳送最多花掉身上的幾分之一
@@ -355,9 +357,23 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	}
 	if len(b.trip.legs) > 0 || b.at.distance(goal) > reach {
 		b.noWay[next] = now.Add(noWayFor)
+		if b.jammed(goal) {
+			b.noWay[next] = now.Add(jitter(jamFor))
+		}
 	}
 	b.endTrip(len(b.trip.legs) == 0 && b.at.distance(goal) <= reach+2)
 	return nil, 0, false
+}
+
+// jammed 判斷 at 就在眼前，只是旁邊站滿了人才走不過去。
+func (b *companion) jammed(at point) bool {
+	people := 0
+	for _, a := range b.actors {
+		if a.player && a.at.distance(at) <= dealRange+1 {
+			people++
+		}
+	}
+	return b.at.distance(at) <= roamRange && people >= jamPeople
 }
 
 // endTrip 結束這趟路；主人交代的要回報。
