@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
+	maps2 "maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -175,6 +175,7 @@ func (h *handbook) fortify(maps *data.MapDataTable) error {
 		}
 		hold.tough = len(hold.subs) > 0 || slices.ContainsFunc(h.grounds, func(g ground) bool { return g.foe.Agro && hold.holds(g.mapID, g.at) })
 		if h.breach(hold, c, maps) {
+			h.sift(hold, maps)
 			h.holds = append(h.holds, hold)
 		}
 	}
@@ -217,6 +218,69 @@ func (h *handbook) breach(hold *stronghold, c *data.CastleConfig, maps *data.Map
 		return hold.muster != point{}
 	}
 	return false
+}
+
+// sift 從一格寬的縫裡，只留下會繞過城門、從外面直通塔的那些；其他的只是窄路，例如海音城外的小徑，照常可以走。
+func (h *handbook) sift(hold *stronghold, maps *data.MapDataTable) {
+	const margin = 40 // 連城外一起看，才知道哪些地方本來就相通
+	low, high := point{hold.low.x - margin, hold.low.y - margin}, point{hold.high.x + margin, hold.high.y + margin}
+	width := high.x - low.x + 1
+	index := func(p point) int { return int((p.y-low.y)*width + p.x - low.x) }
+	cell := func(i int) point { return point{low.x + int32(i)%width, low.y + int32(i)/width} }
+	crack := func(p point) bool { return h.cracks[place{hold.mapID, p}] }
+	group := make([]int, int(width*(high.y-low.y+1))) // 走得通的格子是同一群
+	for i := range group {
+		group[i] = i
+	}
+	find := func(i int) int {
+		for group[i] != i {
+			group[i] = group[group[i]]
+			i = group[i]
+		}
+		return i
+	}
+	bridges := map[int][]int{} // 一段縫 → 兩端是哪些地方
+	var ends [][2]int
+	for i := range group {
+		p := cell(i)
+		for heading := range byte(8) {
+			to := p.step(heading)
+			if to.x < low.x || to.x > high.x || to.y < low.y || to.y > high.y || !maps.IsPassableIgnoreOccupant(hold.mapID, p.x, p.y, int(heading)) ||
+				slices.ContainsFunc(h.seams[place{hold.mapID, p}], func(w *bulwark) bool { return !w.open.Load() && w.parts(p, to) }) {
+				continue
+			}
+			switch j := index(to); {
+			case crack(p) == crack(to):
+				group[find(i)] = find(j)
+			case crack(p):
+				ends = append(ends, [2]int{i, j})
+			default:
+				ends = append(ends, [2]int{j, i})
+			}
+		}
+	}
+	for _, e := range ends {
+		bridges[find(e[0])] = append(bridges[find(e[0])], e[1])
+	}
+	tower, outer := index(hold.tower), index(hold.muster)
+	banned := map[int]bool{}
+	for _, gap := range slices.Sorted(maps2.Keys(bridges)) {
+		touches := func(side int) bool {
+			return slices.ContainsFunc(bridges[gap], func(i int) bool { return find(i) == find(side) })
+		}
+		if find(tower) != find(outer) && touches(tower) && touches(outer) {
+			banned[gap] = true
+			continue
+		}
+		for _, i := range bridges[gap] {
+			group[find(i)] = find(gap)
+		}
+	}
+	for i := range group {
+		if p := cell(i); crack(p) && !banned[find(i)] {
+			delete(h.cracks, place{hold.mapID, p})
+		}
+	}
 }
 
 const (
@@ -410,7 +474,7 @@ func (c *crew) passOn() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	var news []tiding
-	for _, id := range slices.Sorted(maps.Keys(w.battles)) {
+	for _, id := range slices.Sorted(maps2.Keys(w.battles)) {
 		if s := w.battles[id]; !s.ownerAt.IsZero() && s.owner != someoneElse {
 			news = append(news, tiding{id, s.owner, s.ownerAt})
 		}

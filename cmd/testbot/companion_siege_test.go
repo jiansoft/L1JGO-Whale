@@ -169,6 +169,38 @@ func TestFortifyFindsWayIn(t *testing.T) {
 	}
 }
 
+// 每座城從集合點都要走得到第一道城門（沒有門的走到塔），城門都破了之後走得到塔。
+func TestEveryCastleIsReachable(t *testing.T) {
+	now := time.Now()
+	b := army(t, "甲盟", 60, 1)[0]
+	b.sieging = true
+	for _, h := range b.crew.book.holds {
+		b.mapID, b.at, b.path = h.mapID, h.muster, path{}
+		reaches := func(goal point, reach int32) bool {
+			b.path, b.nextChart = path{}, time.Time{}
+			_, _, ok := b.approach(goal, reach, now)
+			b.at = h.muster
+			return ok && len(b.path.steps) > 0 && walked(b.at.step(b.heading), b.path.steps).distance(goal) <= reach
+		}
+		goal := h.tower
+		if w := b.barrier(h, now); w != nil {
+			goal = w.at
+			if reaches(h.tower, 1) {
+				t.Errorf("%s城 不打城門就走得到塔", h.name)
+			}
+		}
+		if !reaches(goal, 2) {
+			t.Errorf("%s城 從集合點 %v 走不到 %v", h.name, h.muster, goal)
+		}
+		for _, w := range h.gates {
+			b.crew.war.move(w, true)
+		}
+		if !reaches(h.tower, 1) {
+			t.Errorf("%s城 城門破了還是走不到塔", h.name)
+		}
+	}
+}
+
 // 關著的城門過不去；打倒之後就能通行，修好又過不去。
 func TestClosedGateBlocksPath(t *testing.T) {
 	b := army(t, "甲盟", 30, 1)[0]
