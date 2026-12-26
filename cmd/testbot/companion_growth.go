@@ -414,6 +414,12 @@ func (b *companion) pastime(now time.Time) string {
 		return "整隊休息"
 	case now.Before(b.rallyBy):
 		return "集合"
+	case b.hemmed:
+		return "被圍住"
+	case now.Before(b.asideTill):
+		return "讓路"
+	case b.hosting && b.trip.why == "":
+		return "招人"
 	case b.trip.why == whySquad:
 		return "歸隊"
 	case b.captain != "" && b.trip.why == "":

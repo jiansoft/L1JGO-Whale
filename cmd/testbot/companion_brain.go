@@ -82,6 +82,9 @@ type post struct {
 
 	grown    bool // 不靠隱藏之谷了，會用到基地
 	mentor   bool // 帶別人練功的人
+	stuck    bool // 剛發現去別的基地只能用走的
+	mr       int  // 魔防
+	hemmed   bool // 被旁邊的人圍住，走不出去
 	founding bool // 王族：要在村裡等大家拿錢來創立血盟
 }
 
@@ -101,13 +104,15 @@ func (b *companion) report(now time.Time) {
 		p.hunting = b.trip.spot
 	}
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting
-	p.mentor = b.mentor && b.maxHP >= eliteLife
+	p.mentor, p.stuck = b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
 	p.follows = b.captain != "" && b.store.shop == nil && (b.trip.why == "" || b.trip.why == whySquad) && b.restUntil.IsZero()
-	if b.crowd, b.frail = 0, 0; b.squadding() {
+	b.checkHemmed(now)
+	p.mr, p.hemmed = b.mr, b.hemmed
+	if b.crowd, b.frail, b.softest = 0, 0, b.mr; b.squadding() {
 		b.crowd = b.squadHelp(squadSoon)
 		if b.crowd > 0 {
-			b.frail = b.weakest()
+			b.frail, b.softest = b.weakest()
 		}
 	}
 	b.countHerds(now)
@@ -552,15 +557,23 @@ func (b *companion) seesAt(at point) bool {
 
 // contested 判斷這隻怪物是不是別人的：路人或主人正在打，或隊友已經選了。
 func (b *companion) contested(id int32, a actor, now time.Time) bool {
-	if now.Sub(a.foughtAt) < stealGuard && a.foughtBy != b.id && b.crew.member(b.actors[a.foughtBy].name) == nil {
-		return true
-	}
+	return b.poached(a, now) || b.matesPrey()[id]
+}
+
+// poached 判斷這隻怪物是不是有路人或主人正在打。
+func (b *companion) poached(a actor, now time.Time) bool {
+	return now.Sub(a.foughtAt) < stealGuard && a.foughtBy != b.id && b.crew.member(b.actors[a.foughtBy].name) == nil
+}
+
+// matesPrey 是附近的隊友已經選了的怪物。
+func (b *companion) matesPrey() map[int32]bool {
+	ids := map[int32]bool{}
 	for _, p := range b.mates(regionRange) {
-		if p.target == id && !p.raid {
-			return true
+		if p.target != 0 && !p.raid {
+			ids[p.target] = true
 		}
 	}
-	return false
+	return ids
 }
 
 // prey 挑最划算的怪物：打得贏、沒人在打，而且花的時間換到最多經驗。
@@ -576,13 +589,13 @@ func (b *companion) preyNear(center point, leash int32, now time.Time) (int32, b
 	if b.squadding() {
 		help = b.squadHelp(squadSoon)
 	}
-	threats := b.menaces(now)
+	threats, taken := b.menaces(now), b.matesPrey()
 	for id, a := range b.actors {
 		if menaced(threats, a.at) {
 			continue
 		}
 		d := b.at.distance(a.at)
-		if !a.monster || d > huntRange || center.distance(a.at) > leash || now.Before(b.skip[id]) || b.contested(id, a, now) || !b.winnable(id, now) {
+		if !a.monster || d > huntRange || center.distance(a.at) > leash || now.Before(b.skip[id]) || now.Before(b.distant[id]) || taken[id] || b.poached(a, now) || !b.winnable(id, now) {
 			continue
 		}
 		if a.foe != nil && harmless(a.foe) && reach == 1 && int64(a.foe.PassiveSpeed) < b.stepEvery().Milliseconds() {
@@ -603,9 +616,10 @@ func (b *companion) preyNear(center point, leash int32, now time.Time) (int32, b
 		}
 		floor := max(bestValue, least)
 		value := reward / (seconds + float64(max(d-reach, 0))*step + 2)
-		if value > floor && b.crew.maps.GetInfo(b.mapID) != nil && !b.seesAt(a.at) { // 隔著牆，要看實際得繞多遠
+		if value > floor && b.crew.maps.GetInfo(b.mapID) != nil && (reach == 1 && d > 1 || !b.seesAt(a.at)) { // 隔著牆或水，要看實際得繞多遠
 			steps, ok := b.trek(a.at)
-			if !ok {
+			if !ok || b.tooLong(steps) {
+				b.distant[id] = now.Add(trekAgain)
 				continue
 			}
 			value = reward / (seconds + float64(steps)*step + 2)

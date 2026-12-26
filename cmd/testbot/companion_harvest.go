@@ -9,7 +9,9 @@ import (
 	"maps"
 	"math"
 	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/l1jgo/server/internal/expcalc"
@@ -57,27 +59,28 @@ func (b *companion) noteHarvest(now time.Time) {
 	if gained < 0 { // 在這裡倒下了：下次還是可能倒下，當成已經練了好一陣子，不要再被估計騙過去
 		secs += 2 * fieldTrust.Seconds()
 	}
-	if b.mentor {
-		b.feats = reap(b.feats, fieldOf(place{b.mapID, b.at}), harvest{gained, secs, promised})
-		return
-	}
-	b.crew.reap(fieldOf(place{b.mapID, b.at}), harvest{gained, secs, promised})
+	b.crew.reap(b.mentor, fieldOf(place{b.mapID, b.at}), harvest{gained, secs, promised})
 }
 
-func (c *crew) reap(at place, h harvest) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.harvests = reap(c.harvests, at, h)
+// fields 是練功紀錄；帶隊的人練得快很多，另外記一份。呼叫端要持有 mu。
+func (c *crew) fields(mentor bool) map[place]harvest {
+	fields := &c.harvests
+	if mentor {
+		fields = &c.feats
+	}
+	if *fields == nil {
+		*fields = map[place]harvest{}
+	}
+	return *fields
 }
 
 // reap 把 h 加進 at 的紀錄，舊的慢慢淡掉。
-func reap(fields map[place]harvest, at place, h harvest) map[place]harvest {
-	if fields == nil {
-		fields = map[place]harvest{}
-	}
+func (c *crew) reap(mentor bool, at place, h harvest) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	fields := c.fields(mentor)
 	old, keep := fields[at], math.Exp(-h.secs/fieldFade.Seconds())
 	fields[at] = harvest{old.exp*keep + h.exp, old.secs*keep + h.secs, old.promised*keep + h.promised}
-	return fields
 }
 
 // ranking 列出目前實測練得最快的 n 個地方，練不到一分鐘的不算。
@@ -98,14 +101,10 @@ func (c *crew) ranking(n int) []string {
 }
 
 // proven 回傳用實測修正估計的函式：練過的地方看實際的效率，沒去過的照全隊平常的落差打折。
-func (c *crew) proven() func(at place, estimate float64) float64 {
+func (c *crew) proven(mentor bool) func(at place, estimate float64) float64 {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return provenBy(c.harvests)
-}
-
-// provenBy 用 fields 的紀錄修正估計。
-func provenBy(fields map[place]harvest) func(at place, estimate float64) float64 {
+	fields := c.fields(mentor)
 	known, sum := make(map[place]harvest, len(fields)), harvest{}
 	for at, h := range fields {
 		known[at] = h
@@ -143,8 +142,22 @@ type fieldNote struct {
 	Promised float64 `json:"promised"`
 }
 
+// featsPath 是帶隊的人的練功紀錄存在哪裡，例如 notes.json 旁邊的 notes-mentors.json。
+func featsPath(path string) string {
+	ext := filepath.Ext(path)
+	return strings.TrimSuffix(path, ext) + "-mentors" + ext
+}
+
+// recallAll 讀回所有的練功紀錄；沒有人帶隊時不讀他們的。
+func (c *crew) recallAll(path string) error {
+	if err := c.recall(path, false); err != nil || c.cfg.mentors == 0 {
+		return err
+	}
+	return c.recall(featsPath(path), true)
+}
+
 // recall 讀回上次的練功紀錄；檔案還不存在時當作沒有紀錄。
-func (c *crew) recall(path string) error {
+func (c *crew) recall(path string, mentor bool) error {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -161,16 +174,17 @@ func (c *crew) recall(path string) error {
 			continue
 		}
 		part := min(1, noteTrust.Seconds()/n.Seconds)
-		c.reap(place{n.Map, point{n.X, n.Y}}, harvest{n.Exp * part, n.Seconds * part, n.Promised * part})
+		c.reap(mentor, place{n.Map, point{n.X, n.Y}}, harvest{n.Exp * part, n.Seconds * part, n.Promised * part})
 	}
 	return nil
 }
 
 // remember 把練功紀錄寫進檔案；先寫到旁邊再換上去，中途關掉也不會壞掉。
-func (c *crew) remember(path string) error {
+func (c *crew) remember(path string, mentor bool) error {
 	c.mu.Lock()
-	notes := make([]fieldNote, 0, len(c.harvests))
-	for at, h := range c.harvests {
+	fields := c.fields(mentor)
+	notes := make([]fieldNote, 0, len(fields))
+	for at, h := range fields {
 		notes = append(notes, fieldNote{at.mapID, at.at.x, at.at.y, h.exp, h.secs, h.promised})
 	}
 	c.mu.Unlock()
@@ -190,7 +204,11 @@ func (c *crew) remember(path string) error {
 // jot 定時存檔，回傳的函式會停止並存最後一次。
 func (c *crew) jot(path string) (stop func()) {
 	save := func() {
-		if err := c.remember(path); err != nil {
+		err := c.remember(path, false)
+		if c.cfg.mentors > 0 {
+			err = errors.Join(err, c.remember(featsPath(path), true))
+		}
+		if err != nil {
 			fmt.Println("⚠ 存不了練功紀錄：", err)
 		}
 	}

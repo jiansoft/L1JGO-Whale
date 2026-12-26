@@ -17,19 +17,21 @@ type camp struct {
 	from byte // 整隊都到了幾級才去
 	to   byte // 超過這一級就該離開；0 代表不限
 	room int  // 適合多少人一起練功
+
+	tutors int // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
 }
 
 // camps 是所有的基地。古魯丁與風木附近的怪物給的經驗少，只適合剛從新手區出來的人。第一個是銀騎士村，離開隱藏之谷時會被送到那裡，還沒安排的人也算在那裡。
 var camps = []camp{
-	{place: rally, from: sailLevel, room: 80},
-	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 50},                      // 肯特
-	{place: place{4, point{33613, 33249}}, from: 16, room: 40},                             // 海音：比較容易倒下
-	{place: place{4, point{34055, 32285}}, from: 22, room: 30},                             // 歐瑞：經驗多，但常常倒下，只在別的地方滿了才去
-	{place: place{4, point{33722, 32494}}, from: 20, room: 50},                             // 威頓：20 級以上的隊伍比在銀騎士村快四成
-	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 50},                     // 奇岩
+	{place: rally, from: sailLevel, room: 100},
+	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 70},                      // 肯特
+	{place: place{4, point{33613, 33249}}, from: 16, room: 50, tutors: 6},                  // 海音：比較容易倒下
+	{place: place{4, point{34055, 32285}}, from: 22, room: 15, tutors: 8},                  // 歐瑞：經驗最多，但地方小，也比較容易倒下
+	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 6},                  // 威頓：20 級以上的隊伍比在銀騎士村快四成
+	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 30},                     // 奇岩：八十人左右怪就不夠分
 	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 150}, // 說話之島：新手區太擠時先來這裡
 	{place: place{4, point{32610, 32762}}, from: 7, to: tutorBelow - 1, room: 120},         // 古魯丁：說話之島也擠滿時，付 50 元過來；在商店與回家卷軸送到的地方中間
-	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 60},          // 風木
+	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 90},          // 風木
 }
 
 // sailLevel 是幾級以後一定要從說話之島去大陸；更早只去適合新手的古魯丁與風木。島上唯一賣治癒藥水的商人就在頭目克特的地盤旁邊，
@@ -39,8 +41,27 @@ const sailLevel = 11
 // islandCamp 是說話之島在 camps 裡的位置。
 const islandCamp = 6
 
-// campOrder 是先考慮哪個基地：怪物給的經驗多的在前面。
-var campOrder = []int{4, 0, 5, 1, 2, 3, 7, 8, islandCamp}
+// campOrder 是先考慮哪個基地：同樣等級的人實測經驗多的在前面。銀騎士村人最多、經驗最少，別的地方都滿了才去。
+var campOrder = []int{4, 2, 3, 8, 1, 5, 0, 7, islandCamp}
+
+// holds 是全部的人變成 scale 倍時，這裡最多住幾個人。
+func (c camp) holds(scale float64) int { return int(float64(c.room) * scale) }
+
+// crowding 是大陸的人比各基地原本的上限多幾倍；人多時大家一起多擠一點，不要全部塞在同一個地方。要先鎖住 c.mu。
+func (c *crew) crowding() float64 {
+	people, room := 0, 0
+	for name, p := range c.posts {
+		if p.level >= sailLevel && !p.mentor && c.members[name] != nil {
+			people++
+		}
+	}
+	for _, k := range camps {
+		if k.to == 0 {
+			room += k.room
+		}
+	}
+	return max(1, float64(people)/float64(room)*slack)
+}
 
 // takes 判斷這個等級適不適合這裡。
 func (c camp) takes(level byte) bool { return level >= c.from && (c.to == 0 || level <= c.to) }
@@ -49,9 +70,11 @@ func (c camp) takes(level byte) bool { return level >= c.from && (c.to == 0 || l
 func (c camp) keeps(level byte) bool { return c.takes(level) || level+1 == c.from }
 
 const (
-	campStay   = 30 * time.Minute // 在一個基地至少待多久，才考慮換到更好的
-	movingGold = 500              // 搬去別的基地，身上至少要有多少錢：付得起傳送費，到了還買得起幾瓶水
-	sailGold   = 200              // 離開說話之島只要 50 元
+	campStay    = 30 * time.Minute // 在一個基地至少待多久，才考慮換到更好的
+	slack       = 1.1              // 上限比平均多留一點，整隊才塞得進去
+	worthMoving = 1.3              // 都滿了的時候，要擠這麼多倍才搬
+	movingGold  = 500              // 搬去別的基地，身上至少要有多少錢：付得起傳送費，到了還買得起幾瓶水
+	sailGold    = 200              // 離開說話之島只要 50 元
 )
 
 // islanded 判斷是不是該離開說話之島了，卻還在島上。
@@ -120,7 +143,7 @@ func (c *crew) settle(name string, now time.Time) int {
 	if me.mentor {
 		return c.assign(name, now)
 	}
-	if here := campNear(me); known && me.broke && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
+	if here := campNear(me); known && me.broke && !c.mentored(name) && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
 		if home, had := c.lodgings[name]; had && home.camp != here {
 			c.part(name)
 		}
@@ -162,26 +185,33 @@ func (c *crew) settle(name string, now time.Time) int {
 	takes := func(i int) bool { // 大陸沒有路回說話之島
 		return camps[i].takes(lowest) && camps[i].takes(highest) && (i != islandCamp || me.mapID != rally.mapID)
 	}
-	fits := func(i int) bool { return takes(i) && taken[i]+size <= camps[i].room }
+	scale := c.crowding()
+	fits := func(i int) bool {
+		fit := takes(i) || had && i == home.camp && camps[i].keeps(lowest) && camps[i].keeps(highest)
+		return fit && taken[i]+size <= camps[i].holds(scale)
+	}
 	best := -1
 	for _, i := range campOrder {
-		if fits(i) || had && i == home.camp && camps[i].keeps(lowest) && camps[i].keeps(highest) {
+		if fits(i) {
 			best = i
 			break
 		}
 	}
-	for i := 1; !had && i < len(camps); i++ { // 剛上線時人已經在別的基地附近，就留在那裡
+	for i := 0; !had && i < len(camps); i++ { // 剛上線時人已經在別的基地附近，就留在那裡
 		if fits(i) && camps[i].within(me.mapID, me.at, squadReach/2) {
 			best = i
 		}
 	}
-	if best < 0 { // 都滿了，去最空的
-		for i, k := range camps {
-			if takes(i) && (best < 0 || taken[i]*camps[best].room < taken[best]*k.room) {
+	if best < 0 { // 都滿了，去最空的；差不多擠就不用搬
+		full := func(i int) float64 { return float64(taken[i]) / float64(camps[i].room) }
+		for i := range camps {
+			if takes(i) && (best < 0 || full(i) < full(best)) {
 				best = i
 			}
 		}
-		best = max(best, 0)
+		if best = max(best, 0); had && takes(home.camp) && full(home.camp) < full(best)*worthMoving {
+			best = home.camp
+		}
 	}
 	c.lodgings[name] = lodging{best, now}
 	return best

@@ -11,30 +11,37 @@ import (
 // wild 讓一隻真的怪物出現在 at，回傳牠的資料。
 func (b *companion) wild(t *testing.T, id, npcID int32, at point) *data.NpcTemplate {
 	t.Helper()
-	for _, g := range b.crew.book.grounds {
-		if g.foe.NpcID == npcID {
-			w := packet.NewWriterWithOpcode(packet.S_OPCODE_PUT_OBJECT)
-			w.WriteH(uint16(at.x))
-			w.WriteH(uint16(at.y))
-			w.WriteD(id)
-			w.WriteH(uint16(g.foe.GfxID))
-			w.WriteD(0) // 動作、面向、亮度、速度
-			w.WriteD(g.foe.Exp)
-			w.WriteH(0)
-			w.WriteS(g.foe.NameID + "#1:2")
-			w.WriteS("")
-			w.WriteC(0)
-			w.WriteD(0)
-			w.WriteS("")
-			w.WriteS("")
-			for _, v := range []byte{0, 0xff, 0, byte(g.foe.Level)} {
-				w.WriteC(v)
-			}
-			b.observe(w.Bytes())
-			if b.actors[id].foe == nil {
-				t.Fatalf("認不出怪物 %s", g.foe.Name)
-			}
-			return g.foe
+	foe := b.template(t, npcID)
+	w := packet.NewWriterWithOpcode(packet.S_OPCODE_PUT_OBJECT)
+	w.WriteH(uint16(at.x))
+	w.WriteH(uint16(at.y))
+	w.WriteD(id)
+	w.WriteH(uint16(foe.GfxID))
+	w.WriteD(0) // 動作、面向、亮度、速度
+	w.WriteD(foe.Exp)
+	w.WriteH(0)
+	w.WriteS(foe.NameID + "#1:2")
+	w.WriteS("")
+	w.WriteC(0)
+	w.WriteD(0)
+	w.WriteS("")
+	w.WriteS("")
+	for _, v := range []byte{0, 0xff, 0, byte(foe.Level)} {
+		w.WriteC(v)
+	}
+	b.observe(w.Bytes())
+	if b.actors[id].foe == nil {
+		t.Fatalf("認不出怪物 %s", foe.Name)
+	}
+	return foe
+}
+
+// template 是一種怪物的資料，包括頭目。
+func (b *companion) template(t *testing.T, npcID int32) *data.NpcTemplate {
+	t.Helper()
+	for _, foe := range b.crew.book.foes {
+		if foe.NpcID == npcID {
+			return foe
 		}
 	}
 	t.Fatalf("沒有怪物 %d", npcID)
@@ -289,5 +296,29 @@ func TestRaidDoesNotRiskOneShot(t *testing.T) {
 	}
 	if _, ok := b.raid(now); ok {
 		t.Error("1 級被狼人盯上，兩三下就倒了，人再多也不該去")
+	}
+}
+
+func TestIgnoresMonstersBeyondLongWall(t *testing.T) {
+	now := time.Now()
+	b := fighter(t, 10, 200)
+	b.onTerrain(t)
+	b.mapID, b.at = 4, point{32905, 33461} // 銀騎士村莊西邊，牆有七十格長
+	b.wild(t, mobID, zombieID, point{32897, 33461})
+	if id, ok := b.prey(now); ok {
+		t.Errorf("牆的另一邊要繞很遠，不該去追 %d", id)
+	}
+	if b.catchable(mobID, now) {
+		t.Error("隊友在牆的另一邊打的也追不到")
+	}
+	b.foes[mobID] = foe{seen: now, mine: true}
+	if id, _ := b.nextFoe(now); id != mobID {
+		t.Error("牠自己繞過來打人了，要還手")
+	}
+	delete(b.foes, mobID)
+	delete(b.actors, mobID) // 同一種怪物會一起來，先不算牠
+	b.wild(t, mobID+1, zombieID, point{32911, 33461})
+	if id, _ := b.prey(now); id != mobID+1 {
+		t.Errorf("應該打牆這邊的，卻選了 %d", id)
 	}
 }

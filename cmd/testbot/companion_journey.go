@@ -665,17 +665,18 @@ func (b *companion) scout(limit float64, goal taste, suits func(spot) float64, n
 	var bestAt point
 	hazards := map[int]float64{}
 	owner, known := b.crew.whereabouts(now)
-	crowded, proven, promise := b.crew.scouted(b.charName, now), b.crew.proven(), 0.0
-	if b.mentor { // 別人練得慢的地方，自己不一定慢
-		proven = provenBy(b.feats)
-	}
+	crowded, proven, promise := b.crew.scouted(b.charName, now), b.crew.proven(b.mentor), 0.0
 	teaming := b.squadding()
 	if teaming { // 要去的地方是全隊一起去，落後的人也算
 		defer func(crowd float64) { b.crowd = crowd }(b.crowd)
 		b.crowd = b.squadHelp(squadStray)
 	}
+	reach := int32(squadReach)
+	if b.mentor {
+		reach = mentorLeash
+	}
 	for i, s := range b.crew.book.spots {
-		if !openMap(s.mapID) || teaming && !b.base().within(s.mapID, s.at, squadReach) {
+		if !openMap(s.mapID) || teaming && !b.base().within(s.mapID, s.at, reach) {
 			continue // 隊伍要常回村裡補水，不跑遠；落單的人也要待在附近才找得到隊伍
 		}
 		from, cost := nearest(reached, place{s.mapID, point{s.at.x + blockSize/2, s.at.y + blockSize/2}})

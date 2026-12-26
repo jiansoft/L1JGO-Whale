@@ -35,6 +35,7 @@ const (
 	spellPause  = 2 * time.Second  // 兩次魔法的間隔
 	targetFor   = 40 * time.Second // 一隻怪物最多打多久
 	chaseFor    = 15 * time.Second // 追這麼久還碰不到就放棄
+	trekAgain   = 20 * time.Second // 要繞太遠的怪物，隔多久再看一次
 
 	excuseAfter  = 90 * time.Second // 主人停多久之後，留一個人陪他，其他的先去附近練功
 	clearRange   = 10               // 主人停下來時，在他身邊幾格內找怪打
@@ -424,7 +425,13 @@ func (b *companion) search(now time.Time) (*packet.Writer, time.Duration) {
 
 // roam 自由活動：打怪、補給、換地方練功，偶爾散步、休息、找人。
 func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
+	if pkt, wait, ok := b.commute(now); ok {
+		return pkt, wait
+	}
 	if pkt, wait, ok := b.fight(now); ok {
+		return pkt, wait
+	}
+	if pkt, wait, ok := b.giveWay(now); ok {
 		return pkt, wait
 	}
 	if b.trip.why == whyOrder { // 主人交代要去的地方，先趕路
@@ -469,6 +476,9 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 		return b.idle(now)
 	}
 	if pkt, wait, ok := b.march(now); ok {
+		return pkt, wait
+	}
+	if pkt, wait, ok := b.seekPupils(now); ok {
 		return pkt, wait
 	}
 	if b.scattered() && len(b.attackers(now)) == 0 && now.After(b.waitTill.Add(squadWait)) {
@@ -617,6 +627,10 @@ func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration
 		if !found {
 			return nil, 0, false
 		}
+		if !b.catchable(id, now) {
+			b.distant[id] = now.Add(trekAgain)
+			return nil, 0, false
+		}
 		b.engage(id, true)
 	}
 	enemy, seen := b.actors[b.target]
@@ -655,6 +669,21 @@ func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration
 	b.skip[b.target] = now.Add(time.Minute)
 	b.target = 0
 	return nil, 0, false
+}
+
+// tooLong 判斷要走 steps 步的話，會不會還沒走到就放棄了；留一點時間給會跑的怪物。
+func (b *companion) tooLong(steps int) bool {
+	return time.Duration(steps)*b.stepEvery() > chaseFor*4/5
+}
+
+// catchable 判斷隊友在打的怪物，自己走不走得過去；已經打過來的不用管。
+func (b *companion) catchable(id int32, now time.Time) bool {
+	a := b.actors[id]
+	if b.crew.maps.GetInfo(b.mapID) == nil || b.at.distance(a.at) <= b.reach() && b.seesAt(a.at) || b.attackedBy(id, now) {
+		return true
+	}
+	steps, ok := b.trek(a.at)
+	return ok && !b.tooLong(steps)
 }
 
 // strikeAt 用手上的武器攻擊，並排好下一次出手的時間。
