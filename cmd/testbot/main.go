@@ -759,12 +759,13 @@ func main() {
 	goal := flag.Int("level", 0, "陪玩機器人先各自練到幾級，再去找主人；0 代表不用")
 	status := flag.Duration("status", 0, "每隔多久印出所有陪玩機器人的近況；0 代表不印")
 	notes := flag.String("notes", "", "陪玩機器人記錄各地練功效率的檔案，下次執行會接著用；空的代表不存檔")
-	join := flag.Duration("join", joinEvery, "每隔多久讓下一個陪玩機器人上線；一次建立很多新帳號時要放慢，免得超過伺服器的登入次數限制")
+	join := flag.Duration("join", joinEvery, "每隔多久讓下一個陪玩機器人上線")
+	settle := flag.Duration("settle", settleIn, "剛建立新帳號時，隔多久才讓下一個陪玩機器人上線；伺服器不限制登入次數時可以調短")
 	flag.Parse()
 
 	if *play > 0 {
 		cfg := newCompanionConfig(*addr, *owner, *password, *names, *play, *duration)
-		cfg.goal, cfg.status, cfg.notes, cfg.join, cfg.titles = *goal, *status, *notes, *join, strings.Split(*titles, ",")
+		cfg.goal, cfg.status, cfg.notes, cfg.join, cfg.settle, cfg.titles = *goal, *status, *notes, *join, *settle, strings.Split(*titles, ",")
 		cfg.skip, cfg.mentors, cfg.mentorPrefix = *skip, *mentors, *mentorPrefix
 		if err := cfg.validate(flagGiven("addr")); err != nil {
 			fmt.Println("❌", err)

@@ -35,7 +35,7 @@ const (
 
 	joinEvery = 2 * time.Second // 每個機器人上線的間隔，可以用 -join 改
 
-	// settleIn 是剛建立新帳號時，下一個要多等多久才上線，才不會超過下面說的次數限制。
+	// settleIn 是剛建立新帳號時，下一個要多等多久才上線，才不會超過下面說的次數限制；可以用 -settle 改。
 	settleIn = 8 * time.Second
 
 	// refusedWait 是被拒絕登入時要等多久再試：伺服器限制同一 IP 每分鐘只能登入失敗 10 次，
@@ -65,6 +65,7 @@ type companionConfig struct {
 	status   time.Duration // 每隔多久印出所有人的近況；0 = 不印
 	notes    string        // 記錄各地練功效率的檔案；空的 = 不存
 	join     time.Duration // 每隔多久讓下一個上線
+	settle   time.Duration // 剛建立新帳號時，隔多久才讓下一個上線
 
 	mentors      int    // 另外幾個很強的人，帶其他人練功
 	mentorPrefix string // 他們的帳號開頭
@@ -82,8 +83,8 @@ func (c companionConfig) validate(addrGiven bool) error {
 		return fmt.Errorf("-play 最多 %d 個", maxCompanions)
 	case c.skip < 0 || c.skip >= c.bots:
 		return errors.New("-skip 要在 0 到 -play 之間")
-	case c.join < 0:
-		return errors.New("-join 不能小於 0")
+	case c.join < 0 || c.settle < 0:
+		return errors.New("-join 與 -settle 不能小於 0")
 	case c.duration < 0:
 		return errors.New("-duration 不能小於 0")
 	case c.goal < 0 || c.status < 0:
@@ -94,7 +95,7 @@ func (c companionConfig) validate(addrGiven bool) error {
 
 // newCompanionConfig 由命令列參數組出設定。密碼不使用內建的預設值，免得帳號被人猜到。
 func newCompanionConfig(addr, owner, password, names string, bots int, duration time.Duration) companionConfig {
-	cfg := companionConfig{addr: addr, owner: owner, password: os.Getenv(passwordEnv), prefix: "buddy", bots: bots, join: joinEvery}
+	cfg := companionConfig{addr: addr, owner: owner, password: os.Getenv(passwordEnv), prefix: "buddy", bots: bots, join: joinEvery, settle: settleIn}
 	if flagGiven("password") {
 		cfg.password = password
 	}
@@ -383,7 +384,7 @@ func (c *crew) queue(ctx context.Context) bool {
 		return false
 	}
 	if last := c.founded.Load(); last != nil {
-		return sleep(ctx, settleIn-time.Since(*last))
+		return sleep(ctx, c.cfg.settle-time.Since(*last))
 	}
 	return true
 }
