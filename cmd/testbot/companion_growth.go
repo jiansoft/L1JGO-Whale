@@ -90,6 +90,9 @@ func (b *companion) suitable(g gate) bool {
 	if g.toMap == cavernMap && b.level < strongFrom {
 		return false
 	}
+	if island := camps[islandCamp].mapID; g.toMap == island && g.mapID == rally.mapID {
+		return b.hosting // 一趟要五百元以上，只有去收人的盟主才搭
+	}
 	if b.growing() && b.level < sailLevel && g.mapID == camps[islandCamp].mapID && g.toMap == rally.mapID {
 		return b.settled() // 去了大陸就回不到說話之島
 	}

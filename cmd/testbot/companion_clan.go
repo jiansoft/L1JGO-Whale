@@ -40,6 +40,8 @@ const (
 	pledgeFor  = 4 * time.Minute  // 回村裡申請入盟，最多花多久
 	pledgeRest = 10 * time.Minute // 沒有加入成功，先去練功多久
 
+	crossGold = 1500 // 盟主身上至少要有多少錢才去說話之島收人：過去最多 900 元，還要回得來
+
 	whyClan = "去村裡等盟員"
 	whyJoin = "去加入血盟"
 )
@@ -239,11 +241,13 @@ func canvass(posts iter.Seq2[string, post], size map[string]int, room int, now t
 }
 
 // deskFor 挑一個還缺盟主去收人的基地，自己的 home 優先，再來是缺最多的；都不缺時是 -1。
-func (g *pledge) deskFor(home int, from int16, level byte) int {
+// 剛離開新手區的人幾乎都在說話之島，那裡沒有盟主住，要有人從大陸過去收。
+func (g *pledge) deskFor(home int, from int16, level byte, gold int32) int {
 	best, most := -1, 0
 	for i, k := range camps {
 		short := (g.loose[i]+deskPeople-1)/deskPeople - g.hosts[i]
-		if short <= 0 || !k.reaches(from) || k.from >= strongFrom && level < strongFrom {
+		crosses := i == islandCamp && from == rally.mapID && gold >= crossGold
+		if short <= 0 || !k.reaches(from) && !crosses || k.from >= strongFrom && level < strongFrom {
 			continue
 		}
 		if i == home {
@@ -578,7 +582,7 @@ func (b *companion) openDesk(now time.Time) {
 	if now.Before(b.nextHost) {
 		return
 	}
-	if i := g.deskFor(b.camp, b.mapID, b.level); i >= 0 {
+	if i := g.deskFor(b.camp, b.mapID, b.level, b.count(adenaID)); i >= 0 {
 		b.hosting, b.desk, b.flock, b.captain = true, i+1, size, ""
 		b.hostBy = now.Add(2 * hostFor) // 包括過去的時間
 	}
