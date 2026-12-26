@@ -87,6 +87,8 @@ func CharacterSaveRow(p *world.PlayerInfo) *persist.CharacterRow {
 		Title:        p.Title,
 		Karma:        p.Karma,
 		PKCount:      p.PKCount,
+		LastPK:       p.LastPK,
+		LastElfPK:    p.LastElfPK,
 		HellTime:     p.HellTime,
 		HomeTownID:   p.HomeTownID,
 		Contribution: p.Contribution,

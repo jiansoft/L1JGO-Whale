@@ -2,6 +2,7 @@ package system
 
 import (
 	"testing"
+	"time"
 
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
@@ -98,19 +99,20 @@ func TestResurrectionSkillBlockedByMap(t *testing.T) {
 func TestDeathForgivesPK(t *testing.T) {
 	f := newDeathField(t)
 	for _, tt := range []struct {
-		mapID              int16
-		pk, wantPK, wanted int32
+		mapID      int16
+		pk, wantPK int32
+		wanted     bool
 	}{
-		{sweepMap, 5, 4, 0},
-		{sweepMap, 0, 0, 0},
-		{5153, 5, 5, 100},
+		{sweepMap, 5, 4, false},
+		{sweepMap, 0, 0, false},
+		{5153, 5, 5, true},
 	} {
 		f.deps.World.UpdatePosition(f.victim.SessionID, f.victim.X, f.victim.Y, tt.mapID, 0)
-		f.victim.Dead, f.victim.PKCount, f.victim.WantedTicks = false, tt.pk, 100
+		f.victim.Dead, f.victim.PKCount, f.victim.LastPK = false, tt.pk, new(time.Now())
 		f.deps.Death.KillPlayer(f.victim, "測試")
 		f.drain()
-		if f.victim.PKCount != tt.wantPK || int32(f.victim.WantedTicks) != tt.wanted {
-			t.Errorf("地圖 %d：PK %d → %d 通緝 %d", tt.mapID, tt.pk, f.victim.PKCount, f.victim.WantedTicks)
+		if f.victim.PKCount != tt.wantPK || f.victim.Wanted() != tt.wanted {
+			t.Errorf("地圖 %d：PK %d → %d 通緝 %v", tt.mapID, tt.pk, f.victim.PKCount, f.victim.Wanted())
 		}
 	}
 }

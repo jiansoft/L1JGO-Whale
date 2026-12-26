@@ -4,6 +4,7 @@ package system
 
 import (
 	"testing"
+	"time"
 
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
@@ -103,8 +104,8 @@ func TestPvPAttackRules(t *testing.T) {
 		b.HP, b.Lawful = 1, 1000
 		lawful := a.Lawful
 		hitMany(30, attack)
-		if !b.Dead || a.PKCount != 1 || a.Lawful >= lawful || a.Karma != 0 || a.WantedTicks == 0 {
-			t.Errorf("%s PK：死亡=%v PK=%d 正義=%d 善惡=%d 通緝=%d", name, b.Dead, a.PKCount, a.Lawful, a.Karma, a.WantedTicks)
+		if !b.Dead || a.PKCount != 1 || a.Lawful >= lawful || a.Karma != 0 || !a.Wanted() {
+			t.Errorf("%s PK：死亡=%v PK=%d 正義=%d 善惡=%d 通緝=%v", name, b.Dead, a.PKCount, a.Lawful, a.Karma, a.LastPK)
 		}
 
 		// 決鬥中擊殺不算 PK
@@ -177,7 +178,7 @@ func TestGuardChasesWantedPlayers(t *testing.T) {
 	if g.AggroTarget != 0 || p.HP != p.MaxHP {
 		t.Error("警衛不應攻擊一般玩家")
 	}
-	p.WantedTicks = 1000
+	p.LastPK = new(time.Now())
 	run(g, 500)
 	if g.AggroTarget != p.SessionID || p.HP == p.MaxHP || chebyshev(g.X, g.Y, p.X, p.Y) > 1 {
 		t.Errorf("通緝犯：目標=%d HP=%d 警衛距離=%d", g.AggroTarget, p.HP, chebyshev(g.X, g.Y, p.X, p.Y))

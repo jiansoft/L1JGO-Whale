@@ -518,6 +518,7 @@ func TestFeedMonster(t *testing.T) {
 func TestTotemsDropOnlyForLyraQuest(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
+	w.player(t, 2, "乙")
 	const totem = 40131
 	path := filepath.Join(t.TempDir(), "drops.yaml")
 	raw := "drops: [{mob_id: 45005, items: [{item_id: 40131, min: 1, max: 1, chance: 1000000}]}]"

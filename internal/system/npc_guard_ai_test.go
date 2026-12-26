@@ -2,6 +2,7 @@ package system
 
 import (
 	"testing"
+	"time"
 
 	"github.com/l1jgo/server/internal/world"
 )
@@ -9,17 +10,17 @@ import (
 func TestNpcGuardSearchTargetSkipsDifferentShowWantedPlayerLikeJava(t *testing.T) {
 	ws := world.NewState()
 	addSkillTestPlayer(ws, &world.PlayerInfo{
-		SessionID:   1,
-		Session:     newSkillTestSession(t, 1),
-		CharID:      1001,
-		Name:        "other_show_wanted",
-		X:           101,
-		Y:           100,
-		MapID:       900,
-		ShowID:      8,
-		HP:          1000,
-		MaxHP:       1000,
-		WantedTicks: 100,
+		SessionID: 1,
+		Session:   newSkillTestSession(t, 1),
+		CharID:    1001,
+		Name:      "other_show_wanted",
+		X:         101,
+		Y:         100,
+		MapID:     900,
+		ShowID:    8,
+		HP:        1000,
+		MaxHP:     1000,
+		LastPK:    new(time.Now()),
 	})
 	addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 2,

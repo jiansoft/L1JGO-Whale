@@ -106,7 +106,7 @@ func TestBuffEffectReturnsIndependentCopy(t *testing.T) {
 func TestParityPK(t *testing.T) {
 	L := legacyLua(t)
 	timers, ok := callLegacy(L, "get_pk_timers").(*lua.LTable)
-	if !ok || (PKTimers{lInt(timers, "pink_name_ticks"), lInt(timers, "wanted_ticks")}) != PKTimersValue() {
+	if !ok || (PKTimers{lInt(timers, "pink_name_ticks")}) != PKTimersValue() {
 		t.Fatalf("PK 計時與 Lua 不同：%+v", PKTimersValue())
 	}
 	th, ok := callLegacy(L, "get_pk_thresholds").(*lua.LTable)

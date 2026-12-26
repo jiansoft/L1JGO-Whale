@@ -131,6 +131,8 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		FoodFullTime: -1,      // 還沒吃飽
 		AccessLevel:  ch.AccessLevel,
 		PKCount:      ch.PKCount,
+		LastPK:       ch.LastPK,
+		LastElfPK:    ch.LastElfPK,
 		HellTime:     ch.HellTime,
 		HomeTownID:   ch.HomeTownID,
 		Contribution: ch.Contribution,

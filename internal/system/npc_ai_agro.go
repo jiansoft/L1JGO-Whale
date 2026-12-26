@@ -34,7 +34,7 @@ func npcAttacksOnSight(npc *world.NpcInfo, p *world.PlayerInfo) bool {
 		return false
 	}
 	if npc.Impl == "L1Guardian" { // 妖精森林的守護神趕走其他種族，也追殺殺過同族的妖精
-		return p.ClassType != classElf || p.ElfWantedTicks > 0
+		return p.ClassType != classElf || p.ElfWanted()
 	}
 	if slices.Contains(arenaMaps, npc.MapID) {
 		return true

@@ -101,7 +101,7 @@ func TestEngineBridges(t *testing.T) {
 	if n := e.CalcDeathItemDrop(32767); n != 0 {
 		t.Errorf("正義值滿時掉落 %d 件", n)
 	}
-	if timers := e.GetPKTimers(); timers.PinkNameTicks <= 0 || timers.WantedTicks <= 0 {
+	if timers := e.GetPKTimers(); timers.PinkNameTicks <= 0 {
 		t.Errorf("PK 計時=%+v", timers)
 	}
 	if th := e.GetPKThresholds(); th.Warning <= 0 || th.Punish <= th.Warning {

@@ -109,61 +109,6 @@ func TestDissolutionAndWhetstoneEdges(t *testing.T) {
 	}
 }
 
-// 自動分配隊伍的掉落：只分給範圍內活著的隊員，背包滿時退回給擊殺者。
-func TestAutoShareDropsGoToEligibleMembers(t *testing.T) {
-	w := newFullWorld(t)
-	sys := w.deps.ItemUse.(*ItemUseSystem)
-	killer := w.player(t, 1, "擊殺者")
-	mate := w.player(t, 2, "隊友")
-	far := w.player(t, 3, "遠方")
-	w.inField(t, killer)
-	mob := w.npc(t, 45008, killer.X+1, killer.Y)
-	w.deps.World.UpdatePosition(mate.SessionID, mob.X-3, mob.Y-2, mob.MapID, 0)
-	w.deps.World.UpdatePosition(far.SessionID, mob.X-200, mob.Y, mob.MapID, 0)
-	if got := sys.collectAutoShareCandidates(killer, mob); got != nil {
-		t.Fatal("沒有隊伍時不分配")
-	}
-	w.deps.World.Parties.CreateParty(killer.CharID, mate.CharID, world.PartyTypeAutoShare)
-	w.deps.World.Parties.AddMember(killer.CharID, far.CharID)
-	killer.PartyID, mate.PartyID, far.PartyID = 1, 1, 1
-	if got := sys.collectAutoShareCandidates(killer, mob); len(got) != 2 {
-		t.Fatalf("候選人=%d 應為 2", len(got))
-	}
-	mate.Dead = true
-	if got := sys.collectAutoShareCandidates(killer, mob); len(got) != 1 {
-		t.Fatalf("死亡隊員不分配，候選人=%d", len(got))
-	}
-	mate.Dead = false
-
-	hate := map[uint64]int32{mate.SessionID: 1000}
-	seen := map[*world.PlayerInfo]int{}
-	for range 200 {
-		seen[weightedRandomByHate([]*world.PlayerInfo{killer, mate}, hate)]++
-	}
-	if seen[mate] <= seen[killer] {
-		t.Errorf("仇恨高的應分到較多：%d / %d", seen[mate], seen[killer])
-	}
-	if weightedRandomByHate(nil, hate) != nil || weightedRandomByHate([]*world.PlayerInfo{mate}, hate) != mate {
-		t.Error("零人與一人的情況錯誤")
-	}
-
-	// 隊友背包滿：掉落全給擊殺者
-	for mate.Inv.Size() < world.MaxInventorySize {
-		mate.Inv.AddItem(99999998, 1, "佔位", 0, 0, false, 1)
-	}
-	mob.HateList = map[uint64]int32{mate.SessionID: 100000}
-	before := killer.Inv.Size() + int(total(killer, world.AdenaItemID))
-	for range 60 {
-		sys.GiveDrops(killer, mob)
-	}
-	if killer.Inv.Size()+int(total(killer, world.AdenaItemID)) == before {
-		t.Error("擊殺者應收到掉落")
-	}
-	if mate.Inv.Size() != world.MaxInventorySize || total(mate, world.AdenaItemID) != 0 {
-		t.Error("背包滿的隊友不應收到")
-	}
-}
-
 // 有冷卻時間的魔眼在冷卻中不可再用；污染之水讓治癒減半、藥水化毒反轉。
 func TestDragonEyeCooldownAndHealingModifiers(t *testing.T) {
 	w := newFullWorld(t)

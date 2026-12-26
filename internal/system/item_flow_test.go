@@ -107,7 +107,7 @@ func TestItemFlowPrivateShopAndDrops(t *testing.T) {
 	shop.TransferGold(b, a, 400)
 
 	npc := &world.NpcInfo{Name: "妖魔", Fed: map[int32]int32{world.AdenaItemID: 50}}
-	(&ItemUseSystem{deps: w.deps}).dropFed(a, npc)
+	(&ItemUseSystem{deps: w.deps}).dropFed(npc, []dropTaker{{a, 1}})
 	for b.Inv.FindByItemID(itemDagger) != nil { // 隨機挑到金幣時不會掉落
 		(&DeathSystem{deps: w.deps}).dropOneItem(b, reasonPKDrop)
 	}

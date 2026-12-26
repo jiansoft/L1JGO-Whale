@@ -288,20 +288,24 @@ func (s *SkillSystem) hurtPlayerWithSkill(sess *net.Session, player, target *wor
 	if dmg <= 0 {
 		return 0
 	}
-	s.markAggressor(player, target)
+	woundPlayer(s.deps, player, target, dmg)
+	return dmg
+}
+
+// woundPlayer 結算玩家對玩家的傷害：變粉名、叫醒、扣血與死亡。
+func woundPlayer(deps *handler.Deps, attacker, target *world.PlayerInfo, damage int32) {
+	if deps.PvP != nil {
+		deps.PvP.TriggerPinkName(attacker, target)
+	}
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)
 	}
-
-	hurtPlayer(s.deps, target, dmg)
-	if target.HP <= 0 {
-		if s.deps.Death != nil {
-			s.deps.Death.KillPlayerBy(target, player)
-		}
-		return dmg
+	hurtPlayer(deps, target, damage)
+	if target.HP > 0 {
+		sendHpUpdate(target.Session, target)
+	} else if deps.Death != nil {
+		deps.Death.KillPlayerBy(target, attacker)
 	}
-	sendHpUpdate(target.Session, target)
-	return dmg
 }
 
 func (s *SkillSystem) applyAreaSkillDamageToNpc(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo) {

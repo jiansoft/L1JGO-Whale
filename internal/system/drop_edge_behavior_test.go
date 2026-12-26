@@ -67,13 +67,17 @@ func TestGiveDropsEdgeCases(t *testing.T) {
 	w.deps.Drops = saved
 }
 
-// 自動分配時沒有仇恨資料，改成平均隨機；總是挑到最後一位的保底也要成立。
-func TestWeightedRandomByHateFallbacks(t *testing.T) {
+// 掉落物依仇恨的比例抽，沒有人就抽不到。
+func TestDrawByHate(t *testing.T) {
 	a, b := &world.PlayerInfo{CharID: 1}, &world.PlayerInfo{CharID: 2}
-	for range 20 {
-		got := weightedRandomByHate([]*world.PlayerInfo{a, b}, map[uint64]int32{})
-		if got != a && got != b {
-			t.Fatal("沒有仇恨資料要平均隨機挑一位")
-		}
+	seen := map[*world.PlayerInfo]int{}
+	for range 2000 {
+		seen[drawByHate([]dropTaker{{a, 1}, {b, 9}})]++
+	}
+	if seen[a]+seen[b] != 2000 || seen[a] < 100 || seen[a] > 320 {
+		t.Errorf("仇恨 1 比 9 抽到 %d 比 %d 次", seen[a], seen[b])
+	}
+	if drawByHate(nil) != nil {
+		t.Error("沒有人不應抽到人")
 	}
 }

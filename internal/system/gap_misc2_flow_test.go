@@ -89,7 +89,7 @@ func TestGuardGivesUpOnGoneTarget(t *testing.T) {
 	if guard.AggroTarget != 0 {
 		t.Fatal("目標不存在應放棄")
 	}
-	p.PKCount, p.WantedTicks = 5, 10000
+	p.PKCount, p.LastPK = 5, new(time.Now())
 	guard.AggroTarget = p.SessionID
 	for range 100 {
 		p.HP = p.MaxHP

@@ -4,6 +4,7 @@ package system
 
 import (
 	"testing"
+	"time"
 
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
@@ -119,14 +120,14 @@ func TestNpcRangedAttackWakesAndGuardKill(t *testing.T) {
 		if p.Dead {
 			break
 		}
-		p.HP, p.Sleeped, p.PKCount, p.WantedTicks, p.AC = 1, true, 3, 100, 10
+		p.HP, p.Sleeped, p.PKCount, p.LastPK, p.AC = 1, true, 3, new(time.Now()), 10
 		w.npcAI.npcRangedAttack(guard, p)
 		if p.Sleeped {
 			t.Fatal("被攻擊應解除睡眠")
 		}
 		w.drain()
 	}
-	if !p.Dead || p.HP != 0 || p.PKCount != 1 || p.WantedTicks != 0 {
+	if !p.Dead || p.HP != 0 || p.PKCount != 1 || p.LastPK != nil {
 		t.Fatalf("死亡=%v HP=%d PK=%d", p.Dead, p.HP, p.PKCount)
 	}
 }

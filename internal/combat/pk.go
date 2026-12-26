@@ -10,7 +10,6 @@ type PKLawfulResult struct {
 // PKTimers 是 PK 相關計時（tick，200ms 一個）。
 type PKTimers struct {
 	PinkNameTicks int
-	WantedTicks   int
 }
 
 // PKThresholds 是 PK 次數門檻。
@@ -19,8 +18,8 @@ type PKThresholds struct {
 	Punish  int32 // 警告訊息中提到的處罰上限
 }
 
-// PKTimersValue 回傳 PK 計時：粉紅名 180 秒、通緝 1 小時（Java 3600000ms）。
-func PKTimersValue() PKTimers { return PKTimers{PinkNameTicks: 900, WantedTicks: 18000} }
+// PKTimersValue 回傳 PK 計時：粉紅名 180 秒。
+func PKTimersValue() PKTimers { return PKTimers{PinkNameTicks: 900} }
 
 // PKThresholdsValue 回傳 PK 次數門檻。
 func PKThresholdsValue() PKThresholds { return PKThresholds{Warning: 5, Punish: 10} }
