@@ -7,6 +7,35 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
+// 隨機傳送不可以落在城堡範圍或盟屋裡：城牆中間有出不來的小空間，盟屋是別人的家。
+func TestRandomTeleportAvoidsCastlesAndHouses(t *testing.T) {
+	w := newFullWorld(t)
+	p := w.player(t, 1, "甲")
+	if w.deps.Castles == nil || w.deps.Houses == nil {
+		t.Fatal("測試環境沒有城堡與盟屋資料")
+	}
+	for _, from := range [][2]int32{{33174, 32741}, {33430, 32800}} { // 肯特城牆裡、奇岩村莊（旁邊都是盟屋）
+		moved := 0
+		for range 2000 {
+			p.X, p.Y, p.MapID = from[0], from[1], 4
+			x, y := randomTeleportPoint(w.deps, p)
+			if x == p.X && y == p.Y {
+				continue // 找不到時留在原地
+			}
+			moved++
+			if id := w.deps.Castles.GetCastleIDByArea(x, y, 4); id != 0 {
+				t.Fatalf("從 %v 傳到第 %d 座城的範圍 (%d,%d)", from, id, x, y)
+			}
+			if h := w.deps.Houses.FindHouseAt(x, y, 4); h != nil {
+				t.Fatalf("從 %v 傳進盟屋 %d (%d,%d)", from, h.HouseID, x, y)
+			}
+		}
+		if moved < 1900 {
+			t.Errorf("從 %v 出發 2000 次只有 %d 次傳得出去", from, moved)
+		}
+	}
+}
+
 // 瞬移卷軸：有書籤就到書籤，沒有就在附近隨機傳送，每次消耗一張。
 func TestTeleportScrollBookmarkAndRandom(t *testing.T) {
 	w := newFullWorld(t)

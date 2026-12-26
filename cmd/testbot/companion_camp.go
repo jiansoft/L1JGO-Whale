@@ -20,7 +20,7 @@ type camp struct {
 	room int  // 適合多少人一起練功
 }
 
-// camps 是所有的基地；古魯丁附近的怪物經驗太少，實測只有這裡的三分之一，所以不去。第一個是銀騎士村，離開隱藏之谷時會被送到那裡，還沒安排的人也算在那裡。
+// camps 是所有的基地。古魯丁與風木附近的怪物給的經驗少，只適合剛從新手區出來的人。第一個是銀騎士村，離開隱藏之谷時會被送到那裡，還沒安排的人也算在那裡。
 var camps = []camp{
 	{place: rally, from: sailLevel, room: 80},
 	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 50},                      // 肯特
@@ -28,10 +28,12 @@ var camps = []camp{
 	{place: place{4, point{34055, 32285}}, from: 22, room: 30},                             // 歐瑞：經驗多，但常常倒下，只在別的地方滿了才去
 	{place: place{4, point{33722, 32494}}, from: 20, room: 50},                             // 威頓：20 級以上的隊伍比在銀騎士村快四成
 	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 50},                     // 奇岩
-	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 200}, // 說話之島：新手區太擠時先來這裡
+	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 150}, // 說話之島：新手區太擠時先來這裡
+	{place: place{4, point{32610, 32762}}, from: 7, to: tutorBelow - 1, room: 120},         // 古魯丁：說話之島也擠滿時，付 50 元過來；在商店與回家卷軸送到的地方中間
+	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 60},          // 風木
 }
 
-// sailLevel 是幾級以後從說話之島去大陸。島上唯一賣治癒藥水的商人就在頭目克特的地盤旁邊，
+// sailLevel 是幾級以後一定要從說話之島去大陸；更早只去適合新手的古魯丁與風木。島上唯一賣治癒藥水的商人就在頭目克特的地盤旁邊，
 // 11 級起倒下會扣經驗，沒有水喝划不來。
 const sailLevel = 11
 
@@ -39,10 +41,13 @@ const sailLevel = 11
 const islandCamp = 6
 
 // campOrder 是先考慮哪個基地：怪物給的經驗多的在前面。
-var campOrder = []int{4, 0, 5, 1, 2, 3, islandCamp}
+var campOrder = []int{4, 0, 5, 1, 2, 3, 7, 8, islandCamp}
 
 // takes 判斷這個等級適不適合這裡。
 func (c camp) takes(level byte) bool { return level >= c.from && (c.to == 0 || level <= c.to) }
+
+// keeps 判斷已經在這裡的人能不能留下來；倒下掉了一級不用馬上離隊，很快就練回來。
+func (c camp) keeps(level byte) bool { return c.takes(level) || level+1 == c.from }
 
 const (
 	campStay   = 30 * time.Minute // 在一個基地至少待多久，才考慮換到更好的
@@ -52,7 +57,13 @@ const (
 
 // islanded 判斷是不是該離開說話之島了，卻還在島上。
 func (b *companion) islanded() bool {
-	return b.squadding() && b.level >= sailLevel && b.mapID == camps[islandCamp].mapID
+	return b.squadding() && b.mapID == camps[islandCamp].mapID && (b.level >= sailLevel || b.settled())
+}
+
+// settled 判斷自己的基地是不是大陸上適合現在等級的地方；剛上線還沒安排時不算。
+func (b *companion) settled() bool {
+	home := camps[b.camp]
+	return home.mapID == rally.mapID && home.takes(b.level)
 }
 
 // broke 判斷現在搬不了家：錢不夠，或是剛發現只能用走的。硬要走過去，路上會一直被打倒。
@@ -114,13 +125,9 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodgings[name] = lodging{here, now}
 		return here
 	}
-	if home, had := c.lodgings[name]; had && known && !camps[home.camp].takes(me.level) { // 太強了，離開原本的隊伍自己走
+	if home, had := c.lodgings[name]; had && known && !camps[home.camp].keeps(me.level) { // 太強了，離開原本的隊伍自己走
 		delete(c.lodgings, name)
 		maps.DeleteFunc(c.squads, func(who string, m member) bool { return who == name || m.captain == name })
-	}
-	if known && me.mapID == rally.mapID && me.level < sailLevel { // 大陸沒有路回說話之島，就在這裡練
-		c.lodgings[name] = lodging{0, now}
-		return 0
 	}
 	if m, follows := c.squads[name]; follows {
 		if home, known := c.lodgings[m.captain]; known {
@@ -135,22 +142,25 @@ func (c *crew) settle(name string, now time.Time) int {
 	if !known || me.at == (point{}) { // 剛登入還不知道自己在哪裡
 		return home.camp
 	}
-	lowest, size, taken := me.level, 1, make([]int, len(camps))
+	lowest, highest, size, taken := me.level, me.level, 1, make([]int, len(camps))
 	for who, l := range c.lodgings {
 		p, ok := c.posts[who]
 		switch {
 		case who == name || !ok || c.members[who] == nil:
 		case c.squads[who].captain == name:
-			lowest = min(lowest, p.level)
+			lowest, highest = min(lowest, p.level), max(highest, p.level)
 			size++
 		default:
 			taken[l.camp]++
 		}
 	}
-	fits := func(i int) bool { return camps[i].takes(lowest) && taken[i]+size <= camps[i].room }
+	takes := func(i int) bool { // 大陸沒有路回說話之島
+		return camps[i].takes(lowest) && camps[i].takes(highest) && (i != islandCamp || me.mapID != rally.mapID)
+	}
+	fits := func(i int) bool { return takes(i) && taken[i]+size <= camps[i].room }
 	best := -1
 	for _, i := range campOrder {
-		if fits(i) || had && i == home.camp && camps[i].takes(lowest) {
+		if fits(i) || had && i == home.camp && camps[i].keeps(lowest) && camps[i].keeps(highest) {
 			best = i
 			break
 		}
@@ -162,7 +172,7 @@ func (c *crew) settle(name string, now time.Time) int {
 	}
 	if best < 0 { // 都滿了，去最空的
 		for i, k := range camps {
-			if k.takes(lowest) && (best < 0 || taken[i]*camps[best].room < taken[best]*k.room) {
+			if takes(i) && (best < 0 || taken[i]*camps[best].room < taken[best]*k.room) {
 				best = i
 			}
 		}
@@ -174,37 +184,49 @@ func (c *crew) settle(name string, now time.Time) int {
 
 // ---------- 新手區 ----------
 
-// valleyRoom 是隱藏之谷適合多少人一起練功。玩家看得到的地方不會重生怪物，
-// 兩三百人時整個山谷都被看住，每個人十分鐘打不到一隻。
-const valleyRoom = 60
+// 隱藏之谷適合多少人一起練功。玩家看得到的地方不會重生怪物，兩三百人時整個山谷都被看住，每個人十分鐘打不到一隻。
+const (
+	valleyRoom = 40 // 地面：7 級以下
+	caveRoom   = 80 // 地監：8 到 12 級。擠到四十幾人時經驗仍是外面的兩倍，也很少倒下
+	cavePasses = 3  // 要幾張卷軸才從外面回來：進谷、離開地監、留給修練場管理員
+	caveWater  = 30 // 要帶幾瓶水才從外面回來；太早喝完就得出來，卷軸不夠再進去一次
+)
 
 // inValley 判斷是不是在隱藏之谷或它的地監。
 func inValley(mapID int16) bool { return mapID == beginnerMap || mapID == valleyCave }
 
-// wean 決定 name 該不該提早離開隱藏之谷：人太多時，5 級以上的由等級高的先走。離開的就不再回來練功。
+// wean 決定 name 該不該離開隱藏之谷去別的地方編隊。地面太擠時，5 級以上的由等級高的先走；
+// 地監滿了或卷軸不夠時也走。已經離開的，9 級以後地監有空位就回來。
 func (c *crew) wean(name string, now time.Time) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	me, known := c.posts[name]
-	if c.weaned[name] || !known || me.at == (point{}) || me.level < leaveLevel {
+	if !known || me.at == (point{}) || me.level < leaveLevel {
 		return c.weaned[name]
 	}
-	var there []string
+	deep := me.level >= caveLevel
+	var there []string // 和自己同一區的，包括正要回來的
 	for who, p := range c.posts {
-		if inValley(p.mapID) && !c.weaned[who] && now.Sub(p.when) < squadGrace {
+		gone, set := c.weaned[who]
+		if !gone && (set || inValley(p.mapID)) && (p.level >= caveLevel) == deep && p.level < tutorBelow && now.Sub(p.when) < squadGrace {
 			there = append(there, who)
 		}
 	}
-	slices.SortFunc(there, func(a, b string) int {
-		return cmp.Or(cmp.Compare(c.posts[b].level, c.posts[a].level), cmp.Compare(a, b))
+	slices.SortFunc(there, func(a, b string) int { // 已經在地監裡的先留下，不浪費他們的卷軸
+		p, q := c.posts[a], c.posts[b]
+		return cmp.Or(compareBool(q.mapID == valleyCave, p.mapID == valleyCave), cmp.Compare(q.level, p.level), cmp.Compare(a, b))
 	})
-	i := slices.Index(there, name)
-	leaves := i >= 0 && i < len(there)-valleyRoom || me.mapID == rally.mapID || camps[islandCamp].within(me.mapID, me.at, squadReach) // 上次就已經離開了
-	if leaves {
-		if c.weaned == nil {
-			c.weaned = map[string]bool{}
-		}
-		c.weaned[name] = true
+	i, passes := slices.Index(there, name), me.stock[valleyScrollID]
+	leaves := i < len(there)-valleyRoom
+	switch {
+	case i < 0:
+		leaves = me.level <= caveLevel || len(there) >= caveRoom || passes < cavePasses || me.water < caveWater
+	case deep:
+		leaves = i >= caveRoom || me.mapID == beginnerMap && passes < caveScrolls && me.level < tutorBelow-1
 	}
+	if c.weaned == nil {
+		c.weaned = map[string]bool{}
+	}
+	c.weaned[name] = leaves
 	return leaves
 }

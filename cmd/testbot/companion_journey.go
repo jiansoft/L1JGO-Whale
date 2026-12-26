@@ -31,6 +31,8 @@ const (
 
 	stayFor    = 10 * time.Minute // 估計會在一個地方練多久，用來衡量值不值得跑遠
 	patrolFor  = 90 * time.Second // 走多久以內算順路
+	peekEvery  = time.Minute      // 多久和遠處的地方比一次
+	muchBetter = 2                // 遠處的分數要是附近的幾倍，才放棄附近
 	detour     = 0.3              // 不順路的地方好處打幾折：扣掉三成
 	regrow     = 2 * time.Minute  // 看過的怪物數多久之後就不準了
 	countEvery = 2 * time.Second  // 多久數一次附近的怪物
@@ -206,9 +208,11 @@ type journey struct {
 	by    time.Time // 到時候還沒到就放棄
 
 	promise float64 // 去練功時，估計每秒有多少好處
+	score   float64 // 再扣掉路程、危險與隊友已經要去的，用來和別的地方比
 
-	left   int // 走最近的時候，離下一個要到的地方剩幾步
-	wasted int // 之後又走了幾步，都沒有更近
+	bound  point // 現在正往哪裡走：下一個傳送點，或是目的地
+	left   int   // 走最近的時候，離下一個要到的地方剩幾步
+	wasted int   // 之後又走了幾步，都沒有更近
 }
 
 // mostWasted 是連走幾步都沒有更靠近，就當作在原地打轉。
@@ -339,6 +343,7 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 				return w, 2 * time.Second, true
 			}
 		}
+		b.trip.bound = goal
 		if pkt, wait, ok = b.walk(goal, reach); ok {
 			b.trip.headway(len(b.path.steps) + 1)
 			if len(b.trip.legs) == 0 && b.at.distance(goal) <= huntRange*4 {
@@ -710,7 +715,7 @@ func (b *companion) scout(limit float64, goal taste, suits func(spot) float64, n
 	}
 	to := place{b.crew.book.spots[best].mapID, bestAt}
 	trip := b.tripFrom(reached, bestFrom, bestCost, to, 2, whyHunt, now)
-	trip.spot, trip.promise = best, promise
+	trip.spot, trip.promise, trip.score = best, promise, bestValue
 	return trip, true
 }
 

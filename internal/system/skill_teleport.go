@@ -62,7 +62,7 @@ func (s *SkillSystem) executeTeleportSpell(sess *net.Session, player *world.Play
 		}
 
 		destMapID = player.MapID
-		destX, destY = randomTeleportPoint(s.deps.MapData, player)
+		destX, destY = randomTeleportPoint(s.deps, player)
 	}
 
 	// --- 驗證通過，消耗 MP ---
@@ -84,8 +84,10 @@ func (s *SkillSystem) executeTeleportSpell(sess *net.Session, player *world.Play
 	handler.TeleportPlayer(sess, player, destX, destY, destMapID, destHeading, s.deps)
 }
 
-// randomTeleportPoint 在玩家周圍 200 格內找一個能站的位置；找不到就留在原地（Java: L1Location.randomLocation(200, true)）。
-func randomTeleportPoint(maps *data.MapDataTable, player *world.PlayerInfo) (x, y int32) {
+// randomTeleportPoint 在玩家周圍 200 格內找一個能站的位置，避開城堡範圍與盟屋；找不到就留在原地
+// （Java: L1Location.randomLocation(200, true)）。城牆裡有出不來的小空間，不避開會被困住。
+func randomTeleportPoint(deps *handler.Deps, player *world.PlayerInfo) (x, y int32) {
+	maps := deps.MapData
 	if maps == nil {
 		return player.X, player.Y
 	}
@@ -101,6 +103,10 @@ func randomTeleportPoint(maps *data.MapDataTable, player *world.PlayerInfo) (x, 
 	for range 40 {
 		x := minX + int32(world.RandInt(int(maxX-minX)+1))
 		y := minY + int32(world.RandInt(int(maxY-minY)+1))
+		if deps.Castles != nil && deps.Castles.GetCastleIDByArea(x, y, player.MapID) != 0 ||
+			deps.Houses != nil && deps.Houses.FindHouseAt(x, y, player.MapID) != nil {
+			continue
+		}
 		if maps.IsInMap(player.MapID, x, y) && maps.IsPassablePoint(player.MapID, x, y) {
 			return x, y
 		}

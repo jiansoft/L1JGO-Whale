@@ -64,7 +64,7 @@ func (s *ItemUseSystem) UseTeleportScroll(sess *net.Session, r *packet.Reader, p
 	if target != nil {
 		kind, x, y, mapID = "書籤傳送", target.X, target.Y, target.MapID
 	} else {
-		x, y = randomTeleportPoint(s.deps.MapData, player)
+		x, y = randomTeleportPoint(s.deps, player)
 	}
 
 	if player.Inv.RemoveItem(invItem.ObjectID, 1) {

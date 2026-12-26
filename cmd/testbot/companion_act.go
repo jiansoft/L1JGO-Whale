@@ -535,13 +535,19 @@ func (b *companion) seekGround(now time.Time) bool {
 		}
 	}
 	_, beside := b.owner()
-	far := !b.offDuty && b.level >= leaveLevel && b.hp*10 >= b.maxHP*8 && b.potions() > potionsLow && now.After(b.nextTrip) && !beside
+	fit := !b.offDuty && b.level >= leaveLevel && b.hp*10 >= b.maxHP*8 && b.potions() > potionsLow && !beside
+	far := fit && now.After(b.nextTrip)
 	if far {
 		b.nextTrip = now.Add(tripEvery)
 	}
 	trip, ok := b.huntTrip(far, now)
 	if !ok && !far && !b.offDuty { // 這附近沒有適合自己的，非換地方不可
 		trip, ok = b.huntTrip(true, now)
+	} else if fit && !far && now.After(b.nextPeek) { // 附近只有很差的地方時，不要一直在這裡繞
+		b.nextPeek = now.Add(peekEvery)
+		if better, found := b.huntTrip(true, now); found && better.score > muchBetter*trip.score {
+			trip = better
+		}
 	}
 	if !ok {
 		return false

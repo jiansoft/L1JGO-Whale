@@ -19,6 +19,9 @@ const (
 
 	detourSteps = 25              // 有人擋路或遇到危險時，只重算接下來的這幾步
 	rethink     = 2 * time.Second // 附近有危險的怪物時，多久重看一次路
+
+	padMin, padMax = 40, 250          // 只在起點與終點圍成的長方形再往外這幾格內找
+	chartEvery     = 30 * time.Second // 放大範圍找路很花時間，隔這麼久才再找一次
 )
 
 // path 是一條算好的路線。
@@ -45,9 +48,9 @@ func (b *companion) walk(goal point, reach int32) (pkt *packet.Writer, wait time
 	threats := b.threats(now)
 	switch {
 	case !b.path.leads(b.at, goal, reach):
-		b.path = path{goal: goal, reach: reach, steps: findPath(b.at, goal, reach, b.opening(goal, taken), avoiding(threats))}
+		b.path = path{goal: goal, reach: reach, steps: b.route(goal, reach, b.opening(goal, taken), avoiding(threats), now)}
 	case taken[b.at.step(b.path.steps[0])], len(threats) > 0 && now.After(b.path.check):
-		b.detour(taken, threats)
+		b.detour(taken, threats, now)
 	}
 	if now.After(b.path.check) {
 		b.path.check = now.Add(rethink)
@@ -73,7 +76,7 @@ func (b *companion) trek(goal point) (steps int, ok bool) {
 }
 
 // detour 重新算接下來的一小段，接回原本的路線；接不回去就整條重算。
-func (b *companion) detour(taken map[point]bool, threats []point) {
+func (b *companion) detour(taken map[point]bool, threats []point, now time.Time) {
 	open, extra := b.opening(b.path.goal, taken), avoiding(threats)
 	at := b.at
 	for i, h := range b.path.steps {
@@ -88,7 +91,31 @@ func (b *companion) detour(taken map[point]bool, threats []point) {
 		b.path.steps = append(around, b.path.steps[i+1:]...)
 		return
 	}
-	b.path.steps = findPath(b.at, b.path.goal, b.path.reach, open, extra)
+	b.path.steps = b.route(b.path.goal, b.path.reach, open, extra, now)
+}
+
+// route 找出走到 goal 的整條路。中間隔著很長的牆時，附近這一塊裡找不到路；
+// 趕路時會把範圍放大再找一次，追怪物時不繞那麼遠。
+func (b *companion) route(goal point, reach int32, open func(from point, heading byte) bool, extra func(at point) int32, now time.Time) []byte {
+	steps := findPath(b.at, goal, reach, open, extra)
+	if b.trip.why == "" || b.trip.bound != goal || now.Before(b.nextChart) || walked(b.at, steps).distance(goal) <= reach || !b.crew.lands.joined(b.crew.maps, b.mapID, b.at, goal) {
+		return steps
+	}
+	b.nextChart = now.Add(chartEvery)
+	long := findPathWithin(b.at, goal, reach, padMax, open, extra)
+	if walked(b.at, long).distance(goal) > reach {
+		return steps
+	}
+	b.trip.left, b.trip.wasted = 0, 0
+	if by := now.Add(time.Duration(len(long)*3/2)*b.stepEvery() + time.Minute); by.After(b.trip.by) {
+		b.trip.by = by
+	}
+	return long
+}
+
+// roundabout 判斷是不是正繞遠路去找隊長：直線距離很近，中間卻隔著牆。
+func (b *companion) roundabout() bool {
+	return b.trip.why == whySquad && b.path.goal == b.trip.bound && len(b.path.steps) > 2*rescueRange
 }
 
 // walked 是照著 steps 走完會到的地方。
@@ -147,12 +174,14 @@ func (b *companion) opening(goal point, taken map[point]bool) func(point, byte) 
 // findPath 用 A* 找出從 from 走到 goal 的 reach 格以內的路線，回傳每一步的方向。
 // 走不到時回傳到最近處的路線；已經到了或無法更靠近時是空的。
 func findPath(from, goal point, reach int32, open func(from point, heading byte) bool, extra func(at point) int32) []byte {
-	const padMin, padMax = 40, 250 // 只在起點與終點圍成的長方形再往外這幾格內找
-	d := from.distance(goal)
-	if d <= reach {
+	return findPathWithin(from, goal, reach, min(max(from.distance(goal)/2, padMin), padMax), open, extra)
+}
+
+// findPathWithin 和 findPath 一樣，但由呼叫端決定長方形要往外幾格。
+func findPathWithin(from, goal point, reach, pad int32, open func(from point, heading byte) bool, extra func(at point) int32) []byte {
+	if from.distance(goal) <= reach {
 		return nil
 	}
-	pad := min(max(d/2, padMin), padMax)
 	low := point{min(from.x, goal.x) - pad, min(from.y, goal.y) - pad}
 	w, h := max(from.x, goal.x)+pad-low.x+1, max(from.y, goal.y)+pad-low.y+1
 	cell := func(p point) int32 { return (p.x-low.x)*h + p.y - low.y }

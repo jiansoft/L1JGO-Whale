@@ -234,7 +234,7 @@ func (b *companion) hurtRate(t *data.NpcTemplate) float64 {
 	if harmless(t) {
 		return 0
 	}
-	key := blowKey{t.NpcID, b.ac, b.mr}
+	key := blowKey{t.NpcID, b.ac, b.mr, int(b.crowd)}
 	perHit, ok := b.blows[key]
 	if !ok {
 		perHit = b.blow(t)
@@ -246,6 +246,7 @@ func (b *companion) hurtRate(t *data.NpcTemplate) float64 {
 type blowKey struct {
 	npcID  int32
 	ac, mr int
+	crowd  int // 範圍魔法會打到旁邊的隊友
 }
 
 // blow 是這種怪物出手一次的平均傷害，普通攻擊與技能依出現的機率混合。
@@ -542,7 +543,7 @@ func (b *companion) preyNear(center point, leash int32, now time.Time) (int32, b
 	if b.squadding() {
 		help = b.squadHelp(squadSoon)
 	}
-	threats := b.menaces()
+	threats := b.menaces(now)
 	for id, a := range b.actors {
 		if menaced(threats, a.at) {
 			continue
