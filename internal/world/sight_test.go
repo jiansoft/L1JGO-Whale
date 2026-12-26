@@ -29,6 +29,10 @@ func TestKnownEntitiesResetClearsEverything(t *testing.T) {
 	fields := reflect.ValueOf(k).Elem()
 	for i := range fields.NumField() {
 		m := fields.Field(i)
+		if m.Kind() == reflect.Slice {
+			m.Set(reflect.MakeSlice(m.Type(), 1, 1))
+			continue
+		}
 		if m.IsNil() {
 			m.Set(reflect.MakeMap(m.Type()))
 		}

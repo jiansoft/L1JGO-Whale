@@ -32,7 +32,7 @@ func TestSkillBlessedArmorUnequippedArmorEnchantExpires(t *testing.T) {
 		t.Fatalf("鎧甲護持應套用 1 秒防具附魔，ac=%d expiry=%d", armor.AcByMagic, armor.AcMagicExpiry)
 	}
 	for i := 0; i < 5; i++ {
-		tickItemMagicEnchants(player, s.deps)
+		tickItemMagicEnchants(player, 1, s.deps)
 	}
 	if armor.AcByMagic != 0 || armor.AcMagicExpiry != 0 {
 		t.Fatalf("Java 物品附魔計時器即使未裝備也應到期清除，ac=%d expiry=%d", armor.AcByMagic, armor.AcMagicExpiry)

@@ -350,8 +350,20 @@ func TestAOIGrids(t *testing.T) {
 	}
 	g.Remove(1)
 	g.Remove(3)
-	if len(g.cells) != 0 || len(g.home) != 0 || len(g.count) != 0 {
+	if len(g.cells) != 0 || len(g.home) != 0 || len(g.count) != 0 || len(g.near) != 0 {
 		t.Fatal("全部移除後不該留下空的格子")
+	}
+
+	for x := int32(-25); x <= 25; x++ { // 不管落在格子的哪裡，畫面內的都要找得到
+		g.Put(7, x, -x, 4)
+		for _, d := range []int32{-ViewRange, 0, ViewRange} {
+			if len(near(x+d, -x-d, 4)) != 1 || len(near(x+d, -x, 4)) != 1 {
+				t.Fatalf("在 (%d, %d) 的東西，從 %d 格外看不到", x, -x, d)
+			}
+		}
+		if len(near(x+3*ViewRange, -x, 4)) != 0 || len(g.AppendNear(nil, x+3*ViewRange, -x, 4, 3*ViewRange)) != 1 {
+			t.Fatal("三個畫面外看不到，但找得更遠時要找得到")
+		}
 	}
 
 	e := newEntityGrid()

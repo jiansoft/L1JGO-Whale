@@ -21,6 +21,9 @@ import (
 // 一次做完會讓還在線上的人卡住。
 const maxDisconnectTime = 20 * time.Millisecond
 
+// flushInterval 是旁邊的人看到別人動作的封包，最多等多久一起送出。
+const flushInterval = 20 * time.Millisecond
+
 // InputSystem drains packet queues from all sessions and dispatches them
 // through the packet registry. Phase 0 (Input).
 type InputSystem struct {
@@ -44,6 +47,7 @@ type InputSystem struct {
 
 	disconnectBudget time.Duration // 見 maxDisconnectTime
 	idleTimeout      time.Duration // 多久沒有操作就斷線（0 = 不檢查）
+	flushedAt        time.Time     // 上次替所有人送出封包的時間
 }
 
 func NewInputSystem(
@@ -176,6 +180,9 @@ doneDead:
 			}
 		}
 	nextSession:
+		if processed { // 送封包來的人馬上看到結果
+			sess.FlushOutput()
+		}
 		// Mark player dirty if any in-world packets were processed this tick.
 		// PersistenceSystem will only save dirty players.
 		if processed && sess.State() == packet.StateInWorld {
@@ -185,14 +192,15 @@ doneDead:
 		}
 	}
 
-	s.closeIdle()
-
-	// 提前 flush：讓 Phase 0 產生的封包（移動廣播、AOI 更新）
-	// 立即進入 OutQueue，writeLoop 可在 Phase 1-3 運行時就開始發送。
-	// Phase 4 的 OutputSystem 會再 flush Phase 1-3 產生的剩餘封包。
-	s.store.ForEach(func(sess *net.Session) {
-		sess.FlushOutput()
-	})
+	// 其他人看到的（例如旁邊的人走動）隔一小段時間再一起送，不等 Phase 4 的 OutputSystem。
+	// 人很多時每次輪詢都送，等於一次只送一兩個封包，時間都花在呼叫作業系統。
+	if now := time.Now(); now.Sub(s.flushedAt) >= flushInterval {
+		s.flushedAt = now
+		s.closeIdle()
+		s.store.ForEach(func(sess *net.Session) {
+			sess.FlushOutput()
+		})
+	}
 }
 
 // closeIdle 讓太久沒有操作的連線斷線（Java: ClientThreadObserver）；擺攤中的玩家除外。
