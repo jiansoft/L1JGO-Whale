@@ -76,7 +76,7 @@ func TestFishingKeepsGoingUntilOutOfBait(t *testing.T) {
 	x, y := w.atPond(t, p)
 	exp := p.Exp
 	buffs := NewBuffTickSystem(w.deps.World, w.deps)
-	var packets [][]byte
+	var packets, last [][]byte // last 是最近一次收竿時的訊息
 	ticks, stops := 0, 0
 	for p.Inv.FindByItemID(fishingBait) != nil || p.Fishing {
 		if !p.Fishing { // 釣到閃爍的鱗片會停下來，再拋一次
@@ -84,7 +84,11 @@ func TestFishingKeepsGoingUntilOutOfBait(t *testing.T) {
 			stops++
 		}
 		buffs.Update(0)
-		packets = append(packets, drainSkillTestPackets(p.Session)...)
+		sent := drainSkillTestPackets(p.Session)
+		packets = append(packets, sent...)
+		if !p.Fishing {
+			last = sent
+		}
 		if ticks++; ticks > 31*14*statusTicksPerSec {
 			t.Fatal("一直沒有釣完")
 		}
@@ -96,8 +100,12 @@ func TestFishingKeepsGoingUntilOutOfBait(t *testing.T) {
 	for _, it := range p.Inv.Items {
 		caught += int(it.Count)
 	}
-	if caught < 20 || p.Exp <= exp || !hasServerMessage(packets, msgItemObtained) || !hasServerMessage(packets, msgNoBait) {
+	if caught < 20 || p.Exp <= exp || !hasServerMessage(packets, msgItemObtained) {
 		t.Errorf("30 個餌釣到 %d 個東西，經驗 %d→%d", caught, exp, p.Exp)
+	}
+	// 最後一個餌剛好釣到鱗片時，是因為鱗片收竿，不會說沒有餌
+	if !hasServerMessage(last, msgNoBait) && !hasServerMessage(last, msgCaughtScale) {
+		t.Error("收竿時沒有說明原因")
 	}
 }
 
