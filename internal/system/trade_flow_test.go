@@ -177,6 +177,40 @@ func TestTradeChangingGoldAmountKeepsGold(t *testing.T) {
 	}
 }
 
+// 對方拿不動或沒有空格時不能放進視窗；改金額被拒絕時，原本的金額不變。
+func TestTradeRejectsWhatPartnerCannotCarry(t *testing.T) {
+	s, deps, a, b := newTradeFlow(t)
+	give(t, deps, a, world.AdenaItemID, 1000)
+	heavy := give(t, deps, a, itemDagger, 1)
+	openTrade(s, a, b)
+	s.AddItem(a.Session, a, 0, 100)
+	load := b.Inv.AddItem(99999998, 1, "重物", 0, world.PlayerMaxWeight(b)*1000, false, 1)
+	drainSkillTestPackets(a.Session)
+	drainSkillTestPackets(b.Session)
+	s.AddItem(a.Session, a, heavy.ObjectID, 1)
+	if len(a.TradeItems) != 0 || total(a, itemDagger) != 1 {
+		t.Fatal("對方太重時不可放入")
+	}
+	if !hasServerMessage(drainSkillTestPackets(a.Session), 271) || !hasServerMessage(drainSkillTestPackets(b.Session), 270) {
+		t.Fatal("雙方都要收到太重的訊息")
+	}
+	if deps.Items.Get(world.AdenaItemID).Weight > 0 {
+		s.AddItem(a.Session, a, 0, 1000)
+		if a.TradeGold != 100 {
+			t.Fatalf("被拒絕時視窗上的金額不變，得到 %d", a.TradeGold)
+		}
+	}
+
+	b.Inv.RemoveItem(load.ObjectID, 1)
+	for b.Inv.Size() < world.MaxInventorySize {
+		b.Inv.AddItem(99999998, 1, "佔位", 0, 0, false, 1)
+	}
+	s.AddItem(a.Session, a, heavy.ObjectID, 1)
+	if len(a.TradeItems) != 0 {
+		t.Fatal("對方沒有空格時不可放入")
+	}
+}
+
 func TestTradeRejectsSealedItem(t *testing.T) {
 	s, deps, a, b := newTradeFlow(t)
 	dagger := give(t, deps, a, itemDagger, 1)

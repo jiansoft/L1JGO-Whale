@@ -307,10 +307,10 @@ func (s *ItemUseSystem) giveDropToPlayer(receiver *world.PlayerInfo, drop data.D
 		}
 	}
 
-	if receiver.Inv.IsFull() {
+	stackable := itemInfo.Stackable || drop.ItemID == world.AdenaItemID
+	if !receiver.Inv.HasRoom(drop.ItemID, stackable) {
 		return false
 	}
-	stackable := itemInfo.Stackable || drop.ItemID == world.AdenaItemID
 	existing := receiver.Inv.FindByItemID(drop.ItemID)
 	wasExisting := existing != nil && stackable
 
@@ -324,7 +324,7 @@ func (s *ItemUseSystem) giveDropToPlayer(receiver *world.PlayerInfo, drop data.D
 		byte(itemInfo.Bless),
 	)
 	item.EnchantLvl = int8(drop.EnchantLevel)
-	item.UseType = itemInfo.UseTypeID
+	applyItemTemplate(item, itemInfo)
 	// 怪物掉落的裝備預設未鑑定（暗名、無屬性）
 	if isEquipment(itemInfo) {
 		item.Identified = false

@@ -4,6 +4,8 @@ package handler_test
 
 import (
 	"encoding/binary"
+	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -78,6 +80,85 @@ func TestLoginWorkerLimitsFailures(t *testing.T) {
 		if sess, _ := try(5+id, "hero", "pw-123456"); !sess.IsClosed() || sess.AccountName != "" {
 			t.Fatal("超過次數要斷線，密碼正確也不受理")
 		}
+	}
+}
+
+// 同一個 IP 很多人同時登入：密碼都正確就要全部放行，不可因為前面的還沒驗證完就當成失敗。
+// 同時送出很多次猜密碼，也不能超過每分鐘的次數。
+func TestLoginWorkerManyAtOnce(t *testing.T) {
+	const people, limit = 12, 3
+	var names []string
+	for i := range people {
+		names = append(names, fmt.Sprintf("user%d", i))
+	}
+	deps := workerDeps(t, limit, names...)
+	var sessions []*l1net.Session
+	for i, name := range names {
+		sessions = append(sessions, login(t, deps, uint64(i+1), name, "pw-123456"))
+	}
+	left := login(t, deps, 50, "user0", "wrong") // 排隊時離開的不佔次數
+	left.Close()
+	waitLogin(t, deps.Logins, func() bool {
+		return !slices.ContainsFunc(sessions, func(s *l1net.Session) bool { return s.AccountName == "" && !s.IsClosed() })
+	})
+	for i, s := range sessions {
+		if s.AccountName != names[i] {
+			t.Fatalf("第 %d 個人密碼正確卻不能登入", i+1)
+		}
+	}
+
+	var guesses []*l1net.Session
+	for i := range uint64(people) {
+		guesses = append(guesses, login(t, deps, 100+i, "user0", "wrong"))
+	}
+	wrong, refused := 0, 0
+	waitLogin(t, deps.Logins, func() bool {
+		wrong, refused = 0, 0
+		for _, s := range guesses {
+			if s.IsClosed() {
+				refused++
+			}
+		}
+		return refused == people-limit
+	})
+	for _, s := range guesses {
+		if !s.IsClosed() && loginReason(s) == 8 {
+			wrong++
+		}
+	}
+	if wrong != limit {
+		t.Fatalf("只能猜 %d 次，實際比對了 %d 次", limit, wrong)
+	}
+}
+
+// 帳號標記為在線時：舊連線還在就讓它下線，再登入一次就能進去；沒有連線在用的是殘留的標記，直接放行。
+func TestLoginTakesOverStuckAccount(t *testing.T) {
+	db := newFlowDB(t)
+	deps := accountDeps(t)
+	deps.AccountRepo = persist.NewAccountRepo(db)
+	if _, err := deps.AccountRepo.Create(t.Context(), "hero", "pw-123456", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := deps.AccountRepo.SetOnline(t.Context(), "hero", true); err != nil {
+		t.Fatal(err)
+	}
+	sessions := &fakeSessions{connected: true}
+	deps.Sessions = sessions
+
+	if s := login(t, deps, 1, "hero", "wrong"); loginReason(s) != 8 || len(sessions.kicked) != 0 {
+		t.Fatal("密碼錯誤不可影響線上的人")
+	}
+	if s := login(t, deps, 2, "hero", "pw-123456"); s.AccountName != "" || loginReason(s) != 7 || len(sessions.kicked) != 1 {
+		t.Fatalf("應讓舊連線下線，踢了 %v", sessions.kicked)
+	}
+	sessions.connected = false
+	restore := failOn(t, db, "accounts", "UPDATE")
+	if s := login(t, deps, 3, "hero", "pw-123456"); s.AccountName != "" || loginReason(s) != 7 {
+		t.Fatal("殘留的標記清不掉時不可放行")
+	}
+	restore()
+	if s := login(t, deps, 4, "hero", "pw-123456"); s.AccountName != "hero" || loginReason(s) != 0 || len(sessions.kicked) != 1 {
+		t.Fatal("沒有連線在用的帳號應能登入")
 	}
 }
 

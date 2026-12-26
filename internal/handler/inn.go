@@ -6,6 +6,7 @@ import (
 
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -76,55 +77,16 @@ func handleInnRoom(sess *net.Session, player *world.PlayerInfo, npcObjID, npcID 
 	}
 
 	now := time.Now()
-	canRent := false
-	findRoom := false
-	isRented := false
-	isHall := false
-	roomNumber := int32(0)
-	roomCount := int32(0)
-
-	for i := int32(0); i < 16; i++ {
-		room := rooms[i]
-		if room == nil {
-			continue
-		}
-		if room.Hall {
-			isHall = true
-		}
-		expired := now.After(room.DueTime) || now.Equal(room.DueTime)
-
-		// 玩家已租此房間且未到期
-		if room.LodgerID == player.CharID && !expired {
-			isRented = true
-			break
-		}
-		// 玩家身上有旅館鑰匙
-		if playerHasInnKey(player, npcID) {
-			isRented = true
-			break
-		}
-		if !findRoom && !isRented {
-			if expired {
-				canRent = true
-				findRoom = true
-				roomNumber = room.RoomNumber
-			} else if !room.Hall {
-				roomCount++
-			}
-		}
+	if page := rentedInnPage(player, npcID, rooms, now); page != "" {
+		sendHypertext(sess, npcObjID, page)
+		return
 	}
-
-	if isRented {
-		if isHall {
-			sendHypertext(sess, npcObjID, "inn15")
-		} else {
-			sendHypertext(sess, npcObjID, "inn5")
-		}
-	} else if roomCount >= 12 {
+	room, used := freeInnRoom(rooms, false, now)
+	if used >= 12 {
 		sendHypertext(sess, npcObjID, "inn6")
-	} else if canRent {
+	} else if room != nil {
 		player.PendingInnNpcObjID = npcObjID
-		player.PendingInnRoomNum = roomNumber
+		player.PendingInnRoomNum = room.RoomNumber
 		player.PendingInnHall = false
 		sendInnKeyDialog(sess, npcObjID, 300, 1, 8, "inn2", deps.World.GetNpc(npcObjID))
 	}
@@ -145,53 +107,16 @@ func handleInnHall(sess *net.Session, player *world.PlayerInfo, npcObjID, npcID 
 	}
 
 	now := time.Now()
-	canRent := false
-	findRoom := false
-	isRented := false
-	isHall := false
-	roomNumber := int32(0)
-	roomCount := int32(0)
-
-	for i := int32(0); i < 16; i++ {
-		room := rooms[i]
-		if room == nil {
-			continue
-		}
-		if room.Hall {
-			isHall = true
-		}
-		expired := now.After(room.DueTime) || now.Equal(room.DueTime)
-
-		if room.LodgerID == player.CharID && !expired {
-			isRented = true
-			break
-		}
-		if playerHasInnKey(player, npcID) {
-			isRented = true
-			break
-		}
-		if !findRoom && !isRented {
-			if expired {
-				canRent = true
-				findRoom = true
-				roomNumber = room.RoomNumber
-			} else if room.Hall {
-				roomCount++
-			}
-		}
+	if page := rentedInnPage(player, npcID, rooms, now); page != "" {
+		sendHypertext(sess, npcObjID, page)
+		return
 	}
-
-	if isRented {
-		if isHall {
-			sendHypertext(sess, npcObjID, "inn15")
-		} else {
-			sendHypertext(sess, npcObjID, "inn5")
-		}
-	} else if roomCount >= 4 {
+	room, used := freeInnRoom(rooms, true, now)
+	if used >= 4 {
 		sendHypertext(sess, npcObjID, "inn16")
-	} else if canRent {
+	} else if room != nil {
 		player.PendingInnNpcObjID = npcObjID
-		player.PendingInnRoomNum = roomNumber
+		player.PendingInnRoomNum = room.RoomNumber
 		player.PendingInnHall = true
 		sendInnKeyDialog(sess, npcObjID, 300, 1, 8, "inn12", deps.World.GetNpc(npcObjID))
 	}
@@ -305,14 +230,42 @@ func HandleInnRental(sess *net.Session, r *packet.Reader, player *world.PlayerIn
 	}
 }
 
-// playerHasInnKey 檢查玩家是否持有指定旅館 NPC 的鑰匙。
-func playerHasInnKey(player *world.PlayerInfo, npcID int32) bool {
-	for _, item := range player.Inv.Items {
-		if item.ItemID == innKeyItemID && item.InnNpcID == npcID {
-			return true
+// rentedInnPage 玩家在這家旅館租過還沒退時回傳說明頁：會議廳是 inn15，普通房間是 inn5；沒有租時是空字串。
+func rentedInnPage(player *world.PlayerInfo, npcID int32, rooms map[int32]*persist.InnRoom, now time.Time) string {
+	page := func(hall bool) string {
+		if hall {
+			return "inn15"
+		}
+		return "inn5"
+	}
+	for _, room := range rooms {
+		if room.LodgerID == player.CharID && now.Before(room.DueTime) {
+			return page(room.Hall)
 		}
 	}
-	return false
+	for _, item := range player.Inv.Items {
+		if item.ItemID == innKeyItemID && item.InnNpcID == npcID {
+			return page(item.InnHall)
+		}
+	}
+	return ""
+}
+
+// freeInnRoom 找房號最小的空房，並回報排在它前面、出租中的普通房間（或會議廳）有幾間；沒有空房時 room 是 nil。
+func freeInnRoom(rooms map[int32]*persist.InnRoom, hall bool, now time.Time) (room *persist.InnRoom, used int) {
+	for i := range int32(16) {
+		r := rooms[i]
+		if r == nil {
+			continue
+		}
+		if !now.Before(r.DueTime) {
+			return r, used
+		}
+		if r.Hall == hall {
+			used++
+		}
+	}
+	return nil, used
 }
 
 // sendInnKeyDialog 發送 S_HowManyKey 封包（opcode 136 = S_OPCODE_INPUTAMOUNT）。

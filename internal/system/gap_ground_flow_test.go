@@ -86,5 +86,15 @@ func TestPickupRespectsDistanceMapBagAndWeight(t *testing.T) {
 	if w.deps.World.GetGroundItem(full) == nil {
 		t.Fatal("背包已滿不可撿起")
 	}
+	// 能併入身上的堆疊就不佔格子
+	for _, it := range p.Inv.Items {
+		it.Weight = 0
+	}
+	p.Inv.Items[0].ItemID, p.Inv.Items[0].Stackable, p.Inv.Items[0].Count = itemPotion, true, 5
+	potions := drop(0, 1, itemPotion, 3)
+	pick(potions)
+	if w.deps.World.GetGroundItem(potions) != nil || total(p, itemPotion) != 8 {
+		t.Fatalf("背包滿了仍要能撿起同一種藥水，現在 %d 瓶", total(p, itemPotion))
+	}
 	checkInventory(t, "撿取", p)
 }

@@ -494,10 +494,6 @@ func loadInventoryFromDB(player *world.PlayerInfo, deps *Deps) error {
 				invItem.ChargeCount = row.ChargeCount
 				invItem.LastUsedAt = row.LastUsedAt
 				invItem.RemainTime = row.RemainTime
-				// 自動修復：migration 前的魔杖 ChargeCount=0（DB default），恢復為最大充能
-				if invItem.ChargeCount == 0 && itemInfo.MaxChargeCount > 0 {
-					invItem.ChargeCount = int16(itemInfo.MaxChargeCount)
-				}
 				if row.Equipped && row.EquipSlot > 0 {
 					invItem.Equipped = true
 					slot := world.EquipSlot(row.EquipSlot)

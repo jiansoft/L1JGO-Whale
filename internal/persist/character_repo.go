@@ -68,6 +68,7 @@ func NewCharacterRepo(db *DB) *CharacterRepo {
 	return &CharacterRepo{db: db}
 }
 
+// LoadByAccount 載入帳號的所有角色，包含等待刪除的（DeletedAt 有值）。
 func (r *CharacterRepo) LoadByAccount(ctx context.Context, accountName string) ([]CharacterRow, error) {
 	rows, err := r.db.Pool.Query(ctx,
 		`SELECT id, account_name, name, class_type, sex, class_id,
@@ -79,7 +80,7 @@ func (r *CharacterRepo) LoadByAccount(ctx context.Context, accountName string) (
 		        food, high_level, access_level, birthday, deleted_at, exp_res, elf_attr,
 		        hell_time, home_town_id, contribution, town_pay, initial_stats, last_pk, last_elf_pk
 		 FROM characters
-		 WHERE account_name = $1 AND deleted_at IS NULL
+		 WHERE account_name = $1
 		 ORDER BY id`, accountName,
 	)
 	if err != nil {
@@ -140,39 +141,48 @@ func (r *CharacterRepo) NameExists(ctx context.Context, name string) (bool, erro
 	return exists, err
 }
 
+// CountByAccount 回傳帳號有幾個角色；等待刪除的還佔著欄位，也要算。
 func (r *CharacterRepo) CountByAccount(ctx context.Context, accountName string) (int, error) {
 	var count int
 	err := r.db.Pool.QueryRow(ctx,
-		`SELECT COUNT(*) FROM characters WHERE account_name = $1 AND deleted_at IS NULL`,
+		`SELECT COUNT(*) FROM characters WHERE account_name = $1`,
 		accountName,
 	).Scan(&count)
 	return count, err
 }
 
-func (r *CharacterRepo) SoftDelete(ctx context.Context, name string) error {
+// ScheduleDeletion 讓角色在 7 天後刪除；pending 為 false 時取消，角色可以繼續使用。
+func (r *CharacterRepo) ScheduleDeletion(ctx context.Context, id int32, pending bool) error {
 	_, err := r.db.Pool.Exec(ctx,
-		`UPDATE characters SET deleted_at = NOW() + INTERVAL '7 days' WHERE name = $1 AND deleted_at IS NULL`,
-		name,
+		`UPDATE characters SET deleted_at = CASE WHEN $2 THEN NOW() + INTERVAL '7 days' END WHERE id = $1`,
+		id, pending,
 	)
 	return err
 }
 
-func (r *CharacterRepo) HardDelete(ctx context.Context, name string) error {
-	_, err := r.db.Pool.Exec(ctx,
-		`DELETE FROM characters WHERE name = $1`, name,
-	)
-	return err
+// Delete 刪除角色，連同血盟的成員名單，回傳真的刪掉的角色。
+// 盟主要先處理血盟才能刪，會跳過，不影響其他人。
+func (r *CharacterRepo) Delete(ctx context.Context, ids ...int32) ([]int32, error) {
+	rows, _ := r.db.Pool.Query(ctx, // 錯誤由 CollectRows 回報
+		`WITH gone AS (
+			SELECT id FROM characters c
+			WHERE id = ANY($1) AND NOT EXISTS (SELECT 1 FROM clans WHERE leader_id = c.id)
+		), members AS (
+			DELETE FROM clan_members WHERE char_id IN (SELECT id FROM gone)
+		)
+		DELETE FROM characters WHERE id IN (SELECT id FROM gone) RETURNING id`, ids)
+	return pgx.CollectRows(rows, pgx.RowTo[int32])
 }
 
-func (r *CharacterRepo) CleanExpiredDeletions(ctx context.Context, accountName string) (int64, error) {
-	tag, err := r.db.Pool.Exec(ctx,
-		`DELETE FROM characters WHERE account_name = $1 AND deleted_at IS NOT NULL AND deleted_at <= NOW()`,
-		accountName,
-	)
-	if err != nil {
-		return 0, err
+// CleanExpiredDeletions 刪除這個帳號等待期滿的角色，回傳刪掉的角色。
+func (r *CharacterRepo) CleanExpiredDeletions(ctx context.Context, accountName string) ([]int32, error) {
+	rows, _ := r.db.Pool.Query(ctx, // 錯誤由 CollectRows 回報
+		`SELECT id FROM characters WHERE account_name = $1 AND deleted_at <= NOW()`, accountName)
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int32])
+	if err != nil || len(ids) == 0 {
+		return nil, err
 	}
-	return tag.RowsAffected(), nil
+	return r.Delete(ctx, ids...)
 }
 
 // SavePosition updates the character's position in the database.

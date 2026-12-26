@@ -363,6 +363,8 @@ type WorldLeaver interface {
 type SessionManager interface {
 	// KickAccount 讓一個帳號的所有連線斷線，回傳斷了幾條。
 	KickAccount(account string) int
+	// AccountConnected 回報帳號是不是還有連線（包含已斷線、還沒收拾完的）。
+	AccountConnected(account string) bool
 	// BlockIPs 更新封鎖的 IP：新連線直接拒絕，已經連上的斷線。回傳斷了幾條。
 	BlockIPs(list ipban.List) int
 }

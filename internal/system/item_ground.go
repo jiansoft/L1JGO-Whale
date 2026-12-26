@@ -250,8 +250,10 @@ func (s *ItemGroundSystem) PickupItem(sess *net.Session, player *world.PlayerInf
 		return
 	}
 
-	// 背包空間檢查
-	if player.Inv.IsFull() {
+	// 背包空間檢查；身上已有同一種可堆疊的道具時不佔格子
+	pickupInfo := s.deps.Items.Get(gndItem.ItemID)
+	stackable := pickupInfo != nil && (pickupInfo.Stackable || gndItem.ItemID == world.AdenaItemID)
+	if !player.Inv.HasRoom(gndItem.ItemID, stackable) {
 		handler.SendServerMessage(sess, 263) // 背包已滿
 		return
 	}
@@ -262,7 +264,6 @@ func (s *ItemGroundSystem) PickupItem(sess *net.Session, player *world.PlayerInf
 	}
 
 	// 負重檢查
-	pickupInfo := s.deps.Items.Get(gndItem.ItemID)
 	if pickupInfo != nil {
 		addWeight := int64(pickupInfo.Weight) * int64(gndItem.Count)
 		maxW := world.PlayerMaxWeight(player)
@@ -282,16 +283,14 @@ func (s *ItemGroundSystem) PickupItem(sess *net.Session, player *world.PlayerInf
 	}
 
 	// 加入背包
-	itemInfo := s.deps.Items.Get(gndItem.ItemID)
+	itemInfo := pickupInfo
 	itemName := gndItem.Name
 	invGfx := int32(0)
 	weight := int32(0)
-	stackable := false
 	if itemInfo != nil {
 		itemName = itemInfo.Name
 		invGfx = itemInfo.InvGfx
 		weight = itemInfo.Weight
-		stackable = itemInfo.Stackable || gndItem.ItemID == world.AdenaItemID
 	}
 
 	existing := player.Inv.FindByItemID(gndItem.ItemID)
@@ -306,9 +305,7 @@ func (s *ItemGroundSystem) PickupItem(sess *net.Session, player *world.PlayerInf
 		copyInventoryItemState(invItem, gndItem.Item)
 	} else {
 		invItem.EnchantLvl = gndItem.EnchantLvl
-		if itemInfo != nil {
-			invItem.UseType = itemInfo.UseTypeID
-		}
+		applyItemTemplate(invItem, itemInfo)
 	}
 
 	from := "" // 撿起來會換成新的道具編號，記下原本的編號才能往回追

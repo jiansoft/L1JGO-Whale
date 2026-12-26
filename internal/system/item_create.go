@@ -116,6 +116,20 @@ func (s *ItemCreateSystem) GiveItemWithOptions(sess *net.Session, player *world.
 	return last, true
 }
 
+// canCarry 回報再放進這些道具會不會超過格數或負重（l1j-tw checkAddItem）。
+func canCarry(p *world.PlayerInfo, items ...*world.InvItem) bool {
+	var weight int64
+	slots := 0
+	for _, it := range items {
+		weight += int64(it.Weight) * int64(it.Count)
+		if !it.Stackable || p.Inv.FindByItemID(it.ItemID) == nil {
+			slots++
+		}
+	}
+	return p.Inv.Size()+slots <= world.MaxInventorySize &&
+		(weight <= 0 || !p.Inv.IsOverWeight(weight, world.PlayerMaxWeight(p)))
+}
+
 func applyItemTemplate(item *world.InvItem, info *data.ItemInfo) {
 	if item == nil || info == nil {
 		return

@@ -121,8 +121,8 @@ func (s *PrivateShopSystem) ExecuteBuy(buyer *world.PlayerInfo, shopPlayer *worl
 			continue
 		}
 
-		// 驗證買方背包容量
-		if !item.Stackable && buyer.Inv.Size()+int(count) > world.MaxInventorySize {
+		// 驗證買方背包容量與負重
+		if !canCarry(buyer, withCount(item, count)) {
 			handler.SendServerMessage(buyer.Session, 270) // 背包過重
 			break
 		}
@@ -233,8 +233,8 @@ func (s *PrivateShopSystem) ExecuteSell(seller *world.PlayerInfo, shopPlayer *wo
 			break
 		}
 
-		// 驗證商店玩家背包容量
-		if !item.Stackable && shopPlayer.Inv.Size()+int(count) > world.MaxInventorySize {
+		// 驗證商店玩家背包容量與負重
+		if !canCarry(shopPlayer, withCount(item, count)) {
 			handler.SendServerMessage(seller.Session, 271) // 對方背包過重
 			break
 		}
@@ -271,6 +271,13 @@ func (s *PrivateShopSystem) ExecuteSell(seller *world.PlayerInfo, shopPlayer *wo
 	if len(shopPlayer.ShopSellList) == 0 && len(buyList) == 0 {
 		s.CloseShop(shopPlayer)
 	}
+}
+
+// withCount 回傳只有數量不同的副本。
+func withCount(item *world.InvItem, count int32) *world.InvItem {
+	part := *item
+	part.Count = count
+	return &part
 }
 
 func (s *PrivateShopSystem) writePrivateShopWAL(itemFrom, itemTo, goldFrom, goldTo *world.PlayerInfo, item *world.InvItem, count int32, price int32) bool {

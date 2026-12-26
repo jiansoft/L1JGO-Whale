@@ -132,6 +132,11 @@ func (inv *Inventory) IsFull() bool {
 	return len(inv.Items) >= MaxInventorySize
 }
 
+// HasRoom 回報放不放得進這種道具：背包滿了，但能併入身上已有的堆疊時仍然可以（l1j-tw checkAddItem）。
+func (inv *Inventory) HasRoom(itemID int32, stackable bool) bool {
+	return !inv.IsFull() || stackable && inv.FindByItemID(itemID) != nil
+}
+
 // AddItem adds or stacks an item. Returns the affected item (new or existing).
 // Does NOT send packets — caller is responsible.
 func (inv *Inventory) AddItem(itemID int32, count int32, name string, invGfx int32, weight int32, stackable bool, bless byte) *InvItem {

@@ -5,24 +5,19 @@ import (
 	"time"
 )
 
-func TestLoginLimiter(t *testing.T) {
+func TestLoginLimiterWindow(t *testing.T) {
 	l := &loginLimiter{max: 2, byIP: make(map[string]*loginWindow)}
 	now := time.Now()
-	for i, want := range []int{1, 2, 3} {
-		if got := l.take("a", now.Add(time.Duration(i)*time.Second)); got != want {
-			t.Fatalf("第 %d 次累計 %d", want, got)
-		}
+	a, b := l.window("a", now), l.window("b", now)
+	a.failed, a.warned, b.running, b.failed = 2, true, 1, 1
+	if l.window("a", now.Add(59*time.Second)) != a || a.failed != 2 || a == b {
+		t.Fatal("同一分鐘內沿用紀錄，不同 IP 分開計算")
 	}
-	if l.take("b", now) != 1 {
-		t.Fatal("不同 IP 要分開計算")
+	// 一分鐘後重新計算，久未使用的 IP 要清掉；還在驗證的要留著，否則結果回來時對不上
+	if l.window("c", now.Add(time.Minute)); len(l.byIP) != 2 || l.byIP["b"] != b {
+		t.Fatalf("過期後留下 %v", l.byIP)
 	}
-	l.refund("a")
-	l.refund("unknown")
-	if got := l.take("a", now.Add(59*time.Second)); got != 3 {
-		t.Fatalf("退回一次後累計 %d", got)
-	}
-	// 一分鐘後重新計算，久未使用的 IP 要清掉
-	if l.take("a", now.Add(time.Minute)) != 1 || len(l.byIP) != 1 {
-		t.Fatalf("過期後要重新計算 %v", l.byIP)
+	if got := l.window("b", now.Add(time.Minute)); got != b || b.failed != 0 || b.running != 1 {
+		t.Fatalf("過期後要重新計算失敗次數 %+v", b)
 	}
 }

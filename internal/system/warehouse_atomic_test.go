@@ -65,10 +65,10 @@ func TestWarehouseTransferSavesInventoryAtomically(t *testing.T) {
 	// 領出：道具與手續費在同一個交易內寫入。
 	s.HandleWarehouseOp(sess, dwords(cached(p, itemDagger).TempObjID, 1, cached(p, itemPotion).TempObjID, 30), opWithdraw, 2, p)
 	inv := savedInventory(t, db, 1)
-	if inv[itemDagger] != 1 || inv[itemPotion] != 50 || inv[world.AdenaItemID] != 70 {
+	if inv[itemDagger] != 1 || inv[itemPotion] != 50 || inv[world.AdenaItemID] != 40 {
 		t.Fatalf("領出後資料庫背包=%v", inv)
 	}
-	if total(p, world.AdenaItemID) != 70 {
+	if total(p, world.AdenaItemID) != 40 {
 		t.Fatalf("手續費只收一次：金幣=%d", total(p, world.AdenaItemID))
 	}
 }

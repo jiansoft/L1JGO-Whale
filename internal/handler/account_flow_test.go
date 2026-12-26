@@ -11,6 +11,7 @@ import (
 	"github.com/l1jgo/server/internal/handler"
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/system"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -188,12 +189,31 @@ func TestDeleteCharacter(t *testing.T) {
 		t.Fatal(err)
 	}
 	drain(mine)
-	handler.HandleDeleteChar(mine, request("老手"), deps)
-	if packets := drain(mine); len(packets) == 0 || !bytes.Contains(packets[0], []byte{0x51}) {
-		t.Fatal("高等級角色應延後刪除")
+	// 按一次延後刪除，角色仍在清單上（職業代號加 32）；再按一次取消
+	shown := func() (class int) {
+		t.Helper()
+		drain(mine)
+		handler.HandleAuthBeanFun(mine, request(byte(0x0b)), deps) // 重新送角色清單
+		for _, p := range drain(mine) {
+			if r := packet.NewReader(p); p[0] == packet.S_OPCODE_CHARACTER_INFO && r.ReadS() == "老手" {
+				r.ReadS() // 血盟名稱
+				return int(r.ReadC())
+			}
+		}
+		return -1
 	}
-	if row("老手") {
-		t.Fatal("待刪除角色不應再能載入")
+	class := shown()
+	for i, want := range []struct {
+		class    int
+		loadable bool
+	}{{class + 32, false}, {class, true}, {class + 32, false}} {
+		handler.HandleDeleteChar(mine, request("老手"), deps)
+		if packets := drain(mine); len(packets) == 0 || !bytes.Contains(packets[0], []byte{0x51}) {
+			t.Fatal("高等級角色應延後刪除")
+		}
+		if got := shown(); got != want.class || row("老手") != want.loadable {
+			t.Fatalf("第 %d 次：清單上的職業代號 %d，可進入遊戲 %t，應為 %+v", i+1, got, row("老手"), want)
+		}
 	}
 
 	leader, err := deps.CharRepo.LoadByName(t.Context(), "盟主")
@@ -208,6 +228,51 @@ func TestDeleteCharacter(t *testing.T) {
 	handler.HandleDeleteChar(mine, request("盟主"), deps)
 	if !row("盟主") {
 		t.Fatal("盟主不可直接刪角")
+	}
+}
+
+// 血盟成員可以刪角，資料庫與記憶體的名單都要移除；等待期滿的也一樣。
+func TestDeleteClanMembers(t *testing.T) {
+	deps := accountDeps(t)
+	db := newFlowDB(t)
+	deps.CharRepo, deps.AccountRepo, deps.ItemRepo = persist.NewCharacterRepo(db), persist.NewAccountRepo(db), persist.NewItemRepo(db)
+	deps.Config.Character.AutoCreateAccounts = true
+	sess := login(t, deps, 1, "clanacc", "secret-1")
+	clans := persist.NewClanRepo(db)
+	ids := map[string]int32{}
+	for _, name := range []string{"刪盟主", "刪盟員", "刪期滿"} {
+		createHero(t, deps, sess, name)
+		c := must[*persist.CharacterRow](t)(deps.CharRepo.LoadByName(t.Context(), name))
+		ids[name] = c.ID
+	}
+	clanID := must[int32](t)(clans.CreateClan(t.Context(), ids["刪盟主"], "刪盟主", "刪角盟", 0))
+	clan := &world.ClanInfo{ClanID: clanID, ClanName: "刪角盟", LeaderID: ids["刪盟主"], Members: map[int32]*world.ClanMember{}}
+	for name, id := range ids {
+		clan.Members[id] = &world.ClanMember{CharID: id, CharName: name}
+		if name != "刪盟主" {
+			if err := clans.AddMember(t.Context(), clanID, "刪角盟", id, name, 1); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	deps.World.Clans.AddClan(clan)
+
+	drain(sess)
+	handler.HandleDeleteChar(sess, request("刪盟員"), deps)
+	if packets := drain(sess); len(packets) == 0 || packets[0][0] != packet.S_OPCODE_DELETE_CHAR_OK {
+		t.Fatal("血盟成員應能刪除角色")
+	}
+	deps.Config.Character.Delete7Days, deps.Config.Character.Delete7DaysMinLevel = true, 1
+	handler.HandleDeleteChar(sess, request("刪期滿"), deps)
+	if len(clan.Members) != 2 {
+		t.Fatalf("等待刪除的還留在血盟，名單 %d 人", len(clan.Members))
+	}
+	if _, err := db.Pool.Exec(t.Context(), `UPDATE characters SET deleted_at = NOW() WHERE name = '刪期滿'`); err != nil {
+		t.Fatal(err)
+	}
+	handler.HandleAuthBeanFun(sess, request(byte(0x0b)), deps)
+	if len(clan.Members) != 1 || deps.World.Clans.GetPlayerClanID(ids["刪期滿"]) != 0 || must[bool](t)(deps.CharRepo.NameExists(t.Context(), "刪期滿")) {
+		t.Fatalf("期滿後要離開血盟並刪除，名單 %d 人", len(clan.Members))
 	}
 }
 

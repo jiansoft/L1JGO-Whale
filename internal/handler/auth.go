@@ -85,6 +85,16 @@ func finishLogin(deps *Deps, res loginResult) {
 		deps.Log.Error("設定上線狀態資料庫錯誤", zap.Error(err))
 		marked = !res.account.Online
 	}
+	if !marked && deps.Sessions != nil {
+		if deps.Sessions.AccountConnected(accountName) {
+			// 舊連線還在（斷網、電腦睡眠）：讓它下線，再登入一次就能進去（l1j-tw LoginController.login）
+			deps.Sessions.KickAccount(accountName)
+			deps.Log.Info(fmt.Sprintf("帳號已在線上，讓舊連線下線  帳號=%s  ip=%s", accountName, sess.IP))
+		} else {
+			// 沒有任何連線在用，是上次離線沒寫進資料庫；不清掉的話要重開伺服器才能登入
+			marked = clearStaleOnline(ctx, deps, accountName, sess.IP)
+		}
+	}
 	if !marked {
 		sendLoginResult(sess, loginAlreadyExists)
 		return
@@ -100,6 +110,19 @@ func finishLogin(deps *Deps, res loginResult) {
 	sendCharacterList(sess, deps)
 
 	deps.Log.Info(fmt.Sprintf("登入成功  帳號=%s  ip=%s", accountName, sess.IP))
+}
+
+// clearStaleOnline 清掉殘留的上線標記後重新標記；帳號剛好被封鎖時仍會回傳 false。
+func clearStaleOnline(ctx context.Context, deps *Deps, account, ip string) bool {
+	err := deps.AccountRepo.SetOnline(ctx, account, false)
+	marked := false
+	if err == nil {
+		marked, err = deps.AccountRepo.MarkOnline(ctx, account, ip)
+	}
+	if err != nil {
+		deps.Log.Error("清除殘留的上線狀態資料庫錯誤", zap.String("account", account), zap.Error(err))
+	}
+	return marked
 }
 
 // sendLoginResult 發送 S_LoginResult。

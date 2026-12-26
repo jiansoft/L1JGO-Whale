@@ -44,6 +44,7 @@ type loginResult struct {
 	req     loginRequest
 	account *persist.AccountRow
 	created bool // 這次登入自動建立的帳號
+	skipped bool // 輪到時已經斷線，沒有比對密碼
 	reason  byte
 }
 
@@ -77,26 +78,56 @@ func (w *LoginWorker) submit(req loginRequest) {
 	if _, busy := w.pending[req.sess.ID]; busy || req.sess.IsClosed() {
 		return // 上一次還在驗證時忽略重送；已斷線的不必處理
 	}
-	if w.limiter != nil {
-		ip := req.sess.RemoteIP()
-		if n := w.limiter.take(ip, time.Now()); n > w.limiter.max {
-			if n == w.limiter.max+1 { // 每個時段只記一次，避免被洗版
-				w.deps.Log.Warn("登入嘗試過於頻繁，暫時拒絕", zap.String("ip", ip), zap.Int("每分鐘上限", w.limiter.max))
-			}
-			sendLoginResult(req.sess, req.wrongPassCode())
-			req.sess.CloseAfterFlush()
+	w.pending[req.sess.ID] = struct{}{}
+	if w.limiter == nil {
+		go w.verify(req)
+		return
+	}
+	win := w.limiter.window(req.sess.RemoteIP(), time.Now())
+	win.waiting = append(win.waiting, req)
+	w.startWaiting(win)
+}
+
+// startWaiting 依序處理這個 IP 排隊中的登入。驗證中的都當成可能失敗，額度不夠時先等前面的結果，
+// 這樣同一個 IP 很多人同時登入時，密碼正確的不會被誤擋，猜密碼的也不能靠同時送出超過次數。
+func (w *LoginWorker) startWaiting(win *loginWindow) {
+	for len(win.waiting) > 0 {
+		blocked := win.failed >= w.limiter.max
+		if !blocked && win.failed+win.running >= w.limiter.max {
 			return
 		}
+		req := win.waiting[0]
+		win.waiting = win.waiting[1:]
+		switch {
+		case req.sess.IsClosed():
+			delete(w.pending, req.sess.ID)
+		case blocked:
+			delete(w.pending, req.sess.ID)
+			w.refuse(win, req)
+		default:
+			win.running++
+			go w.verify(req)
+		}
 	}
-	w.pending[req.sess.ID] = struct{}{}
-	go w.verify(req)
+}
+
+// refuse 拒絕失敗太多次的 IP 並斷線。
+func (w *LoginWorker) refuse(win *loginWindow, req loginRequest) {
+	if !win.warned { // 每個時段只記一次，避免被洗版
+		win.warned = true
+		w.deps.Log.Warn("登入嘗試過於頻繁，暫時拒絕", zap.String("ip", req.sess.RemoteIP()), zap.Int("每分鐘上限", w.limiter.max))
+	}
+	sendLoginResult(req.sess, req.wrongPassCode())
+	req.sess.CloseAfterFlush()
 }
 
 func (w *LoginWorker) verify(req loginRequest) {
 	w.slots <- struct{}{}
 	// 驗證發生異常時當成登入失敗；名額與結果一定要交還，否則這條連線再也不能登入
 	res := loginResult{req: req, reason: req.wrongPassCode()}
-	if !req.sess.IsClosed() { // 排隊時就斷線的不必再算
+	if req.sess.IsClosed() { // 排隊時就斷線的不必再算
+		res.skipped = true
+	} else {
 		guard.Run(w.deps.Log, "登入驗證", func() { res = verifyLogin(w.deps, req) })
 	}
 	<-w.slots
@@ -109,10 +140,15 @@ func (w *LoginWorker) Poll() {
 		select {
 		case res := <-w.done:
 			delete(w.pending, res.req.sess.ID)
-			if w.limiter != nil && res.account != nil && !res.created {
-				w.limiter.refund(res.req.sess.RemoteIP())
-			}
 			finishLogin(w.deps, res)
+			if w.limiter != nil {
+				win := w.limiter.window(res.req.sess.RemoteIP(), time.Now())
+				win.running--
+				if !res.skipped && (res.account == nil || res.created) { // 自動建立帳號也算一次，避免大量註冊
+					win.failed++
+				}
+				w.startWaiting(win)
+			}
 		default:
 			return
 		}
@@ -153,10 +189,13 @@ func verifyLogin(deps *Deps, req loginRequest) loginResult {
 	return res
 }
 
-// loginWindow 是單一 IP 目前時段的嘗試次數。
+// loginWindow 是單一 IP 目前時段的登入狀況。
 type loginWindow struct {
-	start time.Time
-	count int
+	start   time.Time
+	failed  int            // 這個時段失敗的次數
+	warned  bool           // 這個時段記過警告
+	running int            // 驗證中的登入
+	waiting []loginRequest // 排隊中的登入；只在 running 大於 0 時才會有
 }
 
 // loginLimiter 限制同一 IP 每分鐘的登入失敗次數。
@@ -166,28 +205,23 @@ type loginLimiter struct {
 	sweep time.Time // 下次清除過期紀錄的時間
 }
 
-// take 記一次嘗試，回傳這個時段的累計次數。
-func (l *loginLimiter) take(ip string, now time.Time) int {
+// window 取得這個 IP 目前時段的紀錄，過期時重新計算失敗次數。
+func (l *loginLimiter) window(ip string, now time.Time) *loginWindow {
 	if !now.Before(l.sweep) {
 		for k, v := range l.byIP {
-			if now.Sub(v.start) >= loginRateWindow {
+			if v.running == 0 && now.Sub(v.start) >= loginRateWindow {
 				delete(l.byIP, k)
 			}
 		}
 		l.sweep = now.Add(loginRateWindow)
 	}
 	win := l.byIP[ip]
-	if win == nil || now.Sub(win.start) >= loginRateWindow {
+	if win == nil {
 		win = &loginWindow{start: now}
 		l.byIP[ip] = win
 	}
-	win.count++
-	return win.count
-}
-
-// refund 在密碼正確時退回一次，正常登入不佔用額度。
-func (l *loginLimiter) refund(ip string) {
-	if win := l.byIP[ip]; win != nil && win.count > 0 {
-		win.count--
+	if now.Sub(win.start) >= loginRateWindow {
+		win.start, win.failed, win.warned = now, 0, false
 	}
+	return win
 }

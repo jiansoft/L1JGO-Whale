@@ -60,7 +60,7 @@ func TestAccessoryScrollStillWorksOnRings(t *testing.T) {
 	}
 }
 
-// 不可交易與封印的道具不能存進血盟倉庫（等於轉給別人），個人倉庫照常。
+// 不可交易的道具不能存進血盟與個人倉庫（都能轉給別的角色）；封印的只有血盟倉庫不收。
 func TestClanWarehouseRefusesUntradeable(t *testing.T) {
 	const untradeable, tradeable int32 = 20031, 20117
 	s, deps := newWarehouseFlow(t)
@@ -81,9 +81,9 @@ func TestClanWarehouseRefusesUntradeable(t *testing.T) {
 		t.Fatalf("被拒絕的道具應留在背包 不可交易=%d 封印=%d", total(p, untradeable), total(p, tradeable))
 	}
 
-	s.HandleWarehouseOp(sess, dwords(bound.ObjectID, 1), opDeposit, 1, p)
-	if rows := stored(t, deps, p.Session.AccountName, handler.WhTypePersonal); len(rows[untradeable]) != 1 {
-		t.Fatalf("個人倉庫應可存放不可交易的道具 db=%v", rows)
+	s.HandleWarehouseOp(sess, dwords(bound.ObjectID, 1, sealed.ObjectID, 1), opDeposit, 2, p)
+	if rows := stored(t, deps, p.Session.AccountName, handler.WhTypePersonal); len(rows[untradeable]) != 0 || len(rows[tradeable]) != 1 {
+		t.Fatalf("個人倉庫只該收下封印的那一件 db=%v", rows)
 	}
 }
 
