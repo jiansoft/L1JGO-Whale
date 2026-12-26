@@ -565,7 +565,7 @@ func (b *companion) review(now time.Time) {
 // openDesk 決定盟主現在要不要去村裡等人加入。
 func (b *companion) openDesk(now time.Time) {
 	g := b.crew.pledges(now)
-	if g.full(b.clan) || !b.squadding() || b.sieging || b.auditing() {
+	if b.mentor || g.full(b.clan) || !b.squadding() || b.sieging || b.auditing() {
 		b.hosting, b.desk = false, 0
 		return
 	}

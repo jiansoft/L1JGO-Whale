@@ -157,7 +157,7 @@ func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp,
 	}
 	power, ok := b.spellRates[key]
 	if !ok {
-		const rolls = 100
+		const rolls = 2000 // 要分得出差一點點的兩把法杖；結果會記住，不會一直算
 		total := 0
 		for range rolls {
 			total += combat.SkillDamage(ctx).Damage
