@@ -207,10 +207,8 @@ func (b *companion) support(now time.Time) *packet.Writer {
 		return nil
 	}
 	ownerID, ownerAt := int32(0), point{}
-	for id, a := range b.actors {
-		if a.player && a.name == b.crew.cfg.owner && b.at.distance(a.at) <= spellRange {
-			ownerID, ownerAt = id, a.at
-		}
+	if id, a, ok := b.ownerSight(); ok && b.at.distance(a.at) <= spellRange {
+		ownerID, ownerAt = id, a.at
 	}
 	if heal := b.bestHeal(); heal != nil {
 		if b.hp*10 < b.maxHP*6 {
@@ -245,10 +243,12 @@ func (b *companion) support(now time.Time) *packet.Writer {
 // patient 是最需要補血的隊友，沒有時是 0。有水的會自己喝，快倒下了才補；沒水的只能靠別人補，早一點補。
 func (b *companion) patient() int32 {
 	worst, least := int32(0), int32(100)
-	mates := b.mates(spellRange)
 	for id, a := range b.actors {
-		p, ok := mates[a.name]
-		if !a.player || !ok || p.hp <= 0 || p.hp >= least {
+		if !a.player {
+			continue
+		}
+		p := b.mate(a.name, spellRange)
+		if p == nil || p.hp <= 0 || p.hp >= least {
 			continue
 		}
 		if p.hp < 50 || p.water < frontDry && p.hp < 75 || b.warden && p.hp < wardHeal {

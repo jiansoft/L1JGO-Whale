@@ -278,9 +278,17 @@ func (b *companion) band() map[string]post {
 	if !b.squadding() || b.captain != "" {
 		return nil
 	}
+	all := map[string]post{}
+	if bd := b.crew.glimpse(); bd != nil {
+		for _, who := range bd.bands[b.charName] {
+			if p := bd.posts[who]; p != nil {
+				all[who] = p.post
+			}
+		}
+		return all
+	}
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()
-	all := map[string]post{}
 	for who := range b.crew.bands[b.charName] {
 		if p, ok := b.crew.posts[who]; ok && b.crew.members[who] != nil {
 			all[who] = p
@@ -295,6 +303,15 @@ func (b *companion) squad(reach int32) map[string]post {
 		return nil
 	}
 	near := map[string]post{}
+	if bd := b.crew.glimpse(); bd != nil {
+		captain, band := bd.team(b.charName)
+		for _, name := range append([]string{captain}, band...) {
+			if p := bd.posts[name]; p != nil && name != b.charName && p.mapID == b.mapID && b.at.distance(p.at) <= reach {
+				near[name] = p.post
+			}
+		}
+		return near
+	}
 	join := func(name string) {
 		p, ok := b.crew.posts[name]
 		if ok && name != b.charName && b.crew.members[name] != nil && p.mapID == b.mapID && b.at.distance(p.at) <= reach {
@@ -493,6 +510,13 @@ func (b *companion) captainFoe(now time.Time) (int32, bool) {
 func (b *companion) captainPost(now time.Time) (post, bool) {
 	if b.captain == "" || !b.squadding() {
 		return post{}, false
+	}
+	if bd := b.crew.glimpse(); bd != nil {
+		p := bd.posts[b.captain]
+		if p == nil || now.Sub(p.when) >= squadFresh {
+			return post{}, false
+		}
+		return p.post, true
 	}
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()

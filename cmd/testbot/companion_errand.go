@@ -197,9 +197,14 @@ func (c *crew) askRoom(at place, by string, now time.Time) {
 
 // stepAside 站在別人要用的那一格時讓開；ok 是 false 代表不用讓。
 func (b *companion) stepAside(now time.Time) (*packet.Writer, time.Duration, bool) {
-	b.crew.mu.Lock()
-	r := b.crew.room
-	b.crew.mu.Unlock()
+	r, bd := room{}, b.crew.glimpse()
+	if bd != nil {
+		r = bd.room
+	} else {
+		b.crew.mu.Lock()
+		r = b.crew.room
+		b.crew.mu.Unlock()
+	}
 	if r.by == b.charName || now.After(r.until) || r.place != (place{b.mapID, b.at}) {
 		return nil, 0, false
 	}

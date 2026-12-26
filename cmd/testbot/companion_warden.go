@@ -181,10 +181,12 @@ func formidable(foe *data.NpcTemplate, p post) bool {
 // menacing 是護衛現在該打的怪物：先救血最少的人，再清掉大家身邊會主動攻擊的強敵。
 // 他們自己打得贏的不搶。
 func (b *companion) menacing(now time.Time) (int32, bool) {
-	near := b.mates(huntRange + guardRange)
 	watched := func(name string) (post, bool) {
-		p, ok := near[name]
-		return p, ok && !p.mentor && p.hp > 0
+		p := b.mate(name, huntRange+guardRange)
+		if p == nil || p.mentor || p.hp <= 0 {
+			return post{}, false
+		}
+		return *p, true
 	}
 	open := func(id int32, a actor) bool {
 		return a.monster && !now.Before(b.skip[id]) && !now.Before(b.distant[id]) && b.at.distance(a.at) <= huntRange && b.winnable(id, now)

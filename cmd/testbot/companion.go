@@ -252,12 +252,13 @@ type crew struct {
 	pickups   map[int32]pickup
 	alms      map[string]alms // 隊員 → 別人留給他的東西
 	room      room
-	spoken    []utterance       // 主人剛剛說的話，沒聽到的隊友由這裡得知
-	notes     []note            // 請隊友轉達給主人的話
-	choices   map[string]choice // 每件事說好由誰做
-	board     *board            // 照位置分區的近況，見 around
-	turnover  atomic.Int64      // 名單改過幾次
-	calls     callbook          // 說過的話叫了誰
+	spoken    []utterance           // 主人剛剛說的話，沒聽到的隊友由這裡得知
+	notes     []note                // 請隊友轉達給主人的話
+	choices   map[string]choice     // 每件事說好由誰做
+	board     atomic.Pointer[board] // 人多時看的近況快照，見 glimpse
+	drawing   atomic.Bool           // 有人正在重畫快照
+	turnover  atomic.Int64          // 名單改過幾次
+	calls     callbook              // 說過的話叫了誰
 }
 
 type claim struct {

@@ -502,12 +502,13 @@ func (b *companion) countHerds(now time.Time) {
 		return
 	}
 	b.nextCount = now.Add(countEvery)
+	seen := map[int]census{}
 	low, high := point{b.at.x - inView, b.at.y - inView}, point{b.at.x + inView, b.at.y + inView}
 	for x := low.x / blockSize * blockSize; x <= high.x; x += blockSize {
 		for y := low.y / blockSize * blockSize; y <= high.y; y += blockSize {
 			i, ok := b.crew.book.spotAt[place{b.mapID, point{x, y}}]
-			seen := float64((min(high.x, x+blockSize-1)-max(low.x, x)+1)*(min(high.y, y+blockSize-1)-max(low.y, y)+1)) / (blockSize * blockSize)
-			if !ok || seen < 0.35 {
+			part := float64((min(high.x, x+blockSize-1)-max(low.x, x)+1)*(min(high.y, y+blockSize-1)-max(low.y, y)+1)) / (blockSize * blockSize)
+			if !ok || part < 0.35 {
 				continue
 			}
 			count := 0.0
@@ -516,32 +517,48 @@ func (b *companion) countHerds(now time.Time) {
 					count++
 				}
 			}
-			b.crew.counted(i, census{count / seen, now})
+			seen[i] = census{count / part, now}
 		}
 	}
+	b.crew.counted(seen)
 }
 
-func (c *crew) counted(spot int, n census) {
+// counted 記下剛剛看到的各區有幾隻怪物。
+func (c *crew) counted(seen map[int]census) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.census == nil {
 		c.census = map[int]census{}
 	}
-	c.census[spot] = n
+	maps.Copy(c.census, seen)
 }
 
 // scouted 回傳「某一區現在比平常好多少」：剛有人看到很多怪的比較好，剛看過是空的、或已經有隊友要去的比較差。
 func (c *crew) scouted(name string, now time.Time) func(int, spot) float64 {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	seen, busy := maps.Clone(c.census), map[int]int{}
-	for who, p := range c.posts {
-		if who != name && p.hunting >= 0 && now.Sub(p.when) < regrow {
-			busy[p.hunting]++
+	var seen map[int]census
+	var busy map[int]int
+	mine := -1 // 自己要去的那一區，不能算進去
+	if bd := c.glimpse(); bd != nil {
+		seen, busy = bd.census, bd.busy
+		if me := bd.posts[name]; me != nil && me.bound(bd.when) {
+			mine = me.hunting
 		}
+	} else {
+		c.mu.Lock()
+		seen, busy = maps.Clone(c.census), map[int]int{}
+		for who, p := range c.posts {
+			if who != name && p.bound(now) {
+				busy[p.hunting]++
+			}
+		}
+		c.mu.Unlock()
 	}
 	return func(i int, s spot) float64 {
-		factor := 1 / (1 + 0.7*float64(busy[i]))
+		others := busy[i]
+		if i == mine {
+			others--
+		}
+		factor := 1 / (1 + 0.7*float64(others))
 		n, ok := seen[i]
 		if age := now.Sub(n.when); ok && age < regrow {
 			usual := 0.0

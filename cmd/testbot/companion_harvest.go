@@ -102,12 +102,20 @@ func (c *crew) ranking(n int) []string {
 
 // proven 回傳用實測修正估計的函式：練過的地方看實際的效率，沒去過的照全隊平常的落差打折。
 func (c *crew) proven(mentor bool) func(at place, estimate float64) float64 {
+	if bd := c.glimpse(); bd != nil && mentor {
+		return bd.mentorOnly()
+	} else if bd != nil {
+		return bd.common()
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	fields := c.fields(mentor)
-	known, sum := make(map[place]harvest, len(fields)), harvest{}
-	for at, h := range fields {
-		known[at] = h
+	return trusting(maps.Clone(c.fields(mentor)))
+}
+
+// trusting 是只看 known 這些紀錄的 proven；known 之後不能再改。
+func trusting(known map[place]harvest) func(at place, estimate float64) float64 {
+	sum := harvest{}
+	for _, h := range known {
 		sum.exp, sum.secs, sum.promised = sum.exp+h.exp, sum.secs+h.secs, sum.promised+h.promised
 	}
 	discount := 1.0

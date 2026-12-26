@@ -67,16 +67,25 @@ func TestMatesInBigCrew(t *testing.T) {
 	}
 	c.members["自己"], c.posts["自己"] = me, post{mapID: 4, at: me.at}
 	c.posts["離線的"] = post{mapID: 4, at: me.at}
+	c.redraw()
 	for reach, n := range want {
 		near := me.mates(reach)
-		if _, self := near["自己"]; len(near) != n || n == 0 || self || c.board == nil {
+		if _, self := near["自己"]; len(near) != n || n == 0 || self || c.board.Load() == nil {
 			t.Errorf("%d 格內找到 %d 個隊友，應該是 %d", reach, len(near), n)
 		}
 	}
 	c.posts["隊友0"] = post{mapID: 4, at: me.at}
-	c.board.when = time.Now().Add(-boardFor)
+	if _, ok := me.mates(0)["隊友0"]; ok {
+		t.Error("剛畫好的快照應該再用一陣子")
+	}
+	c.board.Load().when = time.Now().Add(-boardFor)
 	if _, ok := me.mates(0)["隊友0"]; !ok {
 		t.Error("過一陣子要看最新的位置")
+	}
+	clear(c.posts)
+	c.board.Load().when = time.Now().Add(-boardFor)
+	if len(me.mates(150)) != 0 || c.board.Load() != nil {
+		t.Error("人變少了就不用快照")
 	}
 }
 

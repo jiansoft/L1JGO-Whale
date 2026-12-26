@@ -227,10 +227,14 @@ func (b *companion) remark(now time.Time) string {
 
 // lookFor 很久沒看到主人時，查查他在不在線上；沒有要查的時候是 nil。
 func (b *companion) lookFor(now time.Time) *packet.Writer {
+	if b.level < whisperLevel || now.Before(b.nextLook) {
+		return nil
+	}
+	b.nextLook = now.Add(time.Second)
 	b.crew.mu.Lock()
 	missing := now.Sub(b.crew.ownerSeen) > missingFor
 	b.crew.mu.Unlock()
-	if !missing || b.level < whisperLevel || !b.crew.claimFor("who", 1, now, whoEvery) {
+	if !missing || !b.crew.claimFor("who", 1, now, whoEvery) {
 		return nil
 	}
 	w := packet.NewWriterWithOpcode(packet.C_OPCODE_WHO)
@@ -367,6 +371,9 @@ func (c *crew) overhear(u utterance, name string) {
 
 // passedOn 取出隊友聽到、自己沒聽到的下一句話。
 func (c *crew) passedOn(name string, now time.Time) (utterance, bool) {
+	if bd := c.glimpse(); bd != nil && now.Sub(bd.spoken) > relayFor {
+		return utterance{}, false
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, u := range c.spoken {

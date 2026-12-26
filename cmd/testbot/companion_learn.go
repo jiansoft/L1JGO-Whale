@@ -142,12 +142,18 @@ func (c *crew) dangersNear(mapID int16, at point, level byte, now time.Time) []p
 
 // perilsOf 是 level 級該避開、又符合 near 的地方。
 func (c *crew) perilsOf(mapID int16, level byte, now time.Time, near func(danger) bool) []point {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.dangers = slices.DeleteFunc(c.dangers, func(d danger) bool { return now.After(d.until) })
+	var dangers []danger
+	if bd := c.glimpse(); bd != nil {
+		dangers = bd.dangers
+	} else {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.dangers = slices.DeleteFunc(c.dangers, func(d danger) bool { return now.After(d.until) })
+		dangers = c.dangers
+	}
 	var spots []point
-	for _, d := range c.dangers {
-		if d.mapID == mapID && level <= d.level+fearLevels && near(d) {
+	for _, d := range dangers {
+		if !now.After(d.until) && d.mapID == mapID && level <= d.level+fearLevels && near(d) {
 			spots = append(spots, d.at)
 		}
 	}
@@ -164,7 +170,7 @@ func (c *crew) dangerous(mapID int16, at point, level byte, now time.Time) bool 
 // raid 找一隻自己打不贏、但和附近隊友一起就打得贏的怪物。
 func (b *companion) raid(now time.Time) (int32, bool) {
 	help := 0.0 // 隊友合計的戰力，以自己為 1
-	for _, p := range b.mates(raidRange) {
+	for _, p := range b.nearby(raidRange) {
 		if p.hp >= 70 && !p.hunted {
 			help += float64(p.level) / float64(max(b.level, 1))
 		}
@@ -216,6 +222,9 @@ func (b *companion) noteKiting(now time.Time) {
 }
 
 func (c *crew) kiteShare() float64 {
+	if bd := c.glimpse(); bd != nil {
+		return bd.kited
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.kited.share()
