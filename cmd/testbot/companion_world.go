@@ -36,7 +36,8 @@ type actor struct {
 
 	foughtBy int32 // 最後打牠的玩家
 	foughtAt time.Time
-	struck   int32 // 看著牠受了多少傷害
+	struck   int32     // 看著牠受了多少傷害
+	roused   time.Time // 怪物最近一次打人或被打
 }
 
 // bagItem 是背包裡的一件道具。
@@ -117,6 +118,8 @@ type companion struct {
 	trip       journey // 正要去的地方
 	jumped     bool    // 剛被傳送到別的地方
 	nextTrip   time.Time
+	nextPeek   time.Time // 什麼時候再看看遠處有沒有好很多的練功點
+	nextChart  time.Time // 什麼時候可以再放大範圍找路
 	path       path
 	noWay      map[place]time.Time // 走不到的地方，這個時間之前不再試
 	nextCount  time.Time           // 什麼時候再數一次附近的怪物
@@ -668,6 +671,12 @@ func (b *companion) noteFight(attacker, victim int32) {
 	if a, ok := b.actors[victim]; ok && a.monster && (attacker == b.id || b.actors[attacker].player) {
 		a.foughtBy, a.foughtAt = attacker, now
 		b.actors[victim] = a
+	}
+	for _, id := range []int32{attacker, victim} {
+		if a, ok := b.actors[id]; ok && a.monster {
+			a.roused = now
+			b.actors[id] = a
+		}
 	}
 	mine := victim == b.id
 	if b.actors[attacker].monster && (mine || b.actors[victim].name == b.crew.cfg.owner) {

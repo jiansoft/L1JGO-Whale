@@ -60,6 +60,52 @@ func TestPathIsStraightAndAvoidsThreats(t *testing.T) {
 	}
 }
 
+// 威頓村莊東邊有一道很長的牆，直線只有一百多格，要往外繞四百多步才過得去。
+func TestTakesLongWayAroundWall(t *testing.T) {
+	b := growingCompanion(t, classKnight, 25)
+	b.onTerrain(t)
+	b.mapID, b.at, b.mode = 4, point{33893, 32613}, modeFree
+	b.hp, b.maxHP = 400, 400
+	now, to := time.Now(), point{34020, 32620}
+	trip, ok := b.tripTo(place{4, to}, 2, whyHunt, now)
+	if !ok {
+		t.Fatal("走得到的地方卻說去不了")
+	}
+	b.trip = trip
+	steps := 0
+	for ; steps < 800 && b.at.distance(to) > 2; steps++ {
+		_, wait, ok := b.travel(now)
+		if !ok {
+			t.Fatalf("走了 %d 步停在 %v", steps, b.at)
+		}
+		now = now.Add(wait)
+	}
+	if steps < 300 || steps >= 800 {
+		t.Errorf("走了 %d 步，停在 %v", steps, b.at)
+	}
+
+	// 牆另一邊的怪物看得到打不到，不要為了牠繞一大圈
+	b.at, b.trip, b.nextChart, b.path = point{33896, 32626}, journey{}, time.Time{}, path{}
+	b.walk(point{33925, 32626}, 1)
+	if n := len(b.path.steps); n > 100 {
+		t.Errorf("為了牆另一邊的怪物要走 %d 步", n)
+	}
+}
+
+// 隊長在牆的另一邊時，直線很近也要繞過去，不要走到牆邊又退回來。
+func TestFollowsCaptainAroundWall(t *testing.T) {
+	b, _ := squadOf(t)
+	b.trip = journey{why: whySquad, bound: point{10, 0}}
+	b.path = path{goal: point{10, 0}, steps: make([]byte, 100)}
+	if !b.roundabout() {
+		t.Error("要走一百步，是在繞遠路")
+	}
+	b.path.steps = b.path.steps[:10]
+	if b.roundabout() {
+		t.Error("快到了，可以直接走過去")
+	}
+}
+
 func TestWalkFollowsPlannedPath(t *testing.T) {
 	b := fighter(t, 5, 60)
 	b.onTerrain(t)

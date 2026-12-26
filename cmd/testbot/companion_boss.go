@@ -16,6 +16,10 @@ const (
 	bossLair = 25   // 看過頭目的地方幾格內先不去
 
 	menaceRoom = 9 // 離魔法很痛的怪物至少這麼遠，牠們的魔法大約打得到 6 格
+
+	wrathFor = 30 * time.Second // 不會主動打人的頭目，動過手之後多久內還是離遠一點
+
+	corneredFor = 4 * time.Minute // 這麼久沒有經驗、又一直看到頭目，就是被牠擋住去路了
 )
 
 // tyrant 判斷是不是絕對打不贏的頭目。牠們的範圍魔法一次就能打倒一整群人，沒有打到自己也要先讓開。
@@ -27,21 +31,36 @@ func (b *companion) tyrant(t *data.NpcTemplate) bool {
 type menace struct {
 	actor
 	room int32
+	calm bool // 沒有人惹牠就不會動手：可以從旁邊經過，但不要在附近打怪，牠會幫同族
+}
+
+// provokes 判斷這種怪物會不會看到自己就打過來；有的頭目只打某幾種職業。
+func (b *companion) provokes(t *data.NpcTemplate) bool {
+	return t.Agro || slices.Contains(t.AgroGfx, int32(b.class))
 }
 
 // menaces 是畫面內該讓開的怪物：打不贏的頭目，以及會主動攻擊、一兩次魔法就能打倒自己的怪物。
-func (b *companion) menaces() []menace {
+func (b *companion) menaces(now time.Time) []menace {
 	var found []menace
 	for _, a := range b.actors {
 		switch {
 		case !a.monster || a.foe == nil:
 		case b.tyrant(a.foe):
-			found = append(found, menace{a, bossRoom})
+			found = append(found, menace{a, bossRoom, !b.provokes(a.foe) && now.Sub(a.roused) > wrathFor})
 		case b.deadly(a.foe):
-			found = append(found, menace{a, menaceRoom})
+			found = append(found, menace{a, menaceRoom, false})
 		}
 	}
 	return found
+}
+
+// cornered 判斷是不是被頭目擋住去路，一直躲也出不去。
+func (b *companion) cornered(now time.Time) bool {
+	last := b.earnedAt
+	if last.Before(b.expSince) { // 上線以後還沒有打到東西
+		last = b.expSince
+	}
+	return b.growing() && !last.IsZero() && now.Sub(last) > corneredFor
 }
 
 // menaced 判斷 at 是不是在 threats 其中一隻的附近。
@@ -55,7 +74,7 @@ func (b *companion) shun(now time.Time) (*packet.Writer, time.Duration, bool) {
 	if b.mode != modeFree && !b.offDuty {
 		return nil, 0, false
 	}
-	threats := b.menaces()
+	threats := slices.DeleteFunc(b.menaces(now), func(m menace) bool { return m.calm })
 	for _, a := range threats {
 		if a.room != bossRoom {
 			continue
@@ -75,17 +94,24 @@ func (b *companion) shun(now time.Time) (*packet.Writer, time.Duration, bool) {
 		b.target = 0
 	}
 	if near.room == bossRoom && b.trip.mapID == b.mapID && b.trip.at.distance(near.at) <= bossLair { // 要去的地方就在頭目旁邊
+		if b.store.shop != nil { // 不清掉的話，會一直往那家店走、看到頭目又跑開
+			b.noWay[b.store.place], b.store = now.Add(dangerFor/2), merchant{}
+		}
 		b.trip, b.nextShop = journey{}, now.Add(dangerFor/2)
 	}
 	b.fledWhy, b.fledAt = fmt.Sprintf("剛剛看到%s 那個打不贏 要離遠一點", near.foe.Name), now
 	if b.crew.claim("flee", 1, now) {
 		b.say(0, pick(linesFlee))
 	}
-	if (len(b.attackers(now)) > 0 || b.hp*2 < b.maxHP) && now.After(b.nextVanish) {
+	trapped := near.room == bossRoom && b.cornered(now)
+	if (len(b.attackers(now)) > 0 || b.hp*2 < b.maxHP || trapped) && now.After(b.nextVanish) {
 		if pkt := b.vanish(); pkt != nil {
 			b.nextVanish = now.Add(10 * time.Second)
 			return pkt, 2 * time.Second, true
 		}
+	}
+	if trapped && b.level < sailLevel { // 倒下也不扣經驗，直接走過去
+		return nil, 0, false
 	}
 	if away, found := b.refuge(now); found {
 		return b.walk(away, 0)

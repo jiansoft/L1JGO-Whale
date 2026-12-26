@@ -55,12 +55,44 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 	}
 }
 
+// 威頓村莊西邊只有很差的練功點，好的在山壁東邊。遠處好很多時要直接過去，不要在附近空繞。
+func TestLeavesPoorGroundForMuchBetter(t *testing.T) {
+	b, _ := squadOf(t)
+	b.crew.cfg.goal = 45
+	b.level, b.hp, b.maxHP, b.ac, b.haste = 24, 380, 380, -9, 1
+	b.give(t, 910, 147, 1, " ($9)") // 象牙塔斧頭
+	b.give(t, 911, healPotionID, 40, " (40)")
+	b.camp, b.mapID, b.at = 4, 4, point{33480, 32520}
+	b.nextTrip = time.Now().Add(time.Hour)
+
+	now := time.Now()
+	b.nextPeek = now.Add(time.Minute)
+	if !b.seekGround(now) || b.at.distance(b.trip.at) > nearby+blockSize {
+		t.Fatalf("剛比較過，應該先在附近練，卻要去 %+v", b.trip.place)
+	}
+	poor := b.trip.score
+	b.trip, b.nextPeek = journey{}, time.Time{}
+	if !b.seekGround(now) || b.at.distance(b.trip.at) <= nearby || b.trip.score < muchBetter*poor {
+		t.Errorf("附近 %.1f 分，遠處好很多，卻要去 %+v（%.1f 分）", poor, b.trip.place, b.trip.score)
+	}
+	if !now.Before(b.nextPeek) {
+		t.Error("不要每次都把整張地圖算一遍")
+	}
+	b.trip, b.nextPeek, b.hp = journey{}, time.Time{}, 200
+	if b.seekGround(now) && b.at.distance(b.trip.at) > nearby+blockSize {
+		t.Error("血不夠時不要出遠門")
+	}
+}
+
 // 分到別的村莊時，要搭傳送過去，不是一個人走過去；到了以後在那附近練功。
 func TestTeleportsToAssignedCamp(t *testing.T) {
 	b, _ := squadOf(t)
 	now := time.Now()
 	b.give(t, 950, adenaID, 10000, " (10000)")
-	for i := 1; i < islandCamp; i++ {
+	for i := range camps {
+		if i == 0 || i == islandCamp {
+			continue
+		}
 		b.camp, b.at, b.trip = i, rally.at, journey{}
 		if !b.astray() {
 			t.Fatalf("第 %d 個基地離銀騎士村太近，分不開", i)
@@ -144,6 +176,149 @@ func TestSavesForLeavingIsland(t *testing.T) {
 	}
 }
 
+// 說話之島也滿了以後，7 級以上的去古魯丁與風木；5、6 級的還是只能留在島上。
+func TestIslandOverflowsToGludin(t *testing.T) {
+	b, _ := squadOf(t)
+	now := time.Now()
+	c, island := b.crew, camps[islandCamp]
+	c.posts, c.members = map[string]post{}, map[string]*companion{}
+	arrive := func(name string, level byte) int {
+		c.members[name] = b
+		c.posts[name] = post{mapID: island.mapID, at: island.at, level: level, hp: 100, squad: true, when: now}
+		return c.settle(name, now)
+	}
+	count := make([]int, len(camps))
+	for i := range island.room + camps[7].room + camps[8].room {
+		count[arrive(fmt.Sprintf("新手%d", i), 8)]++
+	}
+	for _, i := range []int{islandCamp, 7, 8} {
+		if count[i] != camps[i].room {
+			t.Errorf("第 %d 個基地去了 %d 個，位子有 %d 個", i, count[i], camps[i].room)
+		}
+		if !b.crew.maps.IsPassablePoint(camps[i].mapID, camps[i].at.x, camps[i].at.y) {
+			t.Errorf("第 %d 個基地的集合點站不了人", i)
+		}
+	}
+	if got := arrive("太小", 6); got != islandCamp {
+		t.Errorf("6 級的去了第 %d 個基地", got)
+	}
+
+	// 分到古魯丁的可以搭船，留在島上的不行
+	b.weaned, b.level, b.exp, b.mapID, b.at = true, 8, 5000, island.mapID, island.at
+	b.give(t, 950, adenaID, 1000, " (1000)")
+	b.camp = 7
+	if trip, ok := b.tripTo(b.base(), squadBand, whyHunt, now); !b.islanded() || !ok || len(trip.legs) == 0 {
+		t.Errorf("分到古魯丁卻去不了：%+v", trip)
+	}
+	b.camp = islandCamp
+	if _, ok := b.tripTo(camps[7].place, squadBand, whyHunt, now); b.islanded() || ok {
+		t.Error("基地在島上，不要自己跑去大陸")
+	}
+}
+
+// 在大陸倒下掉到 10 級時，不要馬上離開隊伍一個人練。
+func TestKeepsSquadAfterLosingLevel(t *testing.T) {
+	b, _ := squadOf(t)
+	now := time.Now()
+	c := b.crew
+	c.posts = map[string]post{
+		"隊長": {mapID: 4, at: rally.at, level: 12, hp: 100, squad: true, when: now},
+		"隊員": {mapID: 4, at: rally.at, level: sailLevel - 1, hp: 100, squad: true, when: now},
+	}
+	c.lodgings = map[string]lodging{"隊長": {0, now}, "隊員": {0, now}}
+	c.squads = map[string]member{"隊員": {"隊長", now}}
+	if got := c.settle("隊員", now); got != 0 || c.squads["隊員"].captain != "隊長" {
+		t.Errorf("掉了一級就去第 %d 個基地，隊伍剩下 %v", got, c.squads)
+	}
+	p := c.posts["隊員"]
+	p.level = sailLevel - 2
+	c.posts["隊員"] = p
+	if got := c.settle("隊員", now); !camps[got].takes(p.level) || len(c.squads) != 0 {
+		t.Errorf("掉到 9 級太危險，應該換到適合的地方，卻去第 %d 個基地", got)
+	}
+}
+
+// 地監給 8 到 12 級的人：滿了由等級低的先走，有空位時已經在外面的 9 級以上會回來。
+func TestComesBackToValleyCave(t *testing.T) {
+	b, _ := squadOf(t)
+	now := time.Now()
+	c := b.crew
+	c.posts, c.members = map[string]post{}, map[string]*companion{}
+	put := func(name string, p post) {
+		p.hp, p.when = 100, now
+		c.members[name], c.posts[name] = b, p
+	}
+	stock := func(passes int32) map[int32]int32 { return map[int32]int32{valleyScrollID: passes} }
+	cave := post{mapID: valleyCave, at: point{32800, 32800}, level: 10, stock: stock(1)}
+	for i := range caveRoom - 1 {
+		put(fmt.Sprintf("地監%02d", i), cave)
+	}
+	away := post{mapID: 4, at: rally.at, level: 9, water: caveWater, stock: stock(cavePasses)}
+	for name, edit := range map[string]func(*post){
+		"才 8 級": func(p *post) { p.level = caveLevel },
+		"卷軸不夠":  func(p *post) { p.stock = stock(cavePasses - 1) },
+		"藥水太少":  func(p *post) { p.water = caveWater - 1 },
+	} {
+		p := away
+		edit(&p)
+		put(name, p)
+		if !c.wean(name, now) {
+			t.Errorf("%s，不應該回地監", name)
+		}
+	}
+	put("回來的", away)
+	put("晚一步", away)
+	if c.wean("回來的", now) || !c.wean("晚一步", now) {
+		t.Error("地監只剩一個位子，應該剛好一個人回去")
+	}
+	if c.wean("回來的", now) {
+		t.Error("還在路上，位子就不見了")
+	}
+
+	put("剛升級", post{mapID: beginnerMap, at: point{32689, 32842}, level: caveLevel, stock: stock(4)})
+	if !c.wean("剛升級", now) || c.wean("地監00", now) {
+		t.Error("地監滿了，應該是還沒進去的 8 級離開")
+	}
+	put("沒卷軸", post{mapID: beginnerMap, at: point{32689, 32842}, level: 9, stock: stock(1)})
+	delete(c.posts, "地監01")
+	if !c.wean("沒卷軸", now) {
+		t.Error("卷軸不夠進地監，不要一直待在地面")
+	}
+	put("快畢業", post{mapID: beginnerMap, at: point{32689, 32842}, level: tutorBelow - 1, stock: stock(0)})
+	if c.wean("快畢業", now) {
+		t.Error("12 級的要等修練場管理員送經驗")
+	}
+}
+
+// 要回地監的先離開原本的隊伍，再用卷軸回去。
+func TestLeavesSquadForValleyCave(t *testing.T) {
+	captain, b := squadOf(t)
+	now := time.Now()
+	c := b.crew
+	c.posts = map[string]post{}
+	for _, m := range []*companion{captain, b} {
+		m.level, m.exp, m.weaned = 9, 9000, true
+		m.report(now)
+	}
+	b.march(now)
+	captain.report(now)
+	b.march(now.Add(3 * time.Second))
+	if b.captain == "" {
+		t.Fatal("一開始應該跟著隊長")
+	}
+	b.give(t, 960, valleyScrollID, cavePasses, fmt.Sprintf(" (%d)", cavePasses))
+	b.give(t, 961, healPotionID, caveWater, fmt.Sprintf(" (%d)", caveWater))
+	b.partyAt = now.Add(5 * time.Second)
+	b.report(now.Add(5 * time.Second))
+	b.march(now.Add(6 * time.Second))
+	if b.captain != "" || b.weaned || b.squadding() || !b.partyAt.IsZero() {
+		t.Errorf("還跟著 %q，沒有離開隊伍", b.captain)
+	}
+	if pkt := b.resupply(now.Add(7 * time.Second)); pkt == nil || used(pkt) != 960 {
+		t.Error("應該用卷軸回隱藏之谷")
+	}
+}
+
 // 新手區太擠時，5 級以上的由等級高的先去說話之島，到 13 級再去大陸。
 func TestCrowdedValleySendsStrongerOnesAway(t *testing.T) {
 	b, _ := squadOf(t)
@@ -153,7 +328,7 @@ func TestCrowdedValleySendsStrongerOnesAway(t *testing.T) {
 	for i := range valleyRoom + 10 {
 		name := fmt.Sprintf("新手%02d", i)
 		c.members[name] = b
-		c.posts[name] = post{mapID: beginnerMap, at: point{32689, 32842}, level: byte(4 + i%5), hp: 100, when: now}
+		c.posts[name] = post{mapID: beginnerMap, at: point{32689, 32842}, level: byte(4 + i%4), hp: 100, when: now}
 	}
 	left := 0
 	for name, p := range c.posts {
@@ -161,8 +336,8 @@ func TestCrowdedValleySendsStrongerOnesAway(t *testing.T) {
 			continue
 		}
 		left++
-		if p.level != 8 {
-			t.Errorf("還有 8 級的，卻讓 %d 級的先走", p.level)
+		if p.level != 7 {
+			t.Errorf("還有 7 級的，卻讓 %d 級的先走", p.level)
 		}
 	}
 	if left != 10 {
@@ -205,8 +380,8 @@ func TestCrowdedValleySendsStrongerOnesAway(t *testing.T) {
 	if !c.wean("流落大陸", now) {
 		t.Error("人已經在大陸，應該去編隊，不是一個人晃")
 	}
-	if got := c.settle("流落大陸", now); got != 0 {
-		t.Errorf("回不去說話之島，卻還是要去第 %d 個基地", got)
+	if got := c.settle("流落大陸", now); camps[got].mapID != 4 || !camps[got].takes(9) {
+		t.Errorf("回不去說話之島，應該去大陸適合 9 級的地方，卻要去第 %d 個基地", got)
 	}
 	p := c.posts["隊長"]
 	p.level = sailLevel

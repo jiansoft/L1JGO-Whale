@@ -80,7 +80,7 @@ func (b *companion) suitable(g gate) bool {
 		return b.nestling() && b.level >= caveLevel && b.potions() >= cavePotions && b.count(valleyScrollID) >= caveScrolls
 	}
 	if b.growing() && b.level < sailLevel && g.mapID == camps[islandCamp].mapID && g.toMap == rally.mapID {
-		return false // 去了大陸就回不到說話之島
+		return b.settled() // 去了大陸就回不到說話之島
 	}
 	return !b.nestling() || g.toMap == beginnerMap || g.toMap == valleyCave
 }

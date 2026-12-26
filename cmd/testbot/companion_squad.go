@@ -402,7 +402,7 @@ func (b *companion) captainPost(now time.Time) (post, bool) {
 func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
 	if now.After(b.nextEnlist) {
 		b.nextEnlist = now.Add(2 * time.Second)
-		captain, changed := "", false
+		captain, changed, teamed := "", false, b.squadding()
 		if b.growing() && b.level < tutorBelow {
 			b.weaned = b.crew.wean(b.charName, now)
 		}
@@ -411,6 +411,8 @@ func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration
 		}
 		if b.squadding() {
 			captain, changed = b.crew.enlist(b.charName, now)
+		} else {
+			changed = teamed // 要回隱藏之谷，不跟大家一起了
 		}
 		if changed && now.Sub(b.partyAt) < partyFresh { // 換了隊長，先離開原本的隊伍
 			b.partyAt = time.Time{}
@@ -445,7 +447,7 @@ func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration
 		pkt, wait = b.idle(now)
 		return pkt, wait, true
 	}
-	if p.mapID == b.mapID && d <= rescueRange {
+	if p.mapID == b.mapID && d <= rescueRange && !b.roundabout() {
 		if pkt, wait, ok := b.walk(p.at, squadNear-1); ok {
 			b.trip = journey{}
 			return pkt, wait, true
