@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"iter"
 	"slices"
 	"time"
 
@@ -15,6 +16,8 @@ import (
 //
 // 創盟要三萬金幣，一個人要存很久。輪到的王族在基地的村莊裡等，大家買完東西以後，把多的錢用交易拿給他。
 // 王族沒有完成 45 級試煉時不能收別的王族，所以有幾個王族就有幾個血盟。
+//
+// 血盟還沒收滿時，盟主輪流去村裡等人：自己的基地沒有人可以收，就去別的基地。還沒有血盟的人聽說村裡有盟主在等，會回去申請。
 
 const (
 	clanCost = 30000
@@ -32,8 +35,13 @@ const (
 	hostFor    = 8 * time.Minute  // 沒有人拿錢來或加入時，在村裡等多久
 	hostRest   = 15 * time.Minute // 沒有等到，先去練功多久
 	hostPeople = 60               // 基地裡每多少人，多一個王族同時在村裡等
+	deskPeople = 8                // 基地裡每多少個還沒有血盟的人，多一個盟主來收
+
+	pledgeFor  = 4 * time.Minute  // 回村裡申請入盟，最多花多久
+	pledgeRest = 10 * time.Minute // 沒有加入成功，先去練功多久
 
 	whyClan = "去村裡等盟員"
+	whyJoin = "去加入血盟"
 )
 
 // 血盟的名稱由前後兩段組成；兩段的個數互質，前 165 個不會重複。
@@ -42,12 +50,18 @@ var (
 	clanTails = []string{"騎士團", "聯盟", "軍團", "王朝", "之翼", "戰隊", "遠征隊", "守護者", "兄弟會", "之刃", "旅團"}
 )
 
+// lateHeads 是後來才加的王族用的前段，個數也和後段互質。
+var lateHeads = []string{"蒼穹", "赤焰", "冰霜", "破曉", "狂風", "落雷", "幻夜"}
+
 // clanName 是第 number 個機器人創的血盟的名稱；tries 是前面幾個名稱已經有人用。
 func (b *companion) clanName(tries int) string {
-	k := b.number / len(companionClasses)
+	k, heads := b.number/len(companionClasses), clanHeads
+	if b.number >= royalAgain {
+		k, heads = (b.number-royalAgain)/clanMost, lateHeads
+	}
 	tail := clanTails[(k+tries)%len(clanTails)]
 	if tries == 0 {
-		return clanHeads[k%len(clanHeads)] + tail
+		return heads[k%len(heads)] + tail
 	}
 	return b.charName + tail
 }
@@ -79,6 +93,11 @@ type clanlife struct {
 	fund       int32 // 上次看的時候有多少錢
 	nextFound  time.Time
 	nameTries  int
+
+	desk       int       // 盟主：去第幾個基地等人加入，從 1 算起；0 是自己的基地
+	flock      int       // 上次看的時候血盟有幾個人
+	pledgeBy   time.Time // 正在村裡等盟主收自己，到這時候為止
+	nextPledge time.Time
 }
 
 // founding 判斷是不是在存錢創立血盟的王族。
@@ -166,30 +185,87 @@ func (c *crew) clanReport() string {
 	return fmt.Sprintf("◎ 血盟 %d／%d 個，%d／%d 隻已加入，最多的有 %d 人", len(size), c.cfg.royals(), total, c.cfg.bots, most)
 }
 
-// clanFull 判斷這個血盟是不是已經收滿了。
-func (c *crew) clanFull(clan string) bool {
+// pledge 是各血盟收人的情況。
+type pledge struct {
+	size     map[string]int   // 血盟 → 人數
+	room     int              // 一個血盟最多收幾個人
+	loose    map[int]int      // 基地 → 還沒有血盟的人數
+	hosts    map[int]int      // 基地 → 在村裡等人加入的盟主有幾個
+	founders map[int][]string // 基地 → 輪到創盟的王族，錢最多的先；人多的基地可以同時有好幾個
+}
+
+// full 判斷這個血盟是不是已經收滿了。
+func (g *pledge) full(clan string) bool { return g.size[clan] >= g.room }
+
+// pledges 是現在各血盟收人的情況。
+func (c *crew) pledges(now time.Time) *pledge {
+	if bd := c.glimpse(); bd != nil {
+		return bd.pledge()
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	size := c.roster()
-	return size[clan] >= c.clanRoom(len(size))
+	return canvass(c.present(), size, c.clanRoom(len(size)), now)
 }
 
-// liegeFor 從附近還收人的盟主裡隨機挑一個。
-func (c *crew) liegeFor(name string, reach int32, snubs map[string]time.Time, now time.Time) string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	me := c.posts[name]
-	var size map[string]int
-	var open []string
-	for who, p := range c.posts {
-		clan := c.clans[who]
-		if p.class != classRoyal || clan == "" || !c.reachable(who, p, now) || p.hunted || p.mapID != me.mapID || p.at.distance(me.at) > reach || now.Before(snubs[who]) {
+// canvass 由大家的近況算出各基地有幾個人在找血盟、幾個盟主在收人。
+func canvass(posts iter.Seq2[string, post], size map[string]int, room int, now time.Time) *pledge {
+	g := &pledge{size: size, room: room, loose: map[int]int{}, hosts: map[int]int{}, founders: map[int][]string{}}
+	people, gold := map[int]int{}, map[string]int32{}
+	for who, p := range posts {
+		if p.hp <= 0 || p.mentor || now.Sub(p.when) >= squadFresh {
 			continue
 		}
-		if size == nil {
-			size = c.roster()
+		if p.desk > 0 && !g.full(p.clan) {
+			g.hosts[p.desk-1]++
 		}
-		if size[clan] < c.clanRoom(len(size)) {
+		if !p.grown {
+			continue
+		}
+		people[p.camp]++
+		switch {
+		case p.founding:
+			g.founders[p.camp] = append(g.founders[p.camp], who)
+			gold[who] = p.stock[adenaID]
+		case p.clan == "" && p.class != classRoyal:
+			g.loose[p.camp]++
+		}
+	}
+	for home, names := range g.founders {
+		slices.SortFunc(names, func(p, q string) int { return cmp.Or(cmp.Compare(gold[q], gold[p]), cmp.Compare(p, q)) })
+		g.founders[home] = names[:min(len(names), 1+people[home]/hostPeople)]
+	}
+	return g
+}
+
+// deskFor 挑一個還缺盟主去收人的基地，自己的 home 優先，再來是缺最多的；都不缺時是 -1。
+func (g *pledge) deskFor(home int, from int16, level byte) int {
+	best, most := -1, 0
+	for i, k := range camps {
+		short := (g.loose[i]+deskPeople-1)/deskPeople - g.hosts[i]
+		if short <= 0 || !k.reaches(from) || k.from >= strongFrom && level < strongFrom {
+			continue
+		}
+		if i == home {
+			return i
+		}
+		if short > most {
+			best, most = i, short
+		}
+	}
+	return best
+}
+
+// liegeFor 從附近還收人、沒有別人正在找他的盟主裡隨機挑一個。
+func (c *crew) liegeFor(name string, reach int32, snubs map[string]time.Time, now time.Time) string {
+	me, _ := c.post(name)
+	g := c.pledges(now)
+	var open []string
+	for who, p := range c.around(place{me.mapID, me.at}, reach) {
+		if p.class != classRoyal || p.clan == "" || p.mentor || p.hunted || p.hp <= 0 || now.Sub(p.when) >= squadFresh || g.full(p.clan) || now.Before(snubs[who]) {
+			continue
+		}
+		if by := c.guest(who, now); by == "" || by == name {
 			open = append(open, who)
 		}
 	}
@@ -202,27 +278,6 @@ func (c *crew) liegeFor(name string, reach int32, snubs map[string]time.Time, no
 // reachable 判斷這個人現在在線上而且醒著。呼叫端要持有 mu。
 func (c *crew) reachable(name string, p post, now time.Time) bool {
 	return c.members[name] != nil && p.hp > 0 && now.Sub(p.when) < squadFresh
-}
-
-// founders 是第 home 個基地裡輪到創盟的王族，錢最多的先；人多的基地可以同時有好幾個。
-func (c *crew) founders(home int, now time.Time) []string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	people := 0
-	var names []string
-	for who, p := range c.posts {
-		if p.camp != home || !p.grown || !c.reachable(who, p, now) {
-			continue
-		}
-		people++
-		if p.founding {
-			names = append(names, who)
-		}
-	}
-	slices.SortFunc(names, func(p, q string) int {
-		return cmp.Or(cmp.Compare(c.posts[q].stock[adenaID], c.posts[p].stock[adenaID]), cmp.Compare(p, q))
-	})
-	return names[:min(len(names), 1+people/hostPeople)]
 }
 
 // visit 是某個人正要去找這個王族。
@@ -356,7 +411,7 @@ func (b *companion) nextVisit(now time.Time) call {
 	if spare < duesLeast {
 		return call{}
 	}
-	for _, to := range b.crew.founders(b.camp, now) {
+	for _, to := range b.crew.pledges(now).founders[b.camp] {
 		p, ok := b.neighbour(to)
 		lack := clanCost - p.stock[adenaID]
 		if ok && lack > 0 && b.crew.guest(to, now) == "" && now.After(b.snubs[to]) {
@@ -364,6 +419,48 @@ func (b *companion) nextVisit(now time.Time) call {
 		}
 	}
 	return call{}
+}
+
+// goPledge 讓還沒有血盟的人在盟主來基地收人時回村裡申請，輪到自己之前在旁邊等；ok 是 false 代表沒有要去。
+func (b *companion) goPledge(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.clan != "" || b.class == classRoyal || b.mentor || !b.squadding() || len(b.attackers(now)) > 0 {
+		if b.trip.why == whyJoin {
+			b.trip = journey{}
+		}
+		b.pledgeBy = time.Time{}
+		return nil, 0, false
+	}
+	if b.pledgeBy.IsZero() {
+		if now.Before(b.nextPledge) {
+			return nil, 0, false
+		}
+		b.nextPledge = now.Add(jitter(callEvery))
+		if b.crew.pledges(now).hosts[b.camp] == 0 {
+			return nil, 0, false
+		}
+		b.pledgeBy, b.nextPledge = now.Add(pledgeFor), now.Add(jitter(pledgeRest))
+	}
+	if b.atBase(townNear) {
+		if b.trip.why == whyJoin {
+			b.trip = journey{}
+		}
+		if pkt, wait, ok := b.visitRoyal(now); ok {
+			return pkt, wait, true
+		}
+		if now.Before(b.pledgeBy) && b.crew.pledges(now).hosts[b.camp] > 0 {
+			pkt, wait = b.idle(now)
+			return pkt, wait, true
+		}
+	} else if now.Before(b.pledgeBy) {
+		if pkt, wait, ok := b.headFor(b.base(), whyJoin, now); ok {
+			return pkt, wait, true
+		}
+	}
+	if b.trip.why == whyJoin {
+		b.trip = journey{}
+	}
+	b.pledgeBy = time.Time{}
+	return nil, 0, false
 }
 
 // neighbour 是同樣在基地村莊裡的隊友。
@@ -424,7 +521,7 @@ func (b *companion) host(now time.Time) (pkt *packet.Writer, wait time.Duration,
 	if !b.hosting {
 		return nil, 0, false
 	}
-	if !b.atBase(townNear) {
+	if !b.deskAt().within(b.mapID, b.at, townNear) {
 		return b.goHost(now)
 	}
 	if b.trip.why == whyClan {
@@ -442,13 +539,14 @@ func (b *companion) host(now time.Time) (pkt *packet.Writer, wait time.Duration,
 
 // review 決定王族現在要不要在村裡等。
 func (b *companion) review(now time.Time) {
+	if b.clan != "" {
+		b.openDesk(now)
+		return
+	}
 	gold := b.count(adenaID)
-	waiting := b.hosting && !b.crew.clanFull(b.clan)
-	if b.clan == "" {
-		waiting = b.founding() && now.After(b.nextHost) && slices.Contains(b.crew.founders(b.camp, now), b.charName)
-		if waiting && (!b.hosting || gold > b.fund) {
-			b.hostBy = now.Add(hostFor)
-		}
+	waiting := b.founding() && now.After(b.nextHost) && slices.Contains(b.crew.pledges(now).founders[b.camp], b.charName)
+	if waiting && (!b.hosting || gold > b.fund) {
+		b.hostBy = now.Add(hostFor)
 	}
 	b.fund = gold
 	if waiting && now.After(b.hostBy) {
@@ -460,23 +558,67 @@ func (b *companion) review(now time.Time) {
 	b.hosting = waiting
 }
 
-// goHost 回基地的村莊去等；走不回去時先不等。
-func (b *companion) goHost(now time.Time) (*packet.Writer, time.Duration, bool) {
-	if b.trip.why != whyClan {
-		if pkt := b.homeward(now); pkt != nil {
-			return pkt, 2 * time.Second, true
+// openDesk 決定盟主現在要不要去村裡等人加入。
+func (b *companion) openDesk(now time.Time) {
+	g := b.crew.pledges(now)
+	if g.full(b.clan) || !b.squadding() || b.sieging || b.auditing() {
+		b.hosting, b.desk = false, 0
+		return
+	}
+	size := g.size[b.clan]
+	if b.hosting {
+		if size > b.flock {
+			b.flock, b.hostBy = size, now.Add(hostFor)
 		}
-		if trip, ok := b.tripTo(b.base(), squadBand, whyClan, now); ok && !b.tooFar(trip, now) {
+		if now.After(b.hostBy) {
+			b.hosting, b.desk, b.nextHost = false, 0, now.Add(hostRest)
+		}
+		return
+	}
+	if now.Before(b.nextHost) {
+		return
+	}
+	if i := g.deskFor(b.camp, b.mapID, b.level); i >= 0 {
+		b.hosting, b.desk, b.flock, b.captain = true, i+1, size, ""
+		b.hostBy = now.Add(2 * hostFor) // 包括過去的時間
+	}
+}
+
+// deskAt 是王族等人的村莊。
+func (b *companion) deskAt() place {
+	if b.desk > 0 {
+		return camps[b.desk-1].place
+	}
+	return b.base()
+}
+
+// goHost 去要等人的村莊；去不了時先不等。
+func (b *companion) goHost(now time.Time) (*packet.Writer, time.Duration, bool) {
+	if pkt, wait, ok := b.headFor(b.deskAt(), whyClan, now); ok {
+		return pkt, wait, true
+	}
+	b.hosting, b.desk, b.nextHost = false, 0, now.Add(hostRest)
+	return nil, 0, false
+}
+
+// headFor 為了 why 去 to 這個村莊；在自己的基地時先用卷軸。ok 是 false 代表去不了。
+func (b *companion) headFor(to place, why string, now time.Time) (*packet.Writer, time.Duration, bool) {
+	if b.trip.why != why {
+		if to == b.base() {
+			if pkt := b.homeward(now); pkt != nil {
+				return pkt, 2 * time.Second, true
+			}
+		}
+		if trip, ok := b.tripTo(to, squadBand, why, now); ok && !b.tooFar(trip, now) {
 			trip.apart = true
 			b.trip = trip
 		}
 	}
-	if b.trip.why == whyClan {
+	if b.trip.why == why {
 		if pkt, wait, ok := b.travel(now); ok {
 			return pkt, wait, true
 		}
 		b.trip = journey{}
 	}
-	b.hosting, b.nextHost = false, now.Add(hostRest)
 	return nil, 0, false
 }

@@ -1,7 +1,9 @@
 package system
 
 import (
+	"bytes"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/l1jgo/server/internal/handler"
@@ -45,11 +47,20 @@ func TestCastleTreasuryAndTax(t *testing.T) {
 		t.Fatalf("不應有金流 盟主=%d 成員=%d", total(leader, world.AdenaItemID), total(member, world.AdenaItemID))
 	}
 
+	drainSkillTestPackets(ls)
 	s.Deposit(ls, leader, castleID, 700)
+	if hasServerMessage(drainSkillTestPackets(ls), 143) {
+		t.Error("存錢時不該說有人給了金幣")
+	}
 	if money, _ := stored(); money != 700 || total(leader, world.AdenaItemID) != 300 {
 		t.Fatalf("存款後 國庫=%d 身上=%d", money, total(leader, world.AdenaItemID))
 	}
 	s.Withdraw(ls, leader, castleID, math.MaxInt32) // 超過國庫只領得到餘額
+	if !slices.ContainsFunc(drainSkillTestPackets(ls), func(pkt []byte) bool {
+		return hasServerMessage([][]byte{pkt}, 143) && bytes.Contains(pkt, []byte("$457\x00$4 (700)\x00"))
+	}) {
+		t.Error("領錢時要說給了多少金幣")
+	}
 	if money, _ := stored(); money != 0 || total(leader, world.AdenaItemID) != 1000 {
 		t.Fatalf("提款後 國庫=%d 身上=%d", money, total(leader, world.AdenaItemID))
 	}

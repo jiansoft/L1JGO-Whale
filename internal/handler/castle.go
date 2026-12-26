@@ -229,7 +229,7 @@ func handleCastleInex(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	if money > 2_000_000_000 {
 		money = 2_000_000_000
 	}
-	sendServerMessageArgs(sess, 309, fmt.Sprintf("%d", money))
+	sendServerMessageArgs(sess, 309, ci.Name, fmt.Sprintf("%d", money)) // %0的精算總額是%1金幣
 }
 
 // handleCastleTax 開啟稅率設定 UI。
@@ -266,6 +266,7 @@ func handleCastleGateRepair(sess *net.Session, player *world.PlayerInfo, deps *D
 		return
 	}
 	if deps.Castle.IsWarNow(ci.CastleID) {
+		sendServerMessage(sess, 991) // 取消城門自動修理的命令
 		return
 	}
 	if deps.Castles != nil {

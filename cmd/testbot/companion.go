@@ -25,8 +25,9 @@ import (
 // ============================================================
 
 const (
-	maxCompanions = 3750
-	royalCrew     = 1000 // 前面這麼多個才有王族；再多的都是盟員，血盟才不會越來越多
+	maxCompanions = 4706
+	royalCrew     = 1000 // 前面這麼多個每七個有一個王族；再多的都是盟員，先把血盟收滿
+	royalAgain    = 3718 // 前面的血盟到這裡剛好收滿，再多的每一盟的人有一個王族
 	// sameIP 是伺服器預設的同一 IP 連線上限。全部用掉時，同一台電腦的玩家自己會連不進去。
 	sameIP    = 20
 	roomyTeam = 15 // 超過這麼多個就提醒連線數不夠用
@@ -139,6 +140,9 @@ func classFor(i int) int {
 	if i < royalCrew {
 		return companionClasses[i%len(companionClasses)]
 	}
+	if i >= royalAgain && (i-royalAgain)%clanMost == 0 {
+		return classRoyal
+	}
 	common := slices.DeleteFunc(slices.Clone(companionClasses), func(class int) bool { return class == classRoyal })
 	return common[(i-royalCrew)%len(common)]
 }
@@ -152,7 +156,7 @@ func (c companionConfig) name(i int) string {
 	}
 	k := i - len(defaultNames)
 	moods := nameMoods
-	for _, more := range [][]string{moreMoods, extraMoods, lateMoods, lastMoods, spareMoods} { // 個數都和動物互質，前「心情×動物」個不會重複
+	for _, more := range [][]string{moreMoods, extraMoods, lateMoods, lastMoods, spareMoods, finalMoods} { // 個數都和動物互質，前「心情×動物」個不會重複
 		most := len(moods) * len(nameAnimals)
 		if k < most {
 			break
@@ -196,6 +200,14 @@ var (
 		"熬湯", "磨豆", "縫衣", "補鞋", "繡花", "編籃", "刻印", "磨墨", "練字", "抄書", "背詩", "吟詩", "說書",
 		"變臉", "演戲", "搭棚", "掛燈", "點燈", "掃雪", "看雪", "看星", "看雲", "聽雨", "聽風", "追風", "追雲",
 		"捕蝶", "摘果", "採菇", "採蜜",
+	}
+	finalMoods = []string{
+		"刷鍋", "擦窗", "拖地", "疊被", "鋪床", "關燈", "開窗", "敲門", "按鈴", "倒茶", "端盤", "擺碗", "夾菜",
+		"盛飯", "淘米", "洗米", "包餃", "炸蝦", "滷蛋", "醃瓜", "釀酒", "榨汁", "削梨", "剝橘", "嚐鮮", "試吃",
+		"外帶", "趕集", "殺價", "擺攤", "收攤", "結帳", "排班", "打卡", "開會", "請假", "補假", "放假", "返鄉",
+		"搭船", "轉車", "靠岸", "拉網", "補網", "餵魚", "餵貓", "遛狗", "牽牛", "趕羊", "騎驢", "養蠶", "採桑",
+		"紡紗", "染布", "裁衣", "納涼", "曬穀", "磨刀", "鑄劍", "拉弓", "舞劍", "舞獅", "划拳", "踢毽", "撈月",
+		"賞花", "聞香",
 	}
 	nameAnimals = []string{
 		"河馬", "松鼠", "柴犬", "橘貓", "水獺", "企鵝", "刺蝟", "兔子", "烏龜", "狐狸", "浣熊", "鸚鵡", "山羊", "熊貓", "海豹",

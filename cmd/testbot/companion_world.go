@@ -69,6 +69,7 @@ type companion struct {
 	class int
 	schooling
 	clanlife
+	steward
 	wardrobe
 	siegework
 	mentor    bool                 // 帶別人練功的人，包括護衛
@@ -453,11 +454,18 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_MESSAGE:
 		b.hear(r.ReadC(), r.ReadS())
 	case packet.S_OPCODE_MESSAGE_CODE:
-		if code, args := r.ReadH(), r.ReadC(); args > 0 {
-			b.hearNotice(code, r.ReadS())
-		} else {
-			b.hearNotice(code, "")
+		code, args := r.ReadH(), make([]string, r.ReadC())
+		for i := range args {
+			args[i] = r.ReadS()
 		}
+		b.onCastleNotice(code, args)
+		b.hearNotice(code, strings.Join(args[:min(len(args), 1)], ""))
+	case packet.S_OPCODE_HYPERTEXT:
+		if r.ReadD() != b.id {
+			b.onPage(r.ReadS())
+		}
+	case packet.S_OPCODE_TAXRATE, packet.S_OPCODE_DRAWAL, packet.S_OPCODE_DEPOSIT:
+		b.onCastleWindow(raw[0], r)
 	case packet.S_OPCODE_POISON: // 後面兩個位元組是綠色與灰色
 		id, green, gray := r.ReadD(), r.ReadC(), r.ReadC()
 		b.poison(id, green+gray != 0)

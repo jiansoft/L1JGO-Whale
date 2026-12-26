@@ -43,6 +43,7 @@ type board struct {
 	harvests, feats    map[place]harvest
 	common, mentorOnly func() func(at place, estimate float64) float64 // 見 proven
 	all                func() map[string]post                          // 見 roll
+	pledge             func() *pledge                                  // 見 pledges
 
 	mu     sync.Mutex
 	buyers map[int]purchase // 基地 → 輪到誰買魔法袋
@@ -105,6 +106,8 @@ func (c *crew) sketch(now time.Time) *board {
 	if n := len(c.spoken); n > 0 {
 		bd.spoken = c.spoken[n-1].at
 	}
+	size := c.roster()
+	room := c.clanRoom(len(size))
 	c.mu.Unlock()
 
 	bd.posts, bd.cells, bd.bands = make(map[string]*poster, len(all)), map[boardKey][]*poster{}, map[string][]string{}
@@ -123,6 +126,7 @@ func (c *crew) sketch(now time.Time) *board {
 	}
 	bd.common = sync.OnceValue(func() func(place, float64) float64 { return trusting(bd.harvests) })
 	bd.mentorOnly = sync.OnceValue(func() func(place, float64) float64 { return trusting(bd.feats) })
+	bd.pledge = sync.OnceValue(func() *pledge { return canvass(bd.everyone(), size, room, now) })
 	bd.all = sync.OnceValue(func() map[string]post { return maps.Collect(bd.everyone()) })
 	return bd
 }

@@ -1,0 +1,272 @@
+package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/l1jgo/server/internal/net/packet"
+)
+
+// ============================================================
+// 城主：不攻城的時候回自己的城，找侍從長看金庫、調稅率、領錢、存錢、修城門，再去城裡的地監看一看。
+// 伺服器沒有照規則回應時會印出來。
+// ============================================================
+
+const (
+	clanScrollID = 40124 // 血盟傳送卷軸：城主血盟的人用了會回到城裡
+
+	auditEvery = 3 * time.Hour
+	auditFirst = 3 * time.Minute  // 上線多久之後才去
+	auditFor   = 12 * time.Minute // 最多花多久，超過就算了
+	choreWait  = 6 * time.Second  // 一件事等多久沒有回應就當作失敗
+	delveFor   = 40 * time.Second // 在地監裡待多久
+
+	delveGold   = 10000  // 進地監的費用
+	drawMost    = 200000 // 一次最多從金庫領多少
+	depositGold = 1000
+
+	msgTreasury, msgGiven, msgGateFixed = 309, 143, 990
+)
+
+// keepStaff 是一座城裡城主會找的人；沒有地監的城 porter 是 0。
+type keepStaff struct {
+	chamberlain int32 // 侍從長
+	porter      int32 // 送人去地監的人
+	action      string
+	dungeon     int16
+}
+
+var keepStaffs = map[int32]keepStaff{
+	1: {70553, 50023, "teleport kentcd", 240},
+	2: {chamberlain: 70822},
+	3: {chamberlain: 70784},
+	4: {70623, 81300, "teleport grtel", 248},
+	5: {70880, 71080, "teleport heine-Cdungeon", 252},
+	6: {chamberlain: 70665},
+	7: {chamberlain: 70721},
+	8: {chamberlain: 81155},
+}
+
+// castleStaff 判斷這是不是城主會找的 NPC。
+func castleStaff(npcID int32) bool {
+	for _, k := range keepStaffs {
+		if npcID == k.chamberlain || npcID == k.porter {
+			return true
+		}
+	}
+	return false
+}
+
+// steward 是城主管理城堡的狀態。
+type steward struct {
+	keep      int32 // 是哪座城的城主；0 代表不是
+	nextAudit time.Time
+	auditBy   time.Time // 正在回城辦事，到這時候為止
+	chore     int       // 辦到 chores 的第幾件
+	askedAt   time.Time // 這一件是什麼時候說的
+	replied   bool      // 伺服器回應了
+	goldAt    int32     // 說的時候身上有多少錢
+	left      bool      // 用過卷軸了
+	delveBy   time.Time // 在地監裡待到什麼時候
+}
+
+// chore 是請侍從長辦的一件事；action 是空的代表點他一下。
+type chore struct {
+	name, action string
+}
+
+var chores = []chore{{name: "和侍從長說話"}, {"查金庫", "inex"}, {"調稅率", "tax"}, {"領錢", "withdrawal"}, {"存錢", "cdeposit"}, {"修城門", "castlegate"}}
+
+// auditing 判斷是不是正在回城辦事。
+func (b *companion) auditing() bool { return !b.auditBy.IsZero() }
+
+// wantsAudit 判斷城主現在該不該準備回城。
+func (b *companion) wantsAudit(now time.Time) bool {
+	return b.keep != 0 && !b.auditing() && !b.nextAudit.IsZero() && now.After(b.nextAudit) && !b.crew.war.raging.Load()
+}
+
+// crowned 記下自己是哪座城的城主；castle 是 0 代表不再是了。
+func (b *companion) crowned(castle int32, now time.Time) {
+	if castle != b.keep {
+		b.nextAudit = now.Add(jitter(auditFirst))
+	}
+	b.keep = castle
+}
+
+// audit 讓城主回城辦事；ok 是 false 代表現在不用。
+func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if !b.auditing() {
+		scroll := b.find(clanScrollID)
+		if scroll == 0 || b.homeScroll() == 0 || !b.wantsAudit(now) || b.mode != modeFree || len(b.attackers(now)) > 0 {
+			return nil, 0, false
+		}
+		b.dropPlans()
+		b.captain, b.hosting, b.desk = "", false, 0
+		b.steward = steward{keep: b.keep, nextAudit: now.Add(auditEvery), auditBy: now.Add(auditFor)}
+		return useItem(scroll), 3 * time.Second, true
+	}
+	if b.keep == 0 || b.crew.war.raging.Load() || now.After(b.auditBy) {
+		b.steward = steward{keep: b.keep, nextAudit: b.nextAudit}
+		return nil, 0, false
+	}
+	if len(b.attackers(now)) > 0 || b.target != 0 {
+		if pkt, wait, ok = b.fight(now); ok {
+			return pkt, wait, true
+		}
+	}
+	staff := keepStaffs[b.keep]
+	switch {
+	case !b.delveBy.IsZero():
+		if b.mapID == staff.dungeon && now.Before(b.delveBy) {
+			pkt, wait = b.idle(now)
+			return pkt, wait, true
+		}
+		return b.leaveKeep(now)
+	case b.left:
+		return b.leaveKeep(now)
+	case b.chore < len(chores):
+		return b.consult(staff.chamberlain, now)
+	case staff.porter == 0:
+		return b.leaveKeep(now)
+	case b.mapID == staff.dungeon:
+		fmt.Printf("♜ %s 進到城裡的地監（地圖 %d）\n", b.charName, b.mapID)
+		b.delveBy = now.Add(delveFor)
+		return nil, thinkEvery, true
+	case !b.askedAt.IsZero() && now.Sub(b.askedAt) < choreWait:
+		return nil, thinkEvery, true
+	case !b.askedAt.IsZero(), b.count(adenaID) < delveGold:
+		if !b.askedAt.IsZero() {
+			fmt.Printf("⚠ %s 付了錢卻進不去城裡的地監\n", b.charName)
+		}
+		return b.leaveKeep(now)
+	}
+	id, pkt, wait := b.callOn(staff.porter, now)
+	if id == 0 {
+		if pkt == nil && wait == 0 {
+			return b.leaveKeep(now)
+		}
+		return pkt, wait, true
+	}
+	b.askedAt = now
+	return npcAction(id, staff.action), 2 * time.Second, true
+}
+
+// callOn 走到 npc 旁邊；到了時 id 是他。三個都是零值代表過不去。
+func (b *companion) callOn(npc int32, now time.Time) (id int32, pkt *packet.Writer, wait time.Duration) {
+	s, ok := b.standNear(npc, now)
+	if !ok {
+		return 0, nil, 0
+	}
+	if id := b.npcNear(s.nameID); id != 0 {
+		return id, nil, 0
+	}
+	if pkt, wait, ok := b.walk(b.whereis(s.nameID, s.at), dealRange-1); ok {
+		return 0, pkt, wait
+	}
+	return 0, nil, 0
+}
+
+// consult 請侍從長依序辦每一件事。
+func (b *companion) consult(npc int32, now time.Time) (*packet.Writer, time.Duration, bool) {
+	c := chores[b.chore]
+	if !b.askedAt.IsZero() {
+		done := b.replied || c.action == "cdeposit" && b.count(adenaID) < b.goldAt || c.action == "withdrawal" && b.count(adenaID) > b.goldAt
+		if !done && now.Sub(b.askedAt) < choreWait {
+			return nil, thinkEvery, true
+		}
+		if !done {
+			fmt.Printf("⚠ %s 請侍從長%s，伺服器沒有回應\n", b.charName, c.name)
+		} else if gold := b.count(adenaID) - b.goldAt; gold != 0 {
+			fmt.Printf("♜ %s %s：身上的錢 %+d\n", b.charName, c.name, gold)
+		} else {
+			fmt.Printf("♜ %s %s：可以\n", b.charName, c.name)
+		}
+		b.chore++
+		b.askedAt = time.Time{}
+		return nil, jitter(time.Second), true
+	}
+	id, pkt, wait := b.callOn(npc, now)
+	switch {
+	case id == 0 && pkt == nil && wait == 0:
+		fmt.Printf("⚠ %s 回到城裡（地圖 %d %v）卻走不到侍從長旁邊\n", b.charName, b.mapID, b.at)
+		b.chore = len(chores)
+		return nil, thinkEvery, true
+	case id == 0:
+		return pkt, wait, true
+	}
+	b.askedAt, b.replied, b.goldAt = now, false, b.count(adenaID)
+	if c.action == "" {
+		return talkTo(id), 2 * time.Second, true
+	}
+	return npcAction(id, c.action), 2 * time.Second, true
+}
+
+// leaveKeep 用卷軸離開城堡或地監，辦事結束。
+func (b *companion) leaveKeep(now time.Time) (*packet.Writer, time.Duration, bool) {
+	scroll := b.homeScroll()
+	if scroll == 0 || b.left {
+		b.steward = steward{keep: b.keep, nextAudit: b.nextAudit}
+		return nil, 0, false
+	}
+	b.left = true
+	b.auditBy = now.Add(5 * time.Second) // 等傳送完成
+	return useItem(scroll), 3 * time.Second, true
+}
+
+// asking 判斷正在等侍從長回應的是不是這件事。
+func (b *companion) asking(action string) bool {
+	return b.auditing() && b.chore < len(chores) && !b.askedAt.IsZero() && chores[b.chore].action == action
+}
+
+// onCastleWindow 回答城堡的視窗：調稅率、領錢與存錢。
+func (b *companion) onCastleWindow(opcode byte, r *packet.Reader) {
+	if r.ReadD() != b.id {
+		return
+	}
+	reply := func(opcode byte, write func(w *packet.Writer)) {
+		w := packet.NewWriterWithOpcode(opcode)
+		w.WriteD(b.id)
+		write(w)
+		b.later(jitter(time.Second), w)
+	}
+	switch {
+	case opcode == packet.S_OPCODE_TAXRATE && b.asking("tax"):
+		low, high := r.ReadC(), r.ReadC()
+		rate := low + byte(time.Now().Unix()%6) // 稅太重大家都買不起東西
+		b.replied = low == 10 && high == 50
+		fmt.Printf("♜ %s 把稅率調成 %d%%\n", b.charName, rate)
+		reply(packet.C_OPCODE_TAX, func(w *packet.Writer) { w.WriteC(rate) })
+	case opcode == packet.S_OPCODE_DRAWAL && b.asking("withdrawal"):
+		if money := min(r.ReadD()/2, drawMost); money > 0 {
+			reply(packet.C_OPCODE_WITHDRAW, func(w *packet.Writer) { w.WriteD(money) })
+		} else {
+			b.replied = true // 金庫沒有錢
+		}
+	case opcode == packet.S_OPCODE_DEPOSIT && b.asking("cdeposit"):
+		if b.count(adenaID) >= depositGold {
+			reply(packet.C_OPCODE_DEPOSIT, func(w *packet.Writer) { w.WriteD(depositGold) })
+		} else {
+			b.replied = true
+		}
+	}
+}
+
+// onCastleNotice 處理侍從長回答的系統訊息。
+func (b *companion) onCastleNotice(code uint16, args []string) {
+	switch {
+	case code == msgTreasury && b.asking("inex"):
+		b.replied = len(args) == 2 && args[0] != "" && args[1] != ""
+		fmt.Printf("♜ %s 查金庫：%v\n", b.charName, args)
+	case code == msgGateFixed && b.asking("castlegate"):
+		b.replied = true
+	}
+}
+
+// onPage 處理對話視窗；城主看到的是可以管理城堡的那一頁，名稱最後是 1。
+func (b *companion) onPage(page string) {
+	if b.asking("") {
+		if b.replied = len(page) > 0 && page[len(page)-1] == '1'; !b.replied {
+			fmt.Printf("⚠ %s 是城主，侍從長卻給了「%s」這一頁\n", b.charName, page)
+		}
+	}
+}
