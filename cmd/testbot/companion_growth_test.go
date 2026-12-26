@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -506,5 +507,54 @@ func TestStrongOnesStillFight(t *testing.T) {
 	b.level = 20
 	if least := b.standard(now); least < 1 {
 		t.Errorf("20 級還是要挑，標準卻只有 %.1f", least)
+	}
+}
+
+func TestDropsExtraConsumablesWhenHeavy(t *testing.T) {
+	b := growingCompanion(t, classElf, 50)
+	b.crew.cfg.goal = 70
+	b.give(t, 900, strongPotionID, 106, " (106)")
+	b.give(t, 902, adenaID, pawnBelow, "") // 夠有錢，強化卷軸留著自己用
+	for _, one := range []struct{ item, have, drop int32 }{
+		{healPotionID, 106, 106}, // 有夠多強力治癒藥水了
+		{strongPotionID, 106, 0},
+		{40088, 63, 53}, // 變形卷軸
+		{weaponScrollID, 12, 0},
+		{40007, 1, 1}, // 烏木魔杖不會用
+	} {
+		b.give(t, 901, one.item, one.have, fmt.Sprintf(" (%d)", one.have))
+		it := b.bag[len(b.bag)-1]
+		b.load = loadNoRegen
+		if n := b.surplus(it); n != one.drop {
+			t.Errorf("太重時，%d 個 %s 應該丟 %d 個，卻是 %d", one.have, it.name, one.drop, n)
+		}
+		b.load = loadComfort
+		if n := b.surplus(it); n != 0 && one.item != 40007 {
+			t.Errorf("還背得動，%s 卻要丟 %d 個", it.name, n)
+		}
+		b.bag = b.bag[:len(b.bag)-1]
+	}
+}
+
+func TestElfGoesToBuyArrows(t *testing.T) {
+	now := time.Now()
+	b := growingCompanion(t, classElf, 50)
+	b.onTerrain(t)
+	b.mode, b.mapID, b.at, b.crew.cfg.goal = modeFree, 4, camps[4].at, 70
+	b.hp, b.maxHP, b.nextFarShop = 1900, 1900, now.Add(time.Hour)
+	b.give(t, 900, 35, 1, " ($9)") // 沒箭時先拿劍
+	b.give(t, 901, 189, 1, "")
+	b.give(t, 902, healPotionID, 100, " (100)")
+	b.give(t, 903, adenaID, 50000, "")
+	m, _, ok := b.planShopping(shopRange, now)
+	if !ok || !sells(m.shop, arrowID) {
+		t.Fatalf("沒有箭了應該去買，卻是 %v %v", ok, m.place)
+	}
+	if n := b.wanted(arrowID, m.shop); n != arrowsMost {
+		t.Errorf("有錢時應該一次買 %d 支，卻是 %d", arrowsMost, n)
+	}
+	b.give(t, 904, arrowID, 500, " (500)")
+	if m, _, ok := b.planShopping(shopRange, now); ok && b.wanted(arrowID, m.shop) != 0 {
+		t.Error("還有五百支箭，不用再買")
 	}
 }

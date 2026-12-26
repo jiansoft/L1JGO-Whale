@@ -30,6 +30,7 @@ const (
 	titleLevel  = 40   // 這一級以上可以替自己設稱號
 	arrowsMost  = 1000 // 太重時最多留幾支箭
 	hastesMost  = 50   // 太重時最多留幾瓶自我加速藥水
+	sundryMost  = 10   // 太重時，其他的藥水與卷軸每種最多留幾個
 
 	worthSelling = 300 // 賣得到這個價錢的先留著，等到了店裡再賣
 
@@ -249,8 +250,10 @@ func (b *companion) useless(it bagItem) bool {
 		switch it.info.ItemType {
 		case "arrow":
 			return b.class != classElf
-		case "light", "food", "material", "gem":
+		case "light", "food", "wand":
 			return true
+		case "material", "gem":
+			return !b.reagent(it.info.ItemID)
 		case "spellbook":
 			return !b.wantsBook(it)
 		}
@@ -306,22 +309,37 @@ func (b *companion) surplus(it bagItem) int32 {
 	if it.info == nil || it.gift || b.load < heavyLoad && !b.squadding() {
 		return 0
 	}
-	if b.load >= loadNoRegen { // 重到不能回血甚至不能攻擊，帶太多的箭和加速藥水也得丟
-		switch {
+	if b.load >= loadNoRegen { // 重到不能回血甚至不能攻擊，帶太多的消耗品也得丟
+		switch power := potionPower(it.name); {
 		case it.info.ItemType == "arrow":
 			return min(it.count, max(b.arrows()-arrowsMost, 0))
 		case it.info.ItemID == hastePotionID:
 			return max(it.count-hastesMost, 0)
+		case power > 0 && b.potionsAbove(power) >= b.stockUpTo(): // 有夠多補得比較快的水，小瓶的只是佔重量
+			return max(it.count, 1)
 		}
 	}
 	if it.info.ItemID == ivoryWaterID && b.load >= loadNoHit { // 剛打開整袋時差一點點太重
 		return min(it.count, 4)
 	}
-	keep, limited := hoard[it.info.ItemID]
-	if !limited {
+	if keep, limited := hoard[it.info.ItemID]; limited {
+		return max(it.count-keep, 0)
+	}
+	sundry := (it.info.ItemType == "potion" || it.info.ItemType == "scroll") && potionPower(it.name) == 0
+	if b.load < loadNoRegen || !sundry || it.info.ItemID == hastePotionID || it.info.ItemID == weaponScrollID || it.info.ItemID == armorScrollID {
 		return 0
 	}
-	return max(it.count-keep, 0)
+	return max(it.count-sundryMost, 0)
+}
+
+// potionsAbove 是一瓶補得比 power 多的治癒藥水總共有幾瓶。
+func (b *companion) potionsAbove(power int32) (total int32) {
+	for _, it := range b.bag {
+		if potionPower(it.name) > power {
+			total += max(it.count, 1)
+		}
+	}
+	return total
 }
 
 // unburden 背太重時丟掉一樣用不到的東西，先丟最重又最不值錢的；不用丟時是 nil。

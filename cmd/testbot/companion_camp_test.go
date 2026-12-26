@@ -426,10 +426,11 @@ func TestCrowdedCampSendsSquadsAway(t *testing.T) {
 // 很強的人去遺忘之島與大洞穴練功，不留在大陸搶別人的怪物。
 func TestStrongOnesTrainElsewhere(t *testing.T) {
 	now := time.Now()
-	b := fighter(t, 60, 1500)
+	b := fighter(t, 60, 2300)
 	b.onTerrain(t)
-	b.ac, b.mr, b.str = -100, 120, 35
+	b.ac, b.mr, b.str, b.bag = -119, 120, 33, nil // 換成末日刀
 	b.give(t, 951, 60, 1, " ($9)")
+	b.bag[0].enchant = 10
 	b.give(t, 950, adenaID, 1000000, " (1000000)")
 	b.crew.cfg.goal = 70
 	c := &crew{members: map[string]*companion{"強": b}, posts: map[string]post{}, lodgings: map[string]lodging{}}
@@ -448,6 +449,18 @@ func TestStrongOnesTrainElsewhere(t *testing.T) {
 	if got := settle(60, cavernMap, cavern.at); got != 10 {
 		t.Errorf("人在大洞穴，卻去第 %d 個基地", got)
 	}
+	fortress := camps[11]
+	if got := settle(60, fortressMap, fortress.at); got != 11 {
+		t.Errorf("人在狄亞得要塞，卻去第 %d 個基地", got)
+	}
+	for i := range cavern.room {
+		who := fmt.Sprint("路人", i)
+		c.members[who], c.lodgings[who] = b, lodging{10, now}
+		c.posts[who] = post{mapID: cavernMap, at: cavern.at, level: 60, when: now}
+	}
+	if got := settle(60, cavernMap, cavern.at); got != 11 {
+		t.Errorf("大洞穴滿了，應該去狄亞得要塞，卻去第 %d 個基地", got)
+	}
 	if got := settle(strongFrom-1, rally.mapID, rally.at); camps[got].from == strongFrom {
 		t.Error("等級不夠也去很強的人練功的地方")
 	}
@@ -461,7 +474,7 @@ func TestStrongOnesTrainElsewhere(t *testing.T) {
 		t.Error("等級不夠也搭傳送去大洞穴")
 	}
 	b.level = 60
-	for _, home := range []camp{island, cavern} {
+	for _, home := range []camp{island, cavern, fortress} {
 		b.mapID, b.at, b.camp = home.mapID, home.at, slices.IndexFunc(camps, func(k camp) bool { return k.place == home.place })
 		if trip, ok := b.huntTrip(true, now); !ok || trip.mapID != home.mapID || len(trip.legs) > 0 {
 			t.Errorf("在地圖 %d 練功卻要去 %+v", home.mapID, trip)
