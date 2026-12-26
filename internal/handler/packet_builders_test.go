@@ -69,7 +69,6 @@ func TestPacketBuilders(t *testing.T) {
 		{"風之枷鎖", 0, d32(p.CharID), func() { SendWindShackle(sess, p.CharID, 16) }},
 		{"新手圖示", 0, nil, func() { SendNoviceIcon(sess, true); SendNoviceIcon(sess, false) }},
 		{"變身清單", 0, d32(p.CharID), func() { sendShowPolyList(sess, p.CharID) }},
-		{"NPC 聊天", 0, d32(9004), func() { SendNpcChatPacket(sess, 9004, "你好") }},
 		{"信件", 0, d32(9005), func() {
 			SendMailContent(sess, 9005, 0, []byte("內容"))
 			SendMailResult(sess, 0, true)
@@ -123,12 +122,18 @@ func TestIdentifyDescriptionByCategory(t *testing.T) {
 		{&data.ItemInfo{Name: "劍", Category: data.CategoryWeapon, DmgSmall: 8, DmgLarge: 12, ItemDescID: 1}, &world.InvItem{Bless: 0, EnchantLvl: 3}},
 		{&data.ItemInfo{Name: "盔甲", Category: data.CategoryArmor, AC: -4, ItemDescID: 2}, &world.InvItem{Bless: 2, EnchantLvl: -1}},
 		{&data.ItemInfo{Name: "藥水", Category: data.CategoryEtcItem, ItemDescID: 3, Weight: 5}, &world.InvItem{Bless: 1, Count: 3}},
+		{&data.ItemInfo{Name: "魔杖", Category: data.CategoryEtcItem, Type: "wand", MaxChargeCount: 15}, &world.InvItem{Bless: 1, Count: 1, ChargeCount: 12}},
+		{&data.ItemInfo{ItemID: HorseHelmet, Name: "軍馬頭盔", Category: data.CategoryArmor}, &world.InvItem{Bless: 1, Count: 1, ChargeCount: 12}},
 	} {
 		sendIdentifyDesc(sess, c.item, c.info)
 		sendItemStatusUpdate(sess, c.item, c.info)
 		pk := sent(sess)
 		if len(pk) != 2 || pk[0][0] != packet.S_OPCODE_IDENTIFYDESC {
 			t.Errorf("%s：送出 %d 個封包", c.info.Name, len(pk))
+			continue
+		}
+		if c.item.ChargeCount > 0 && !bytes.Contains(pk[0], []byte("\x0012\x00")) {
+			t.Errorf("%s 的鑑定結果應寫出剩餘次數：%x", c.info.Name, pk[0])
 		}
 	}
 }

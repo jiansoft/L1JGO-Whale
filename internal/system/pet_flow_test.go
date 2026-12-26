@@ -38,7 +38,7 @@ func (f *petFlow) adopt(t *testing.T, npcID int32) (*world.PetInfo, *world.InvIt
 	t.Helper()
 	collar := give(t, f.deps, f.owner, petCollarNormal, 1)
 	if err := f.deps.PetRepo.Save(context.Background(), &persist.PetRow{
-		ItemObjID: collar.ObjectID, NpcID: npcID, Name: "寵物", Level: 30, HP: 200, MaxHP: 200, MP: 50, MaxMP: 50,
+		ItemObjID: collar.ObjectID, NpcID: npcID, Name: "寵物", Level: 30, HP: 200, MaxHP: 200, MP: 50, MaxMP: 50, Food: world.PetFoodNew,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func (f *petFlow) useCollar(t *testing.T, collar *world.InvItem) {
 func (f *petFlow) give(t *testing.T, pet *world.PetInfo, itemID int32) *world.InvItem {
 	t.Helper()
 	it := give(t, f.deps, f.owner, itemID, 1)
-	f.pets.GiveToPet(f.owner.Session, f.owner, pet, it)
+	f.pets.GiveToPet(f.owner.Session, f.owner, pet, it, 1)
 	f.drain()
 	return it
 }
@@ -221,21 +221,21 @@ func TestPetCommandsItemsAndEvolution(t *testing.T) {
 
 	// 藥水：滿血或已加速時不消耗
 	red := give(t, f.deps, f.owner, 40010, 3)
-	f.pets.GiveToPet(sess, f.owner, pet, red)
+	f.pets.GiveToPet(sess, f.owner, pet, red, 1)
 	pet.HP = 10
-	f.pets.GiveToPet(sess, f.owner, pet, red)
+	f.pets.GiveToPet(sess, f.owner, pet, red, 1)
 	if pet.HP != 30 || total(f.owner, 40010) != 2 {
 		t.Errorf("紅水 HP=%d 剩 %d", pet.HP, total(f.owner, 40010))
 	}
 	pet.HP = pet.MaxHP - 1
-	f.pets.GiveToPet(sess, f.owner, pet, red)
+	f.pets.GiveToPet(sess, f.owner, pet, red, 1)
 	if pet.HP != pet.MaxHP {
 		t.Error("回復不可超過上限")
 	}
 	pet.Statuses = nil
 	green := give(t, f.deps, f.owner, 40013, 2)
-	f.pets.GiveToPet(sess, f.owner, pet, green)
-	f.pets.GiveToPet(sess, f.owner, pet, green)
+	f.pets.GiveToPet(sess, f.owner, pet, green, 1)
+	f.pets.GiveToPet(sess, f.owner, pet, green, 1)
 	if pet.SpeedState() != world.NpcSpeedHaste || total(f.owner, 40013) != 1 {
 		t.Errorf("綠水 速度=%d 剩 %d", pet.SpeedState(), total(f.owner, 40013))
 	}
@@ -256,8 +256,8 @@ func TestPetCommandsItemsAndEvolution(t *testing.T) {
 	}
 	exp := pet.Exp
 	f.pets.PetDie(pet)
-	if !pet.Dead || pet.HP != 0 || pet.Exp != exp-exp/20 {
-		t.Error("死亡應扣 5% 經驗")
+	if !pet.Dead || pet.HP != 0 || pet.Exp != exp {
+		t.Error("死亡不扣經驗")
 	}
 
 	// 重新召喚後進化

@@ -213,7 +213,7 @@ func TestMonsterStopsAfterCompanionDies(t *testing.T) {
 	pet.HP, pet.Exp = 1, 1000
 	hp := p.HP
 	strikeUntil(t, func() { f.act(1) }, func() bool { return pet.Dead })
-	if pet.HP != 0 || pet.Exp >= 1000 {
+	if pet.HP != 0 || pet.Exp != 1000 { // 倒下不扣經驗
 		t.Errorf("寵物死亡：HP=%d 經驗=%d", pet.HP, pet.Exp)
 	}
 	f.act(20)

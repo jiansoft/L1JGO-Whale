@@ -53,7 +53,7 @@ func restoreRequest(items map[int32]itemTemplate, lost lostItem) (warehouseAdd, 
 	}
 	return warehouseAdd{
 		Type: whPersonal, ItemID: t.ItemID, Count: int32(lost.Count), Enchant: lost.Enchant,
-		Bless: t.Bless, Charge: t.MaxChargeCount, Stackable: stackable(t),
+		Bless: t.Bless, Charge: t.fullCharge(), Stackable: stackable(t),
 	}, ""
 }
 

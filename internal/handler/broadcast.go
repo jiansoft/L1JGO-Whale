@@ -724,15 +724,6 @@ func SendEffectOnPlayer(sess *net.Session, charID int32, gfxID int32) {
 	sess.Send(w.Bytes())
 }
 
-// SendNpcChatPacket 發送 NPC 對話封包（S_SAY opcode 81）。供 system 套件使用。
-func SendNpcChatPacket(sess *net.Session, npcID int32, msg string) {
-	w := packet.NewWriterWithOpcode(packet.S_OPCODE_SAY)
-	w.WriteD(npcID)
-	w.WriteC(0x02) // type: NPC say
-	w.WriteS(msg)
-	sess.Send(w.Bytes())
-}
-
 // BuildSceneLineFromNpc 建構劇本浮空對白封包（NPC 發話）。
 // 走 S_OPCODE_NPCSHOUT(161) type 0（一般浮空文字）— 客戶端會在指定 objID
 // 物件頭頂顯示文字，**不會**進入聊天歷史。供 DungeonSceneSystem 廣播。

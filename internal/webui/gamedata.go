@@ -67,6 +67,17 @@ type itemTemplate struct {
 	Category        string `yaml:"-"`           // weapon / armor / etc
 }
 
+// horseHelmet 是軍馬頭盔，新的固定可以戴 50 次，道具資料裡沒有寫。
+const horseHelmet int32 = 20383
+
+// fullCharge 是新道具能用幾次。
+func (t itemTemplate) fullCharge() int16 {
+	if t.ItemID == horseHelmet {
+		return 50
+	}
+	return t.MaxChargeCount
+}
+
 type gameData struct {
 	items  map[int32]itemTemplate
 	skills map[int32]string

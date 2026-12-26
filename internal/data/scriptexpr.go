@@ -27,6 +27,7 @@ var scriptVarNames = map[string]bool{
 	"busy":           false, // NPC 休息中（見 NpcScript.Busy）
 	"quest":          true,  // 任務步驟
 	"item":           true,  // 持有數量（含裝備中）
+	"charge":         true,  // 道具剩下的使用次數
 	"equipped":       true,  // 是否裝備該道具
 	"castle":         true,  // 血盟是否擁有該城堡
 	"players_on_map": true,  // 地圖上的玩家數

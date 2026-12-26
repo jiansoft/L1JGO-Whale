@@ -169,7 +169,7 @@ func TestPetHealPotionBroadcastsOnlySameShowLikeJava(t *testing.T) {
 		Log:      zap.NewNop(),
 	})
 
-	sys.GiveToPet(player.Session, player, pet, item)
+	sys.GiveToPet(player.Session, player, pet, item, 1)
 
 	if !hasSkillEffectPacket(drainSkillTestPackets(sameShow.Session), pet.ID, 189) {
 		t.Fatal("same ShowID viewer should receive pet heal potion effect like yiwei broadcastPacketAll")
@@ -230,7 +230,7 @@ func TestPetHastePotionBroadcastsOnlySameShowLikeJava(t *testing.T) {
 		Log:      zap.NewNop(),
 	})
 
-	sys.GiveToPet(player.Session, player, pet, item)
+	sys.GiveToPet(player.Session, player, pet, item, 1)
 
 	samePackets := drainSkillTestPackets(sameShow.Session)
 	if !hasVisualShowIDPacket(samePackets, packet.S_OPCODE_SPEED, pet.ID) {

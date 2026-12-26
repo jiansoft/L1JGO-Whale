@@ -174,8 +174,13 @@ func (s *ItemGroundSystem) DropItem(sess *net.Session, player *world.PlayerInfo,
 	} else if enchantLvl < 0 {
 		displayName = fmt.Sprintf("%d %s", enchantLvl, displayName)
 	}
-	if count > 1 {
+	switch {
+	case count > 1:
 		displayName = fmt.Sprintf("%s (%d)", displayName, count)
+	case itemID == handler.HorseHelmet && item.Identified:
+		displayName = fmt.Sprintf("%s [%d]", displayName, item.ChargeCount)
+	case handler.ShowsCharge(item, itemInfo) && item.ChargeCount != 0:
+		displayName = fmt.Sprintf("%s (%d)", displayName, item.ChargeCount)
 	}
 
 	// 在玩家位置建立地面物品

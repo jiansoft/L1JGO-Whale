@@ -4371,7 +4371,7 @@ scripts:
           - html: {id: ''}
   - npc_ids: [80105] # 亞丁騎兵團團員
     name: c
-    when: royal && item(20383) >= 1
+    when: royal && item(20383) >= 1 && charge(20383) != 50
     take: [{item_id: 40308, amount: 100000}]
     charge: {item_id: 20383, amount: 50}
     html: {id: ''}

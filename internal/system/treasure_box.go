@@ -43,7 +43,7 @@ func (s *ItemUseSystem) OpenTreasureBox(sess *net.Session, player *world.PlayerI
 			s.ConsumeBoxItem(sess, player, item)
 			break
 		}
-		handler.SendItemCountUpdate(sess, item)
+		sendItemNameUpdate(sess, item, info)
 	}
 	if info.DelayEffect > 0 {
 		item.LastUsedAt = now

@@ -138,6 +138,7 @@ func (s *PetSystem) summonPet(sess *net.Session, player *world.PlayerInfo, invIt
 		MaxMP:       maxMP,
 		Exp:         petRow.Exp,
 		Lawful:      petRow.Lawful,
+		Food:        petRow.Food,
 		X:           spawnX,
 		Y:           spawnY,
 		MapID:       player.MapID,
@@ -146,6 +147,7 @@ func (s *PetSystem) summonPet(sess *net.Session, player *world.PlayerInfo, invIt
 		Status:      world.PetStatusRest,
 	}
 	pet.UseTemplate(tmpl, s.deps.SprTable)
+	pet.StartHunger()
 
 	// 註冊到世界
 	ws.AddPet(pet)
@@ -163,10 +165,7 @@ func (s *PetSystem) summonPet(sess *net.Session, player *world.PlayerInfo, invIt
 
 	// 廣播寵物等級訊息
 	if petType != nil {
-		msgID := petType.LevelUpMsgID(int(pet.Level))
-		if msgID > 0 {
-			broadcastNpcChat(ws, pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID, fmt.Sprintf("$%d", msgID))
-		}
+		petSay(ws, pet, petType.LevelUpMsgID(int(pet.Level)))
 	}
 	return true
 }
@@ -260,16 +259,28 @@ func (s *PetSystem) petNameTaken(name string) (taken bool) {
 
 // changePetStatus 變更寵物 AI 狀態（含等級檢查）。
 func (s *PetSystem) changePetStatus(player *world.PlayerInfo, pet *world.PetInfo, newStatus world.PetStatus) bool {
-	if player.Level < pet.Level {
-		petType := s.deps.PetTypes.Get(pet.NpcID)
-		if petType != nil && petType.DefyMsgID > 0 {
-			broadcastNpcChat(s.deps.World, pet.ID, pet.X, pet.Y, pet.MapID, pet.ShowID,
-				fmt.Sprintf("$%d", petType.DefyMsgID))
-		}
+	if player.Level < pet.Level || pet.Food <= 0 {
+		petDefies(s.deps, pet)
 		return false
 	}
 	pet.Status = newStatus
 	return true
+}
+
+// petDefies 讓寵物說牠不想聽話：太餓，或等級比主人高。
+func petDefies(deps *handler.Deps, pet *world.PetInfo) {
+	if petType := deps.PetTypes.Get(pet.NpcID); petType != nil {
+		petSay(deps.World, pet, petType.DefyMsgID)
+	}
+}
+
+// petRow 是寵物存檔的內容。
+func petRow(pet *world.PetInfo) *persist.PetRow {
+	return &persist.PetRow{
+		ItemObjID: pet.ItemObjID, ObjID: pet.ID, NpcID: pet.NpcID, Name: pet.Name, Level: pet.Level,
+		HP: pet.HP, MaxHP: pet.MaxHP, MP: pet.MP, MaxMP: pet.MaxMP,
+		Exp: pet.Exp, Lawful: pet.Lawful, Food: pet.Food,
+	}
 }
 
 // DismissPet 解放寵物（轉為野生 NPC、刪除 DB、移除項圈）。
@@ -327,19 +338,7 @@ func (s *PetSystem) CollectPet(pet *world.PetInfo, player *world.PlayerInfo) {
 	// 儲存到 DB
 	if s.deps.PetRepo != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		s.deps.PetRepo.Save(ctx, &persist.PetRow{
-			ItemObjID: pet.ItemObjID,
-			ObjID:     pet.ID,
-			NpcID:     pet.NpcID,
-			Name:      pet.Name,
-			Level:     pet.Level,
-			HP:        pet.HP,
-			MaxHP:     pet.MaxHP,
-			MP:        pet.MP,
-			MaxMP:     pet.MaxMP,
-			Exp:       pet.Exp,
-			Lawful:    pet.Lawful,
-		})
+		s.deps.PetRepo.Save(ctx, petRow(pet))
 		cancel()
 	}
 
@@ -356,7 +355,7 @@ func (s *PetSystem) CollectPet(pet *world.PetInfo, player *world.PlayerInfo) {
 	handler.SendPetCtrlMenu(player.Session, pet, false)
 }
 
-// PetDie 處理寵物死亡：-5% 經驗懲罰、死亡動畫、釋放格子。
+// PetDie 處理寵物死亡：死亡動畫、釋放格子；不扣經驗。
 func (s *PetSystem) PetDie(pet *world.PetInfo) {
 	ws := s.deps.World
 
@@ -365,12 +364,6 @@ func (s *PetSystem) PetDie(pet *world.PetInfo) {
 	pet.AggroTarget = 0
 	pet.Statuses, pet.WeaponBroken = nil, false
 
-	// -5% 經驗懲罰
-	penalty := pet.Exp / 20
-	pet.Exp -= penalty
-	if pet.Exp < 0 {
-		pet.Exp = 0
-	}
 	pet.Dirty = true
 
 	// 釋放格子（死亡寵物不阻擋移動）
@@ -482,12 +475,13 @@ func (s *PetSystem) collectPetItems(sess *net.Session, player *world.PlayerInfo,
 	handler.SendPetInventory(sess, pet)
 }
 
-// broadcastNpcChat 向附近玩家廣播 NPC 對話。
-func broadcastNpcChat(ws *world.State, npcID int32, x, y int32, mapID int16, showID int32, msg string) {
-	nearby := companionViewersAt(ws, x, y, mapID, showID)
-	for _, viewer := range nearby {
-		handler.SendNpcChatPacket(viewer.Session, npcID, msg)
+// petSay 讓寵物在頭上說一句話（msgID 是客戶端的字串編號，0 = 沒有話要說）。
+func petSay(ws *world.State, pet *world.PetInfo, msgID int) {
+	if msgID <= 0 {
+		return
 	}
+	pkt := handler.BuildSceneLineFromNpc(pet.ID, pet.Name, fmt.Sprintf("$%d", msgID))
+	handler.BroadcastToPlayers(companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID), pkt)
 }
 
 // ========================================================================
@@ -496,8 +490,8 @@ func broadcastNpcChat(ws *world.State, npcID int32, x, y int32, mapID int16, sho
 
 // GiveToPet 處理給予寵物物品。
 // Java 流程：tradeItem → onGetItem（藥水自動使用 / 消化計時器）→ 進化 / 裝備。
-// Go 簡化：消耗玩家物品 → 對應效果（進化 > 裝備 > 治療藥水 > 加速藥水 > 一般物品消化）。
-func (s *PetSystem) GiveToPet(sess *net.Session, player *world.PlayerInfo, pet *world.PetInfo, invItem *world.InvItem) {
+// Go 簡化：消耗玩家物品 → 對應效果（進化 > 裝備 > 治療藥水 > 加速藥水 > 食物 > 一般物品消化）。
+func (s *PetSystem) GiveToPet(sess *net.Session, player *world.PlayerInfo, pet *world.PetInfo, invItem *world.InvItem, count int32) {
 	petType := s.deps.PetTypes.Get(pet.NpcID)
 	if petType == nil {
 		return
@@ -573,11 +567,22 @@ func (s *PetSystem) GiveToPet(sess *net.Session, player *world.PlayerInfo, pet *
 		return
 	}
 
-	// 一般物品（食物等）— 消耗（寵物吃掉）。
+	// 食物 — 只吃到飽，吃不下的留在主人身上（Java: C_GiveItem.eatFood，營養度的十分之一）
+	if info := s.deps.Items.Get(invItem.ItemID); info != nil && info.Type == petFoodType {
+		if eaten := pet.Eat(int16(info.FoodVolume/10), count); eaten > 0 {
+			consumePlayerItem(sess, player, invItem, eaten)
+		}
+		return
+	}
+
+	// 其他物品 — 消耗（寵物吃掉）。
 	// Java: 物品轉移到寵物背包後由 digestItem 計時器自動消化。
 	// Go 簡化：直接從玩家背包消耗，不需要轉移到寵物背包。
 	consumePlayerItem(sess, player, invItem, 1)
 }
+
+// petFoodType 是食物的道具種類。
+const petFoodType = "food"
 
 // petHealPotion 治療藥水效果定義（Java: L1NpcInstance.useItem USEITEM_HEAL）。
 type petHealPotion struct {
@@ -637,8 +642,8 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 		return
 	}
 
-	// Java: NPC 血量必須低於 1/3 才能馴服
-	if npc.HP > npc.MaxHP/3 {
+	// 血量要低於 1/3；這三種怪物復活過就不能再馴服（Java: isTamePet）
+	if npc.HP >= npc.MaxHP/3 || npc.Resurrected && (npc.NpcID == 45313 || npc.NpcID == 45044 || npc.NpcID == 45711) {
 		handler.SendServerMessage(sess, 324)
 		return
 	}
@@ -651,17 +656,8 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 		}
 	}
 
-	// CHA 檢查（Java: C_GiveItem.tamePet 第 279-297 行）
-	charisma := s.petCharisma(player)
-
-	// Java: 特殊寵物 divisor=12（需要雙倍 CHA），一般寵物 divisor=6
-	divisor := 6
-	if npc.NpcID == 45313 || npc.NpcID == 45710 || // 虎男、真虎男
-		npc.NpcID == 45711 || npc.NpcID == 45712 { // 高麗幼犬、高麗犬
-		divisor = 12
-	}
-
-	if charisma/divisor <= 0 {
+	// 魅力檢查：每隻寵物都占 6 點
+	if s.petCharisma(player) < 6 {
 		handler.SendServerMessage(sess, 489) // 你無法一次控制那麼多寵物
 		return
 	}
@@ -702,12 +698,13 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 			NpcID:     npc.NpcID,
 			Name:      petName,
 			Level:     npc.Level,
-			HP:        npc.MaxHP,
+			HP:        npc.HP,
 			MaxHP:     npc.MaxHP,
-			MP:        npc.MaxMP,
+			MP:        npc.MP,
 			MaxMP:     npc.MaxMP,
 			Exp:       750, // Java 預設馴服初始經驗
 			Lawful:    0,
+			Food:      world.PetFoodNew,
 		})
 		cancel()
 	}
@@ -721,12 +718,13 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 		ItemObjID:   collarInfo.ObjectID,
 		Name:        petName,
 		Level:       npc.Level,
-		HP:          npc.MaxHP,
+		HP:          npc.HP,
 		MaxHP:       npc.MaxHP,
-		MP:          npc.MaxMP,
+		MP:          npc.MP,
 		MaxMP:       npc.MaxMP,
 		Exp:         750,
 		Lawful:      0,
+		Food:        world.PetFoodNew,
 		X:           spawnX,
 		Y:           spawnY,
 		MapID:       player.MapID,
@@ -735,6 +733,7 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 		Status:      world.PetStatusRest,
 	}
 	pet.UseTemplate(tmpl, s.deps.SprTable)
+	pet.StartHunger()
 
 	// 註冊到世界
 	ws.AddPet(pet)
@@ -853,23 +852,13 @@ func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *
 		pet.Name = newTmpl.Name
 	}
 	pet.UseTemplate(newTmpl, s.deps.SprTable)
+	pet.StartHunger()
 	pet.Dirty = true
 
 	// 儲存新 DB 記錄
 	if s.deps.PetRepo != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		s.deps.PetRepo.Save(ctx, &persist.PetRow{
-			ItemObjID: newCollar.ObjectID,
-			NpcID:     pet.NpcID,
-			Name:      pet.Name,
-			Level:     pet.Level,
-			HP:        pet.HP,
-			MaxHP:     pet.MaxHP,
-			MP:        pet.MP,
-			MaxMP:     pet.MaxMP,
-			Exp:       pet.Exp,
-			Lawful:    pet.Lawful,
-		})
+		s.deps.PetRepo.Save(ctx, petRow(pet))
 		cancel()
 	}
 
@@ -1107,7 +1096,7 @@ func buyPet(deps *handler.Deps, sess *net.Session, player *world.PlayerInfo, npc
 		err := deps.PetRepo.Save(ctx, &persist.PetRow{
 			ItemObjID: collar.ObjectID, NpcID: npcID, Name: petType.Name, Level: level,
 			HP: int32(hp), MaxHP: int32(hp), MP: int32(mp), MaxMP: int32(mp),
-			Exp: int32(deps.Scripting.ExpForLevel(int(level))),
+			Exp: int32(deps.Scripting.ExpForLevel(int(level))), Food: world.PetFoodNew,
 		})
 		if err != nil {
 			deps.Log.Error("寵物資料寫入失敗", zap.Int32("charID", player.CharID), zap.Error(err))

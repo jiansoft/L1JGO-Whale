@@ -76,7 +76,7 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 
 	resetNpcStatus(npc) // 要在套用模板之前，否則弱化屬性會還原到新的抗性上
 	npc.ManaDrained = 0
-	npc.Dead = false
+	npc.Dead, npc.Resurrected = false, false
 	npc.HP = npc.MaxHP
 	npc.MP = npc.MaxMP
 	if s.deps != nil && s.deps.Npcs != nil {

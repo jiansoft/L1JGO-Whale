@@ -36,6 +36,11 @@ func (r *scriptRun) ScriptValue(name string, arg int32) int64 {
 		return int64(p.QuestStep(arg))
 	case "item":
 		return int64(countHeld(p.Inv, arg))
+	case "charge": // 道具剩下幾次
+		if it := p.Inv.FindByItemID(arg); it != nil {
+			return int64(it.ChargeCount)
+		}
+		return 0
 	case "equipped":
 		return flag(countHeld(p.Inv, arg) > countUnequippedByID(p.Inv, arg))
 	case "hometown":

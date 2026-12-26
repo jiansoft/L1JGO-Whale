@@ -301,7 +301,7 @@ type PetLifecycleManager interface {
 	OpenPetList(sess *net.Session, player *world.PlayerInfo, npcObjID int32)
 	// WithdrawPets 領出指定項圈的寵物並收費（寵物保管所）。
 	WithdrawPets(sess *net.Session, player *world.PlayerInfo, collarIDs []int32)
-	// PetDie 處理寵物死亡（經驗懲罰、動畫）。
+	// PetDie 處理寵物死亡。
 	PetDie(pet *world.PetInfo)
 	// AddPetExp 增加寵物經驗值並處理升級。
 	AddPetExp(pet *world.PetInfo, expGain int32)
@@ -309,8 +309,8 @@ type PetLifecycleManager interface {
 	PetExpPercent(pet *world.PetInfo) int
 	// CalcUsedPetCost 計算玩家已使用的寵物/召喚獸 CHA 消耗。
 	CalcUsedPetCost(charID int32) int
-	// GiveToPet 處理給予寵物物品（裝備/進化）。
-	GiveToPet(sess *net.Session, player *world.PlayerInfo, pet *world.PetInfo, invItem *world.InvItem)
+	// GiveToPet 處理給予寵物物品（裝備、進化、藥水、食物）；count 是要給幾個。
+	GiveToPet(sess *net.Session, player *world.PlayerInfo, pet *world.PetInfo, invItem *world.InvItem, count int32)
 	// TameNpc 處理馴服野生 NPC 為寵物。
 	TameNpc(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo)
 	// UsePetItem 處理寵物裝備穿脫。

@@ -244,6 +244,7 @@ func (s *PetMatchSystem) withdrawPet(sess *net.Session, player *world.PlayerInfo
 		MaxMP:       maxMP,
 		Exp:         petRow.Exp,
 		Lawful:      petRow.Lawful,
+		Food:        petRow.Food,
 		X:           player.X + int32(world.RandInt(3)) - 1,
 		Y:           player.Y + int32(world.RandInt(3)) - 1,
 		MapID:       player.MapID,

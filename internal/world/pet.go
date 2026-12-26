@@ -88,6 +88,8 @@ type PetInfo struct {
 	MaxMP       int32
 	Exp         int32
 	Lawful      int32
+	Food        int16 // 飽食度 0～100；0 的時候只會休息，不聽命令
+	FoodTimer   int   // 幾個 tick 之後又餓一點；0 = 沒有在計時
 
 	// Appearance (from NPC template)
 	GfxID  int32
@@ -149,6 +151,41 @@ type PetInfo struct {
 
 	Dead  bool
 	Dirty bool // needs persistence
+}
+
+const (
+	PetFoodNew  = 50  // 剛馴服、剛買來的寵物的飽食度
+	PetFoodFull = 100 // 吃到這裡就吃不下了
+
+	petFoodStart = 5    // 領出來 1 秒後開始餓
+	petFoodEvery = 1000 // 每 200 秒餓一次
+	petFoodStep  = 2
+)
+
+// StartHunger 讓寵物從現在開始計算飽食度（l1j-tw L1PetInstance.startFoodTimer）。
+func (p *PetInfo) StartHunger() { p.FoodTimer = petFoodStart }
+
+// TickHunger 每個 tick 呼叫一次，回報是不是剛好餓到不聽話；飽食度是 0 時，每次到時間都會回報。
+func (p *PetInfo) TickHunger() bool {
+	if p.FoodTimer == 0 {
+		return false
+	}
+	if p.FoodTimer--; p.FoodTimer > 0 {
+		return false
+	}
+	p.FoodTimer = petFoodEvery
+	p.Food = max(p.Food-petFoodStep, 0)
+	p.Dirty = true
+	return p.Food == 0
+}
+
+// Eat 餵寵物，最多吃 count 個營養是 nutrition 的食物，吃飽就停；回傳實際吃了幾個。
+func (p *PetInfo) Eat(nutrition int16, count int32) (eaten int32) {
+	for ; nutrition > 0 && eaten < count && p.Food < PetFoodFull; eaten++ {
+		p.Food = min(p.Food+nutrition, PetFoodFull)
+	}
+	p.Dirty = p.Dirty || eaten > 0
+	return eaten
 }
 
 // --- State pet management ---

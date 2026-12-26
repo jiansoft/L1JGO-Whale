@@ -135,8 +135,8 @@ func applyItemTemplate(item *world.InvItem, info *data.ItemInfo) {
 		return
 	}
 	item.UseType = info.UseTypeID
-	if info.MaxChargeCount > 0 && item.ChargeCount == 0 {
-		item.ChargeCount = int16(info.MaxChargeCount)
+	if item.ChargeCount == 0 {
+		item.ChargeCount = handler.FreshCharge(info)
 	}
 }
 

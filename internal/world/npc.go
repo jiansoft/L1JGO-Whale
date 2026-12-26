@@ -105,6 +105,7 @@ type NpcInfo struct {
 	EraseImmune       bool // 緩速、魔力奪取、地面障礙、風之枷鎖無效
 	Hard              bool
 	CantResurrect     bool
+	Resurrected       bool // 這次出生之後被復活過
 	Agro              bool // true = aggressive, attacks players on sight
 	Family            string
 	AgroFamily        int16

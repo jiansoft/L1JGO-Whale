@@ -181,7 +181,7 @@ func (s *SkillSystem) resurrectNpcWithHP(npc *world.NpcInfo, hp int32) bool {
 	if hp <= 0 {
 		hp = 1
 	}
-	npc.Dead = false
+	npc.Dead, npc.Resurrected = false, true
 	npc.HP = hp
 	npc.DeleteTimer = 0
 	npc.RespawnTimer = 0

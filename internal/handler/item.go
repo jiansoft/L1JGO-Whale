@@ -254,6 +254,25 @@ func sendItemNameUpdate(sess *net.Session, item *world.InvItem, itemInfo *data.I
 	sess.Send(w.Bytes())
 }
 
+// HorseHelmet 是軍馬頭盔，戴上就騎著馬，每戴一次少一次使用次數。
+const HorseHelmet int32 = 20383
+
+// FreshCharge 是新產生的道具能用幾次；幾種魔杖隨機少 0～4 次（Java: L1Inventory.storeItem）。
+func FreshCharge(info *data.ItemInfo) int16 {
+	switch info.ItemID {
+	case 40006, 40007, 40008, 140006, 140008, 41401:
+		return int16(max(info.MaxChargeCount-world.RandInt(5), 0))
+	case HorseHelmet:
+		return 50
+	}
+	return int16(info.MaxChargeCount)
+}
+
+// ShowsCharge 回報名稱後面要不要顯示剩餘次數：鑑定過、有使用次數的道具（Java: L1ItemInstance.getNumberedName）。
+func ShowsCharge(item *world.InvItem, info *data.ItemInfo) bool {
+	return item.Identified && info != nil && (info.MaxChargeCount > 0 || info.ItemID == HorseHelmet)
+}
+
 // buildViewName constructs the display name (matches Java getViewName).
 func buildViewName(item *world.InvItem, itemInfo *data.ItemInfo) string {
 	name := item.Name
@@ -261,6 +280,9 @@ func buildViewName(item *world.InvItem, itemInfo *data.ItemInfo) string {
 		name = fmt.Sprintf("+%d %s", item.EnchantLvl, name)
 	} else if item.EnchantLvl < 0 {
 		name = fmt.Sprintf("%d %s", item.EnchantLvl, name)
+	}
+	if ShowsCharge(item, itemInfo) {
+		name += fmt.Sprintf(" (%d)", item.ChargeCount)
 	}
 	// Stack count suffix (Java: getNumberedName — applies to ALL stackable items)
 	if item.Count > 1 {
@@ -296,12 +318,28 @@ func broadcastVisualUpdate(sess *net.Session, player *world.PlayerInfo, deps *De
 
 // sendCharVisualUpdate sends S_CHANGE_DESC (opcode 119).
 func sendCharVisualUpdate(viewer *net.Session, player *world.PlayerInfo) {
+	viewer.Send(BuildVisualUpdate(player.CharID, player.CurrentWeapon))
+}
+
+// BuildVisualUpdate 是更新角色姿勢的封包，pose 通常是武器外觀（Java: S_CharVisualUpdate）。
+func BuildVisualUpdate(charID int32, pose byte) []byte {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHANGE_DESC)
-	w.WriteD(player.CharID)
-	w.WriteC(player.CurrentWeapon)
+	w.WriteD(charID)
+	w.WriteC(pose)
 	w.WriteC(0xff)
 	w.WriteC(0xff)
-	viewer.Send(w.Bytes())
+	return w.Bytes()
+}
+
+// SendShopShape 告訴擺攤的人自己現在的外型（Java: S_SkillIconGFX(int)）。
+func SendShopShape(sess *net.Session, gfx int32) {
+	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
+	w.WriteC(0xa0)
+	w.WriteC(1)
+	w.WriteH(0)
+	w.WriteC(2)
+	w.WriteH(uint16(gfx))
+	sess.Send(w.Bytes())
 }
 
 // ---------- Use EtcItem (thin dispatcher) ----------
@@ -576,8 +614,16 @@ func sendIdentifyDesc(sess *net.Session, item *world.InvItem, info *data.ItemInf
 		name = "$228 " + name // 呪われた (Cursed)
 	}
 
-	switch info.Category {
-	case data.CategoryWeapon:
+	switch {
+	case info.ItemID == HorseHelmet || info.Category == data.CategoryEtcItem && info.Type == "wand":
+		// Format 137: 名稱、剩餘次數、重量
+		w.WriteH(137)
+		w.WriteC(3)
+		w.WriteS(name)
+		w.WriteS(fmt.Sprintf("%d", item.ChargeCount))
+		w.WriteS(fmt.Sprintf("%d", calcItemWeight(item, info)))
+
+	case info.Category == data.CategoryWeapon:
 		// Format 134: weapon — name, dmgSmall+enchant, dmgLarge+enchant
 		w.WriteH(134)
 		w.WriteC(3) // param count
@@ -585,7 +631,7 @@ func sendIdentifyDesc(sess *net.Session, item *world.InvItem, info *data.ItemInf
 		w.WriteS(fmt.Sprintf("%d%+d", info.DmgSmall, item.EnchantLvl))
 		w.WriteS(fmt.Sprintf("%d%+d", info.DmgLarge, item.EnchantLvl))
 
-	case data.CategoryArmor:
+	case info.Category == data.CategoryArmor:
 		// Format 135: armor — name, abs(ac)+enchant
 		w.WriteH(135)
 		w.WriteC(2) // param count

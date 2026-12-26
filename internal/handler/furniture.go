@@ -71,6 +71,7 @@ func useFurnitureWand(player *world.PlayerInfo, wand *world.InvItem, targetID in
 	removeFurnitureNpc(targetID, itemObjID, deps)
 	wand.ChargeCount--
 	player.Dirty = true
+	sendItemNameUpdate(player.Session, wand, deps.Items.Get(wand.ItemID)) // 名稱後面的剩餘次數
 }
 
 // ownsHouseAt 檢查座標是否在玩家血盟的小屋裡。
