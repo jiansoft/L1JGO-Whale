@@ -126,10 +126,13 @@ func TestFlushOutputReleasesPackets(t *testing.T) {
 				s.Send([]byte(value))
 			}
 			s.FlushOutput()
-			if s.IsClosed() != (limit < 3) || len(s.OutQueue) != limit || len(s.outBuf) != 0 {
+			if s.IsClosed() || len(s.OutQueue) != limit || len(s.outBuf) != 3-limit {
 				t.Fatal("unexpected queue or connection state")
 			}
-			for _, want := range []string{"first", "second", "third"}[:limit] {
+			for _, want := range []string{"first", "second", "third"} { // 放不下的下一次再送，順序不變
+				if len(s.OutQueue) == 0 {
+					s.FlushOutput()
+				}
 				if got := string(<-s.OutQueue); got != want {
 					t.Fatalf("got %q, want %q", got, want)
 				}
@@ -140,6 +143,33 @@ func TestFlushOutputReleasesPackets(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// 關閉前佇列放不下的封包也要送到，順序不變。
+func TestCloseAfterFlushSendsBacklog(t *testing.T) {
+	conn, peer := net.Pipe()
+	defer peer.Close()
+	s := NewSession(conn, 1, 1, 1, 0, zap.NewNop())
+	s.cipher = NewCipher(42)
+	want := []string{"first", "second", "third"}
+	for _, value := range want {
+		s.Send([]byte(value))
+	}
+	s.CloseAfterFlush()
+	if !s.IsClosed() {
+		t.Fatal("呼叫後就要算已關閉")
+	}
+	go s.writeLoop()
+	cipher := NewCipher(42)
+	for _, value := range want {
+		got, err := ReadFrame(peer)
+		if err != nil || string(cipher.Decrypt(got)) != value {
+			t.Fatalf("應該收到 %q，錯誤是 %v", value, err)
+		}
+	}
+	if _, err := ReadFrame(peer); err == nil {
+		t.Error("送完就要斷線")
 	}
 }
 

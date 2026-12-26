@@ -197,15 +197,21 @@ func TestSessionLimits(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 
-	// 輸出佇列滿視為慢速連線
+	// 累積太多還沒送出的封包，視為慢速連線
 	slow, peer := net.Pipe()
 	defer peer.Close()
 	stuck := NewSession(slow, 9, 1, 1, 0, zap.NewNop())
-	stuck.Send([]byte("1"))
+	for range 1 + maxBacklog {
+		stuck.Send([]byte("1"))
+	}
+	stuck.FlushOutput()
+	if stuck.IsClosed() {
+		t.Fatal("佇列放不下時先留著，不該斷線")
+	}
 	stuck.Send([]byte("2"))
 	stuck.FlushOutput()
-	if !stuck.IsClosed() {
-		t.Fatal("佇列滿應斷線")
+	if !stuck.IsClosed() || len(stuck.outBuf) != 0 {
+		t.Fatal("累積太多應斷線，並放掉留著的封包")
 	}
 
 	// 初始封包送不出去時直接關閉

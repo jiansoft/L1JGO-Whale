@@ -91,14 +91,14 @@ func addSkillTestPlayer(ws *world.State, p *world.PlayerInfo) *world.PlayerInfo 
 }
 
 func drainSkillTestPackets(sess *l1net.Session) [][]byte {
-	sess.FlushOutput()
 	var packets [][]byte
-	for {
-		select {
-		case pkt := <-sess.OutQueue:
-			packets = append(packets, pkt)
-		default:
+	for { // 佇列放不下的要再送一次才拿得到
+		sess.FlushOutput()
+		if len(sess.OutQueue) == 0 {
 			return packets
+		}
+		for range len(sess.OutQueue) {
+			packets = append(packets, <-sess.OutQueue)
 		}
 	}
 }

@@ -71,16 +71,21 @@ type companion struct {
 	clanlife
 	wardrobe
 	siegework
-	mentor    bool      // 帶別人練功的人
-	guided    bool      // 現在的隊長是帶隊的人
-	nextFetch time.Time // 什麼時候再看有沒有人在村裡等
-	fetched   time.Time // 上次回村接人的時間
+	mentor    bool                 // 帶別人練功的人，包括護衛
+	warden    bool                 // 護衛：跟著別的隊伍保護他們，不入隊
+	ward      string               // 護衛：現在負責的隊伍的隊長
+	assaults  map[int32]assault    // 護衛：正在打別人的怪物
+	avoid     map[string]time.Time // 護衛：去不了的隊伍，到什麼時候以後再考慮
+	guided    bool                 // 現在的隊長是帶隊的人
+	nextFetch time.Time            // 什麼時候再看有沒有人在村裡等
+	fetched   time.Time            // 上次回村接人的時間
 
 	stillAt    point     // 站著不動的位置
 	stillSince time.Time // 從什麼時候開始沒有動
 	hemmed     bool      // 被旁邊的人圍住，走不出去
 	nextHem    time.Time // 什麼時候再檢查一次
 	asideTill  time.Time // 讓路給別人，這之前不要走回去
+	nextAside  time.Time // 什麼時候再看有沒有擋到人
 
 	tasksMu sync.Mutex // 只保護 tasks；其他機器人也會排進來，拿著它時不可以再拿 mu
 	tasks   []task
@@ -732,6 +737,12 @@ func (b *companion) noteFight(attacker, victim int32) {
 	mine := victim == b.id
 	if b.actors[attacker].monster && (mine || b.actors[victim].name == b.crew.cfg.owner) {
 		b.foes[attacker] = foe{now, mine}
+	}
+	if b.warden && !mine && b.actors[attacker].monster && b.actors[victim].player {
+		if b.assaults == nil {
+			b.assaults = map[int32]assault{}
+		}
+		b.assaults[attacker] = assault{b.actors[victim].name, now}
 	}
 }
 

@@ -236,7 +236,7 @@ UPDATE accounts SET access_level = 200 WHERE name = '你的帳號名';
 | `bind_address` | `"0.0.0.0:7001"` | 監聽位址與埠號 |
 | `tick_rate` | `"200ms"` | 遊戲迴圈間隔（每秒 5 tick） |
 | `in_queue_size` | `128` | 每連線輸入佇列大小 |
-| `out_queue_size` | `256` | 每連線輸出佇列大小 |
+| `out_queue_size` | `2048` | 每連線輸出佇列大小 |
 | `max_packets_per_tick` | `32` | 每 tick 每連線最大封包數 |
 | `write_timeout` | `"10s"` | 寫入逾時 |
 | `login_timeout` | `"5m"` | 連線後必須登入的期限，逾時斷線；`"0s"` 代表不限制 |

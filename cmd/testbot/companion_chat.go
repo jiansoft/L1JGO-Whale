@@ -740,11 +740,32 @@ func (b *companion) answer(question uint16, from string) {
 // commonNicks 是不能當成暱稱的前兩個字，「不想去」不是在叫「不想上班」。
 var commonNicks = []string{"不想"}
 
+// calling 是一句話點名的機器人，與拿掉名字之後的話。
+type calling struct {
+	names []string
+	rest  string
+}
+
+// mostCalls 是最多記住幾句話叫了誰。
+const mostCalls = 200
+
 // called 找出這句話點名了哪些機器人，以及拿掉名字之後的話；只叫前兩個字也算，「除了阿橘以外」則是叫其他人。
 func (c *crew) called(text string) (names []string, rest string) {
 	c.mu.Lock()
-	members := slices.Sorted(maps.Keys(c.members))
-	c.mu.Unlock()
+	defer c.mu.Unlock()
+	was, ok := c.calls[text]
+	if !ok {
+		was.names, was.rest = calledIn(slices.Sorted(maps.Keys(c.members)), text)
+		if c.calls == nil || len(c.calls) >= mostCalls {
+			c.calls = map[string]calling{}
+		}
+		c.calls[text] = was
+	}
+	return slices.Clone(was.names), was.rest
+}
+
+// calledIn 從 members 裡找出這句話點名的人。
+func calledIn(members []string, text string) (names []string, rest string) {
 	rest = text
 	slices.SortStableFunc(members, func(p, q string) int { return cmp.Compare(len(q), len(p)) })
 	for _, m := range members {

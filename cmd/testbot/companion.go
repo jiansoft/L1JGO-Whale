@@ -69,6 +69,8 @@ type companionConfig struct {
 
 	mentors      int    // 另外幾個很強的人，帶其他人練功
 	mentorPrefix string // 他們的帳號開頭
+	wardens      int    // 再另外幾個很強的人，跟著別的隊伍保護他們
+	wardenPrefix string // 他們的帳號開頭
 }
 
 func (c companionConfig) validate(addrGiven bool) error {
@@ -90,7 +92,7 @@ func (c companionConfig) validate(addrGiven bool) error {
 	case c.goal < 0 || c.status < 0:
 		return errors.New("-level 與 -status 不能小於 0")
 	}
-	return c.validateMentors()
+	return cmp.Or(c.validateMentors(), c.validateWardens())
 }
 
 // newCompanionConfig 由命令列參數組出設定。密碼不使用內建的預設值，免得帳號被人猜到。
@@ -221,6 +223,7 @@ type crew struct {
 	kited    kiting                     // 邊退邊打實際受的傷
 	squads   map[string]member          // 隊員 → 隊長；只用 follow、part 修改
 	mentors  map[string]bool            // 帶隊的人
+	wards    map[string]ward            // 護衛 → 他負責的隊伍
 	bands    map[string]map[string]bool // 隊長 → 隊員，和 squads 一致；不用每次都掃過所有人
 	lodgings map[string]lodging         // 角色名稱 → 基地
 	weaned   map[string]bool            // 新手區太擠，提早離開的人
@@ -249,9 +252,10 @@ type crew struct {
 	pickups   map[int32]pickup
 	alms      map[string]alms // 隊員 → 別人留給他的東西
 	room      room
-	spoken    []utterance       // 主人剛剛說的話，沒聽到的隊友由這裡得知
-	notes     []note            // 請隊友轉達給主人的話
-	choices   map[string]choice // 每件事說好由誰做
+	spoken    []utterance        // 主人剛剛說的話，沒聽到的隊友由這裡得知
+	notes     []note             // 請隊友轉達給主人的話
+	choices   map[string]choice  // 每件事說好由誰做
+	calls     map[string]calling // 說過的話叫了誰；旁邊的人都聽得到，不用每個人都從頭找一次
 }
 
 type claim struct {
@@ -262,8 +266,8 @@ type claim struct {
 func (c *crew) join(b *companion) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.members[b.charName] = b
-	if b.mentor {
+	c.members[b.charName], c.calls = b, nil
+	if b.mentor && !b.warden {
 		if c.mentors == nil {
 			c.mentors = map[string]bool{}
 		}
@@ -276,7 +280,9 @@ func (c *crew) leave(b *companion) {
 	defer c.mu.Unlock()
 	if c.members[b.charName] == b {
 		delete(c.members, b.charName)
+		c.calls = nil
 		delete(c.posts, b.charName)
+		delete(c.wards, b.charName)
 	}
 }
 
@@ -343,6 +349,9 @@ func runCompanions(cfg companionConfig) error {
 	if cfg.mentors > 0 {
 		fmt.Printf("另外 %d 個（%s 開頭的帳號）帶其他血盟的人練功。\n", cfg.mentors, cfg.mentorPrefix)
 	}
+	if cfg.wardens > 0 {
+		fmt.Printf("再另外 %d 個（%s 開頭的帳號）當護衛，保護其他血盟的隊伍。\n", cfg.wardens, cfg.wardenPrefix)
+	}
 	if cfg.total()-cfg.skip > roomyTeam {
 		fmt.Printf("注意：伺服器預設同一 IP 最多 %d 條連線（max_connections_per_ip），要留一條給自己。\n", sameIP)
 	}
@@ -379,12 +388,12 @@ func runCompanions(cfg companionConfig) error {
 	return nil
 }
 
-// turn 是第 k 個輪到誰上線：帶隊的人先，再來是其他人。
+// turn 是第 k 個輪到誰上線：帶隊的人與護衛先，再來是其他人。
 func (c companionConfig) turn(k int) int {
-	if k < c.mentors {
-		return c.bots + k
+	if strong := c.mentors + c.wardens; k >= strong {
+		return c.skip + k - strong
 	}
-	return c.skip + k - c.mentors
+	return c.bots + k
 }
 
 // queue 等到可以讓下一個上線：剛建立新帳號時等久一點。ctx 先結束時回傳 false。
@@ -445,7 +454,7 @@ func (c *crew) session(ctx context.Context, account string, i int) error {
 	}
 	defer tc.close()
 	b := newCompanion(tc, c, c.cfg.class(i))
-	b.mentor = c.cfg.isMentor(i)
+	b.mentor, b.warden = c.cfg.isMentor(i), c.cfg.isWarden(i)
 	if i < len(c.cfg.titles) {
 		b.honor = strings.TrimSpace(c.cfg.titles[i])
 	}

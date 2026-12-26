@@ -563,6 +563,10 @@ type KnownEntities struct {
 	Doors         map[int32]KnownPos // 門 ID → 位置
 	Traps         map[int32]KnownPos // 陷阱 ID → 位置（GM 開了 .showtrap 才有）
 	HPBars        map[int32]int16    // 物件 ID → 畫面上的血量百分比（GM 開了 .hpbar 才有）
+
+	// LastPlayers 是上一次更新畫面時看到的玩家，順序和當時找到的一樣。
+	// VisibilitySystem 拿來省掉逐一查 Players；個數和 Players 不同時代表別的地方改過，不能用。
+	LastPlayers []*PlayerInfo
 }
 
 // NewKnownEntities 建立空白的已知實體集合。
@@ -597,6 +601,8 @@ func (k *KnownEntities) Reset() {
 	clear(k.Doors)
 	clear(k.Traps)
 	clear(k.HPBars)
+	clear(k.LastPlayers)
+	k.LastPlayers = k.LastPlayers[:0]
 }
 
 // Bookmark is a saved teleport location for a player.

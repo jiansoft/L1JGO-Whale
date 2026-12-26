@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -74,6 +75,33 @@ func TestCallsByName(t *testing.T) {
 		if !slices.Equal(names, want.names) || strings.TrimSpace(rest) != want.rest {
 			t.Errorf("%q 叫了 %v，剩下 %q；應該是 %v，剩下 %q", text, names, rest, want.names, want.rest)
 		}
+	}
+}
+
+// 記住的結果在有人上線、離線後要重新找。
+func TestCalledNoticesNewcomers(t *testing.T) {
+	c := &crew{members: map[string]*companion{}}
+	late := &companion{TestClient: &TestClient{charName: "小麥茶"}}
+	if names, _ := c.called("小麥茶過來"); len(names) != 0 {
+		t.Errorf("還沒上線，卻叫到 %v", names)
+	}
+	c.join(late)
+	for range 2 { // 第二次用記住的
+		names, rest := c.called("小麥茶過來")
+		if !slices.Equal(names, []string{"小麥茶"}) || rest != "過來" {
+			t.Errorf("叫到 %v，剩下 %q", names, rest)
+		}
+		names[0] = "改掉" // 呼叫的人改了自己拿到的，不影響下一次
+	}
+	c.leave(late)
+	if names, _ := c.called("小麥茶過來"); len(names) != 0 {
+		t.Errorf("離線了，卻叫到 %v", names)
+	}
+	for i := range mostCalls + 1 {
+		c.called(fmt.Sprint(i))
+	}
+	if len(c.calls) > mostCalls {
+		t.Errorf("記住了 %d 句，太多了", len(c.calls))
 	}
 }
 

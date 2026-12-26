@@ -26,7 +26,7 @@ func TestPetLevelUpAndEnchantFadeNotices(t *testing.T) {
 	sword.DmgByMagic, sword.DmgMagicExpiry = 5, 2
 	w.drain()
 	for i, want := range []bool{false, true, false} {
-		tickItemMagicEnchants(p, w.deps)
+		tickItemMagicEnchants(p, 1, w.deps)
 		if got := hasServerMessage(drainSkillTestPackets(p.Session), msgEnchantFaded); got != want {
 			t.Errorf("第 %d 次：通知附魔結束=%v", i+1, got)
 		}
@@ -98,5 +98,26 @@ func TestElfSpiritsHaveSkills(t *testing.T) {
 		if len(skills) != 1 || skills[0].SkillID != 34 {
 			t.Errorf("%d 應會極道落雷：%+v", npcID, skills)
 		}
+	}
+}
+
+// 附魔時間隔幾個 tick 才扣一次，但總共的時間不變。
+func TestEnchantTimeRunsInTurns(t *testing.T) {
+	w := newFullWorld(t)
+	p := w.player(t, 1, "附魔的人")
+	sword := give(t, w.deps, p, 1, 1)
+	sword.DmgByMagic, sword.DmgMagicExpiry = 5, 4*enchantTurns
+	sys := NewBuffTickSystem(w.deps.World, w.deps)
+	for range 2 * enchantTurns {
+		sys.Update(0)
+	}
+	if sword.DmgMagicExpiry != 2*enchantTurns || sword.DmgByMagic != 5 {
+		t.Errorf("過了一半，還剩 %d 個 tick、傷害 +%d", sword.DmgMagicExpiry, sword.DmgByMagic)
+	}
+	for range 2 * enchantTurns {
+		sys.Update(0)
+	}
+	if sword.DmgMagicExpiry != 0 || sword.DmgByMagic != 0 {
+		t.Errorf("時間到了，還剩 %d 個 tick、傷害 +%d", sword.DmgMagicExpiry, sword.DmgByMagic)
 	}
 }

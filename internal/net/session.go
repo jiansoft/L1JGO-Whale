@@ -51,7 +51,8 @@ type Session struct {
 	closeCh   chan struct{}
 	closeOnce sync.Once
 	closed    atomic.Bool
-	drain     bool // 關閉時由 writeLoop 送完佇列再斷線；在 closeCh 關閉前寫入，之後唯讀
+	drain     bool     // 關閉時由 writeLoop 送完佇列再斷線；在 closeCh 關閉前寫入，之後唯讀
+	rest      [][]byte // 關閉時佇列放不下的封包，接在佇列後面送；和 drain 一起寫入
 
 	writeTimeout time.Duration // 單次寫入期限
 	loginTimeout time.Duration // 連線後必須登入的期限（0 代表不限制）
@@ -147,8 +148,12 @@ func (s *Session) Send(data []byte) {
 	s.outBuf = append(s.outBuf, data)
 }
 
-// FlushOutput 將 outBuf 中暫存的封包非阻塞推入 OutQueue 交由 writeLoop 加密傳送。
-// 若 OutQueue 已滿代表客戶端接收過慢（背壓），立即主動斷線以保護伺服器記憶體與主迴圈不被拖慢。
+// maxBacklog 是 OutQueue 滿了以後，最多再替客戶端留幾倍佇列長度的封包。
+// 走進上千人的畫面時，一圈就會產生比佇列還多的封包，那不是客戶端太慢。
+const maxBacklog = 8
+
+// FlushOutput 將 outBuf 中暫存的封包非阻塞推入 OutQueue 交由 writeLoop 加密傳送；放不下的照順序留到下一次。
+// 累積超過 maxBacklog 才算客戶端接收過慢，主動斷線以保護伺服器記憶體。完全停住的連線由寫入期限處理。
 func (s *Session) FlushOutput() {
 	if len(s.outBuf) == 0 {
 		return
@@ -158,19 +163,25 @@ func (s *Session) FlushOutput() {
 		s.outBuf = s.outBuf[:0]
 		return
 	}
+	sent := 0
 flush:
 	for _, data := range s.outBuf {
 		select {
 		case s.OutQueue <- data:
+			sent++
 		default:
-			s.log.Warn("輸出佇列已滿，斷開慢速連線")
-			s.Close()
 			break flush
 		}
 	}
+	left := copy(s.outBuf, s.outBuf[sent:])
+	if left > maxBacklog*cap(s.OutQueue) {
+		s.log.Warn("累積太多還沒送出的封包，斷開慢速連線", zap.Int("packets", left))
+		s.Close()
+		left = 0
+	}
 	// 清空切片元素參照並保留底層陣列供下一 tick 重用，避免舊封包被底層陣列持續引用無法 GC。
-	clear(s.outBuf)
-	s.outBuf = s.outBuf[:0]
+	clear(s.outBuf[left:])
+	s.outBuf = s.outBuf[:left]
 }
 
 // Close 冪等地立即關閉連線、更新狀態並通知讀寫 goroutine 結束；尚未送出的封包會被丟棄。
@@ -188,7 +199,7 @@ func (s *Session) Close() {
 func (s *Session) CloseAfterFlush() {
 	s.FlushOutput()
 	s.closeOnce.Do(func() {
-		s.drain = true
+		s.drain, s.rest, s.outBuf = true, s.outBuf, nil
 		s.markClosed()
 	})
 }
@@ -281,9 +292,21 @@ func (s *Session) writeLoop() {
 				return
 			}
 		case <-s.closeCh:
-			if s.drain && len(s.OutQueue) > 0 { // 關閉後不會再有新封包，一次就能送完
-				s.writeBatch(<-s.OutQueue)
+			if s.drain {
+				s.drainOutput()
 			}
+			return
+		}
+	}
+}
+
+// drainOutput 送完關閉前留下的封包；關閉後不會再有新的。
+func (s *Session) drainOutput() {
+	if len(s.OutQueue) > 0 && !s.writeBatch(<-s.OutQueue) {
+		return
+	}
+	for _, data := range s.rest {
+		if !s.writeBatch(data) {
 			return
 		}
 	}

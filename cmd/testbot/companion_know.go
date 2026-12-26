@@ -898,3 +898,11 @@ func (c *crew) roll() map[string]post {
 	defer c.mu.Unlock()
 	return maps.Clone(c.posts)
 }
+
+// post 是某個人的近況。
+func (c *crew) post(name string) (p post, ok bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	p, ok = c.posts[name]
+	return p, ok
+}

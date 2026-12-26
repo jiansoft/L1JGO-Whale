@@ -36,10 +36,11 @@ type AOIGrid[T comparable] struct {
 	cells map[cellKey][]T // 用連續的清單：找附近時逐一查看，比雜湊表快很多
 	home  map[T]cellKey   // 每個東西目前在哪一格
 	count map[int16]int   // 每張地圖有幾個，沒有東西的地圖不用找
+	near  map[cellKey]int // 周圍 3×3 格共有幾個；大部分怪物附近都沒有人，查一次就知道
 }
 
 func NewAOIGrid[T comparable]() *AOIGrid[T] {
-	return &AOIGrid[T]{cells: map[cellKey][]T{}, home: map[T]cellKey{}, count: map[int16]int{}}
+	return &AOIGrid[T]{cells: map[cellKey][]T{}, home: map[T]cellKey{}, count: map[int16]int{}, near: map[cellKey]int{}}
 }
 
 // CountOnMap 回傳指定地圖上有幾個。
@@ -59,6 +60,19 @@ func (g *AOIGrid[T]) Put(item T, x, y int32, mapID int16) {
 	g.cells[k] = append(g.cells[k], item)
 	g.home[item] = k
 	g.count[mapID]++
+	g.crowd(k, 1)
+}
+
+// crowd 更新周圍 3×3 格的個數。
+func (g *AOIGrid[T]) crowd(k cellKey, n int) {
+	for cx := k.cx - 1; cx <= k.cx+1; cx++ {
+		for cy := k.cy - 1; cy <= k.cy+1; cy++ {
+			c := cellKey{mapID: k.mapID, cx: cx, cy: cy}
+			if g.near[c] += n; g.near[c] == 0 {
+				delete(g.near, c)
+			}
+		}
+	}
 }
 
 // Remove 移除東西；不在裡面就不做事。
@@ -71,6 +85,7 @@ func (g *AOIGrid[T]) Remove(item T) {
 	if g.count[k.mapID]--; g.count[k.mapID] == 0 {
 		delete(g.count, k.mapID)
 	}
+	g.crowd(k, -1)
 	cell := g.cells[k]
 	last := len(cell) - 1
 	if last == 0 {
@@ -87,7 +102,9 @@ func (g *AOIGrid[T]) AppendNear(buf []T, x, y int32, mapID int16, radius int32) 
 	if g.count[mapID] == 0 {
 		return buf
 	}
-	radius = max(radius, 0)
+	if radius = max(radius, 0); radius <= cellSize && g.near[cellAt(x, y, mapID)] == 0 {
+		return buf
+	}
 	from, to := cellAt(x-radius, y-radius, mapID), cellAt(x+radius, y+radius, mapID)
 	for cx := from.cx; cx <= to.cx; cx++ {
 		for cy := from.cy; cy <= to.cy; cy++ {

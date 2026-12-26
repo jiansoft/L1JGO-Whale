@@ -251,7 +251,7 @@ func (b *companion) patient() int32 {
 		if !a.player || !ok || p.hp <= 0 || p.hp >= least {
 			continue
 		}
-		if p.hp < 50 || p.water < frontDry && p.hp < 75 {
+		if p.hp < 50 || p.water < frontDry && p.hp < 75 || b.warden && p.hp < wardHeal {
 			worst, least = id, p.hp
 		}
 	}
@@ -479,6 +479,9 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	}
 	if b.resting(now) {
 		return b.idle(now)
+	}
+	if pkt, wait, ok := b.shield(now); ok {
+		return pkt, wait
 	}
 	if id, ok := b.forage(now); ok {
 		b.engage(id, false)

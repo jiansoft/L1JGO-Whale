@@ -14,6 +14,7 @@ type BuffTickSystem struct {
 	world     *world.State
 	deps      *handler.Deps
 	lightTick int
+	ticks     uint64
 }
 
 func NewBuffTickSystem(ws *world.State, deps *handler.Deps) *BuffTickSystem {
@@ -23,6 +24,7 @@ func NewBuffTickSystem(ws *world.State, deps *handler.Deps) *BuffTickSystem {
 func (s *BuffTickSystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
 
 func (s *BuffTickSystem) Update(_ time.Duration) {
+	s.ticks++
 	s.lightTick++
 	tickLight := s.lightTick >= 5 // 每 5 ticks（約 1 秒）扣一次照明燃料與時限裝備
 	if tickLight {
@@ -32,7 +34,9 @@ func (s *BuffTickSystem) Update(_ time.Duration) {
 		// Track buff count to detect expirations (dirty flag for persistence).
 		prevBuffCount := len(p.ActiveBuffs)
 		handler.TickPlayerBuffs(p, s.deps)
-		tickItemMagicEnchants(p, s.deps)
+		if (s.ticks+p.SessionID)%enchantTurns == 0 {
+			tickItemMagicEnchants(p, enchantTurns, s.deps)
+		}
 		TickPlayerPoison(p, s.deps)
 		TickPlayerCurse(p, s.deps)
 		tickChasers(p, s.deps)
@@ -56,9 +60,13 @@ func (s *BuffTickSystem) Update(_ time.Duration) {
 
 const msgEnchantFaded = 308 // 你的 %0 失去了光芒。
 
-// tickItemMagicEnchants 遞減裝備魔法附魔計時器。
+// enchantTurns 是隔幾個 tick 扣一次裝備附魔的時間，要看過背包裡每一件道具，不用每個 tick 都看；
+// 每個玩家輪到的時間不同，才不會擠在同一圈。
+const enchantTurns = 5
+
+// tickItemMagicEnchants 把裝備魔法附魔的剩餘時間扣掉 ticks。
 // 到期時歸零並重新計算裝備屬性。
-func tickItemMagicEnchants(p *world.PlayerInfo, deps *handler.Deps) {
+func tickItemMagicEnchants(p *world.PlayerInfo, ticks int, deps *handler.Deps) {
 	equippedChanged := false
 	if p.Inv == nil {
 		return
@@ -67,7 +75,7 @@ func tickItemMagicEnchants(p *world.PlayerInfo, deps *handler.Deps) {
 		if item == nil {
 			continue
 		}
-		changed := tickItemMagicEnchant(item)
+		changed := tickItemMagicEnchant(item, ticks)
 		if changed {
 			handler.SendServerMessageArgs(p.Session, msgEnchantFaded, itemLogName(item))
 		}
@@ -81,10 +89,10 @@ func tickItemMagicEnchants(p *world.PlayerInfo, deps *handler.Deps) {
 	}
 }
 
-func tickItemMagicEnchant(item *world.InvItem) bool {
+func tickItemMagicEnchant(item *world.InvItem, ticks int) bool {
 	changed := false
 	if item.DmgMagicExpiry > 0 {
-		item.DmgMagicExpiry--
+		item.DmgMagicExpiry -= ticks
 		if item.DmgMagicExpiry <= 0 {
 			item.DmgByMagic = 0
 			item.HitByMagic = 0
@@ -93,7 +101,7 @@ func tickItemMagicEnchant(item *world.InvItem) bool {
 		}
 	}
 	if item.AcMagicExpiry > 0 {
-		item.AcMagicExpiry--
+		item.AcMagicExpiry -= ticks
 		if item.AcMagicExpiry <= 0 {
 			item.AcByMagic = 0
 			item.AcMagicExpiry = 0
