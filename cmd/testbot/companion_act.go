@@ -177,6 +177,9 @@ func (b *companion) takeCare(now time.Time) *packet.Writer {
 		return nil
 	}
 	b.nextGrowth = now.Add(time.Second)
+	if pkt := b.style(now); pkt != nil {
+		return pkt
+	}
 	if pkt := b.unburden(now); pkt != nil {
 		return pkt
 	}

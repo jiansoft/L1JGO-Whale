@@ -27,6 +27,7 @@ const (
 	loadNoRegen = 120  // 伺服器在這個負重以上不會自然回血回魔
 	loadNoFight = 190  // 再重一點（197）就不能攻擊，值錢的也得丟
 	loadNoHit   = 197  // 伺服器在這個負重以上不讓人攻擊
+	titleLevel  = 40   // 這一級以上可以替自己設稱號
 	arrowsMost  = 1000 // 太重時最多留幾支箭
 	hastesMost  = 50   // 太重時最多留幾瓶自我加速藥水
 
@@ -351,6 +352,18 @@ func (b *companion) unburden(now time.Time) *packet.Writer {
 	w := packet.NewWriterWithOpcode(packet.C_OPCODE_DESTROY_ITEM)
 	w.WriteD(b.bag[worst].id)
 	w.WriteD(b.surplus(b.bag[worst]))
+	return w
+}
+
+// style 替自己設稱號；已經有稱號就不改，那可能是盟主或主人取的。
+func (b *companion) style(now time.Time) *packet.Writer {
+	if b.honor == "" || b.title != "" || b.level < titleLevel || now.Before(b.nextHonor) {
+		return nil
+	}
+	b.nextHonor = now.Add(retryEvery)
+	w := packet.NewWriterWithOpcode(packet.C_OPCODE_TITLE)
+	w.WriteS(b.charName)
+	w.WriteS(b.honor)
 	return w
 }
 

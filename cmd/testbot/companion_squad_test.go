@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -304,6 +305,39 @@ func TestLonersJoinFullSquads(t *testing.T) {
 	}
 	if got, _ := captain.crew.enlist(fmt.Sprintf("隊員%d", squadMost), now); got == "隊長" {
 		t.Error("隊伍滿了還收人")
+	}
+}
+
+// 換隊長、讓位與離隊以後，兩份名單要一致，不然隊友會找不到彼此。
+func TestSquadIndexStaysInStep(t *testing.T) {
+	c, now := &crew{}, time.Now()
+	check := func(step string, want map[string]string) {
+		t.Helper()
+		got, listed := map[string]string{}, map[string]string{}
+		for who, m := range c.squads {
+			got[who] = m.captain
+		}
+		for captain, band := range c.bands {
+			for who := range band {
+				listed[who] = captain
+			}
+		}
+		if !maps.Equal(got, want) || !maps.Equal(listed, want) {
+			t.Errorf("%s：隊員→隊長 %v，隊長→隊員 %v，應該是 %v", step, got, listed, want)
+		}
+	}
+	c.part("甲")
+	c.follow("甲", "丙", now)
+	c.follow("乙", "丙", now)
+	c.follow("乙", "丙", now)
+	check("加入", map[string]string{"甲": "丙", "乙": "丙"})
+	c.follow("乙", "丁", now)
+	check("換隊長", map[string]string{"甲": "丙", "乙": "丁"})
+	c.part("甲")
+	c.part("乙")
+	check("離隊", map[string]string{})
+	if len(c.bands) != 0 {
+		t.Errorf("沒有隊員的隊長還留著：%v", c.bands)
 	}
 }
 
@@ -679,6 +713,7 @@ func TestSwapsCaptainBeforeLeaving(t *testing.T) {
 	archer.give(t, 906, ivoryWaterID, 90, " (90)")
 	leader := func(at point) string {
 		clear(captain.crew.squads)
+		clear(captain.crew.bands)
 		captain.captain, archer.captain = "", ""
 		for i := range 3 {
 			now = now.Add(time.Second)

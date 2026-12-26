@@ -2,7 +2,6 @@ package main
 
 import (
 	"cmp"
-	"maps"
 	"slices"
 	"time"
 )
@@ -120,14 +119,17 @@ func (c *crew) settle(name string, now time.Time) int {
 	me, known := c.posts[name]
 	if here := campNear(me); known && me.broke && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
 		if home, had := c.lodgings[name]; had && home.camp != here {
-			delete(c.squads, name)
+			c.part(name)
 		}
 		c.lodgings[name] = lodging{here, now}
 		return here
 	}
 	if home, had := c.lodgings[name]; had && known && !camps[home.camp].keeps(me.level) { // 太強了，離開原本的隊伍自己走
 		delete(c.lodgings, name)
-		maps.DeleteFunc(c.squads, func(who string, m member) bool { return who == name || m.captain == name })
+		c.part(name)
+		for who := range c.bands[name] {
+			c.part(who)
+		}
 	}
 	if m, follows := c.squads[name]; follows {
 		if home, known := c.lodgings[m.captain]; known {

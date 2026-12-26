@@ -71,31 +71,34 @@ type companion struct {
 	tasksMu sync.Mutex // 只保護 tasks；其他機器人也會排進來，拿著它時不可以再拿 mu
 	tasks   []task
 
-	mu       sync.Mutex
-	entered  bool
-	held     bool // 麻痺、暈眩或被固定，送出移動也沒用
-	poisoned bool
-	id       int32
-	mapID    int16
-	at       point
-	heading  byte
-	gfx      uint16
-	weapon   byte
-	haste    byte
-	brave    byte
-	level    byte
-	exp      int64
-	hp, mp   int32
-	maxHP    int32
-	maxMP    int32
-	str      int
-	dex      int
-	intel    int
-	wis      int
-	con      int
-	sp       int // 魔法攻擊
-	mr       int // 抗魔
-	ac       int
+	mu        sync.Mutex
+	entered   bool
+	title     string // 現在的稱號
+	honor     string // 想要的稱號
+	nextHonor time.Time
+	held      bool // 麻痺、暈眩或被固定，送出移動也沒用
+	poisoned  bool
+	id        int32
+	mapID     int16
+	at        point
+	heading   byte
+	gfx       uint16
+	weapon    byte
+	haste     byte
+	brave     byte
+	level     byte
+	exp       int64
+	hp, mp    int32
+	maxHP     int32
+	maxMP     int32
+	str       int
+	dex       int
+	intel     int
+	wis       int
+	con       int
+	sp        int // 魔法攻擊
+	mr        int // 抗魔
+	ac        int
 
 	foes       map[int32]foe         // 正在打自己或主人的怪物
 	rates      map[strikeKey]float64 // 公式算出的每次平均傷害
@@ -323,6 +326,10 @@ func (b *companion) observe(raw []byte) {
 			a.heading = heading
 			b.actors[id] = a
 		}
+	case packet.S_OPCODE_CHARTITLE:
+		if r.ReadD() == b.id {
+			b.title = r.ReadS()
+		}
 	case packet.S_OPCODE_REMOVE_OBJECT:
 		b.loseObject(r.ReadD())
 	case packet.S_OPCODE_ACTION:
@@ -522,7 +529,7 @@ func (b *companion) seeObject(r *packet.Reader) {
 	exp := r.ReadD()
 	_ = r.ReadH() // 正義值
 	a.name = r.ReadS()
-	_ = r.ReadS() // 稱號
+	title := r.ReadS()
 	flags := r.ReadC()
 	_ = r.ReadD()
 	clan := r.ReadS()
@@ -535,7 +542,7 @@ func (b *companion) seeObject(r *packet.Reader) {
 		b.id, b.at, b.heading, b.gfx, b.weapon, b.haste = id, a.at, a.heading, gfx, status, haste
 		b.brave = flags >> 4
 		b.poisoned = flags&1 != 0
-		b.entered = true
+		b.entered, b.title = true, title
 		b.joinClan(clan)
 	case id < firstNpcID:
 		a.player, a.dead, a.poisoned = true, status == actionDie, flags&1 != 0

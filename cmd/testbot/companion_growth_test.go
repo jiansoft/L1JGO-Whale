@@ -419,6 +419,35 @@ func TestElfShedsExtraArrows(t *testing.T) {
 	}
 }
 
+// 40 級起替自己設稱號，已經有稱號就不再改。
+func TestClaimsTitleOnce(t *testing.T) {
+	b, _ := squadOf(t)
+	now := time.Now()
+	b.id, b.honor, b.level = 77, "圓桌之王", titleLevel-1
+	if b.style(now) != nil {
+		t.Error("等級不夠，不能設稱號")
+	}
+	b.level = titleLevel
+	pkt := b.style(now)
+	if pkt == nil {
+		t.Fatal("應該設稱號")
+	}
+	r := packet.NewReader(pkt.RawBytes())
+	if who, title := r.ReadS(), r.ReadS(); who != b.charName || title != "圓桌之王" {
+		t.Errorf("替 %q 設了 %q", who, title)
+	}
+	if b.style(now.Add(time.Second)) != nil {
+		t.Error("還沒收到回應，不要一直送")
+	}
+	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHARTITLE)
+	w.WriteD(b.id)
+	w.WriteS("圓桌之王")
+	b.observe(w.Bytes())
+	if b.title != "圓桌之王" || b.style(now.Add(time.Hour)) != nil {
+		t.Errorf("稱號是 %q，設好以後不該再設", b.title)
+	}
+}
+
 // 四百瓶自我加速藥水佔了六成的重量，太重時只留五十瓶。
 func TestShedsExtraHastePotions(t *testing.T) {
 	b, _ := squadOf(t)
