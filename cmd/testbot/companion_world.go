@@ -202,6 +202,9 @@ type companion struct {
 	nextOpen    time.Time // 什麼時候可以再試著打開魔法袋
 	stops       []place   // 找主人時，這個村莊還沒去看的地方
 	nextFarShop time.Time // 什麼時候可以再為了裝備跑遠
+	nextQuest   time.Time // 什麼時候可以再專程去買想要的裝備
+	nextOffers  time.Time
+	offered     []ware // 去得了的店賣的東西
 	dealsLeft   int
 	tried       map[int32]time.Time   // 試穿過的道具，這個時間之前不再試
 	lessons     map[int32]time.Time   // 買過的魔法，這個時間之前不再買

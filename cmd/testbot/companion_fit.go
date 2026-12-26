@@ -34,6 +34,8 @@ const (
 	patience     = 30.0 // 要多存這麼多分鐘的錢，划算程度就減半
 	pocketMoney  = 500  // 買想要的東西時，身上至少留多少錢買水
 	shunFor      = time.Hour
+	offersEvery  = 10 * time.Minute // 隔多久重新看一次哪些店去得了
+	fareBasis    = 2000             // 錢還不多時，照存到這麼多錢來算付得起哪些傳送
 	covetEvery   = 10 * time.Second
 	guessIncome  = 60.0 // 還沒有紀錄時，當成每分鐘賺多少錢
 	guessMinutes = 10.0
@@ -459,7 +461,7 @@ func (b *companion) aspire(now time.Time) {
 		return
 	}
 	best, savings := 0.0, b.savings()
-	for _, w := range b.crew.book.wares {
+	for _, w := range b.offers(now) {
 		merit := b.merit(w.info)
 		if merit < worthTravel || now.Before(b.shunned[w.info.ItemID]) {
 			continue
@@ -469,6 +471,39 @@ func (b *companion) aspire(now time.Time) {
 			best, b.desire = value, ambition{w.info.ItemID, w.price}
 		}
 	}
+}
+
+// offers 是自己去得了的店賣的東西與最低價。有些店到不了，或路上的怪物太強，
+// 存錢買那裡的東西只會一直存下去，連別的也不買。
+func (b *companion) offers(now time.Time) []ware {
+	if now.Before(b.nextOffers) {
+		return b.offered
+	}
+	b.nextOffers = now.Add(offersEvery)
+	purse := int64(max(b.count(adenaID), fareBasis)) / fareShare
+	reached := b.crew.book.survey(place{b.mapID, b.at}, shopFar, func(g gate) bool {
+		return int64(g.price) <= purse && now.After(b.noWay[place{g.mapID, g.at}]) && (g.toMap == silveriaMap || b.suitable(g))
+	})
+	prices := map[int32]int32{}
+	for _, m := range b.crew.book.merchants {
+		i, cost := nearest(reached, m.place)
+		if i < 0 || cost >= shopFar || cost > shopRange*detourRate && b.hazard(reached, i)+b.perils(m.mapID, reached[i].at, m.at) > mostPeril {
+			continue
+		}
+		for _, item := range m.shop.SellingItems {
+			if p, known := prices[item.ItemID]; !known || item.SellingPrice < p {
+				prices[item.ItemID] = item.SellingPrice
+			}
+		}
+	}
+	b.offered = nil
+	for _, w := range b.crew.book.wares {
+		if p, sold := prices[w.info.ItemID]; sold {
+			w.price = p
+			b.offered = append(b.offered, w)
+		}
+	}
+	return b.offered
 }
 
 // ready 判斷存的錢夠不夠買想要的東西。
