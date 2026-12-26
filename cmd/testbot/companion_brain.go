@@ -136,24 +136,15 @@ func (b *companion) report(now time.Time) {
 		p.hp = max(p.hp, 1)
 	}
 	b.crew.mu.Lock()
-	defer b.crew.mu.Unlock()
 	if b.crew.posts == nil {
 		b.crew.posts = map[string]post{}
 	}
 	b.crew.posts[b.charName] = p
-}
-
-// mates 是同一張地圖、reach 格內的其他機器人。
-func (b *companion) mates(reach int32) map[string]post {
-	b.crew.mu.Lock()
-	defer b.crew.mu.Unlock()
-	near := map[string]post{}
-	for name, p := range b.crew.posts {
-		if name != b.charName && b.crew.members[name] != nil && p.mapID == b.mapID && b.at.distance(p.at) <= reach {
-			near[name] = p
-		}
+	n := len(b.crew.posts)
+	b.crew.mu.Unlock()
+	if n > boardFrom && b.crew.board.Load() == nil {
+		b.crew.redraw()
 	}
-	return near
 }
 
 // ---------- 勝算 ----------
@@ -360,8 +351,8 @@ func (b *companion) staying(hp int32) float64 {
 // attackers 是正在打自己的怪物。
 func (b *companion) attackers(now time.Time) []actor {
 	var group []actor
-	for id, a := range b.actors {
-		if b.attackedBy(id, now) {
+	for id := range b.foes {
+		if a, ok := b.actors[id]; ok && b.attackedBy(id, now) {
 			group = append(group, a)
 		}
 	}
@@ -465,7 +456,7 @@ func (b *companion) backup(t *data.NpcTemplate) float64 {
 	if b.ownerHits.swings > 3 && t != nil {
 		help = b.ownerHits.damage / b.ownerHits.swings / swing / b.damageRate(t)
 	}
-	for _, p := range b.mates(raidRange) {
+	for _, p := range b.nearby(raidRange) {
 		if p.hp >= 50 {
 			help += float64(p.level) / float64(max(b.level, 1))
 		}
@@ -558,7 +549,7 @@ func (b *companion) poached(a actor, now time.Time) bool {
 // matesPrey 是附近的隊友已經選了的怪物。
 func (b *companion) matesPrey() map[int32]bool {
 	ids := map[int32]bool{}
-	for _, p := range b.mates(regionRange) {
+	for _, p := range b.nearby(regionRange) {
 		if p.target != 0 && !p.raid {
 			ids[p.target] = true
 		}
@@ -584,13 +575,17 @@ func (b *companion) preyWhere(center point, leash int32, fits func(group []actor
 	if b.squadding() && fits == nil {
 		help = b.squadHelp(squadSoon)
 	}
-	threats, taken := b.menaces(now), b.matesPrey()
+	var threats []menace
+	var taken map[int32]bool // 有怪物可以打時才找
 	for id, a := range b.actors {
-		if menaced(threats, a.at) {
+		d := b.at.distance(a.at)
+		if !a.monster || d > huntRange || center.distance(a.at) > leash || now.Before(b.skip[id]) || now.Before(b.distant[id]) {
 			continue
 		}
-		d := b.at.distance(a.at)
-		if !a.monster || d > huntRange || center.distance(a.at) > leash || now.Before(b.skip[id]) || now.Before(b.distant[id]) || taken[id] || b.poached(a, now) || !b.winnable(id, now) {
+		if taken == nil {
+			threats, taken = b.menaces(now), b.matesPrey()
+		}
+		if menaced(threats, a.at) || taken[id] || b.poached(a, now) || !b.winnable(id, now) {
 			continue
 		}
 		if a.foe != nil && harmless(a.foe) && reach == 1 && int64(a.foe.PassiveSpeed) < b.stepEvery().Milliseconds() {
@@ -683,7 +678,7 @@ func (b *companion) nextFoe(now time.Time) (int32, bool) {
 	if id, ok := b.orders(now); ok && !b.covered(id) {
 		return id, true
 	}
-	for _, p := range b.mates(rescueRange) {
+	for _, p := range b.nearby(rescueRange) {
 		if a, ok := b.actors[p.target]; ok && p.raid && a.monster && b.mode == modeFree && b.at.distance(a.at) <= huntRange {
 			return p.target, true
 		}

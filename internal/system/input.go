@@ -21,8 +21,16 @@ import (
 // 一次做完會讓還在線上的人卡住。
 const maxDisconnectTime = 20 * time.Millisecond
 
-// flushInterval 是旁邊的人看到別人動作的封包，最多等多久一起送出。
-const flushInterval = 20 * time.Millisecond
+const (
+	flushInterval = 20 * time.Millisecond // 旁邊的人看到別人動作的封包，等多久一起送出
+	flushSlowest  = 60 * time.Millisecond // 人再多也不會等更久
+	flushRate     = 80_000                // 一秒大約替大家送幾次；每一次都要呼叫作業系統，幾千人時伺服器大半的 CPU 都花在這裡
+)
+
+// flushEvery 是有 n 條連線時，隔多久一起送一次。1,600 人以內都是 flushInterval。
+func flushEvery(n int) time.Duration {
+	return min(max(flushInterval, time.Duration(n)*time.Second/flushRate), flushSlowest)
+}
 
 // InputSystem drains packet queues from all sessions and dispatches them
 // through the packet registry. Phase 0 (Input).
@@ -47,7 +55,6 @@ type InputSystem struct {
 
 	disconnectBudget time.Duration // 見 maxDisconnectTime
 	idleTimeout      time.Duration // 多久沒有操作就斷線（0 = 不檢查）
-	flushedAt        time.Time     // 上次替所有人送出封包的時間
 }
 
 func NewInputSystem(
@@ -194,12 +201,9 @@ doneDead:
 
 	// 其他人看到的（例如旁邊的人走動）隔一小段時間再一起送，不等 Phase 4 的 OutputSystem。
 	// 人很多時每次輪詢都送，等於一次只送一兩個封包，時間都花在呼叫作業系統。
-	if now := time.Now(); now.Sub(s.flushedAt) >= flushInterval {
-		s.flushedAt = now
+	if time.Since(s.store.FlushedAt) >= flushEvery(s.store.Len()) {
 		s.closeIdle()
-		s.store.ForEach(func(sess *net.Session) {
-			sess.FlushOutput()
-		})
+		s.store.FlushAll()
 	}
 }
 

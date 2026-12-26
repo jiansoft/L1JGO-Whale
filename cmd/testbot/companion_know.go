@@ -892,8 +892,11 @@ func (b *companion) aboutCrew(q question, now time.Time) string {
 	return ""
 }
 
-// roll 是每個機器人最近的近況。
+// roll 是每個機器人最近的近況。人多時大家看的是同一份，不要修改。
 func (c *crew) roll() map[string]post {
+	if bd := c.glimpse(); bd != nil {
+		return bd.all()
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return maps.Clone(c.posts)

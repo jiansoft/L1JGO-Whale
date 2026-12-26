@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"iter"
 	"maps"
 	"slices"
 	"time"
@@ -137,11 +138,26 @@ func sooner(p post, name string, q post, other string) bool {
 
 // nextBuyer 是在第 home 個基地裡，輪到誰買魔法袋、還差多少錢；大家的錢湊不到一份時是空的。
 func (c *crew) nextBuyer(home int, now time.Time) (name string, buyer post, lack int32) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	bd := c.glimpse()
+	if bd == nil {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		return nextBuyer(c.present(), home, now)
+	}
+	bd.mu.Lock() // 同一個基地的人答案都一樣，算一次就好
+	defer bd.mu.Unlock()
+	p, known := bd.buyers[home]
+	if !known {
+		p.name, p.buyer, p.lack = nextBuyer(bd.everyone(), home, now)
+		bd.buyers[home] = p
+	}
+	return p.name, p.buyer, p.lack
+}
+
+func nextBuyer(everyone iter.Seq2[string, post], home int, now time.Time) (name string, buyer post, lack int32) {
 	total := int32(0)
-	for who, p := range c.posts {
-		if c.members[who] == nil || p.hp <= 0 || p.mentor || !p.squad || p.camp != home || !camps[home].within(p.mapID, p.at, townNear) || now.Sub(p.when) > squadFresh {
+	for who, p := range everyone {
+		if p.hp <= 0 || p.mentor || !p.squad || p.camp != home || !camps[home].within(p.mapID, p.at, townNear) || now.Sub(p.when) > squadFresh {
 			continue
 		}
 		total += p.spare(p.stock[adenaID])
@@ -219,6 +235,9 @@ func (c *crew) received(name string) {
 
 // collect 去撿隊友留給自己的東西；ok 是 false 代表沒有。
 func (b *companion) collect(now time.Time) (*packet.Writer, time.Duration, bool) {
+	if bd := b.crew.glimpse(); bd != nil && bd.alms[b.charName].until.IsZero() {
+		return nil, 0, false
+	}
 	b.crew.mu.Lock()
 	mine := b.crew.alms[b.charName]
 	b.crew.mu.Unlock()

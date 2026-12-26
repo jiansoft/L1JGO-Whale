@@ -208,7 +208,7 @@ func TestClosedGateBlocksPath(t *testing.T) {
 	b.at = point{at.x - 2, at.y}
 	crosses := func() bool {
 		w := b.crew.book.bulwarks[place{4, at}]
-		return !slices.ContainsFunc(b.crew.book.seams[place{4, point{at.x - 1, at.y}}], func(s *bulwark) bool {
+		return !slices.ContainsFunc(b.crew.book.seams[4][point{at.x - 1, at.y}], func(s *bulwark) bool {
 			return !s.open.Load() && s.parts(point{at.x - 1, at.y}, at)
 		}) && w.open.Load()
 	}

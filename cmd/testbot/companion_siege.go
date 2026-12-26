@@ -129,14 +129,17 @@ func (h *handbook) fortify(maps *data.MapDataTable) error {
 	if err != nil {
 		return fmt.Errorf("載入門: %w", err)
 	}
-	h.seams = map[place][]*bulwark{}
+	h.seams = map[int16]map[point][]*bulwark{}
 	h.bulwarks = map[place]*bulwark{}
-	h.cracks = map[place]bool{}
+	h.cracks = map[int16]map[point]bool{}
 	for _, c := range castles.All() {
+		if h.cracks[c.WarArea.Map] == nil {
+			h.cracks[c.WarArea.Map] = map[point]bool{}
+		}
 		for x := c.WarArea.X1; x <= c.WarArea.X2; x++ {
 			for y := c.WarArea.Y1; y <= c.WarArea.Y2; y++ {
 				if squeezed(maps, c.WarArea.Map, point{x, y}) {
-					h.cracks[place{c.WarArea.Map, point{x, y}}] = true
+					h.cracks[c.WarArea.Map][point{x, y}] = true
 				}
 			}
 		}
@@ -155,13 +158,16 @@ func (h *handbook) fortify(maps *data.MapDataTable) error {
 		w.seal(maps, d.MapID)
 		w.open.Store(d.IsOpening)
 		h.bulwarks[place{d.MapID, w.at}] = w
+		if h.seams[d.MapID] == nil {
+			h.seams[d.MapID] = map[point][]*bulwark{}
+		}
 		for v := w.left - 1; v <= w.right+1; v++ { // 門兩邊的格子
 			sides := [2]point{{v, d.Y}, {v, d.Y + 1}}
 			if w.slant != 0 {
 				sides = [2]point{{d.X, v}, {d.X - 1, v}}
 			}
 			for _, p := range sides {
-				h.seams[place{d.MapID, p}] = append(h.seams[place{d.MapID, p}], w)
+				h.seams[d.MapID][p] = append(h.seams[d.MapID][p], w)
 			}
 		}
 	}
@@ -227,7 +233,7 @@ func (h *handbook) sift(hold *stronghold, maps *data.MapDataTable) {
 	width := high.x - low.x + 1
 	index := func(p point) int { return int((p.y-low.y)*width + p.x - low.x) }
 	cell := func(i int) point { return point{low.x + int32(i)%width, low.y + int32(i)/width} }
-	crack := func(p point) bool { return h.cracks[place{hold.mapID, p}] }
+	crack := func(p point) bool { return h.cracks[hold.mapID][p] }
 	group := make([]int, int(width*(high.y-low.y+1))) // 走得通的格子是同一群
 	for i := range group {
 		group[i] = i
@@ -246,7 +252,7 @@ func (h *handbook) sift(hold *stronghold, maps *data.MapDataTable) {
 		for heading := range byte(8) {
 			to := p.step(heading)
 			if to.x < low.x || to.x > high.x || to.y < low.y || to.y > high.y || !maps.IsPassableIgnoreOccupant(hold.mapID, p.x, p.y, int(heading)) ||
-				slices.ContainsFunc(h.seams[place{hold.mapID, p}], func(w *bulwark) bool { return !w.open.Load() && w.parts(p, to) }) {
+				slices.ContainsFunc(h.seams[hold.mapID][p], func(w *bulwark) bool { return !w.open.Load() && w.parts(p, to) }) {
 				continue
 			}
 			switch j := index(to); {
@@ -278,7 +284,7 @@ func (h *handbook) sift(hold *stronghold, maps *data.MapDataTable) {
 	}
 	for i := range group {
 		if p := cell(i); crack(p) && !banned[find(i)] {
-			delete(h.cracks, place{hold.mapID, p})
+			delete(h.cracks[hold.mapID], p)
 		}
 	}
 }
@@ -293,7 +299,7 @@ func (h *handbook) wayIn(maps *data.MapDataTable, mapID int16, from, to point, p
 	shut := func(w *bulwark) bool { return !w.open.Load() }
 	way = findPathWithin(from, to, 1, pad, func(at point, heading byte) bool {
 		next := at.step(heading)
-		for _, w := range h.seams[place{mapID, at}] {
+		for _, w := range h.seams[mapID][at] {
 			if w.hp <= 1 && shut(w) && w.parts(at, next) {
 				return false
 			}
@@ -301,9 +307,9 @@ func (h *handbook) wayIn(maps *data.MapDataTable, mapID int16, from, to point, p
 		return !h.portals[mapID][next] && maps.IsPassableIgnoreOccupant(mapID, at.x, at.y, int(heading))
 	}, func(at point) int32 {
 		switch {
-		case h.cracks[place{mapID, at}]:
+		case h.cracks[mapID][at]:
 			return crackCost
-		case slices.ContainsFunc(h.seams[place{mapID, at}], shut):
+		case slices.ContainsFunc(h.seams[mapID][at], shut):
 			return gateCost
 		}
 		return 0
@@ -311,7 +317,7 @@ func (h *handbook) wayIn(maps *data.MapDataTable, mapID int16, from, to point, p
 	at := from
 	for _, heading := range way {
 		next := at.step(heading)
-		for _, w := range h.seams[place{mapID, at}] {
+		for _, w := range h.seams[mapID][at] {
 			if shut(w) && w.parts(at, next) && !slices.Contains(gates, w) {
 				gates = append(gates, w)
 			}

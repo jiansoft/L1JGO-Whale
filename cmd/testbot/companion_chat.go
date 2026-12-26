@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -226,10 +227,14 @@ func (b *companion) remark(now time.Time) string {
 
 // lookFor 很久沒看到主人時，查查他在不在線上；沒有要查的時候是 nil。
 func (b *companion) lookFor(now time.Time) *packet.Writer {
+	if b.level < whisperLevel || now.Before(b.nextLook) {
+		return nil
+	}
+	b.nextLook = now.Add(time.Second)
 	b.crew.mu.Lock()
 	missing := now.Sub(b.crew.ownerSeen) > missingFor
 	b.crew.mu.Unlock()
-	if !missing || b.level < whisperLevel || !b.crew.claimFor("who", 1, now, whoEvery) {
+	if !missing || !b.crew.claimFor("who", 1, now, whoEvery) {
 		return nil
 	}
 	w := packet.NewWriterWithOpcode(packet.C_OPCODE_WHO)
@@ -366,6 +371,9 @@ func (c *crew) overhear(u utterance, name string) {
 
 // passedOn 取出隊友聽到、自己沒聽到的下一句話。
 func (c *crew) passedOn(name string, now time.Time) (utterance, bool) {
+	if bd := c.glimpse(); bd != nil && now.Sub(bd.spoken) > relayFor {
+		return utterance{}, false
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for _, u := range c.spoken {
@@ -749,17 +757,34 @@ type calling struct {
 // mostCalls 是最多記住幾句話叫了誰。
 const mostCalls = 200
 
+// callbook 記住說過的話叫了誰：旁邊的人都聽得到，不用每個人都從頭找一次。
+// 它有自己的鎖，名單很長時也不會讓做別的事的人等。
+type callbook struct {
+	mu       sync.Mutex
+	turnover int64    // 名單改到第幾次時找的
+	members  []string // 名字長的在前面，「小麥」才不會先配到「小麥茶」
+	heard    map[string]calling
+}
+
 // called 找出這句話點名了哪些機器人，以及拿掉名字之後的話；只叫前兩個字也算，「除了阿橘以外」則是叫其他人。
 func (c *crew) called(text string) (names []string, rest string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	was, ok := c.calls[text]
+	k := &c.calls
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if v := c.turnover.Load(); v != k.turnover || k.heard == nil {
+		c.mu.Lock()
+		k.members = slices.Collect(maps.Keys(c.members))
+		c.mu.Unlock()
+		slices.SortFunc(k.members, func(p, q string) int { return cmp.Or(cmp.Compare(len(q), len(p)), cmp.Compare(p, q)) })
+		k.turnover, k.heard = v, map[string]calling{}
+	}
+	was, ok := k.heard[text]
 	if !ok {
-		was.names, was.rest = calledIn(slices.Sorted(maps.Keys(c.members)), text)
-		if c.calls == nil || len(c.calls) >= mostCalls {
-			c.calls = map[string]calling{}
+		was.names, was.rest = calledIn(k.members, text)
+		if len(k.heard) >= mostCalls {
+			clear(k.heard)
 		}
-		c.calls[text] = was
+		k.heard[text] = was
 	}
 	return slices.Clone(was.names), was.rest
 }
@@ -767,7 +792,6 @@ func (c *crew) called(text string) (names []string, rest string) {
 // calledIn 從 members 裡找出這句話點名的人。
 func calledIn(members []string, text string) (names []string, rest string) {
 	rest = text
-	slices.SortStableFunc(members, func(p, q string) int { return cmp.Compare(len(q), len(p)) })
 	for _, m := range members {
 		if strings.Contains(rest, m) {
 			names, rest = append(names, m), strings.Replace(rest, m, "", 1)
@@ -786,7 +810,7 @@ func calledIn(members []string, text string) (names []string, rest string) {
 	}
 	if hasAny(rest, "除了", "以外", "之外") {
 		called := names
-		names = slices.DeleteFunc(members, func(m string) bool { return slices.Contains(called, m) })
+		names = slices.DeleteFunc(slices.Clone(members), func(m string) bool { return slices.Contains(called, m) })
 		rest = strings.NewReplacer("除了", "", "以外", "", "之外", "", "的都", "", "其他人", "", "其他", "", "都", "").Replace(rest)
 	}
 	if len(names) > 1 {

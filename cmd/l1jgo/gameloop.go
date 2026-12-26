@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"runtime/debug"
 	"time"
@@ -12,6 +13,31 @@ import (
 
 // inputPollInterval 是兩個系統 tick 之間處理玩家封包的間隔。
 const inputPollInterval = 2 * time.Millisecond
+
+// paceEvery 是每隔多久把主迴圈的快慢寫進日誌。
+const paceEvery = 5 * time.Minute
+
+// pace 是一段時間內系統 tick 的快慢；平均接近 tickRate 就是快要撐不住了。
+type pace struct {
+	since        time.Time
+	ticks        int
+	total, worst time.Duration
+}
+
+// add 加上一次 tick 花的時間；滿 paceEvery 時回傳要寫進日誌的內容並重新開始算。
+func (p *pace) add(spent time.Duration, now time.Time) []zap.Field {
+	if p.since.IsZero() {
+		p.since = now
+	}
+	p.ticks, p.total, p.worst = p.ticks+1, p.total+spent, max(p.worst, spent)
+	if now.Sub(p.since) < paceEvery {
+		return nil
+	}
+	ms := func(d time.Duration) float64 { return math.Round(d.Seconds()*1e4) / 10 }
+	fields := []zap.Field{zap.Float64("average_ms", ms(p.total/time.Duration(p.ticks))), zap.Float64("worst_ms", ms(p.worst)), zap.Int("ticks", p.ticks)}
+	*p = pace{since: now}
+	return fields
+}
 
 // panicError 是遊戲邏輯的 panic；stack 只寫進日誌，不印在視窗上。
 type panicError struct {
@@ -40,6 +66,7 @@ type gameLoop struct {
 	shutdown <-chan struct{} // GM 的關機倒數結束
 	goodbye  func()          // 關閉前通知玩家
 	save     func()          // 替所有線上玩家存檔
+	online   func() int      // 線上人數，寫日誌用
 	log      *zap.Logger
 }
 
@@ -52,11 +79,16 @@ func (l gameLoop) run() error {
 	defer inputPoll.Stop()
 
 	var err error
+	var speed pace
 	for running := true; running && err == nil; {
 		select {
 		case <-systemTicker.C:
 			// Phase 0 可能是空操作，因 inputPoll 已排空
+			begin := time.Now()
 			err = protect(func() { l.runner.Tick(l.tickRate) })
+			if fields := speed.add(time.Since(begin), time.Now()); fields != nil {
+				l.log.Info("遊戲主迴圈每圈花的時間", append(fields, zap.Int("players", l.online()))...)
+			}
 		case <-inputPoll.C:
 			err = protect(func() { l.runner.TickPhase(coresys.PhaseInput, 0) })
 		case sig := <-l.signals:

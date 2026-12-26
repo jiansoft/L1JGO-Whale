@@ -462,7 +462,7 @@ func (b *companion) poison(id int32, on bool) {
 // cure 替自己、主人或隊友解毒；沒有人中毒或辦不到時是 nil。
 func (b *companion) cure(now time.Time) *packet.Writer {
 	const again = 5 * time.Second
-	if now.Before(b.nextCure) {
+	if now.Before(b.nextCure) || !b.poisoned && (b.bestCure() == nil || !now.After(b.nextSpell)) { // 藥水只能自己喝
 		return nil
 	}
 	target, at := int32(0), b.at

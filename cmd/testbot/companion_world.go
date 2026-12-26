@@ -193,11 +193,13 @@ type companion struct {
 	stock     map[int32]int32 // 給隊友看的背包內容
 	litter    map[int32]point // 地上的道具
 
-	actors map[int32]actor
-	bag    []bagItem
-	load   byte // 負重，滿載是 242
-	spells spellbook
-	mode   mode
+	actors   map[int32]actor
+	ownerObj int32     // 主人最近一次出現時的編號
+	nextLook time.Time // 什麼時候再看主人是不是不見了
+	bag      []bagItem
+	load     byte // 負重，滿載是 242
+	spells   spellbook
+	mode     mode
 
 	store       merchant // 正要去的商店，shop 是 nil 代表沒有要買東西
 	nextShop    time.Time
@@ -583,6 +585,9 @@ func (b *companion) seeObject(r *packet.Reader) {
 	case id < firstNpcID:
 		a.player, a.dead, a.poisoned = true, status == actionDie, flags&1 != 0
 		b.actors[id] = a
+		if a.name == b.crew.cfg.owner {
+			b.ownerObj = id
+		}
 		if b.sight(a) {
 			b.crew.recognize(gfx)
 			b.welcome()
@@ -672,12 +677,19 @@ func (c *crew) sighted(at place, now time.Time) {
 
 // whereabouts 是主人最近出現的地方；太久以前的不算。
 func (c *crew) whereabouts(now time.Time) (place, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if now.Sub(c.ownerSeen) >= 10*time.Minute && now.Before(c.toldBy) {
-		return c.toldAt, true // 他說過自己在哪
+	var seenAt, toldAt place
+	var seen, toldBy time.Time
+	if bd := c.glimpse(); bd != nil {
+		seenAt, seen, toldAt, toldBy = bd.ownerAt, bd.ownerSeen, bd.toldAt, bd.toldBy
+	} else {
+		c.mu.Lock()
+		seenAt, seen, toldAt, toldBy = c.ownerAt, c.ownerSeen, c.toldAt, c.toldBy
+		c.mu.Unlock()
 	}
-	return c.ownerAt, now.Sub(c.ownerSeen) < 10*time.Minute
+	if now.Sub(seen) >= 10*time.Minute && now.Before(toldBy) {
+		return toldAt, true // 他說過自己在哪
+	}
+	return seenAt, now.Sub(seen) < 10*time.Minute
 }
 
 // firstDoorID 以上是門、地面魔法與地上的道具。
@@ -842,12 +854,24 @@ func equipment(use byte) bool {
 	return false
 }
 
+const manyActors = 40 // 身邊超過這麼多東西算很多
+
 // owner 回傳畫面內的主人；呼叫端要持有 mu。
 func (b *companion) owner() (actor, bool) {
-	for _, a := range b.actors {
+	_, a, ok := b.ownerSight()
+	return a, ok
+}
+
+// ownerSight 是畫面內的主人和他的編號。
+func (b *companion) ownerSight() (int32, actor, bool) {
+	if len(b.actors) > manyActors { // 人很多時不要每次都一個一個找
+		a, ok := b.actors[b.ownerObj]
+		return b.ownerObj, a, ok && a.name == b.crew.cfg.owner
+	}
+	for id, a := range b.actors {
 		if a.player && a.name == b.crew.cfg.owner {
-			return a, true
+			return id, a, true
 		}
 	}
-	return actor{}, false
+	return 0, actor{}, false
 }

@@ -664,6 +664,9 @@ func (b *companion) readParty(kind byte, r *packet.Reader) {
 // meet 由隊伍通報得知一個隊員的位置；是主人就記下來告訴大家。
 func (b *companion) meet(id int32, name string, at place, now time.Time) {
 	c := b.crew
+	if bd := c.glimpse(); bd != nil && name != c.cfg.owner && (id == 0 || id != bd.ownerID) {
+		return
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if name == c.cfg.owner {
