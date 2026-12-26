@@ -26,7 +26,7 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 			t.Errorf("第 %d 個基地去了 %d 個 13 級的，位子有 %d 個", i, n, camps[i].room)
 		}
 	}
-	if got := arrive("老手", 30, rally.at); got != 4 {
+	if got := arrive("老手", 30, rally.at); got != 3 {
 		t.Errorf("30 級的去了第 %d 個基地", got)
 	}
 
@@ -92,7 +92,7 @@ func TestTeleportsToAssignedCamp(t *testing.T) {
 	now := time.Now()
 	b.give(t, 950, adenaID, 10000, " (10000)")
 	for i := range camps {
-		if i == 0 || i == islandCamp || camps[i].from == strongFrom {
+		if camps[i].place == rally || i == islandCamp || camps[i].from == strongFrom {
 			continue
 		}
 		b.camp, b.at, b.trip = i, rally.at, journey{}
@@ -178,8 +178,8 @@ func TestSavesForLeavingIsland(t *testing.T) {
 	}
 }
 
-// 說話之島也滿了以後，7 級以上的去古魯丁與風木；5、6 級的還是只能留在島上。
-func TestIslandOverflowsToGludin(t *testing.T) {
+// 說話之島擠滿以後，新手分散到大陸給新手的基地；人越多每個地方一起放大，不要全部留在島上。
+func TestIslandOverflowsToMainland(t *testing.T) {
 	b, _ := squadOf(t)
 	now := time.Now()
 	c, island := b.crew, camps[islandCamp]
@@ -190,19 +190,31 @@ func TestIslandOverflowsToGludin(t *testing.T) {
 		return c.settle(name, now)
 	}
 	count := make([]int, len(camps))
-	for i := range island.room + camps[7].room + camps[8].room {
-		count[arrive(fmt.Sprintf("新手%d", i), 8)]++
-	}
-	for _, i := range []int{islandCamp, 7, 8} {
-		if count[i] != camps[i].room {
-			t.Errorf("第 %d 個基地去了 %d 個，位子有 %d 個", i, count[i], camps[i].room)
+	const people = 2400
+	for i := range people {
+		level := leaveLevel + byte(i%6)
+		home := arrive(fmt.Sprintf("新手%d", i), level)
+		if count[home]++; !camps[home].takes(level) {
+			t.Fatalf("%d 級的去了第 %d 個基地", level, home)
 		}
-		if !b.crew.maps.IsPassablePoint(camps[i].mapID, camps[i].at.x, camps[i].at.y) {
+	}
+	crowded := c.crowding()
+	for i, k := range camps {
+		if !k.young() {
+			if count[i] != 0 {
+				t.Errorf("第 %d 個基地是給大人的，卻去了 %d 個新手", i, count[i])
+			}
+			continue
+		}
+		if n := count[i]; n > k.holds(crowded) || n < k.holds(crowded)/2 {
+			t.Errorf("第 %d 個基地去了 %d 個，現在可以住 %d 個", i, n, k.holds(crowded))
+		}
+		if !b.crew.maps.IsPassablePoint(k.mapID, k.at.x, k.at.y) {
 			t.Errorf("第 %d 個基地的集合點站不了人", i)
 		}
 	}
-	if got := arrive("太小", 6); got != islandCamp {
-		t.Errorf("6 級的去了第 %d 個基地", got)
+	if count[islandCamp] > people*6/10 {
+		t.Errorf("還有 %d 個留在島上", count[islandCamp])
 	}
 
 	// 分到古魯丁的可以搭船，留在島上的不行
@@ -413,8 +425,8 @@ func TestCrowdedCampSendsSquadsAway(t *testing.T) {
 			t.Fatalf("%d 級的去了第 %d 個基地", c.posts[name].level, l.camp)
 		}
 	}
-	if scale <= 1 || count[0] > camps[0].holds(scale) {
-		t.Errorf("放大 %.1f 倍後最多住 %d 人，銀騎士村卻還有 %d 人", scale, camps[0].holds(scale), count[0])
+	if scale.grown <= 1 || scale.young != 1 || count[0] > camps[0].holds(scale) {
+		t.Errorf("放大 %.1f 倍後最多住 %d 人，銀騎士村卻還有 %d 人", scale.grown, camps[0].holds(scale), count[0])
 	}
 	for i, k := range camps {
 		if k.to == 0 && k.from < strongFrom && count[i] == 0 {

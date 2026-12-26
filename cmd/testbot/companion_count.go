@@ -19,7 +19,7 @@ const countFor = time.Second // 人多時，一份統計用多久
 type headcount struct {
 	when    time.Time
 	lodged  []int         // 基地 → 住了幾個人
-	scale   float64       // 見 crowding
+	crush   crush         // 見 crowding
 	leads   [][]candidate // 基地 → 還收人的隊長，最想跟的排前面
 	leaders []string      // 需要護衛的隊伍的隊長
 	ground  lineup        // 隱藏之谷的地面
@@ -52,7 +52,7 @@ func (c *crew) count(now time.Time) *headcount {
 	if h := c.lastCount; h != nil && len(c.posts) > boardFrom && now.Sub(h.when).Abs() < countFor {
 		return h
 	}
-	h := &headcount{when: now, lodged: make([]int, len(camps)), leads: make([][]candidate, len(camps)), scale: c.crowding()}
+	h := &headcount{when: now, lodged: make([]int, len(camps)), leads: make([][]candidate, len(camps)), crush: c.crowding()}
 	for who, l := range c.lodgings {
 		if c.lives(who) {
 			h.lodged[l.camp]++
