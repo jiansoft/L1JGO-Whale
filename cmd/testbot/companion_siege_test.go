@@ -559,6 +559,48 @@ func TestAdenNeedsSubTowers(t *testing.T) {
 	}
 }
 
+// 亞丁城的反王肯恩站在塔的旁邊：進攻時不理他，照樣打塔、點皇冠；占領之後大家一起打他。
+func TestBossByTheTower(t *testing.T) {
+	const kane, bossID = 45680, firstNpcID + 77
+	now := time.Now()
+	troops := army(t, "神盟", 50, 4)
+	lord, knight := troops[0], troops[1]
+	lord.observe(warNews(eventWarBegin, aden))
+	hold := lord.crew.book.hold(aden)
+	lord.crew.war.assign("神盟", campaign{castle: aden, since: now})
+	for i, b := range troops[:2] {
+		at := point{hold.tower.x - 1, hold.tower.y + int32(i)}
+		b.at = at
+		b.wild(t, bossID, kane, point{hold.tower.x + 2, hold.tower.y + 2})
+		if _, _, ok := b.shun(now); !ok {
+			t.Fatal("這隻頭目平常應該要躲開")
+		}
+		b.at, b.sieging, b.lord, b.troopAt = at, true, lord.charName, now.Add(time.Hour)
+		b.fallen = map[point]bool{hold.subs[0]: true, hold.subs[1]: true, hold.subs[2]: true}
+		b.stands(towerID, 2377, hold.tower, 0, "")
+		b.nextAttack = time.Time{}
+		if pkt, _ := b.decide(now); struckAt(pkt) != towerID {
+			t.Errorf("第 %d 個人應該照樣打塔，實際打 %d", i, struckAt(pkt))
+		}
+		b.loseObject(towerID)
+		b.stands(crownID, b.crew.book.crownGfx, hold.tower, 0, "")
+	}
+	if pkt, _ := lord.decide(now); struckAt(pkt) != crownID {
+		t.Errorf("盟主應該點皇冠，實際 %d", struckAt(pkt))
+	}
+
+	lord.crew.war.assign("神盟", campaign{castle: aden, defend: true, since: now})
+	knight.loseObject(crownID)
+	knight.at, knight.nextAttack = point{hold.tower.x + 1, hold.tower.y + 1}, time.Time{}
+	if pkt, _, _ := knight.siege(now); struckAt(pkt) != bossID {
+		t.Errorf("占領之後應該一起打頭目，實際打 %d", struckAt(pkt))
+	}
+	lord.crew.war.assign("神盟", campaign{castle: aden, enemy: "敵盟", since: now})
+	if lord.storming() || !knight.storming() {
+		t.Error("宣戰之後盟主倒下戰爭就結束，只有盟主還是要躲")
+	}
+}
+
 func TestCrestIsFullSize(t *testing.T) {
 	one, two := crestOf("神之騎士團"), crestOf("諸神殿堂")
 	if len(one) != 384 || slices.Equal(one, two) {

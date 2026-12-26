@@ -906,13 +906,30 @@ func (b *companion) siege(now time.Time) (pkt *packet.Writer, wait time.Duration
 		pkt, wait = b.idle(now)
 		return pkt, wait, true
 	}
-	if pkt, wait, ok = b.repel(hold, c, now); ok {
-		return pkt, wait, true
+	crown, _ := b.npcAt(hold, hold.tower, crownNpcID)
+	if crown == 0 || b.lord != b.charName { // 皇冠出現後盟主不和人糾纏，先去點
+		if pkt, wait, ok = b.repel(hold, c, now); ok {
+			return pkt, wait, true
+		}
 	}
 	if c.defend {
 		return b.garrison(hold, now)
 	}
 	return b.assault(hold, c, now)
+}
+
+// storming 判斷是不是正在城裡攻打或防守。這時候不躲頭目也不逃：塔倒了、皇冠被點走才算數，
+// 亞丁城的反王肯恩就站在塔的旁邊，躲著他永遠打不下來。盟主倒下會結束戰爭，所以宣戰之後還是會逃。
+func (b *companion) storming() bool {
+	if !b.sieging {
+		return false
+	}
+	c, called := b.crew.war.campaign(b.clan)
+	if !called || c.muster || b.lord == b.charName && c.enemy != "" {
+		return false
+	}
+	hold := b.crew.book.hold(c.castle)
+	return hold != nil && hold.holds(b.mapID, b.at)
 }
 
 // demob 攻城結束或換目標時離開城堡，再回去做平常的事。
@@ -984,7 +1001,8 @@ func (b *companion) repel(hold *stronghold, c campaign, now time.Time) (pkt *pac
 	}
 	best, near := int32(0), sight+1
 	for id, a := range b.actors {
-		if !a.player || a.dead || a.clan == b.clan || !hold.holds(b.mapID, a.at) || !c.defend && (a.clan == "" || a.clan != c.enemy) {
+		boss := c.defend && a.monster && b.tyrant(a.foe) // 守城時大家一起打塔旁邊的頭目
+		if !a.player && !boss || a.dead || a.player && a.clan == b.clan || !hold.holds(b.mapID, a.at) || !c.defend && (a.clan == "" || a.clan != c.enemy) {
 			continue
 		}
 		if d := b.at.distance(a.at); d < near && b.seesAt(a.at) {
@@ -1062,6 +1080,9 @@ func (b *companion) approach(goal point, reach int32, now time.Time) (pkt *packe
 
 // assault 打城門、塔，皇冠出現後由盟主去摸。
 func (b *companion) assault(hold *stronghold, c campaign, now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if gate := b.barrier(hold, now); gate != nil { // 塔可能是隔著牆打倒的，門還是要破
+		return b.batterGate(gate, now)
+	}
 	if id, a := b.npcAt(hold, hold.tower, crownNpcID); id != 0 {
 		if b.lord != b.charName { // 讓路給盟主
 			return b.standBy(hold, now)
@@ -1073,9 +1094,6 @@ func (b *companion) assault(hold *stronghold, c campaign, now time.Time) (pkt *p
 			return nil, thinkEvery, true
 		}
 		return b.strikeAt(id, a.at, false), time.Second, true
-	}
-	if gate := b.barrier(hold, now); gate != nil {
-		return b.batterGate(gate, now)
 	}
 	if b.lord == b.charName && c.enemy != "" { // 盟主倒下戰爭就結束了，先躲在後面
 		if b.at.distance(hold.tower) > lordBehind {
