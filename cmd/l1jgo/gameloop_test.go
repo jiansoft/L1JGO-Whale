@@ -80,3 +80,24 @@ func TestGameLoopAlwaysSaves(t *testing.T) {
 		})
 	}
 }
+
+// 每五分鐘算一次平均與最長，之後重新開始算。
+func TestPace(t *testing.T) {
+	var p pace
+	at := time.Unix(1000, 0)
+	for _, spent := range []time.Duration{10, 30} {
+		if fields := p.add(spent*time.Millisecond, at); fields != nil {
+			t.Fatalf("時間還沒到就回報了：%v", fields)
+		}
+	}
+	got := zapcore.NewMapObjectEncoder()
+	for _, f := range p.add(50*time.Millisecond, at.Add(paceEvery)) {
+		f.AddTo(got)
+	}
+	if got.Fields["average_ms"] != 30.0 || got.Fields["worst_ms"] != 50.0 || got.Fields["ticks"] != int64(3) {
+		t.Errorf("平均 30、最長 50、3 圈，結果是 %v", got.Fields)
+	}
+	if p.ticks != 0 || p.worst != 0 || !p.since.Equal(at.Add(paceEvery)) {
+		t.Errorf("回報後要重新開始算：%+v", p)
+	}
+}
