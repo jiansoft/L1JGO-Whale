@@ -25,13 +25,33 @@ type camp struct {
 var camps = []camp{
 	{place: rally, from: sailLevel, room: 100},
 	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 70},                      // 肯特
-	{place: place{4, point{33613, 33249}}, from: 16, room: 50, tutors: 6},                  // 海音：比較容易倒下
+	{place: place{4, point{33613, 33249}}, from: 20, room: 50, tutors: 6},                  // 海音：16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
 	{place: place{4, point{34055, 32285}}, from: 22, room: 15, tutors: 8},                  // 歐瑞：經驗最多，但地方小，也比較容易倒下
 	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 6},                  // 威頓：20 級以上的隊伍比在銀騎士村快四成
 	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 30},                     // 奇岩：八十人左右怪就不夠分
 	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 150}, // 說話之島：新手區太擠時先來這裡
 	{place: place{4, point{32610, 32762}}, from: 7, to: tutorBelow - 1, room: 120},         // 古魯丁：說話之島也擠滿時，付 50 元過來；在商店與回家卷軸送到的地方中間
 	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 90},          // 風木
+	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},            // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
+	{place: place{cavernMap, point{32571, 32676}}, from: strongFrom, room: 220},            // 大洞穴：怪物最多，重生也快，但沒有商店
+}
+
+// 很強的人練功的地方。他們留在大陸只會搶走別人的怪物，自己也拿不到多少經驗。
+const (
+	strongFrom = 45  // 幾級以後去
+	lostIsland = 70  // 遺忘之島：搭船要等時刻與船票，機器人不搭，所以只有本來就在島上的人用得到
+	cavernMap  = 400 // 大洞穴：從燃柳村附近的傳送師過去
+)
+
+// reaches 判斷人在 from 這張地圖時，去不去得了這個基地。
+func (c camp) reaches(from int16) bool {
+	switch {
+	case c.mapID == lostIsland || from == lostIsland:
+		return c.mapID == from
+	case c.mapID == camps[islandCamp].mapID: // 大陸沒有路回說話之島
+		return from != rally.mapID && from != cavernMap
+	}
+	return true
 }
 
 // sailLevel 是幾級以後一定要從說話之島去大陸；更早只去適合新手的古魯丁與風木。島上唯一賣治癒藥水的商人就在頭目克特的地盤旁邊，
@@ -42,7 +62,7 @@ const sailLevel = 11
 const islandCamp = 6
 
 // campOrder 是先考慮哪個基地：同樣等級的人實測經驗多的在前面。銀騎士村人最多、經驗最少，別的地方都滿了才去。
-var campOrder = []int{4, 2, 3, 8, 1, 5, 0, 7, islandCamp}
+var campOrder = []int{9, 10, 4, 2, 3, 8, 1, 5, 0, 7, islandCamp}
 
 // holds 是全部的人變成 scale 倍時，這裡最多住幾個人。
 func (c camp) holds(scale float64) int { return int(float64(c.room) * scale) }
@@ -51,12 +71,12 @@ func (c camp) holds(scale float64) int { return int(float64(c.room) * scale) }
 func (c *crew) crowding() float64 {
 	people, room := 0, 0
 	for name, p := range c.posts {
-		if p.level >= sailLevel && !p.mentor && c.members[name] != nil {
+		if p.level >= sailLevel && p.level < strongFrom && !p.mentor && c.members[name] != nil {
 			people++
 		}
 	}
 	for _, k := range camps {
-		if k.to == 0 {
+		if k.to == 0 && k.from < strongFrom {
 			room += k.room
 		}
 	}
@@ -182,8 +202,8 @@ func (c *crew) settle(name string, now time.Time) int {
 			taken[l.camp]++
 		}
 	}
-	takes := func(i int) bool { // 大陸沒有路回說話之島
-		return camps[i].takes(lowest) && camps[i].takes(highest) && (i != islandCamp || me.mapID != rally.mapID)
+	takes := func(i int) bool {
+		return camps[i].takes(lowest) && camps[i].takes(highest) && camps[i].reaches(me.mapID)
 	}
 	scale := c.crowding()
 	fits := func(i int) bool {
@@ -197,7 +217,7 @@ func (c *crew) settle(name string, now time.Time) int {
 			break
 		}
 	}
-	for i := 0; !had && i < len(camps); i++ { // 剛上線時人已經在別的基地附近，就留在那裡
+	for i := 0; !had && i < len(camps) && (best < 0 || camps[best].from < strongFrom); i++ { // 剛上線時人已經在別的基地附近，就留在那裡；很強的人不留在大陸
 		if fits(i) && camps[i].within(me.mapID, me.at, squadReach/2) {
 			best = i
 		}

@@ -120,7 +120,7 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		c.part(name)
 		return "", false
 	}
-	if c.posts[name].mentor { // 自己帶隊，不跟別人
+	if p := c.posts[name]; p.mentor || p.solo() { // 自己帶隊或自己打，不跟別人
 		c.part(name)
 		return "", false
 	}
@@ -179,11 +179,16 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 	return best, !had || best != old.captain
 }
 
+// solo 判斷是不是自己打就好：很強的人在怪物密集的地方，等隊友的時間比打怪還久。
+func (p post) solo() bool { return p.life >= eliteLife && camps[p.camp].from >= strongFrom }
+
 // squadRoom 是當隊長時最多帶幾個人。
 func (p post) squadRoom() int {
 	switch {
 	case p.mentor:
 		return mentorMost
+	case p.solo():
+		return 0
 	case p.life >= eliteLife:
 		return 1
 	}

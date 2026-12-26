@@ -504,6 +504,12 @@ func TestSkillAndSpriteTables(t *testing.T) {
 	if len(skills.All()) != skills.Count() || skills.GetByName(skills.Get(1).Name) == nil {
 		t.Fatal("技能查詢錯誤")
 	}
+	// 怪物專用的技能有些和玩家的魔法同名，技能書要教玩家的那一個
+	for name, id := range map[string]int32{"極道落雷": 34, "地裂術": 45, "龍捲風": 53, "震裂術": 62} {
+		if got := skills.GetByName(name); got == nil || got.SkillID != id {
+			t.Errorf("%s 應該是 %d 號，查到 %+v", name, id, got)
+		}
+	}
 
 	icons := load(t, LoadBuffIconTable, "buff_icon_map.yaml")
 	eachKey(t, "bufficon", icons.icons, icons.Count(), func(k int32) bool { return icons.Get(k) != nil })

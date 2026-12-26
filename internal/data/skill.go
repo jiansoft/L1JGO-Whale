@@ -44,7 +44,7 @@ type SkillInfo struct {
 // SkillTable holds all skills indexed by SkillID.
 type SkillTable struct {
 	skills map[int32]*SkillInfo
-	byName map[string]*SkillInfo // name → skill (for spellbook name matching)
+	byName map[string]*SkillInfo // 名稱 → 技能，給技能書用；同名時是編號最小的
 }
 
 // Get returns a skill by ID, or nil if not found.
@@ -52,7 +52,8 @@ func (t *SkillTable) Get(skillID int32) *SkillInfo {
 	return t.skills[skillID]
 }
 
-// GetByName returns a skill by its exact name, or nil if not found.
+// GetByName 依名稱找技能，找不到時是 nil。怪物專用的技能有些和玩家的魔法同名（例如 46202 與 34 都是極道落雷），
+// 這時取編號最小的，也就是玩家的那一個（l1j-tw C_ItemUSe 只找 1～220 號）。
 func (t *SkillTable) GetByName(name string) *SkillInfo {
 	return t.byName[name]
 }
@@ -159,7 +160,9 @@ func LoadSkillTable(path string) (*SkillTable, error) {
 			SysMsgFail:       e.SysMsgFail,
 			IDBitmask:        e.ID,
 		}
-		t.byName[e.Name] = t.skills[e.SkillID]
+		if old := t.byName[e.Name]; old == nil || e.SkillID < old.SkillID {
+			t.byName[e.Name] = t.skills[e.SkillID]
+		}
 	}
 	return t, nil
 }
