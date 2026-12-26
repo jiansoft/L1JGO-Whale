@@ -47,6 +47,15 @@ func TestPlayersAndOccupancy(t *testing.T) {
 	}
 }
 
+func TestArmorClassStaysInRange(t *testing.T) {
+	for ac, want := range map[int16]int{10: 10, -128: -128, -129: -128, -200: -128, 130: 127} {
+		p := &PlayerInfo{AC: ac}
+		if got := p.ArmorClass(); got != want || p.AC != ac {
+			t.Errorf("防禦 %d 的有效值是 %d，應該是 %d", ac, got, want)
+		}
+	}
+}
+
 func TestNpcLifecycle(t *testing.T) {
 	s := NewState()
 	near := &NpcInfo{ID: 1, X: 100, Y: 100, MapID: 4}

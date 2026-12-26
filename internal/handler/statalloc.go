@@ -42,7 +42,7 @@ func handleStatAlloc(sess *net.Session, attrCode uint16, confirm byte, r *packet
 // Matches Java S_OwnCharAttrDef.
 func sendAbilityScores(sess *net.Session, p *world.PlayerInfo) {
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_ABILITY_SCORES)
-	w.WriteC(byte(p.AC))
+	w.WriteC(byte(p.ArmorClass()))
 	w.WriteH(uint16(p.FireRes))
 	w.WriteH(uint16(p.WaterRes))
 	w.WriteH(uint16(p.WindRes))

@@ -37,7 +37,7 @@ func npcFoe(npc *world.NpcInfo) foe {
 func playerFoe(p *world.PlayerInfo) foe {
 	return foe{
 		player: p, id: p.CharID, x: p.X, y: p.Y, mapID: p.MapID, showID: p.ShowID,
-		level: int(p.Level), ac: int(p.AC), mr: int(handler.TotalMR(p)),
+		level: int(p.Level), ac: p.ArmorClass(), mr: int(handler.TotalMR(p)),
 		fire: int(p.FireRes), water: int(p.WaterRes), wind: int(p.WindRes), earth: int(p.EarthRes),
 	}
 }
