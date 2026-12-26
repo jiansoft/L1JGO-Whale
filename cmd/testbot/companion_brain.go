@@ -58,6 +58,7 @@ type post struct {
 	heals  bool            // 會補血
 	cures  bool            // 會解毒
 	spares []int32         // 自己用不到的裝備
+	asks   int32           // 想要隊友讓給自己的裝備
 	water  int32           // 治癒藥水剩幾瓶
 	room   int32           // 還背得動幾瓶治癒藥水
 	scroll bool            // 現在用卷軸回得到集合的村莊
@@ -93,7 +94,7 @@ func (b *companion) report(now time.Time) {
 	p := post{
 		mapID: b.mapID, at: b.at, hp: 100, life: b.maxHP, target: b.target, hunted: b.pressure(now) > 0, level: b.level, raid: b.raiding,
 		class: b.class, heals: b.bestHeal() != nil, water: b.potions(), stock: b.stock, buffs: b.gifts(), spells: b.spells, leading: b.leading,
-		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.spares(),
+		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.spares(), asks: b.covet(now),
 		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp, broke: b.broke(now),
 	}
 	if b.squadding() && b.crew.book != nil {
@@ -199,41 +200,14 @@ func chants(info *data.ItemInfo) bool {
 	return info.Type == "kiringku" || info.Type == "tohandkiringku"
 }
 
-// chant 是奇古獸打一下的平均傷害：一定打中，看智力與魔攻，和力量無關。
-func (b *companion) chant(info *data.ItemInfo, enchant int) float64 {
+// chant 是奇古獸打一下的平均傷害：一定打中，看智力加魔攻（wit），和力量無關。
+func (b *companion) chant(info *data.ItemInfo, enchant, wit int) float64 {
 	const sapphire = 270 // 藍寶石奇古獸比其他的強一點
 	base := 22.0
 	if info.ItemID == sapphire {
 		base = 24
 	}
-	return base*(1+float64(max(1, b.intel+b.sp-12))*3/32) + float64(enchant)
-}
-
-// force 是拿這把武器打和自己差不多強的怪物，平均每秒的傷害。
-func (b *companion) force(info *data.ItemInfo, enchant int) float64 {
-	if chants(info) {
-		return b.chant(info, enchant) / b.swing(info).Seconds()
-	}
-	key := strikeKey{npcID: -1, weapon: info.ItemID, enchant: enchant, str: b.str, dex: b.dex, level: b.level}
-	if v, ok := b.rates[key]; ok {
-		return v
-	}
-	strike := combat.PlayerStrike{
-		Class: b.class, Level: int(b.level), STR: b.str, DEX: b.dex, Ranged: info.Type == "bow", TargetAC: 10 - int(b.level),
-		Hit: info.HitMod + enchant/2, WeaponBonus: info.DmgMod + enchant, WeaponDice: (info.DmgSmall + info.DmgLarge) / 2,
-	}
-	if strike.Ranged {
-		strike.AmmoDice = 6
-	}
-	lucky(&strike, info)
-	const rolls = 2000 // 要分得出差一點點的兩把
-	total := 0
-	for range rolls {
-		total += max(0, strike.Attack().Damage)
-	}
-	v := float64(total) / rolls / b.swing(info).Seconds()
-	b.rates[key] = v
-	return v
+	return base*(1+float64(max(1, wit-12))*3/32) + float64(enchant)
 }
 
 // hitDamage 是用手上的武器打這種怪物一下的平均傷害，沒打中也算；
@@ -245,7 +219,7 @@ func (b *companion) hitDamage(t *data.NpcTemplate) float64 {
 	key, strike := b.strike(t)
 	perHit, ok := b.rates[key]
 	if i := b.wearing(world.SlotWeapon); i >= 0 && chants(b.bag[i].info) {
-		perHit, ok = b.chant(b.bag[i].info, b.bag[i].enchant)*(1-min(float64(t.MR), 100)/200), true
+		perHit, ok = b.chant(b.bag[i].info, b.bag[i].enchant, b.intel+b.sp)*(1-min(float64(t.MR), 100)/200), true
 	}
 	if !ok {
 		const rolls = 200
@@ -337,15 +311,24 @@ func (b *companion) magicHurt(trick data.MobSkill) float64 {
 	if s == nil || s.DamageValue == 0 && s.DamageDice == 0 {
 		return 0
 	}
-	const rolls = 50
-	total := 0
-	for range rolls {
-		total += combat.SkillDamage(combat.SkillDamageContext{
-			SkillID: int(s.SkillID), SkillLevel: s.SkillLevel, Attr: s.Attr,
-			DamageValue: s.DamageValue, DamageDice: s.DamageDice, DamageDiceCount: s.DamageDiceCount, TargetMR: b.mr,
-		}).Damage
+	key := hexKey{int(s.SkillID), b.mr}
+	hurt, ok := b.hexes[key]
+	if !ok {
+		const rolls = 200
+		total := 0
+		for range rolls {
+			total += combat.SkillDamage(combat.SkillDamageContext{
+				SkillID: int(s.SkillID), SkillLevel: s.SkillLevel, Attr: s.Attr,
+				DamageValue: s.DamageValue, DamageDice: s.DamageDice, DamageDiceCount: s.DamageDiceCount, TargetMR: b.mr,
+			}).Damage
+		}
+		hurt = float64(total) / rolls
+		if b.hexes == nil {
+			b.hexes = map[hexKey]float64{}
+		}
+		b.hexes[key] = hurt
 	}
-	hurt := float64(total) / rolls * float64(cmp.Or(trick.Leverage, 10)) / 10
+	hurt *= float64(cmp.Or(trick.Leverage, 10)) / 10
 	if s.Area != 0 { // 範圍魔法會打到站在一起的每個人，沒辦法分擔
 		hurt *= 1 + b.crowd/2
 	}

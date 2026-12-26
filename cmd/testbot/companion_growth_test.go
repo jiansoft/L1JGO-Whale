@@ -94,11 +94,11 @@ func TestSavesSecondLessonForLevelTwelve(t *testing.T) {
 }
 
 func TestDropsDeadWeight(t *testing.T) {
-	const crossbowID, twoHandedID = 174, 48
+	const crossbowID, clawID = 174, 156 // 鋼爪只有黑暗妖精能拿
 	b := growingCompanion(t, classKnight, 8)
 	now := time.Now()
 	b.give(t, 700, longSwordID, 1, " ($9)")
-	b.give(t, 701, twoHandedID, 1, "")
+	b.give(t, 701, clawID, 1, "")
 	b.give(t, 702, healPotionID, 90, " (90)")
 	b.give(t, 703, giftArrowID, 1000, " (1000)")
 	b.load = loadComfort
@@ -117,7 +117,7 @@ func TestDropsDeadWeight(t *testing.T) {
 		}
 	}
 	if !dropped[701] || !dropped[703] || dropped[700] || dropped[702] {
-		t.Errorf("該丟雙手劍與箭，留下手上的劍與藥水，丟了 %v", dropped)
+		t.Errorf("該丟鋼爪與箭，留下手上的劍與藥水，丟了 %v", dropped)
 	}
 	elf := growingCompanion(t, classElf, 8)
 	elf.give(t, 700, crossbowID, 1, " ($9)")
@@ -469,7 +469,7 @@ func TestElfDropsWeaponsAndBooksSheCannotUse(t *testing.T) {
 	b := fighter(t, 21, 281)
 	b.onTerrain(t)
 	b.class, b.crew.cfg.goal, b.mode, b.mapID, b.at, b.load = classElf, 45, modeFree, rally.mapID, rally.at, 130
-	b.give(t, 501, 143, 1, "")   // 戰斧：妖精不能拿
+	b.give(t, 501, 156, 1, "")   // 鋼爪：妖精不能拿
 	b.give(t, 502, 40265, 1, "") // 黑暗精靈水晶(暗隱術)：妖精學不會
 	b.give(t, 504, 40173, 1, "") // 魔法書(吸血鬼之吻)：以後學得會
 	b.give(t, 505, 40173, 1, "") // 但不用留兩本

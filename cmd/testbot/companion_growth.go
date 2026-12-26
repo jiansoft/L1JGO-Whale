@@ -84,8 +84,8 @@ func (b *companion) suitable(g gate) bool {
 	if g.toMap == valleyCave && g.mapID == beginnerMap {
 		return b.nestling() && b.level >= caveLevel && b.potions() >= cavePotions && b.count(valleyScrollID) >= caveScrolls
 	}
-	if g.toMap == silveriaMap && !b.wantsOgre() {
-		return false // 那裡沒有怪物，只有幻術師要去買水晶
+	if g.toMap == silveriaMap && !b.soldAt(silveriaMap) {
+		return false // 那裡沒有怪物，只有要買水晶的時候去
 	}
 	if g.toMap == cavernMap && b.level < strongFrom {
 		return false
@@ -300,7 +300,7 @@ func (b *companion) sidearm(it bagItem) bool {
 	}
 	return !slices.ContainsFunc(b.bag, func(other bagItem) bool {
 		return other.id != it.id && other.info != nil && other.info.Category == data.CategoryWeapon && other.info.Type != "bow" && usable(other.info, b.class, b.level) &&
-			cmp.Or(cmp.Compare(score(other.info, other.enchant), score(it.info, it.enchant)), cmp.Compare(it.id, other.id)) > 0
+			cmp.Or(cmp.Compare(b.force(other.info, other.enchant), b.force(it.info, it.enchant)), cmp.Compare(it.id, other.id)) > 0
 	})
 }
 
@@ -568,6 +568,9 @@ func (b *companion) bulletin(seen map[string]*progress, full bool, every time.Du
 		follows := ""
 		if b.captain != "" {
 			follows = " 跟" + b.captain
+		}
+		if info := b.crew.book.items.Get(b.desire.item); info != nil {
+			follows += " 想買" + info.Name
 		}
 		lines = append(lines, fmt.Sprintf("  %s 職%d %d級 經%d 每分+%.0f 平均%.0f 血%d/%d 魔%d/%d 水%d 金%d 重%d 袋%d 防%d 快%d%d 持%s 殺%d 亡%d 基%d 在%s(%d,%d,%d) %s%s ｜%s",
 			b.charName, b.class, b.level, b.exp, float64(b.exp-p.reported)/every.Minutes(), float64(b.exp-p.from)/max(now.Sub(p.since).Minutes(), 1),

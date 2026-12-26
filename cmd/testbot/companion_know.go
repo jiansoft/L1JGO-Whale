@@ -814,8 +814,12 @@ func (b *companion) needs() string {
 		return "箭快沒了"
 	case b.wearing(world.SlotHelm) < 0:
 		return "我還缺頭盔"
-	case b.wearing(world.SlotShield) < 0 && b.wearing(world.SlotGuarder) < 0 && !b.holdsBow():
-		return "我還缺盾牌"
+	}
+	if info := b.crew.book.items.Get(b.desire.item); info != nil {
+		if lack := withTax(b.desire.price) - b.savings(); lack > 0 {
+			return fmt.Sprintf("我在存錢買%s 還差 %d", info.Name, lack)
+		}
+		return "我想買" + info.Name + " 錢存夠了"
 	}
 	return "目前不缺 存錢換好一點的武器"
 }

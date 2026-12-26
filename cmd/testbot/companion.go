@@ -185,6 +185,7 @@ type crew struct {
 	cfg     companionConfig
 	maps    *data.MapDataTable
 	sprites *data.SprTable
+	batters sync.Map // batterKey → 平均傷害；同職業同等級的人共用，不用每個人都擲一次骰
 	book    *handbook
 
 	mu       sync.Mutex
