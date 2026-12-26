@@ -137,7 +137,7 @@ func (c *crew) assign(name string, now time.Time) int {
 			best = i
 		}
 	}
-	c.lodgings[name] = lodging{best, now}
+	c.lodge(name, lodging{best, now})
 	return best
 }
 

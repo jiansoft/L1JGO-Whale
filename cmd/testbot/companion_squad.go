@@ -108,14 +108,27 @@ func (c *crew) part(who string) {
 	}
 }
 
+// able 判斷 who 現在能不能編隊。呼叫端要持有 mu。
+func (c *crew) able(who string, now time.Time) bool {
+	p, ok := c.posts[who]
+	return ok && p.squad && c.members[who] != nil && now.Sub(p.when) < squadFresh
+}
+
+// following 是 captain 帶了幾個人，不算暫時離隊的。呼叫端要持有 mu。
+func (c *crew) following(captain string, now time.Time) (n int) {
+	for who := range c.bands[captain] {
+		if c.able(who, now) {
+			n++
+		}
+	}
+	return n
+}
+
 // enlist 回傳自己的隊長；自己就是隊長或沒有人可以跟時是空的。changed 代表換了隊長。
 func (c *crew) enlist(name string, now time.Time) (captain string, changed bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	able := func(who string) bool {
-		p, ok := c.posts[who]
-		return ok && p.squad && c.members[who] != nil && now.Sub(p.when) < squadFresh
-	}
+	able := func(who string) bool { return c.able(who, now) }
 	if !able(name) {
 		c.part(name)
 		return "", false
@@ -124,14 +137,7 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		c.part(name)
 		return "", false
 	}
-	size := func(captain string) (n int) {
-		for who := range c.bands[captain] {
-			if able(who) {
-				n++
-			}
-		}
-		return n
-	}
+	size := func(captain string) int { return c.following(captain, now) }
 	if c.adrift(name, now) {
 		c.part(name)
 		return "", true
@@ -163,20 +169,8 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 	if size(name) > 0 { // 已經有人跟著自己
 		return c.yield(name, now), false
 	}
-	best, me := name, c.posts[name]
-	for who, p := range c.posts {
-		if p.mentor || p.camp != me.camp || p.mapID != me.mapID || levelGap(p, me) > squadGap || p.at.distance(me.at) > squadReach {
-			continue
-		}
-		if _, follows := c.squads[who]; follows || !able(who) || size(who) >= p.squadRoom() {
-			continue
-		}
-		b := c.posts[best]
-		if order := cmp.Or(cmp.Compare(appeal(size(who)), appeal(size(best))), compareBool(leads(p.class), leads(b.class)), cmp.Compare(p.level, b.level), cmp.Compare(best, who)); order > 0 {
-			best = who
-		}
-	}
-	if best == name {
+	best := c.captainFor(name, now)
+	if best == "" {
 		return "", false
 	}
 	c.follow(name, best, now)

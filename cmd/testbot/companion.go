@@ -269,6 +269,7 @@ type crew struct {
 	choices   map[string]choice     // 每件事說好由誰做
 	board     atomic.Pointer[board] // 人多時看的近況快照，見 glimpse
 	drawing   atomic.Bool           // 有人正在重畫快照
+	lastCount *headcount            // 全體的統計，見 count
 	turnover  atomic.Int64          // 名單改過幾次
 	calls     callbook              // 說過的話叫了誰
 }

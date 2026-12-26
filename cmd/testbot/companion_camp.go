@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"slices"
 	"time"
 )
@@ -173,11 +172,11 @@ func (c *crew) settle(name string, now time.Time) int {
 		if home, had := c.lodgings[name]; had && home.camp != here {
 			c.part(name)
 		}
-		c.lodgings[name] = lodging{here, now}
+		c.lodge(name, lodging{here, now})
 		return here
 	}
 	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me.class)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
-		delete(c.lodgings, name)
+		c.moveOut(name)
 		c.part(name)
 		for who := range c.bands[name] {
 			c.part(who)
@@ -185,7 +184,7 @@ func (c *crew) settle(name string, now time.Time) int {
 	}
 	if m, follows := c.squads[name]; follows {
 		if home, known := c.lodgings[m.captain]; known {
-			c.lodgings[name] = home
+			c.lodge(name, home)
 			return home.camp
 		}
 	}
@@ -196,16 +195,16 @@ func (c *crew) settle(name string, now time.Time) int {
 	if !known || me.at == (point{}) { // 剛登入還不知道自己在哪裡
 		return home.camp
 	}
-	lowest, highest, size, taken := me.level, me.level, 1, make([]int, len(camps))
-	for who, l := range c.lodgings {
-		p, ok := c.posts[who]
-		switch {
-		case who == name || !ok || c.members[who] == nil:
-		case c.squads[who].captain == name:
-			lowest, highest = min(lowest, p.level), max(highest, p.level)
+	all := c.count(now)
+	lowest, highest, size, taken := me.level, me.level, 1, slices.Clone(all.lodged) // 自己這一隊要一起搬，不算在內
+	if had && c.members[name] != nil {
+		taken[home.camp]--
+	}
+	for who := range c.bands[name] {
+		if l, lodged := c.lodgings[who]; lodged && c.lives(who) {
+			lowest, highest = min(lowest, c.posts[who].level), max(highest, c.posts[who].level)
 			size++
-		default:
-			taken[l.camp]++
+			taken[l.camp]--
 		}
 	}
 	takes := func(i int) bool {
@@ -215,10 +214,9 @@ func (c *crew) settle(name string, now time.Time) int {
 		}
 		return k.takes(lowest) && k.takes(highest) && k.reaches(me.mapID)
 	}
-	scale := c.crowding()
 	fits := func(i int) bool {
 		fit := takes(i) || had && i == home.camp && camps[i].keeps(lowest) && camps[i].keeps(highest)
-		return fit && taken[i]+size <= camps[i].holds(scale)
+		return fit && taken[i]+size <= camps[i].holds(all.scale)
 	}
 	best := -1
 	for _, i := range campOrder {
@@ -244,8 +242,31 @@ func (c *crew) settle(name string, now time.Time) int {
 			best = home.camp
 		}
 	}
-	c.lodgings[name] = lodging{best, now}
+	c.lodge(name, lodging{best, now})
 	return best
+}
+
+// lodge 讓 name 改住別的基地；人數馬上跟著變，同一秒決定的人才不會全擠過去。呼叫端要持有 mu。
+func (c *crew) lodge(name string, l lodging) {
+	c.moveOut(name)
+	c.lodgings[name] = l
+	if h := c.lastCount; h != nil && c.lives(name) {
+		h.lodged[l.camp]++
+	}
+}
+
+// moveOut 讓 name 離開現在的基地。呼叫端要持有 mu。
+func (c *crew) moveOut(name string) {
+	if l, had := c.lodgings[name]; had && c.lastCount != nil && c.lives(name) {
+		c.lastCount.lodged[l.camp]--
+	}
+	delete(c.lodgings, name)
+}
+
+// lives 判斷 name 是不是還在線上，要算進基地的人數。呼叫端要持有 mu。
+func (c *crew) lives(name string) bool {
+	_, known := c.posts[name]
+	return known && c.members[name] != nil
 }
 
 // ---------- 新手區 ----------
@@ -270,23 +291,21 @@ func (c *crew) wean(name string, now time.Time) bool {
 	if !known || me.at == (point{}) || me.level < leaveLevel {
 		return c.weaned[name]
 	}
-	deep := me.level >= caveLevel
-	var there []string // 和自己同一區的，包括正要回來的
-	for who, p := range c.posts {
-		gone, set := c.weaned[who]
-		if !gone && (set || inValley(p.mapID)) && (p.level >= caveLevel) == deep && p.level < tutorBelow && now.Sub(p.when) < squadGrace {
-			there = append(there, who)
-		}
+	deep, all := me.level >= caveLevel, c.count(now)
+	there := all.ground
+	if deep {
+		there = all.cave
 	}
-	slices.SortFunc(there, func(a, b string) int { // 已經在地監裡的先留下，不浪費他們的卷軸
-		p, q := c.posts[a], c.posts[b]
-		return cmp.Or(compareBool(q.mapID == valleyCave, p.mapID == valleyCave), cmp.Compare(q.level, p.level), cmp.Compare(a, b))
-	})
-	i, passes := slices.Index(there, name), me.stock[valleyScrollID]
-	leaves := i < len(there)-valleyRoom
+	i, counted := there.rank[name]
+	nests := c.nests(name, me, now)
+	if nests && !counted { // 剛來或剛升級，下次統計才看得出要不要走
+		return c.weaned[name]
+	}
+	passes := me.stock[valleyScrollID]
+	leaves := i < there.size-valleyRoom
 	switch {
-	case i < 0:
-		leaves = me.level <= caveLevel || len(there) >= caveRoom || passes < cavePasses || me.water < caveWater
+	case !nests:
+		leaves = me.level <= caveLevel || there.size >= caveRoom || passes < cavePasses || me.water < caveWater
 	case deep:
 		leaves = i >= caveRoom || me.mapID == beginnerMap && passes < caveScrolls && me.level < tutorBelow-1
 	}
