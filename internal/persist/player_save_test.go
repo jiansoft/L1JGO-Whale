@@ -1,0 +1,101 @@
+package persist
+
+import (
+	"context"
+	"encoding/json"
+	"reflect"
+	"testing"
+
+	"github.com/l1jgo/server/internal/world"
+)
+
+// 一次寫完的結果要和一項一項寫完全一樣；其中一項失敗時，全部都不可以寫進去。
+func TestSavePlayerInOneTrip(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+	if _, err := NewAccountRepo(db).Create(ctx, "onetrip", "pw-123456", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	chars, items, buffs := NewCharacterRepo(db), NewItemRepo(db), NewBuffRepo(db)
+	each := &CharacterRow{AccountName: "onetrip", Name: "一項一項", Level: 1}
+	once := &CharacterRow{AccountName: "onetrip", Name: "一次寫完", Level: 1}
+	ok(t, chars.Create(ctx, each))
+	ok(t, chars.Create(ctx, once))
+	save := func(c *CharacterRow, level int16, objID int32) *PlayerSave {
+		row := *c
+		row.Level, row.Exp, row.Title = level, 12345, "勇者"
+		inv := world.NewInventory()
+		sword := inv.AddItemWithID(objID, 40010, 3, "藥水", 0, 0, false, 1)
+		sword.EnchantLvl = 4
+		return &PlayerSave{
+			CharID: c.ID, Character: &row, Offline: true, Inventory: inv, Equip: &world.Equipment{},
+			Bookmarks: []BookmarkRow{{ID: 1, Name: "家", X: 32000, Y: 32001, MapID: 4}}, Spells: []int32{4, 7},
+			MapTimes: map[int]int{2: 90}, Buffs: []BuffRow{{SkillID: 26, RemainingTime: 60, DeltaDex: 5}, {SkillID: 42, RemainingTime: 30, DeltaStr: 5}},
+		}
+	}
+
+	a, b := save(each, 9, 730000001), save(once, 9, 730000002)
+	ok(t, chars.SetOnline(ctx, each.ID, true))
+	ok(t, chars.SetOnline(ctx, once.ID, true))
+	ok(t, chars.SaveCharacter(ctx, a.Character))
+	ok(t, chars.SaveBookmarks(ctx, each.Name, a.Bookmarks))
+	ok(t, chars.SaveKnownSpells(ctx, each.Name, a.Spells))
+	ok(t, chars.SaveMapTimes(ctx, each.Name, a.MapTimes))
+	ok(t, items.SaveInventory(ctx, each.ID, a.Inventory, a.Equip))
+	ok(t, buffs.SaveBuffs(ctx, each.ID, a.Buffs))
+	ok(t, chars.SetOnline(ctx, each.ID, false))
+	ok(t, chars.SavePlayer(ctx, b))
+	stored := func(id int32) (rows []map[string]any) {
+		t.Helper()
+		for table, key := range map[string]string{"characters": "id", "character_items": "char_id", "character_buffs": "char_id"} {
+			var raw []byte
+			if err := db.Pool.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(to_jsonb(t) - '{id,char_id,obj_id,name,created_at,birthday,updated_at}'::text[] ORDER BY to_jsonb(t)->>'skill_id'), '[]') FROM `+table+` t WHERE `+key+` = $1`, id).Scan(&raw); err != nil {
+				t.Fatal(err)
+			}
+			var part []map[string]any
+			ok(t, json.Unmarshal(raw, &part))
+			rows = append(rows, map[string]any{table: part})
+		}
+		return rows
+	}
+	byTable := func(id int32) map[string]any {
+		all := map[string]any{}
+		for _, row := range stored(id) {
+			for table, part := range row {
+				all[table] = part
+			}
+		}
+		return all
+	}
+	want, got := byTable(each.ID), byTable(once.ID)
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("一次寫完的結果不一樣\n一次 %v\n逐項 %v", got, want)
+	}
+
+	// 沒有 buff、沒有學過魔法也要寫入，清掉上一次的；其中一項失敗時整筆不算數
+	restore := failOn(t, db, "character_items", "INSERT", "NEW.obj_id = 730000009")
+	defer restore()
+	bad := save(once, 50, 730000009)
+	bad.Buffs, bad.Spells, bad.MapTimes = nil, nil, nil
+	if err := chars.SavePlayer(ctx, bad); err == nil {
+		t.Fatal("道具寫不進去要回傳錯誤")
+	}
+	if now := byTable(once.ID); !reflect.DeepEqual(now, got) {
+		t.Fatalf("失敗時不可以只存一半：%v", now)
+	}
+	good := save(once, 50, 730000003)
+	good.Buffs, good.Spells, good.MapTimes = nil, nil, nil
+	ok(t, chars.SavePlayer(ctx, good))
+	if spells := must[[]int32](t)(chars.LoadKnownSpells(ctx, once.Name)); len(spells) != 0 {
+		t.Errorf("魔法沒有清掉：%v", spells)
+	}
+	if left := must[[]BuffRow](t)(buffs.LoadByCharID(ctx, once.ID)); len(left) != 0 {
+		t.Errorf("buff 沒有清掉：%v", left)
+	}
+
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	if chars.SavePlayer(gone, good) == nil {
+		t.Error("取消後要回傳錯誤")
+	}
+}

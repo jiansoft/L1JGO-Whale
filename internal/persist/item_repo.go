@@ -145,9 +145,14 @@ func (r *ItemRepo) SaveInventories(ctx context.Context, snaps ...InventorySnapsh
 // saveInventoryTx 在既有交易內以「刪除後整份重寫」保存背包，供需要和其他資料列
 // 一起原子提交的流程使用（例如倉庫存取）。
 func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.Inventory, equip *world.Equipment) error {
-	// 先刪掉舊資料再寫入目前背包；全部語句用 pgx.Batch 在同一個交易連線上一次送出，
-	// 省掉每件道具一次網路往返。任何一筆失敗都會讓整個交易回滾。
+	// 全部語句用 pgx.Batch 在同一個交易連線上一次送出，省掉每件道具一次網路往返。任何一筆失敗都會讓整個交易回滾。
 	batch := &pgx.Batch{}
+	queueInventory(batch, charID, inv, equip)
+	return tx.SendBatch(ctx, batch).Close()
+}
+
+// queueInventory 先刪掉舊資料再寫入目前背包。
+func queueInventory(batch *pgx.Batch, charID int32, inv *world.Inventory, equip *world.Equipment) {
 	batch.Queue(`DELETE FROM character_items WHERE char_id = $1`, charID)
 	for _, item := range inv.Items {
 		equipSlot := int16(0)
@@ -179,7 +184,6 @@ func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.In
 			item.ChargeCount, lastUsedAt, accBonusOrEmpty(item.Acc), item.RemainTime,
 		)
 	}
-	return tx.SendBatch(ctx, batch).Close()
 }
 
 // accBonusOrEmpty 把飾品加成轉成要寫入的陣列；沒有加成寫空陣列（不可是 NULL）。
