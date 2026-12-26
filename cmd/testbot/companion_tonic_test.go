@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -340,5 +341,67 @@ func TestChantsWithIntellect(t *testing.T) {
 	b.intel, b.sp = 11, 0
 	if weak := b.hitDamage(foe); weak > 30 {
 		t.Errorf("智力低時一下只打得出二十幾，卻算成 %.0f", weak)
+	}
+}
+
+func TestUsesHighTierSkills(t *testing.T) {
+	const darkGem, cookie = 40321, 40068
+	now := time.Now()
+	mage := func(class int, spells ...int32) *companion {
+		b := growingCompanion(t, class, 60)
+		b.crew.cfg.goal, b.hp, b.maxHP, b.mp, b.maxMP = 70, 2000, 2000, 600, 600
+		b.teach(spells...)
+		return b
+	}
+	cast := func(b *companion) (skill, target int32) { return casting(b.buff(now, b.id, b.at)) }
+
+	dark := mage(classDarkElf, 102, 107)
+	dark.give(t, 900, 60, 1, " ($9)")
+	if skill, _ := cast(dark); skill != 102 {
+		t.Errorf("黑暗妖精應該先放燃燒鬥志，卻放了 %d", skill)
+	}
+	if skill, _ := cast(dark); skill != 0 {
+		t.Errorf("沒有黑魔石，不該放 %d", skill)
+	}
+	dark.give(t, 901, darkGem, 20, " (20)")
+	if skill, target := cast(dark); skill != 107 || target != 900 {
+		t.Errorf("暗影之牙要放在武器上，卻是 %d 放在 %d", skill, target)
+	}
+	if dark.useless(dark.bag[len(dark.bag)-1]) {
+		t.Error("放暗影之牙要用的黑魔石不能賣掉")
+	}
+	if knight := mage(classKnight, 88); !knight.useless(dark.bag[len(dark.bag)-1]) {
+		t.Error("騎士用不到黑魔石")
+	}
+
+	elf := mage(classElf, 149, 166, 150)
+	elf.give(t, 900, 191, 1, " ($9)")
+	if skill, _ := cast(elf); skill != 166 {
+		t.Errorf("拿弓時應該放暴風神射，卻放了 %d", skill)
+	}
+	elf.give(t, 901, cookie, 3, " (3)")
+	if skill, _ := cast(elf); skill != 0 {
+		t.Errorf("有精靈餅乾可以吃，不該放 %d", skill)
+	}
+	swordsman := mage(classElf, 166)
+	swordsman.give(t, 900, 35, 1, " ($9)")
+	if skill, _ := cast(swordsman); skill != 0 {
+		t.Error("沒有拿弓，放暴風神射沒有用")
+	}
+
+	b := mage(classIllusionist, 209, ogreID, avatarID)
+	b.give(t, 900, 270, 1, " ($9)")
+	enemy := actor{foe: b.template(t, 45398), hp: 100}
+	seen := []int32{}
+	for range 4 {
+		skill, _ := casting(b.embolden(enemy, now))
+		seen = append(seen, skill)
+	}
+	if !slices.Equal(seen, []int32{avatarID, ogreID, 209, 0}) {
+		t.Errorf("開打前應該放化身、歐吉、巫妖，卻放了 %v", seen)
+	}
+	b.mp = b.maxMP / 3
+	if skill, _ := casting(b.embolden(enemy, now.Add(time.Hour))); skill != ogreID {
+		t.Errorf("魔力不多時只放歐吉，卻放了 %d", skill)
 	}
 }

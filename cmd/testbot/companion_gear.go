@@ -550,6 +550,13 @@ func (b *companion) holdsBow() bool {
 
 func (b *companion) outOfArrows() bool { return b.holdsBow() && b.arrows() == 0 }
 
+// ownsBow 判斷有沒有用得了的弓，沒箭時收在背包裡也算。
+func (b *companion) ownsBow() bool {
+	return slices.ContainsFunc(b.bag, func(it bagItem) bool {
+		return it.info != nil && it.info.Type == "bow" && usable(it.info, b.class, b.level)
+	})
+}
+
 // slotOf 是裝備的部位；武器固定是 SlotWeapon。
 func slotOf(info *data.ItemInfo) world.EquipSlot {
 	if info.Category == data.CategoryWeapon {
@@ -775,6 +782,8 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return missing(1, 1)
 	case itemID == bravePotionID && gold >= 30000 && b.class == classKnight:
 		return missing(1, 2)
+	case itemID == arrowID && b.class == classElf && b.arrows() < 100 && gold >= 2000:
+		return arrowsMost // 十支才一元，也很輕；射完了又得跑一趟
 	case itemID == arrowID && b.class == classElf && b.arrows() < 100:
 		return 300
 	case itemID == curePotionID && gold >= 8000 && b.level >= farShopLevel && b.bestCure() == nil:
@@ -827,7 +836,8 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	laden := b.laden()
 	browse := b.level >= farShopLevel && now.After(b.nextFarShop)
 	study := browse && gold >= ogreBudget && b.wantsOgre() // 商人在希培莉亞，要搭傳送去
-	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || treasure != 0) {
+	unarmed := b.class == classElf && b.arrows() == 0 && gold >= 200 && b.ownsBow()
+	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || treasure != 0 || unarmed) {
 		limit = shopFar
 	}
 	best, bestCost, from, urgent := merchant{}, limit, -1, false
@@ -841,7 +851,7 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	}
 	for _, m := range b.crew.book.merchants {
 		i, cost := nearest(reached, m.place)
-		pays := treasure != 0 && buys(m.shop, treasure) || study && sells(m.shop, ogreCrystalID)
+		pays := treasure != 0 && buys(m.shop, treasure) || study && sells(m.shop, ogreCrystalID) || unarmed && sells(m.shop, arrowID)
 		first := pays && !thirsty // 快沒水時先買水，不然先去賣值錢的東西
 		if i < 0 || cost >= limit || urgent && !first || urgent == first && cost >= bestCost || now.Before(b.noWay[m.place]) || thirsty && !pays && !sells(m.shop, healPotionID) || b.deal(m.shop, 0) == nil {
 			continue

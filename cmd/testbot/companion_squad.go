@@ -678,7 +678,7 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 		if b.trip.why == whyRally {
 			b.trip = journey{}
 		}
-		b.rallyBy = time.Time{}
+		b.rallyBy, b.huddleBy = time.Time{}, time.Time{}
 		return nil, 0, false
 	}
 	if len(b.attackers(now)) > 0 {

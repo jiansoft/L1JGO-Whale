@@ -19,15 +19,25 @@ import (
 // buffGroups 是會自己施放的輔助魔法。同一組效果會互相取代，後面的比較好，只放學會的最後一個。
 var buffGroups = [][]int32{
 	{3}, {21}, {8, 12, 48}, {26}, {42}, {43, 54}, {79}, // 法師
-	{88},         // 騎士
-	{117}, {114}, // 王族：命中大多已經到頂，加傷害的先放
-	{99}, {101}, {109}, {110}, // 黑暗妖精
-	{181},                      // 龍騎士
+	{88},                // 騎士
+	{117}, {114}, {115}, // 王族：命中大多已經到頂，加傷害的先放
+	{102}, {107}, {99}, {101}, {109}, {110}, // 黑暗妖精：燃燒鬥志有三分之一的機率多一半傷害
+	{149, 156, 166}, {150}, // 妖精：弓的傷害、走路加速
+	{186}, {181}, {191}, // 龍騎士：血之渴望和勇敢藥水一樣加快攻擊
 	{201}, {206}, {211}, {216}, // 幻術師
 }
 
-// itemBuffs 是施放在裝備上的魔法：擬似魔法武器與鎧甲護持。
-var itemBuffs = map[int32]world.EquipSlot{12: world.SlotWeapon, 21: world.SlotArmor}
+// itemBuffs 是施放在裝備上的魔法：擬似魔法武器、暗影之牙與鎧甲護持。
+var itemBuffs = map[int32]world.EquipSlot{12: world.SlotWeapon, 107: world.SlotWeapon, 21: world.SlotArmor}
+
+// bowBuffs 是拿弓才有用的魔法，braveBuffs 是會蓋掉勇敢類藥水的走路加速。
+var (
+	bowBuffs   = []int32{149, 156, 166}
+	braveBuffs = []int32{101, 150}
+)
+
+// visions 是幻術師開打前替自己放的幻覺，可以同時存在：化身多 10 點傷害、歐吉多 4 點、巫妖多 2 點魔攻。
+var visions = []int32{avatarID, ogreID, 209}
 
 // healSpells 由弱到強。
 var healSpells = []int32{1, 19, 35}
@@ -35,6 +45,7 @@ var healSpells = []int32{1, 19, 35}
 const (
 	turnUndeadID  = 18  // 起死回生術：有機率讓不死系怪物直接倒下
 	ogreID        = 204 // 幻覺：歐吉：一分鐘內每下多 4 點傷害、命中加 4
+	avatarID      = 219 // 幻覺：化身：一分鐘內每下多 10 點傷害
 	bodyToMindID  = 130 // 心靈轉換：用血量換魔力
 	tripleArrowID = 132 // 三重矢：一次射三箭
 
@@ -346,7 +357,7 @@ func (b *companion) lessonValue(s *data.SkillInfo) float64 {
 
 // useful 判斷機器人會不會用這個魔法。
 func useful(s *data.SkillInfo) bool {
-	return attackSpell(s) || s.SkillID == turnUndeadID || s.SkillID == bodyToMindID || s.SkillID == ogreID || slices.Contains(healSpells, s.SkillID) || slices.Contains(cureSpells, s.SkillID) ||
+	return attackSpell(s) || s.SkillID == turnUndeadID || s.SkillID == bodyToMindID || slices.Contains(visions, s.SkillID) || slices.Contains(healSpells, s.SkillID) || slices.Contains(cureSpells, s.SkillID) ||
 		slices.ContainsFunc(buffGroups, func(g []int32) bool { return slices.Contains(g, s.SkillID) })
 }
 
@@ -379,6 +390,30 @@ func (b *companion) channel() *packet.Writer {
 // cast 是對某個人放的一個魔法。
 type cast struct{ skill, target int32 }
 
+// prepared 判斷放這個輔助魔法要的材料與武器齊不齊；有勇敢類的藥水可以喝時，不放效果比較差的走路加速。
+func (b *companion) prepared(s *data.SkillInfo) bool {
+	switch {
+	case slices.Contains(bowBuffs, s.SkillID) && !b.holdsBow():
+		return false
+	case slices.Contains(braveBuffs, s.SkillID) && slices.ContainsFunc(b.bag, func(it bagItem) bool {
+		e := tonic(it)
+		return e != nil && e.Type == "brave" && braves(e, b.class)
+	}):
+		return false
+	}
+	return s.ItemConsumeID == 0 || b.count(int32(s.ItemConsumeID)) >= int32(s.ItemConsumeCount)
+}
+
+// reagent 判斷這種材料是不是會放的輔助魔法要用的。
+func (b *companion) reagent(itemID int32) bool {
+	return b.crew.book != nil && slices.ContainsFunc(buffGroups, func(group []int32) bool {
+		return slices.ContainsFunc(group, func(id int32) bool {
+			s := b.crew.book.skills.Get(id)
+			return b.knows(s) && int32(s.ItemConsumeID) == itemID
+		})
+	})
+}
+
 // buff 替 target 補上已經過期的輔助魔法。
 func (b *companion) buff(now time.Time, target int32, at point) *packet.Writer {
 	if b.crew.book == nil || b.target != 0 || b.mp*2 < b.maxMP {
@@ -387,7 +422,7 @@ func (b *companion) buff(now time.Time, target int32, at point) *packet.Writer {
 	for _, group := range buffGroups {
 		for _, id := range slices.Backward(group) {
 			s := b.crew.book.skills.Get(id)
-			if !b.knows(s) || target != b.id && s.Target != "buff" {
+			if !b.knows(s) || !b.prepared(s) || target != b.id && s.Target != "buff" {
 				continue // 有些魔法只能對自己放
 			}
 			aim := target
@@ -528,7 +563,7 @@ func (b *companion) ogre() *data.SkillInfo {
 	return nil
 }
 
-// embolden 在開打前替自己放「幻覺：歐吉」，魔力還有一半以上時也替一起打的隊友放。
+// embolden 在開打前替自己放「幻覺：歐吉」，魔力還有一半以上時也放別的幻覺，再替一起打的隊友放歐吉。
 // 幻術師力氣小，拿斧頭只有騎士一半的傷害，放了之後多三成以上，而一分鐘回的魔力剛好夠放一次。
 // 怪物快倒下時先不放，留給下一隻。
 func (b *companion) embolden(enemy actor, now time.Time) *packet.Writer {
@@ -536,11 +571,15 @@ func (b *companion) embolden(enemy actor, now time.Time) *packet.Writer {
 	if s == nil || now.Before(b.nextSpell) || remaining(enemy) < 3*b.hitDamage(enemy.foe) {
 		return nil
 	}
-	if key := (cast{ogreID, b.id}); !b.holdsBow() && now.After(b.buffed[key]) {
-		b.buffed[key] = now.Add(time.Duration(s.BuffDuration) * time.Second * 9 / 10)
-		return castSpell(ogreID, b.id, b.at)
+	rich := b.mp*2 >= b.maxMP
+	for _, id := range visions {
+		v, key := b.crew.book.skills.Get(id), cast{id, b.id}
+		if b.knows(v) && int32(v.MpConsume) <= b.mp && (rich || id == ogreID) && !b.holdsBow() && now.After(b.buffed[key]) {
+			b.buffed[key] = now.Add(time.Duration(v.BuffDuration) * time.Second * 9 / 10)
+			return castSpell(id, b.id, b.at)
+		}
 	}
-	if b.mp*2 < b.maxMP {
+	if !rich {
 		return nil
 	}
 	team := b.squad(int32(s.Ranged))
