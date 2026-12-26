@@ -80,7 +80,8 @@ type handbook struct {
 	merchants []merchant
 	wares     []ware // 走得到的商人賣的裝備與技能書
 	holds     []*stronghold
-	bulwarks  map[place]*bulwark             // 城門的位置 → 城門
+	bulwarks  map[place]*bulwark // 城門的位置 → 城門
+	doors     *data.DoorTable
 	seams     map[int16]map[point][]*bulwark // 地圖 → 城門兩邊的格子 → 城門；找路時每一格都要查，先分地圖比較快
 	cracks    map[int16]map[point]bool       // 地圖 → 城堡裡只有一格寬的縫
 	crownGfx  uint16                         // 皇冠的外型
@@ -247,7 +248,16 @@ func loadHandbook() (*handbook, error) {
 	if err != nil {
 		return nil, fmt.Errorf("載入怪物群體: %w", err)
 	}
+	doors, err := data.LoadDoorTable("data/yaml/door_gfx.yaml", "data/yaml/door_spawn.yaml")
+	if err != nil {
+		return nil, fmt.Errorf("載入門: %w", err)
+	}
+	doormen := map[int32]bool{}
+	for _, d := range doors.Spawns() {
+		doormen[d.Keeper] = true
+	}
 	book := &handbook{
+		doors: doors,
 		items: items, skills: skills, reqs: reqs, drops: drops, tricks: tricks, towns: towns.Towns,
 		mapNames: map[int16]string{}, loot: map[int32]float64{}, gatesOn: map[int16][]int{}, entered: map[int16]bool{}, foes: map[foeKey]*data.NpcTemplate{},
 		helpers: map[int32][]stand{}, dummyGfx: map[uint16]bool{}, services: map[string][]place{},
@@ -280,7 +290,7 @@ func loadHandbook() (*handbook, error) {
 			book.dummies = append(book.dummies, place{s.MapID, point{s.X, s.Y}})
 			book.dummyGfx[uint16(npc.GfxID)] = true
 		}
-		if slices.Contains(helperNPCs, s.NpcID) || castleStaff(s.NpcID) {
+		if slices.Contains(helperNPCs, s.NpcID) || castleStaff(s.NpcID) || doormen[s.NpcID] {
 			book.helpers[s.NpcID] = append(book.helpers[s.NpcID], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
 		}
 		if npc.Impl == "L1Monster" && npc.Level > 0 {

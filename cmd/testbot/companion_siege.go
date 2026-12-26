@@ -62,6 +62,7 @@ type bulwark struct {
 	slant       int // 0 是「/」：擋住南北；1 是「\」：擋住東西
 	left, right int32
 	hp          int32 // 0 是打不壞的
+	keeper      int32 // 哪個守門人管的
 	open        atomic.Bool
 }
 
@@ -125,10 +126,6 @@ func (h *handbook) fortify(maps *data.MapDataTable) error {
 	if err != nil {
 		return fmt.Errorf("載入城堡: %w", err)
 	}
-	doors, err := data.LoadDoorTable("data/yaml/door_gfx.yaml", "data/yaml/door_spawn.yaml")
-	if err != nil {
-		return fmt.Errorf("載入門: %w", err)
-	}
 	h.seams = map[int16]map[point][]*bulwark{}
 	h.bulwarks = map[place]*bulwark{}
 	h.cracks = map[int16]map[point]bool{}
@@ -144,12 +141,12 @@ func (h *handbook) fortify(maps *data.MapDataTable) error {
 			}
 		}
 	}
-	for _, d := range doors.Spawns() {
-		gfx := doors.GetGfx(d.GfxID)
+	for _, d := range h.doors.Spawns() {
+		gfx := h.doors.GetGfx(d.GfxID)
 		if gfx == nil || castles.GetCastleIDByArea(d.X, d.Y, d.MapID) == 0 {
 			continue
 		}
-		w := &bulwark{at: point{d.X, d.Y}, slant: gfx.Direction, hp: d.HP}
+		w := &bulwark{at: point{d.X, d.Y}, slant: gfx.Direction, hp: d.HP, keeper: d.Keeper}
 		middle := d.X
 		if w.slant != 0 {
 			middle = d.Y

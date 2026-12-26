@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/l1jgo/server/internal/net/packet"
@@ -62,14 +63,17 @@ func castleStaff(npcID int32) bool {
 type steward struct {
 	keep      int32 // 是哪座城的城主；0 代表不是
 	nextAudit time.Time
-	auditBy   time.Time // 正在回城辦事，到這時候為止
-	chore     int       // 辦到 chores 的第幾件
-	askedAt   time.Time // 這一件是什麼時候說的
-	replied   bool      // 伺服器回應了
-	goldAt    int32     // 說的時候身上有多少錢
-	left      bool      // 用過卷軸了
-	delveBy   time.Time // 在地監裡待到什麼時候
-	delved    bool      // 進過地監了，可能一進去就被怪物趕出來
+	auditBy   time.Time  // 正在回城辦事，到這時候為止
+	chore     int        // 辦到 chores 的第幾件
+	askedAt   time.Time  // 這一件是什麼時候說的
+	replied   bool       // 伺服器回應了
+	goldAt    int32      // 說的時候身上有多少錢
+	left      bool       // 用過卷軸了
+	delveBy   time.Time  // 在地監裡待到什麼時候
+	delved    bool       // 進過地監了，可能一進去就被怪物趕出來
+	gate      *bulwark   // 正在請守門人開的城門
+	gateAt    time.Time  // 什麼時候請的
+	refused   []*bulwark // 請了也不開，或守門人走不到的
 }
 
 // chore 是請侍從長辦的一件事；action 是空的代表點他一下。
@@ -123,6 +127,11 @@ func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration
 		}
 	}
 	staff := keepStaffs[b.keep]
+	if b.chore == len(chores) && b.delveBy.IsZero() && !b.left {
+		if pkt, wait, ok = b.openUp(now); ok {
+			return pkt, wait, true
+		}
+	}
 	switch {
 	case !b.delveBy.IsZero():
 		if b.mapID == staff.dungeon && now.Before(b.delveBy) {
@@ -168,6 +177,9 @@ func (b *companion) nearKeep(now time.Time) bool {
 		return false
 	}
 	if _, ok = b.trek(s.at); !ok {
+		_, ok = b.latched(s.at)
+	}
+	if !ok {
 		b.noWay[s.place] = now.Add(noWayFor)
 	}
 	return ok
@@ -182,10 +194,119 @@ func (b *companion) callOn(npc int32, now time.Time) (id int32, pkt *packet.Writ
 	if id := b.npcNear(s.nameID); id != 0 {
 		return id, nil, 0
 	}
+	if b.gate != nil && b.gate.open.Load() {
+		b.unlatch(b.gate, now)
+	}
+	if _, ok := b.trek(s.at); !ok {
+		if gate, shut := b.latched(s.at); shut {
+			pkt, wait, _ = b.unlatch(gate, now)
+			return 0, pkt, wait
+		}
+	}
 	if pkt, wait, ok := b.walk(b.whereis(s.nameID, s.at), dealRange-1); ok {
 		return 0, pkt, wait
 	}
 	return 0, nil, 0
+}
+
+// ---------- 城門 ----------
+
+// doorman 是看管這道門、從這裡走得到的守門人；門的裡面和外面各站一個。
+func (b *companion) doorman(gate *bulwark) (s stand, ok bool) {
+	for _, s := range b.crew.book.helpers[gate.keeper] {
+		if s.mapID == b.mapID && b.at.distance(s.at) <= keepStroll {
+			if _, ok := b.trek(s.at); ok {
+				return s, true
+			}
+		}
+	}
+	return stand{}, false
+}
+
+// latched 是往 goal 的路上，第一道請守門人就會開的城門；ok 是 false 代表不是被城門擋住，或沒有人可以開。
+func (b *companion) latched(goal point) (gate *bulwark, ok bool) {
+	seams, portals := b.crew.book.seams[b.mapID], b.crew.book.portals[b.mapID]
+	way := findPath(b.at, goal, 1, func(at point, heading byte) bool {
+		return !portals[at.step(heading)] && b.crew.maps.IsPassableIgnoreOccupant(b.mapID, at.x, at.y, int(heading))
+	}, func(point) int32 { return 0 })
+	if walked(b.at, way).distance(goal) > 1 {
+		return nil, false
+	}
+	at := b.at
+	for _, heading := range way {
+		next := at.step(heading)
+		for _, w := range seams[at] {
+			if !w.open.Load() && w.parts(at, next) {
+				_, ok := b.doorman(w)
+				return w, ok && !slices.Contains(b.refused, w)
+			}
+		}
+		at = next
+	}
+	return nil, false
+}
+
+// openUp 把附近的城門都打開；ok 是 false 代表沒有要開的了。
+// 攻城結束時城門會關上，還在城裡又沒有卷軸的人就出不去了，城主不開門他們只能一直在裡面打轉。
+func (b *companion) openUp(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	for gate := b.shutGate(); gate != nil; gate = b.shutGate() {
+		if pkt, wait, ok = b.unlatch(gate, now); ok {
+			return pkt, wait, true
+		}
+	}
+	return nil, 0, false
+}
+
+// shutGate 是自己的城堡裡還關著、守門人就在附近的城門；都開了是 nil。
+func (b *companion) shutGate() *bulwark {
+	hold := b.crew.book.hold(b.keep)
+	if b.gate != nil || hold == nil || b.mapID != hold.mapID {
+		return b.gate
+	}
+	for at, w := range b.crew.book.bulwarks {
+		if w.keeper != 0 && !w.open.Load() && !slices.Contains(b.refused, w) && hold.holds(at.mapID, w.at) {
+			if _, ok := b.doorman(w); ok {
+				return w
+			}
+		}
+	}
+	return nil
+}
+
+// unlatch 走去請守門人把城門打開；ok 是 false 代表不用再管這道門了。
+func (b *companion) unlatch(gate *bulwark, now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.gate != gate {
+		b.gate, b.gateAt = gate, time.Time{}
+	}
+	s, found := b.doorman(gate)
+	switch {
+	case gate.open.Load() && !b.gateAt.IsZero():
+		fmt.Printf("♜ %s 請守門人打開城門 (%d,%d)：可以\n", b.charName, gate.at.x, gate.at.y)
+		b.gate = nil
+		return nil, 0, false
+	case gate.open.Load():
+		b.gate = nil
+		return nil, 0, false
+	case !b.gateAt.IsZero() && now.Sub(b.gateAt) < choreWait:
+		return nil, thinkEvery, true
+	case !b.gateAt.IsZero():
+		fmt.Printf("⚠ %s 請守門人打開城門 (%d,%d)，沒有打開\n", b.charName, gate.at.x, gate.at.y)
+		fallthrough
+	case !found:
+		b.gate, b.refused = nil, append(b.refused, gate)
+		return nil, 0, false
+	}
+	if b.at.distance(s.at) < dealRange {
+		if id := b.npcNear(s.nameID); id != 0 {
+			b.gateAt = now
+			return npcAction(id, "openigate"), 2 * time.Second, true
+		}
+	}
+	if pkt, wait, ok = b.walk(s.at, 1); ok {
+		return pkt, wait, true
+	}
+	b.gate, b.refused = nil, append(b.refused, gate)
+	return nil, 0, false
 }
 
 // consult 請侍從長依序辦每一件事。
