@@ -536,6 +536,27 @@ func TestDropsExtraConsumablesWhenHeavy(t *testing.T) {
 	}
 }
 
+func TestDropsWaterToRegainMana(t *testing.T) {
+	b := growingCompanion(t, classElf, 25)
+	b.crew.cfg.goal, b.mp, b.maxMP, b.load = 45, 10, 100, loadNoRegen
+	b.give(t, 900, ivoryWaterID, 90, " (90)")
+	if n := b.surplus(b.bag[0]); n != 4 {
+		t.Errorf("太重又沒魔力，應該先丟 4 瓶水，卻是 %d", n)
+	}
+	b.mp = 80
+	if n := b.surplus(b.bag[0]); n != 0 {
+		t.Errorf("魔力還多，不必丟 %d 瓶水", n)
+	}
+	b.mp, b.load = 10, loadNoRegen-1
+	if n := b.surplus(b.bag[0]); n != 0 {
+		t.Errorf("已經會回魔了，不必丟 %d 瓶水", n)
+	}
+	b.load, b.bag[0].count = loadNoRegen, 62
+	if n := b.surplus(b.bag[0]); n != 2 {
+		t.Errorf("至少留 %d 瓶水，卻要丟 %d 瓶", stockFull, n)
+	}
+}
+
 func TestElfGoesToBuyArrows(t *testing.T) {
 	now := time.Now()
 	b := growingCompanion(t, classElf, 50)

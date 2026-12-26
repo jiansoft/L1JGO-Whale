@@ -317,6 +317,8 @@ func (b *companion) surplus(it bagItem) int32 {
 			return max(it.count-hastesMost, 0)
 		case power > 0 && b.potionsAbove(power) >= b.stockUpTo(): // 有夠多補得比較快的水，小瓶的只是佔重量
 			return max(it.count, 1)
+		case power > 0 && b.mp*2 < b.maxMP && b.potions() > stockFull: // 一整袋一百瓶會重到不回魔，丟到剛好能回魔就好
+			return min(it.count, 4, b.potions()-stockFull)
 		}
 	}
 	if it.info.ItemID == ivoryWaterID && b.load >= loadNoHit { // 剛打開整袋時差一點點太重
