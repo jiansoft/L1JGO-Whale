@@ -185,3 +185,76 @@ func TestLordGivesUpWhenIgnored(t *testing.T) {
 		t.Error("太久就算了")
 	}
 }
+
+// 侍從長在關著的門後面時，城主先請守門人開門；辦完事再把外面的城門打開，攻城後被關在城裡的人才出得去。
+func TestLordOpensTheGates(t *testing.T) {
+	b, now := lordOf(t)
+	b.onTerrain(t)
+	if err := testForts(); err != nil {
+		t.Fatal(err)
+	}
+	b.keep, b.mapID, b.at = 6, 66, point{32818, 32805}
+	b.give(t, 812, adenaID, 100, " (100)")
+	inner, west, south := b.crew.book.bulwarks[place{66, point{32845, 32812}}], b.crew.book.bulwarks[place{66, point{32780, 32859}}], b.crew.book.bulwarks[place{66, point{32811, 32887}}]
+	for _, w := range []*bulwark{inner, west, south} {
+		w.open.Store(false)
+		t.Cleanup(func() { w.open.Store(false) })
+	}
+	chamberlain := b.crew.book.helpers[70665][0]
+	b.actors[501] = actor{at: chamberlain.at, name: chamberlain.nameID}
+	for i, w := range []*bulwark{inner, west, south} {
+		for j, s := range b.crew.book.helpers[w.keeper] {
+			b.actors[int32(510+i*10+j)] = actor{at: s.at, name: s.nameID}
+		}
+	}
+	var asked []*bulwark
+	walls := 0
+	for step := range 1500 {
+		now = now.Add(time.Second)
+		from := b.at
+		pkt, _, ok := b.audit(now)
+		if !ok {
+			if step == 0 {
+				t.Fatal("侍從長就在門後面，請人開門就到得了")
+			}
+			break
+		}
+		for _, w := range []*bulwark{inner, west, south} {
+			if !w.open.Load() && w.parts(from, b.at) {
+				walls++
+			}
+		}
+		if pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_HACTION {
+			b.replied = b.replied || !b.askedAt.IsZero()
+			continue
+		}
+		r := packet.NewReader(pkt.RawBytes())
+		if id := r.ReadD(); r.ReadS() == "openigate" {
+			w := []*bulwark{inner, west, south}[(id-510)/10]
+			if asked = append(asked, w); w != south { // 南邊的守門人不理他
+				w.open.Store(true)
+			}
+		}
+	}
+	if len(asked) != 3 || asked[0] != inner || walls != 0 {
+		t.Fatalf("先請人開裡面的門，再開外面兩道，各請一次；實際請了 %d 次，穿過關著的門 %d 次", len(asked), walls)
+	}
+	if b.auditing() || b.chore != 0 {
+		t.Error("開不了的門不要一直等，辦完就回去練功")
+	}
+	if _, ok := b.trek(point{32770, 32862}); !ok {
+		t.Error("門打開以後走得出去")
+	}
+
+	// 沒有守門人肯開時，侍從長就是走不到
+	inner.open.Store(false)
+	b.at, b.nextAudit, b.noWay = point{32818, 32805}, now.Add(-time.Second), map[place]time.Time{}
+	b.crew.book.helpers[inner.keeper], b.crew.book.helpers[-1] = nil, b.crew.book.helpers[inner.keeper]
+	defer func() {
+		b.crew.book.helpers[inner.keeper] = b.crew.book.helpers[-1]
+		delete(b.crew.book.helpers, -1)
+	}()
+	if _, _, ok := b.audit(now); ok {
+		t.Error("沒有人可以開門，要用卷軸")
+	}
+}
