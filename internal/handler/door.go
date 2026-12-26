@@ -131,6 +131,25 @@ func BroadcastDoorClose(door *world.DoorInfo, deps *Deps) {
 	broadcastDoorClose(door, deps)
 }
 
+// BroadcastDoorDamage 讓附近的人看到門裂開或倒下；倒下的門可以通行（Java: L1DoorInstance.updateStatus、die）。
+func BroadcastDoorDamage(door *world.DoorInfo, deps *Deps) {
+	for _, viewer := range deps.World.GetNearbyPlayersAt(door.X, door.Y, door.MapID) {
+		sendDoorAction(viewer.Session, door.ID, door.DmgStatus)
+		if door.Dead {
+			sendDoorTilesToPlayer(viewer.Session, door)
+		}
+	}
+}
+
+// RepairGate 把打得壞的門修好、關上，附近的人立刻看到（Java: L1DoorInstance.repairGate）。
+func RepairGate(door *world.DoorInfo, deps *Deps) {
+	if door.MaxHP <= 1 {
+		return
+	}
+	door.RepairGate()
+	broadcastDoorClose(door, deps)
+}
+
 // sendDoorPack sends S_DoorPack (opcode 87 = S_PUT_OBJECT) — door appearance.
 // Same opcode as S_CharPack but with door-specific status byte.
 func sendDoorPack(viewer *net.Session, door *world.DoorInfo) {

@@ -99,6 +99,9 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	if pkt, wait, ok := b.flee(now); ok {
 		return pkt, wait
 	}
+	if pkt, wait, ok := b.siege(now); ok {
+		return pkt, wait
+	}
 	b.warn(now)
 	if pkt := b.lookFor(now); pkt != nil {
 		return pkt, thinkEvery

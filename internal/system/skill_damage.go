@@ -477,6 +477,8 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			s.executeAttackSkillOnPlayer(sess, player, skill, target)
 		} else if c := findCompanion(ws, targetID); c != nil {
 			s.executeAttackSkillOnCompanion(sess, player, skill, c)
+		} else if door := ws.GetDoor(targetID); door != nil {
+			s.executeAttackSkillOnGate(sess, player, skill, door)
 		}
 		return
 	}

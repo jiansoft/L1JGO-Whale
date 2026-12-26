@@ -187,6 +187,7 @@ type crew struct {
 	sprites *data.SprTable
 	batters sync.Map // batterKey → 平均傷害；同職業同等級的人共用，不用每個人都擲一次骰
 	book    *handbook
+	war     warroom // 攻城的戰況與各血盟的目標
 
 	mu       sync.Mutex
 	members  map[string]*companion // 角色名稱 → 機器人
@@ -305,6 +306,9 @@ func runCompanions(cfg companionConfig) error {
 		return err
 	}
 	book.fit(maps)
+	if err := book.fortify(maps); err != nil {
+		return err
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()

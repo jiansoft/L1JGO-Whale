@@ -109,6 +109,8 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 				return nil
 			}
 			s.deps.PvP.HandlePvPAttack(player, targetPlayer)
+		} else if door := ws.GetDoor(targetID); door != nil {
+			s.attackGate(player, door, false)
 		} else if targetPlayer == nil {
 			s.attackCompanion(player, targetID, false)
 		}
@@ -133,6 +135,11 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 			if player.Session != nil && s.deps.HauntedHouse != nil {
 				s.deps.HauntedHouse.OnGoalReached(player.Session, player)
 			}
+			return nil
+		}
+		// 客戶端點皇冠送的是攻擊封包（Java: C_Attack → L1CrownInstance.onAction）
+		if npc.Impl == "L1Crown" && s.deps.Castle != nil {
+			s.deps.Castle.HandleCrownClick(player.Session, player, npc)
 			return nil
 		}
 
@@ -394,6 +401,8 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 				return nil
 			}
 			s.deps.PvP.HandlePvPFarAttack(player, targetPlayer)
+		} else if door := ws.GetDoor(targetID); door != nil {
+			s.attackGate(player, door, true)
 		} else if targetPlayer == nil {
 			s.attackCompanion(player, targetID, true)
 		}
@@ -411,6 +420,10 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		return nil
 	}
 	if !isAttackableNpc(npc.Impl) {
+		if npc.Impl == "L1Crown" && s.deps.Castle != nil { // 拿著弓的盟主
+			s.deps.Castle.HandleCrownClick(player.Session, player, npc)
+			return nil
+		}
 		player.Heading = CalcHeading(player.X, player.Y, npc.X, npc.Y)
 		gfx := handler.ArrowGfx(player, handler.FindArrow(player, s.deps))
 		handler.SendArrowAttackPacket(player.Session, player.CharID, npc.ID, 0, player.Heading, gfx,
@@ -795,6 +808,9 @@ func (s *CombatSystem) swingAtEmptyTarget(req handler.AttackRequest) bool {
 		return false
 	}
 	if sum := ws.GetSummon(req.TargetID); sum != nil && !sum.Dead {
+		return false
+	}
+	if ws.GetDoor(req.TargetID) != nil {
 		return false
 	}
 

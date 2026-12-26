@@ -511,7 +511,7 @@ func (s *CastleSystem) repairCastleGates(castleID int32) {
 	doors := s.deps.World.GetDoorsByMap(castleCfg.WarArea.Map)
 	for _, door := range doors {
 		if s.deps.Castles.CheckInWarArea(castleID, door.X, door.Y, door.MapID) {
-			door.RepairGate()
+			handler.RepairGate(door, s.deps)
 		}
 	}
 }

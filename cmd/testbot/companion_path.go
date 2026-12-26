@@ -159,13 +159,26 @@ func avoiding(threats []point) func(point) int32 {
 // 傳送點常常在地圖資料裡標成不能走，但伺服器先看傳送點才看地形，所以踩得上去。
 func (b *companion) opening(goal point, taken map[point]bool) func(point, byte) bool {
 	var portals map[point]bool
+	var seams map[place][]*bulwark
+	var cracks map[place]bool
 	if b.crew.book != nil {
-		portals = b.crew.book.portals[b.mapID]
+		portals, seams = b.crew.book.portals[b.mapID], b.crew.book.seams
+		if b.sieging {
+			cracks = b.crew.book.cracks
+		}
 	}
 	return func(from point, h byte) bool {
 		to := from.step(h)
 		if portals[to] {
 			return to == goal
+		}
+		if cracks[place{b.mapID, to}] {
+			return false
+		}
+		for _, w := range seams[place{b.mapID, from}] { // 關著的城門
+			if !w.open.Load() && w.parts(from, to) {
+				return false
+			}
 		}
 		return !taken[to] && b.crew.maps.IsPassableIgnoreOccupant(b.mapID, from.x, from.y, int(h))
 	}

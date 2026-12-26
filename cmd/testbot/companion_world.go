@@ -26,6 +26,8 @@ type actor struct {
 	heading  byte
 	name     string
 	level    byte
+	gfx      uint16
+	clan     string
 	player   bool
 	monster  bool
 	dead     bool              // 玩家倒在地上
@@ -68,6 +70,7 @@ type companion struct {
 	schooling
 	clanlife
 	wardrobe
+	siegework
 	mentor    bool      // 帶別人練功的人
 	guided    bool      // 現在的隊長是帶隊的人
 	nextFetch time.Time // 什麼時候再看有沒有人在村裡等
@@ -349,7 +352,13 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_ACTION:
 		if id, action := r.ReadD(), r.ReadC(); action == actionDie {
 			b.seeDeath(id)
+		} else if id >= firstDoorID {
+			b.doorMoved(id, action)
 		}
+	case packet.S_OPCODE_CASTLEMASTER:
+		b.onCrown(int32(r.ReadC()), r.ReadD(), time.Now())
+	case packet.S_OPCODE_WAR:
+		b.onDeclare(r.ReadC(), r.ReadS(), r.ReadS())
 	case packet.S_OPCODE_ATTACK:
 		_ = r.ReadC() // 動作
 		attacker, victim := r.ReadD(), r.ReadD()
@@ -417,6 +426,8 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_EVENT:
 		if kind := r.ReadC(); kind == eventWeight {
 			b.load = r.ReadC()
+		} else if kind <= eventWarTaken {
+			b.onWar(kind, int32(r.ReadC()), time.Now())
 		} else {
 			b.readParty(kind, r)
 		}
@@ -549,7 +560,7 @@ func (b *companion) seeObject(r *packet.Reader) {
 	clan := r.ReadS()
 	master := r.ReadS()
 	_, _, _ = r.ReadC(), r.ReadC(), r.ReadC()
-	a.level = r.ReadC()
+	a.level, a.gfx, a.clan = r.ReadC(), gfx, clan
 
 	switch {
 	case id < firstNpcID && a.name == b.charName:
@@ -580,6 +591,8 @@ func (b *companion) seeObject(r *packet.Reader) {
 		b.actors[id] = a
 	case id >= firstGroundID:
 		b.litter[id] = a.at
+	case id >= firstDoorID:
+		b.seeDoor(id, a.at, status)
 	}
 }
 

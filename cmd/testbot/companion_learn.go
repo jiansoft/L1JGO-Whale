@@ -393,6 +393,8 @@ func (b *companion) warn(now time.Time) {
 func (b *companion) doing(now time.Time) string {
 	enemy, fighting := b.actors[b.target]
 	switch {
+	case b.sieging && !fighting:
+		return "在攻城"
 	case b.studying() && !fighting:
 		return b.curriculum(now)
 	case now.Before(b.fleeUntil):

@@ -274,7 +274,7 @@ func handleCastleGateRepair(sess *net.Session, player *world.PlayerInfo, deps *D
 			doors := deps.World.GetDoorsByMap(castleCfg.WarArea.Map)
 			for _, door := range doors {
 				if deps.Castles.CheckInWarArea(ci.CastleID, door.X, door.Y, door.MapID) {
-					door.RepairGate()
+					RepairGate(door, deps)
 				}
 			}
 		}
@@ -282,42 +282,24 @@ func handleCastleGateRepair(sess *net.Session, player *world.PlayerInfo, deps *D
 	sendServerMessage(sess, 990)
 }
 
-// handleCastleGateOpen 開啟內城門。
-func handleCastleGateOpen(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
-	ci := findPlayerCastle(player, deps)
-	if ci == nil || deps.Castle == nil {
+// handleCastleGate 請守門人打開或關上他看管的門（Java: C_NPCAction.openCloseGate）。
+// 城堡有主人時只聽城主血盟的；攻城時打得壞的城門不能開關。
+func handleCastleGate(player *world.PlayerInfo, npc *world.NpcInfo, open bool, deps *Deps) {
+	if deps.Castles == nil || deps.Castle == nil {
 		return
 	}
-	if !deps.Castle.IsWarNow(ci.CastleID) {
-		return
-	}
-	if deps.Castles != nil {
-		castleCfg := deps.Castles.Get(ci.CastleID)
-		if castleCfg != nil && castleCfg.InnerMap != 0 {
-			doors := deps.World.GetDoorsByMap(castleCfg.InnerMap)
-			for _, door := range doors {
-				door.Open()
-			}
+	for _, door := range deps.World.GetDoorsByMap(npc.MapID) {
+		if door.KeeperID != npc.NpcID {
+			continue
 		}
-	}
-}
-
-// handleCastleGateClose 關閉內城門。
-func handleCastleGateClose(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
-	ci := findPlayerCastle(player, deps)
-	if ci == nil || deps.Castle == nil {
-		return
-	}
-	if !deps.Castle.IsWarNow(ci.CastleID) {
-		return
-	}
-	if deps.Castles != nil {
-		castleCfg := deps.Castles.Get(ci.CastleID)
-		if castleCfg != nil && castleCfg.InnerMap != 0 {
-			doors := deps.World.GetDoorsByMap(castleCfg.InnerMap)
-			for _, door := range doors {
-				door.Close()
-			}
+		castle := deps.Castle.GetCastle(deps.Castles.GetCastleIDByArea(door.X, door.Y, door.MapID))
+		if castle == nil || castle.OwnerClanID != 0 && castle.OwnerClanID != player.ClanID || castle.IsWar && door.MaxHP > 1 {
+			continue
+		}
+		if open && door.Open() {
+			broadcastDoorOpen(door, deps)
+		} else if !open && door.Close() {
+			broadcastDoorClose(door, deps)
 		}
 	}
 }
