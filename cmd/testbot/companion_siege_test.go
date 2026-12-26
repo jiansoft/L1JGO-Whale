@@ -655,3 +655,65 @@ func TestCrestIsFullSize(t *testing.T) {
 		t.Error("盟徽不能是空白的")
 	}
 }
+
+// 攻城結束時城門會關上。還在城裡的人重新上線後不記得自己攻過城，也要自己想辦法出來。
+func TestWalledInGetsOut(t *testing.T) {
+	now := time.Now()
+	b := army(t, "甲盟", siegeLevel-1, 1)[0]
+	keep := b.crew.book.hold(3) // 風木城
+	b.mapID, b.at = keep.mapID, point{32580, 33400}
+	if _, _, ok := b.siege(now); ok || b.walled {
+		t.Fatal("在城牆外面走得掉，不用離開")
+	}
+	b.at, b.nextWall = point{32675, 33398}, time.Time{}
+	b.crew.war.raging.Store(true)
+	if _, _, ok := b.siege(now); ok || b.walled {
+		t.Fatal("攻城中城門本來就關著")
+	}
+	b.crew.war.raging.Store(false)
+	b.give(t, 970, ivoryHomeID, 1, "")
+	pkt, _, ok := b.siege(now)
+	if !ok || pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_USE_ITEM {
+		t.Fatal("被關在城牆裡，應該用象牙塔的回家卷軸離開")
+	}
+	b.at = point{32640, 33203}
+	if _, _, ok = b.siege(now); ok || b.walled || b.sieging {
+		t.Error("出來了就去做平常的事")
+	}
+
+	// 沒有卷軸，也沒有守門人可以找：從裡面把擋在路上的城門打破
+	keep = b.crew.book.hold(4) // 奇巖城
+	b.bag = slices.DeleteFunc(b.bag, func(it bagItem) bool { return it.info != nil && it.info.ItemID == ivoryHomeID })
+	b.at, b.nextWall, b.doors = point{33629, 32702}, time.Time{}, map[int32]*bulwark{}
+	for at, w := range b.crew.book.bulwarks {
+		if keep.holds(at.mapID, w.at) {
+			b.doors[int32(600+len(b.doors))] = w
+		}
+	}
+	var broken []point
+	for range 600 {
+		now = now.Add(time.Second)
+		from := b.at
+		pkt, _, ok := b.siege(now)
+		if !ok {
+			break
+		}
+		for _, w := range b.doors {
+			if !w.open.Load() && w.parts(from, b.at) {
+				t.Fatalf("穿過關著的城門 %v", w.at)
+			}
+		}
+		if pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_ATTACK {
+			continue
+		}
+		w := b.doors[packet.NewReader(pkt.RawBytes()).ReadD()]
+		if w == nil {
+			t.Fatal("打的不是城門")
+		}
+		broken = append(broken, w.at)
+		b.crew.war.move(w, true)
+	}
+	if b.walled || keep.holds(b.mapID, b.at) || len(broken) == 0 || len(broken) > 2 {
+		t.Errorf("應該打破一兩道門走到城外 %v，實際打破 %v，人在 %v", keep.muster, broken, b.at)
+	}
+}

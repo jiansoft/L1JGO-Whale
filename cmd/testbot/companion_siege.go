@@ -1,8 +1,10 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+
 	maps2 "maps"
 	"os"
 	"path/filepath"
@@ -38,6 +40,7 @@ const (
 	surveyEvery  = 30 * time.Second // 多久重算一次走到塔要過哪些城門
 	surveyStray  = 12               // 離上次算的地方幾格就重算
 	surveyPad    = 80
+	wallEvery    = time.Minute // 多久看一次自己是不是被關在城牆裡
 
 	guardRing   = 4  // 守城時站在塔的幾格內
 	guardSight  = 12 // 守城時幾格內的外人要趕走
@@ -854,14 +857,25 @@ type siegework struct {
 	doors    map[int32]*bulwark // 看得到的城門
 	fallen   map[point]bool     // 已經倒下的子塔
 
-	blocking   []*bulwark // 走到塔的路上關著的城門，由近到遠
-	surveyAt   point      // 上次在哪裡算的
+	walled     bool // 沒有在攻城，卻被關在城牆裡
+	nextWall   time.Time
+	blocking   []*bulwark // 走到 surveyFor 的路上關著的城門，由近到遠
+	surveyFor  point
+	surveyAt   point // 上次在哪裡算的
 	surveyTurn int64
 	nextSurvey time.Time
 }
 
 // siege 參加自己血盟的攻城；ok 是 false 代表沒有要參加。
 func (b *companion) siege(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.walled = b.mode == modeFree && !b.crew.war.raging.Load() && (b.walled || b.immured(now)); b.walled {
+		if len(b.attackers(now)) > 0 {
+			if pkt, wait, ok = b.fight(now); ok {
+				return pkt, wait, true
+			}
+		}
+		return b.demob(now)
+	}
 	if !b.crew.war.raging.Load() && !b.sieging {
 		return nil, 0, false
 	}
@@ -938,29 +952,43 @@ func (b *companion) storming() bool {
 	return hold != nil && hold.holds(b.mapID, b.at)
 }
 
+// immured 判斷是不是被關在城牆裡：攻城結束時城門會修好並關上，平常也沒有人會來開。
+// 剛重新上線的人不記得自己攻過城，所以不能只看 sieging。
+func (b *companion) immured(now time.Time) bool {
+	if b.crew.book == nil || b.auditing() || now.Before(b.nextWall) {
+		return false
+	}
+	b.nextWall = now.Add(jitter(wallEvery))
+	i := slices.IndexFunc(b.crew.book.holds, func(h *stronghold) bool { return h.holds(b.mapID, b.at) })
+	if i < 0 {
+		return false
+	}
+	out := b.crew.book.holds[i].muster
+	way := findPathWithin(b.at, out, 1, surveyPad, b.opening(out, nil), func(point) int32 { return 0 })
+	return walked(b.at, way).distance(out) > 1
+}
+
 // demob 攻城結束或換目標時離開城堡，再回去做平常的事。
 func (b *companion) demob(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if !b.sieging {
+	if !b.sieging && !b.walled {
 		return nil, 0, false
 	}
 	for _, hold := range b.crew.book.holds {
 		if !hold.holds(b.mapID, b.at) {
 			continue
 		}
-		if scroll := b.find(homeScrollID); scroll != 0 && now.After(b.nextVanish) {
+		if scroll := cmp.Or(b.find(homeScrollID), b.find(ivoryHomeID)); scroll != 0 && now.After(b.nextVanish) {
 			b.nextVanish = now.Add(10 * time.Second)
 			return useItem(scroll), 2 * time.Second, true
 		}
-		for _, w := range slices.Backward(hold.gates) { // 沒有卷軸，關在裡面時只能打出去
-			if !w.open.Load() && b.at.distance(w.at) <= towerSight {
-				return b.batterGate(w, now)
-			}
+		if gate := b.barred(hold.muster, now); gate != nil { // 沒有卷軸，關在裡面時只能打出去
+			return b.batterGate(gate, now)
 		}
 		if pkt, wait, ok = b.approach(hold.muster, musterReach, now); ok {
 			return pkt, wait, true
 		}
 	}
-	b.sieging, b.trip, b.target = false, journey{}, 0
+	b.sieging, b.walled, b.trip, b.target = false, false, journey{}, 0
 	return nil, 0, false
 }
 
@@ -969,7 +997,7 @@ func (b *companion) scrollOut() int32 {
 	if to := worldcalc.HomeScrollLocation(int(b.mapID), int(b.at.x), int(b.at.y)); int16(to.Map) == b.mapID {
 		return 0
 	}
-	return b.find(homeScrollID)
+	return cmp.Or(b.find(homeScrollID), b.find(ivoryHomeID))
 }
 
 // deploy 走到集合點。
@@ -1062,12 +1090,17 @@ func (b *companion) standBy(hold *stronghold, now time.Time) (pkt *packet.Writer
 
 // barrier 是走到塔的路上第一道關著的城門；路上沒有擋著的門時是 nil。
 func (b *companion) barrier(hold *stronghold, now time.Time) *bulwark {
+	return b.barred(hold.tower, now)
+}
+
+// barred 是走到這張地圖的 goal，路上第一道關著的城門；路上沒有擋著的門時是 nil。
+func (b *companion) barred(goal point, now time.Time) *bulwark {
 	turn := b.crew.war.turn.Load()
-	if b.surveyTurn != turn || b.at.distance(b.surveyAt) > surveyStray || now.After(b.nextSurvey) {
-		b.surveyTurn, b.surveyAt, b.nextSurvey = turn, b.at, now.Add(jitter(surveyEvery))
+	if b.surveyTurn != turn || b.surveyFor != goal || b.at.distance(b.surveyAt) > surveyStray || now.After(b.nextSurvey) {
+		b.surveyTurn, b.surveyFor, b.surveyAt, b.nextSurvey = turn, goal, b.at, now.Add(jitter(surveyEvery))
 		var ok bool
-		if _, b.blocking, ok = b.crew.book.wayIn(b.crew.maps, hold.mapID, b.at, hold.tower, surveyPad); !ok {
-			_, b.blocking, _ = b.crew.book.wayIn(b.crew.maps, hold.mapID, b.at, hold.tower, padMax)
+		if _, b.blocking, ok = b.crew.book.wayIn(b.crew.maps, b.mapID, b.at, goal, surveyPad); !ok {
+			_, b.blocking, _ = b.crew.book.wayIn(b.crew.maps, b.mapID, b.at, goal, padMax)
 		}
 	}
 	if i := slices.IndexFunc(b.blocking, func(w *bulwark) bool { return !w.open.Load() }); i >= 0 {
