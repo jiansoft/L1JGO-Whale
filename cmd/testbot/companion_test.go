@@ -10,6 +10,7 @@ import (
 	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net/packet"
+	"golang.org/x/text/encoding/traditionalchinese"
 )
 
 const (
@@ -332,13 +333,16 @@ func TestRepliesDoNotFlood(t *testing.T) {
 	}
 }
 
-// 名字要夠一人一個，而且不能重複或太長，不然角色會建不起來。
+// 名字要夠一人一個，而且不能重複、太長或用到 Big5 沒有的字，不然角色會建不起來或變成亂碼。
 func TestDefaultNamesAreUnique(t *testing.T) {
 	seen := map[string]bool{}
 	for i := range maxCompanions {
 		name := companionConfig{}.name(i)
 		if seen[name] || len([]rune(name)) > 4 {
 			t.Errorf("第 %d 個名字 %q 重複或太長", i, name)
+		}
+		if _, err := traditionalchinese.Big5.NewEncoder().String(name); err != nil {
+			t.Errorf("第 %d 個名字 %q 沒辦法用 Big5 表示：%v", i, name, err)
 		}
 		seen[name] = true
 	}
