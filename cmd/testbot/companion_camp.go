@@ -15,26 +15,29 @@ type camp struct {
 	place
 	from byte // 整隊都到了幾級才去
 	to   byte // 超過這一級就該離開；0 代表不限
-	room int  // 適合多少人一起練功
+	room int  // 適合多少人一起練功；人多時照比例放大，見 crowding
 
 	harsh  bool // 怪物打得很痛，血少的法師來不及喝水就倒下了
 	tutors int  // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
 }
 
 // camps 是所有的基地。古魯丁與風木附近的怪物給的經驗少，只適合剛從新手區出來的人。第一個是銀騎士村，離開隱藏之谷時會被送到那裡，還沒安排的人也算在那裡。
+// 銀騎士村與肯特各有兩個：新手打侏儒與狼人，大人多半去打更強的，所以另外算位子，隊伍也分開。
 var camps = []camp{
 	{place: rally, from: sailLevel, room: 100},
 	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 70},                         // 肯特
-	{place: place{4, point{33613, 33249}}, from: 20, room: 50, tutors: 6},                     // 海音：16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
-	{place: place{4, point{34055, 32285}}, from: 22, room: 15, tutors: 8},                     // 歐瑞：經驗最多，但地方小，也比較容易倒下
+	{place: place{4, point{33613, 33249}}, from: 20, room: 70, tutors: 6},                     // 海音：怪物最多；16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
+	{place: place{4, point{34055, 32285}}, from: 22, room: 20, tutors: 8},                     // 歐瑞：經驗最多，但地方小，也比較容易倒下
 	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 6},                     // 威頓：20 級以上的隊伍比在銀騎士村快四成
 	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 30},                        // 奇岩：八十人左右怪就不夠分
-	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 150},    // 說話之島：新手區太擠時先來這裡
-	{place: place{4, point{32610, 32762}}, from: 7, to: tutorBelow - 1, room: 120},            // 古魯丁：說話之島也擠滿時，付 50 元過來；在商店與回家卷軸送到的地方中間
-	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 90},             // 風木
+	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 300},    // 說話之島：新手區太擠時先來這裡。擠到兩千多人時，經驗只有大陸的一半，倒下也多一倍
+	{place: place{4, point{32610, 32762}}, from: leaveLevel, to: tutorBelow - 1, room: 100},   // 古魯丁：從島上付 50 元過來；在商店與回家卷軸送到的地方中間
+	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 60},             // 風木：會主動打人的比較多，低等的怪物比較少
 	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},               // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
 	{place: place{cavernMap, point{32571, 32676}}, from: strongFrom, room: 150},               // 大洞穴：怪物最多，重生也快，但沒有商店
 	{place: place{fortressMap, point{33050, 32894}}, from: strongFrom, room: 70, harsh: true}, // 狄亞得要塞：從大洞穴走進去；大家都擠在大洞穴時，到處都有人看著，怪物不會重生
+	{place: rally, from: leaveLevel, to: sailLevel - 1, room: 100},                            // 銀騎士村的新手：低等的怪物是大陸各村莊最多的
+	{place: place{4, point{33062, 32780}}, from: 8, to: sailLevel - 1, room: 60},              // 肯特的新手
 }
 
 // 很強的人練功的地方。他們留在大陸只會搶走別人的怪物，自己也拿不到多少經驗。
@@ -63,26 +66,45 @@ const sailLevel = 11
 // islandCamp 是說話之島在 camps 裡的位置。
 const islandCamp = 6
 
-// campOrder 是先考慮哪個基地：同樣等級的人實測經驗多的在前面。銀騎士村人最多、經驗最少，別的地方都滿了才去。
-var campOrder = []int{9, 10, 11, 4, 2, 3, 8, 1, 5, 0, 7, islandCamp}
+// campOrder 是先考慮哪個基地：同樣等級的人實測經驗多的在前面。
+var campOrder = []int{9, 10, 11, 3, 2, 4, 8, 12, 7, 13, 0, 5, 1, islandCamp}
 
-// holds 是全部的人變成 scale 倍時，這裡最多住幾個人。
-func (c camp) holds(scale float64) int { return int(float64(c.room) * scale) }
+// crush 是現在的人比各基地原本的上限多幾倍，大人與新手分開算。
+type crush struct{ grown, young float64 }
 
-// crowding 是大陸的人比各基地原本的上限多幾倍；人多時大家一起多擠一點，不要全部塞在同一個地方。要先鎖住 c.mu。
-func (c *crew) crowding() float64 {
-	people, room := 0, 0
+// holds 是人這麼多時，這裡最多住幾個人。
+func (c camp) holds(n crush) int {
+	if c.young() {
+		return int(float64(c.room) * n.young)
+	}
+	return int(float64(c.room) * n.grown)
+}
+
+// young 判斷是不是給新手的基地。
+func (c camp) young() bool { return c.to != 0 }
+
+// crowding 算現在有多擠：人多時每個基地一起多擠一點，不要全部塞在同一個地方。要先鎖住 c.mu。
+func (c *crew) crowding() crush {
+	var grown, young, grownRoom, youngRoom int
 	for name, p := range c.posts {
-		if p.level >= sailLevel && p.level < strongFrom && !p.mentor && c.members[name] != nil {
-			people++
+		switch {
+		case p.mentor || p.level < leaveLevel || p.level >= strongFrom || c.members[name] == nil:
+		case p.level < sailLevel:
+			young++
+		default:
+			grown++
 		}
 	}
 	for _, k := range camps {
-		if k.to == 0 && k.from < strongFrom {
-			room += k.room
+		switch {
+		case k.young():
+			youngRoom += k.room
+		case k.from < strongFrom:
+			grownRoom += k.room
 		}
 	}
-	return max(1, float64(people)/float64(room)*slack)
+	times := func(people, room int) float64 { return max(1, float64(people)/float64(room)*slack) }
+	return crush{times(grown, grownRoom), times(young, youngRoom)}
 }
 
 // takes 判斷這個等級適不適合這裡。
@@ -216,7 +238,7 @@ func (c *crew) settle(name string, now time.Time) int {
 	}
 	fits := func(i int) bool {
 		fit := takes(i) || had && i == home.camp && camps[i].keeps(lowest) && camps[i].keeps(highest)
-		return fit && taken[i]+size <= camps[i].holds(all.scale)
+		return fit && taken[i]+size <= camps[i].holds(all.crush)
 	}
 	best := -1
 	for _, i := range campOrder {
