@@ -25,7 +25,7 @@ import (
 // ============================================================
 
 const (
-	maxCompanions = 1500
+	maxCompanions = 2500
 	royalCrew     = 1000 // 前面這麼多個才有王族；再多的都是盟員，血盟才不會越來越多
 	// sameIP 是伺服器預設的同一 IP 連線上限。全部用掉時，同一台電腦的玩家自己會連不進去。
 	sameIP    = 20
@@ -59,6 +59,7 @@ type companionConfig struct {
 	titles   []string // 稱號，順序和 names 一樣；空的就不設
 	prefix   string   // 帳號名稱的開頭，後面接 01、02…
 	bots     int
+	skip     int           // 前面幾個不上線，已經有另一個程式讓他們在線上
 	duration time.Duration // 0 = 一直到按下 Ctrl+C
 	goal     int           // 先各自練到這一級再去找主人；0 = 不用
 	status   time.Duration // 每隔多久印出所有人的近況；0 = 不印
@@ -79,6 +80,8 @@ func (c companionConfig) validate(addrGiven bool) error {
 		return fmt.Errorf("必須用環境變數 %s 或 -password 指定機器人帳號的密碼", passwordEnv)
 	case c.bots > maxCompanions:
 		return fmt.Errorf("-play 最多 %d 個", maxCompanions)
+	case c.skip < 0 || c.skip >= c.bots:
+		return errors.New("-skip 要在 0 到 -play 之間")
 	case c.join < 0:
 		return errors.New("-join 不能小於 0")
 	case c.duration < 0:
@@ -146,7 +149,7 @@ func (c companionConfig) name(i int) string {
 	}
 	k := i - len(defaultNames)
 	moods := nameMoods
-	for _, more := range [][]string{moreMoods, extraMoods, lateMoods} { // 個數都和動物互質，前「心情×動物」個不會重複
+	for _, more := range [][]string{moreMoods, extraMoods, lateMoods, lastMoods} { // 個數都和動物互質，前「心情×動物」個不會重複
 		most := len(moods) * len(nameAnimals)
 		if k < most {
 			break
@@ -174,6 +177,13 @@ var (
 		"午睡", "晨跑", "騎車", "滑雪", "划船", "露營", "採茶", "摘花", "做夢", "拍照", "買菜", "洗碗", "掃地",
 		"澆花", "念書", "考試", "上學", "加班", "出差", "搭車", "排隊", "問路", "投籃", "跳繩", "下棋", "猜拳",
 		"抓蟲", "曬衣", "捏陶", "剪紙", "折紙", "打球", "踢球", "練功", "搬家", "尋寶", "挖礦",
+	}
+	lastMoods = []string{
+		"怕熱", "怕黑", "怕癢", "愛笑", "愛哭", "愛吃", "愛玩", "愛美", "嗜睡", "熬夜", "晚睡", "打盹", "伸腰",
+		"泡湯", "泡茶", "煮湯", "包粽", "烤餅", "切菜", "炒飯", "吃麵", "吃冰", "喝湯", "喝水", "刷牙", "洗臉",
+		"洗澡", "梳頭", "剪髮", "戴帽", "穿鞋", "撐傘", "看書", "看戲", "聽歌", "吹笛", "拉琴", "敲鑼", "放炮",
+		"提燈", "猜謎", "抽籤", "許願", "數羊", "數錢", "存錢", "砍柴", "挑水", "種田", "插秧", "割稻", "養雞",
+		"牧羊", "放牛", "撿柴", "撿貝", "抓蝦", "潛水", "衝浪", "跳傘", "攀岩", "溜冰", "射箭", "騎馬",
 	}
 	nameAnimals = []string{
 		"河馬", "松鼠", "柴犬", "橘貓", "水獺", "企鵝", "刺蝟", "兔子", "烏龜", "狐狸", "浣熊", "鸚鵡", "山羊", "熊貓", "海豹",
@@ -318,12 +328,12 @@ func runCompanions(cfg companionConfig) error {
 		defer cancel()
 	}
 
-	fmt.Printf("陪玩模式：%d 個機器人連到 %s，主人是 %s。按 Ctrl+C 讓他們下線。\n", cfg.bots, cfg.addr, cfg.owner)
+	fmt.Printf("陪玩模式：%d 個機器人連到 %s，主人是 %s。按 Ctrl+C 讓他們下線。\n", cfg.bots-cfg.skip, cfg.addr, cfg.owner)
 	team := &crew{cfg: cfg, maps: maps, sprites: sprites, book: book, members: map[string]*companion{}, claims: map[string]claim{}}
 	if cfg.mentors > 0 {
 		fmt.Printf("另外 %d 個（%s 開頭的帳號）帶其他血盟的人練功。\n", cfg.mentors, cfg.mentorPrefix)
 	}
-	if cfg.total() > roomyTeam {
+	if cfg.total()-cfg.skip > roomyTeam {
 		fmt.Printf("注意：伺服器預設同一 IP 最多 %d 條連線（max_connections_per_ip），要留一條給自己。\n", sameIP)
 	}
 	if cfg.status > 0 {
@@ -338,11 +348,11 @@ func runCompanions(cfg companionConfig) error {
 	}
 	var running sync.WaitGroup
 	var refused sync.Map
-	for k := range cfg.total() {
+	for k := range cfg.total() - cfg.skip {
 		if k > 0 && !team.queue(ctx) { // 陸續上線
 			break
 		}
-		i := (cfg.bots + k) % cfg.total() // 帶隊的人先上線
+		i := cfg.turn(k)
 		running.Go(func() {
 			if err := team.keepOnline(ctx, i); err != nil {
 				refused.Store(i, err)
@@ -357,6 +367,14 @@ func runCompanions(cfg companionConfig) error {
 	}
 	fmt.Println("機器人都下線了")
 	return nil
+}
+
+// turn 是第 k 個輪到誰上線：帶隊的人先，再來是其他人。
+func (c companionConfig) turn(k int) int {
+	if k < c.mentors {
+		return c.bots + k
+	}
+	return c.skip + k - c.mentors
 }
 
 // queue 等到可以讓下一個上線：剛建立新帳號時等久一點。ctx 先結束時回傳 false。

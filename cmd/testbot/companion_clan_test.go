@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -228,5 +229,30 @@ func TestSharesMembersEvenly(t *testing.T) {
 	royal.crew.enroll("另一個王族", "烈焰聯盟")
 	if got := royal.crew.liegeFor(elf.charName, townNear, nil, now); got != royal.charName {
 		t.Error("王族都創好之後，剩下的人哪裡都可以加入")
+	}
+}
+
+// 附近有好幾個盟主時隨機挑一個，收滿的不挑。
+func TestJoinsRandomClan(t *testing.T) {
+	royal, elf := court(t)
+	now := time.Now()
+	royal.crew.cfg.bots = 28 // 四個王族，每盟七人
+	royal.report(now)
+	elf.report(now)
+	c := royal.crew
+	for lord, clan := range map[string]string{"乙": "烈焰聯盟", "丙": "銀月軍團", "丁": "暴風王朝"} {
+		c.posts[lord], c.members[lord] = c.posts[royal.charName], royal
+		c.enroll(lord, clan)
+	}
+	c.enroll(royal.charName, "蒼狼騎士團")
+	for i := range clanMost {
+		c.enroll(fmt.Sprint("盟員", i), "暴風王朝")
+	}
+	picked := map[string]int{}
+	for range 300 {
+		picked[c.liegeFor(elf.charName, townNear, nil, now)]++
+	}
+	if picked["丁"] > 0 || len(picked) != 3 || picked["乙"] < 50 || picked["丙"] < 50 || picked[royal.charName] < 50 {
+		t.Errorf("挑到的次數是 %v", picked)
 	}
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -31,6 +32,14 @@ func TestMentorConfig(t *testing.T) {
 	}
 	if want := "buddy01:1:false buddy02:3:false buddy03:2:false knight01:1:true knight02:3:true "; got != want {
 		t.Errorf("帳號與職業是 %s，應該是 %s", got, want)
+	}
+	cfg.skip = 1 // 第一個已經由別的程式開著
+	var turns []int
+	for k := range cfg.total() - cfg.skip {
+		turns = append(turns, cfg.turn(k))
+	}
+	if want := []int{3, 4, 1, 2}; !slices.Equal(turns, want) {
+		t.Errorf("上線的順序是 %v，應該是帶隊的先，再來是其他人：%v", turns, want)
 	}
 	for _, change := range []func(*companionConfig){
 		func(c *companionConfig) { c.mentors = -1 },
