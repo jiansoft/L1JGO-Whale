@@ -211,7 +211,7 @@ func companions() []companion {
 func TestCompanions(t *testing.T) {
 	for _, c := range companions() {
 		t.Run(c.name, func(t *testing.T) {
-			s := &State{npcAoi: NewNpcAOIGrid(), entity: newEntityGrid()} // map 未建立時也要能用
+			s := &State{npcAoi: NewAOIGrid[int32](), entity: newEntityGrid()} // map 未建立時也要能用
 			if c.get(s, 1) || c.remove(s, 1) {
 				t.Fatal("空世界不應查到")
 			}
@@ -330,26 +330,28 @@ func TestDoorsGroundItemsAndEffects(t *testing.T) {
 }
 
 func TestAOIGrids(t *testing.T) {
-	g := NewAOIGrid()
-	g.Add(1, -1, -1, 4)
-	g.Add(2, 1, 1, 4)
-	if got := g.GetNearby(0, 0, 4); len(got) != 2 {
+	g := NewAOIGrid[int32]()
+	near := func(x, y int32, mapID int16) []int32 { return g.AppendNear(nil, x, y, mapID, ViewRange) }
+	g.Put(1, -1, -1, 4)
+	g.Put(2, 1, 1, 4)
+	if got := near(0, 0, 4); len(got) != 2 || g.CountOnMap(4) != 2 {
 		t.Fatalf("跨零點的格子也要相鄰 got=%v", got)
 	}
-	g.Move(1, -1, -1, 4, -2, -2, 4) // 同格
-	g.Move(1, -2, -2, 4, 500, 500, 5)
-	g.Remove(99, 0, 0, 0)
-	if len(g.GetNearby(0, 0, 4)) != 1 || len(g.GetNearby(500, 500, 5)) != 1 || len(g.GetNearbyIntoRange(500, 500, 5, -1, nil)) != 1 {
+	g.Put(3, 2, 2, 4)   // 和 2 同一格
+	g.Put(1, -2, -2, 4) // 還在同一格
+	g.Put(1, 500, 500, 5)
+	g.Remove(99) // 不在裡面
+	g.Remove(2)  // 同一格的其他人要留著
+	if got := near(0, 0, 4); len(got) != 1 || got[0] != 3 {
+		t.Fatalf("只剩 3 在原來的地方 got=%v", got)
+	}
+	if len(near(500, 500, 5)) != 1 || len(g.AppendNear(nil, 500, 500, 5, -1)) != 1 || len(near(0, 0, 5)) != 0 {
 		t.Fatal("移動後格子錯誤")
 	}
-
-	n := NewNpcAOIGrid()
-	n.Add(1, 0, 0, 4)
-	n.Move(1, 0, 0, 4, 1, 1, 4)
-	n.Move(1, 1, 1, 4, 100, 100, 4)
-	n.Remove(99, 9999, 9999, 4)
-	if len(n.GetNearby(0, 0, 4)) != 0 || len(n.GetNearby(100, 100, 4)) != 1 || len(n.GetNearbyInto(100, 100, 4, nil)) != 1 {
-		t.Fatal("NPC 格子錯誤")
+	g.Remove(1)
+	g.Remove(3)
+	if len(g.cells) != 0 || len(g.home) != 0 || len(g.count) != 0 {
+		t.Fatal("全部移除後不該留下空的格子")
 	}
 
 	e := newEntityGrid()

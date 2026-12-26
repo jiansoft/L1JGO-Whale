@@ -6,7 +6,7 @@ package world
 func (s *State) AddNpc(npc *NpcInfo) {
 	s.npcs[npc.ID] = npc
 	s.npcList = append(s.npcList, npc)
-	s.npcAoi.Add(npc.ID, npc.X, npc.Y, npc.MapID)
+	s.npcAoi.Put(npc.ID, npc.X, npc.Y, npc.MapID)
 	s.entity.Occupy(npc.MapID, npc.X, npc.Y, npc.ID)
 }
 
@@ -18,7 +18,7 @@ func (s *State) GetNpc(id int32) *NpcInfo {
 // GetNearbyNpcs returns all alive NPCs visible from the given position (Chebyshev <= 20).
 // Uses NPC AOI grid for O(cells) lookup instead of O(N) full scan.
 func (s *State) GetNearbyNpcs(x, y int32, mapID int16) []*NpcInfo {
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 	result := make([]*NpcInfo, 0, len(nearbyIDs))
 	for _, nid := range nearbyIDs {
@@ -49,7 +49,7 @@ func (s *State) GetNearbyNpcs(x, y int32, mapID int16) []*NpcInfo {
 // 用於副本系統（MISS-P0-003）：相同 ShowID 才互相可見。
 // viewerShowID=0 代表主世界視角，只看得到 ShowID=0 的 NPC；副本內視角同理只看自己副本的 NPC。
 func (s *State) GetNearbyNpcsInShow(x, y int32, mapID int16, viewerShowID int32) []*NpcInfo {
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 	result := make([]*NpcInfo, 0, len(nearbyIDs))
 	for _, nid := range nearbyIDs {
@@ -86,7 +86,7 @@ func (s *State) GetNpcsAlongLine(x1, y1, x2, y2 int32, mapID int16) []*NpcInfo {
 	tiles := bresenhamLine(x1, y1, x2, y2)
 
 	// 取附近所有 NPC 建立座標索引
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x1, y1, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x1, y1, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 
 	var result []*NpcInfo
@@ -155,7 +155,7 @@ func bresenhamLine(x1, y1, x2, y2 int32) [][2]int32 {
 // GetNearbyNpcsForVis 回傳附近可見 NPC（含屍體）供 VisibilitySystem 使用。
 // 活著的 NPC + 死亡但 DeleteTimer > 0 的 NPC（屍體仍需顯示在客戶端）。
 func (s *State) GetNearbyNpcsForVis(x, y int32, mapID int16) []*NpcInfo {
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 	result := make([]*NpcInfo, 0, len(nearbyIDs))
 	for _, nid := range nearbyIDs {
@@ -187,7 +187,7 @@ func (s *State) GetNearbyNpcsForVis(x, y int32, mapID int16) []*NpcInfo {
 }
 
 func (s *State) GetNearbyNpcsForVisInShow(x, y int32, mapID int16, showID int32) []*NpcInfo {
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 	result := make([]*NpcInfo, 0, len(nearbyIDs))
 	for _, nid := range nearbyIDs {
@@ -229,7 +229,7 @@ func (s *State) UpdateNpcPosition(npcID int32, newX, newY int32, heading int16) 
 	npc.X = newX
 	npc.Y = newY
 	npc.Heading = heading
-	s.npcAoi.Move(npcID, oldX, oldY, npc.MapID, newX, newY, npc.MapID)
+	s.npcAoi.Put(npcID, newX, newY, npc.MapID)
 	s.entity.Move(npc.MapID, oldX, oldY, newX, newY, npcID)
 }
 
@@ -241,7 +241,7 @@ func (s *State) RemoveNpc(npcID int32) *NpcInfo {
 		return nil
 	}
 	if !npc.Dead {
-		s.npcAoi.Remove(npc.ID, npc.X, npc.Y, npc.MapID)
+		s.npcAoi.Remove(npc.ID)
 		s.entity.Vacate(npc.MapID, npc.X, npc.Y, npc.ID)
 	}
 	delete(s.npcs, npcID)
@@ -265,13 +265,13 @@ func (s *State) NpcDied(npc *NpcInfo) {
 // NpcCorpseCleanup 從 NPC AOI 網格移除死亡 NPC（屍體消失階段）。
 // 由 NpcRespawnSystem 在 DeleteTimer 歸零後呼叫。
 func (s *State) NpcCorpseCleanup(npc *NpcInfo) {
-	s.npcAoi.Remove(npc.ID, npc.X, npc.Y, npc.MapID)
+	s.npcAoi.Remove(npc.ID)
 }
 
 // NpcRespawn re-adds a respawned NPC to the NPC AOI grid and entity grid.
 // Call this after resetting the NPC's position and clearing Dead flag.
 func (s *State) NpcRespawn(npc *NpcInfo) {
-	s.npcAoi.Add(npc.ID, npc.X, npc.Y, npc.MapID)
+	s.npcAoi.Put(npc.ID, npc.X, npc.Y, npc.MapID)
 	s.entity.Occupy(npc.MapID, npc.X, npc.Y, npc.ID)
 }
 
@@ -292,14 +292,9 @@ func (s *State) GetNearbyPlayersAt(x, y int32, mapID int16) []*PlayerInfo {
 
 // IsPlayerAt returns true if any alive player occupies the exact tile (excluding excludeSession).
 func (s *State) IsPlayerAt(x, y int32, mapID int16, excludeSession uint64) bool {
-	s.aoiBuf = s.aoi.GetNearbyInto(x, y, mapID, s.aoiBuf)
-	nearbyIDs := s.aoiBuf
-	for _, sid := range nearbyIDs {
-		if sid == excludeSession {
-			continue
-		}
-		p := s.bySession[sid]
-		if p != nil && p.X == x && p.Y == y && p.MapID == mapID && !p.Dead {
+	s.aoiBuf = s.aoi.AppendNear(s.aoiBuf[:0], x, y, mapID, 0)
+	for _, p := range s.aoiBuf {
+		if p.SessionID != excludeSession && p.X == x && p.Y == y && p.MapID == mapID && !p.Dead {
 			return true
 		}
 	}
@@ -309,7 +304,7 @@ func (s *State) IsPlayerAt(x, y int32, mapID int16, excludeSession uint64) bool 
 // IsNpcAt returns true if any alive NPC occupies the exact tile.
 // Uses NPC AOI grid for O(cells) lookup instead of O(N) full scan.
 func (s *State) IsNpcAt(x, y int32, mapID int16) bool {
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 	for _, nid := range nearbyIDs {
 		npc := s.npcs[nid]

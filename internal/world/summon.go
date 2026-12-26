@@ -77,7 +77,7 @@ func (s *State) AddSummon(sum *SummonInfo) {
 		s.summons = make(map[int32]*SummonInfo)
 	}
 	s.summons[sum.ID] = sum
-	s.npcAoi.Add(sum.ID, sum.X, sum.Y, sum.MapID)
+	s.npcAoi.Put(sum.ID, sum.X, sum.Y, sum.MapID)
 	s.entity.Occupy(sum.MapID, sum.X, sum.Y, sum.ID)
 }
 
@@ -90,7 +90,7 @@ func (s *State) RemoveSummon(summonID int32) *SummonInfo {
 	if !ok {
 		return nil
 	}
-	s.npcAoi.Remove(sum.ID, sum.X, sum.Y, sum.MapID)
+	s.npcAoi.Remove(sum.ID)
 	s.entity.Vacate(sum.MapID, sum.X, sum.Y, sum.ID)
 	delete(s.summons, summonID)
 	return sum
@@ -125,7 +125,7 @@ func (s *State) UpdateSummonPosition(summonID int32, newX, newY int32, heading i
 	sum.X = newX
 	sum.Y = newY
 	sum.Heading = heading
-	s.npcAoi.Move(summonID, oldX, oldY, sum.MapID, newX, newY, sum.MapID)
+	s.npcAoi.Put(summonID, newX, newY, sum.MapID)
 	s.entity.Move(sum.MapID, oldX, oldY, newX, newY, summonID)
 }
 
@@ -137,13 +137,13 @@ func (s *State) TeleportSummon(summonID int32, newX, newY int32, newMapID, headi
 		return
 	}
 	oldX, oldY, oldMap := sum.X, sum.Y, sum.MapID
-	s.npcAoi.Remove(summonID, oldX, oldY, oldMap)
+	s.npcAoi.Remove(summonID)
 	s.entity.Vacate(oldMap, oldX, oldY, summonID)
 	sum.X = newX
 	sum.Y = newY
 	sum.MapID = newMapID
 	sum.Heading = heading
-	s.npcAoi.Add(summonID, newX, newY, newMapID)
+	s.npcAoi.Put(summonID, newX, newY, newMapID)
 	s.entity.Occupy(newMapID, newX, newY, summonID)
 }
 
@@ -164,7 +164,7 @@ func (s *State) GetNearbySummons(x, y int32, mapID int16) []*SummonInfo {
 	if len(s.summons) == 0 {
 		return nil
 	}
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 	var result []*SummonInfo
 	for _, nid := range nearbyIDs {
@@ -195,7 +195,7 @@ func (s *State) GetNearbySummonsInShow(x, y int32, mapID int16, showID int32) []
 	if len(s.summons) == 0 {
 		return nil
 	}
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 	var result []*SummonInfo
 	for _, nid := range nearbyIDs {

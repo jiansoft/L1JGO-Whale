@@ -43,7 +43,7 @@ func (s *State) AddHierarch(h *HierarchInfo) {
 		s.hierarchs = make(map[int32]*HierarchInfo)
 	}
 	s.hierarchs[h.ID] = h
-	s.npcAoi.Add(h.ID, h.X, h.Y, h.MapID)
+	s.npcAoi.Put(h.ID, h.X, h.Y, h.MapID)
 	s.entity.Occupy(h.MapID, h.X, h.Y, h.ID)
 }
 
@@ -56,7 +56,7 @@ func (s *State) RemoveHierarch(hID int32) *HierarchInfo {
 	if !ok {
 		return nil
 	}
-	s.npcAoi.Remove(h.ID, h.X, h.Y, h.MapID)
+	s.npcAoi.Remove(h.ID)
 	s.entity.Vacate(h.MapID, h.X, h.Y, h.ID)
 	delete(s.hierarchs, hID)
 	return h
@@ -90,7 +90,7 @@ func (s *State) UpdateHierarchPosition(hID int32, newX, newY int32, heading int1
 	h.X = newX
 	h.Y = newY
 	h.Heading = heading
-	s.npcAoi.Move(hID, oldX, oldY, h.MapID, newX, newY, h.MapID)
+	s.npcAoi.Put(hID, newX, newY, h.MapID)
 	s.entity.Move(h.MapID, oldX, oldY, newX, newY, hID)
 }
 
@@ -101,13 +101,13 @@ func (s *State) TeleportHierarch(hID int32, newX, newY int32, newMapID, heading 
 		return
 	}
 	oldX, oldY, oldMap := h.X, h.Y, h.MapID
-	s.npcAoi.Remove(hID, oldX, oldY, oldMap)
+	s.npcAoi.Remove(hID)
 	s.entity.Vacate(oldMap, oldX, oldY, hID)
 	h.X = newX
 	h.Y = newY
 	h.MapID = newMapID
 	h.Heading = heading
-	s.npcAoi.Add(hID, newX, newY, newMapID)
+	s.npcAoi.Put(hID, newX, newY, newMapID)
 	s.entity.Occupy(newMapID, newX, newY, hID)
 }
 
@@ -125,7 +125,8 @@ func (s *State) HierarchCount() int {
 
 // GetNearbyHierarchs 回傳指定位置附近的祭司（切比雪夫 <= 20）。
 func (s *State) GetNearbyHierarchs(x, y int32, mapID int16) []*HierarchInfo {
-	nearbyIDs := s.npcAoi.GetNearby(x, y, mapID)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
+	nearbyIDs := s.npcAoiBuf
 	var result []*HierarchInfo
 	for _, nid := range nearbyIDs {
 		h := s.hierarchs[nid]
@@ -152,7 +153,8 @@ func (s *State) GetNearbyHierarchs(x, y int32, mapID int16) []*HierarchInfo {
 }
 
 func (s *State) GetNearbyHierarchsInShow(x, y int32, mapID int16, showID int32) []*HierarchInfo {
-	nearbyIDs := s.npcAoi.GetNearby(x, y, mapID)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
+	nearbyIDs := s.npcAoiBuf
 	var result []*HierarchInfo
 	for _, nid := range nearbyIDs {
 		h := s.hierarchs[nid]

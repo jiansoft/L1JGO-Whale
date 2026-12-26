@@ -13,3 +13,8 @@ func (p *PlayerInfo) SeesInvisible(other *PlayerInfo) bool { return p.FindInvis 
 func (p *PlayerInfo) CanSee(other *PlayerInfo) bool {
 	return !other.Invisible || p.SeesInvisible(other)
 }
+
+// InView 判斷 other 是不是在自己的畫面內：同一張地圖、同一個副本，而且夠近。
+func (p *PlayerInfo) InView(other *PlayerInfo) bool {
+	return p.MapID == other.MapID && p.ShowID == other.ShowID && inView(p.X, p.Y, other.X, other.Y)
+}
