@@ -89,6 +89,9 @@ func (c *crew) crowding() float64 {
 // takes 判斷這個等級適不適合這裡。
 func (c camp) takes(level byte) bool { return level >= c.from && (c.to == 0 || level <= c.to) }
 
+// suits 判斷這個職業能不能在這裡練功。
+func (c camp) suits(class int) bool { return !c.harsh || class != classWizard }
+
 // keeps 判斷已經在這裡的人能不能留下來；倒下掉了一級不用馬上離隊，很快就練回來。
 func (c camp) keeps(level byte) bool { return c.takes(level) || level+1 == c.from }
 
@@ -121,7 +124,7 @@ func (b *companion) broke(now time.Time) bool {
 
 // tooFar 判斷這趟是不是要一個人走很遠的路，沒有傳送可以搭，而附近就有能練功的基地；是的話一陣子內不搬家。
 func (b *companion) tooFar(trip journey, now time.Time) bool {
-	if len(trip.legs) > 0 || b.at.distance(trip.at) <= squadReach || campNear(post{mapID: b.mapID, at: b.at, level: b.level}) < 0 {
+	if len(trip.legs) > 0 || b.at.distance(trip.at) <= squadReach || campNear(post{mapID: b.mapID, at: b.at, level: b.level, class: b.class}) < 0 {
 		return false
 	}
 	b.grounded = now.Add(campStay)
@@ -134,7 +137,7 @@ func campNear(p post) int {
 		if c.place == camps[islandCamp].place {
 			return c.within(p.mapID, p.at, squadReach)
 		}
-		return c.takes(p.level) && c.within(p.mapID, p.at, squadReach/2)
+		return c.takes(p.level) && c.suits(p.class) && c.within(p.mapID, p.at, squadReach/2)
 	})
 }
 
@@ -173,7 +176,7 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodgings[name] = lodging{here, now}
 		return here
 	}
-	if home, had := c.lodgings[name]; had && known && !camps[home.camp].keeps(me.level) && !c.mentored(name) { // 太強了，離開原本的隊伍自己走
+	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me.class)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
 		delete(c.lodgings, name)
 		c.part(name)
 		for who := range c.bands[name] {
@@ -207,7 +210,7 @@ func (c *crew) settle(name string, now time.Time) int {
 	}
 	takes := func(i int) bool {
 		k := camps[i]
-		if k.harsh && me.class == classWizard || lowest >= strongFrom && k.from < strongFrom { // 很強的人寧可擠一點，也不留在大陸
+		if !k.suits(me.class) || lowest >= strongFrom && k.from < strongFrom { // 很強的人寧可擠一點，也不留在大陸
 			return false
 		}
 		return k.takes(lowest) && k.takes(highest) && k.reaches(me.mapID)
