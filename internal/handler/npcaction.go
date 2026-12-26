@@ -326,12 +326,9 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 	case "castlegate":
 		// 城門修復（非攻城戰時）
 		handleCastleGateRepair(sess, player, deps)
-	case "openigate":
-		// 開啟內城門
-		handleCastleGateOpen(sess, player, deps)
-	case "closeigate":
-		// 關閉內城門
-		handleCastleGateClose(sess, player, deps)
+	case "openigate", "closeigate":
+		// 請守門人開門、關門
+		handleCastleGate(player, npc, strings.EqualFold(action, "openigate"), deps)
 	case "askwartime":
 		// 查詢攻城戰時間（Java: C_NPCAction.java:742）
 		handleAskWarTime(sess, npc, deps)

@@ -771,6 +771,7 @@ func (b *companion) favorite(s spot, goal taste) *data.NpcTemplate {
 
 // town 是一個村莊。
 type town struct {
+	ID    int32      `yaml:"id"`
 	Name  string     `yaml:"name"`
 	MapID int16      `yaml:"map_id"`
 	Back  [][2]int32 `yaml:"return"`

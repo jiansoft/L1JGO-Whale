@@ -78,6 +78,11 @@ type handbook struct {
 	lessons   []*data.SkillInfo       // 值得學的魔法
 	merchants []merchant
 	wares     []ware // 走得到的商人賣的裝備與技能書
+	holds     []*stronghold
+	bulwarks  map[place]*bulwark   // 城門的位置 → 城門
+	seams     map[place][]*bulwark // 城門兩邊的格子 → 城門
+	cracks    map[place]bool       // 城堡裡只有一格寬的縫
+	crownGfx  uint16               // 皇冠的外型
 	grounds   []ground
 	spots     []spot
 	spotAt    map[place]int // 一區的左上角 → 在 spots 的位置
@@ -333,6 +338,9 @@ func loadHandbook() (*handbook, error) {
 	}
 	book.spots, book.spotAt = spotsOf(book.grounds, nil)
 	book.appraise(npcs)
+	if crown := npcs.Get(crownNpcID); crown != nil {
+		book.crownGfx = uint16(crown.GfxID)
+	}
 	book.stockWares()
 	book.index()
 	return book, nil

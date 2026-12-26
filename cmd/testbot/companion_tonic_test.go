@@ -301,9 +301,17 @@ func TestIllusionistLearnsOgre(t *testing.T) {
 	}
 
 	foe := b.crew.book.foeNames["骷髏"][0]
-	before := b.hitDamage(foe)
+	average := func() (total float64) { // 一次只擲兩百次骰子，多算幾次才不會剛好偏高或偏低
+		const times = 50
+		for range times {
+			clear(b.rates)
+			total += b.hitDamage(foe) / times
+		}
+		return total
+	}
+	before := average()
 	b.teach(ogreID)
-	if after := b.hitDamage(foe); after < before*1.2 {
+	if after := average(); after < before*1.2 {
 		t.Errorf("放了之後每下平均傷害只從 %.1f 變成 %.1f", before, after)
 	}
 	enemy := actor{foe: foe, hp: 100}
