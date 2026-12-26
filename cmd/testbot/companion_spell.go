@@ -100,6 +100,7 @@ func (b *companion) knows(s *data.SkillInfo) bool { return b.spells.has(s) }
 type spellKey struct {
 	skill, npcID int32
 	intel, sp    int
+	magic        int // 武器的魔法傷害加成
 }
 
 // undying 是起死回生術對這種怪物有效的機率。
@@ -133,11 +134,20 @@ func (b *companion) spellPower(s *data.SkillInfo, t *data.NpcTemplate) float64 {
 		}
 		return 3 * b.hitDamage(t)
 	}
-	key := spellKey{skill: s.SkillID, intel: b.intel, sp: b.sp}
+	magic := 0
+	if i := b.wearing(world.SlotWeapon); i >= 0 {
+		magic = b.bag[i].info.MagicDmgMod
+	}
+	return b.spellHurt(s, t, b.intel, b.sp, magic)
+}
+
+// spellHurt 是智力 intel、魔攻 sp、武器魔法加成 magic 時，這個魔法打這種怪物的平均傷害。
+func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp, magic int) float64 {
+	key := spellKey{skill: s.SkillID, intel: intel, sp: sp, magic: magic}
 	ctx := combat.SkillDamageContext{
 		SkillID: int(s.SkillID), SkillLevel: s.SkillLevel, Attr: s.Attr,
 		DamageValue: s.DamageValue, DamageDice: s.DamageDice, DamageDiceCount: s.DamageDiceCount,
-		AttackerINT: b.intel, AttackerWIS: b.wis, AttackerSP: b.sp,
+		AttackerINT: intel, AttackerWIS: b.wis, AttackerSP: sp, AttackerWeaponMagicDmg: magic,
 		AttackerHP: int(b.hp), AttackerMaxHP: int(b.maxHP), AttackerMP: int(b.mp),
 	}
 	if t != nil {

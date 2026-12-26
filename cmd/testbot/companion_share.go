@@ -98,6 +98,9 @@ func (b *companion) present(name string, p post) (id, count int32) {
 		if it.info == nil || it.equipped || it.gift {
 			continue
 		}
+		if it.info.ItemID == p.asks && b.gain(it.info, it.enchant) <= 0 {
+			return it.id, 1 // 自己用不到，他穿了比較好
+		}
 		if e := tonic(it); e != nil && e.Type == "haste" && it.info.Tradeable && spare > 0 && p.hastes == 0 {
 			return it.id, min(it.count, spare, keepHaste) // 隊伍要一起走，最好每個人都有得喝
 		}

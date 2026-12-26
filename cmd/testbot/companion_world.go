@@ -67,6 +67,7 @@ type companion struct {
 	class int
 	schooling
 	clanlife
+	wardrobe
 	mentor    bool      // 帶別人練功的人
 	guided    bool      // 現在的隊長是帶隊的人
 	nextFetch time.Time // 什麼時候再看有沒有人在村裡等

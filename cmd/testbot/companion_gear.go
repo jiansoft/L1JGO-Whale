@@ -77,6 +77,7 @@ type handbook struct {
 	attacks   []*data.SkillInfo       // 攻擊魔法
 	lessons   []*data.SkillInfo       // 值得學的魔法
 	merchants []merchant
+	wares     []ware // 走得到的商人賣的裝備與技能書
 	grounds   []ground
 	spots     []spot
 	spotAt    map[place]int // 一區的左上角 → 在 spots 的位置
@@ -332,6 +333,7 @@ func loadHandbook() (*handbook, error) {
 	}
 	book.spots, book.spotAt = spotsOf(book.grounds, nil)
 	book.appraise(npcs)
+	book.stockWares()
 	book.index()
 	return book, nil
 }
@@ -481,16 +483,13 @@ func usable(info *data.ItemInfo, class int, level byte) bool {
 	}
 	switch info.Type {
 	case "bow":
-		return class == classElf
+		return class == classElf // 別的職業不會去補箭
 	case "singlebow", "gauntlet", "arrow", "sting":
 		return false
 	case "claw", "edoryu":
 		return class == classDarkElf
 	}
-	if class == classWizard && info.Type != "staff" {
-		return false // 魔杖才有魔法加成
-	}
-	return !world.IsTwoHanded(info.Type) // 單手武器才能拿盾
+	return true
 }
 
 const (
@@ -510,26 +509,6 @@ func score(info *data.ItemInfo, enchant int) int {
 		return (info.DmgSmall+info.DmgLarge)/2 + 2*info.DmgMod + info.HitMod + 2*enchant + info.MagicDmgMod + 2*extra
 	}
 	return 2*(max(info.AC, -info.AC)+enchant+info.DmgReduction) + info.MDef/4 + extra
-}
-
-// value 是這件裝備對自己的價值：妖精有箭時用弓比較好，沒箭時弓沒有用；打木人時只看打不打得中。
-func (b *companion) value(info *data.ItemInfo, enchant int) int {
-	if b.drilling && info.Category == data.CategoryWeapon {
-		return int(b.tempo(info, enchant) * 100)
-	}
-	if info.Category != data.CategoryWeapon {
-		return score(info, enchant)
-	}
-	if info.Type == "bow" {
-		if b.arrows() > 0 {
-			return score(info, enchant) + 30
-		}
-		return 1
-	}
-	if b.casts() {
-		return score(info, enchant)
-	}
-	return max(int(b.force(info, enchant)*2)+2*perks(info), 1)
 }
 
 // arrows 是剩下的箭。
@@ -563,47 +542,6 @@ func slotOf(info *data.ItemInfo) world.EquipSlot {
 		return world.SlotWeapon
 	}
 	return world.ArmorSlotFromType(info.Type)
-}
-
-// gain 是換上這件裝備比現在好多少，0 以下代表不用換。
-func (b *companion) gain(info *data.ItemInfo, enchant int) int {
-	if info == nil || !usable(info, b.class, b.level) {
-		return 0
-	}
-	slot, room := slotOf(info), 1
-	if slot == world.SlotRing1 {
-		room = 2
-	}
-	worst, worn, replaceable := 0, 0, false
-	for _, it := range b.bag {
-		if !it.equipped || it.info == nil {
-			continue
-		}
-		other := slotOf(it.info)
-		if slot == world.SlotGuarder && other == world.SlotShield || slot == world.SlotShield && other == world.SlotGuarder {
-			return 0 // 盾牌與臂甲只能擇一
-		}
-		if slot == world.SlotShield && other == world.SlotWeapon && world.IsTwoHanded(it.info.Type) {
-			return 0 // 雙手武器不能拿盾
-		}
-		if other != slot {
-			continue
-		}
-		worn++
-		if it.gift {
-			continue // 主人給的不換掉
-		}
-		if s := b.value(it.info, it.enchant); !replaceable || s < worst {
-			worst, replaceable = s, true
-		}
-	}
-	switch {
-	case worn < room:
-		return b.value(info, enchant)
-	case !replaceable:
-		return 0
-	}
-	return b.value(info, enchant) - worst
 }
 
 // wear 換上背包裡更好的裝備。內衣要在盔甲與斗篷之前穿，外層擋住時先脫外層。
@@ -718,10 +656,19 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 	}
 	best, bestGain := -1, 0
 	for i, item := range shop.SellingItems {
+		info := b.crew.book.items.Get(item.ItemID)
+		if g := b.merit(info); g > bestGain && b.sensible(info, item.SellingPrice) {
+			best, bestGain = i, g
+		}
+	}
+	if bestGain >= worthAll {
+		return buy(npc, best, 1)
+	}
+	for i, item := range shop.SellingItems {
 		pack := max(item.PackCount, 1) // 箭是一次賣好幾支
 		for n := (b.wanted(item.ItemID, shop) + pack - 1) / pack; n > 0; n /= 2 {
 			cost := int64(item.SellingPrice) * int64(n)
-			if b.afford(cost, 3) || (vital(item.ItemID) && (b.saving() || b.founding()) || item.ItemID == ogreCrystalID) && cost*13/10 <= int64(b.count(adenaID)) {
+			if b.afford(cost, 3) || (vital(item.ItemID) && (b.saving() || b.founding())) && cost*13/10 <= int64(b.count(adenaID)) {
 				return buy(npc, i, n)
 			}
 		}
@@ -730,14 +677,6 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 			if b.count(item.ItemID) == 0 && b.enchantTarget(item.ItemID) != 0 && b.afford(int64(item.SellingPrice), 2) {
 				return buy(npc, i, 1)
 			}
-			continue
-		}
-		info := b.crew.book.items.Get(item.ItemID)
-		if info == nil || !b.afford(int64(item.SellingPrice), 5) || b.owns(info) {
-			continue
-		}
-		if g := b.gain(info, 0); g > bestGain {
-			best, bestGain = i, g
 		}
 	}
 	if best >= 0 {
@@ -778,8 +717,6 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return missing(1, 2+gold/2500) // 走路和攻擊都快三成，換到的比花掉的多
 	case itemID == hastePotionID && gold >= 12000:
 		return missing(1, 3)
-	case itemID == ogreCrystalID && b.wantsOgre():
-		return missing(1, 1)
 	case itemID == bravePotionID && gold >= 30000 && b.class == classKnight:
 		return missing(1, 2)
 	case itemID == arrowID && b.class == classElf && b.arrows() < 100 && gold >= 2000:
@@ -835,9 +772,9 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	}
 	laden := b.laden()
 	browse := b.level >= farShopLevel && now.After(b.nextFarShop)
-	study := browse && gold >= ogreBudget && b.wantsOgre() // 商人在希培莉亞，要搭傳送去
+	quest := !thirsty && b.ready() && (browse || b.merit(b.crew.book.items.Get(b.desire.item)) >= worthAll) // 想要的東西錢存夠了，再遠也去買
 	unarmed := b.class == classElf && b.arrows() == 0 && gold >= 200 && b.ownsBow()
-	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || treasure != 0 || unarmed) {
+	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || quest || treasure != 0 || unarmed) {
 		limit = shopFar
 	}
 	best, bestCost, from, urgent := merchant{}, limit, -1, false
@@ -846,12 +783,12 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	case limit == stroll:
 	case treasure != 0: // 賣掉就有一大筆錢，傳送費花得起
 		reached = b.explore(limit, int64(gold)/2, now)
-	case study:
+	case quest:
 		reached = b.survey(limit, now)
 	}
 	for _, m := range b.crew.book.merchants {
 		i, cost := nearest(reached, m.place)
-		pays := treasure != 0 && buys(m.shop, treasure) || study && sells(m.shop, ogreCrystalID) || unarmed && sells(m.shop, arrowID)
+		pays := treasure != 0 && buys(m.shop, treasure) || quest && sells(m.shop, b.desire.item) || unarmed && sells(m.shop, arrowID)
 		first := pays && !thirsty // 快沒水時先買水，不然先去賣值錢的東西
 		if i < 0 || cost >= limit || urgent && !first || urgent == first && cost >= bestCost || now.Before(b.noWay[m.place]) || thirsty && !pays && !sells(m.shop, healPotionID) || b.deal(m.shop, 0) == nil {
 			continue
@@ -860,6 +797,9 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 			continue
 		}
 		best, bestCost, from, urgent = m, cost, i, first
+	}
+	if quest && limit != stroll && (from < 0 || !sells(best.shop, b.desire.item) && !urgent) {
+		b.giveUp(b.desire.item, now) // 現在去不了
 	}
 	if from < 0 {
 		return merchant{}, journey{}, false
@@ -873,28 +813,15 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 }
 
 const (
-	worthTravel = 3 // 裝備要好多少才值得跑到別的村莊買
-
-	silveriaMap   = 1000  // 希培莉亞，幻術師的村莊
-	ogreCrystalID = 49120 // 記憶水晶(幻覺：歐吉)
-	ogreBudget    = 2500  // 水晶一千五，加上稅與來回各兩百多的傳送費
+	silveriaMap = 1000 // 希培莉亞，幻術師的村莊
 )
-
-// wantsOgre 判斷幻術師要不要去買「幻覺：歐吉」的記憶水晶。
-func (b *companion) wantsOgre() bool {
-	if b.class != classIllusionist || b.crew.book == nil || !b.growing() {
-		return false
-	}
-	info := b.crew.book.items.Get(ogreCrystalID)
-	return info != nil && int(b.level) >= info.MinLevel && !b.knows(b.crew.book.skills.Get(ogreID))
-}
 
 // bargain 是這家店買得起的裝備裡，最好的一件比現在好多少。
 func (b *companion) bargain(shop *data.Shop) int {
 	best := 0
 	for _, item := range shop.SellingItems {
-		if info := b.crew.book.items.Get(item.ItemID); info != nil && b.afford(int64(item.SellingPrice), 5) && !b.owns(info) {
-			best = max(best, b.gain(info, 0))
+		if info := b.crew.book.items.Get(item.ItemID); b.sensible(info, item.SellingPrice) {
+			best = max(best, b.merit(info))
 		}
 	}
 	return best
@@ -907,6 +834,7 @@ func (b *companion) shopping(now time.Time, reach int32) (pkt *packet.Writer, wa
 			return nil, 0, false
 		}
 		b.nextShop = now.Add(shopCheck)
+		b.aspire(now)
 		m, trip, found := b.planShopping(reach, now)
 		if !found {
 			return nil, 0, false

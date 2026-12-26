@@ -137,6 +137,10 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		return "", true
 	}
 	old, had := c.squads[name]
+	if lead := c.posts[old.captain]; had && !lead.mentor && able(old.captain) && levelGap(lead, c.posts[name]) > squadGap {
+		c.part(name) // 他升得太快，跟著去的地方自己打不動
+		old, had = member{}, false
+	}
 	mentor := ""
 	if !c.mentored(name) {
 		mentor = c.mentorFor(name, able, size)
@@ -161,7 +165,7 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 	}
 	best, me := name, c.posts[name]
 	for who, p := range c.posts {
-		if p.mentor || p.camp != me.camp || p.mapID != me.mapID || max(p.level, me.level)-min(p.level, me.level) > squadGap || p.at.distance(me.at) > squadReach {
+		if p.mentor || p.camp != me.camp || p.mapID != me.mapID || levelGap(p, me) > squadGap || p.at.distance(me.at) > squadReach {
 			continue
 		}
 		if _, follows := c.squads[who]; follows || !able(who) || size(who) >= p.squadRoom() {
@@ -178,6 +182,9 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 	c.follow(name, best, now)
 	return best, !had || best != old.captain
 }
+
+// levelGap 是兩個人差幾級。
+func levelGap(p, q post) byte { return max(p.level, q.level) - min(p.level, q.level) }
 
 // solo 判斷是不是自己打就好：很強的人在怪物密集的地方，等隊友的時間比打怪還久。
 func (p post) solo() bool { return p.life >= eliteLife && camps[p.camp].from >= strongFrom }

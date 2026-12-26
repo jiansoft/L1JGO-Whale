@@ -100,6 +100,7 @@ func TestIdentifyItems(t *testing.T) {
 
 func TestBuysPotionsThenGear(t *testing.T) {
 	b := growingCompanion(t, 1, 5)
+	b.give(t, 900, 147, 1, " ($9)")
 	b.give(t, 1, adenaID, 20000, " (20000)")
 	b.seeMerchant(t, point{32675, 32841})
 	now := time.Now()

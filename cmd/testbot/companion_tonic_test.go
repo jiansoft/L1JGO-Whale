@@ -252,11 +252,11 @@ func TestIllusionistLearnsOgre(t *testing.T) {
 	knight, _ := squadOf(t)
 	b := growingCompanion(t, classIllusionist, 15)
 	b.crew, b.charName, b.mode, b.mapID, b.at = knight.crew, "幻術", modeFree, 4, point{32615, 32760}
-	b.str, b.dex, b.hp, b.maxHP, b.mp, b.maxMP = 11, 10, 150, 150, 120, 120
+	b.str, b.dex, b.intel, b.wis, b.sp, b.hp, b.maxHP, b.mp, b.maxMP = 11, 10, 17, 17, 9, 150, 150, 120, 120
 	b.crew.members[b.charName], knight.at = b, b.at
 	b.give(t, 900, 147, 1, " ($9)")
 	b.give(t, 901, healPotionID, 40, " (40)")
-	b.give(t, 902, adenaID, ogreBudget, "")
+	b.give(t, 902, adenaID, 6000, "")
 	now := time.Now()
 	b.nextFarShop = time.Time{}
 	for _, mate := range []*companion{knight, b} {
@@ -264,11 +264,20 @@ func TestIllusionistLearnsOgre(t *testing.T) {
 		mate.march(now)
 	}
 
+	const smash, ogreCrystalID = 49119, 49120 // 粉碎能量：遠遠就能打，一次五點魔力
 	b.level = 14
-	if m, _, ok := b.planShopping(shopRange, now); ok && sells(m.shop, ogreCrystalID) {
+	if b.aspire(now); b.desire.item == smash {
 		t.Error("水晶要 15 級才能讀，先不用買")
 	}
 	b.level = 15
+	if b.aspire(now); b.desire.item != smash {
+		t.Fatalf("還不會攻擊魔法，應該先學粉碎能量，卻想要 %d", b.desire.item)
+	}
+	b.teach(203)
+	book := *b.crew.book
+	b.crew.book = &book
+	book.wares = slices.DeleteFunc(slices.Clone(b.crew.book.wares), func(w ware) bool { return w.info.ItemID != ogreCrystalID })
+	b.aspire(now)
 	m, trip, ok := b.planShopping(shopRange, now)
 	if !ok || !sells(m.shop, ogreCrystalID) || !trip.apart {
 		t.Fatalf("應該自己去買記憶水晶：%v %v %v", ok, m.place, trip.apart)
@@ -279,7 +288,7 @@ func TestIllusionistLearnsOgre(t *testing.T) {
 	}
 
 	b.give(t, crystal, ogreCrystalID, 1, "")
-	if b.wanted(ogreCrystalID, m.shop) != 0 || b.useless(b.bag[len(b.bag)-1]) {
+	if b.merit(b.crew.book.items.Get(ogreCrystalID)) != 0 || b.useless(b.bag[len(b.bag)-1]) {
 		t.Error("買到一顆就夠了，而且不可以賣掉")
 	}
 	b.level = 14
@@ -335,7 +344,7 @@ func TestChantsWithIntellect(t *testing.T) {
 		t.Errorf("智力 40、魔攻 60 時一下應該打兩百左右，卻算成 %.0f", got)
 	}
 	items := b.crew.book.items
-	if b.value(items.Get(kiringku), 0) <= b.value(items.Get(axe), 0) {
+	if b.gain(items.Get(axe), 0) > 0 || b.force(items.Get(kiringku), 0) <= b.force(items.Get(axe), 0) {
 		t.Error("智力高的應該拿奇古獸，不是斧頭")
 	}
 	b.intel, b.sp = 11, 0
