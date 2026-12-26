@@ -689,6 +689,9 @@ func (b *companion) count(itemID int32) int32 {
 
 // afford 判斷買完之後還留有 keep 分之一以上的錢；稅率不知道，先多算三成。要買魔法袋的錢另外留著。
 func (b *companion) afford(price int64, keep int64) bool {
+	if b.founding() { // 先存錢創立血盟
+		return false
+	}
 	gold := int64(b.count(adenaID))
 	if b.saving() {
 		gold -= potionBagGold
@@ -711,7 +714,7 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 		pack := max(item.PackCount, 1) // 箭是一次賣好幾支
 		for n := (b.wanted(item.ItemID, shop) + pack - 1) / pack; n > 0; n /= 2 {
 			cost := int64(item.SellingPrice) * int64(n)
-			if b.afford(cost, 3) || (vital(item.ItemID) && b.saving() || item.ItemID == ogreCrystalID) && cost*13/10 <= int64(b.count(adenaID)) {
+			if b.afford(cost, 3) || (vital(item.ItemID) && (b.saving() || b.founding()) || item.ItemID == ogreCrystalID) && cost*13/10 <= int64(b.count(adenaID)) {
 				return buy(npc, i, n)
 			}
 		}
@@ -739,8 +742,8 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 // wanted 是還缺幾個補給品。
 func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 	gold, water := b.count(adenaID), b.potions()
-	thirsty := water < b.thirstyBelow() && b.canCarry() >= fewWater && !b.islanded() // 該離開說話之島的，錢留著付傳送費
-	strong := b.maxHP >= 150 && gold >= 15000 && sells(shop, strongPotionID)         // 血多時小瓶的補不夠快
+	thirsty := water < b.thirstyBelow() && b.canCarry() >= fewWater && !b.islanded()          // 該離開說話之島的，錢留著付傳送費
+	strong := b.maxHP >= 150 && gold >= 15000 && !b.founding() && sells(shop, strongPotionID) // 血多時小瓶的補不夠快
 	missing := func(low, full int32) int32 {
 		if n := b.count(itemID); n < low {
 			return full - n

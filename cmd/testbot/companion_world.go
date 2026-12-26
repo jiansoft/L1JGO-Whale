@@ -66,6 +66,7 @@ type companion struct {
 	crew  *crew
 	class int
 	schooling
+	clanlife
 
 	tasksMu sync.Mutex // 只保護 tasks；其他機器人也會排進來，拿著它時不可以再拿 mu
 	tasks   []task
@@ -421,11 +422,20 @@ func (b *companion) observe(raw []byte) {
 		}
 	case packet.S_OPCODE_TELL:
 		b.hearWhisper(r.ReadS(), r.ReadS())
+	case packet.S_OPCODE_CLANNAME:
+		id, clan := r.ReadD(), r.ReadS()
+		_, _ = r.ReadD(), r.ReadC()
+		const joined = 0x0a
+		if id == b.id && r.ReadC() == joined {
+			b.joinClan(clan)
+		} else if id == b.id {
+			b.joinClan("")
+		}
 	case packet.S_OPCODE_YES_NO:
 		_, _ = r.ReadH(), r.ReadD()
 		b.answer(r.ReadH(), r.ReadS())
 	case packet.S_OPCODE_TRADE:
-		b.trading, b.confirmAt = true, time.Now().Add(statusBusy)
+		b.trading, b.partner, b.confirmAt = true, r.ReadS(), time.Now().Add(statusBusy)
 	case packet.S_OPCODE_TRADESTATUS:
 		b.closeTrade(r.ReadC() == 0)
 	}
@@ -515,7 +525,7 @@ func (b *companion) seeObject(r *packet.Reader) {
 	_ = r.ReadS() // 稱號
 	flags := r.ReadC()
 	_ = r.ReadD()
-	_ = r.ReadS() // 血盟
+	clan := r.ReadS()
 	master := r.ReadS()
 	_, _, _ = r.ReadC(), r.ReadC(), r.ReadC()
 	a.level = r.ReadC()
@@ -526,6 +536,7 @@ func (b *companion) seeObject(r *packet.Reader) {
 		b.brave = flags >> 4
 		b.poisoned = flags&1 != 0
 		b.entered = true
+		b.joinClan(clan)
 	case id < firstNpcID:
 		a.player, a.dead, a.poisoned = true, status == actionDie, flags&1 != 0
 		b.actors[id] = a

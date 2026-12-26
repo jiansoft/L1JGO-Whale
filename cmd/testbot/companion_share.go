@@ -72,6 +72,9 @@ func (b *companion) present(name string, p post) (id, count int32) {
 	if gold >= potionBagGold && b.saving() {
 		gold -= potionBagGold
 	}
+	if b.founding() { // 創盟的錢不分出去
+		gold = 0
+	}
 	if p.water <= fewWater {
 		water, least := (b.potions()-p.water)/2, int32(leastWater)
 		switch {
@@ -152,7 +155,7 @@ func (c *crew) nextBuyer(home int, now time.Time) (name string, buyer post, lack
 
 // sponsor 在集合的村莊裡，把多的錢拿去放在輪到的人旁邊；ok 是 false 代表不用。
 func (b *companion) sponsor(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if !b.squadding() || b.crew.book == nil || !b.atBase(townNear) || len(b.attackers(now)) > 0 {
+	if !b.squadding() || b.founding() || b.crew.book == nil || !b.atBase(townNear) || len(b.attackers(now)) > 0 {
 		return nil, 0, false
 	}
 	name, buyer, lack := b.crew.nextBuyer(b.camp, now)

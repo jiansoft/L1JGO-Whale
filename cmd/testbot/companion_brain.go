@@ -79,6 +79,9 @@ type post struct {
 	follows bool // 正要去找隊長，不是在忙別的
 	camp    int  // 哪一個基地（camps 的位置）
 	when    time.Time
+
+	grown    bool // 不靠隱藏之谷了，會用到基地
+	founding bool // 王族：要在村裡等大家拿錢來創立血盟
 }
 
 // report 更新自己的近況。呼叫端要持有 mu。
@@ -96,7 +99,8 @@ func (b *companion) report(now time.Time) {
 	if b.trip.why == whyHunt {
 		p.hunting = b.trip.spot
 	}
-	p.squad = b.squadding() && !b.trip.apart
+	p.squad = b.squadding() && !b.trip.apart && !b.hosting
+	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
 	p.follows = b.captain != "" && b.store.shop == nil && (b.trip.why == "" || b.trip.why == whySquad) && b.restUntil.IsZero()
 	if b.crowd, b.frail = 0, 0; b.squadding() {
 		b.crowd = b.squadHelp(squadSoon)
