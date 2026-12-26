@@ -64,6 +64,9 @@ type companionConfig struct {
 	status   time.Duration // 每隔多久印出所有人的近況；0 = 不印
 	notes    string        // 記錄各地練功效率的檔案；空的 = 不存
 	join     time.Duration // 每隔多久讓下一個上線
+
+	mentors      int    // 另外幾個很強的人，帶其他人練功
+	mentorPrefix string // 他們的帳號開頭
 }
 
 func (c companionConfig) validate(addrGiven bool) error {
@@ -83,7 +86,7 @@ func (c companionConfig) validate(addrGiven bool) error {
 	case c.goal < 0 || c.status < 0:
 		return errors.New("-level 與 -status 不能小於 0")
 	}
-	return nil
+	return c.validateMentors()
 }
 
 // newCompanionConfig 由命令列參數組出設定。密碼不使用內建的預設值，免得帳號被人猜到。
@@ -194,6 +197,7 @@ type crew struct {
 	harvests map[place]harvest          // 每一帶實際練功的效率
 	kited    kiting                     // 邊退邊打實際受的傷
 	squads   map[string]member          // 隊員 → 隊長；只用 follow、part 修改
+	mentors  map[string]bool            // 帶隊的人
 	bands    map[string]map[string]bool // 隊長 → 隊員，和 squads 一致；不用每次都掃過所有人
 	lodgings map[string]lodging         // 角色名稱 → 基地
 	weaned   map[string]bool            // 新手區太擠，提早離開的人
@@ -236,6 +240,12 @@ func (c *crew) join(b *companion) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.members[b.charName] = b
+	if b.mentor {
+		if c.mentors == nil {
+			c.mentors = map[string]bool{}
+		}
+		c.mentors[b.charName] = true
+	}
 }
 
 func (c *crew) leave(b *companion) {
@@ -304,7 +314,10 @@ func runCompanions(cfg companionConfig) error {
 
 	fmt.Printf("陪玩模式：%d 個機器人連到 %s，主人是 %s。按 Ctrl+C 讓他們下線。\n", cfg.bots, cfg.addr, cfg.owner)
 	team := &crew{cfg: cfg, maps: maps, sprites: sprites, book: book, members: map[string]*companion{}, claims: map[string]claim{}}
-	if cfg.bots > roomyTeam {
+	if cfg.mentors > 0 {
+		fmt.Printf("另外 %d 個（%s 開頭的帳號）帶其他血盟的人練功。\n", cfg.mentors, cfg.mentorPrefix)
+	}
+	if cfg.total() > roomyTeam {
 		fmt.Printf("注意：伺服器預設同一 IP 最多 %d 條連線（max_connections_per_ip），要留一條給自己。\n", sameIP)
 	}
 	if cfg.status > 0 {
@@ -319,10 +332,11 @@ func runCompanions(cfg companionConfig) error {
 	}
 	var running sync.WaitGroup
 	var refused sync.Map
-	for i := range cfg.bots {
-		if i > 0 && !team.queue(ctx) { // 陸續上線
+	for k := range cfg.total() {
+		if k > 0 && !team.queue(ctx) { // 陸續上線
 			break
 		}
+		i := (cfg.bots + k) % cfg.total() // 帶隊的人先上線
 		running.Go(func() {
 			if err := team.keepOnline(ctx, i); err != nil {
 				refused.Store(i, err)
@@ -364,7 +378,7 @@ func sleep(ctx context.Context, d time.Duration) bool {
 
 // keepOnline 讓第 i 個機器人保持在線，斷線就重新連線；伺服器明確拒絕時才放棄。
 func (c *crew) keepOnline(ctx context.Context, i int) error {
-	account := fmt.Sprintf("%s%02d", c.cfg.prefix, i+1)
+	account := c.cfg.account(i)
 	wait, refusals := reconnectMin, 0
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -396,7 +410,8 @@ func (c *crew) session(ctx context.Context, account string, i int) error {
 		return err
 	}
 	defer tc.close()
-	b := newCompanion(tc, c, classFor(i))
+	b := newCompanion(tc, c, c.cfg.class(i))
+	b.mentor = c.cfg.isMentor(i)
 	if i < len(c.cfg.titles) {
 		b.honor = strings.TrimSpace(c.cfg.titles[i])
 	}
@@ -433,6 +448,9 @@ func (b *companion) enter(account, password, name string, sex byte) error {
 		return fmt.Errorf("登入: %w", err)
 	}
 	err := b.TestCharList()
+	if errors.Is(err, errNoCharacter) && b.mentor {
+		return fmt.Errorf("%w：帶隊的帳號 %s 沒有角色", errRefused, account)
+	}
 	if errors.Is(err, errNoCharacter) {
 		now := time.Now()
 		b.crew.founded.Store(&now)

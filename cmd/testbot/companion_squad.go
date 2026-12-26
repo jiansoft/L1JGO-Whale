@@ -118,15 +118,10 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		c.part(name)
 		return "", false
 	}
-	old, had := c.squads[name]
-	if had && able(old.captain) {
-		c.follow(name, old.captain, now)
-		return old.captain, false
+	if c.posts[name].mentor { // 自己帶隊，不跟別人
+		c.part(name)
+		return "", false
 	}
-	if p, known := c.posts[old.captain]; had && known && p.squad && now.Sub(old.when) < squadGrace {
-		return "", false // 等他回來，先自己練
-	}
-	c.part(name)
 	size := func(captain string) (n int) {
 		for who := range c.bands[captain] {
 			if able(who) {
@@ -135,12 +130,29 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		}
 		return n
 	}
+	old, had := c.squads[name]
+	mentor := ""
+	if !c.mentored(name) {
+		mentor = c.mentorFor(name, able, size)
+	}
+	if had && able(old.captain) && mentor == "" {
+		c.follow(name, old.captain, now)
+		return old.captain, false
+	}
+	if p, known := c.posts[old.captain]; mentor == "" && had && known && p.squad && now.Sub(old.when) < squadGrace {
+		return "", false // 等他回來，先自己練
+	}
+	c.part(name)
 	if size(name) > 0 { // 已經有人跟著自己
 		return c.yield(name, now), false
 	}
+	if mentor != "" {
+		c.follow(name, mentor, now)
+		return mentor, true
+	}
 	best, me := name, c.posts[name]
 	for who, p := range c.posts {
-		if p.camp != me.camp || p.mapID != me.mapID || max(p.level, me.level)-min(p.level, me.level) > squadGap || p.at.distance(me.at) > squadReach {
+		if p.mentor || p.camp != me.camp || p.mapID != me.mapID || max(p.level, me.level)-min(p.level, me.level) > squadGap || p.at.distance(me.at) > squadReach {
 			continue
 		}
 		if _, follows := c.squads[who]; follows || !able(who) || size(who) >= p.squadRoom() {
@@ -160,7 +172,10 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 
 // squadRoom 是當隊長時最多帶幾個人。
 func (p post) squadRoom() int {
-	if p.life >= eliteLife {
+	switch {
+	case p.mentor:
+		return mentorMost
+	case p.life >= eliteLife:
 		return 1
 	}
 	return squadMost
@@ -420,7 +435,10 @@ func (b *companion) captainFoe(now time.Time) (int32, bool) {
 		return 0, false
 	}
 	gap := p.at.distance(a.at)
-	pull := b.reach() > 1 && gap <= pullFrom && b.hp*10 >= b.maxHP*7 && b.scorch(a.foe) == 0
+	pull := !p.mentor && b.reach() > 1 && gap <= pullFrom && b.hp*10 >= b.maxHP*7 && b.scorch(a.foe) == 0
+	if p.mentor && !p.hunted { // 這種怪物打在自己身上很痛，一定要等牠盯著帶隊的人
+		return 0, false
+	}
 	if gap > 2 && !p.hunted && !pull && p.class != classElf { // 等隊長先靠近，怪物才會打他；拿弓的隊長不會靠近
 		return 0, false
 	}
@@ -461,6 +479,7 @@ func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration
 		b.muster(now)
 	}
 	p, ok := b.captainPost(now)
+	b.guided = ok && p.mentor
 	if !ok {
 		if b.trip.why == whySquad {
 			b.trip = journey{}
@@ -656,8 +675,8 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 	health /= near
 	dry := water <= near*squadDry || b.potions() <= fewWater // 大家的水會互相分，全隊都快喝完了才一起回村買；隊長快沒水又沒人能接手時也要回去
 	restock := dry && b.worthRestock(band)
-	pooling := b.atBase(townNear) && b.pooling(band) // 已經在村裡，湊好錢買了魔法袋再走
-	gathered := coming*2 >= len(band)
+	pooling := b.atBase(townNear) && b.pooling(band)            // 已經在村裡，湊好錢買了魔法袋再走
+	gathered := coming*2 >= len(band) || b.mentor && coming > 0 // 帶隊的人不用等到齊，走散的會自己跟上
 
 	if b.rallyBy.IsZero() && (!gathered || restock || pooling) && now.After(b.nextRally) {
 		b.rallyBy, b.nextRally, b.ralliedAt = now.Add(rallyFor), now.Add(rallyEvery), time.Time{}

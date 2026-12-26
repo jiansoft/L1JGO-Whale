@@ -752,6 +752,8 @@ func main() {
 	play := flag.Int("play", 0, "陪玩機器人數；會自動建立帳號與角色，必須同時指定 -addr 與 -owner")
 	owner := flag.String("owner", "", "陪玩模式中主人的角色名稱，機器人只聽這個角色的話")
 	names := flag.String("names", "", "陪玩機器人的角色名稱，用逗號分開；沒寫的用內建名稱")
+	mentors := flag.Int("mentors", 0, "另外幾個很強的機器人，各帶一隊其他血盟的人練功；帳號要先有練好的角色")
+	mentorPrefix := flag.String("mentor-prefix", "mentor", "帶隊的機器人的帳號開頭")
 	titles := flag.String("titles", "", "陪玩機器人的稱號，用逗號分開，順序和 -names 一樣；40 級以上才會設，最多 16 個字")
 	goal := flag.Int("level", 0, "陪玩機器人先各自練到幾級，再去找主人；0 代表不用")
 	status := flag.Duration("status", 0, "每隔多久印出所有陪玩機器人的近況；0 代表不印")
@@ -762,6 +764,7 @@ func main() {
 	if *play > 0 {
 		cfg := newCompanionConfig(*addr, *owner, *password, *names, *play, *duration)
 		cfg.goal, cfg.status, cfg.notes, cfg.join, cfg.titles = *goal, *status, *notes, *join, strings.Split(*titles, ",")
+		cfg.mentors, cfg.mentorPrefix = *mentors, *mentorPrefix
 		if err := cfg.validate(flagGiven("addr")); err != nil {
 			fmt.Println("❌", err)
 			os.Exit(2)

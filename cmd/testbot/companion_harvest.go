@@ -42,7 +42,7 @@ func fieldOf(p place) place {
 func (b *companion) noteHarvest(now time.Time) {
 	gained, spent := float64(b.exp-b.harvestExp), now.Sub(b.harvestAt)
 	b.harvestExp, b.harvestAt = b.exp, now
-	if !b.growing() || b.level < leaveLevel || spent > fieldGap || b.at == (point{}) {
+	if !b.growing() || b.level < leaveLevel || spent > fieldGap || b.at == (point{}) || b.guided { // 有人帶時練得快，自己來就不是了
 		return
 	}
 	need := expcalc.ForLevel(int(b.level)+1) - expcalc.ForLevel(int(b.level))
@@ -57,17 +57,27 @@ func (b *companion) noteHarvest(now time.Time) {
 	if gained < 0 { // 在這裡倒下了：下次還是可能倒下，當成已經練了好一陣子，不要再被估計騙過去
 		secs += 2 * fieldTrust.Seconds()
 	}
+	if b.mentor {
+		b.feats = reap(b.feats, fieldOf(place{b.mapID, b.at}), harvest{gained, secs, promised})
+		return
+	}
 	b.crew.reap(fieldOf(place{b.mapID, b.at}), harvest{gained, secs, promised})
 }
 
 func (c *crew) reap(at place, h harvest) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.harvests == nil {
-		c.harvests = map[place]harvest{}
+	c.harvests = reap(c.harvests, at, h)
+}
+
+// reap 把 h 加進 at 的紀錄，舊的慢慢淡掉。
+func reap(fields map[place]harvest, at place, h harvest) map[place]harvest {
+	if fields == nil {
+		fields = map[place]harvest{}
 	}
-	old, keep := c.harvests[at], math.Exp(-h.secs/fieldFade.Seconds())
-	c.harvests[at] = harvest{old.exp*keep + h.exp, old.secs*keep + h.secs, old.promised*keep + h.promised}
+	old, keep := fields[at], math.Exp(-h.secs/fieldFade.Seconds())
+	fields[at] = harvest{old.exp*keep + h.exp, old.secs*keep + h.secs, old.promised*keep + h.promised}
+	return fields
 }
 
 // ranking 列出目前實測練得最快的 n 個地方，練不到一分鐘的不算。
@@ -91,8 +101,13 @@ func (c *crew) ranking(n int) []string {
 func (c *crew) proven() func(at place, estimate float64) float64 {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	known, sum := make(map[place]harvest, len(c.harvests)), harvest{}
-	for at, h := range c.harvests {
+	return provenBy(c.harvests)
+}
+
+// provenBy 用 fields 的紀錄修正估計。
+func provenBy(fields map[place]harvest) func(at place, estimate float64) float64 {
+	known, sum := make(map[place]harvest, len(fields)), harvest{}
+	for at, h := range fields {
 		known[at] = h
 		sum.exp, sum.secs, sum.promised = sum.exp+h.exp, sum.secs+h.secs, sum.promised+h.promised
 	}

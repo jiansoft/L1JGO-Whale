@@ -83,7 +83,7 @@ type clanlife struct {
 
 // founding 判斷是不是在存錢創立血盟的王族。
 func (b *companion) founding() bool {
-	return b.class == classRoyal && b.clan == "" && b.squadding()
+	return b.class == classRoyal && b.clan == "" && b.squadding() && !b.mentor
 }
 
 // joinClan 記下自己現在的血盟；空的代表沒有。
@@ -93,6 +93,9 @@ func (b *companion) joinClan(clan string) {
 	}
 	asked := b.call.to != "" && b.call.gold == 0 || b.class == classRoyal && time.Now().Before(b.nextFound)
 	b.clan = clan
+	if b.mentor { // 他們的血盟不收這裡的人，不算進名冊
+		return
+	}
 	b.crew.enroll(b.charName, clan)
 	if clan == "" || !asked { // 上線時本來就有的不用說
 		return
@@ -338,6 +341,9 @@ func (b *companion) visitRoyal(now time.Time) (pkt *packet.Writer, wait time.Dur
 
 // nextVisit 決定要不要去找王族：還沒有血盟的先加入，再來是在村裡把多的錢拿給要創盟的人。
 func (b *companion) nextVisit(now time.Time) call {
+	if b.mentor {
+		return call{}
+	}
 	home := b.atBase(townNear)
 	if b.class != classRoyal && b.clan == "" {
 		reach := int32(callSight)
