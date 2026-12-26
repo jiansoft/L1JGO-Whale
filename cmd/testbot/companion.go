@@ -56,6 +56,7 @@ type companionConfig struct {
 	owner    string // 主人的角色名稱；只聽這個角色的命令、只接受他的組隊與交易
 	password string
 	names    []string // 角色名稱；帳號已經有角色時沿用原本的
+	titles   []string // 稱號，順序和 names 一樣；空的就不設
 	prefix   string   // 帳號名稱的開頭，後面接 01、02…
 	bots     int
 	duration time.Duration // 0 = 一直到按下 Ctrl+C
@@ -186,18 +187,19 @@ type crew struct {
 	mu       sync.Mutex
 	members  map[string]*companion // 角色名稱 → 機器人
 	claims   map[string]claim
-	founded  atomic.Pointer[time.Time] // 最近一次建立新帳號
-	posts    map[string]post           // 角色名稱 → 近況
-	dangers  []danger                  // 最近有人被圍攻倒下的地方
-	census   map[int]census            // handbook.spots 的位置 → 最近有人看到那裡有幾隻怪物
-	harvests map[place]harvest         // 每一帶實際練功的效率
-	kited    kiting                    // 邊退邊打實際受的傷
-	squads   map[string]member         // 隊員 → 隊長
-	lodgings map[string]lodging        // 角色名稱 → 基地
-	weaned   map[string]bool           // 新手區太擠，提早離開的人
-	lands    lands                     // 哪些地方走得到
-	clans    map[string]string         // 角色名稱 → 血盟
-	visits   map[string]visit          // 王族 → 正要去找他的人
+	founded  atomic.Pointer[time.Time]  // 最近一次建立新帳號
+	posts    map[string]post            // 角色名稱 → 近況
+	dangers  []danger                   // 最近有人被圍攻倒下的地方
+	census   map[int]census             // handbook.spots 的位置 → 最近有人看到那裡有幾隻怪物
+	harvests map[place]harvest          // 每一帶實際練功的效率
+	kited    kiting                     // 邊退邊打實際受的傷
+	squads   map[string]member          // 隊員 → 隊長；只用 follow、part 修改
+	bands    map[string]map[string]bool // 隊長 → 隊員，和 squads 一致；不用每次都掃過所有人
+	lodgings map[string]lodging         // 角色名稱 → 基地
+	weaned   map[string]bool            // 新手區太擠，提早離開的人
+	lands    lands                      // 哪些地方走得到
+	clans    map[string]string          // 角色名稱 → 血盟
+	visits   map[string]visit           // 王族 → 正要去找他的人
 
 	mishaps  []mishap  // 最近有誰倒下
 	hushTill time.Time // 這個時間之前主人要大家安靜
@@ -395,6 +397,9 @@ func (c *crew) session(ctx context.Context, account string, i int) error {
 	}
 	defer tc.close()
 	b := newCompanion(tc, c, classFor(i))
+	if i < len(c.cfg.titles) {
+		b.honor = strings.TrimSpace(c.cfg.titles[i])
+	}
 	b.number = i
 	if err := b.enter(account, c.cfg.password, c.cfg.name(i), byte(i%2)); err != nil {
 		return err

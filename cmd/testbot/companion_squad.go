@@ -78,6 +78,34 @@ type member struct {
 	when    time.Time // 最近一次確認隊長還在
 }
 
+// follow 讓 who 跟著 captain。呼叫端要持有 mu。
+func (c *crew) follow(who, captain string, now time.Time) {
+	if old, had := c.squads[who]; !had || old.captain != captain {
+		c.part(who)
+		if c.squads == nil {
+			c.squads, c.bands = map[string]member{}, map[string]map[string]bool{}
+		}
+		if c.bands[captain] == nil {
+			c.bands[captain] = map[string]bool{}
+		}
+		c.bands[captain][who] = true
+	}
+	c.squads[who] = member{captain, now}
+}
+
+// part 讓 who 離開隊伍。呼叫端要持有 mu。
+func (c *crew) part(who string) {
+	old, had := c.squads[who]
+	if !had {
+		return
+	}
+	delete(c.squads, who)
+	delete(c.bands[old.captain], who)
+	if len(c.bands[old.captain]) == 0 {
+		delete(c.bands, old.captain)
+	}
+}
+
 // enlist 回傳自己的隊長；自己就是隊長或沒有人可以跟時是空的。changed 代表換了隊長。
 func (c *crew) enlist(name string, now time.Time) (captain string, changed bool) {
 	c.mu.Lock()
@@ -87,44 +115,46 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		return ok && p.squad && c.members[who] != nil && now.Sub(p.when) < squadFresh
 	}
 	if !able(name) {
-		delete(c.squads, name)
+		c.part(name)
 		return "", false
 	}
 	old, had := c.squads[name]
 	if had && able(old.captain) {
-		c.squads[name] = member{old.captain, now}
+		c.follow(name, old.captain, now)
 		return old.captain, false
 	}
 	if p, known := c.posts[old.captain]; had && known && p.squad && now.Sub(old.when) < squadGrace {
 		return "", false // 等他回來，先自己練
 	}
-	delete(c.squads, name)
-	size := map[string]int{}
-	for who, m := range c.squads {
-		if able(who) {
-			size[m.captain]++
+	c.part(name)
+	size := func(captain string) (n int) {
+		for who := range c.bands[captain] {
+			if able(who) {
+				n++
+			}
 		}
+		return n
 	}
-	if size[name] > 0 { // 已經有人跟著自己
+	if size(name) > 0 { // 已經有人跟著自己
 		return c.yield(name, now), false
 	}
 	best, me := name, c.posts[name]
 	for who, p := range c.posts {
-		if _, follows := c.squads[who]; follows || !able(who) || size[who] >= p.squadRoom() || p.camp != me.camp || max(p.level, me.level)-min(p.level, me.level) > squadGap || p.mapID != me.mapID || p.at.distance(me.at) > squadReach {
+		if p.camp != me.camp || p.mapID != me.mapID || max(p.level, me.level)-min(p.level, me.level) > squadGap || p.at.distance(me.at) > squadReach {
+			continue
+		}
+		if _, follows := c.squads[who]; follows || !able(who) || size(who) >= p.squadRoom() {
 			continue
 		}
 		b := c.posts[best]
-		if order := cmp.Or(cmp.Compare(appeal(size[who]), appeal(size[best])), compareBool(leads(p.class), leads(b.class)), cmp.Compare(p.level, b.level), cmp.Compare(best, who)); order > 0 {
+		if order := cmp.Or(cmp.Compare(appeal(size(who)), appeal(size(best))), compareBool(leads(p.class), leads(b.class)), cmp.Compare(p.level, b.level), cmp.Compare(best, who)); order > 0 {
 			best = who
 		}
 	}
 	if best == name {
 		return "", false
 	}
-	if c.squads == nil {
-		c.squads = map[string]member{}
-	}
-	c.squads[name] = member{best, now}
+	c.follow(name, best, now)
 	return best, !had || best != old.captain
 }
 
@@ -160,9 +190,9 @@ func (c *crew) yield(name string, now time.Time) string {
 		enough = frontWater
 	}
 	best, most := me.front(enough), int32(0)
-	for who, m := range c.squads {
+	for who := range c.bands[name] {
 		p, ok := c.posts[who]
-		if m.captain != name || !ok || c.members[who] == nil || !p.squad || now.Sub(p.when) >= squadFresh || p.hp < 50 || p.mapID != me.mapID || p.at.distance(me.at) > squadBand {
+		if !ok || c.members[who] == nil || !p.squad || now.Sub(p.when) >= squadFresh || p.hp < 50 || p.mapID != me.mapID || p.at.distance(me.at) > squadBand {
 			continue
 		}
 		fit := p.front(frontWater)
@@ -173,13 +203,11 @@ func (c *crew) yield(name string, now time.Time) string {
 	if heir == "" {
 		return ""
 	}
-	for who, m := range c.squads {
-		if m.captain == name {
-			c.squads[who] = member{heir, now}
-		}
+	c.part(heir)
+	for who := range c.bands[name] {
+		c.follow(who, heir, now)
 	}
-	delete(c.squads, heir)
-	c.squads[name] = member{heir, now}
+	c.follow(name, heir, now)
 	return heir
 }
 
@@ -217,8 +245,8 @@ func (b *companion) band() map[string]post {
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()
 	all := map[string]post{}
-	for who, m := range b.crew.squads {
-		if p, ok := b.crew.posts[who]; ok && m.captain == b.charName && b.crew.members[who] != nil {
+	for who := range b.crew.bands[b.charName] {
+		if p, ok := b.crew.posts[who]; ok && b.crew.members[who] != nil {
 			all[who] = p
 		}
 	}
@@ -230,20 +258,22 @@ func (b *companion) squad(reach int32) map[string]post {
 	if !b.squadding() {
 		return nil
 	}
-	near := b.mates(reach)
+	near := map[string]post{}
+	join := func(name string) {
+		p, ok := b.crew.posts[name]
+		if ok && name != b.charName && b.crew.members[name] != nil && p.mapID == b.mapID && b.at.distance(p.at) <= reach {
+			near[name] = p
+		}
+	}
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()
-	head := func(name string) string {
-		if m, ok := b.crew.squads[name]; ok {
-			return m.captain
-		}
-		return name
+	captain := b.charName
+	if m, follows := b.crew.squads[captain]; follows {
+		captain = m.captain
 	}
-	mine := head(b.charName)
-	for name := range near {
-		if head(name) != mine {
-			delete(near, name)
-		}
+	join(captain)
+	for name := range b.crew.bands[captain] {
+		join(name)
 	}
 	return near
 }

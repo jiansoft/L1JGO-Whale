@@ -40,7 +40,7 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 
 	// 隊員跟著隊長搬；有隊員等級不夠時整隊都不搬，剛到的也不馬上搬
 	c.lodgings = map[string]lodging{"隊長": {0, now.Add(-campStay)}, "隊員": {0, now.Add(-campStay)}}
-	c.squads = map[string]member{"隊員": {"隊長", now}}
+	c.follow("隊員", "隊長", now)
 	arrive("隊員", 19, rally.at)
 	if got := arrive("隊長", 30, rally.at); got != 0 {
 		t.Errorf("隊員才 19 級，整隊卻搬去第 %d 個基地", got)
@@ -120,7 +120,7 @@ func TestStaysNearbyWhenBroke(t *testing.T) {
 	b, mate := squadOf(t)
 	now := time.Now()
 	c := b.crew
-	c.squads = map[string]member{mate.charName: {b.charName, now}}
+	c.follow(mate.charName, b.charName, now)
 	c.lodgings = map[string]lodging{b.charName: {1, now}, mate.charName: {1, now}}
 	mate.camp = 1
 	settle := func() int {
@@ -226,7 +226,7 @@ func TestKeepsSquadAfterLosingLevel(t *testing.T) {
 		"隊員": {mapID: 4, at: rally.at, level: sailLevel - 1, hp: 100, squad: true, when: now},
 	}
 	c.lodgings = map[string]lodging{"隊長": {0, now}, "隊員": {0, now}}
-	c.squads = map[string]member{"隊員": {"隊長", now}}
+	c.follow("隊員", "隊長", now)
 	if got := c.settle("隊員", now); got != 0 || c.squads["隊員"].captain != "隊長" {
 		t.Errorf("掉了一級就去第 %d 個基地，隊伍剩下 %v", got, c.squads)
 	}
@@ -372,7 +372,7 @@ func TestCrowdedValleySendsStrongerOnesAway(t *testing.T) {
 		"隊員": {mapID: 0, at: b.at, level: 9, hp: 100, squad: true, when: now},
 	}
 	c.members = map[string]*companion{"隊長": b, "隊員": b}
-	c.squads = map[string]member{"隊員": {"隊長", now}}
+	c.follow("隊員", "隊長", now)
 	if c.settle("隊長", now) != islandCamp || c.settle("隊員", now) != islandCamp {
 		t.Fatal("10 級以下應該在說話之島")
 	}
