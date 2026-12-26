@@ -739,28 +739,18 @@ func (s *ClanSystem) SetTitle(sess *net.Session, player *world.PlayerInfo, charN
 
 	if settingSelf {
 		// --- 設定自己的稱號 ---
-		if player.ClanID != 0 {
-			clan := s.deps.World.Clans.GetClan(player.ClanID)
-			if clan != nil && clan.LeaderID == player.CharID {
-				if player.Level < 10 {
-					handler.SendServerMessage(sess, 197)
-					return
-				}
-			} else {
-				if !s.deps.Config.Character.ChangeTitleByOneself {
-					handler.SendServerMessage(sess, 198)
-					return
-				}
-				if player.Level < 10 {
-					handler.SendServerMessage(sess, 197)
-					return
-				}
-			}
-		} else {
-			if player.Level < 40 {
-				handler.SendServerMessage(sess, 200)
-				return
-			}
+		// 盟主 10 級就可以，其他人不管有沒有血盟都要 40 級（l1j-tw C_Title）
+		clan := s.deps.World.Clans.GetClan(player.ClanID)
+		switch leads := clan != nil && clan.LeaderID == player.CharID; {
+		case leads && player.Level < 10:
+			handler.SendServerMessage(sess, 197)
+			return
+		case !leads && player.ClanID != 0 && !s.deps.Config.Character.ChangeTitleByOneself:
+			handler.SendServerMessage(sess, 198)
+			return
+		case !leads && player.Level < 40:
+			handler.SendServerMessage(sess, 200)
+			return
 		}
 
 		// 套用稱號
@@ -799,7 +789,7 @@ func (s *ClanSystem) SetTitle(sess *net.Session, player *world.PlayerInfo, charN
 		}
 
 		if target.Level < 10 {
-			handler.SendServerMessage(sess, 202)
+			handler.SendServerMessageStr(sess, 202, charName)
 			return
 		}
 
@@ -815,7 +805,7 @@ func (s *ClanSystem) SetTitle(sess *net.Session, player *world.PlayerInfo, charN
 		for charID := range clan.Members {
 			member := s.deps.World.GetByCharID(charID)
 			if member != nil {
-				handler.SendServerMessageArgs(member.Session, 203, charName, title)
+				handler.SendServerMessageArgs(member.Session, 203, player.Name, charName, title)
 			}
 		}
 	}
