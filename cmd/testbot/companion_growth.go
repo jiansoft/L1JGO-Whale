@@ -28,6 +28,7 @@ const (
 	loadNoFight = 190  // 再重一點（197）就不能攻擊，值錢的也得丟
 	loadNoHit   = 197  // 伺服器在這個負重以上不讓人攻擊
 	arrowsMost  = 1000 // 太重時最多留幾支箭
+	hastesMost  = 50   // 太重時最多留幾瓶自我加速藥水
 
 	worthSelling = 300 // 賣得到這個價錢的先留著，等到了店裡再賣
 
@@ -300,8 +301,13 @@ func (b *companion) surplus(it bagItem) int32 {
 	if it.info == nil || it.gift || b.load < heavyLoad && !b.squadding() {
 		return 0
 	}
-	if it.info.ItemType == "arrow" && b.load >= loadNoRegen { // 帶太多箭，重到不能回血甚至不能攻擊
-		return min(it.count, max(b.arrows()-arrowsMost, 0))
+	if b.load >= loadNoRegen { // 重到不能回血甚至不能攻擊，帶太多的箭和加速藥水也得丟
+		switch {
+		case it.info.ItemType == "arrow":
+			return min(it.count, max(b.arrows()-arrowsMost, 0))
+		case it.info.ItemID == hastePotionID:
+			return max(it.count-hastesMost, 0)
+		}
 	}
 	if it.info.ItemID == ivoryWaterID && b.load >= loadNoHit { // 剛打開整袋時差一點點太重
 		return min(it.count, 4)
