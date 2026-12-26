@@ -461,6 +461,22 @@ func TestStrongOnesTrainElsewhere(t *testing.T) {
 	if got := settle(60, cavernMap, cavern.at); got != 11 {
 		t.Errorf("大洞穴滿了，應該去狄亞得要塞，卻去第 %d 個基地", got)
 	}
+	for _, at := range []post{{mapID: fortressMap, at: fortress.at}, {mapID: cavernMap, at: cavern.at}, {mapID: rally.mapID, at: rally.at}} {
+		delete(c.lodgings, "強")
+		c.posts["強"] = post{mapID: at.mapID, at: at.at, level: 60, class: classWizard, when: now}
+		if got := c.settle("強", now); got != 10 {
+			t.Errorf("法師在地圖 %d，不該去要塞也不該回大陸，卻去第 %d 個基地", at.mapID, got)
+		}
+	}
+	c.lodgings["強"] = lodging{11, now}
+	c.posts["強"] = post{mapID: fortressMap, at: fortress.at, level: 60, class: classWizard, broke: true, when: now} // 剛登入，背包還沒載入
+	if got := c.settle("強", now); got != 10 {
+		t.Errorf("法師剛登入時人在要塞，還是要走，卻去第 %d 個基地", got)
+	}
+	b.mapID, b.at, b.camp = fortressMap, fortress.at, 10
+	if trip, ok := b.tripTo(b.base(), squadBand, whySquad, now); !ok || len(trip.legs) == 0 {
+		t.Errorf("從要塞回大洞穴的走法是 %+v", trip)
+	}
 	if got := settle(strongFrom-1, rally.mapID, rally.at); camps[got].from == strongFrom {
 		t.Error("等級不夠也去很強的人練功的地方")
 	}

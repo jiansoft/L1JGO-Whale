@@ -18,23 +18,24 @@ type camp struct {
 	to   byte // 超過這一級就該離開；0 代表不限
 	room int  // 適合多少人一起練功
 
-	tutors int // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
+	harsh  bool // 怪物打得很痛，血少的法師來不及喝水就倒下了
+	tutors int  // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
 }
 
 // camps 是所有的基地。古魯丁與風木附近的怪物給的經驗少，只適合剛從新手區出來的人。第一個是銀騎士村，離開隱藏之谷時會被送到那裡，還沒安排的人也算在那裡。
 var camps = []camp{
 	{place: rally, from: sailLevel, room: 100},
-	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 70},                      // 肯特
-	{place: place{4, point{33613, 33249}}, from: 20, room: 50, tutors: 6},                  // 海音：16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
-	{place: place{4, point{34055, 32285}}, from: 22, room: 15, tutors: 8},                  // 歐瑞：經驗最多，但地方小，也比較容易倒下
-	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 6},                  // 威頓：20 級以上的隊伍比在銀騎士村快四成
-	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 30},                     // 奇岩：八十人左右怪就不夠分
-	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 150}, // 說話之島：新手區太擠時先來這裡
-	{place: place{4, point{32610, 32762}}, from: 7, to: tutorBelow - 1, room: 120},         // 古魯丁：說話之島也擠滿時，付 50 元過來；在商店與回家卷軸送到的地方中間
-	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 90},          // 風木
-	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},            // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
-	{place: place{cavernMap, point{32571, 32676}}, from: strongFrom, room: 150},            // 大洞穴：怪物最多，重生也快，但沒有商店
-	{place: place{fortressMap, point{33050, 32894}}, from: strongFrom, room: 70},           // 狄亞得要塞：從大洞穴走進去；大家都擠在大洞穴時，到處都有人看著，怪物不會重生
+	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 70},                         // 肯特
+	{place: place{4, point{33613, 33249}}, from: 20, room: 50, tutors: 6},                     // 海音：16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
+	{place: place{4, point{34055, 32285}}, from: 22, room: 15, tutors: 8},                     // 歐瑞：經驗最多，但地方小，也比較容易倒下
+	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 6},                     // 威頓：20 級以上的隊伍比在銀騎士村快四成
+	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 30},                        // 奇岩：八十人左右怪就不夠分
+	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 150},    // 說話之島：新手區太擠時先來這裡
+	{place: place{4, point{32610, 32762}}, from: 7, to: tutorBelow - 1, room: 120},            // 古魯丁：說話之島也擠滿時，付 50 元過來；在商店與回家卷軸送到的地方中間
+	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 90},             // 風木
+	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},               // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
+	{place: place{cavernMap, point{32571, 32676}}, from: strongFrom, room: 150},               // 大洞穴：怪物最多，重生也快，但沒有商店
+	{place: place{fortressMap, point{33050, 32894}}, from: strongFrom, room: 70, harsh: true}, // 狄亞得要塞：從大洞穴走進去；大家都擠在大洞穴時，到處都有人看著，怪物不會重生
 }
 
 // 很強的人練功的地方。他們留在大陸只會搶走別人的怪物，自己也拿不到多少經驗。
@@ -88,6 +89,9 @@ func (c *crew) crowding() float64 {
 // takes 判斷這個等級適不適合這裡。
 func (c camp) takes(level byte) bool { return level >= c.from && (c.to == 0 || level <= c.to) }
 
+// suits 判斷這個職業能不能在這裡練功。
+func (c camp) suits(class int) bool { return !c.harsh || class != classWizard }
+
 // keeps 判斷已經在這裡的人能不能留下來；倒下掉了一級不用馬上離隊，很快就練回來。
 func (c camp) keeps(level byte) bool { return c.takes(level) || level+1 == c.from }
 
@@ -120,7 +124,7 @@ func (b *companion) broke(now time.Time) bool {
 
 // tooFar 判斷這趟是不是要一個人走很遠的路，沒有傳送可以搭，而附近就有能練功的基地；是的話一陣子內不搬家。
 func (b *companion) tooFar(trip journey, now time.Time) bool {
-	if len(trip.legs) > 0 || b.at.distance(trip.at) <= squadReach || campNear(post{mapID: b.mapID, at: b.at, level: b.level}) < 0 {
+	if len(trip.legs) > 0 || b.at.distance(trip.at) <= squadReach || campNear(post{mapID: b.mapID, at: b.at, level: b.level, class: b.class}) < 0 {
 		return false
 	}
 	b.grounded = now.Add(campStay)
@@ -133,7 +137,7 @@ func campNear(p post) int {
 		if c.place == camps[islandCamp].place {
 			return c.within(p.mapID, p.at, squadReach)
 		}
-		return c.takes(p.level) && c.within(p.mapID, p.at, squadReach/2)
+		return c.takes(p.level) && c.suits(p.class) && c.within(p.mapID, p.at, squadReach/2)
 	})
 }
 
@@ -172,7 +176,7 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodgings[name] = lodging{here, now}
 		return here
 	}
-	if home, had := c.lodgings[name]; had && known && !camps[home.camp].keeps(me.level) && !c.mentored(name) { // 太強了，離開原本的隊伍自己走
+	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me.class)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
 		delete(c.lodgings, name)
 		c.part(name)
 		for who := range c.bands[name] {
@@ -205,7 +209,11 @@ func (c *crew) settle(name string, now time.Time) int {
 		}
 	}
 	takes := func(i int) bool {
-		return camps[i].takes(lowest) && camps[i].takes(highest) && camps[i].reaches(me.mapID)
+		k := camps[i]
+		if !k.suits(me.class) || lowest >= strongFrom && k.from < strongFrom { // 很強的人寧可擠一點，也不留在大陸
+			return false
+		}
+		return k.takes(lowest) && k.takes(highest) && k.reaches(me.mapID)
 	}
 	scale := c.crowding()
 	fits := func(i int) bool {

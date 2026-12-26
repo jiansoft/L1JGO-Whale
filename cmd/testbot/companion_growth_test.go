@@ -540,8 +540,10 @@ func TestDropsWaterToRegainMana(t *testing.T) {
 	b := growingCompanion(t, classElf, 25)
 	b.crew.cfg.goal, b.mp, b.maxMP, b.load = 45, 10, 100, loadNoRegen
 	b.give(t, 900, ivoryWaterID, 90, " (90)")
-	if n := b.surplus(b.bag[0]); n != 4 {
-		t.Errorf("太重又沒魔力，應該先丟 4 瓶水，卻是 %d", n)
+	b.str, b.con, b.load = 11, 12, loadNoRegen+10
+	n := b.surplus(b.bag[0])
+	if left := int32(b.load) - b.loadOf(n*b.bag[0].info.Weight/1000); left >= loadNoRegen || left < loadNoRegen-2*loadSlack {
+		t.Errorf("太重又沒魔力，應該一次丟到能回魔，卻只丟 %d 瓶，負重剩 %d", n, left)
 	}
 	b.mp = 80
 	if n := b.surplus(b.bag[0]); n != 0 {
