@@ -799,6 +799,11 @@ func (s *State) RemovePlayer(sessionID uint64) *PlayerInfo {
 	delete(s.bySession, sessionID)
 	delete(s.byCharID, p.CharID)
 	delete(s.byName, p.Name)
+	// 離線的人身上記著看到過的人，那些人又記著別人：只要還有一個地方留著其中一個，整串連同各自的連線都不能回收。
+	if p.Known != nil {
+		p.Known.LastPlayers = nil
+	}
+	clear(s.aoiBuf[:cap(s.aoiBuf)])
 	return p
 }
 

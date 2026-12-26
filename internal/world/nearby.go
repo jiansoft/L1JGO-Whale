@@ -19,6 +19,9 @@ type Nearby struct {
 	ids []int32
 }
 
+// Forget 放掉找到過的玩家，不然離線的人一直不能回收；清單的空間留著重複使用。
+func (n *Nearby) Forget() { clear(n.Players[:cap(n.Players)]) }
+
 // LookForUnits 找出 (x, y) 畫面內的玩家、NPC 與跟在玩家身邊的東西，放進 n。
 // 只看同一個副本（showID）的，不包括 exclude 這條連線的玩家。
 func (s *State) LookForUnits(n *Nearby, x, y int32, mapID int16, exclude uint64, showID int32) {

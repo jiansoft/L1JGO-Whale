@@ -89,6 +89,9 @@ func (s *VisibilitySystem) refresh(players ...*world.PlayerInfo) {
 		}
 		clear(eye.lurked)
 		eye.lurked = eye.lurked[:0]
+		eye.near.Forget() // 不要留著已經離線的人
+		clear(eye.seen[:cap(eye.seen)])
+		clear(eye.missed[:cap(eye.missed)])
 	}
 	for _, p := range players {
 		s.updateTrapVisibility(p)
