@@ -457,13 +457,13 @@ func (b *companion) weakest() (least int32, mr int) {
 // shared 是有幫手時，受的傷大約由幾個人分擔。
 func (b *companion) shared(help float64) float64 { return 1 + help*0.75 }
 
-// orders 是隊長正在打、自己該幫忙的怪物；隊長沒有在打時，幫被攻擊的隊友。
+// orders 是隊長正在打、自己該幫忙的怪物；隊長沒有在打時，幫被攻擊或叫大家過去的隊友。
 func (b *companion) orders(now time.Time) (int32, bool) {
 	if id, ok := b.captainFoe(now); ok {
 		return id, true
 	}
 	for _, p := range b.squad(followFar) {
-		if a, seen := b.actors[p.target]; seen && p.hunted && a.monster && !now.Before(b.skip[p.target]) && !now.Before(b.distant[p.target]) {
+		if a, seen := b.actors[p.target]; seen && (p.hunted || p.calls) && a.monster && !now.Before(b.skip[p.target]) && !now.Before(b.distant[p.target]) {
 			return p.target, true
 		}
 	}

@@ -239,6 +239,7 @@ type companion struct {
 	nextEnlist  time.Time           // 什麼時候再確認隊長、去找隊長、邀隊員
 	nextMarch   time.Time
 	ownPrey     int32 // 自己挑來打的怪物，不是隊長選的
+	called      int32 // 叫大家一起來打的怪物
 	nextForage  time.Time
 	nextMuster  time.Time
 	waitTill    time.Time // 隊長等落後的隊員等到什麼時候

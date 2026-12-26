@@ -138,3 +138,41 @@ func TestForageAfterRest(t *testing.T) {
 		t.Errorf("休息夠了應該去打身邊的妖魔，卻是 %d", archer.target)
 	}
 }
+
+// 隊長在找怪時，隊員看到打得贏的就叫大家一起打；已經有人在打時不再叫一隻。
+func TestFollowerCallsForHelp(t *testing.T) {
+	captain, archer := squadOf(t)
+	archer.level, archer.hp, archer.maxHP = 16, 300, 300
+	archer.give(t, 903, healPotionID, 200, " (200)")
+	archer.give(t, 904, adenaID, 90000, "") // 補血不用等
+	now := time.Now()
+	captain.trip = journey{why: whyHunt, bound: point{captain.at.x + 40, captain.at.y}}
+	captain.report(now)
+	archer.report(now)
+	archer.march(now)
+	wolf := point{archer.at.x + 6, archer.at.y}
+	archer.wild(t, mobID, wolfID, wolf)
+	captain.wild(t, mobID, wolfID, wolf)
+
+	if !captain.seeking() {
+		t.Fatal("隊長正在附近找怪")
+	}
+	captain.crew.posts["隊長"] = func(p post) post { p.target = 5; return p }(captain.crew.posts["隊長"])
+	if id, ok := archer.forage(now); ok {
+		t.Errorf("隊長已經在打了，不該再叫大家去打 %d", id)
+	}
+	captain.report(now)
+	archer.nextForage = time.Time{}
+	id, ok := archer.forage(now)
+	if !ok || id != mobID {
+		t.Fatalf("一個人打不完的狼人，應該叫大家一起打：%d", id)
+	}
+	archer.engage(id, false)
+	archer.report(now)
+	if p := captain.crew.posts["隊員"]; !p.calls || p.alone {
+		t.Errorf("要讓大家知道需要幫忙：叫人 %v、自己打 %v", p.calls, p.alone)
+	}
+	if id, ok := captain.nextFoe(now); !ok || id != mobID {
+		t.Errorf("隊長應該過去一起打，卻去打 %d", id)
+	}
+}

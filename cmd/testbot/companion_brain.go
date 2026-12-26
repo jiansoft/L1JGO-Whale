@@ -80,7 +80,9 @@ type post struct {
 	squad   bool // 可以編隊
 	follows bool // 正要去找隊長，不是在忙別的
 	alone   bool // target 是自己挑的，不用別人幫忙
+	calls   bool // target 要大家一起打
 	rushing bool // 正在趕去很遠的地方
+	seeking bool // 隊長：正在附近找怪
 	camp    int  // 哪一個基地（camps 的位置）
 	when    time.Time
 
@@ -110,7 +112,8 @@ func (b *companion) report(now time.Time) {
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging
 	p.mentor, p.stuck = b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
-	p.alone, p.rushing = b.target != 0 && b.target == b.ownPrey, b.rushing()
+	p.alone, p.calls = b.target != 0 && b.target == b.ownPrey, b.target != 0 && b.target == b.called
+	p.rushing, p.seeking = b.rushing(), b.seeking()
 	p.follows = b.captain != "" && b.store.shop == nil && (b.trip.why == "" || b.trip.why == whySquad) && b.restUntil.IsZero()
 	b.checkHemmed(now)
 	p.mr, p.hemmed = b.mr, b.hemmed
