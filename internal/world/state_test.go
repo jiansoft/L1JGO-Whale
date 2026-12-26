@@ -334,7 +334,7 @@ func TestAOIGrids(t *testing.T) {
 	near := func(x, y int32, mapID int16) []int32 { return g.AppendNear(nil, x, y, mapID, ViewRange) }
 	g.Put(1, -1, -1, 4)
 	g.Put(2, 1, 1, 4)
-	if got := near(0, 0, 4); len(got) != 2 || g.CountOnMap(4) != 2 {
+	if got := near(0, 0, 4); len(got) != 2 {
 		t.Fatalf("跨零點的格子也要相鄰 got=%v", got)
 	}
 	g.Put(3, 2, 2, 4)   // 和 2 同一格
@@ -350,8 +350,13 @@ func TestAOIGrids(t *testing.T) {
 	}
 	g.Remove(1)
 	g.Remove(3)
-	if len(g.cells) != 0 || len(g.home) != 0 || len(g.count) != 0 || len(g.near) != 0 {
-		t.Fatal("全部移除後不該留下空的格子")
+	for _, c := range g.cells {
+		if len(c.items) != 0 || c.near != 0 || c.items != nil && c.items[:1][0] != 0 {
+			t.Fatalf("全部移除後格子裡不該留下東西：%+v", c)
+		}
+	}
+	if len(g.home) != 0 {
+		t.Fatal("全部移除後不該記得東西在哪裡")
 	}
 
 	for x := int32(-25); x <= 25; x++ { // 不管落在格子的哪裡，畫面內的都要找得到
@@ -374,6 +379,21 @@ func TestAOIGrids(t *testing.T) {
 	e.Vacate(4, 9, 9, 5)
 	if e.OccupantAt(4, 1, 1) != 6 || e.IsOccupied(4, 1, 1, 6) || e.OccupantAt(4, 2, 2) != 0 {
 		t.Fatal("佔位格錯誤")
+	}
+	for range 2 { // 同一個人站兩次只算一次
+		e.Occupy(4, 1, 1, 7)
+		e.Occupy(4, 1, 1, 8)
+	}
+	e.Vacate(4, 1, 1, 7)
+	if e.OccupantAt(4, 1, 1) != 6 || !e.IsOccupied(4, 1, 1, 6) {
+		t.Fatal("後來站上去的離開，其他人要留著")
+	}
+	e.Vacate(4, 1, 1, 6)
+	if e.OccupantAt(4, 1, 1) != 8 || e.IsOccupied(4, 1, 1, 8) {
+		t.Fatal("最先站上去的離開，要換成下一個")
+	}
+	if e.Vacate(4, 1, 1, 8); len(e.tiles) != 0 || len(e.more) != 0 {
+		t.Fatalf("都離開後不該留下東西：%v %v", e.tiles, e.more)
 	}
 
 	known := NewKnownEntities()

@@ -33,6 +33,8 @@ type Session struct {
 	// 主迴圈送封包時每次都要碰的放在一起，和 readLoop、writeLoop 會寫的欄位隔開，不然幾個核心會一直互相搶同一條快取線。
 	outBuf [][]byte    // 主迴圈當前 tick 暫存的待發封包（僅主迴圈存取，無須加鎖）
 	closed atomic.Bool // 幾乎只讀
+	queued bool        // 已經在 store 的待送名單裡（僅主迴圈與它分出去的 FlushAll 存取）
+	store  *SessionStore
 	_      [64]byte
 
 	ID   uint64
@@ -152,6 +154,17 @@ func (s *Session) Send(data []byte) {
 		return
 	}
 	s.outBuf = append(s.outBuf, data)
+	if !s.queued {
+		s.queue()
+	}
+}
+
+// queue 把這條連線排進待送名單；還沒加入 SessionStore 的，加入時再排。
+func (s *Session) queue() {
+	if s.store != nil {
+		s.queued = true
+		s.store.due = append(s.store.due, s)
+	}
 }
 
 // maxBacklog 是 OutQueue 滿了以後，最多再替客戶端留幾倍佇列長度的封包。

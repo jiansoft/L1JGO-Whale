@@ -9,7 +9,10 @@ import (
 
 // ---------- Monster AI (Lua-driven) ----------
 
-func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
+func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) { s.monsterTurn(npc, glance{}) }
+
+// monsterTurn 讓怪物行動一圈；seen 是事先看好的附近，零值代表還沒看。
+func (s *NpcAISystem) monsterTurn(npc *world.NpcInfo, seen glance) {
 	s.tickNpcDigest(npc)
 	tickNpcKirtasBarrierLikeJava(npc)
 	if npc.HiddenStatus != world.NpcHiddenNone {
@@ -71,26 +74,11 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 	}
 
 	// 沒有目標就找附近會主動攻擊的玩家
-	var nearbyPlayers []*world.PlayerInfo
 	if target == nil && foe == nil {
-		nearbyPlayers = s.npcNearbyPlayersLikeJava(npc)
-		bestDist := int32(999)
-		for _, p := range nearbyPlayers {
-			if !npcAttacksOnSight(npc, p) || !s.npcCanAcquireTargetLikeJava(npc, p) {
-				continue
-			}
-			// Skip players in safety zones (Java: getZoneType() == 1)
-			if s.deps.MapData != nil &&
-				s.deps.MapData.IsSafetyZone(p.MapID, p.X, p.Y) {
-				continue
-			}
-			dist := chebyshev32(npc.X, npc.Y, p.X, p.Y)
-			if dist <= 8 && dist < bestDist {
-				bestDist = dist
-				target = p
-			}
+		if !seen.done || seen.prey != nil && !s.huntable(npc, seen.prey) { // 事先看好的人可能剛被別的怪物打倒
+			seen = s.look(npc)
 		}
-		if target != nil {
+		if target = seen.prey; target != nil {
 			npc.AggroTarget = target.SessionID
 			npc.MoveTimer = 0 // snap out of wander — react immediately
 			npc.WanderDist = 0
@@ -103,7 +91,7 @@ func (s *NpcAISystem) tickMonsterAI(npc *world.NpcInfo) {
 
 	if target == nil && foe == nil {
 		// 附近無玩家 → 回家 + 跳過 Lua
-		if len(nearbyPlayers) == 0 {
+		if !seen.company {
 			// 無目標 + 無附近玩家 → 傳送回出生點
 			if npc.X != npc.SpawnX || npc.Y != npc.SpawnY {
 				s.npcTeleportHome(npc)

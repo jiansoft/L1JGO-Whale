@@ -2,11 +2,13 @@ package system
 
 import (
 	"math/rand"
+	"slices"
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/parallel"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -17,6 +19,7 @@ type NpcAISystem struct {
 	world *world.State
 	deps  *handler.Deps
 	awake sieve
+	seen  []glance // 這一圈每隻要處理的 NPC 看到的，Update 重複使用
 }
 
 type npcShockStunApplier interface {
@@ -56,16 +59,59 @@ func NewNpcAISystem(ws *world.State, deps *handler.Deps) *NpcAISystem {
 func (s *NpcAISystem) Phase() coresys.Phase { return coresys.PhaseUpdate }
 
 func (s *NpcAISystem) Update(_ time.Duration) {
-	for _, npc := range s.awake.pick(s.world.NpcList(), func(npc *world.NpcInfo) bool { return !s.resting(npc) }) {
+	awake := s.awake.pick(s.world.NpcList(), func(npc *world.NpcInfo) bool { return !s.resting(npc) })
+	// 沒有目標的怪物每一圈都要看附近有誰，最花時間；先由幾個核心一起看好，再一隻一隻照順序行動
+	s.seen = slices.Grow(s.seen[:0], len(awake))[:len(awake)]
+	parallel.Do(len(awake), glanceShare, func(_, _, from, to int) {
+		for i, npc := range awake[from:to] {
+			if npc.Impl == "L1Monster" && npc.AggroTarget == 0 && len(npc.CompanionHate) == 0 {
+				s.seen[from+i] = s.look(npc)
+			}
+		}
+	})
+	for i, npc := range awake {
 		if npc.Dead || s.world.GetNpc(npc.ID) != npc { // 輪到牠之前就死掉或被移走了
 			continue
 		}
 		x, y := npc.X, npc.Y
-		s.tickNpc(npc)
+		s.tickNpc(npc, s.seen[i])
 		if (npc.X != x || npc.Y != y) && strayed(npc) {
 			s.npcTeleport(npc, npc.SpawnMapID, npc.SpawnX, npc.SpawnY, npc.Heading)
 		}
 	}
+	clear(s.seen) // 沒看的下一圈才會是空的，也不要留著已經離線的人
+}
+
+// glanceShare 是一份看幾隻怪物的附近。
+const glanceShare = 128
+
+// glance 是怪物往四周看一眼的結果；零值是還沒看。
+type glance struct {
+	done    bool
+	company bool              // 畫面內有玩家
+	prey    *world.PlayerInfo // 最近的、看到就會攻擊的玩家
+}
+
+// sightRange 是怪物會主動攻擊的距離。
+const sightRange = 8
+
+// look 看 npc 附近有誰。會同時在好幾個 goroutine 執行，只可以讀。
+func (s *NpcAISystem) look(npc *world.NpcInfo) glance {
+	g := glance{done: true}
+	best := int32(sightRange + 1)
+	s.world.EachNearbyInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID, func(p *world.PlayerInfo) {
+		g.company = true
+		if dist := chebyshev32(npc.X, npc.Y, p.X, p.Y); dist < best && s.huntable(npc, p) {
+			best, g.prey = dist, p
+		}
+	})
+	return g
+}
+
+// huntable 回報 npc 看到這名玩家時會不會主動攻擊；安全區域裡的不會（Java: getZoneType() == 1）。
+func (s *NpcAISystem) huntable(npc *world.NpcInfo, p *world.PlayerInfo) bool {
+	return npcAttacksOnSight(npc, p) && s.npcCanAcquireTargetLikeJava(npc, p) &&
+		(s.deps.MapData == nil || !s.deps.MapData.IsSafetyZone(p.MapID, p.X, p.Y))
 }
 
 // resting 回報這一圈不用理這隻 NPC：tickNpc 對牠不會做任何事。會同時在好幾個 goroutine 執行，只可以讀。
@@ -84,14 +130,15 @@ func (s *NpcAISystem) resting(npc *world.NpcInfo) bool {
 		len(npc.MobSkillDelayTicks) == 0 && len(npc.MobSkillTypeDelayTicks) == 0
 }
 
-func (s *NpcAISystem) tickNpc(npc *world.NpcInfo) {
+// tickNpc 讓 npc 行動一圈；seen 是事先看好的附近，沒看過時用零值。
+func (s *NpcAISystem) tickNpc(npc *world.NpcInfo, seen glance) {
 	switch npc.Impl {
 	case "L1Guard":
 		s.tickGuardAI(npc)
 	case "L1Guardian":
 		s.tickGuardianAI(npc)
 	case "L1Monster":
-		s.tickMonsterAI(npc)
+		s.monsterTurn(npc, seen)
 	default:
 		// 非戰鬥 NPC：有 passive_speed 的才隨機行走（鳥、村莊 NPC 等）
 		if npc.MoveSpeed > 0 && !npc.StandStill {

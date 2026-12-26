@@ -4,6 +4,7 @@ package system
 
 import (
 	"net"
+	"slices"
 	"testing"
 	"time"
 
@@ -12,6 +13,8 @@ import (
 	l1net "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
+	"github.com/l1jgo/server/internal/world"
+	"go.uber.org/zap"
 )
 
 func TestNpcChatSequence(t *testing.T) {
@@ -170,6 +173,47 @@ func TestInputSystemSpreadsMassDisconnect(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// 日誌要看得出哪種封包最花時間，回報過的不再算一次。
+func TestInputSystemCosts(t *testing.T) {
+	log := zap.NewNop()
+	srv, err := l1net.NewServer("127.0.0.1:0", 16, 64, 0, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(srv.Shutdown)
+	reg := packet.NewRegistry(log)
+	for opcode, spent := range map[byte]time.Duration{packet.C_OPCODE_MOVE: 30, packet.C_OPCODE_CHANGE_DIRECTION: 15, packet.C_OPCODE_ATTACK: 1} {
+		reg.Register(opcode, []packet.SessionState{packet.StateHandshake}, func(sess any, _ *packet.Reader) {
+			time.Sleep(spent * time.Millisecond)
+			sess.(*l1net.Session).Send([]byte{1})
+		})
+	}
+	store := l1net.NewSessionStore()
+	in := NewInputSystem(srv, reg, store, 8, nil, nil, nil, nil, world.NewState(), nil, nil, log)
+	conn, other := net.Pipe()
+	t.Cleanup(func() { conn.Close(); other.Close() })
+	sess := l1net.NewSession(conn, 1, 8, 8, 0, log)
+	store.Add(sess)
+	for _, opcode := range []byte{packet.C_OPCODE_ATTACK, packet.C_OPCODE_CHANGE_DIRECTION, packet.C_OPCODE_MOVE} {
+		sess.Receive([]byte{opcode})
+	}
+	in.Update(0)
+	var names []string
+	for _, c := range in.TakeCosts() {
+		if c.Spent > 0 && c.Name != "送封包" {
+			names = append(names, c.Name)
+		}
+	}
+	if !slices.Equal(names, []string{"走路", "轉向", "攻擊"}) || len(sess.OutQueue) != 3 {
+		t.Errorf("要照花的時間排：%v；送出 %d 個封包", names, len(sess.OutQueue))
+	}
+	for _, c := range in.TakeCosts() {
+		if c.Spent != 0 {
+			t.Errorf("回報過要重新開始算：%+v", c)
+		}
 	}
 }
 

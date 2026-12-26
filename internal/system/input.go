@@ -55,6 +55,9 @@ type InputSystem struct {
 
 	disconnectBudget time.Duration // 見 maxDisconnectTime
 	idleTimeout      time.Duration // 多久沒有操作就斷線（0 = 不檢查）
+
+	spent           [256]time.Duration // 處理各種封包花的時間，TakeCosts 時歸零
+	sending, saving time.Duration      // 送封包、替離線的人收拾與存檔花的時間
 }
 
 func NewInputSystem(
@@ -104,14 +107,47 @@ func (s *InputSystem) dispatch(sess *net.Session, data []byte) error {
 	if len(data) > 0 {
 		opcode = data[0] // 處理完後 data 會被回收，先取出
 	}
+	start := time.Now()
 	if opcode != packet.C_OPCODE_ALIVE { // 客戶端會定時自動送出，不算操作
-		sess.LastActive = time.Now()
+		sess.LastActive = start
 	}
 	err := sess.DispatchInput(s.registry, data)
 	if s.itemFlow != nil {
 		s.itemFlow.Record(s.worldState.GetBySession(sess.ID), packetReason(opcode), "")
 	}
+	s.spent[opcode] += time.Since(start)
 	return err
+}
+
+// TakeCosts 回傳上次呼叫到現在各種封包花的時間，花最多的在前面，並重新開始算。
+func (s *InputSystem) TakeCosts() []coresys.Cost {
+	costs := []coresys.Cost{{Name: "送封包", Spent: s.sending}, {Name: "離線存檔", Spent: s.saving}}
+	for opcode, spent := range s.spent {
+		if spent > 0 {
+			costs = append(costs, coresys.Cost{Name: packetName(byte(opcode)), Spent: spent})
+		}
+	}
+	s.spent, s.sending, s.saving = [256]time.Duration{}, 0, 0
+	coresys.SortCosts(costs)
+	return costs
+}
+
+// packetName 是封包在日誌裡的名稱。
+func packetName(opcode byte) string {
+	switch opcode {
+	case packet.C_OPCODE_MOVE:
+		return "走路"
+	case packet.C_OPCODE_CHANGE_DIRECTION:
+		return "轉向"
+	}
+	return packetReason(opcode)
+}
+
+// flush 計時送出封包。
+func (s *InputSystem) flush(send func()) {
+	start := time.Now()
+	send()
+	s.sending += time.Since(start)
 }
 
 // SetPolyRace 設定寵物競速管理器（斷線時退出比賽用）。
@@ -171,7 +207,9 @@ doneDead:
 				s.store.Again(sess)
 				continue
 			}
+			start := time.Now()
 			s.finishSession(sess.ID, sess)
+			s.saving += time.Since(start)
 			continue
 		}
 
@@ -193,7 +231,7 @@ doneDead:
 		s.store.Again(sess) // 可能還有沒處理的
 	nextSession:
 		if processed { // 送封包來的人馬上看到結果
-			sess.FlushOutput()
+			s.flush(sess.FlushOutput)
 		}
 		// Mark player dirty if any in-world packets were processed this tick.
 		// PersistenceSystem will only save dirty players.
@@ -208,7 +246,7 @@ doneDead:
 	// 人很多時每次輪詢都送，等於一次只送一兩個封包，時間都花在呼叫作業系統。
 	if time.Since(s.store.FlushedAt) >= flushEvery(s.store.Len()) {
 		s.closeIdle()
-		s.store.FlushAll()
+		s.flush(s.store.FlushAll)
 	}
 }
 
