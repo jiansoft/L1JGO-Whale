@@ -313,7 +313,18 @@ func (b *companion) drill(now time.Time) (pkt *packet.Writer, wait time.Duration
 	return pkt, max(wait, thinkEvery/3), true
 }
 
+// besieged 判斷 at 旁邊能站的地方是不是都站了人，擠不進去。
+func (b *companion) besieged(at point, taken map[point]bool) bool {
+	for h := range byte(8) {
+		if to := at.step(h); !taken[to] && b.crew.maps.IsPassableIgnoreOccupant(b.mapID, at.x, at.y, int(h)) {
+			return false
+		}
+	}
+	return true
+}
+
 // pickDummy 挑一個木人：原本那個還打得到就繼續打，不然找近又沒什麼人在打的；看不到木人時是 0。
+// 旁邊站滿的先不考慮，不然每次都要把整塊地圖找一遍才知道走不過去。
 func (b *companion) pickDummy(now time.Time) int32 {
 	if a := b.actors[b.dummy]; a.dummy && b.at.distance(a.at) <= 1 {
 		return b.dummy
@@ -321,8 +332,16 @@ func (b *companion) pickDummy(now time.Time) int32 {
 	const crowd = 6 // 旁邊每有一個人，相當於遠幾格
 	b.dummy = 0
 	bestCost := int32(math.MaxInt32)
+	var taken map[point]bool
 	for id, a := range b.actors {
 		if !a.dummy || now.Before(b.skip[id]) {
+			continue
+		}
+		if taken == nil {
+			taken = b.occupied()
+		}
+		if b.at.distance(a.at) > 1 && b.besieged(a.at, taken) {
+			b.skip[id] = now.Add(time.Minute)
 			continue
 		}
 		cost := b.at.distance(a.at)
