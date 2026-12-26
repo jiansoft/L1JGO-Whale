@@ -163,8 +163,10 @@ func (t *MapDataTable) GetInfo(mapID int16) *MapInfo {
 }
 
 // accessTile returns the tile byte at world coordinates, or 0 if out of bounds.
-func (t *MapDataTable) accessTile(mapID int16, x, y int32) byte {
-	e := t.maps[mapID]
+func (t *MapDataTable) accessTile(mapID int16, x, y int32) byte { return t.maps[mapID].tile(x, y) }
+
+// tile 是這張地圖上一格的資料；沒有這張地圖或在範圍外時是 0。
+func (e *mapEntry) tile(x, y int32) byte {
 	if e == nil {
 		return 0
 	}
@@ -205,53 +207,37 @@ func (t *MapDataTable) IsInMap(mapID int16, x, y int32) bool {
 // heading: 0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW
 // This is a direct port of Java L1V1Map.isPassable(x, y, heading).
 func (t *MapDataTable) IsPassable(mapID int16, x, y int32, heading int) bool {
-	if heading < 0 || heading > 7 {
+	e := t.maps[mapID]
+	if heading < 0 || heading > 7 || e.tile(x+headingDX[heading], y+headingDY[heading])&tileImpassable != 0 {
 		return false
 	}
+	return e.passable(x, y, heading)
+}
 
-	// Current tile
-	tile1 := t.accessTile(mapID, x, y)
-
-	// Destination tile
-	dx := headingDX[heading]
-	dy := headingDY[heading]
-	nx := x + dx
-	ny := y + dy
-	tile2 := t.accessTile(mapID, nx, ny)
-
-	// Check destination not dynamically blocked
-	if tile2&tileImpassable != 0 {
+// passable 只看原本的地形，判斷能不能從 (x,y) 往 heading 走一步。找路時每一格要問八次，所以先找到地圖再查。
+func (e *mapEntry) passable(x, y int32, heading int) bool {
+	tile1, tile2 := e.tile(x, y), e.tile(x+headingDX[heading], y+headingDY[heading])
+	if tile2&(tilePassableEast|tilePassableNorth) == 0 { // 目的地至少要有一個方向走得進去
 		return false
 	}
-
-	// Destination must have at least one passability bit
-	if tile2&tilePassableEast == 0 && tile2&tilePassableNorth == 0 {
-		return false
-	}
-
 	switch heading {
-	case 0: // North
+	case 0: // 北
 		return tile1&tilePassableNorth != 0
-	case 1: // NE
-		tile3 := t.accessTile(mapID, x, y-1)
-		tile4 := t.accessTile(mapID, x+1, y)
-		return (tile3&tilePassableEast != 0) || (tile4&tilePassableNorth != 0)
-	case 2: // East
+	case 1: // 東北
+		return e.tile(x, y-1)&tilePassableEast != 0 || e.tile(x+1, y)&tilePassableNorth != 0
+	case 2: // 東
 		return tile1&tilePassableEast != 0
-	case 3: // SE
-		tile3 := t.accessTile(mapID, x, y+1)
-		return tile3&tilePassableEast != 0
-	case 4: // South
+	case 3: // 東南
+		return e.tile(x, y+1)&tilePassableEast != 0
+	case 4: // 南
 		return tile2&tilePassableNorth != 0
-	case 5: // SW
-		return (tile2&tilePassableEast != 0) || (tile2&tilePassableNorth != 0)
-	case 6: // West
+	case 5: // 西南
+		return true
+	case 6: // 西
 		return tile2&tilePassableEast != 0
-	case 7: // NW
-		tile3 := t.accessTile(mapID, x-1, y)
-		return tile3&tilePassableNorth != 0
+	default: // 西北
+		return e.tile(x-1, y)&tilePassableNorth != 0
 	}
-	return false
 }
 
 // IsPassablePoint checks if (x,y) is passable from any direction (used for spawn validation).
@@ -283,46 +269,7 @@ func (t *MapDataTable) IsNormalZone(mapID int16, x, y int32) bool {
 // IsPassableIgnoreOccupant is like IsPassable but ignores the dynamic tileImpassable flag
 // set by NPC occupancy. Used as a last-resort fallback so NPCs never get permanently stuck.
 func (t *MapDataTable) IsPassableIgnoreOccupant(mapID int16, x, y int32, heading int) bool {
-	if heading < 0 || heading > 7 {
-		return false
-	}
-
-	tile1 := t.accessTile(mapID, x, y)
-
-	dx := headingDX[heading]
-	dy := headingDY[heading]
-	nx := x + dx
-	ny := y + dy
-	tile2 := t.accessTile(mapID, nx, ny)
-
-	// Skip tileImpassable check — only check original terrain passability bits
-	if tile2&tilePassableEast == 0 && tile2&tilePassableNorth == 0 {
-		return false
-	}
-
-	switch heading {
-	case 0:
-		return tile1&tilePassableNorth != 0
-	case 1:
-		tile3 := t.accessTile(mapID, x, y-1)
-		tile4 := t.accessTile(mapID, x+1, y)
-		return (tile3&tilePassableEast != 0) || (tile4&tilePassableNorth != 0)
-	case 2:
-		return tile1&tilePassableEast != 0
-	case 3:
-		tile3 := t.accessTile(mapID, x, y+1)
-		return tile3&tilePassableEast != 0
-	case 4:
-		return tile2&tilePassableNorth != 0
-	case 5:
-		return (tile2&tilePassableEast != 0) || (tile2&tilePassableNorth != 0)
-	case 6:
-		return tile2&tilePassableEast != 0
-	case 7:
-		tile3 := t.accessTile(mapID, x-1, y)
-		return tile3&tilePassableNorth != 0
-	}
-	return false
+	return heading >= 0 && heading <= 7 && t.maps[mapID].passable(x, y, heading)
 }
 
 // SetImpassable sets or clears the dynamic impassable flag (for mob blocking).

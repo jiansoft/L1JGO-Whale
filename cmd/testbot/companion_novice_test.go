@@ -71,6 +71,30 @@ func TestNoviceLearnsThenDrills(t *testing.T) {
 	}
 }
 
+// 旁邊站滿人的木人擠不進去，要挑別的；有空位時還是挑近的。
+func TestSkipsCrowdedDummy(t *testing.T) {
+	now := time.Now()
+	b := fighter(t, 2, 19)
+	b.onTerrain(t)
+	near, far := point{b.at.x + 4, b.at.y}, point{b.at.x - 6, b.at.y}
+	b.scarecrow(mobID+1, near)
+	b.scarecrow(mobID+2, far)
+	for h := range byte(7) {
+		b.actors[int32(500+int(h))] = actor{at: near.step(h), player: true, name: "新手"}
+	}
+	b.actors[600] = actor{at: far, player: true}
+	if b.besieged(near, b.occupied()) {
+		t.Fatal("還有一個空位，不算站滿")
+	}
+	b.actors[507] = actor{at: near.step(7), player: true, name: "新手"}
+	if id := b.pickDummy(now); id != mobID+2 {
+		t.Errorf("近的木人旁邊站滿了，應該挑遠的，結果是 %d", id)
+	}
+	if !now.Before(b.skip[mobID+1]) {
+		t.Error("站滿的木人一分鐘內不用再看")
+	}
+}
+
 func TestNoviceTakesGifts(t *testing.T) {
 	now := time.Now()
 	b := fighter(t, 4, 60)
