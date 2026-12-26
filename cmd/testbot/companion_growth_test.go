@@ -493,3 +493,18 @@ func TestElfDropsWeaponsAndBooksSheCannotUse(t *testing.T) {
 		t.Errorf("備用武器只留一把，現在留了 %v", swords)
 	}
 }
+
+func TestStrongOnesStillFight(t *testing.T) {
+	now := time.Now()
+	b := fighter(t, 60, 2300) // 升一級要三千多萬經驗，照兩個小時算的話什麼怪物都看不上
+	b.give(t, 901, 60, 1, " ($9)")
+	b.crew.cfg.goal, b.str, b.dex, b.ac = 70, 33, 17, -119
+	b.wild(t, mobID, int32(45398), point{32681, 32843})
+	if id, _ := b.prey(now); id != mobID {
+		t.Errorf("60 級旁邊有打得贏的怪物，應該去打，標準是每秒 %.0f 點經驗", b.standard(now))
+	}
+	b.level = 20
+	if least := b.standard(now); least < 1 {
+		t.Errorf("20 級還是要挑，標準卻只有 %.1f", least)
+	}
+}

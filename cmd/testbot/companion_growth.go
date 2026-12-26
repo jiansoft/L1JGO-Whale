@@ -85,6 +85,9 @@ func (b *companion) suitable(g gate) bool {
 	if g.toMap == silveriaMap && !b.wantsOgre() {
 		return false // 那裡沒有怪物，只有幻術師要去買水晶
 	}
+	if g.toMap == cavernMap && b.level < strongFrom {
+		return false
+	}
 	if b.growing() && b.level < sailLevel && g.mapID == camps[islandCamp].mapID && g.toMap == rally.mapID {
 		return b.settled() // 去了大陸就回不到說話之島
 	}
@@ -97,6 +100,7 @@ const (
 	pickiness  = 0.4              // 划算程度不到最近打過的幾成，就不特地去打
 	settleHalf = 15 * time.Second // 每過多久，標準降為一半
 	slowest    = 2 * time.Hour    // 照這個速度練，超過這麼久才升一級的怪物不理牠，例如村裡會跑的狗
+	fairShare  = 40               // 等級的平方除以這個數，是最多要求每秒幾點經驗：50 級以上升一級要三千多萬，照上面算什麼怪物都不值得打
 )
 
 // standard 是現在至少要多划算（每秒幾點經驗）才值得去打。自己練功時不為了一點點經驗繞路，
@@ -106,7 +110,7 @@ func (b *companion) standard(now time.Time) float64 {
 		return 0
 	}
 	need := expcalc.ForLevel(int(b.level)+1) - expcalc.ForLevel(int(b.level))
-	least := float64(need) / slowest.Seconds()
+	least := min(float64(need)/slowest.Seconds(), float64(b.level)*float64(b.level)/fairShare)
 	return max(least, pickiness*b.lastPrize*math.Exp2(-now.Sub(b.prizedAt).Seconds()/settleHalf.Seconds()))
 }
 

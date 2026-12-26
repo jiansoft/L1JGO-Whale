@@ -680,8 +680,8 @@ func (b *companion) scout(limit float64, goal taste, suits func(spot) float64, n
 			continue // 隊伍要常回村裡補水，不跑遠；落單的人也要待在附近才找得到隊伍
 		}
 		from, cost := nearest(reached, place{s.mapID, point{s.at.x + blockSize/2, s.at.y + blockSize/2}})
-		if from < 0 || cost > limit {
-			continue
+		if from < 0 || cost > limit || from > 0 && teaming && b.mapID == s.mapID && camps[b.camp].from >= strongFrom {
+			continue // 大洞穴有些地方要穿過狄亞得要塞才到得了，走得到的怪物就夠打了
 		}
 		value := b.worth(s, goal)
 		if value == 0 {

@@ -310,8 +310,8 @@ func loadHandbook() (*handbook, error) {
 	}
 	for _, d := range travel.Teleports {
 		town := (d.MapID == 0 || d.MapID == 4) && !strings.Contains(d.Action, "elvenforest") && book.village(d.MapID, point{d.X, d.Y}, villageRange)
-		if !town && d.MapID != valleyCave && d.MapID != silveriaMap {
-			continue // 只去說話之島與大陸上有補給的村莊、新手村的地監，以及幻術師的村莊；妖精森林只讓妖精住
+		if !town && d.MapID != valleyCave && d.MapID != silveriaMap && d.MapID != cavernMap {
+			continue // 只去說話之島與大陸上有補給的村莊、新手村的地監、幻術師的村莊與大洞穴；妖精森林只讓妖精住
 		}
 		for _, g := range stands[d.NpcID] {
 			g.action, g.to, g.toMap, g.price = d.Action, point{d.X, d.Y}, d.MapID, d.Price

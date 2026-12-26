@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/l1jgo/server/internal/charcalc"
@@ -541,8 +542,26 @@ func loadKnownSpellsFromDB(player *world.PlayerInfo, deps *Deps) error {
 	if err != nil {
 		return fmt.Errorf("載入魔法書: %w", err)
 	}
-	player.KnownSpells = spells
+	player.KnownSpells = playerSpells(spells, deps.Skills)
 	return nil
+}
+
+// playerSpells 把學到怪物專用版本的魔法換回玩家的同名魔法。舊版的技能書會教錯：
+// 極道落雷、地裂術、龍捲風、震裂術學到的是怪物用的，客戶端放不出來。
+func playerSpells(known []int32, skills *data.SkillTable) []int32 {
+	if skills == nil {
+		return known
+	}
+	fixed := make([]int32, 0, len(known))
+	for _, id := range known {
+		if s := skills.Get(id); s != nil {
+			id = skills.GetByName(s.Name).SkillID
+		}
+		if !slices.Contains(fixed, id) {
+			fixed = append(fixed, id)
+		}
+	}
+	return fixed
 }
 
 // loadMapTimesFromDB 從 JSONB 欄位載入限時地圖已使用時間。

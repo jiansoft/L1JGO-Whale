@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 )
@@ -25,7 +26,7 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 			t.Errorf("第 %d 個基地去了 %d 個 13 級的，位子有 %d 個", i, n, camps[i].room)
 		}
 	}
-	if got := arrive("老手", 30, rally.at); got != campOrder[0] {
+	if got := arrive("老手", 30, rally.at); got != 4 {
 		t.Errorf("30 級的去了第 %d 個基地", got)
 	}
 
@@ -91,7 +92,7 @@ func TestTeleportsToAssignedCamp(t *testing.T) {
 	now := time.Now()
 	b.give(t, 950, adenaID, 10000, " (10000)")
 	for i := range camps {
-		if i == 0 || i == islandCamp {
+		if i == 0 || i == islandCamp || camps[i].from == strongFrom {
 			continue
 		}
 		b.camp, b.at, b.trip = i, rally.at, journey{}
@@ -416,8 +417,65 @@ func TestCrowdedCampSendsSquadsAway(t *testing.T) {
 		t.Errorf("放大 %.1f 倍後最多住 %d 人，銀騎士村卻還有 %d 人", scale, camps[0].holds(scale), count[0])
 	}
 	for i, k := range camps {
-		if k.to == 0 && count[i] == 0 {
+		if k.to == 0 && k.from < strongFrom && count[i] == 0 {
 			t.Errorf("第 %d 個基地沒有人去", i)
 		}
+	}
+}
+
+// 很強的人去遺忘之島與大洞穴練功，不留在大陸搶別人的怪物。
+func TestStrongOnesTrainElsewhere(t *testing.T) {
+	now := time.Now()
+	b := fighter(t, 60, 1500)
+	b.onTerrain(t)
+	b.ac, b.mr, b.str = -100, 120, 35
+	b.give(t, 951, 60, 1, " ($9)")
+	b.give(t, 950, adenaID, 1000000, " (1000000)")
+	b.crew.cfg.goal = 70
+	c := &crew{members: map[string]*companion{"強": b}, posts: map[string]post{}, lodgings: map[string]lodging{}}
+	settle := func(level byte, mapID int16, at point) int {
+		delete(c.lodgings, "強")
+		c.posts["強"] = post{mapID: mapID, at: at, level: level, when: now}
+		return c.settle("強", now)
+	}
+	island, cavern := camps[9], camps[10]
+	if got := settle(60, rally.mapID, rally.at); got != 10 {
+		t.Errorf("人在大陸，卻去第 %d 個基地", got)
+	}
+	if got := settle(60, lostIsland, point{32650, 32700}); got != 9 {
+		t.Errorf("人在遺忘之島，卻去第 %d 個基地", got)
+	}
+	if got := settle(60, cavernMap, cavern.at); got != 10 {
+		t.Errorf("人在大洞穴，卻去第 %d 個基地", got)
+	}
+	if got := settle(strongFrom-1, rally.mapID, rally.at); camps[got].from == strongFrom {
+		t.Error("等級不夠也去很強的人練功的地方")
+	}
+
+	b.mapID, b.at, b.camp = rally.mapID, rally.at, 10
+	trip, ok := b.tripTo(b.base(), squadBand, whySquad, now)
+	if !ok || len(trip.legs) == 0 || trip.legs[len(trip.legs)-1].toMap != cavernMap {
+		t.Fatalf("去大洞穴的走法是 %+v", trip)
+	}
+	if b.level = strongFrom - 1; b.suitable(trip.legs[len(trip.legs)-1]) {
+		t.Error("等級不夠也搭傳送去大洞穴")
+	}
+	b.level = 60
+	for _, home := range []camp{island, cavern} {
+		b.mapID, b.at, b.camp = home.mapID, home.at, slices.IndexFunc(camps, func(k camp) bool { return k.place == home.place })
+		if trip, ok := b.huntTrip(true, now); !ok || trip.mapID != home.mapID || len(trip.legs) > 0 {
+			t.Errorf("在地圖 %d 練功卻要去 %+v", home.mapID, trip)
+		}
+	}
+	c.posts = map[string]post{
+		"強":  {mapID: cavernMap, at: cavern.at, level: 60, hp: 100, life: eliteLife, squad: true, camp: 10, when: now},
+		"強二": {mapID: cavernMap, at: cavern.at, level: 60, hp: 100, life: eliteLife, squad: true, camp: 10, when: now},
+	}
+	c.members["強二"] = b
+	if captain, _ := c.enlist("強", now); captain != "" {
+		t.Errorf("自己就打得贏，卻要跟著 %s", captain)
+	}
+	if b.mapID, b.at, b.camp = lostIsland, island.at, 9; !b.scrollsHome() {
+		t.Error("在遺忘之島用回家卷軸，應該還在島上")
 	}
 }

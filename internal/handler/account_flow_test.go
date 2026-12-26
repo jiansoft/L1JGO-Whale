@@ -4,6 +4,7 @@ package handler_test
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
@@ -126,7 +127,7 @@ func TestCharacterDataSurvivesRoundTrip(t *testing.T) {
 		t.Fatal("應裝備上武器")
 	}
 	p.Bookmarks = []world.Bookmark{{ID: 1, Name: "家", X: 33000, Y: 33001, MapID: 4}}
-	p.KnownSpells = []int32{1, 2}
+	p.KnownSpells = []int32{1, 2, 46202, 46203, 45} // 舊版技能書教錯的極道落雷與地裂術，登入時要換回來
 	p.PKCount = 3
 	p.PartnerID = 4242
 	count := len(p.Inv.Items)
@@ -144,8 +145,8 @@ func TestCharacterDataSurvivesRoundTrip(t *testing.T) {
 	if it := p.Inv.FindByObjectID(potion.ObjectID); it == nil || it.Count != 7 {
 		t.Fatalf("藥水 %+v", it)
 	}
-	if len(p.Bookmarks) != 1 || len(p.KnownSpells) != 2 || p.PKCount != 3 || p.PartnerID != 4242 {
-		t.Fatalf("書籤=%d 魔法=%d PK=%d 配偶=%d", len(p.Bookmarks), len(p.KnownSpells), p.PKCount, p.PartnerID)
+	if len(p.Bookmarks) != 1 || !slices.Equal(p.KnownSpells, []int32{1, 2, 34, 45}) || p.PKCount != 3 || p.PartnerID != 4242 {
+		t.Fatalf("書籤=%d 魔法=%v PK=%d 配偶=%d", len(p.Bookmarks), p.KnownSpells, p.PKCount, p.PartnerID)
 	}
 	leave()
 }
