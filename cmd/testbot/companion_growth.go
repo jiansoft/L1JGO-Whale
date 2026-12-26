@@ -25,6 +25,7 @@ const (
 	loadComfort = 100  // 負重超過這個值就丟掉用不到的東西
 	loadTidy    = 50   // 編隊練功時要背很多水，早一點就丟
 	loadNoRegen = 120  // 伺服器在這個負重以上不會自然回血回魔
+	loadSlack   = 5    // 丟水時多丟這麼多，免得撿幾樣東西又太重
 	loadNoFight = 190  // 再重一點（197）就不能攻擊，值錢的也得丟
 	loadNoHit   = 197  // 伺服器在這個負重以上不讓人攻擊
 	titleLevel  = 40   // 這一級以上可以替自己設稱號
@@ -232,8 +233,13 @@ func (b *companion) canCarry() int32 {
 	if info == nil || info.Weight <= 0 {
 		return potionsFull
 	}
-	room := int64(loadNoRegen-1-int(b.load)) * int64(world.MaxWeight(int16(b.str), int16(b.con))) * 1000 / 242
-	return int32(max(room, 0) / int64(info.Weight))
+	return b.countIn(loadNoRegen-1-int(b.load), info.Weight)
+}
+
+// countIn 是這麼多負重（0～242）等於幾個重量是 weight 的道具。
+func (b *companion) countIn(load int, weight int32) int32 {
+	room := int64(max(load, 0)) * int64(world.MaxWeight(int16(b.str), int16(b.con))) * 1000 / 242
+	return int32(room / int64(max(weight, 1)))
 }
 
 // weightOf 是一疊道具的重量。
@@ -318,7 +324,7 @@ func (b *companion) surplus(it bagItem) int32 {
 		case power > 0 && b.potionsAbove(power) >= b.stockUpTo(): // 有夠多補得比較快的水，小瓶的只是佔重量
 			return max(it.count, 1)
 		case power > 0 && b.mp*2 < b.maxMP && b.potions() > stockFull: // 一整袋一百瓶會重到不回魔，丟到剛好能回魔就好
-			return min(it.count, 4, b.potions()-stockFull)
+			return min(it.count, b.countIn(int(b.load)-loadNoRegen+loadSlack, it.info.Weight), b.potions()-stockFull)
 		}
 	}
 	if it.info.ItemID == ivoryWaterID && b.load >= loadNoHit { // 剛打開整袋時差一點點太重
