@@ -11,24 +11,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// 每一件事剛好做一次；事情少時自己做，不用找別的核心。
-func TestInParallel(t *testing.T) {
-	for _, n := range []int{0, 1, 9, 10, 37, 1000} {
-		done := make([]int, n)
-		workers := inParallel(n, 10, func(worker, from, to int) {
-			for i := from; i < to; i++ {
-				done[i]++
-			}
-		})
-		if workers < 1 || workers > maxWorkers || workers > max(1, n/10) {
-			t.Errorf("%d 件事分給 %d 個核心", n, workers)
-		}
-		if i := slices.IndexFunc(done, func(times int) bool { return times != 1 }); i >= 0 {
-			t.Errorf("%d 件事裡，第 %d 件做了 %d 次", n, i, done[i])
-		}
-	}
-}
-
 // 沒事做的怪物可以跳過，但真的要做事的一隻都不能漏：跳過的怪物拿去跑 AI，也不會有任何改變。
 func TestRestingNpcsHaveNothingToDo(t *testing.T) {
 	ws := world.NewState()
@@ -79,7 +61,7 @@ func TestAwakeKeepsOrder(t *testing.T) {
 	ws := world.NewState()
 	sys := NewNpcAISystem(ws, &handler.Deps{World: ws, Scripting: scripting.NewEngine(zap.NewNop()), Log: zap.NewNop()})
 	var want []*world.NpcInfo
-	for i := range int32(4*awakeShare + 5) {
+	for i := range int32(4*sieveShare + 5) {
 		n := &world.NpcInfo{ID: 1 + i, Impl: "L1Monster", X: i, SpawnX: i, MapID: 4, SpawnMapID: 4}
 		if i%3 == 0 {
 			n.MoveTimer = 2
@@ -88,7 +70,7 @@ func TestAwakeKeepsOrder(t *testing.T) {
 		ws.AddNpc(n)
 	}
 	for range 2 { // 重複使用同一塊記憶體也要正確
-		if got := sys.awake(ws.NpcList()); !slices.Equal(got, want) {
+		if got := sys.awake.pick(ws.NpcList(), func(n *world.NpcInfo) bool { return !sys.resting(n) }); !slices.Equal(got, want) {
 			t.Fatalf("挑出 %d 隻，應該是 %d 隻而且順序一樣", len(got), len(want))
 		}
 	}

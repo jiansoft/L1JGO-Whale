@@ -37,17 +37,23 @@ type ChannelsOff struct {
 // PlayerInfo holds in-memory data for a player currently in-world.
 // Accessed only from the game loop goroutine — no locks needed.
 type PlayerInfo struct {
-	SessionID                 uint64
-	Session                   *net.Session
-	CharID                    int32 // DB ID, used as object ID in packets
+	// 找附近的人、廣播時每個人都要讀的欄位放在一起，剛好一條快取線（64 位元組），不要從中間插入別的欄位。
+	SessionID uint64
+	Session   *net.Session
+	CharID    int32 // DB ID, used as object ID in packets
+	X         int32
+	Y         int32
+	ShowID    int32
+	MapID     int16
+	Heading   int16
+	Level     int16
+	Sex       int16 // 0=male, 1=female
+	ClassID   int32 // GFX
+	Invisible bool  // true when under Invisibility
+	Dead      bool  // true when HP <= 0, waiting for restart
+	Known     *KnownEntities
+
 	Name                      string
-	X                         int32
-	Y                         int32
-	MapID                     int16
-	Heading                   int16
-	ClassID                   int32 // GFX
-	Sex                       int16 // 0=male, 1=female
-	Level                     int16
 	Lawful                    int32
 	Title                     string
 	ClanID                    int32
@@ -165,12 +171,10 @@ type PlayerInfo struct {
 	ResetOriginal ResetOriginal         // 重置前的狀態，中途斷線或存檔時寫入這組
 	ResetInitial  charcalc.InitialStats // 重新分配的初始能力，完成時套用
 
-	Dead             bool        // true when HP <= 0, waiting for restart
 	PendingResSkill  int32       // 待同意的復活技能 ID（61/75），0=無待復活
 	PendingResGres   bool        // 待確認的復活來自終極返生術技能，可找回經驗（Java: isGres）
 	PendingResCaster int32       // 施法者 CharID
 	TombEffectID     int32       // 死亡時生成的墓碑 GroundEffect ID（Java: pc.get_tomb）
-	Invisible        bool        // true when under Invisibility
 	Paralyzed        bool        // true when frozen/stunned/bound
 	Sleeped          bool        // true when under sleep effect
 	Silenced         bool        // 沉默狀態（沉默毒 / silence 技能）— 禁止施法
@@ -183,7 +187,6 @@ type PlayerInfo struct {
 	// 0 = 主世界（預設）；>=100 = 副本實例 ID（QuestWorldSystem 分配，從 100 起遞增）。
 	// AOI 過濾用：相同 ShowID 才互相可見（同 mapID 多副本實例隔離）。
 	// 注意 Java 用 -1 作 sentinel，Go 改用 0 因 Go 零初值=0、副本實例 ID 永遠 >= 100，0/-1 等價無歧義。
-	ShowID int32
 
 	// 火龍窟副本（MISS-P2-016）：威頓村 NPC 漢(46180) 發放「漢的袋子」(80001) 的下次可領 Unix 秒數。
 	// 24 小時冷卻；0 = 從未領過。值對應 Java 角色資料的「下次任務道具可領時間」。
@@ -294,7 +297,6 @@ type PlayerInfo struct {
 	CurseTicksLeft int // 詛咒剩餘 ticks（延遲:25, 麻痺:20）
 
 	// AOI 可見性追蹤（VisibilitySystem 使用）
-	Known *KnownEntities
 
 	// GM 的顯示開關（.findinvis、.hpbar、.showtrap），由 VisibilitySystem 套用到畫面，不存檔
 	FindInvis bool // 看得到隱身的玩家
@@ -874,38 +876,24 @@ func (s *State) GetNearbyPlayers(x, y int32, mapID int16, excludeSession uint64)
 // 用於副本系統（MISS-P0-003）：相同 ShowID 才互相可見。
 // viewerShowID=0 代表主世界視角，只看得到 ShowID=0 的玩家；副本內視角同理只看自己副本。
 func (s *State) GetNearbyPlayersInShow(x, y int32, mapID int16, excludeSession uint64, viewerShowID int32) []*PlayerInfo {
-	if len(s.bySession) == 0 || s.aoi.CountOnMap(mapID) == 0 {
-		return nil
-	}
-	s.aoiBuf = s.aoi.AppendNear(s.aoiBuf[:0], x, y, mapID, ViewRange)
-	if len(s.aoiBuf) == 0 {
-		return nil
-	}
-	result := make([]*PlayerInfo, 0, len(s.aoiBuf))
-	for _, p := range s.aoiBuf {
-		if p.SessionID == excludeSession {
-			continue
+	var result []*PlayerInfo
+	s.EachNearbyInShow(x, y, mapID, excludeSession, viewerShowID, func(p *PlayerInfo) {
+		if result == nil {
+			result = make([]*PlayerInfo, 0, len(s.aoiBuf))
 		}
-		if p.ShowID != viewerShowID {
-			continue
-		}
-		dx := p.X - x
-		dy := p.Y - y
-		if dx < 0 {
-			dx = -dx
-		}
-		if dy < 0 {
-			dy = -dy
-		}
-		dist := dx
-		if dy > dist {
-			dist = dy
-		}
-		if dist <= 20 {
-			result = append(result, p)
-		}
-	}
+		result = append(result, p)
+	})
 	return result
+}
+
+// EachNearbyInShow 對畫面內每一個同副本的玩家呼叫 fn，不用另外配置名單；fn 裡不可以再找附近的玩家。
+func (s *State) EachNearbyInShow(x, y int32, mapID int16, exclude uint64, showID int32, fn func(*PlayerInfo)) {
+	s.aoiBuf = s.aoi.AppendNear(s.aoiBuf[:0], x, y, mapID, ViewRange)
+	for _, p := range s.aoiBuf {
+		if p.SessionID != exclude && p.ShowID == showID && inView(p.X, p.Y, x, y) {
+			fn(p)
+		}
+	}
 }
 
 // GetNearbyPlayersInShowRange 同 GetNearbyPlayersInShow，但使用指定 Chebyshev 半徑。

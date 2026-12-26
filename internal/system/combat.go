@@ -417,7 +417,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 			player.X, player.Y, npc.X, npc.Y)
 		nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, sessID, npc.ShowID)
 		handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(player.CharID, npc.ID, 0, player.Heading, gfx,
-				player.X, player.Y, npc.X, npc.Y))
+			player.X, player.Y, npc.X, npc.Y))
 		return nil
 	}
 
@@ -470,7 +470,7 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 	// 廣播遠程攻擊動畫（含箭矢投射物）
 	gfx := handler.ArrowGfx(player, arrow)
 	handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(player.CharID, npc.ID, damage, player.Heading, gfx,
-			player.X, player.Y, npc.X, npc.Y))
+		player.X, player.Y, npc.X, npc.Y))
 
 	// 浮動傷害數字（遠程攻擊）
 	if player.AttackView {

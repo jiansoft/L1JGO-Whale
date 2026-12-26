@@ -1,6 +1,7 @@
 package world
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
@@ -100,5 +101,27 @@ func TestBraveNpcIsFaster(t *testing.T) {
 	brave := NewNpc(tmpl, 1, 1, 4, 0, nil)
 	if normal.AtkSpeed != 1000 || brave.AtkSpeed != 750 || brave.MoveSpeed != 600 {
 		t.Errorf("一般 %d，二段加速 %d／%d", normal.AtkSpeed, brave.AtkSpeed, brave.MoveSpeed)
+	}
+}
+
+// 不需要 TickRegen 的怪物，呼叫了也不會有任何改變；需要的不可以漏掉。
+func TestRegenerating(t *testing.T) {
+	regen := NpcRegen{Amount: 3, Interval: 5}
+	for _, tt := range []struct {
+		name string
+		npc  NpcInfo
+		want bool
+	}{
+		{"全滿", NpcInfo{HP: 50, MaxHP: 50, MP: 9, MaxMP: 9, HPRegen: regen, MPRegen: regen}, false},
+		{"沒有血也沒有魔力的商人", NpcInfo{}, false},
+		{"血沒滿", NpcInfo{HP: 49, MaxHP: 50, HPRegen: regen}, true},
+		{"魔力沒滿", NpcInfo{HP: 50, MaxHP: 50, MP: 1, MaxMP: 9, MPRegen: regen}, true},
+		{"剛補滿，計時還沒歸零", NpcInfo{HP: 50, MaxHP: 50, HPRegen: NpcRegen{Amount: 3, Interval: 5, wait: 2}}, true},
+	} {
+		after := tt.npc
+		after.TickRegen()
+		if got, changed := tt.npc.Regenerating(), !reflect.DeepEqual(after, tt.npc); got != tt.want || changed != tt.want {
+			t.Errorf("%s：需要計時=%v、有改變=%v，應該都是 %v", tt.name, got, changed, tt.want)
+		}
 	}
 }

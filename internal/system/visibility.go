@@ -1,13 +1,12 @@
 package system
 
 import (
-	"runtime"
 	"slices"
-	"sync"
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/parallel"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -15,9 +14,7 @@ const (
 	// visibilityTurns 是每個玩家隔幾個 tick 更新一次畫面。
 	// 每個 tick 只更新其中一份人，才不會全部擠在同一圈。
 	visibilityTurns = 2
-	// visibilityWorkers 是最多同時用幾個 goroutine 更新畫面。
-	visibilityWorkers = 8
-	// visibilityShare 是一個 goroutine 至少更新幾個人；人少時分開做反而比較慢。
+	// visibilityShare 是一份更新幾個人；人少時分開做反而比較慢。
 	visibilityShare = 32
 	// visibilitySkip 是對照上次的順序時，最多往後找幾個人。
 	visibilitySkip = 8
@@ -58,7 +55,7 @@ type encounter struct {
 
 func NewVisibilitySystem(ws *world.State, deps *handler.Deps) *VisibilitySystem {
 	s := &VisibilitySystem{world: ws, deps: deps}
-	for range min(runtime.GOMAXPROCS(0), visibilityWorkers) {
+	for range parallel.MaxWorkers {
 		s.sights = append(s.sights, &sight{world: ws, still: map[int32]struct{}{}})
 	}
 	return s
@@ -80,23 +77,13 @@ func (s *VisibilitySystem) Update(_ time.Duration) {
 
 // refresh 更新這些玩家的畫面。
 func (s *VisibilitySystem) refresh(players ...*world.PlayerInfo) {
-	workers := max(1, min(len(s.sights), len(players)/visibilityShare))
-	var wg sync.WaitGroup
-	for i, eye := range s.sights[:workers] {
-		look := func() {
-			for k := i; k < len(players); k += workers {
-				eye.refresh(players[k])
-			}
+	parallel.Do(len(players), visibilityShare, func(worker, _, from, to int) {
+		for _, p := range players[from:to] {
+			s.sights[worker].refresh(p)
 		}
-		if i == workers-1 { // 最後一份自己做
-			look()
-		} else {
-			wg.Go(look)
-		}
-	}
-	wg.Wait()
+	})
 
-	for _, eye := range s.sights[:workers] {
+	for _, eye := range s.sights {
 		for _, e := range eye.lurked {
 			s.approachHiddenNpc(e.player, e.npc)
 		}

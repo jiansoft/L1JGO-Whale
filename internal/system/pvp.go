@@ -175,7 +175,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 			attacker.X, attacker.Y, target.X, target.Y)
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
 		handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
-				attacker.X, attacker.Y, target.X, target.Y))
+			attacker.X, attacker.Y, target.X, target.Y))
 		return
 	}
 
@@ -185,7 +185,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 			attacker.X, attacker.Y, target.X, target.Y)
 		nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
 		handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(attacker.CharID, target.CharID, 0, attacker.Heading, gfx,
-				attacker.X, attacker.Y, target.X, target.Y))
+			attacker.X, attacker.Y, target.X, target.Y))
 		return
 	}
 
@@ -222,7 +222,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 		attacker.X, attacker.Y, target.X, target.Y)
 	nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, attacker.SessionID, target.ShowID)
 	handler.BroadcastToPlayers(nearby, handler.BuildArrowAttackPacket(attacker.CharID, target.CharID, damage, attacker.Heading, gfx,
-			attacker.X, attacker.Y, target.X, target.Y))
+		attacker.X, attacker.Y, target.X, target.Y))
 
 	// 浮動傷害數字（PvP 遠程）
 	if attacker.AttackView {

@@ -8,6 +8,7 @@ import (
 	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/itemflow"
 	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/parallel"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -82,8 +83,8 @@ type ItemFlowSystem struct {
 	changed []bool              // 對應 players，背包有沒有變動
 }
 
-// itemFlowShare 是一個核心至少比對幾個人的背包。
-const itemFlowShare = 128
+// itemFlowShare 是一份比對幾個人的背包。
+const itemFlowShare = 256
 
 func NewItemFlowSystem(flow *itemflow.Recorder, ws *world.State) *ItemFlowSystem {
 	return &ItemFlowSystem{flow: flow, world: ws}
@@ -95,7 +96,7 @@ func (s *ItemFlowSystem) Update(_ time.Duration) {
 	// 幾乎所有人的背包都沒變，分給幾個核心找出有變的，再一個一個記錄
 	s.world.AllPlayers(func(p *world.PlayerInfo) { s.players = append(s.players, p) })
 	s.changed = slices.Grow(s.changed[:0], len(s.players))[:len(s.players)]
-	inParallel(len(s.players), itemFlowShare, func(_, from, to int) {
+	parallel.Do(len(s.players), itemFlowShare, func(_, _, from, to int) {
 		for i := from; i < to; i++ {
 			s.changed[i] = s.flow.Changed(s.players[i])
 		}

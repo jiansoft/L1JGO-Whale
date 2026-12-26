@@ -1005,8 +1005,7 @@ func BroadcastToVisiblePlayers(ws *world.State, x, y int32, mapID int16, exclude
 	if ws == nil {
 		return
 	}
-	nearby := ws.GetNearbyPlayersInShow(x, y, mapID, excludeSession, showID)
-	BroadcastToPlayers(nearby, data)
+	ws.EachNearbyInShow(x, y, mapID, excludeSession, showID, func(viewer *world.PlayerInfo) { viewer.Session.Send(data) })
 }
 
 // lightItemRange 照明道具的光源半徑（Java L1Item.getLightRange）：燈 11、燈籠與魔法燈籠 14、蠟燭 8，其他 0。

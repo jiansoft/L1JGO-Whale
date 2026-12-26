@@ -1,9 +1,10 @@
 package net
 
 import (
-	"runtime"
 	"sync"
 	"time"
+
+	"github.com/l1jgo/server/internal/parallel"
 )
 
 // readyList 是等主迴圈處理的連線：收到封包或已經斷線。幾千條連線裡，每次輪詢只有幾條有事，不用全部看一遍。
@@ -72,8 +73,8 @@ func (ss *SessionStore) ForEach(fn func(*Session)) {
 	}
 }
 
-// flushShare 是每一份至少幾條連線；連線不多時一個人送就好。
-const flushShare = 200
+// flushShare 是每一份幾條連線；連線不多時一個人送就好。
+const flushShare = 100
 
 // FlushAll 送出每條連線暫存的封包。連線很多時分給幾個核心一起做，每條連線互不相干；全部送完才回傳。
 func (ss *SessionStore) FlushAll() {
@@ -83,18 +84,11 @@ func (ss *SessionStore) FlushAll() {
 			ss.due = append(ss.due, s)
 		}
 	}
-	workers := max(1, min(runtime.GOMAXPROCS(0), len(ss.due)/flushShare))
-	flush := func(from int) {
-		for i := from; i < len(ss.due); i += workers {
-			ss.due[i].FlushOutput()
+	parallel.Do(len(ss.due), flushShare, func(_, _, from, to int) {
+		for _, s := range ss.due[from:to] {
+			s.FlushOutput()
 		}
-	}
-	var wg sync.WaitGroup
-	for i := 1; i < workers; i++ {
-		wg.Go(func() { flush(i) })
-	}
-	flush(0)
-	wg.Wait()
+	})
 	clear(ss.due) // 不要留著已經離線的人
 	ss.due = ss.due[:0]
 }

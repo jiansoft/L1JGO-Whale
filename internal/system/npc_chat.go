@@ -15,6 +15,7 @@ import (
 type NpcChatSystem struct {
 	world *world.State
 	deps  *handler.Deps
+	busy  sieve
 }
 
 func NewNpcChatSystem(ws *world.State, deps *handler.Deps) *NpcChatSystem {
@@ -81,7 +82,8 @@ func (s *NpcChatSystem) Update(_ time.Duration) {
 	if s.deps.NpcChats == nil {
 		return
 	}
-	for _, npc := range s.world.NpcList() {
+	talks := func(npc *world.NpcInfo) bool { return npc.ChatActive || !npc.Dead && !npc.ChatAppearStarted }
+	for _, npc := range s.busy.pick(s.world.NpcList(), talks) {
 		// 自動啟動出現聊天 — 活著且尚未啟動聊天計時器的 NPC
 		if !npc.Dead && !npc.ChatActive && !npc.ChatAppearStarted {
 			npc.ChatAppearStarted = true
