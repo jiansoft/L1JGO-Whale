@@ -30,14 +30,14 @@ var camps = []camp{
 	{place: place{4, point{34055, 32285}}, from: 22, room: 20, tutors: 8},                     // 歐瑞：經驗最多，但地方小，也比較容易倒下
 	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 6},                     // 威頓：20 級以上的隊伍比在銀騎士村快四成
 	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 30},                        // 奇岩：八十人左右怪就不夠分
-	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 300},    // 說話之島：新手區太擠時先來這裡。擠到兩千多人時，經驗只有大陸的一半，倒下也多一倍
-	{place: place{4, point{32610, 32762}}, from: leaveLevel, to: tutorBelow - 1, room: 100},   // 古魯丁：從島上付 50 元過來；在商店與回家卷軸送到的地方中間
+	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 130},    // 說話之島：新手區太擠時先來這裡。八百隻以上時，再多人來總共還是只拿得到那麼多經驗
+	{place: place{4, point{32610, 32762}}, from: leaveLevel, to: tutorBelow - 1, room: 160},   // 古魯丁：從島上付 50 元過來；低等的怪物最多，主動打人的最少；在商店與回家卷軸送到的地方中間
 	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 60},             // 風木：會主動打人的比較多，低等的怪物比較少
 	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},               // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
 	{place: place{cavernMap, point{32571, 32676}}, from: strongFrom, room: 150},               // 大洞穴：怪物最多，重生也快，但沒有商店
 	{place: place{fortressMap, point{33050, 32894}}, from: strongFrom, room: 70, harsh: true}, // 狄亞得要塞：從大洞穴走進去；大家都擠在大洞穴時，到處都有人看著，怪物不會重生
-	{place: rally, from: leaveLevel, to: sailLevel - 1, room: 100},                            // 銀騎士村的新手：低等的怪物是大陸各村莊最多的
-	{place: place{4, point{33062, 32780}}, from: 8, to: sailLevel - 1, room: 60},              // 肯特的新手
+	{place: rally, from: leaveLevel, to: sailLevel - 1, room: 120},                            // 銀騎士村的新手
+	{place: place{4, point{33062, 32780}}, from: leaveLevel, to: sailLevel - 1, room: 100},    // 肯特的新手
 }
 
 // 很強的人練功的地方。他們留在大陸只會搶走別人的怪物，自己也拿不到多少經驗。
@@ -296,17 +296,21 @@ func (c *crew) lives(name string) bool {
 
 // 隱藏之谷適合多少人一起練功。玩家看得到的地方不會重生怪物，兩三百人時整個山谷都被看住，每個人十分鐘打不到一隻。
 const (
-	valleyRoom = 40  // 地面：7 級以下
+	valleyRoom = 40  // 地面：7 級以下。四十隻以上時，再多人來總共還是只拿得到那麼多經驗
+	valleyMost = 100 // 到處都很擠時，地面最多留幾個：每個人分到的仍比外面多
 	caveRoom   = 100 // 地監：8 到 12 級，包括在地面補水的。擠到五十幾人時經驗仍比外面多五成，也很少倒下
 	cavePasses = 3   // 要幾張卷軸才從外面回來：進谷、離開地監、留給修練場管理員
 	caveWater  = 30  // 要帶幾瓶水才從外面回來；太早喝完就得出來，卷軸不夠再進去一次
 )
 
+// valley 是人這麼多時，隱藏之谷的地面留幾個人。
+func (n crush) valley() int { return min(int(valleyRoom*n.young), valleyMost) }
+
 // inValley 判斷是不是在隱藏之谷或它的地監。
 func inValley(mapID int16) bool { return mapID == beginnerMap || mapID == valleyCave }
 
 // wean 決定 name 該不該離開隱藏之谷去別的地方編隊。地面太擠時，5 級以上的由等級高的先走；
-// 地監滿了或卷軸不夠時也走。已經離開的，9 級以後地監有空位就回來。
+// 地監滿了或卷軸不夠時也走。已經離開的，地面或地監有空位、卷軸也夠時就回來。
 func (c *crew) wean(name string, now time.Time) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -315,9 +319,9 @@ func (c *crew) wean(name string, now time.Time) bool {
 		return c.weaned[name]
 	}
 	deep, all := me.level >= caveLevel, c.count(now)
-	there := all.ground
+	there, room := &all.ground, all.crush.valley()
 	if deep {
-		there = all.cave
+		there, room = &all.cave, caveRoom
 	}
 	i, counted := there.rank[name]
 	nests := c.nests(name, me, now)
@@ -325,12 +329,17 @@ func (c *crew) wean(name string, now time.Time) bool {
 		return c.weaned[name]
 	}
 	passes := me.stock[valleyScrollID]
-	leaves := i < there.size-valleyRoom
+	leaves := i < there.size-room
 	switch {
-	case !nests:
-		leaves = me.level <= caveLevel || there.size >= caveRoom || passes < cavePasses || me.water < caveWater
+	case !nests && deep:
+		leaves = me.level <= caveLevel || there.size >= room || passes < cavePasses || me.water < caveWater
+	case !nests: // 去地監還要 cavePasses 張，多的才拿來回地面
+		leaves = there.size >= room || passes <= cavePasses || me.water < caveWater
 	case deep:
-		leaves = i >= caveRoom || me.mapID == beginnerMap && passes < caveScrolls && me.level < tutorBelow-1
+		leaves = i >= room || me.mapID == beginnerMap && passes < caveScrolls && me.level < tutorBelow-1
+	}
+	if !nests && !leaves { // 同一秒決定的人才不會全部跑回來
+		there.size++
 	}
 	if c.weaned == nil {
 		c.weaned = map[string]bool{}
