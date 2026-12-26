@@ -80,10 +80,10 @@ type handbook struct {
 	merchants []merchant
 	wares     []ware // 走得到的商人賣的裝備與技能書
 	holds     []*stronghold
-	bulwarks  map[place]*bulwark   // 城門的位置 → 城門
-	seams     map[place][]*bulwark // 城門兩邊的格子 → 城門
-	cracks    map[place]bool       // 城堡裡只有一格寬的縫
-	crownGfx  uint16               // 皇冠的外型
+	bulwarks  map[place]*bulwark             // 城門的位置 → 城門
+	seams     map[int16]map[point][]*bulwark // 地圖 → 城門兩邊的格子 → 城門；找路時每一格都要查，先分地圖比較快
+	cracks    map[int16]map[point]bool       // 地圖 → 城堡裡只有一格寬的縫
+	crownGfx  uint16                         // 皇冠的外型
 	grounds   []ground
 	spots     []spot
 	spotAt    map[place]int // 一區的左上角 → 在 spots 的位置
