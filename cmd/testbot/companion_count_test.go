@@ -72,6 +72,43 @@ func TestCrowdLeavesValleyByCount(t *testing.T) {
 	}
 }
 
+// 外面到處都很擠時，隱藏之谷可以多留一些人；有空位就讓卷軸夠多的回來，剛好補滿，不會一下子全跑回來。
+func TestCrowdRefillsValley(t *testing.T) {
+	now := time.Now()
+	c := crowd(60, now) // 30 個在隱藏之谷
+	passes := func(n int32) map[int32]int32 { return map[int32]int32{valleyScrollID: n} }
+	for i := range 2000 {
+		name := fmt.Sprintf("島民%04d", i)
+		c.members[name] = &companion{}
+		c.posts[name] = post{mapID: camps[islandCamp].mapID, at: camps[islandCamp].at, level: 6, hp: 100, when: now, water: caveWater, stock: passes(cavePasses + int32(i%2))}
+	}
+	room := c.crowding().valley()
+	if room != valleyMost {
+		t.Fatalf("兩千個新手時地面留 %d 人，應該是 %d 人", room, valleyMost)
+	}
+	back := func(now time.Time) (n int) {
+		for i := range 2000 {
+			name := fmt.Sprintf("島民%04d", i)
+			if c.wean(name, now) {
+				continue
+			}
+			if n++; i%2 == 0 {
+				t.Fatal("剩下的卷軸要留著進地監，不要用掉")
+			}
+		}
+		return n
+	}
+	if n := back(now); n != room-30 {
+		t.Errorf("地面有 %d 個空位，卻回來 %d 個", room-30, n)
+	}
+	if n := back(now.Add(countFor)); n != room-30 {
+		t.Errorf("還在路上的不變，也不再多叫人，卻變成 %d 個", n)
+	}
+	if few := crowd(60, now); few.crowding().valley() != valleyRoom {
+		t.Error("人少時不用多留")
+	}
+}
+
 // 統計之後才跟了別人的，不能再當隊長。
 func TestCrowdSkipsNewFollowers(t *testing.T) {
 	now := time.Now()
