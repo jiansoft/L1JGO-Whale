@@ -734,20 +734,10 @@ type CastleManager interface {
 	HandleCrownClick(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo)
 	// CanDamageTower 檢查是否可以攻擊守護塔（必須在攻城戰中且宣戰方）。
 	CanDamageTower(player *world.PlayerInfo, npc *world.NpcInfo) bool
-	// CanDamageCatapult 檢查是否可以攻擊投石車（必須在攻城戰中且宣戰方）。
-	CanDamageCatapult(player *world.PlayerInfo, npc *world.NpcInfo) bool
 	// SpawnWarFlags 攻城戰開始時生成戰爭旗。
 	SpawnWarFlags(castleID int32)
 	// ClearWarFlags 攻城戰結束時清除戰爭旗。
 	ClearWarFlags(castleID int32)
-	// SpawnCatapults 生成城堡投石車。
-	SpawnCatapults(castleID int32)
-	// ClearCatapults 清除城堡投石車。
-	ClearCatapults(castleID int32)
-	// HandleCatapultAction 投石車砲彈發射。
-	HandleCatapultAction(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, action string)
-	// IsCatapultAttacker 判斷投石車是否為攻擊方。
-	IsCatapultAttacker(npcID int32) bool
 }
 
 // CastleInfo 城堡運行時狀態。

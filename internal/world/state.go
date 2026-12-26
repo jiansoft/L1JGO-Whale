@@ -288,9 +288,6 @@ type PlayerInfo struct {
 	PoisonParalysisTicks   int    // 麻痺毒延遲後的麻痺持續 ticks；0 表示使用 Java 一般預設 80 ticks
 	PoisonAttacker         uint64 // 施毒者 SessionID（傷害毒歸屬用）
 
-	// 投石車沉默砲彈到期時間（Unix 秒，0=無效）
-	CatapultSilenceEnd int64
-
 	// --- 詛咒麻痺系統（Java L1CurseParalysis，與毒系統獨立）---
 	// CurseType: 0=無, 1=詛咒延遲中, 2=詛咒已麻痺
 	CurseType      byte

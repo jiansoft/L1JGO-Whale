@@ -216,10 +216,6 @@ type NpcInfo struct {
 	ChatFirstAttack   bool // 是否已觸發過首次被攻擊聊天
 	ChatAppearStarted bool // 是否已嘗試過出現聊天（防重複啟動）
 
-	// 投石車砲彈冷卻（Java: L1CatapultInstance）
-	ShellDamageTime  int64 // 上次普通砲彈發射 Unix 秒
-	ShellSilenceTime int64 // 上次沉默砲彈發射 Unix 秒
-
 	// 怪物群體系統（Java: L1MobGroupInfo）
 	GroupInfo *MobGroupInfo // 所屬群體資訊（nil=不屬於任何群體）
 	IsMinion  bool          // true=隊員（不獨立重生）

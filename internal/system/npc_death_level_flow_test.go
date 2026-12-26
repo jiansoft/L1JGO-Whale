@@ -14,14 +14,14 @@ func (castleAtWar) IsWarNow(int32) bool { return true }
 
 func (castleAtWar) CanDamageTower(*world.PlayerInfo, *world.NpcInfo) bool { return true }
 
-// 塔與投石車死亡不給經驗也不重生；群體隊長死亡時依設定解散或讓下一隻接任。
+// 塔死亡不給經驗也不重生；群體隊長死亡時依設定解散或讓下一隻接任。
 func TestSpecialNpcDeaths(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
 	w.inField(t, p)
 	nearby := []*world.PlayerInfo{p}
 	w.deps.Castle = &castleAtWar{CastleManager: w.deps.Castle}
-	for _, impl := range []string{"L1Tower", "L1Catapult"} {
+	for _, impl := range []string{"L1Tower"} {
 		n := w.npc(t, 45005, p.X+1, p.Y)
 		n.Impl, n.Exp = impl, 1000
 		exp := p.Exp

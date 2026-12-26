@@ -1,6 +1,6 @@
 package system
 
-// 宣戰、攻城戰排程、王冠佔領、投石車的流程測試。
+// 宣戰、攻城戰排程、王冠佔領的流程測試。
 
 import (
 	"os"
@@ -243,74 +243,6 @@ func TestSiegeScheduleCrownAndTransfer(t *testing.T) {
 	}
 	if got := total(s.attacker, world.AdenaItemID); got != 7 || len(s.attacker.Inv.Items) <= before {
 		t.Fatalf("城主成員應收到攻城戰禮物，金幣=%d", got)
-	}
-}
-
-func TestCatapults(t *testing.T) {
-	s := newSiege(t)
-	s.castle.SpawnCatapults(1)
-	var attack, defence *world.NpcInfo
-	for _, x := range s.deps.World.NpcList() {
-		switch x.NpcID {
-		case 90327:
-			attack = x
-		case 90329:
-			defence = x
-		}
-	}
-	if attack == nil || defence == nil {
-		t.Fatal("應生成投石車")
-	}
-
-	if s.castle.CanDamageCatapult(s.attacker, defence) {
-		t.Fatal("非攻城戰期間不可攻擊投石車")
-	}
-	s.info.IsWar = true
-	if s.castle.CanDamageCatapult(s.attacker, defence) {
-		t.Fatal("未宣戰不可攻擊投石車")
-	}
-	s.war.DeclareWar(s.attacker.Session, s.attacker, s.blue.ClanName)
-	if !s.castle.CanDamageCatapult(s.attacker, defence) || s.castle.CanDamageCatapult(s.attacker, attack) {
-		t.Fatal("攻方只能打守方投石車")
-	}
-	if !s.castle.CanDamageCatapult(s.keeper, attack) || s.castle.CanDamageCatapult(s.keeper, defence) {
-		t.Fatal("守方只能打攻方投石車")
-	}
-
-	// 沒有炸彈不能發射
-	s.attacker.X, s.attacker.Y = 33108, 32770
-	s.attacker.HP, s.attacker.MaxHP = 1000, 1000
-	s.castle.HandleCatapultAction(s.attacker.Session, s.attacker, attack, "0-1")
-	if attack.ShellDamageTime != 0 {
-		t.Fatal("沒有炸彈不應發射")
-	}
-	give(t, s.deps, s.attacker, 82500, 2)
-	s.castle.HandleCatapultAction(s.attacker.Session, s.attacker, attack, "0-1")
-	s.castle.HandleCatapultAction(s.attacker.Session, s.attacker, attack, "0-1") // 冷卻中
-	if total(s.attacker, 82500) != 1 {
-		t.Fatalf("冷卻中不應再耗彈，剩 %d", total(s.attacker, 82500))
-	}
-	attack.ShellDamageTime, attack.ShellSilenceTime = 0, 0
-	s.castle.HandleCatapultAction(s.attacker.Session, s.attacker, attack, "1-11")
-	if total(s.attacker, 82500) != 0 {
-		t.Fatal("炸彈應用完")
-	}
-	s.castle.applyCatapultDamage(s.attacker, attack)
-	if s.attacker.HP != 1000-300 && s.attacker.HP != 1000-600 {
-		t.Fatalf("砲彈傷害錯誤 HP=%d", s.attacker.HP)
-	}
-	s.attacker.HP = 100
-	s.castle.applyCatapultDamage(s.attacker, attack)
-	if !s.attacker.Dead {
-		t.Fatal("血量不足應死亡")
-	}
-	s.castle.applyCatapultSilence(s.keeper)
-	if !s.keeper.Silenced {
-		t.Fatal("沉默砲彈應造成沉默")
-	}
-	s.castle.ClearCatapults(1)
-	if s.countNpc(90327) != 0 {
-		t.Fatal("投石車應清除")
 	}
 }
 

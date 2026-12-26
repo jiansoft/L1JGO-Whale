@@ -23,14 +23,6 @@ type CastlePoint struct {
 	Map int16 `yaml:"map"`
 }
 
-// CatapultSpawn 投石車生成點。
-type CatapultSpawn struct {
-	X    int32  `yaml:"x"`
-	Y    int32  `yaml:"y"`
-	Map  int16  `yaml:"map"`
-	Side string `yaml:"side"` // "attack" 或 "defence"
-}
-
 // SubTower 副塔位置（亞丁城專用）。
 type SubTower struct {
 	X    int32  `yaml:"x"`
@@ -41,15 +33,14 @@ type SubTower struct {
 
 // CastleConfig 單座城堡的靜態地理配置。
 type CastleConfig struct {
-	ID          int32           `yaml:"id"`
-	Name        string          `yaml:"name"`
-	WarArea     CastleArea      `yaml:"war_area"`
-	Tower       CastlePoint     `yaml:"tower"`
-	InnerMap    int16           `yaml:"inner_map"`
-	GetbackTown int32           `yaml:"getback_town"`
-	Getback     []CastlePoint   `yaml:"getback"`
-	Catapults   []CatapultSpawn `yaml:"catapults"`
-	SubTowers   []SubTower      `yaml:"sub_towers"`
+	ID          int32         `yaml:"id"`
+	Name        string        `yaml:"name"`
+	WarArea     CastleArea    `yaml:"war_area"`
+	Tower       CastlePoint   `yaml:"tower"`
+	InnerMap    int16         `yaml:"inner_map"`
+	GetbackTown int32         `yaml:"getback_town"`
+	Getback     []CastlePoint `yaml:"getback"`
+	SubTowers   []SubTower    `yaml:"sub_towers"`
 }
 
 // CastleTable 城堡靜態資料索引表。

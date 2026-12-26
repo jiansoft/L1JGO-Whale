@@ -36,9 +36,8 @@ func contains(packets [][]byte, opcode byte, part []byte) bool {
 
 func le32(v int32) []byte { return binary.LittleEndian.AppendUint32(nil, uint32(v)) }
 
-func TestSummonAndCatapultActions(t *testing.T) {
+func TestSummonActions(t *testing.T) {
 	deps := newServerDeps(t)
-	deps.Castles = must[*data.CastleTable](t)(data.LoadCastleTable("../../data/yaml/castles.yaml"))
 	p, sess := newPlayer(t, deps, 1, "甲")
 	p.Level = 60
 	_, other := newPlayer(t, deps, 2, "乙")
@@ -69,44 +68,6 @@ func TestSummonAndCatapultActions(t *testing.T) {
 	act(sum.ID, "dismiss")
 	if deps.World.GetSummon(sum.ID) != nil {
 		t.Error("dismiss 後召喚獸應消失")
-	}
-
-	// 投石車：非戰時、非君主、陣營不符都要擋下
-	castle := deps.Castle.GetCastle(1)
-	if castle == nil {
-		t.Fatal("沒有城堡 1")
-	}
-	var cx, cy int32
-	var cmap int16
-	found := false
-	for m := int16(0); m < 100 && !found; m++ {
-		for x := int32(32600); x < 34300 && !found; x += 5 {
-			for y := int32(32200); y < 33500 && !found; y += 5 {
-				if deps.Castles.GetCastleIDByArea(x, y, m) == 1 {
-					cx, cy, cmap, found = x, y, m, true
-				}
-			}
-		}
-	}
-	if !found {
-		t.Fatal("找不到城堡 1 的戰區")
-	}
-	deps.World.UpdatePosition(p.SessionID, cx, cy, cmap, 0)
-	for _, npcID := range []int32{90327, 90329} {
-		n := addNpc(t, deps, npcID, cx+1, cy)
-		n.MapID = cmap
-		castle.IsWar, castle.OwnerClanID, p.ClanID, p.ClanRank = false, 0, 7, 0
-		act(n.ID, "")
-		castle.IsWar = true
-		act(n.ID, "") // 非君主
-		p.ClanRank = world.ClanRankPrince
-		for _, owner := range []int32{0, 7, 8} {
-			castle.OwnerClanID = owner
-			for _, action := range []string{"", "0", "0-1", "1-1", "9-9"} {
-				act(n.ID, action)
-			}
-		}
-		deps.World.RemoveNpc(n.ID)
 	}
 }
 

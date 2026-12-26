@@ -793,12 +793,6 @@ func run() (runErr error) {
 	// 城堡管理系統（直接呼叫，非 Phase 系統）
 	castleSys := system.NewCastleSystem(deps)
 	deps.Castle = castleSys
-	// 啟動時生成所有城堡的投石車（Java: ServerWarExecutor 啟動後生成）
-	for _, c := range castleTable.All() {
-		if len(c.Catapults) > 0 {
-			castleSys.SpawnCatapults(c.ID)
-		}
-	}
 	// 戰爭系統：宣戰等由封包直接呼叫；每 tick 檢查模擬戰 240 分鐘到期
 	warSys := system.NewWarSystem(deps)
 	deps.War = warSys

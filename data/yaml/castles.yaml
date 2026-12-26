@@ -4,7 +4,6 @@
 # inner_map: 內城地圖 ID（0=無）
 # getback_town: 開戰與換城主時，城裡其他人被請去的村莊（town_list.yaml 的編號）
 # getback: 不去村莊時的落點，隨機挑一個（l1j-tw L1CastleLocation.getGetBackLoc）
-# catapults: 投石車位置列表（side: attack=攻擊方, defence=防守方）
 # sub_towers: 副塔位置（僅亞丁城有）
 castles:
   - id: 1
@@ -13,11 +12,6 @@ castles:
     tower: { x: 33139, y: 32768, map: 4 }
     inner_map: 15
     getback_town: 6 # 肯特村莊
-    catapults:
-      - { x: 33093, y: 32780, map: 4, side: attack }
-      - { x: 33093, y: 32755, map: 4, side: attack }
-      - { x: 33130, y: 32779, map: 4, side: defence }
-      - { x: 33130, y: 32748, map: 4, side: defence }
 
   - id: 2
     name: 妖魔
@@ -25,10 +19,6 @@ castles:
     tower: { x: 32798, y: 32291, map: 4 }
     inner_map: 260
     getback_town: 4 # 燃柳村莊
-    catapults:
-      - { x: 32778, y: 32331, map: 4, side: attack }
-      - { x: 32804, y: 32331, map: 4, side: attack }
-      - { x: 32798, y: 32298, map: 4, side: defence }
 
   - id: 3
     name: 風木
@@ -36,7 +26,6 @@ castles:
     tower: { x: 32623, y: 33379, map: 4 }
     inner_map: 29
     getback_town: 5 # 風木村莊
-    catapults: []
 
   - id: 4
     name: 奇巖
@@ -44,11 +33,6 @@ castles:
     tower: { x: 33631, y: 32678, map: 4 }
     inner_map: 52
     getback_town: 7 # 奇岩村莊
-    catapults:
-      - { x: 33642, y: 32748, map: 4, side: attack }
-      - { x: 33619, y: 32748, map: 4, side: attack }
-      - { x: 33652, y: 32715, map: 4, side: defence }
-      - { x: 33621, y: 32715, map: 4, side: defence }
 
   - id: 5
     name: 海音
@@ -56,7 +40,6 @@ castles:
     tower: { x: 33524, y: 33396, map: 4 }
     inner_map: 64
     getback_town: 8 # 海音村莊
-    catapults: []
 
   - id: 6
     name: 侏儒
@@ -64,7 +47,6 @@ castles:
     tower: { x: 32828, y: 32818, map: 66 }
     inner_map: 0
     getback_town: 9 # 威頓村莊
-    catapults: []
 
   - id: 7
     name: 亞丁
@@ -80,7 +62,6 @@ castles:
       - { x: 33959, y: 33156, map: 4 }
       - { x: 33992, y: 33120, map: 4 }
       - { x: 34047, y: 33156, map: 4 }
-    catapults: []
     sub_towers:
       - { x: 34057, y: 33291, map: 4, name: 青 }
       - { x: 34123, y: 33291, map: 4, name: 赤 }
@@ -96,7 +77,6 @@ castles:
       - { x: 32792, y: 32807, map: 310 }
       - { x: 32816, y: 32820, map: 310 }
       - { x: 32823, y: 32797, map: 310 }
-    catapults: []
 
 # 村莊商店的城堡稅交給哪座城（l1j-tw L1CastleLocation.getCastleIdByNpcid）
 # 村莊編號 → 城堡編號，村莊與商人見 town_list.yaml
