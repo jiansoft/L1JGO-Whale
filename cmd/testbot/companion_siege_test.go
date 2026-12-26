@@ -559,6 +559,33 @@ func TestAdenNeedsSubTowers(t *testing.T) {
 	}
 }
 
+// 沒有主人的城先搶先贏：水不夠時盟員先去買，盟主直接去。要宣戰的城，盟主倒下戰爭就結束，還是要先買水。
+func TestLordSkipsShopping(t *testing.T) {
+	now := time.Now()
+	troops := army(t, "甲盟", 26, 4)
+	lord, knight := troops[0], troops[1]
+	lord.observe(warNews(eventWarBegin, kent))
+	for _, tt := range []struct {
+		b     *companion
+		enemy string
+		shops bool
+	}{{lord, "", false}, {knight, "", true}, {lord, "敵盟", true}} {
+		b := tt.b
+		b.crew.war.assign("甲盟", campaign{castle: kent, enemy: tt.enemy, muster: tt.enemy != "", since: now})
+		b.at = b.crew.book.hold(kent).muster
+		for i := range b.bag {
+			if b.bag[i].info != nil && b.bag[i].info.ItemID == healPotionID {
+				b.bag[i].count = 1
+			}
+		}
+		b.nextPlan, b.nextShop = now.Add(time.Hour), time.Time{}
+		b.siege(now)
+		if shops := !b.nextShop.IsZero(); shops != tt.shops {
+			t.Errorf("%s 對手 %q：去買水 %v，應該是 %v", b.charName, tt.enemy, shops, tt.shops)
+		}
+	}
+}
+
 // 亞丁城的反王肯恩站在塔的旁邊：進攻時不理他，照樣打塔、點皇冠；占領之後大家一起打他。
 func TestBossByTheTower(t *testing.T) {
 	const kane, bossID = 45680, firstNpcID + 77

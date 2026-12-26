@@ -889,7 +889,8 @@ func (b *companion) siege(now time.Time) (pkt *packet.Writer, wait time.Duration
 			return pkt, wait, true
 		}
 	}
-	if !inside && b.potions() < b.thirstyBelow() {
+	awaited := b.lord == b.charName && c.enemy == "" // 沒有主人的城先搶先贏，大家都在等盟主點皇冠，不要跑去買水
+	if !inside && !awaited && b.potions() < b.thirstyBelow() {
 		if pkt, wait, ok = b.shopping(now, shopRange); ok {
 			return pkt, wait, true
 		}
