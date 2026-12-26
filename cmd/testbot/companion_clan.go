@@ -10,7 +10,7 @@ import (
 )
 
 // ============================================================
-// 血盟：每個王族各創一個，其他人就近加入
+// 血盟：每個王族各創一個，其他人隨機加入附近的一個
 // ============================================================
 //
 // 創盟要三萬金幣，一個人要存很久。輪到的王族在基地的村莊裡等，大家買完東西以後，把多的錢用交易拿給他。
@@ -142,26 +142,22 @@ func (c *crew) clanRoom(founded int) int {
 	return min((c.cfg.bots+royals-1)/royals, clanMost)
 }
 
-// roster 是每個血盟的人數，以及其中有幾個職業是 class 的。呼叫端要持有 mu。
-func (c *crew) roster(class int) (size, same map[string]int) {
-	size, same = map[string]int{}, map[string]int{}
-	for name, clan := range c.clans {
-		if clan == "" {
-			continue
-		}
-		size[clan]++
-		if p, ok := c.posts[name]; ok && p.class == class {
-			same[clan]++
+// roster 是每個血盟的人數。呼叫端要持有 mu。
+func (c *crew) roster() map[string]int {
+	size := map[string]int{}
+	for _, clan := range c.clans {
+		if clan != "" {
+			size[clan]++
 		}
 	}
-	return size, same
+	return size
 }
 
 // clanReport 是目前創了幾個血盟、幾個人已經加入。
 func (c *crew) clanReport() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	size, _ := c.roster(-1)
+	size := c.roster()
 	total, most := 0, 0
 	for _, n := range size {
 		total += n
@@ -174,34 +170,33 @@ func (c *crew) clanReport() string {
 func (c *crew) clanFull(clan string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	size, _ := c.roster(-1)
+	size := c.roster()
 	return size[clan] >= c.clanRoom(len(size))
 }
 
-// liegeFor 找一個可以加入的盟主：自己這個職業最少的血盟優先，再來是人最少的。
+// liegeFor 從附近還收人的盟主裡隨機挑一個。
 func (c *crew) liegeFor(name string, reach int32, snubs map[string]time.Time, now time.Time) string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	me := c.posts[name]
-	var size, same map[string]int
-	best := ""
+	var size map[string]int
+	var open []string
 	for who, p := range c.posts {
 		clan := c.clans[who]
 		if p.class != classRoyal || clan == "" || !c.reachable(who, p, now) || p.hunted || p.mapID != me.mapID || p.at.distance(me.at) > reach || now.Before(snubs[who]) {
 			continue
 		}
 		if size == nil {
-			size, same = c.roster(me.class)
+			size = c.roster()
 		}
-		if size[clan] >= c.clanRoom(len(size)) {
-			continue
-		}
-		other := c.clans[best]
-		if best == "" || cmp.Or(cmp.Compare(same[clan], same[other]), cmp.Compare(size[clan], size[other]), cmp.Compare(who, best)) < 0 {
-			best = who
+		if size[clan] < c.clanRoom(len(size)) {
+			open = append(open, who)
 		}
 	}
-	return best
+	if len(open) == 0 {
+		return ""
+	}
+	return pick(open)
 }
 
 // reachable 判斷這個人現在在線上而且醒著。呼叫端要持有 mu。

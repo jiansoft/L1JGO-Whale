@@ -895,7 +895,7 @@ func (b *companion) siege(now time.Time) (pkt *packet.Writer, wait time.Duration
 			return pkt, wait, true
 		}
 	}
-	if !inside && (b.mapID != hold.mapID || b.at.distance(hold.muster) > musterReach) && (c.muster || b.at.distance(hold.tower) > hold.tower.distance(hold.muster)) {
+	if !inside && (b.mapID != hold.mapID || b.at.distance(hold.muster) > musterReach && (c.muster || b.at.distance(hold.tower) > hold.tower.distance(hold.muster))) {
 		return b.deploy(hold, now)
 	}
 	if c.muster { // 有主人的城：在旗子外面等盟主宣戰

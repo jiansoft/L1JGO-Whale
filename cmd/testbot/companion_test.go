@@ -106,6 +106,9 @@ func TestCompanionConfigValidate(t *testing.T) {
 		{"沒有主人", func(c *companionConfig) { c.owner = "" }, true, false},
 		{"沒有密碼", func(c *companionConfig) { c.password = "" }, true, false},
 		{"人太多", func(c *companionConfig) { c.bots = maxCompanions + 1 }, true, false},
+		{"前面兩個不上線", func(c *companionConfig) { c.skip = 2 }, true, true},
+		{"全部都不上線", func(c *companionConfig) { c.skip = 3 }, true, false},
+		{"跳過的人數是負的", func(c *companionConfig) { c.skip = -1 }, true, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

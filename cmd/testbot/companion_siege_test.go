@@ -628,6 +628,24 @@ func TestBossByTheTower(t *testing.T) {
 	}
 }
 
+// 狄亞得在要塞裡，前一層地下洞穴的座標和它接近；守城時在洞穴裡的人要繼續走，不是已經到了塔的旁邊。
+func TestGarrisonKeepsComingFromAnotherMap(t *testing.T) {
+	const fortress, cave = 8, 308
+	now := time.Now()
+	b := army(t, "神盟", 50, 4)[1]
+	b.observe(warNews(eventWarBegin, fortress))
+	hold := b.crew.book.hold(fortress)
+	b.crew.war.assign("神盟", campaign{castle: fortress, defend: true, since: now})
+	b.mapID, b.at = cave, point{32990, 32911}
+	if b.at.distance(hold.tower) >= hold.tower.distance(hold.muster) {
+		t.Fatal("這個位置的座標要比集合的地方更靠近塔")
+	}
+	b.siege(now)
+	if b.trip.place != (place{hold.mapID, hold.muster}) || len(b.trip.legs) != 2 {
+		t.Errorf("應該經過兩個出口去要塞集合，實際要去 %v，經過 %d 個", b.trip.place, len(b.trip.legs))
+	}
+}
+
 func TestCrestIsFullSize(t *testing.T) {
 	one, two := crestOf("神之騎士團"), crestOf("諸神殿堂")
 	if len(one) != 384 || slices.Equal(one, two) {
