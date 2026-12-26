@@ -8,7 +8,7 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
-// 近戰與遠程的邊界：太遠打不到、沒箭不能射、非攻城期間打不到守護塔與投石車、裝飾物不受傷。
+// 近戰與遠程的邊界：太遠打不到、沒箭不能射、非攻城期間打不到守護塔、裝飾物不受傷。
 func TestAttackEdgeCases(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "甲")
@@ -58,13 +58,11 @@ func TestAttackEdgeCases(t *testing.T) {
 	untouched(other, "其他副本的怪")
 
 	give(t, w.deps, p, 40743, 50)
-	for _, impl := range []string{"L1Tower", "L1Catapult"} {
-		tower := mob(impl, 1)
-		p.Equip.Set(world.SlotWeapon, bow)
-		ranged(tower)
-		melee(tower)
-		untouched(tower, impl)
-	}
+	tower := mob("L1Tower", 1)
+	p.Equip.Set(world.SlotWeapon, bow)
+	ranged(tower)
+	melee(tower)
+	untouched(tower, "守護塔")
 	// 沙哈之弓沒有箭也能射出魔法箭
 	p.Inv.RemoveItem(p.Inv.FindByItemID(40743).ObjectID, 0)
 	sayha := give(t, w.deps, p, 190, 1)

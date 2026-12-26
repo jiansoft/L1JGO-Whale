@@ -110,12 +110,6 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	// L1Catapult — 投石車操作（Java: C_NPCAction.java:3625-3727）
-	if npc.Impl == "L1Catapult" && deps.Castle != nil {
-		handleCatapultAction(sess, player, npc, action, deps)
-		return
-	}
-
 	// Java C_NPCAction.java:183-187 — L1AuctionBoard 封包多一個 readS()，
 	// 合併為 "cmd,extra"（如 "select,262145"）。不讀會導致後續封包位移錯誤。
 	if npc.Impl == "L1AuctionBoard" {
@@ -826,68 +820,6 @@ func handlePetMatchEntry(sess *net.Session, player *world.PlayerInfo, action str
 	if !deps.PetMatch.EnterPetMatch(sess, player, amuletObjID) {
 		// EnterPetMatch 內部已發送錯誤訊息
 	}
-}
-
-// --- 投石車 NPC 動作 ---
-
-// catapultHTMLMap 投石車 NPC ID → 對話 HTML ID（Java: ckenta/ckentd/cgirana/cgirand/corca/corcd）。
-var catapultHTMLMap = map[int32]string{
-	90327: "ckenta", 90328: "ckenta",
-	90329: "ckentd", 90330: "ckentd",
-	90331: "cgirana", 90332: "cgirana",
-	90333: "cgirand", 90334: "cgirand",
-	90335: "corca", 90336: "corca",
-	90337: "corcd",
-}
-
-// handleCatapultAction 投石車 NPC 動作分派。
-// Java: C_NPCAction.java:3625-3727。
-func handleCatapultAction(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, action string, deps *Deps) {
-	// 檢查攻城戰是否進行中
-	castleID := deps.Castle.GetCastleIDByNpcLocation(npc.X, npc.Y, npc.MapID)
-	if castleID == 0 || !deps.Castle.IsWarNow(castleID) {
-		SendServerMessage(sess, 3683) // 攻城戰未進行
-		return
-	}
-
-	// 必須是君主（血盟盟主或聯盟君主）
-	if !world.IsClanLord(player.ClanRank) {
-		SendServerMessage(sess, 2498) // 只有血盟君主才可
-		return
-	}
-
-	// 檢查操作權限：攻擊方投石車只有宣戰方可用，防守方只有守城方可用
-	ci := deps.Castle.GetCastle(castleID)
-	if ci == nil {
-		return
-	}
-	isAttacker := deps.Castle.IsCatapultAttacker(npc.NpcID)
-	if isAttacker {
-		// 攻擊方投石車 → 玩家必須是宣戰方（非城盟）
-		if ci.OwnerClanID != 0 && player.ClanID == ci.OwnerClanID {
-			SendServerMessage(sess, 3681) // 守城方不可用攻擊投石車
-			return
-		}
-	} else {
-		// 防守方投石車 → 玩家必須是城盟
-		if ci.OwnerClanID == 0 || player.ClanID != ci.OwnerClanID {
-			SendServerMessage(sess, 3682) // 攻擊方不可用防守投石車
-			return
-		}
-	}
-
-	// 初次點擊（action 為空或 "0"）→ 開啟對話 HTML
-	if action == "" || action == "0" {
-		htmlID, ok := catapultHTMLMap[npc.NpcID]
-		if !ok {
-			return
-		}
-		sendHypertext(sess, npc.ID, htmlID)
-		return
-	}
-
-	// 砲彈發射指令（"0-N" 或 "1-N"）
-	deps.Castle.HandleCatapultAction(sess, player, npc, action)
 }
 
 // --- 攻城戰時間查詢 ---

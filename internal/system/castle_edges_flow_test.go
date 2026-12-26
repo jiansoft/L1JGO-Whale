@@ -9,7 +9,7 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
-// 城堡系統：資料庫故障、沒有道具建立器時的提款、攻城開始與結束、王冠與投石車的拒絕條件。
+// 城堡系統：資料庫故障、沒有道具建立器時的提款、攻城開始與結束、王冠的拒絕條件。
 func TestCastleEdges(t *testing.T) {
 	w := newFullWorld(t)
 	d := w.deps
@@ -89,19 +89,14 @@ func TestCastleEdges(t *testing.T) {
 	outsider.X, outsider.Y, outsider.MapID = far.X, far.Y, far.MapID
 	s.HandleCrownClick(outsider.Session, outsider, far)
 
-	// 投石車：戰爭中、有血盟才能攻擊
-	catapult := &world.NpcInfo{ID: 902, X: cfg.WarArea.X1 + 3, Y: cfg.WarArea.Y1 + 3, MapID: cfg.WarArea.Map}
 	outsider.ClanID = 0
-	if s.CanDamageCatapult(outsider, catapult) || s.CanDamageCatapult(outsider, far) || s.isOwner(outsider, 1) || s.isOwner(p, 99) {
-		t.Fatal("無盟或區外不可攻擊投石車")
+	if s.isOwner(outsider, 1) || s.isOwner(p, 99) {
+		t.Fatal("無盟的人與不存在的城堡都沒有城主")
 	}
 
 	s.endWar(1, ci)
 	if ci.IsWar || ci.WarTime.Sub(war) != 4*24*time.Hour {
 		t.Fatalf("結束後 IsWar=%v 下次=%v", ci.IsWar, ci.WarTime.Sub(war))
-	}
-	if s.CanDamageCatapult(outsider, catapult) {
-		t.Fatal("非戰爭期間不可攻擊投石車")
 	}
 
 	// 轉移主權：舊盟失去、新盟取得

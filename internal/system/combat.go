@@ -171,13 +171,6 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		}
 	}
 
-	// 投石車攻擊前檢查（Java: L1CatapultInstance.receiveDamage — 攻城中 + 宣戰方）
-	if npc.Impl == "L1Catapult" && s.deps.Castle != nil {
-		if !s.deps.Castle.CanDamageCatapult(player, npc) {
-			return nil
-		}
-	}
-
 	strike, weaponType := meleeOnNpc(player, npc, s.deps.Items)
 	nearby := ws.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 	damage, effect := swing(player, strike, weaponType, npc.ID, npc.CurrentMR(), nearby)
@@ -454,13 +447,6 @@ func (s *CombatSystem) processRangedAttackForPlayer(player *world.PlayerInfo, ta
 		}
 	}
 
-	// 投石車攻擊前檢查（遠程同樣適用）
-	if npc.Impl == "L1Catapult" && s.deps.Castle != nil {
-		if !s.deps.Castle.CanDamageCatapult(player, npc) {
-			return nil
-		}
-	}
-
 	arrow, ok := takeArrow(s.deps, player)
 	if !ok {
 		return nil
@@ -650,7 +636,7 @@ func armorBreakDamage(npc *world.NpcInfo, damage int32, weaponType string) int32
 // 注意：L1Scarecrow 雖可攻擊但在 processMeleeAttack 中特殊處理，不經此判斷。
 func isAttackableNpc(impl string) bool {
 	switch impl {
-	case "L1Monster", "L1Guard", "L1Guardian", "L1Scarecrow", "L1Catapult", "L1Tower":
+	case "L1Monster", "L1Guard", "L1Guardian", "L1Scarecrow", "L1Tower":
 		return true
 	}
 	return false

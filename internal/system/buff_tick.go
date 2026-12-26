@@ -35,7 +35,6 @@ func (s *BuffTickSystem) Update(_ time.Duration) {
 		tickItemMagicEnchants(p, s.deps)
 		TickPlayerPoison(p, s.deps)
 		TickPlayerCurse(p, s.deps)
-		TickCatapultSilence(p)
 		tickChasers(p, s.deps)
 		if p.Fishing && s.deps.Fishing != nil {
 			s.deps.Fishing.Tick(p)

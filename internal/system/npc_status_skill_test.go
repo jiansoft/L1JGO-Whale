@@ -592,7 +592,7 @@ func TestAttackSkillsDoNotKillTownNpcs(t *testing.T) {
 	if shop.Dead || shop.Paralyzed || mob.HP == mob.MaxHP {
 		t.Errorf("火牢與立方只該傷害怪物：商人死亡=%v 怪物少了 %d", shop.Dead, mob.MaxHP-mob.HP)
 	}
-	for _, impl := range []string{"L1Monster", "L1Guard", "L1Guardian", "L1Scarecrow", "L1Tower", "L1Door", "L1Catapult"} {
+	for _, impl := range []string{"L1Monster", "L1Guard", "L1Guardian", "L1Scarecrow", "L1Tower", "L1Door"} {
 		if npcNeverHurt(&world.NpcInfo{Impl: impl}) {
 			t.Errorf("%s 應該會受傷", impl)
 		}

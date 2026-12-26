@@ -53,20 +53,6 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 		return nil
 	}
 
-	// 投石車死亡（Java: L1CatapultInstance — 不給經驗、不掉落、不重生）
-	if npc.Impl == "L1Catapult" {
-		deps.World.NpcDied(npc)
-		if deps.MapData != nil {
-			deps.MapData.SetImpassable(npc.MapID, npc.X, npc.Y, false)
-		}
-		for _, viewer := range nearby {
-			handler.SendActionGfx(viewer.Session, npc.ID, 8)
-			handler.SendNpcDeadPack(viewer.Session, npc)
-		}
-		npc.DeleteTimer = 50
-		return nil
-	}
-
 	moveCrystalDoor(deps, npc, true)
 
 	// 死亡聊天（Java: ChatTiming=DEAD）

@@ -11,19 +11,16 @@ import (
 func TestCastleSystemWithoutCastleData(t *testing.T) {
 	s := &CastleSystem{deps: &handler.Deps{}, castles: map[int32]*handler.CastleInfo{}}
 	npc := &world.NpcInfo{}
-	player := &world.PlayerInfo{}
 
 	s.refreshOwnerClans()
 	s.teleportNonClanPlayers(1, &handler.CastleInfo{})
 	s.repairCastleGates(1)
 	s.SpawnWarFlags(1)
 	s.ClearWarFlags(1)
-	s.SpawnCatapults(1)
-	s.ClearCatapults(1)
 	if s.GetCastleIDByNpcLocation(1, 1, 4) != 0 || s.getCastleIDByTower(npc) != 0 {
 		t.Error("沒有城堡資料不屬於任何城堡")
 	}
-	if s.CheckInWarArea(1, 1, 1, 4) || s.isInAnyCastleWarArea(player) || s.CanDamageCatapult(player, npc) {
+	if s.CheckInWarArea(1, 1, 1, 4) {
 		t.Error("沒有城堡資料不在攻城範圍")
 	}
 }
