@@ -85,6 +85,7 @@ type companion struct {
 	hemmed     bool      // 被旁邊的人圍住，走不出去
 	nextHem    time.Time // 什麼時候再檢查一次
 	asideTill  time.Time // 讓路給別人，這之前不要走回去
+	nextAside  time.Time // 什麼時候再看有沒有擋到人
 
 	tasksMu sync.Mutex // 只保護 tasks；其他機器人也會排進來，拿著它時不可以再拿 mu
 	tasks   []task
