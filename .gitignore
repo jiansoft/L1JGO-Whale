@@ -15,6 +15,9 @@ coverage.html
 /logs/
 /backups/
 
+# 執行時存放的血盟盟徽
+/emblem/
+
 # Go 工具
 vendor/
 

@@ -160,6 +160,9 @@ func (s *SkillSystem) executeSelfSkill(sess *net.Session, player *world.PlayerIn
 		} {
 			s.removeBuffAndRevert(player, conflictID)
 		}
+		if outlasts(player.GetBuff(172), 300*5) {
+			break
+		}
 		stormBuff := &world.ActiveBuff{
 			SkillID:       172,
 			TicksLeft:     300 * 5,
