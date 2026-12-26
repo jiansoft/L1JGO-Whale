@@ -20,6 +20,7 @@ const (
 	auditFor   = 12 * time.Minute // 最多花多久，超過就算了
 	choreWait  = 6 * time.Second  // 一件事等多久沒有回應就當作失敗
 	delveFor   = 40 * time.Second // 在地監裡待多久
+	keepStroll = 100              // 侍從長在幾格內就直接走過去
 
 	delveGold   = 10000  // 進地監的費用
 	drawMost    = 200000 // 一次最多從金庫領多少
@@ -97,13 +98,19 @@ func (b *companion) crowned(castle int32, now time.Time) {
 // audit 讓城主回城辦事；ok 是 false 代表現在不用。
 func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
 	if !b.auditing() {
-		scroll := b.find(clanScrollID)
-		if scroll == 0 || b.homeScroll() == 0 || !b.wantsAudit(now) || b.mode != modeFree || len(b.attackers(now)) > 0 {
+		if !b.wantsAudit(now) || b.mode != modeFree || len(b.attackers(now)) > 0 {
+			return nil, 0, false
+		}
+		scroll, beside := b.find(clanScrollID), b.nearKeep(now)
+		if !beside && (scroll == 0 || b.homeScroll() == 0) {
 			return nil, 0, false
 		}
 		b.dropPlans()
 		b.captain, b.hosting, b.desk = "", false, 0
 		b.steward = steward{keep: b.keep, nextAudit: now.Add(auditEvery), auditBy: now.Add(auditFor)}
+		if beside {
+			return nil, thinkEvery, true
+		}
 		return useItem(scroll), 3 * time.Second, true
 	}
 	if b.keep == 0 || b.crew.war.raging.Load() || now.After(b.auditBy) {
@@ -152,6 +159,18 @@ func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration
 	}
 	b.askedAt = now
 	return npcAction(id, staff.action), 2 * time.Second, true
+}
+
+// nearKeep 判斷侍從長是不是就在附近，走過去就好，不用花錢買卷軸：侏儒城和怪物在同一張地圖。
+func (b *companion) nearKeep(now time.Time) bool {
+	s, ok := b.standNear(keepStaffs[b.keep].chamberlain, now)
+	if !ok || b.at.distance(s.at) > keepStroll {
+		return false
+	}
+	if _, ok = b.trek(s.at); !ok {
+		b.noWay[s.place] = now.Add(noWayFor)
+	}
+	return ok
 }
 
 // callOn 走到 npc 旁邊；到了時 id 是他。三個都是零值代表過不去。

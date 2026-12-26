@@ -72,6 +72,11 @@ func TestLordOpensDesk(t *testing.T) {
 		elf.report(now)
 	}
 	tell(0)
+	royal.mentor = true
+	if royal.review(now); royal.hosting {
+		t.Error("帶人練功的王族，血盟不收這裡的人，不用去等")
+	}
+	royal.mentor, royal.nextReview = false, time.Time{}
 	if royal.review(now); !royal.hosting || royal.deskAt() != camps[0].place {
 		t.Fatalf("銀騎士村有人還沒加入血盟，應該在那裡等，卻是 %v %v", royal.hosting, royal.deskAt())
 	}

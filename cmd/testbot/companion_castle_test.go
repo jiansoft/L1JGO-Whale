@@ -40,6 +40,24 @@ func window(opcode byte, id int32, rest func(w *packet.Writer)) []byte {
 	return w.RawBytes()
 }
 
+// 侍從長就在附近時直接走過去，買不起卷軸的城主也能領到錢；太遠或走不到就還是要卷軸。
+func TestLordWalksToTheKeep(t *testing.T) {
+	b, now := lordOf(t)
+	b.onTerrain(t)
+	b.keep, b.mapID = 6, 66
+	b.at = point{32600, 32800}
+	if _, _, ok := b.audit(now); ok {
+		t.Error("離侏儒城很遠，要用卷軸")
+	}
+	b.at = point{32796, 32839}
+	if _, _, ok := b.audit(now); !ok || !b.auditing() {
+		t.Fatal("侍從長就在附近，走過去就好")
+	}
+	if pkt, _, ok := b.audit(now); !ok || pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_MOVE {
+		t.Error("要往侍從長那裡走")
+	}
+}
+
 // 城主買好血盟傳送卷軸就回城，依序請侍從長辦每一件事，最後去地監看看再離開。
 func TestLordRunsTheCastle(t *testing.T) {
 	b, now := lordOf(t)
