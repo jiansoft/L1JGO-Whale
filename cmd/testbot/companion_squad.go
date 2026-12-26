@@ -24,6 +24,7 @@ const (
 	squadFresh = 15 * time.Second // 多久沒有近況就當作不在
 	squadGrace = time.Minute      // 隊長沒有消息時，隊員等他多久
 	squadWait  = 15 * time.Second // 隊長一次最多停下來等落後的人多久
+	eliteLife  = 1200             // 滿血這麼多的人不怕附近的怪物，兩個人一隊就好，人多只是分掉經驗
 	squadGap   = 6                // 等級差幾級以內才編在一起：經驗照等級分，也打不了同樣的怪物
 	squadBand  = 8                // 離隊長幾格內算在隊伍裡
 	squadReach = 400              // 隊長在同一張地圖的幾格內才去找他，再遠一個人趕路太危險
@@ -109,7 +110,7 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 	}
 	best, me := name, c.posts[name]
 	for who, p := range c.posts {
-		if _, follows := c.squads[who]; follows || !able(who) || size[who] >= squadMost || p.camp != me.camp || max(p.level, me.level)-min(p.level, me.level) > squadGap || p.mapID != me.mapID || p.at.distance(me.at) > squadReach {
+		if _, follows := c.squads[who]; follows || !able(who) || size[who] >= p.squadRoom() || p.camp != me.camp || max(p.level, me.level)-min(p.level, me.level) > squadGap || p.mapID != me.mapID || p.at.distance(me.at) > squadReach {
 			continue
 		}
 		b := c.posts[best]
@@ -125,6 +126,14 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 	}
 	c.squads[name] = member{best, now}
 	return best, !had || best != old.captain
+}
+
+// squadRoom 是當隊長時最多帶幾個人。
+func (p post) squadRoom() int {
+	if p.life >= eliteLife {
+		return 1
+	}
+	return squadMost
 }
 
 // front 是這個人有多適合走在最前面，0 代表不行。走在前面的人受的傷最多，十分鐘就喝掉一整袋，

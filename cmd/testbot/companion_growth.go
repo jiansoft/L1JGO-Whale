@@ -22,11 +22,12 @@ import (
 // ============================================================
 
 const (
-	loadComfort = 100 // 負重超過這個值就丟掉用不到的東西
-	loadTidy    = 50  // 編隊練功時要背很多水，早一點就丟
-	loadNoRegen = 120 // 伺服器在這個負重以上不會自然回血回魔
-	loadNoFight = 190 // 再重一點（197）就不能攻擊，值錢的也得丟
-	loadNoHit   = 197 // 伺服器在這個負重以上不讓人攻擊
+	loadComfort = 100  // 負重超過這個值就丟掉用不到的東西
+	loadTidy    = 50   // 編隊練功時要背很多水，早一點就丟
+	loadNoRegen = 120  // 伺服器在這個負重以上不會自然回血回魔
+	loadNoFight = 190  // 再重一點（197）就不能攻擊，值錢的也得丟
+	loadNoHit   = 197  // 伺服器在這個負重以上不讓人攻擊
+	arrowsMost  = 1000 // 太重時最多留幾支箭
 
 	worthSelling = 300 // 賣得到這個價錢的先留著，等到了店裡再賣
 
@@ -298,6 +299,9 @@ func (b *companion) surplus(it bagItem) int32 {
 	}
 	if it.info == nil || it.gift || b.load < heavyLoad && !b.squadding() {
 		return 0
+	}
+	if it.info.ItemType == "arrow" && b.load >= loadNoRegen { // 帶太多箭，重到不能回血甚至不能攻擊
+		return min(it.count, max(b.arrows()-arrowsMost, 0))
 	}
 	if it.info.ItemID == ivoryWaterID && b.load >= loadNoHit { // 剛打開整袋時差一點點太重
 		return min(it.count, 4)

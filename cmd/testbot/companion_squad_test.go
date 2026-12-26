@@ -307,6 +307,31 @@ func TestLonersJoinFullSquads(t *testing.T) {
 	}
 }
 
+// 很強的人兩個一隊練得最快。
+func TestElitesPairUp(t *testing.T) {
+	captain, _ := squadOf(t)
+	now := time.Now()
+	delete(captain.crew.members, "隊員")
+	captain.maxHP, captain.hp = eliteLife, eliteLife
+	captain.report(now)
+	for i := range 3 {
+		b := fighter(t, 13, 240)
+		b.crew, b.charName = captain.crew, fmt.Sprintf("隊員%d", i)
+		b.mode, b.exp, b.mapID, b.at = modeFree, 30000, 4, captain.at
+		captain.crew.members[b.charName] = b
+		b.report(now)
+	}
+	followers := 0
+	for i := range 3 {
+		if got, _ := captain.crew.enlist(fmt.Sprintf("隊員%d", i), now); got == "隊長" {
+			followers++
+		}
+	}
+	if followers != 1 {
+		t.Errorf("強的隊長帶了 %d 個人，應該只帶一個", followers)
+	}
+}
+
 func TestLonerHeadsBackToRally(t *testing.T) {
 	b, _ := squadOf(t)
 	delete(b.crew.members, "隊員")

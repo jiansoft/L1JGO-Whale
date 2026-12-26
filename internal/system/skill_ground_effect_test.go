@@ -169,7 +169,8 @@ func TestSkillGroundEffectFireWallRecalculatesDirectionFromLastEffect(t *testing
 	}
 }
 
-func TestSkillGroundEffectFireWallTickDamagesNearbyPlayer(t *testing.T) {
+// 火牢每秒燒一次站在火上的人，技能表寫 41 就是 41；旁邊一格的人不會燒到。
+func TestSkillGroundEffectFireWallBurnsOnlyThoseInside(t *testing.T) {
 	ws := world.NewState()
 	owner := addSkillTestPlayer(ws, &world.PlayerInfo{
 		SessionID: 1,
@@ -186,11 +187,15 @@ func TestSkillGroundEffectFireWallTickDamagesNearbyPlayer(t *testing.T) {
 		Session:   newSkillTestSession(t, 2),
 		CharID:    1002,
 		Name:      "target",
-		X:         102,
+		X:         101,
 		Y:         100,
 		MapID:     4,
 		HP:        100,
 		MaxHP:     100,
+	})
+	beside := addSkillTestPlayer(ws, &world.PlayerInfo{
+		SessionID: 3, Session: newSkillTestSession(t, 3), CharID: 1003, Name: "beside",
+		X: 102, Y: 100, MapID: 4, HP: 100, MaxHP: 100,
 	})
 	ws.AddGroundEffect(&world.GroundEffect{
 		ID:           world.NextGroundEffectID(),
@@ -204,7 +209,7 @@ func TestSkillGroundEffectFireWallTickDamagesNearbyPlayer(t *testing.T) {
 		OwnerCharID:  owner.CharID,
 		OwnerSession: owner.SessionID,
 		OwnerName:    owner.Name,
-		OwnerIntel:   owner.Intel,
+		Damage:       41,
 	})
 	sys := NewGroundEffectSystem(ws, &handler.Deps{World: ws, Log: zap.NewNop()})
 
@@ -212,8 +217,19 @@ func TestSkillGroundEffectFireWallTickDamagesNearbyPlayer(t *testing.T) {
 		sys.Update(200 * time.Millisecond)
 	}
 
-	if target.HP >= 100 {
-		t.Fatalf("火牢 tick 應傷害範圍內玩家，HP=%d", target.HP)
+	if target.HP != 59 {
+		t.Fatalf("站在火牢上一秒應該少 41 點，HP=%d", target.HP)
+	}
+	if beside.HP != 100 {
+		t.Fatalf("站在火牢旁邊不該受傷，HP=%d", beside.HP)
+	}
+}
+
+func TestFireWallDamageFollowsFireResistance(t *testing.T) {
+	for res, want := range map[int16]int32{0: 41, 50: 20, 100: 0, 200: 0, -50: 61} {
+		if got := fireWallDamage(41, res); got != want {
+			t.Errorf("火抗 %d 時燒 %d 點，應該是 %d", res, got, want)
+		}
 	}
 }
 

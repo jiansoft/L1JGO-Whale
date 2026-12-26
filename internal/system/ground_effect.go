@@ -1,16 +1,16 @@
 package system
 
 import (
-	"math/rand"
 	"time"
 
+	"github.com/l1jgo/server/internal/combat"
 	coresys "github.com/l1jgo/server/internal/core/system"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 )
 
 const (
-	fireWallDamageIntervalTicks    = 8
+	fireWallDamageIntervalTicks    = 5 // 每秒燒一次（Java: L1EffectInstance.FW_DAMAGE_INTERVAL）
 	cubeEffectIntervalTicks        = 20
 	cubeBalanceDamageIntervalTicks = 25
 	poisonCloudIntervalTicks       = 5
@@ -370,26 +370,26 @@ func (s *GroundEffectSystem) broadcastRemove(effect *world.GroundEffect) {
 	}
 }
 
+// applyFireWallDamage 燒站在這一格火上的人與怪物；旁邊的格子不會燒到（Java: L1EffectInstance.FwDamageTimer）。
 func (s *GroundEffectSystem) applyFireWallDamage(effect *world.GroundEffect) {
 	nearby := s.world.GetNearbyPlayersInShow(effect.X, effect.Y, effect.MapID, 0, effect.ShowID)
 	for _, target := range nearby {
 		if target == nil || target.Dead || target.CharID == effect.OwnerCharID {
 			continue
 		}
-		if chebyshevDist(effect.X, effect.Y, target.X, target.Y) > 1 {
+		if target.X != effect.X || target.Y != effect.Y {
 			continue
 		}
 		if effect.OwnerClanID != 0 && target.ClanID == effect.OwnerClanID {
 			continue
 		}
-		if s.deps != nil && s.deps.MapData != nil && s.deps.MapData.IsSafetyZone(target.MapID, target.X, target.Y) {
+		if s.deps != nil && s.deps.MapData != nil && s.deps.MapData.IsSafetyZone(target.MapID, target.X, target.Y) && castleWarAt(target, s.deps) == 0 {
 			continue
 		}
-		damage := calcFireWallDamage(effect.OwnerIntel, target.FireRes)
+		damage := fireWallDamage(effect.Damage, target.FireRes)
 		if playerDamageBlockedBySkm0LikeJava(target) {
 			damage = 0
 		}
-		damage = applyImmuneToHarmDamage(target, damage)
 		if damage <= 0 {
 			continue
 		}
@@ -411,10 +411,10 @@ func (s *GroundEffectSystem) applyFireWallDamage(effect *world.GroundEffect) {
 		if npc == nil || npc.Dead || npcNeverHurt(npc) {
 			continue
 		}
-		if chebyshevDist(effect.X, effect.Y, npc.X, npc.Y) > 1 {
+		if npc.X != effect.X || npc.Y != effect.Y {
 			continue
 		}
-		damage := calcFireWallDamage(effect.OwnerIntel, npc.FireRes)
+		damage := fireWallDamage(effect.Damage, npc.FireRes)
 		if npcDamageBlockedBySkm0LikeJava(npc) {
 			damage = 0
 		}
@@ -462,30 +462,7 @@ func (s *GroundEffectSystem) applyPoisonCloudDamage(effect *world.GroundEffect) 
 	}
 }
 
-func calcFireWallDamage(ownerInt int16, fireRes int16) int32 {
-	randomBase := int(ownerInt) / 2
-	if randomBase < 1 {
-		randomBase = 1
-	}
-	src := int32(19 + rand.Intn(randomBase))
-	return applyFireResistance(src, fireRes)
-}
-
-func applyFireResistance(damage int32, fireRes int16) int32 {
-	resistFloor := int32(0.16 * float64(absInt16(fireRes)))
-	if fireRes < 0 {
-		resistFloor = -resistFloor
-	}
-	reduced := damage - (damage*resistFloor)/32
-	if reduced < 0 {
-		return 0
-	}
-	return reduced
-}
-
-func absInt16(v int16) int16 {
-	if v < 0 {
-		return -v
-	}
-	return v
+// fireWallDamage 是火牢燒一次的傷害：只看技能表的數值與目標的火抗，和施法者的智力無關（Java: L1Magic.calcPcFireWallDamage）。
+func fireWallDamage(base int32, fireRes int16) int32 {
+	return max(int32((1-combat.ResistRate(int(fireRes)))*float64(base)), 0)
 }

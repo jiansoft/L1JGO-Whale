@@ -151,7 +151,7 @@ func (s *SkillSystem) spawnGroundEffectWithSkillID(player *world.PlayerInfo, ski
 		OwnerCharID:  player.CharID,
 		OwnerSession: player.SessionID,
 		OwnerName:    player.Name,
-		OwnerIntel:   player.Intel,
+		Damage:       int32(skill.DamageValue),
 		OwnerClanID:  player.ClanID,
 		TicksLeft:    skill.BuffDuration * groundEffectTickSec,
 	}

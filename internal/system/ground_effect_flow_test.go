@@ -30,8 +30,8 @@ func TestGroundEffectsHitOnlyEnemies(t *testing.T) {
 		ws.UpdatePosition(owner.SessionID, x, y, owner.MapID, 0)
 		ws.UpdatePosition(ally.SessionID, x+1, y, owner.MapID, 0)
 		ws.UpdatePosition(enemy.SessionID, x, y+1, owner.MapID, 0)
-		if typ == world.GroundEffectPoisonCloud {
-			// 毒雲只影響站在同一格的人
+		if typ == world.GroundEffectPoisonCloud || typ == world.GroundEffectFireWall {
+			// 毒雲與火牢只影響站在同一格的人
 			ws.UpdatePosition(owner.SessionID, x, y-1, owner.MapID, 0)
 			ws.UpdatePosition(enemy.SessionID, x, y, owner.MapID, 0)
 		}
@@ -46,7 +46,7 @@ func TestGroundEffectsHitOnlyEnemies(t *testing.T) {
 		mob.Impl, mob.HP, mob.MaxHP = "L1Monster", 1000, 1000
 		effect := &world.GroundEffect{ID: world.NextGroundEffectID(), Type: typ, SkillID: 205, X: x, Y: y,
 			MapID: owner.MapID, OwnerCharID: owner.CharID, OwnerSession: owner.SessionID, OwnerName: owner.Name,
-			OwnerIntel: 30, OwnerClanID: 7, TicksLeft: 200}
+			Damage: 41, OwnerClanID: 7, TicksLeft: 200}
 		ws.AddGroundEffect(effect)
 		for range 120 {
 			s.Update(200 * time.Millisecond)
@@ -63,7 +63,11 @@ func TestGroundEffectsHitOnlyEnemies(t *testing.T) {
 			if enemy.PoisonType != 1 || owner.PoisonType != 0 {
 				t.Errorf("毒雲：敵人中毒=%d 旁邊的施法者中毒=%d", enemy.PoisonType, owner.PoisonType)
 			}
-		case world.GroundEffectFireWall, world.GroundEffectCubeIgnition:
+		case world.GroundEffectFireWall:
+			if enemy.HP >= 500 || mob.HP != 1000 {
+				t.Errorf("火牢：站在上面的敵人 HP=%d，旁邊的怪物 HP=%d", enemy.HP, mob.HP)
+			}
+		case world.GroundEffectCubeIgnition:
 			if enemy.HP >= 500 && mob.HP >= 1000 {
 				t.Errorf("類型 %d：敵人與怪物都沒受傷", typ)
 			}
@@ -82,12 +86,15 @@ func TestGroundEffectsHitOnlyEnemies(t *testing.T) {
 	}
 
 	// 低血量的敵人與怪物被火牆燒死
+	typ = world.GroundEffectFireWall
 	place()
 	enemy.HP = 1
 	mob := w.npc(t, 45005, x+1, y+1)
 	mob.Impl, mob.HP, mob.MaxHP = "L1Monster", 1, 1000
-	ws.AddGroundEffect(&world.GroundEffect{ID: world.NextGroundEffectID(), Type: world.GroundEffectFireWall,
-		X: x, Y: y, MapID: owner.MapID, OwnerCharID: owner.CharID, OwnerIntel: 30, TicksLeft: 50})
+	for i := range int32(2) {
+		ws.AddGroundEffect(&world.GroundEffect{ID: world.NextGroundEffectID(), Type: world.GroundEffectFireWall,
+			X: x + i, Y: y + i, MapID: owner.MapID, OwnerCharID: owner.CharID, Damage: 41, TicksLeft: 50})
+	}
 	for range 20 {
 		s.Update(200 * time.Millisecond)
 		w.drain()
@@ -107,5 +114,26 @@ func TestGroundEffectsHitOnlyEnemies(t *testing.T) {
 	}
 	if enemy.HP != 500 {
 		t.Errorf("絕對屏障下仍扣 HP：%d", enemy.HP)
+	}
+}
+
+// 站在安全區裡燒不到，但城堡的安全區在攻城時不算。
+func TestFireWallInSafetyZone(t *testing.T) {
+	w := newFullWorld(t)
+	owner, enemy := w.player(t, 1, "甲"), w.player(t, 2, "乙")
+	const x, y, mapID = 33564, 32749, 4 // 奇岩城範圍內的安全區
+	if !w.deps.MapData.IsSafetyZone(mapID, x, y) || w.deps.Castles.GetCastleIDByArea(x, y, mapID) == 0 {
+		t.Fatal("這裡應該是城堡範圍內的安全區")
+	}
+	w.deps.World.UpdatePosition(enemy.SessionID, x, y, mapID, 0)
+	enemy.HP, enemy.MaxHP, enemy.FireRes = 500, 500, 0
+	s := NewGroundEffectSystem(w.deps.World, w.deps)
+	fire := &world.GroundEffect{X: x, Y: y, MapID: mapID, OwnerCharID: owner.CharID, Damage: 41}
+	if s.applyFireWallDamage(fire); enemy.HP != 500 {
+		t.Errorf("安全區裡不該受傷，HP=%d", enemy.HP)
+	}
+	w.deps.Castle = &castleAtWar{CastleManager: w.deps.Castle}
+	if s.applyFireWallDamage(fire); enemy.HP != 459 {
+		t.Errorf("攻城時應該燒 41 點，HP=%d", enemy.HP)
 	}
 }

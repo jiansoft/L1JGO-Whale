@@ -581,7 +581,7 @@ func TestAttackSkillsDoNotKillTownNpcs(t *testing.T) {
 	for _, kind := range []world.GroundEffectType{world.GroundEffectFireWall, world.GroundEffectCubeIgnition, world.GroundEffectCubeBalance, world.GroundEffectCubeQuake} {
 		w.deps.World.AddGroundEffect(&world.GroundEffect{
 			ID: world.NextNpcID(), Type: kind, X: shop.X, Y: shop.Y, MapID: shop.MapID,
-			OwnerCharID: p.CharID, OwnerSession: p.SessionID, OwnerIntel: 50, TicksLeft: 200,
+			OwnerCharID: p.CharID, OwnerSession: p.SessionID, Damage: 41, TicksLeft: 200,
 		})
 	}
 	mob.HP, mob.ActiveDebuffs = mob.MaxHP, nil // 前面的冰系技能會讓怪物凍結無敵

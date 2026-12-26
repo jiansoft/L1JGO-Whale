@@ -317,7 +317,6 @@ func (s *DeathSystem) spawnPlayerTomb(player *world.PlayerInfo) {
 		OwnerCharID:  player.CharID,
 		OwnerSession: player.SessionID,
 		OwnerName:    player.Name,
-		OwnerIntel:   player.Intel,
 		OwnerClanID:  player.ClanID,
 		Lawful:       player.Lawful,
 		TicksLeft:    tombEffectDurationTicks,
