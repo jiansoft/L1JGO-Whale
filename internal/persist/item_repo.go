@@ -3,6 +3,7 @@ package persist
 import (
 	"context"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -52,7 +53,7 @@ func (r *ItemRepo) LoadByCharID(ctx context.Context, charID int32) ([]ItemRow, e
 		        COALESCE(inn_hall, FALSE), COALESCE(EXTRACT(EPOCH FROM inn_due_time)::BIGINT, 0),
 		        COALESCE(charge_count, 0), COALESCE(EXTRACT(EPOCH FROM last_used_at)::BIGINT, 0),
 		        COALESCE(acc_bonus, '{}'), remain_time
-		 FROM character_items WHERE char_id = $1`, charID,
+		 FROM character_items WHERE char_id = $1 ORDER BY id`, charID,
 	)
 	if err != nil {
 		return nil, err
@@ -114,8 +115,7 @@ func (r *ItemRepo) MaxObjID(ctx context.Context) (int32, error) {
 	return maxID, err
 }
 
-// SaveInventory replaces all items for a character (delete + bulk insert).
-// Persists item.ObjectID as obj_id for shortcut bar reference stability.
+// SaveInventory 讓資料庫裡的背包和 inv 一樣。道具編號存在 obj_id，重新登入後快捷列才對得到同一件道具。
 func (r *ItemRepo) SaveInventory(ctx context.Context, charID int32, inv *world.Inventory, equip *world.Equipment) error {
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
@@ -143,8 +143,7 @@ func (r *ItemRepo) SaveInventories(ctx context.Context, snaps ...InventorySnapsh
 	return tx.Commit(ctx)
 }
 
-// saveInventoryTx 在既有交易內以「刪除後整份重寫」保存背包，供需要和其他資料列
-// 一起原子提交的流程使用（例如倉庫存取）。
+// saveInventoryTx 在既有交易內保存背包，供需要和其他資料列一起原子提交的流程使用（例如倉庫存取）。
 func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.Inventory, equip *world.Equipment) error {
 	// 全部語句用 pgx.Batch 在同一個交易連線上一次送出，省掉每件道具一次網路往返。任何一筆失敗都會讓整個交易回滾。
 	batch := &pgx.Batch{}
@@ -152,13 +151,18 @@ func saveInventoryTx(ctx context.Context, tx pgx.Tx, charID int32, inv *world.In
 	return tx.SendBatch(ctx, batch).Close()
 }
 
-// queueInventory 先刪掉舊資料再寫入目前背包。全部道具一個語句寫完，一件一個語句時資料庫大半的時間都花在準備執行。
+// queueInventory 讓資料庫裡的背包和 inv 一樣，只刪掉不見的、更新有變的、新增沒有的；兩次存檔之間通常只有幾件不同。
+// 每次都整包重寫不只慢，id 也會用完：五千人在線時一天要用掉五千萬個。
 func queueInventory(batch *pgx.Batch, charID int32, inv *world.Inventory, equip *world.Equipment) {
-	batch.Queue(`DELETE FROM character_items WHERE char_id = $1`, charID)
+	query := syncItemsSQL
+	if len(inv.Items) == 0 || !distinctItems(inv) {
+		batch.Queue(`DELETE FROM character_items WHERE char_id = $1`, charID)
+		query = insertItemsSQL
+	}
 	if len(inv.Items) == 0 {
 		return
 	}
-	batch.Queue(insertItemsSQL,
+	batch.Queue(query,
 		charID,
 		column(inv, func(it *world.InvItem) int32 { return it.ItemID }),
 		column(inv, func(it *world.InvItem) int32 { return it.Count }),
@@ -182,23 +186,61 @@ func queueInventory(batch *pgx.Batch, charID int32, inv *world.Inventory, equip 
 	)
 }
 
-// insertItemsSQL 的每個陣列是一個欄位；陣列的陣列展開後會變成一長串，所以飾品加成用文字傳。
-const insertItemsSQL = `INSERT INTO character_items (
-	char_id, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability,
+// distinctItems 回報每件道具都有自己的編號；正常一定有，沒有時分不出誰是誰，只能整包重寫。
+func distinctItems(inv *world.Inventory) bool {
+	seen := make(map[int32]struct{}, len(inv.Items))
+	for _, it := range inv.Items {
+		if it.ObjectID == 0 {
+			return false
+		}
+		seen[it.ObjectID] = struct{}{}
+	}
+	return len(seen) == len(inv.Items)
+}
+
+// 每個陣列是一個欄位；陣列的陣列展開後會變成一長串，所以飾品加成用文字傳。
+const (
+	itemColumns = `item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, durability,
 	attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time,
-	charge_count, last_used_at, acc_bonus, remain_time)
-SELECT $1, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability,
-	attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time,
-	charge_count, last_used_at, acc_bonus::smallint[], remain_time
-FROM unnest(
-	$2::int[], $3::int[], $4::smallint[], $5::smallint[], $6::bool[], $7::bool[], $8::smallint[], $9::int[], $10::smallint[],
-	$11::smallint[], $12::smallint[], $13::int[], $14::int[], $15::bool[], $16::timestamptz[],
-	$17::smallint[], $18::timestamptz[], $19::text[], $20::int[]
-) WITH ORDINALITY AS t(
-	item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability,
-	attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time,
-	charge_count, last_used_at, acc_bonus, remain_time, nth)
+	charge_count, last_used_at, acc_bonus, remain_time`
+
+	bagSQL = `WITH bag AS MATERIALIZED (
+	SELECT item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability,
+		attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time,
+		charge_count, last_used_at, acc_bonus::smallint[] AS acc_bonus, remain_time, nth
+	FROM unnest(
+		$2::int[], $3::int[], $4::smallint[], $5::smallint[], $6::bool[], $7::bool[], $8::smallint[], $9::int[], $10::smallint[],
+		$11::smallint[], $12::smallint[], $13::int[], $14::int[], $15::bool[], $16::timestamptz[],
+		$17::smallint[], $18::timestamptz[], $19::text[], $20::int[]
+	) WITH ORDINALITY AS t(
+		item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id, durability,
+		attr_enchant_kind, attr_enchant_level, inn_key_id, inn_npc_id, inn_hall, inn_due_time,
+		charge_count, last_used_at, acc_bonus, remain_time, nth)
+)`
+
+	addItemsSQL = `
+INSERT INTO character_items (char_id, obj_id, ` + itemColumns + `)
+SELECT $1, obj_id, ` + itemColumns + ` FROM bag`
+
+	// insertItemsSQL 把整個背包當成新的寫入，先前的要自己刪掉。
+	insertItemsSQL = bagSQL + addItemsSQL + ` ORDER BY nth`
+)
+
+// syncItemsSQL 一個語句做完三件事，處理的是三群不同的資料列，互不影響。
+var syncItemsSQL = bagSQL + `, gone AS (
+	DELETE FROM character_items WHERE char_id = $1 AND obj_id NOT IN (SELECT obj_id FROM bag)
+), changed AS (
+	UPDATE character_items AS old SET (` + itemColumns + `) = ROW(` + columnsOf("bag") + `)
+	FROM bag
+	WHERE old.char_id = $1 AND old.obj_id = bag.obj_id AND (` + columnsOf("old") + `) IS DISTINCT FROM (` + columnsOf("bag") + `)
+)` + addItemsSQL + `
+WHERE obj_id NOT IN (SELECT obj_id FROM character_items WHERE char_id = $1)
 ORDER BY nth`
+
+// columnsOf 是指定資料表的 itemColumns。
+func columnsOf(table string) string {
+	return table + "." + strings.Join(strings.Fields(itemColumns), " "+table+".")
+}
 
 // column 是背包裡每件道具的某個欄位。
 func column[T any](inv *world.Inventory, of func(*world.InvItem) T) []T {
