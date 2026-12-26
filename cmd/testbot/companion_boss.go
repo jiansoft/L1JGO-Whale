@@ -27,6 +27,11 @@ func (b *companion) tyrant(t *data.NpcTemplate) bool {
 	return t != nil && t.HP >= bossHP && int(t.Level) >= int(b.level)+bossGap
 }
 
+// wipes 判斷這種怪物會不會一次範圍魔法就打倒隊友。自己撐得住也要讓開，例如帶隊的人遇到變形怪首領。
+func (b *companion) wipes(t *data.NpcTemplate) bool {
+	return t.Agro && b.squadding() && b.frail > 0 && b.scorch(t)*unlucky >= float64(b.frail)
+}
+
 // menace 是看到就該讓開的怪物，room 是要離多遠。
 type menace struct {
 	actor
@@ -45,6 +50,8 @@ func (b *companion) menaces(now time.Time) []menace {
 	for _, a := range b.actors {
 		switch {
 		case !a.monster || a.foe == nil:
+		case b.wipes(a.foe):
+			found = append(found, menace{a, bossRoom, false})
 		case b.tyrant(a.foe):
 			found = append(found, menace{a, bossRoom, !b.provokes(a.foe) && now.Sub(a.roused) > wrathFor})
 		case b.deadly(a.foe):

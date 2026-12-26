@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -11,7 +12,9 @@ func tutoring(t *testing.T) (mentor, pupil *companion) {
 	t.Helper()
 	mentor, pupil = squadOf(t)
 	mentor.mentor, mentor.level, mentor.hp, mentor.maxHP = true, 50, eliteLife, eliteLife
-	pupil.level = mentorFrom
+	pupil.level, mentor.crew.cfg.goal = mentorFrom, 45
+	mentor.crew.lodgings = map[string]lodging{mentor.charName: {camp: 0}}
+	pupil.give(t, 905, adenaID, movingGold, " (500)") // 搭傳送的錢
 	mentor.crew.mentors = map[string]bool{mentor.charName: true}
 	mentor.crew.clans = map[string]string{pupil.charName: "蒼狼聯盟"}
 	return mentor, pupil
@@ -118,99 +121,6 @@ func TestMentorTakesOnlyFullParty(t *testing.T) {
 	}
 }
 
-func TestMentorGoesWherePupilsWait(t *testing.T) {
-	mentor, pupil := tutoring(t)
-	c, now := mentor.crew, time.Now()
-	mentor.report(now)
-	pupil.report(now)
-	c.lodgings = map[string]lodging{pupil.charName: {5, now}, mentor.charName: {0, now.Add(-2 * mentorStay)}}
-	if got := c.settle(mentor.charName, now); got != 5 {
-		t.Errorf("去了第 %d 個基地，等著人帶的在第 5 個", got)
-	}
-	c.follow(pupil.charName, mentor.charName, now)
-	c.lodgings[pupil.charName] = lodging{4, now}
-	mentor.at = camps[5].at
-	mentor.report(now)
-	if got := c.settle(mentor.charName, now.Add(2*mentorStay)); got != 5 {
-		t.Errorf("還有人跟著，不應該搬去第 %d 個基地", got)
-	}
-}
-
-func TestMentorRallyPointStaysClose(t *testing.T) {
-	mentor, pupil := tutoring(t)
-	c, now := mentor.crew, time.Now()
-	mentor.at = camps[4].at
-	pupil.at = mentor.at
-	mentor.report(now)
-	pupil.report(now)
-	c.follow(pupil.charName, mentor.charName, now)
-	c.lodgings = map[string]lodging{mentor.charName: {0, now}, pupil.charName: {0, now}}
-	if got := c.settle(mentor.charName, now); got != 4 {
-		t.Errorf("帶著人在第 4 個基地旁邊，集合地點卻在第 %d 個", got)
-	}
-	for range 2 { // 16 級平常不能待在這裡
-		if got := c.settle(pupil.charName, now); got != 4 || !c.mentored(pupil.charName) {
-			t.Errorf("有人帶時等級不合也要留下，卻去了第 %d 個（還跟著 %v）", got, c.mentored(pupil.charName))
-		}
-	}
-}
-
-func TestMentorDoesNotRallyForStragglers(t *testing.T) {
-	mentor, pupil := tutoring(t)
-	c, now := mentor.crew, time.Now()
-	mentor.at = point{33300, 33391}
-	pupil.at = point{mentor.at.x + 1, mentor.at.y}
-	mentor.report(now)
-	pupil.report(now)
-	for _, name := range []string{pupil.charName, "走散一", "走散二", "走散三"} {
-		p := c.posts[pupil.charName]
-		if name != pupil.charName {
-			p.at = point{33100, 33391}
-			c.members[name] = pupil
-		}
-		c.posts[name] = p
-		c.follow(name, mentor.charName, now)
-	}
-	if mentor.regroup(now); !mentor.nextRally.IsZero() {
-		t.Error("身邊還有人，不用為了走散的人整隊回村")
-	}
-	mentor.mentor, c.cfg.goal = false, 60
-	if mentor.regroup(now); mentor.nextRally.IsZero() {
-		t.Error("一般的隊伍大半走散時要回村集合")
-	}
-}
-
-func TestMentorStaysNearbyUntilPupilsShowUp(t *testing.T) {
-	mentor, pupil := tutoring(t)
-	c, now := mentor.crew, time.Now()
-	mentor.at = camps[3].at
-	mentor.report(now)
-	if got := c.settle(mentor.charName, now); got != 3 {
-		t.Errorf("還沒有人等著，應該留在附近的第 3 個基地，卻去了第 %d 個", got)
-	}
-	pupil.report(now)
-	c.lodgings[pupil.charName] = lodging{4, now}
-	if got := c.settle(mentor.charName, now); got != 4 {
-		t.Errorf("有人在第 4 個基地等著，應該馬上過去，卻去了第 %d 個", got)
-	}
-}
-
-func TestMentorIsNotFooledByOthersPace(t *testing.T) {
-	mentor, pupil := tutoring(t)
-	now := time.Now()
-	for _, b := range []*companion{mentor, pupil} {
-		b.trip = journey{why: whyHunt}
-		b.noteHarvest(now)
-		b.exp += 100
-	}
-	pupil.guided = true
-	mentor.noteHarvest(now.Add(time.Second))
-	pupil.noteHarvest(now.Add(time.Second))
-	if len(mentor.feats) != 1 || len(mentor.crew.harvests) != 0 {
-		t.Errorf("帶隊時練得快，不能算進大家的紀錄：自己 %v、大家 %v", mentor.feats, mentor.crew.harvests)
-	}
-}
-
 func TestPupilWaitsUntilMentorIsAttacked(t *testing.T) {
 	mentor, pupil := tutoring(t)
 	now := time.Now()
@@ -256,5 +166,274 @@ func TestMentorKeepsOutOfSharing(t *testing.T) {
 	mentor.joinClan("神之騎士團")
 	if mentor.crew.clans[mentor.charName] != "" {
 		t.Error("帶隊的人的血盟不能算進名冊")
+	}
+}
+
+// away 讓帶隊的人離村莊 gap 格，隊員在村裡。
+func away(t *testing.T, gap int32) (mentor, pupil *companion, now time.Time) {
+	t.Helper()
+	mentor, pupil = tutoring(t)
+	now = time.Now()
+	mentor.at, pupil.at = point{rally.at.x + gap, rally.at.y}, rally.at
+	mentor.report(now)
+	pupil.report(now)
+	pupil.march(now)
+	pupil.report(now)
+	mentor.march(now)
+	if pupil.captain != mentor.charName {
+		t.Fatalf("隊員應該跟著帶隊的人，隊長卻是 %q", pupil.captain)
+	}
+	return mentor, pupil, now
+}
+
+func TestMentorsSpreadOverGoodGrounds(t *testing.T) {
+	mentor, _ := tutoring(t)
+	c, now := mentor.crew, time.Now()
+	mentor.report(now)
+	total := 0
+	for _, k := range camps {
+		total += k.tutors
+	}
+	c.lodgings, c.mentors = nil, map[string]bool{}
+	went := make([]int, len(camps))
+	for i := range total {
+		name := fmt.Sprint("高手", i)
+		c.members[name], c.posts[name], c.mentors[name] = mentor, c.posts[mentor.charName], true
+		home := c.settle(name, now)
+		went[home]++
+		if c.settle(name, now.Add(time.Hour)) != home {
+			t.Error("決定了就不要再搬，隊員才找得到他")
+		}
+	}
+	for i, k := range camps {
+		if went[i] != k.tutors {
+			t.Errorf("第 %d 個基地去了 %d 個人帶隊，適合 %d 個：%v", i, went[i], k.tutors, went)
+		}
+	}
+}
+
+func TestMentorPicksSuitablePupils(t *testing.T) {
+	mentor, pupil := tutoring(t)
+	c, now := mentor.crew, time.Now()
+	mentor.report(now)
+	c.members["歐瑞高手"], c.posts["歐瑞高手"], c.mentors["歐瑞高手"] = mentor, c.posts[mentor.charName], true
+	c.lodgings = map[string]lodging{mentor.charName: {4, now}, "歐瑞高手": {3, now}}
+	if got, _ := c.enlist(pupil.charName, now); got != "" {
+		t.Errorf("高手都還沒到自己的基地，不要跟著 %q 空等", got)
+	}
+	for who, home := range c.lodgings {
+		p := c.posts[who]
+		p.at = camps[home.camp].at
+		c.posts[who] = p
+	}
+	for level, want := range map[byte]string{20: mentor.charName, 30: mentor.charName} {
+		pupil.level = level
+		pupil.report(now)
+		if level == 30 {
+			want = "歐瑞高手" // 都適合時先補滿快滿的
+			c.members["學生"], c.posts["學生"] = pupil, c.posts[pupil.charName]
+			c.follow("學生", "歐瑞高手", now)
+		}
+		if got, _ := c.enlist(pupil.charName, now); got != want {
+			t.Errorf("%d 級跟了 %q，應該跟 %q", level, got, want)
+		}
+		c.part(pupil.charName)
+		c.part("學生")
+	}
+	delete(c.posts, "學生")
+	pupil.bag = nil
+	pupil.report(now)
+	if got, _ := c.enlist(pupil.charName, now); got != "" {
+		t.Error("沒有錢搭傳送時先自己存錢")
+	}
+}
+
+func TestCaptainLeavesBandForMentor(t *testing.T) {
+	mentor, pupil := tutoring(t)
+	c, now := mentor.crew, time.Now()
+	mentor.report(now)
+	pupil.report(now)
+	c.members["舊隊員"], c.posts["舊隊員"] = pupil, c.posts[pupil.charName]
+	c.follow("舊隊員", pupil.charName, now)
+	if got, _ := c.enlist(pupil.charName, now); got != mentor.charName || len(c.bands[pupil.charName]) != 0 {
+		t.Errorf("隊長也可以讓人帶，原本的隊員各自去找隊伍：跟著 %q，還帶著 %v", got, c.bands[pupil.charName])
+	}
+}
+
+func TestPupilWaitsInTown(t *testing.T) {
+	mentor, pupil, now := away(t, squadStray+50)
+	if _, _, ok := pupil.march(now); !ok || pupil.at != rally.at || pupil.trip.why != "" {
+		t.Errorf("帶隊的人不在旁邊，應該在村裡等，卻要%s", pupil.trip.why)
+	}
+	pupil.at = point{rally.at.x, rally.at.y - 45}
+	before := pupil.at.distance(rally.at)
+	if _, _, ok := pupil.march(now); !ok || pupil.at.distance(rally.at) >= before {
+		t.Error("走散了要先回村裡，不要一個人去找帶隊的人")
+	}
+	mentor.at = point{pupil.at.x + 6, pupil.at.y}
+	mentor.report(now)
+	before = pupil.at.distance(mentor.at)
+	if _, _, ok := pupil.march(now); !ok || pupil.at.distance(mentor.at) >= before {
+		t.Error("帶隊的人來了就跟上去")
+	}
+}
+
+func TestMentorReturnsForPupils(t *testing.T) {
+	mentor, _, now := away(t, squadStray+50)
+	c := mentor.crew
+	before := mentor.at.distance(rally.at)
+	if _, _, ok := mentor.seekPupils(now); !ok || mentor.trip.why != whyFetch || mentor.at.distance(rally.at) >= before {
+		t.Fatalf("有人在村裡等，應該回去接：%+v", mentor.trip)
+	}
+	mentor.trip, mentor.nextFetch = journey{}, time.Time{}
+	for i := range mentorFew {
+		name := fmt.Sprint("隊員", i)
+		p := c.posts["隊員"]
+		p.at = mentor.at
+		c.members[name], c.posts[name] = mentor, p
+		c.follow(name, mentor.charName, now)
+	}
+	if _, _, ok := mentor.seekPupils(now); ok {
+		t.Error("身邊人夠了，剛接過就先去練功")
+	}
+	mentor.fetched = now.Add(-2 * mentorRound)
+	if _, _, ok := mentor.seekPupils(now.Add(fetchEvery + time.Second)); !ok {
+		t.Error("等太久了，還是要回去接")
+	}
+	mentor.mentor = false
+	if _, _, ok := mentor.seekPupils(now.Add(time.Minute)); ok {
+		t.Error("一般的隊長不用回去接人")
+	}
+}
+
+func TestPupilGivesUpWhenOutOfReach(t *testing.T) {
+	mentor, pupil, now := away(t, squadStray+50)
+	c := mentor.crew
+	c.lodgings[mentor.charName] = lodging{3, now} // 很遠的基地
+	mentor.at = camps[3].at
+	mentor.report(now)
+	if got, _ := c.enlist(pupil.charName, now); got != mentor.charName {
+		t.Error("還在路上")
+	}
+	later := now.Add(pupilTravel + time.Second)
+	mentor.report(later)
+	pupil.report(later)
+	if got, changed := c.enlist(pupil.charName, later); got != "" || !changed {
+		t.Errorf("一直到不了就不要勉強，卻還跟著 %q", got)
+	}
+}
+
+func TestPupilLeavesMentorWhoIsAway(t *testing.T) {
+	mentor, pupil, now := away(t, squadStray+50)
+	c := mentor.crew
+	if got, _ := c.enlist(pupil.charName, now); got != mentor.charName {
+		t.Fatal("他就在基地附近，等他來接")
+	}
+	mentor.at = point{rally.at.x, rally.at.y - squadReach - 50}
+	mentor.report(now)
+	if got, changed := c.enlist(pupil.charName, now); got != "" || !changed {
+		t.Errorf("他離基地太遠，不要空等，卻還跟著 %q", got)
+	}
+}
+
+func TestMentorHurriesBackAlone(t *testing.T) {
+	mentor, pupil, now := away(t, squadStray+50)
+	mentor.at.x = rally.at.x + squadReach + 50
+	mentor.report(now)
+	mentor.wild(t, mobID, zombieID, point{mentor.at.x + 3, mentor.at.y})
+	from := mentor.at
+	mentor.roam(now)
+	if mentor.trip.why != whyFetch || mentor.target != 0 || mentor.at == from {
+		t.Errorf("一個人在遠處，應該直接趕回去，不要停下來打怪：%+v 目標 %d", mentor.trip, mentor.target)
+	}
+	mentor.hp = mentor.maxHP / 3
+	if _, _, ok := mentor.commute(now); ok {
+		t.Error("血不夠時先顧自己")
+	}
+	mentor.hp, pupil.at = mentor.maxHP, mentor.at
+	pupil.report(now)
+	pupil.march(now)
+	pupil.report(now)
+	if _, _, ok := mentor.commute(now); ok {
+		t.Error("身邊有隊員，不要丟下他們")
+	}
+}
+
+func TestMentorTakesScrollToNearestTown(t *testing.T) {
+	mentor, _, now := away(t, squadStray+50)
+	mentor.at.x = rally.at.x + squadReach + 50
+	mentor.crew.lodgings[mentor.charName] = lodging{3, now} // 人在銀騎士村附近，基地在歐瑞
+	mentor.report(now)
+	mentor.give(t, 960, homeScrollID, 1, "")
+	if pkt := mentor.townward(now); pkt == nil {
+		t.Error("離城鎮很遠，用卷軸回去搭傳送比較快")
+	}
+	mentor.nextHome, mentor.at = time.Time{}, rally.at
+	if pkt := mentor.townward(now); pkt != nil {
+		t.Error("已經在城鎮了，不要浪費卷軸")
+	}
+}
+
+func TestMentorKeepsOwnNotes(t *testing.T) {
+	mentor, pupil := tutoring(t)
+	c, now := mentor.crew, time.Now()
+	for _, b := range []*companion{mentor, pupil} {
+		b.trip = journey{why: whyHunt}
+		b.noteHarvest(now)
+		b.exp += 100
+	}
+	pupil.guided = true
+	mentor.noteHarvest(now.Add(time.Second))
+	pupil.noteHarvest(now.Add(time.Second))
+	if len(c.feats) != 1 || len(c.harvests) != 0 {
+		t.Fatalf("帶隊時練得快，不能算進大家的紀錄：帶隊 %v、大家 %v", c.feats, c.harvests)
+	}
+	path := filepath.Join(t.TempDir(), "notes.json")
+	c.cfg.mentors = 1
+	c.jot(path)()
+	again := &crew{cfg: c.cfg}
+	if err := again.recallAll(path); err != nil {
+		t.Fatal(err)
+	}
+	if len(again.feats) != 1 || len(again.harvests) != 0 {
+		t.Errorf("讀回來的紀錄不對：帶隊 %v、大家 %v", again.feats, again.harvests)
+	}
+	alone := &crew{}
+	if err := alone.recallAll(path); err != nil || len(alone.feats) != 0 {
+		t.Errorf("沒有人帶隊時不用讀：%v %v", err, alone.feats)
+	}
+}
+
+func TestMentorKeepsPupilsAwayFromBlasts(t *testing.T) {
+	const doppelBoss = 45546 // 變形怪首領：火風暴打得到周圍每個人
+	mentor, pupil := tutoring(t)
+	now := time.Now()
+	mentor.mr, mentor.level = 180, 50
+	mentor.wild(t, mobID, doppelBoss, point{mentor.at.x + 10, mentor.at.y})
+	mentor.report(now)
+	if len(mentor.menaces(now)) != 0 {
+		t.Fatal("自己一個人不怕牠")
+	}
+	pupil.report(now)
+	pupil.march(now)
+	pupil.report(now)
+	mentor.report(now)
+	threats := mentor.menaces(now)
+	if len(threats) != 1 || threats[0].room != bossRoom {
+		t.Errorf("隊員一次就會倒下，帶著他們時要讓開：%+v", threats)
+	}
+	if id, ok := mentor.prey(now); ok {
+		t.Errorf("帶著隊員不該去打 %d", id)
+	}
+}
+
+func TestMentorDoesNotRallyForStragglers(t *testing.T) {
+	mentor, _, now := away(t, squadStray+50)
+	if mentor.regroup(now); !mentor.nextRally.IsZero() {
+		t.Error("帶隊的人另外決定什麼時候回去，不用整隊集合")
+	}
+	mentor.mentor, mentor.crew.cfg.goal = false, 60
+	if mentor.regroup(now); mentor.nextRally.IsZero() {
+		t.Error("一般的隊伍大半走散時要回村集合")
 	}
 }

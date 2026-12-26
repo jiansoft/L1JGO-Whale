@@ -42,12 +42,13 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 	c.lodgings = map[string]lodging{"隊長": {0, now.Add(-campStay)}, "隊員": {0, now.Add(-campStay)}}
 	c.follow("隊員", "隊長", now)
 	arrive("隊員", 19, rally.at)
-	if got := arrive("隊長", 30, rally.at); got != 0 {
-		t.Errorf("隊員才 19 級，整隊卻搬去第 %d 個基地", got)
+	stay := arrive("隊長", 30, rally.at)
+	if !camps[stay].takes(19) {
+		t.Errorf("隊員才 19 級，整隊卻搬去第 %d 個基地", stay)
 	}
 	arrive("隊員", 26, rally.at)
-	if got := arrive("隊長", 30, rally.at); got != 0 {
-		t.Error("剛決定留下來，不該又搬家")
+	if got := arrive("隊長", 30, rally.at); got != stay {
+		t.Error("剛決定住哪裡，不該又搬家")
 	}
 	c.lodgings["隊長"] = lodging{0, now.Add(-campStay)}
 	if got := arrive("隊長", 30, rally.at); got == 0 || c.settle("隊員", now) != got {
@@ -136,7 +137,7 @@ func TestStaysNearbyWhenBroke(t *testing.T) {
 	}
 
 	mate.give(t, 960, adenaID, movingGold, fmt.Sprintf(" (%d)", movingGold))
-	c.lodgings[mate.charName], c.squads[mate.charName] = lodging{1, now}, member{b.charName, now}
+	c.lodgings[mate.charName], c.squads[mate.charName] = lodging{1, now}, member{captain: b.charName, when: now}
 	if got := settle(); got != 1 {
 		t.Errorf("有錢了，應該跟著隊長去肯特，卻去第 %d 個基地", got)
 	}
@@ -388,5 +389,35 @@ func TestCrowdedValleySendsStrongerOnesAway(t *testing.T) {
 	c.posts["隊長"] = p
 	if got := c.settle("隊長", now); camps[got].mapID != 4 || c.settle("隊員", now) != islandCamp || len(c.squads) != 0 {
 		t.Errorf("隊長 11 級去第 %d 個基地，隊伍剩下 %v", got, c.squads)
+	}
+}
+
+func TestCrowdedCampSendsSquadsAway(t *testing.T) {
+	now := time.Now()
+	c := &crew{members: map[string]*companion{}, posts: map[string]post{}, lodgings: map[string]lodging{}}
+	const people = 1000 // 大陸的人比全部基地原本的上限多好幾倍，又全部擠在銀騎士村
+	for i := range people {
+		name := fmt.Sprintf("老手%d", i)
+		c.members[name] = &companion{}
+		c.posts[name] = post{mapID: rally.mapID, at: rally.at, level: byte(13 + i%12), when: now}
+		c.lodgings[name] = lodging{0, now.Add(-campStay)}
+	}
+	for i := range people {
+		c.settle(fmt.Sprintf("老手%d", i), now)
+	}
+	count, scale := make([]int, len(camps)), c.crowding()
+	for name, l := range c.lodgings {
+		count[l.camp]++
+		if !camps[l.camp].takes(c.posts[name].level) {
+			t.Fatalf("%d 級的去了第 %d 個基地", c.posts[name].level, l.camp)
+		}
+	}
+	if scale <= 1 || count[0] > camps[0].holds(scale) {
+		t.Errorf("放大 %.1f 倍後最多住 %d 人，銀騎士村卻還有 %d 人", scale, camps[0].holds(scale), count[0])
+	}
+	for i, k := range camps {
+		if k.to == 0 && count[i] == 0 {
+			t.Errorf("第 %d 個基地沒有人去", i)
+		}
 	}
 }

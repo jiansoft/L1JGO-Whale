@@ -195,6 +195,7 @@ type crew struct {
 	dangers  []danger                   // 最近有人被圍攻倒下的地方
 	census   map[int]census             // handbook.spots 的位置 → 最近有人看到那裡有幾隻怪物
 	harvests map[place]harvest          // 每一帶實際練功的效率
+	feats    map[place]harvest          // 帶隊的人在每一帶的效率，和一般人差很多
 	kited    kiting                     // 邊退邊打實際受的傷
 	squads   map[string]member          // 隊員 → 隊長；只用 follow、part 修改
 	mentors  map[string]bool            // 帶隊的人
@@ -324,7 +325,7 @@ func runCompanions(cfg companionConfig) error {
 		go team.watch(ctx.Done(), cfg.status)
 	}
 	if cfg.notes != "" {
-		if err := team.recall(cfg.notes); err != nil {
+		if err := team.recallAll(cfg.notes); err != nil {
 			return err
 		}
 		stopNotes := team.jot(cfg.notes)

@@ -1,24 +1,35 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"time"
 
+	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
+	"github.com/l1jgo/server/internal/worldcalc"
 )
 
 // ============================================================
-// 帶隊：很強的一群機器人（例如神之騎士團）各帶一隊其他血盟的人，去打他們自己打不贏的怪物。
+// 帶隊：很強的一群機器人（例如神之騎士團）各帶一隊其他血盟的人，去他們自己不敢去的地方練功。
+// 那裡沒有人搶怪，經驗也多；如果留在大家平常練功的地方帶，只是把別人的怪物搶走。
+// 隊員自己搭傳送到帶隊的人的基地，在村裡等他來接；走散或倒下了也回村裡等，不一個人穿過野外。
 // 同一隊的經驗照等級平方分，多帶一個人，別人幾乎不會少拿，所以盡量帶滿。
 // 帶隊的人不分錢和東西給別人，也不收別人的，只幫忙打怪。
 // ============================================================
 
 const (
 	mostMentors = 100
-	mentorFrom  = 16                     // 幾級以上才帶：經驗照等級平方分，更低的人分到的和自己練差不多
+	mentorFrom  = 20                     // 幾級以上才帶：更低的人在那些地方很容易倒下，分到的經驗也少
 	mentorMost  = world.MaxPartySize - 1 // 一隊滿了就不能再收人
-	mentorStay  = 5 * time.Minute        // 到一個基地這麼久還沒有人可以帶，才換地方
+	mentorFew   = 4                      // 身邊不到幾個人時，有人在村裡等就馬上回去接
+	mentorRound = 5 * time.Minute        // 身邊人夠時，隔多久才為了等著的人回去一趟
+	pupilTravel = 10 * time.Minute       // 隊員最多花多久到帶隊的人的基地
+	fetchEvery  = 10 * time.Second       // 隔多久看一次有沒有人在等
+	mentorLeash = 300                    // 帶隊的人在基地幾格內練功，太遠的話接人要走很久
+
+	whyFetch = "回村接人"
 )
 
 func (c companionConfig) validateMentors() error {
@@ -61,64 +72,166 @@ func (c *crew) mentored(name string) bool {
 	return follows && c.posts[m.captain].mentor
 }
 
-// mentorFor 是附近還收人的帶隊者，先補滿快滿的；沒有時是空的。呼叫端要持有 mu。
+// adrift 判斷有人帶的人是不是到不了那個基地。呼叫端要持有 mu。
+func (c *crew) adrift(name string, now time.Time) bool {
+	m, p := c.squads[name], c.posts[name]
+	lead := c.posts[m.captain]
+	if !lead.mentor {
+		return false
+	}
+	if !c.serving(m.captain) && (p.mapID != lead.mapID || p.at.distance(lead.at) > squadStray) { // 他還沒到基地，不要在村裡空等
+		return true
+	}
+	return !camps[c.lodgings[m.captain].camp].within(p.mapID, p.at, squadReach) && (p.stuck || now.Sub(m.since) > pupilTravel)
+}
+
+// serving 判斷帶隊的人是不是已經到自己的基地了。呼叫端要持有 mu。
+func (c *crew) serving(who string) bool {
+	home, lodged := c.lodgings[who]
+	p := c.posts[who]
+	return lodged && camps[home.camp].within(p.mapID, p.at, squadReach)
+}
+
+// mentorFor 是還收人的帶隊者：先找等級適合的地方，再補滿快滿的；沒有時是空的。呼叫端要持有 mu。
 func (c *crew) mentorFor(name string, able func(string) bool, size func(string) int) string {
 	me := c.posts[name]
-	if !c.learns(name, me) {
+	if !c.learns(name, me) || me.broke || me.mapID != rally.mapID {
 		return ""
 	}
-	best, most := "", -1
+	best, most, fits := "", -1, false
 	for who := range c.mentors {
-		p := c.posts[who]
-		if !p.mentor || p.camp != me.camp || p.mapID != me.mapID || p.at.distance(me.at) > squadReach || !able(who) {
+		home, lodged := c.lodgings[who]
+		n := size(who)
+		if !lodged || !c.posts[who].mentor || !able(who) || n >= mentorMost || !c.serving(who) {
 			continue
 		}
-		if n := size(who); n < mentorMost && (n > most || n == most && who < best) {
-			best, most = who, n
+		suits := camps[home.camp].takes(me.level)
+		if best == "" || cmp.Or(compareBool(suits, fits), cmp.Compare(n, most), cmp.Compare(best, who)) > 0 {
+			best, most, fits = who, n, suits
 		}
 	}
 	return best
 }
 
-// assign 決定帶隊的人去哪個基地：等著人帶的最多、又最少人去帶的地方。有人跟著時不換，
-// 除非已經在很遠的地方，那就改用附近的，才不會為了集合走很遠。呼叫端要持有 mu。
+// assign 決定帶隊的人去哪個基地：照每個地方適合幾個人帶平均分散，才不會互相搶怪。呼叫端要持有 mu。
 func (c *crew) assign(name string, now time.Time) int {
-	home, had := c.lodgings[name]
-	if len(c.bands[name]) > 0 {
-		me := c.posts[name]
-		if here := campNear(me); here >= 0 && !camps[home.camp].within(me.mapID, me.at, squadReach) {
-			home = lodging{here, now}
-			c.lodgings[name] = home
-		}
+	if home, had := c.lodgings[name]; had {
 		return home.camp
 	}
-	if had && now.Sub(home.since) < mentorStay {
-		return home.camp
-	}
-	waiting, free := make([]int, len(camps)), make([]int, len(camps))
-	for who, p := range c.posts {
-		l, lodged := c.lodgings[who]
-		switch {
-		case who == name || !lodged || c.members[who] == nil:
-		case p.mentor && len(c.bands[who]) < mentorMost:
-			free[l.camp]++
-		case c.learns(who, p) && !c.mentored(who):
-			waiting[l.camp]++
+	staff := make([]int, len(camps))
+	for who := range c.mentors {
+		if home, lodged := c.lodgings[who]; lodged {
+			staff[home.camp]++
 		}
 	}
-	best := home.camp
-	if !had {
-		best = max(campNear(c.posts[name]), 0)
-	}
+	best := 0
 	for i, k := range camps {
-		if k.mapID == rally.mapID && waiting[i]*(free[best]+1) > waiting[best]*(free[i]+1) {
+		if k.tutors*(staff[best]+1) > camps[best].tutors*(staff[i]+1) {
 			best = i
 		}
 	}
-	if waiting[best] > 0 { // 大家還沒上線時，先待在附近
-		c.lodgings[name] = lodging{best, now}
-	}
+	c.lodgings[name] = lodging{best, now}
 	return best
+}
+
+// stranded 是跟著 name、正在他的基地村裡等他來接的人數。
+func (c *crew) stranded(name string, now time.Time) int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	n, home := 0, camps[c.lodgings[name].camp]
+	for who := range c.bands[name] {
+		if p := c.posts[who]; c.reachable(who, p, now) && p.follows && home.within(p.mapID, p.at, townNear) {
+			n++
+		}
+	}
+	return n
+}
+
+// commute 讓落單的帶隊者直接趕回基地，不停下來打路上的怪物，牠們打在他身上不痛。ok 是 false 代表不用趕。
+func (b *companion) commute(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if !b.mentor || !b.squadding() || b.crew.book == nil || b.hp*2 < b.maxHP || b.trip.why != whyFetch && b.atBase(squadReach) || len(b.squad(squadStray)) > 0 {
+		return nil, 0, false
+	}
+	if b.trip.why != whyFetch {
+		if now.Before(b.nextFetch) {
+			return nil, 0, false
+		}
+		b.nextFetch = now.Add(fetchEvery)
+		if pkt := b.townward(now); pkt != nil {
+			return pkt, 2 * time.Second, true
+		}
+		trip, found := b.tripTo(b.base(), townNear/2, whyFetch, now)
+		if !found {
+			return nil, 0, false
+		}
+		b.trip = trip
+	}
+	return b.travel(now)
+}
+
+// townward 用卷軸回最近的村莊，那裡有傳送師；已經在村莊附近時是 nil。
+func (b *companion) townward(now time.Time) *packet.Writer {
+	scroll := cmp.Or(b.find(ivoryHomeID), b.find(homeScrollID))
+	to := worldcalc.HomeScrollLocation(int(b.mapID), int(b.at.x), int(b.at.y))
+	if scroll == 0 || now.Before(b.nextHome) || int16(to.Map) == b.mapID && b.at.distance(point{int32(to.X), int32(to.Y)}) <= squadStray {
+		return nil
+	}
+	b.nextHome, b.trip = now.Add(shopStop), journey{}
+	return useItem(scroll)
+}
+
+// seekPupils 讓帶隊的人回村裡接人；ok 是 false 代表不用。
+func (b *companion) seekPupils(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if !b.mentor || !b.squadding() || b.crew.book == nil {
+		return nil, 0, false
+	}
+	if b.trip.why == whyFetch {
+		return b.travel(now)
+	}
+	if now.Before(b.nextFetch) || b.atBase(squadStray) { // 已經在村裡，等著的人會自己跟上來
+		return nil, 0, false
+	}
+	b.nextFetch = now.Add(fetchEvery)
+	near := len(b.squad(squadStray))
+	if b.crew.stranded(b.charName, now) == 0 || near >= mentorFew && now.Before(b.fetched.Add(mentorRound)) {
+		return nil, 0, false
+	}
+	b.fetched = now
+	if near == 0 { // 身邊有人時一起走回去，不要丟下他們
+		if pkt := b.homeward(now); pkt != nil {
+			return pkt, 2 * time.Second, true
+		}
+	}
+	trip, found := b.tripTo(b.base(), townNear/2, whyFetch, now)
+	if !found {
+		return nil, 0, false
+	}
+	b.trip = trip
+	return b.travel(now)
+}
+
+// awaitMentor 回村裡等帶隊的人來接；ok 是 false 代表去不了，先自己練功。
+func (b *companion) awaitMentor(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.atBase(townNear / 2) {
+		b.trip = journey{}
+		pkt, wait = b.idle(now)
+		return pkt, wait, true
+	}
+	if pkt := b.homeward(now); pkt != nil {
+		return pkt, 2 * time.Second, true
+	}
+	if b.trip.why != whySquad || b.trip.place != b.base() {
+		if now.Before(b.nextMarch) {
+			return nil, 0, false
+		}
+		trip, found := b.tripTo(b.base(), townNear/2, whySquad, now)
+		if !found || b.tooFar(trip, now) {
+			b.nextMarch = now.Add(shopCheck)
+			return nil, 0, false
+		}
+		b.trip = trip
+	}
+	return b.travel(now)
 }
 
 // mentorReport 是現在有幾個人帶隊、帶著幾個人；沒有人帶隊時是空的。

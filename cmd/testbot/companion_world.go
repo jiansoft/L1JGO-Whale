@@ -67,9 +67,16 @@ type companion struct {
 	class int
 	schooling
 	clanlife
-	mentor bool              // 帶別人練功的人
-	guided bool              // 現在的隊長是帶隊的人
-	feats  map[place]harvest // 帶隊的人自己的練功紀錄
+	mentor    bool      // 帶別人練功的人
+	guided    bool      // 現在的隊長是帶隊的人
+	nextFetch time.Time // 什麼時候再看有沒有人在村裡等
+	fetched   time.Time // 上次回村接人的時間
+
+	stillAt    point     // 站著不動的位置
+	stillSince time.Time // 從什麼時候開始沒有動
+	hemmed     bool      // 被旁邊的人圍住，走不出去
+	nextHem    time.Time // 什麼時候再檢查一次
+	asideTill  time.Time // 讓路給別人，這之前不要走回去
 
 	tasksMu sync.Mutex // 只保護 tasks；其他機器人也會排進來，拿著它時不可以再拿 mu
 	tasks   []task
@@ -213,15 +220,16 @@ type companion struct {
 	huddleBy    time.Time // 隊長：整隊休息到什麼時候
 	nextHuddle  time.Time
 	nextAlms    time.Time
-	nextChip    time.Time         // 什麼時候可以再拿錢去湊魔法袋
-	crowd       float64           // 旁邊的隊員合計的戰力，以自己為 1
-	frail       int32             // 隊伍裡血最少的人滿血是多少；沒有隊伍時是 0
-	blasts      map[int32]float64 // 怪物編號 → 放一次範圍魔法的傷害
-	jolts       map[int32]float64 // 每種怪物最痛的一次魔法
-	captain     string            // 一起練功的隊長，自己是隊長或沒有編隊時是空的
-	camp        int               // 自己這一隊的基地（camps 的位置）
-	weaned      bool              // 新手區太擠，還不到 13 級就離開了
-	nextEnlist  time.Time         // 什麼時候再確認隊長、去找隊長、邀隊員
+	nextChip    time.Time           // 什麼時候可以再拿錢去湊魔法袋
+	crowd       float64             // 旁邊的隊員合計的戰力，以自己為 1
+	frail       int32               // 隊伍裡血最少的人滿血是多少；沒有隊伍時是 0
+	softest     int                 // 隊伍裡最低的魔防
+	blasts      map[hurtKey]float64 // 怪物編號 → 放一次範圍魔法的傷害
+	jolts       map[hurtKey]float64 // 每種怪物最痛的一次魔法
+	captain     string              // 一起練功的隊長，自己是隊長或沒有編隊時是空的
+	camp        int                 // 自己這一隊的基地（camps 的位置）
+	weaned      bool                // 新手區太擠，還不到 13 級就離開了
+	nextEnlist  time.Time           // 什麼時候再確認隊長、去找隊長、邀隊員
 	nextMarch   time.Time
 	nextMuster  time.Time
 	waitTill    time.Time // 隊長等落後的隊員等到什麼時候
@@ -241,6 +249,7 @@ type companion struct {
 	targetBy   time.Time
 	assisting  bool                // 目標是主人或怪物自己找上門的，不看等級
 	skip       map[int32]time.Time // 打不到或打不死的怪物，這個時間之前不再找牠
+	distant    map[int32]time.Time // 要繞太遠才碰得到的怪物，這個時間之前不去找牠；牠自己打過來時照樣還手
 	activity   activity
 	activeTill time.Time
 	goal       point
@@ -259,7 +268,7 @@ type companion struct {
 func newCompanion(tc *TestClient, c *crew, class int) *companion {
 	return &companion{
 		TestClient: tc, crew: c, class: class, ownerHP: 100,
-		actors: map[int32]actor{}, litter: map[int32]point{}, skip: map[int32]time.Time{},
+		actors: map[int32]actor{}, litter: map[int32]point{}, skip: map[int32]time.Time{}, distant: map[int32]time.Time{},
 		tried: map[int32]time.Time{}, lessons: map[int32]time.Time{}, buffed: map[cast]time.Time{},
 		noWay: map[place]time.Time{}, kept: map[int32]time.Time{},
 		dreaded: map[dread]bool{}, foes: map[int32]foe{}, rates: map[strikeKey]float64{}, spellRates: map[spellKey]float64{}, dealt: map[strikeKey]tally{}, taken: map[int32]tally{}, blows: map[blowKey]float64{}, fears: map[int32]fear{}, str: 10, dex: 10, ac: 10,
@@ -310,6 +319,7 @@ func (b *companion) observe(raw []byte) {
 		b.fleeUntil, b.restUntil = time.Time{}, time.Time{}
 		clear(b.foes)
 		clear(b.skip)
+		clear(b.distant)
 	case packet.S_OPCODE_PUT_OBJECT:
 		b.seeObject(r)
 	case packet.S_OPCODE_MOVE_OBJECT: // 座標是移動前的位置

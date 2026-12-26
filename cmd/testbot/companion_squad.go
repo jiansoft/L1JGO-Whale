@@ -76,6 +76,7 @@ func leads(class int) bool {
 type member struct {
 	captain string
 	when    time.Time // 最近一次確認隊長還在
+	since   time.Time // 什麼時候開始跟他
 }
 
 // follow 讓 who 跟著 captain。呼叫端要持有 mu。
@@ -89,8 +90,9 @@ func (c *crew) follow(who, captain string, now time.Time) {
 			c.bands[captain] = map[string]bool{}
 		}
 		c.bands[captain][who] = true
+		c.squads[who] = member{captain, now, now}
 	}
-	c.squads[who] = member{captain, now}
+	c.squads[who] = member{captain, now, c.squads[who].since}
 }
 
 // part 讓 who 離開隊伍。呼叫端要持有 mu。
@@ -130,6 +132,10 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		}
 		return n
 	}
+	if c.adrift(name, now) {
+		c.part(name)
+		return "", true
+	}
 	old, had := c.squads[name]
 	mentor := ""
 	if !c.mentored(name) {
@@ -143,12 +149,15 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		return "", false // 等他回來，先自己練
 	}
 	c.part(name)
-	if size(name) > 0 { // 已經有人跟著自己
-		return c.yield(name, now), false
-	}
 	if mentor != "" {
+		for who := range c.bands[name] { // 原本跟著自己的人，自己去找別的隊伍
+			c.part(who)
+		}
 		c.follow(name, mentor, now)
 		return mentor, true
+	}
+	if size(name) > 0 { // 已經有人跟著自己
+		return c.yield(name, now), false
 	}
 	best, me := name, c.posts[name]
 	for who, p := range c.posts {
@@ -312,26 +321,40 @@ func (b *companion) squadHelp(reach int32) float64 {
 	return help
 }
 
-// scorch 是這種怪放一次範圍魔法，每個人大約受多少傷；不會放時是 0。
+// hurtKey 是估算過的魔法傷害：哪一種怪物、打在魔防多少的人身上。
+type hurtKey struct {
+	npcID int32
+	mr    int
+}
+
+// asSoftest 讓接下來的估算只算一個人受的傷，而且是隊伍裡魔防最低的那個人；回傳的函式會還原。
+// 帶隊的人魔防很高，照自己算會以為不痛，結果隊員一次全倒。
+func (b *companion) asSoftest() (restore func()) {
+	crowd, mr := b.crowd, b.mr
+	b.crowd, b.mr = 0, b.softest
+	return func() { b.crowd, b.mr = crowd, mr }
+}
+
+// scorch 是這種怪放一次範圍魔法，隊伍裡魔防最低的人大約受多少傷；不會放時是 0。
 func (b *companion) scorch(t *data.NpcTemplate) float64 {
 	if t == nil || b.crew.book == nil {
 		return 0
 	}
-	if hurt, known := b.blasts[t.NpcID]; known {
+	key := hurtKey{t.NpcID, b.softest}
+	if hurt, known := b.blasts[key]; known {
 		return hurt
 	}
-	crowd, hurt := b.crowd, 0.0
-	b.crowd = 0 // 只要一個人受的傷
+	defer b.asSoftest()()
+	hurt := 0.0
 	for _, trick := range b.crew.book.tricks.Get(t.NpcID) {
 		if s := b.crew.book.skills.Get(int32(trick.SkillID)); trick.Type == 2 && s != nil && s.Area != 0 {
 			hurt = max(hurt, b.magicHurt(trick))
 		}
 	}
-	b.crowd = crowd
 	if b.blasts == nil {
-		b.blasts = map[int32]float64{}
+		b.blasts = map[hurtKey]float64{}
 	}
-	b.blasts[t.NpcID] = hurt
+	b.blasts[key] = hurt
 	return hurt
 }
 
@@ -340,21 +363,21 @@ func (b *companion) jolt(t *data.NpcTemplate) float64 {
 	if t == nil || b.crew.book == nil {
 		return 0
 	}
-	if hurt, known := b.jolts[t.NpcID]; known {
+	key := hurtKey{t.NpcID, b.softest}
+	if hurt, known := b.jolts[key]; known {
 		return hurt
 	}
-	crowd, hurt := b.crowd, 0.0
-	b.crowd = 0 // 只要一個人受的傷
+	defer b.asSoftest()()
+	hurt := 0.0
 	for _, trick := range b.crew.book.tricks.Get(t.NpcID) {
 		if trick.Type == 2 {
 			hurt = max(hurt, b.magicHurt(trick))
 		}
 	}
-	b.crowd = crowd
 	if b.jolts == nil {
-		b.jolts = map[int32]float64{}
+		b.jolts = map[hurtKey]float64{}
 	}
-	b.jolts[t.NpcID] = hurt
+	b.jolts[key] = hurt
 	return hurt
 }
 
@@ -398,15 +421,16 @@ func (b *companion) blown(group []actor) bool {
 	return total*1.5 > float64(b.frail)
 }
 
-// weakest 是整隊滿血時血最少的人有多少血。
-func (b *companion) weakest() int32 {
-	least := b.maxHP
+// weakest 是整隊滿血時血最少的人有多少血，以及最低的魔防。
+func (b *companion) weakest() (least int32, mr int) {
+	least, mr = b.maxHP, b.mr
 	for _, p := range b.band() {
 		if p.life > 0 {
 			least = min(least, p.life)
+			mr = min(mr, p.mr)
 		}
 	}
-	return least
+	return least, mr
 }
 
 // shared 是有幫手時，受的傷大約由幾個人分擔。
@@ -418,7 +442,7 @@ func (b *companion) orders(now time.Time) (int32, bool) {
 		return id, true
 	}
 	for _, p := range b.squad(followFar) {
-		if a, seen := b.actors[p.target]; seen && p.hunted && a.monster && !now.Before(b.skip[p.target]) {
+		if a, seen := b.actors[p.target]; seen && p.hunted && a.monster && !now.Before(b.skip[p.target]) && !now.Before(b.distant[p.target]) {
 			return p.target, true
 		}
 	}
@@ -431,7 +455,7 @@ func (b *companion) captainFoe(now time.Time) (int32, bool) {
 		return 0, false
 	}
 	a, seen := b.actors[p.target]
-	if !seen || !a.monster || now.Before(b.skip[p.target]) {
+	if !seen || !a.monster || now.Before(b.skip[p.target]) || now.Before(b.distant[p.target]) {
 		return 0, false
 	}
 	gap := p.at.distance(a.at)
@@ -475,6 +499,9 @@ func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration
 			b.partyAt = time.Time{}
 			b.later(0, packet.NewWriterWithOpcode(packet.C_OPCODE_LEAVE_PARTY))
 		}
+		if captain != "" && captain != b.captain { // 換了隊長，馬上改去他的基地
+			b.camp = b.crew.settle(b.charName, now)
+		}
 		b.captain = captain
 		b.muster(now)
 	}
@@ -485,6 +512,9 @@ func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration
 			b.trip = journey{}
 		}
 		return b.regroup(now)
+	}
+	if p.mentor && (p.mapID != b.mapID || b.at.distance(p.at) > squadStray) {
+		return b.awaitMentor(now)
 	}
 	b.rallyBy, b.huddleBy = time.Time{}, time.Time{}                         // 剛把隊長讓給別人時，原本的安排不算了
 	if p.homing && (p.scroll || b.base().within(p.mapID, p.at, squadBand)) { // 隊長要大家回村裡
@@ -675,8 +705,8 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 	health /= near
 	dry := water <= near*squadDry || b.potions() <= fewWater // 大家的水會互相分，全隊都快喝完了才一起回村買；隊長快沒水又沒人能接手時也要回去
 	restock := dry && b.worthRestock(band)
-	pooling := b.atBase(townNear) && b.pooling(band)            // 已經在村裡，湊好錢買了魔法袋再走
-	gathered := coming*2 >= len(band) || b.mentor && coming > 0 // 帶隊的人不用等到齊，走散的會自己跟上
+	pooling := b.atBase(townNear) && b.pooling(band) // 已經在村裡，湊好錢買了魔法袋再走
+	gathered := coming*2 >= len(band) || b.mentor    // 帶隊的人另外決定什麼時候回去接人
 
 	if b.rallyBy.IsZero() && (!gathered || restock || pooling) && now.After(b.nextRally) {
 		b.rallyBy, b.nextRally, b.ralliedAt = now.Add(rallyFor), now.Add(rallyEvery), time.Time{}
