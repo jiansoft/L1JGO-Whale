@@ -244,3 +244,101 @@ func TestMageBlessesFighters(t *testing.T) {
 		t.Error("騎士已經有了，妖精用弓不需要")
 	}
 }
+
+// 幻術師 15 級以後自己去希培莉亞買「幻覺：歐吉」，學會之後開打前先放。
+func TestIllusionistLearnsOgre(t *testing.T) {
+	const knightID, crystal = 601, 905
+	knight, _ := squadOf(t)
+	b := growingCompanion(t, classIllusionist, 15)
+	b.crew, b.charName, b.mode, b.mapID, b.at = knight.crew, "幻術", modeFree, 4, point{32615, 32760}
+	b.str, b.dex, b.hp, b.maxHP, b.mp, b.maxMP = 11, 10, 150, 150, 120, 120
+	b.crew.members[b.charName], knight.at = b, b.at
+	b.give(t, 900, 147, 1, " ($9)")
+	b.give(t, 901, healPotionID, 40, " (40)")
+	b.give(t, 902, adenaID, ogreBudget, "")
+	now := time.Now()
+	b.nextFarShop = time.Time{}
+	for _, mate := range []*companion{knight, b} {
+		mate.report(now)
+		mate.march(now)
+	}
+
+	b.level = 14
+	if m, _, ok := b.planShopping(shopRange, now); ok && sells(m.shop, ogreCrystalID) {
+		t.Error("水晶要 15 級才能讀，先不用買")
+	}
+	b.level = 15
+	m, trip, ok := b.planShopping(shopRange, now)
+	if !ok || !sells(m.shop, ogreCrystalID) || !trip.apart {
+		t.Fatalf("應該自己去買記憶水晶：%v %v %v", ok, m.place, trip.apart)
+	}
+	r := packet.NewReader(b.deal(m.shop, 77).RawBytes())
+	if npc, kind, n := r.ReadD(), r.ReadC(), r.ReadH(); npc != 77 || kind != 0 || n != 1 || m.shop.SellingItems[r.ReadD()].ItemID != ogreCrystalID {
+		t.Error("到了店裡應該買水晶")
+	}
+
+	b.give(t, crystal, ogreCrystalID, 1, "")
+	if b.wanted(ogreCrystalID, m.shop) != 0 || b.useless(b.bag[len(b.bag)-1]) {
+		t.Error("買到一顆就夠了，而且不可以賣掉")
+	}
+	b.level = 14
+	if b.readUp(now) != nil {
+		t.Error("等級不夠時讀了也沒有用")
+	}
+	b.level = 15
+	if got := used(b.readUp(now)); got != crystal {
+		t.Errorf("應該讀水晶，卻用了 %d", got)
+	}
+
+	foe := b.crew.book.foeNames["骷髏"][0]
+	before := b.hitDamage(foe)
+	b.teach(ogreID)
+	if after := b.hitDamage(foe); after < before*1.2 {
+		t.Errorf("放了之後每下平均傷害只從 %.1f 變成 %.1f", before, after)
+	}
+	enemy := actor{foe: foe, hp: 100}
+	if b.embolden(actor{foe: foe, hp: 5}, now) != nil {
+		t.Error("怪物快倒下了，留給下一隻")
+	}
+	if skill, target := casting(b.embolden(enemy, now)); skill != ogreID || target != b.id {
+		t.Errorf("應該先替自己放，卻對 %d 放了 %d", target, skill)
+	}
+	b.see(knightID, knight)
+	knight.target = mobID
+	knight.report(now)
+	b.mp = b.maxMP/2 - 1
+	if b.embolden(enemy, now) != nil {
+		t.Error("魔力不到一半，留給自己")
+	}
+	b.mp = b.maxMP
+	if skill, target := casting(b.embolden(enemy, now)); skill != ogreID || target != knightID {
+		t.Errorf("魔力多時應該也替騎士放，卻對 %d 放了 %d", target, skill)
+	}
+	if b.embolden(enemy, now) != nil {
+		t.Error("兩個人都有了，不用再放")
+	}
+	b.mp = 0
+	if b.embolden(enemy, now.Add(time.Hour)) != nil {
+		t.Error("沒有魔力了")
+	}
+}
+
+// 奇古獸的傷害看智力與魔攻，和力量無關；用一般武器的公式算會低估好幾倍。
+func TestChantsWithIntellect(t *testing.T) {
+	const kiringku, axe = 270, 147
+	b := growingCompanion(t, classIllusionist, 50)
+	b.str, b.dex, b.intel, b.sp = 11, 10, 40, 60
+	b.give(t, 900, kiringku, 1, " ($9)")
+	foe := b.crew.book.foeNames["骷髏"][0]
+	if got := b.hitDamage(foe); got < 150 || got > 260 {
+		t.Errorf("智力 40、魔攻 60 時一下應該打兩百左右，卻算成 %.0f", got)
+	}
+	items := b.crew.book.items
+	if b.value(items.Get(kiringku), 0) <= b.value(items.Get(axe), 0) {
+		t.Error("智力高的應該拿奇古獸，不是斧頭")
+	}
+	b.intel, b.sp = 11, 0
+	if weak := b.hitDamage(foe); weak > 30 {
+		t.Errorf("智力低時一下只打得出二十幾，卻算成 %.0f", weak)
+	}
+}

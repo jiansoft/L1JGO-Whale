@@ -310,8 +310,8 @@ func loadHandbook() (*handbook, error) {
 	}
 	for _, d := range travel.Teleports {
 		town := (d.MapID == 0 || d.MapID == 4) && !strings.Contains(d.Action, "elvenforest") && book.village(d.MapID, point{d.X, d.Y}, villageRange)
-		if !town && d.MapID != valleyCave {
-			continue // 只去說話之島與大陸上有補給的村莊，以及新手村的地監；妖精森林只讓妖精住
+		if !town && d.MapID != valleyCave && d.MapID != silveriaMap {
+			continue // 只去說話之島與大陸上有補給的村莊、新手村的地監，以及幻術師的村莊；妖精森林只讓妖精住
 		}
 		for _, g := range stands[d.NpcID] {
 			g.action, g.to, g.toMap, g.price = d.Action, point{d.X, d.Y}, d.MapID, d.Price
@@ -409,9 +409,15 @@ func (h *handbook) identify(name string, gfx uint16, bless byte) *data.ItemInfo 
 	}
 	name, _, _ = strings.Cut(name, " (")
 	name, _, _ = strings.Cut(name, " [")
-	if _, rest := splitEnchant(name); rest != "" {
-		name = rest
+	if info := h.named(name, gfx, bless); info != nil {
+		return info // 有些名稱本身就以「+9」開頭，例如「+9 萬聖節龍盔甲」，要先整個比對
 	}
+	_, name = splitEnchant(name)
+	return h.named(name, gfx, bless)
+}
+
+// named 找出名稱、圖示與祝福狀態都符合的道具。
+func (h *handbook) named(name string, gfx uint16, bless byte) *data.ItemInfo {
 	const sealed = 128
 	var found *data.ItemInfo // 還沒鑑定時不知道是不是祝福的，當成普通的
 	for _, info := range h.items.FindByName(name) {
@@ -429,6 +435,17 @@ func (h *handbook) identify(name string, gfx uint16, bless byte) *data.ItemInfo 
 		}
 	}
 	return found
+}
+
+// enchantOf 是畫面上這個名稱代表強化了幾級；名稱本身的「+9」不算。
+func enchantOf(name string, info *data.ItemInfo) int {
+	if info != nil {
+		if own, _ := splitEnchant(info.Name); own != 0 && strings.HasPrefix(name, info.Name) {
+			return 0
+		}
+	}
+	level, _ := splitEnchant(name)
+	return level
 }
 
 // splitEnchant 拆開「+3 長劍」；沒有強化時等級是 0。
@@ -694,7 +711,7 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 		pack := max(item.PackCount, 1) // 箭是一次賣好幾支
 		for n := (b.wanted(item.ItemID, shop) + pack - 1) / pack; n > 0; n /= 2 {
 			cost := int64(item.SellingPrice) * int64(n)
-			if b.afford(cost, 3) || vital(item.ItemID) && b.saving() && cost*13/10 <= int64(b.count(adenaID)) {
+			if b.afford(cost, 3) || (vital(item.ItemID) && b.saving() || item.ItemID == ogreCrystalID) && cost*13/10 <= int64(b.count(adenaID)) {
 				return buy(npc, i, n)
 			}
 		}
@@ -751,6 +768,8 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return missing(1, 2+gold/2500) // 走路和攻擊都快三成，換到的比花掉的多
 	case itemID == hastePotionID && gold >= 12000:
 		return missing(1, 3)
+	case itemID == ogreCrystalID && b.wantsOgre():
+		return missing(1, 1)
 	case itemID == bravePotionID && gold >= 30000 && b.class == classKnight:
 		return missing(1, 2)
 	case itemID == arrowID && b.class == classElf && b.arrows() < 100:
@@ -804,17 +823,22 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	}
 	laden := b.laden()
 	browse := b.level >= farShopLevel && now.After(b.nextFarShop)
+	study := browse && gold >= ogreBudget && b.wantsOgre() // 商人在希培莉亞，要搭傳送去
 	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || treasure != 0) {
 		limit = shopFar
 	}
 	best, bestCost, from, urgent := merchant{}, limit, -1, false
 	reached := b.outings(limit, now)
-	if treasure != 0 && limit > stroll { // 賣掉就有一大筆錢，傳送費花得起；自己去，不帶著隊伍
+	switch { // 自己去，不帶著隊伍
+	case limit == stroll:
+	case treasure != 0: // 賣掉就有一大筆錢，傳送費花得起
 		reached = b.explore(limit, int64(gold)/2, now)
+	case study:
+		reached = b.survey(limit, now)
 	}
 	for _, m := range b.crew.book.merchants {
 		i, cost := nearest(reached, m.place)
-		pays := treasure != 0 && buys(m.shop, treasure)
+		pays := treasure != 0 && buys(m.shop, treasure) || study && sells(m.shop, ogreCrystalID)
 		first := pays && !thirsty // 快沒水時先買水，不然先去賣值錢的東西
 		if i < 0 || cost >= limit || urgent && !first || urgent == first && cost >= bestCost || now.Before(b.noWay[m.place]) || thirsty && !pays && !sells(m.shop, healPotionID) || b.deal(m.shop, 0) == nil {
 			continue
@@ -835,7 +859,22 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	return best, trip, true
 }
 
-const worthTravel = 3 // 裝備要好多少才值得跑到別的村莊買
+const (
+	worthTravel = 3 // 裝備要好多少才值得跑到別的村莊買
+
+	silveriaMap   = 1000  // 希培莉亞，幻術師的村莊
+	ogreCrystalID = 49120 // 記憶水晶(幻覺：歐吉)
+	ogreBudget    = 2500  // 水晶一千五，加上稅與來回各兩百多的傳送費
+)
+
+// wantsOgre 判斷幻術師要不要去買「幻覺：歐吉」的記憶水晶。
+func (b *companion) wantsOgre() bool {
+	if b.class != classIllusionist || b.crew.book == nil || !b.growing() {
+		return false
+	}
+	info := b.crew.book.items.Get(ogreCrystalID)
+	return info != nil && int(b.level) >= info.MinLevel && !b.knows(b.crew.book.skills.Get(ogreID))
+}
 
 // bargain 是這家店買得起的裝備裡，最好的一件比現在好多少。
 func (b *companion) bargain(shop *data.Shop) int {

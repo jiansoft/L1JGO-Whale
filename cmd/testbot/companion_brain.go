@@ -144,6 +144,7 @@ type strikeKey struct {
 	weapon            int32
 	enchant, str, dex int
 	level             byte
+	ogre              bool // 放了「幻覺：歐吉」
 }
 
 // strike 是用手上的武器打這種怪物的條件。
@@ -162,6 +163,11 @@ func (b *companion) strike(t *data.NpcTemplate) (strikeKey, combat.PlayerStrike)
 		if strike.Ranged {
 			strike.AmmoDice = 6 // 一般的箭
 		}
+		if !strike.Ranged && b.ogre() != nil {
+			key.ogre = true
+			strike.Hit += ogreBonus
+			strike.WeaponBonus += ogreBonus
+		}
 		lucky(&strike, w.info)
 	}
 	return key, strike
@@ -177,8 +183,26 @@ func lucky(strike *combat.PlayerStrike, info *data.ItemInfo) {
 	}
 }
 
+// chants 判斷是不是幻術師的奇古獸。
+func chants(info *data.ItemInfo) bool {
+	return info.Type == "kiringku" || info.Type == "tohandkiringku"
+}
+
+// chant 是奇古獸打一下的平均傷害：一定打中，看智力與魔攻，和力量無關。
+func (b *companion) chant(info *data.ItemInfo, enchant int) float64 {
+	const sapphire = 270 // 藍寶石奇古獸比其他的強一點
+	base := 22.0
+	if info.ItemID == sapphire {
+		base = 24
+	}
+	return base*(1+float64(max(1, b.intel+b.sp-12))*3/32) + float64(enchant)
+}
+
 // force 是拿這把武器打和自己差不多強的怪物，平均每秒的傷害。
 func (b *companion) force(info *data.ItemInfo, enchant int) float64 {
+	if chants(info) {
+		return b.chant(info, enchant) / b.swing(info).Seconds()
+	}
 	key := strikeKey{npcID: -1, weapon: info.ItemID, enchant: enchant, str: b.str, dex: b.dex, level: b.level}
 	if v, ok := b.rates[key]; ok {
 		return v
@@ -209,6 +233,9 @@ func (b *companion) hitDamage(t *data.NpcTemplate) float64 {
 	}
 	key, strike := b.strike(t)
 	perHit, ok := b.rates[key]
+	if i := b.wearing(world.SlotWeapon); i >= 0 && chants(b.bag[i].info) {
+		perHit, ok = b.chant(b.bag[i].info, b.bag[i].enchant)*(1-min(float64(t.MR), 100)/200), true
+	}
 	if !ok {
 		const rolls = 200
 		total := 0

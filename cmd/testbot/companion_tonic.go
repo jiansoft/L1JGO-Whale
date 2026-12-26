@@ -103,7 +103,7 @@ func (c *handbook) lesson(it bagItem, class int) (*data.SkillInfo, int) {
 	if s == nil || need == 0 || !useful(s) {
 		return nil, 0
 	}
-	return s, need
+	return s, max(need, it.info.MinLevel) // 有些書本身另外規定了等級
 }
 
 // readUp 讀背包裡已經學得會的技能書。

@@ -369,11 +369,11 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_ADD_INVENTORY_BATCH:
 		b.bag = readBag(r)
 		for i := range b.bag {
-			b.bag[i].info = b.crew.book.identify(b.bag[i].name, b.bag[i].gfx, b.bag[i].bless)
+			b.bag[i].recognize(b.crew.book)
 		}
 	case packet.S_OPCODE_ADD_ITEM:
 		it := readItem(r)
-		it.info = b.crew.book.identify(it.name, it.gfx, it.bless)
+		it.recognize(b.crew.book)
 		it.gift = b.trading || time.Now().Before(b.tradeUntil)
 		b.bag = append(b.bag, it)
 		b.noteLoot(it)
@@ -739,8 +739,14 @@ func (it bagItem) kind() int32 {
 // rename 更新顯示名稱；強化等級與有沒有穿著都寫在名稱裡。
 func (it *bagItem) rename(name string) {
 	it.name = name
-	it.enchant, _ = splitEnchant(name)
+	it.enchant = enchantOf(name, it.info)
 	it.equipped = strings.Contains(name, "($9)") || strings.Contains(name, "($117)")
+}
+
+// recognize 認出這是哪一種道具。
+func (it *bagItem) recognize(book *handbook) {
+	it.info = book.identify(it.name, it.gfx, it.bless)
+	it.enchant = enchantOf(it.name, it.info)
 }
 
 // renameItem 更新背包裡一件道具的名稱，回傳它的位置，沒有時是 -1。

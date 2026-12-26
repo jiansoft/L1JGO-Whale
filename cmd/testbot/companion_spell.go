@@ -34,8 +34,11 @@ var healSpells = []int32{1, 19, 35}
 
 const (
 	turnUndeadID  = 18  // 起死回生術：有機率讓不死系怪物直接倒下
+	ogreID        = 204 // 幻覺：歐吉：一分鐘內每下多 4 點傷害、命中加 4
 	bodyToMindID  = 130 // 心靈轉換：用血量換魔力
 	tripleArrowID = 132 // 三重矢：一次射三箭
+
+	ogreBonus = 4
 )
 
 // oddAttacks 是不當成一般攻擊用的魔法：火牢要指定地點，會心一擊用光魔力，
@@ -343,7 +346,7 @@ func (b *companion) lessonValue(s *data.SkillInfo) float64 {
 
 // useful 判斷機器人會不會用這個魔法。
 func useful(s *data.SkillInfo) bool {
-	return attackSpell(s) || s.SkillID == turnUndeadID || s.SkillID == bodyToMindID || slices.Contains(healSpells, s.SkillID) || slices.Contains(cureSpells, s.SkillID) ||
+	return attackSpell(s) || s.SkillID == turnUndeadID || s.SkillID == bodyToMindID || s.SkillID == ogreID || slices.Contains(healSpells, s.SkillID) || slices.Contains(cureSpells, s.SkillID) ||
 		slices.ContainsFunc(buffGroups, func(g []int32) bool { return slices.Contains(g, s.SkillID) })
 }
 
@@ -509,6 +512,42 @@ func (b *companion) blessing(name string, p post, now time.Time) *data.SkillInfo
 				}
 				break
 			}
+		}
+	}
+	return nil
+}
+
+// ogre 是目前魔力放得出來的「幻覺：歐吉」，沒學會或魔力不夠時是 nil。
+func (b *companion) ogre() *data.SkillInfo {
+	if b.crew.book == nil {
+		return nil
+	}
+	if s := b.crew.book.skills.Get(ogreID); b.knows(s) && int32(s.MpConsume) <= b.mp {
+		return s
+	}
+	return nil
+}
+
+// embolden 在開打前替自己放「幻覺：歐吉」，魔力還有一半以上時也替一起打的隊友放。
+// 幻術師力氣小，拿斧頭只有騎士一半的傷害，放了之後多三成以上，而一分鐘回的魔力剛好夠放一次。
+// 怪物快倒下時先不放，留給下一隻。
+func (b *companion) embolden(enemy actor, now time.Time) *packet.Writer {
+	s := b.ogre()
+	if s == nil || now.Before(b.nextSpell) || remaining(enemy) < 3*b.hitDamage(enemy.foe) {
+		return nil
+	}
+	if key := (cast{ogreID, b.id}); !b.holdsBow() && now.After(b.buffed[key]) {
+		b.buffed[key] = now.Add(time.Duration(s.BuffDuration) * time.Second * 9 / 10)
+		return castSpell(ogreID, b.id, b.at)
+	}
+	if b.mp*2 < b.maxMP {
+		return nil
+	}
+	team := b.squad(int32(s.Ranged))
+	for id, a := range b.actors {
+		if p, mate := team[a.name]; a.player && mate && melee(p) && p.hp > 0 && p.target != 0 && now.After(b.blessings[blessed{ogreID, a.name}]) {
+			b.bestow(ogreID, a.name, s, now)
+			return castSpell(ogreID, id, a.at)
 		}
 	}
 	return nil

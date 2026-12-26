@@ -79,6 +79,9 @@ func (b *companion) suitable(g gate) bool {
 	if g.toMap == valleyCave && g.mapID == beginnerMap {
 		return b.nestling() && b.level >= caveLevel && b.potions() >= cavePotions && b.count(valleyScrollID) >= caveScrolls
 	}
+	if g.toMap == silveriaMap && !b.wantsOgre() {
+		return false // 那裡沒有怪物，只有幻術師要去買水晶
+	}
 	if b.growing() && b.level < sailLevel && g.mapID == camps[islandCamp].mapID && g.toMap == rally.mapID {
 		return b.settled() // 去了大陸就回不到說話之島
 	}
