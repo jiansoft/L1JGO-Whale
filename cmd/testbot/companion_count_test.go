@@ -56,14 +56,14 @@ func TestCrowdSharesOneCount(t *testing.T) {
 func TestCrowdLeavesValleyByCount(t *testing.T) {
 	now := time.Now()
 	c := crowd(1000, now)
-	stay := 0
+	stay, room := 0, c.crowding().valley()
 	for i := range 1000 {
 		if name := fmt.Sprintf("路人%04d", i); i%2 == 0 && !c.wean(name, now) {
 			stay++
 		}
 	}
-	if stay != valleyRoom {
-		t.Errorf("山谷留下 %d 人，應該是 %d 人", stay, valleyRoom)
+	if stay != room || room < valleyRoom {
+		t.Errorf("山谷留下 %d 人，應該是 %d 人", stay, room)
 	}
 	late := post{mapID: beginnerMap, at: rally.at, level: leaveLevel, when: now}
 	c.members["剛來的"], c.posts["剛來的"] = &companion{}, late

@@ -230,6 +230,37 @@ func TestIslandOverflowsToMainland(t *testing.T) {
 	}
 }
 
+// 燃柳村附近原本沒有人去：島上的新手付得起船費，附近買得到水；十幾級的找得到怪打。
+func TestWillowCamps(t *testing.T) {
+	b, _ := squadOf(t)
+	now := time.Now()
+	willow := slices.IndexFunc(camps, func(c camp) bool { return c.place == place{4, point{32745, 32445}} })
+	if willow < 0 || !slices.Contains(campOrder, willow) || !camps[willow].takes(leaveLevel) || camps[willow].takes(sailLevel) {
+		t.Fatal("燃柳村應該收新手")
+	}
+	b.weaned, b.level, b.exp, b.mapID, b.at, b.camp = true, 6, 1500, camps[islandCamp].mapID, point{32595, 32915}, willow
+	b.give(t, 950, adenaID, sailGold, fmt.Sprintf(" (%d)", sailGold))
+	trip, ok := b.tripTo(camps[willow].place, squadBand, whyHunt, now)
+	if !ok || len(trip.legs) == 0 {
+		t.Fatalf("只有 %d 元，應該搭得到船：%+v", sailGold, trip)
+	}
+	grown := slices.IndexFunc(camps, func(c camp) bool { return c.place == camps[willow].place && c.takes(17) })
+	if grown < 0 || !slices.Contains(campOrder, grown) {
+		t.Fatal("燃柳村也應該收十幾級的")
+	}
+	b = fighter(t, 17, 300)
+	b.onTerrain(t)
+	b.mode, b.camp, b.mapID, b.at = modeFree, grown, 4, camps[grown].at
+	if trip, ok = b.huntTrip(true, now); !ok || trip.mapID != 4 || camps[willow].at.distance(trip.at) > squadReach+blockSize {
+		t.Errorf("附近應該找得到地方打怪，實際 %+v", trip)
+	}
+	if !slices.ContainsFunc(b.crew.book.merchants, func(m merchant) bool {
+		return m.mapID == 4 && m.at.distance(camps[willow].at) <= villageRange && sells(m.shop, healPotionID)
+	}) {
+		t.Error("附近要有賣治癒藥水的商人")
+	}
+}
+
 // 幾百人一起去找同一個傳送師時，旁邊站滿了人就擠不過去。先在島上練功，過一會兒再試，不要一直站在村裡。
 func TestHuntsWhileFerryIsJammed(t *testing.T) {
 	b, _ := squadOf(t)

@@ -259,7 +259,7 @@ func TestLonerRunsForwardWhenChased(t *testing.T) {
 	b, _ := squadOf(t)
 	delete(b.crew.members, "隊員")
 	now := time.Now()
-	b.at = point{32700, 32490}
+	b.at = point{33050, 32330} // 妖精森林旁邊，附近沒有基地
 	if !b.seekGround(now) || !b.trip.far {
 		t.Fatalf("應該出發回去找隊伍：%v", b.trip)
 	}
@@ -369,7 +369,7 @@ func TestElitesPairUp(t *testing.T) {
 func TestLonerHeadsBackToRally(t *testing.T) {
 	b, _ := squadOf(t)
 	delete(b.crew.members, "隊員")
-	b.at = point{32748, 32445} // 燃柳村莊旁邊，離大家很遠
+	b.at = point{33050, 32330} // 妖精森林旁邊，離每個基地都很遠
 	if !b.seekGround(time.Now()) || b.trip.mapID != rally.mapID || rally.at.distance(b.trip.at) > squadReach+blockSize {
 		t.Errorf("落單的人應該回集合的村莊附近，卻要去 %v", b.trip.place)
 	}
