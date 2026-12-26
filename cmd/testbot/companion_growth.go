@@ -337,7 +337,8 @@ func (b *companion) unburden(now time.Time) *packet.Writer {
 			continue
 		}
 		price := b.crew.book.price[it.info.ItemID] * max(it.count, 1)
-		junk := b.squadding() && float64(price) < float64(weightOf(it))*waterWorth // 同樣的重量拿來背水更划算
+		junk := b.squadding() && float64(price) < float64(weightOf(it))*waterWorth || // 同樣的重量拿來背水更划算
+			b.load >= loadNoRegen && !b.useless(b.bag[i]) // 帶太多的消耗品不會拿去賣，留著也沒用
 		if !junk && (b.load <= loadComfort || price >= worthSelling && b.load < loadNoFight) {
 			continue
 		}
