@@ -39,9 +39,18 @@ func TestTitleRulesAndLongTitleStillSaves(t *testing.T) {
 	member.Level = 50
 	f.deps.Config.Character.ChangeTitleByOneself = false
 	set(member, member.Name, "自封")
+	f.deps.Config.Character.ChangeTitleByOneself = true
+	member.Level = 39
+	set(member, member.Name, "還太早") // 有血盟也要 40 級
 	if loner.Title != "流浪者" || member.Title != "" {
 		t.Fatalf("路人=%q 盟員=%q", loner.Title, member.Title)
 	}
+	member.Level = 40
+	set(member, member.Name, "自封")
+	if member.Title != "自封" {
+		t.Fatalf("40 級的盟員應該能替自己設稱號，卻是 %q", member.Title)
+	}
+	member.Level = 10 // 盟主替他設只要 10 級
 	leader.Level = 9
 	set(leader, member.Name, "低等盟主")
 	leader.Level = 50
