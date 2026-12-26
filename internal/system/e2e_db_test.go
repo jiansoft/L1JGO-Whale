@@ -83,7 +83,7 @@ func newFlowPlayer(t *testing.T, deps *handler.Deps, id int32, name string) (*wo
 	sess.AccountName = name
 	p := addSkillTestPlayer(deps.World, &world.PlayerInfo{
 		SessionID: uint64(id), Session: sess, CharID: id, Name: name,
-		X: 33000 + id, Y: 33000, MapID: 4, Known: world.NewKnownEntities(),
+		X: 33000 + id, Y: 33000, MapID: 4, Known: world.NewKnownEntities(), Str: 18, Con: 18,
 	})
 	return p, sess
 }

@@ -3,6 +3,7 @@ package system
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
@@ -146,6 +147,9 @@ func (s *TradeSystem) AddItem(sess *net.Session, player *world.PlayerInfo, objec
 	// 儲存副本
 	tradeCopy := *invItem
 	tradeCopy.Count = count
+	if !s.partnerCanCarry(sess, player, partner, &tradeCopy) {
+		return
+	}
 	if invItem.Stackable && count < invItem.Count {
 		tradeCopy.ObjectID = world.NextItemObjID()
 	}
@@ -182,24 +186,35 @@ func (s *TradeSystem) AddItem(sess *net.Session, player *world.PlayerInfo, objec
 	)
 }
 
+// partnerCanCarry 檢查對方拿不拿得動視窗裡的道具再加上這一件，拿不動時通知雙方（l1j-tw C_TradeAddItem）。
+func (s *TradeSystem) partnerCanCarry(sess *net.Session, player, partner *world.PlayerInfo, add *world.InvItem) bool {
+	if canCarry(partner, append(slices.Clone(player.TradeItems), add)...) {
+		return true
+	}
+	handler.SendServerMessage(partner.Session, 270) // 你攜帶的物品過重，無法交易。
+	handler.SendServerMessage(sess, 271)            // 對方攜帶的物品過重，無法交易。
+	return false
+}
+
 // addGoldToTrade 將金幣加入交易視窗。
 func (s *TradeSystem) addGoldToTrade(sess *net.Session, player, partner *world.PlayerInfo, count int32) {
 	if count <= 0 {
 		return
 	}
 
+	// 之前放入的會先歸還，一起算進可用的金額。對方拿不動時要在歸還之前拒絕，視窗上的金額才不會和實際不同。
+	count = int32(min(int64(count), int64(player.Inv.GetAdena())+int64(player.TradeGold)))
+	gold := &world.InvItem{ItemID: world.AdenaItemID, Count: count, Stackable: true}
+	if info := s.deps.Items.Get(world.AdenaItemID); info != nil {
+		gold.Weight = info.Weight
+	}
+	if count <= 0 || !s.partnerCanCarry(sess, player, partner, gold) {
+		return
+	}
+
 	// 先歸還之前的金幣（若修改金額）。全部放入後身上已沒有金幣道具，歸還時要重新建立。
 	if player.TradeGold > 0 {
 		s.addGoldToPlayer(player, player.TradeGold)
-		player.TradeGold = 0
-	}
-
-	currentGold := player.Inv.GetAdena()
-	if count > currentGold {
-		count = currentGold
-	}
-	if count <= 0 {
-		return
 	}
 	player.TradeGold = count
 

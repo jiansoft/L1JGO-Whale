@@ -396,8 +396,9 @@ nextOrder:
 		}
 
 		itemInfo := s.deps.Items.Get(invItem.ItemID)
-		// 血盟倉庫等於轉給別人：封印與不可交易的道具不能存入（Java: C_Result）
-		if whType == handler.WhTypeClan && (invItem.Bless >= 128 || itemInfo != nil && !itemInfo.Tradeable) {
+		// 不可交易的道具只能放角色專屬倉庫，其他倉庫都能轉給別的角色；血盟倉庫也不收封印的（l1j-tw C_Result）
+		untradeable := itemInfo != nil && !itemInfo.Tradeable
+		if whType != handler.WhTypeCharacter && untradeable || whType == handler.WhTypeClan && invItem.Bless >= 128 {
 			handler.SendServerMessageArgs(sess, 210, invItem.Name) // %0無法丟棄或轉讓給他人。
 			continue
 		}
@@ -523,33 +524,15 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		return
 	}
 
-	// 領出費用驗證
+	// 每領一種道具收一次手續費（l1j-tw C_Result），和道具在同一個交易內寫入，失敗就還原。
 	const mithrilItemID = 40494
-	elfFee := int32(s.deps.Config.Gameplay.WarehouseElfFee)
-	personalFee := int32(s.deps.Config.Gameplay.WarehousePersonalFee)
+	feeItemID, fee := int32(world.AdenaItemID), int32(s.deps.Config.Gameplay.WarehousePersonalFee)
 	if whType == handler.WhTypeElf {
-		mithril := player.Inv.FindByItemID(mithrilItemID)
-		if mithril == nil || mithril.Count < elfFee {
-			handler.SendServerMessage(sess, 189)
-			return
-		}
-	} else {
-		if player.Inv.GetAdena() < personalFee {
-			handler.SendServerMessage(sess, 189)
-			return
-		}
+		feeItemID, fee = mithrilItemID, int32(s.deps.Config.Gameplay.WarehouseElfFee)
 	}
 
 	ctx := context.Background()
 	var transferred int
-
-	// 手續費每次操作收一次：在第一筆成功取出的同一個交易內一起寫入，失敗就還原、留給下一筆。
-	feeItemID, fee := int32(world.AdenaItemID), personalFee
-	if whType == handler.WhTypeElf {
-		feeItemID, fee = mithrilItemID, elfFee
-	}
-	var feeItem *world.InvItem
-	feeRemoved, feePaid := false, false
 
 	for _, o := range orders {
 		var wc *world.WarehouseCache
@@ -570,8 +553,12 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 			qty = wc.Count
 		}
 
-		if player.Inv.IsFull() {
+		if !player.Inv.HasRoom(wc.ItemID, wc.Stackable) {
 			handler.SendServerMessage(sess, 263)
+			break
+		}
+		if !canCarry(player, &world.InvItem{ItemID: wc.ItemID, Count: qty, Weight: wc.Weight, Stackable: wc.Stackable}) {
+			handler.SendServerMessage(sess, 270) // 你攜帶的物品過重，無法交易。
 			break
 		}
 
@@ -581,11 +568,15 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		}
 
 		// 先改記憶體背包（收費、放入道具），交易內寫入的就是取出後的背包；失敗時全部還原。
-		undoFee := func() {}
-		if !feePaid && fee > 0 {
-			if feeItem = player.Inv.FindByItemID(feeItemID); feeItem != nil {
-				feeRemoved, undoFee = takeFromInventory(player.Inv, feeItem, fee)
+		var feeItem *world.InvItem
+		feeRemoved, undoFee := false, func() {}
+		if fee > 0 {
+			feeItem = player.Inv.FindByItemID(feeItemID)
+			if feeItem == nil || feeItem.Count < fee {
+				sendFeeShortage(sess, whType)
+				break
 			}
+			feeRemoved, undoFee = takeFromInventory(player.Inv, feeItem, fee)
 		}
 		item, wasExisting, undoAdd := putIntoInventory(player.Inv, wc, qty)
 
@@ -596,7 +587,6 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 			s.deps.Log.Error("倉庫取出失敗", zap.Error(err))
 			continue
 		}
-		feePaid = true
 
 		if fullyRemoved || qty >= wc.Count {
 			player.WarehouseItems = append(player.WarehouseItems[:wcIndex], player.WarehouseItems[wcIndex+1:]...)
@@ -604,6 +594,11 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 			wc.Count -= qty
 		}
 
+		if feeRemoved {
+			handler.SendRemoveInventoryItem(sess, feeItem.ObjectID)
+		} else if feeItem != nil {
+			handler.SendItemCountUpdate(sess, feeItem)
+		}
 		if wasExisting {
 			handler.SendItemCountUpdate(sess, item)
 		} else {
@@ -618,13 +613,6 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		transferred++
 	}
 
-	if feePaid && feeItem != nil {
-		if feeRemoved {
-			handler.SendRemoveInventoryItem(sess, feeItem.ObjectID)
-		} else {
-			handler.SendItemCountUpdate(sess, feeItem)
-		}
-	}
 	handler.SendWeightUpdate(sess, player)
 
 	s.deps.Log.Debug("warehouse withdraw",
@@ -632,6 +620,15 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		zap.Int16("wh_type", whType),
 		zap.Int("transferred", transferred),
 	)
+}
+
+// sendFeeShortage 通知付不起領取的手續費：妖精倉庫收純粹的米索莉塊，其他收金幣。
+func sendFeeShortage(sess *net.Session, whType int16) {
+	if whType == handler.WhTypeElf {
+		handler.SendServerMessageArgs(sess, 337, "$767") // %0不足。
+		return
+	}
+	handler.SendServerMessage(sess, 189) // 金幣不足。
 }
 
 // releaseClanWarehouseLock 解除血盟倉庫單人使用鎖定。

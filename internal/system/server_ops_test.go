@@ -109,6 +109,8 @@ func (k *kickRecorder) KickAccount(account string) int {
 	return 1
 }
 
+func (k *kickRecorder) AccountConnected(string) bool { return false }
+
 func (k *kickRecorder) BlockIPs(list ipban.List) int {
 	k.ips = list
 	return len(list)
@@ -210,6 +212,9 @@ func TestKickAccount(t *testing.T) {
 	}
 	if n := s.KickAccount("壞人"); n != 0 {
 		t.Fatalf("已斷線的不重複處理，得到 %d", n)
+	}
+	if !s.AccountConnected("壞人") || !s.AccountConnected("好人") || s.AccountConnected("沒上線") {
+		t.Fatal("還沒收拾完的連線仍佔著帳號")
 	}
 }
 

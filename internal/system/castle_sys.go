@@ -184,7 +184,7 @@ func (s *CastleSystem) Withdraw(sess *net.Session, player *world.PlayerInfo, cas
 
 	// 先改記憶體（扣寶庫、放金幣），再把寶庫與背包在同一個交易內寫入；失敗時全部還原。
 	itemInfo := s.deps.Items.Get(world.AdenaItemID)
-	if player.Inv.FindByItemID(world.AdenaItemID) == nil && player.Inv.IsFull() {
+	if !player.Inv.HasRoom(world.AdenaItemID, true) {
 		handler.SendServerMessage(sess, 263)
 		return
 	}

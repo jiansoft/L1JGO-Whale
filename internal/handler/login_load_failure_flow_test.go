@@ -3,6 +3,7 @@ package handler_test
 // 登入時的道具與角色資料安全：讀不到就不可進遊戲，空背包不可重領金幣。
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/l1jgo/server/internal/handler"
@@ -36,6 +37,31 @@ func enter(t *testing.T, deps *handler.Deps, id uint64) *world.PlayerInfo {
 	sess.AccountName = "acc"
 	handler.HandleEnterWorld(sess, request("勇者"), deps)
 	return deps.World.GetBySession(id)
+}
+
+// 魔杖剩幾次就是幾次，重新登入不會補滿。
+func TestEnterWorldKeepsWandCharges(t *testing.T) {
+	deps, db, row := enterDeps(t)
+	for _, charges := range []int{0, 3} {
+		if _, err := db.Pool.Exec(t.Context(),
+			`INSERT INTO character_items (char_id, item_id, count, charge_count) VALUES ($1, 40007, 1, $2)`, row.ID, charges); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := enter(t, deps, 1)
+	if p == nil {
+		t.Fatal("進入世界失敗")
+	}
+	var got []int16
+	for _, it := range p.Inv.Items {
+		if it.ItemID == 40007 {
+			got = append(got, it.ChargeCount)
+		}
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, []int16{0, 3}) {
+		t.Fatalf("登入後的次數 %v", got)
+	}
 }
 
 func TestEnterWorldRefusedWhenCharacterDataCannotLoad(t *testing.T) {

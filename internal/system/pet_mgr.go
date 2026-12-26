@@ -778,12 +778,15 @@ func (s *PetSystem) givePetCollarItem(sess *net.Session, player *world.PlayerInf
 	return item
 }
 
+// victoryFruit 是勝利果實，任何等級都能進化。
+const victoryFruit int32 = 41310
+
 // evolvePet 處理寵物進化。
 func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *world.PetInfo, invItem *world.InvItem) {
 	ws := s.deps.World
 
-	// 等級檢查：必須 >= 30
-	if pet.Level < 30 {
+	// 要 30 級才能進化；勝利果實不看等級（l1j-tw C_GiveItem）
+	if pet.Level < 30 && invItem.ItemID != victoryFruit {
 		return
 	}
 
@@ -799,8 +802,7 @@ func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *
 	}
 
 	// 消耗進化物品
-	player.Inv.RemoveItem(invItem.ObjectID, 1)
-	handler.SendRemoveInventoryItem(sess, invItem.ObjectID)
+	consumePlayerItem(sess, player, invItem, 1)
 
 	// 移除舊項圈
 	oldCollarItem := player.Inv.FindByObjectID(pet.ItemObjID)

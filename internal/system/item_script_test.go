@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -455,6 +456,25 @@ func TestStormWalk(t *testing.T) {
 	}
 	if it.Count != 1 {
 		t.Fatal("暴風疾走不會消耗")
+	}
+}
+
+// 三種魔杖都是用完次數就消失（l1j-tw C_ItemUSe）。
+func TestWandsDisappearWhenUsedUp(t *testing.T) {
+	w := newFullWorld(t)
+	p := w.player(t, 1, "甲")
+	for _, itemID := range []int32{40006, 40007, 40008, 140006, 140008} {
+		wand := give(t, w.deps, p, itemID, 1)
+		wand.ChargeCount = 2
+		w.deps.ItemUse.UseWand(p.Session, p, wand, p.CharID, 0, 0)
+		if wand.ChargeCount != 1 || p.Inv.FindByObjectID(wand.ObjectID) == nil {
+			t.Fatalf("%d 還有次數時不可消失，剩 %d 次", itemID, wand.ChargeCount)
+		}
+		w.drain()
+		w.deps.ItemUse.UseWand(p.Session, p, wand, p.CharID, 0, 0)
+		if p.Inv.FindByObjectID(wand.ObjectID) != nil || !hasOpcodePacket(drainSkillTestPackets(p.Session), packet.S_OPCODE_REMOVE_INVENTORY) {
+			t.Fatalf("%d 用完後應消失", itemID)
+		}
 	}
 }
 

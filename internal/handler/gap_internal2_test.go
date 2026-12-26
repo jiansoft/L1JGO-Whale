@@ -6,12 +6,14 @@ import (
 	"bytes"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/config"
 	"github.com/l1jgo/server/internal/data"
 	gonet "github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
@@ -238,13 +240,36 @@ func TestRestoreHelpersGuards(t *testing.T) {
 	if got := sent(p.Session); len(got) != 1 || !bytes.Equal(got[0][:5], []byte{packet.S_OPCODE_CHARSYNACK, 4, 0x12, 0x01, 0x0F}) {
 		t.Fatalf("配點封包 %x", got)
 	}
-	if playerHasInnKey(p, 70012) {
-		t.Fatal("沒有鑰匙")
+	// 已經租過的說明只看自己租的那一間；鑰匙只對應自己的旅館
+	now := time.Now()
+	rooms := map[int32]*persist.InnRoom{
+		0: {NpcID: 70012, LodgerID: 2, DueTime: now.Add(time.Hour), Hall: true},
+		1: {NpcID: 70012, RoomNumber: 1, LodgerID: p.CharID, DueTime: now.Add(-time.Hour)},
 	}
+	page := func(npcID int32) string { return rentedInnPage(p, npcID, rooms, now) }
+	if page(70012) != "" {
+		t.Fatal("別人的會議廳與到期的房間都不算")
+	}
+	rooms[1].DueTime = now.Add(time.Hour)
+	if got := page(70012); got != "inn5" {
+		t.Fatalf("租普通房間應顯示 inn5，得到 %q", got)
+	}
+	rooms[1].Hall = true
+	if got := page(70012); got != "inn15" {
+		t.Fatalf("租會議廳應顯示 inn15，得到 %q", got)
+	}
+	rooms[1].LodgerID = 0
 	key := p.Inv.AddItem(innKeyItemID, 1, "鑰匙", 1, 0, false, 1)
 	key.InnNpcID = 70012
-	if !playerHasInnKey(p, 70012) || playerHasInnKey(p, 70013) {
+	if page(70012) != "inn5" || page(70013) != "" {
 		t.Fatal("鑰匙只對應自己的旅館")
+	}
+	key.InnHall = true
+	if page(70012) != "inn15" {
+		t.Fatal("會議廳的鑰匙應顯示 inn15")
+	}
+	if room, used := freeInnRoom(rooms, true, now); room != nil || used != 2 {
+		t.Fatalf("兩間會議廳都租出去了，得到 %+v、%d", room, used)
 	}
 }
 

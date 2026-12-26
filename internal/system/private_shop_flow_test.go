@@ -55,6 +55,34 @@ func TestPrivateShopBuyMovesItemsAndGold(t *testing.T) {
 	}
 }
 
+// 買方拿不動時買不到；收購的店家拿不動時賣不出去。
+func TestPrivateShopChecksWeight(t *testing.T) {
+	s, deps, owner, visitor := newShopFlow(t)
+	load := func(p *world.PlayerInfo) {
+		p.Inv.AddItem(99999998, 1, "重物", 0, world.PlayerMaxWeight(p)*1000, false, 1)
+		drainSkillTestPackets(p.Session)
+	}
+	potion := give(t, deps, owner, itemPotion, 10)
+	give(t, deps, visitor, world.AdenaItemID, 1000)
+	s.SetupShop(owner, []*world.PrivateShopSell{{ItemObjectID: potion.ObjectID, SellTotal: 10, SellPrice: 1}}, nil, nil)
+	visitor.ShopPartnerCount = 1
+	load(visitor)
+	s.ExecuteBuy(visitor, owner, []handler.ShopBuyOrder{{Order: 0, Count: 5}})
+	if total(visitor, itemPotion) != 0 || total(visitor, world.AdenaItemID) != 1000 || !hasServerMessage(drainSkillTestPackets(visitor.Session), 270) {
+		t.Fatal("買方太重時不可成交，也不可扣錢")
+	}
+
+	s, deps, owner, visitor = newShopFlow(t)
+	give(t, deps, owner, world.AdenaItemID, 1000)
+	potion = give(t, deps, visitor, itemPotion, 10)
+	s.SetupShop(owner, nil, []*world.PrivateShopBuy{{ItemID: itemPotion, BuyTotal: 10, BuyPrice: 1}}, nil)
+	load(owner)
+	s.ExecuteSell(visitor, owner, []handler.ShopSellOrder{{ItemObjID: potion.ObjectID, Order: 0, Count: 5}})
+	if total(visitor, itemPotion) != 10 || total(visitor, world.AdenaItemID) != 0 || !hasServerMessage(drainSkillTestPackets(visitor.Session), 271) {
+		t.Fatal("店家太重時不可成交")
+	}
+}
+
 func TestPrivateShopBuyRejects(t *testing.T) {
 	s, deps, owner, visitor := newShopFlow(t)
 	potion := give(t, deps, owner, itemPotion, 10)

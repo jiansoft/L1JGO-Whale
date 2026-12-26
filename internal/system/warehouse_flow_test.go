@@ -76,9 +76,9 @@ func TestWarehouseDepositAndWithdraw(t *testing.T) {
 
 	s.OpenWarehouseDeposit(sess, p, 9000, handler.WhTypePersonal)
 	d, pt := cached(p, itemDagger), cached(p, itemPotion)
-	// 領出數量超過庫存時只給庫存量；手續費每次操作收一次
+	// 領出數量超過庫存時只給庫存量；手續費每一種各收一次
 	s.HandleWarehouseOp(sess, dwords(d.TempObjID, 1, pt.TempObjID, 999), opWithdraw, 2, p)
-	if total(p, itemPotion) != 50 || total(p, itemDagger) != 1 || total(p, world.AdenaItemID) != 70 {
+	if total(p, itemPotion) != 50 || total(p, itemDagger) != 1 || total(p, world.AdenaItemID) != 40 {
 		t.Fatalf("領出後 藥水=%d 匕首=%d 金幣=%d", total(p, itemPotion), total(p, itemDagger), total(p, world.AdenaItemID))
 	}
 	if back := p.Inv.FindByItemID(itemDagger); back.EnchantLvl != 7 || back.ObjectID != dagger.ObjectID {
@@ -108,6 +108,64 @@ func TestWarehousePartialWithdrawKeepsRemainder(t *testing.T) {
 	s.HandleWarehouseOp(sess, dwords(cached(p, itemPotion).TempObjID, 6), opWithdraw, 1, p)
 	if total(p, itemPotion) != 4 || stored(t, deps, "甲", handler.WhTypePersonal)[itemPotion][0] != 6 {
 		t.Fatal("沒有手續費不可領出")
+	}
+}
+
+// 付得起幾種就領幾種；拿不動的不給，也不收手續費；背包滿了仍能領身上已有的可堆疊道具。
+func TestWarehouseWithdrawStopsAtFeeOrWeight(t *testing.T) {
+	s, deps := newWarehouseFlow(t)
+	p, sess := newFlowPlayer(t, deps, 1, "甲")
+	dagger, potion := give(t, deps, p, itemDagger, 1), give(t, deps, p, itemPotion, 10)
+	s.HandleWarehouseOp(sess, dwords(dagger.ObjectID, 1, potion.ObjectID, 9), opDeposit, 2, p)
+	give(t, deps, p, world.AdenaItemID, 45)
+	d, pt := cached(p, itemDagger).TempObjID, cached(p, itemPotion).TempObjID
+
+	load := p.Inv.AddItem(99999998, 1, "重物", 0, world.PlayerMaxWeight(p)*1000, false, 1)
+	drainSkillTestPackets(sess)
+	s.HandleWarehouseOp(sess, dwords(pt, 9), opWithdraw, 1, p)
+	if total(p, itemPotion) != 1 || total(p, world.AdenaItemID) != 45 || !hasServerMessage(drainSkillTestPackets(sess), 270) {
+		t.Fatalf("太重時不可領出：藥水 %d 金幣 %d", total(p, itemPotion), total(p, world.AdenaItemID))
+	}
+	p.Inv.RemoveItem(load.ObjectID, 1)
+
+	for p.Inv.Size() < world.MaxInventorySize {
+		p.Inv.AddItem(99999998, 1, "佔位", 0, 0, false, 1)
+	}
+	s.HandleWarehouseOp(sess, dwords(pt, 4, d, 1), opWithdraw, 2, p)
+	if total(p, itemPotion) != 5 || total(p, itemDagger) != 0 || total(p, world.AdenaItemID) != 15 {
+		t.Fatalf("背包滿時只能領藥水：藥水 %d 匕首 %d 金幣 %d", total(p, itemPotion), total(p, itemDagger), total(p, world.AdenaItemID))
+	}
+	p.Inv.RemoveItem(p.Inv.FindByItemID(99999998).ObjectID, 1)
+	give(t, deps, p, world.AdenaItemID, 20)
+	drainSkillTestPackets(sess)
+	s.HandleWarehouseOp(sess, dwords(d, 1, pt, 5), opWithdraw, 2, p)
+	if total(p, itemDagger) != 1 || total(p, itemPotion) != 5 || total(p, world.AdenaItemID) != 5 || !hasServerMessage(drainSkillTestPackets(sess), 189) {
+		t.Fatalf("錢只夠一種：匕首 %d 藥水 %d 金幣 %d", total(p, itemDagger), total(p, itemPotion), total(p, world.AdenaItemID))
+	}
+}
+
+// 不能交易的道具只能放角色專屬倉庫，否則可以經由倉庫轉給同帳號的其他角色。
+func TestWarehouseRejectsUntradeableItems(t *testing.T) {
+	s, deps := newWarehouseFlow(t)
+	p, sess := newFlowPlayer(t, deps, 1, "甲")
+	var itemID int32
+	for id := int32(40000); id < 50000; id++ {
+		if info := deps.Items.Get(id); info != nil && !info.Tradeable && !info.Stackable {
+			itemID = id
+			break
+		}
+	}
+	item := give(t, deps, p, itemID, 1)
+	for _, op := range []byte{opDeposit, opElfDeposit} {
+		drainSkillTestPackets(sess)
+		s.HandleWarehouseOp(sess, dwords(item.ObjectID, 1), op, 1, p)
+		if total(p, itemID) != 1 || !hasServerMessage(drainSkillTestPackets(sess), 210) {
+			t.Fatalf("操作 %d：不可存入不能交易的道具", op)
+		}
+	}
+	s.HandleWarehouseOp(sess, dwords(item.ObjectID, 1), opCharDeposit, 1, p)
+	if total(p, itemID) != 0 {
+		t.Fatal("角色專屬倉庫可以存")
 	}
 }
 

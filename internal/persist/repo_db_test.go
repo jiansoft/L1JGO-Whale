@@ -253,21 +253,48 @@ func TestRepositories(t *testing.T) {
 	testWarehouse(t, ctx, db)
 	testWAL(t, ctx, db, hero, other)
 
-	// 刪除角色
-	ok(t, chars.SoftDelete(ctx, "路人"))
-	if must[int](t)(chars.CountByAccount(ctx, "tester")) != 1 {
-		t.Fatal("軟刪除後不計入")
+	// 刪除角色：等待的 7 天內仍佔欄位、可以取消；期滿連同血盟名單一起刪
+	clans := NewClanRepo(db)
+	clanID := must[int32](t)(clans.CreateClan(ctx, hero.ID, "勇者", "刪角血盟", 0))
+	ok(t, clans.AddMember(ctx, clanID, "刪角血盟", other.ID, "路人", 1))
+	expire := func(name string) {
+		t.Helper()
+		if _, err := db.Pool.Exec(ctx, `UPDATE characters SET deleted_at = NOW() - INTERVAL '1 day' WHERE name = $1`, name); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if n := must[int64](t)(chars.CleanExpiredDeletions(ctx, "tester")); n != 0 {
+	pending := func() (n int) {
+		t.Helper()
+		for _, c := range must[[]CharacterRow](t)(chars.LoadByAccount(ctx, "tester")) {
+			if c.DeletedAt != nil {
+				n++
+			}
+		}
+		return n
+	}
+	ok(t, chars.ScheduleDeletion(ctx, other.ID, true))
+	if pending() != 1 || must[int](t)(chars.CountByAccount(ctx, "tester")) != 2 {
+		t.Fatal("等待刪除的角色仍在清單上、仍佔欄位")
+	}
+	if gone := must[[]int32](t)(chars.CleanExpiredDeletions(ctx, "tester")); len(gone) != 0 {
 		t.Fatal("七天內不可清除")
 	}
-	if _, err := db.Pool.Exec(ctx, `UPDATE characters SET deleted_at = NOW() - INTERVAL '1 day' WHERE name = '路人'`); err != nil {
-		t.Fatal(err)
+	ok(t, chars.ScheduleDeletion(ctx, other.ID, false))
+	if pending() != 0 {
+		t.Fatal("取消後應恢復成一般角色")
 	}
-	if n := must[int64](t)(chars.CleanExpiredDeletions(ctx, "tester")); n != 1 {
-		t.Fatalf("到期應清除 n=%d", n)
+	expire("路人")
+	expire("勇者") // 盟主刪不掉，不可拖累同帳號的其他角色
+	if gone := must[[]int32](t)(chars.CleanExpiredDeletions(ctx, "tester")); len(gone) != 1 || gone[0] != other.ID {
+		t.Fatalf("到期應清除盟員，盟主保留 %v", gone)
 	}
-	ok(t, chars.HardDelete(ctx, "勇者"))
+	if _, members, err := clans.LoadAll(ctx); err != nil || len(members) != 1 || members[0].CharID != hero.ID {
+		t.Fatalf("血盟名單應只剩盟主 %+v %v", members, err)
+	}
+	ok(t, clans.DissolveClan(ctx, clanID))
+	if gone := must[[]int32](t)(chars.Delete(ctx, hero.ID)); len(gone) != 1 {
+		t.Fatal("解散血盟後應能刪除")
+	}
 	if must[bool](t)(chars.NameExists(ctx, "勇者")) {
 		t.Fatal("硬刪除後不應存在")
 	}

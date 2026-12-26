@@ -80,7 +80,7 @@ func (s *ItemUseSystem) UseWand(sess *net.Session, player *world.PlayerInfo, inv
 	default:
 		handler.SendServerMessage(sess, 79)
 	}
-	if handler.IsDarkEntWand(invItem.ItemID) && invItem.ChargeCount <= 0 {
+	if invItem.ChargeCount <= 0 { // 次數用完就消失
 		s.consumeUsedItem(sess, player, invItem)
 	}
 }
@@ -126,16 +126,8 @@ func (s *ItemUseSystem) useCreateMonsterWand(sess *net.Session, player *world.Pl
 	}
 
 	// 扣減充能次數
-	invItem.ChargeCount--
-
-	if invItem.ChargeCount <= 0 && !handler.IsDarkEntWand(invItem.ItemID) {
-		// 次數用盡 → 刪除物品（Java: Create_Monster_Magic_Wand deleteItem）
-		player.Inv.RemoveItem(invItem.ObjectID, 1)
-		handler.SendRemoveInventoryItem(sess, invItem.ObjectID)
-	}
 	// 注意：不發送 S_AddItem 更新充能 — S_AddItem 會在客戶端新增重複物品
-
-	handler.SendWeightUpdate(sess, player)
+	invItem.ChargeCount--
 	player.Dirty = true
 }
 
@@ -333,7 +325,7 @@ func (s *ItemUseSystem) usePolyMorphWand(sess *net.Session, player *world.Player
 		}
 	}
 
-	// 扣減充能次數（Java: 只更新 chargeCount，不刪除物品）
+	// 扣減充能次數
 	// 注意：不發送 S_AddItem — 會在客戶端新增重複物品。充能數僅伺服器端追蹤。
 	invItem.ChargeCount--
 	player.Dirty = true

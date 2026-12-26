@@ -245,6 +245,16 @@ func (s *InputSystem) KickAccount(account string) int {
 	return s.kick(func(sess *net.Session) bool { return sess.AccountName == account })
 }
 
+// AccountConnected 回報帳號是不是還有連線（包含已斷線、還沒收拾完的）。
+func (s *InputSystem) AccountConnected(account string) bool {
+	for _, sess := range s.store.Raw() {
+		if sess.AccountName == account {
+			return true
+		}
+	}
+	return false
+}
+
 // BlockIPs 更新封鎖的 IP：新連線直接拒絕，已經連上的斷線，回傳斷了幾條。
 func (s *InputSystem) BlockIPs(list ipban.List) int {
 	s.netServer.SetBannedIPs(list)
@@ -274,7 +284,9 @@ func (s *InputSystem) handleDisconnect(sess *net.Session) {
 	// Mark account offline
 	if sess.AccountName != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		s.accountRepo.SetOnline(ctx, sess.AccountName, false)
+		if err := s.accountRepo.SetOnline(ctx, sess.AccountName, false); err != nil { // 下次登入時會清掉殘留的標記
+			s.log.Error("設定離線狀態資料庫錯誤", zap.String("account", sess.AccountName), zap.Error(err))
+		}
 		cancel()
 	}
 }

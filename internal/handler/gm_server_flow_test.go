@@ -20,9 +20,14 @@ type fakeShutdown struct {
 func (f *fakeShutdown) Schedule(after time.Duration) { f.after, f.active = after, true }
 func (f *fakeShutdown) Cancel() bool                 { was := f.active; f.active = false; return was }
 
-type fakeSessions struct{ kicked []string }
+type fakeSessions struct {
+	kicked    []string
+	connected bool
+}
 
 func (f *fakeSessions) BlockIPs(ipban.List) int { return 0 }
+
+func (f *fakeSessions) AccountConnected(string) bool { return f.connected }
 
 func (f *fakeSessions) KickAccount(account string) int {
 	f.kicked = append(f.kicked, account)

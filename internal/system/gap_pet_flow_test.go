@@ -6,6 +6,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 )
@@ -102,6 +103,36 @@ func TestPetEquipmentGuards(t *testing.T) {
 	}
 	pets.UsePetItem(f.owner.Session, pet, 0)
 	f.drain()
+}
+
+// 勝利果實不看等級；進化用的果實可以疊在一起，一次只用掉一個。
+func TestPetEvolutionWithVictoryFruit(t *testing.T) {
+	f := newPetFlow(t)
+	var npcID int32
+	for id := int32(45000); id < 100000 && npcID == 0; id++ {
+		if pt := f.deps.PetTypes.Get(id); pt != nil && pt.EvolvItemID == victoryFruit && f.deps.Npcs.Get(id) != nil && f.deps.Npcs.Get(pt.EvolvNpcID) != nil {
+			npcID = id
+		}
+	}
+	if npcID == 0 {
+		t.Fatal("沒有用勝利果實進化的寵物")
+	}
+	pet, _ := f.adopt(t, npcID)
+	pet.Level = 5
+	fruit := give(t, f.deps, f.owner, victoryFruit, 3)
+	drainSkillTestPackets(f.owner.Session)
+	f.pets.GiveToPet(f.owner.Session, f.owner, pet, fruit)
+	if pet.NpcID != f.deps.PetTypes.Get(npcID).EvolvNpcID || pet.Level != 1 {
+		t.Fatalf("應進化：npc=%d level=%d", pet.NpcID, pet.Level)
+	}
+	if fruit.Count != 2 || f.owner.Inv.FindByObjectID(fruit.ObjectID) == nil {
+		t.Fatalf("只用掉一個，剩 %d", fruit.Count)
+	}
+	for _, p := range drainSkillTestPackets(f.owner.Session) {
+		if r := packet.NewReader(p); p[0] == packet.S_OPCODE_REMOVE_INVENTORY && r.ReadD() == fruit.ObjectID {
+			t.Fatal("還有剩時不可從畫面上移除整疊")
+		}
+	}
 }
 
 // 進化條件不足時什麼都不改。

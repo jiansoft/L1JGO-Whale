@@ -19,9 +19,11 @@ func sendCharacterList(sess *net.Session, deps *Deps) {
 	defer cancel()
 
 	// Clean expired deletions first
-	if _, err := deps.CharRepo.CleanExpiredDeletions(ctx, sess.AccountName); err != nil {
+	gone, err := deps.CharRepo.CleanExpiredDeletions(ctx, sess.AccountName)
+	if err != nil {
 		deps.Log.Error("清理過期刪除記錄", zap.Error(err))
 	}
+	forgetClanMembers(deps, gone)
 
 	// Load characters
 	chars, err := deps.CharRepo.LoadByAccount(ctx, sess.AccountName)
@@ -55,11 +57,18 @@ func sendCharAmount(sess *net.Session, count, maxSlots int) {
 	sess.Send(w.Bytes())
 }
 
+// pendingDeleteClass 加在職業代號上，客戶端會把角色顯示成等待刪除（l1j-tw C_DeleteChar：職業 0～6 變成 32～38）。
+const pendingDeleteClass = 32
+
 func sendCharPack(sess *net.Session, c *persist.CharacterRow) {
+	class := byte(c.ClassType)
+	if c.DeletedAt != nil {
+		class += pendingDeleteClass
+	}
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHARACTER_INFO)
 	w.WriteS(c.Name)
 	w.WriteS(c.ClanName)
-	w.WriteC(byte(c.ClassType))
+	w.WriteC(class)
 	w.WriteC(byte(c.Sex))
 	w.WriteH(uint16(c.Lawful))
 	w.WriteD(c.MaxHP)
