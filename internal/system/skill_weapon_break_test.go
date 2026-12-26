@@ -165,15 +165,3 @@ func TestPvPWeaponDurabilityExcludesOnlyRangedWeapons(t *testing.T) {
 		})
 	}
 }
-
-// 反擊屏障只反彈近戰武器：鋼爪會被反彈，弓、鐵手甲與奇古獸不會。
-func TestCounterBarrierWeaponTypes(t *testing.T) {
-	for weaponType, want := range map[string]bool{
-		"claw": true, "edoryu": true, "sword": true, "": true,
-		"bow": false, "singlebow": false, "gauntlet": false, "kiringku": false, "tohandkiringku": false,
-	} {
-		if got := isCounterBarrierMeleeWeaponLikeJava(weaponType); got != want {
-			t.Errorf("%q 會被反彈=%v，應為 %v", weaponType, got, want)
-		}
-	}
-}

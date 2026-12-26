@@ -46,7 +46,7 @@ var keepStaffs = map[int32]keepStaff{
 	5: {70880, 71080, "teleport heine-Cdungeon", 252},
 	6: {chamberlain: 70665},
 	7: {chamberlain: 70721},
-	// 狄亞得的侍從長（81155）不會出現，和 l1j-tw 一樣
+	8: {chamberlain: 81155},
 }
 
 // castleStaff 判斷這是不是城主會找的 NPC。

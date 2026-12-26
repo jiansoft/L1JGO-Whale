@@ -55,6 +55,7 @@ func TestNpcAttacksOnPlayers(t *testing.T) {
 		t.Error("致命身軀應反彈打死怪物")
 	}
 	p.RemoveBuff(skillMortalBody)
+	wield(t, w.deps, p, testTwoHandSword) // 拿雙手劍才會彈回去
 	p.AddBuff(&world.ActiveBuff{SkillID: 91, TicksLeft: 10000})
 	p.Level = 99
 	weak2 := mob()

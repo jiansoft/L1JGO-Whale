@@ -32,8 +32,7 @@ func TestCompanionHpMeterRatio(t *testing.T) {
 func TestUnknownEquippedWeaponIsRejected(t *testing.T) {
 	p := &world.PlayerInfo{}
 	p.Equip.Set(world.SlotWeapon, &world.InvItem{ItemID: 987654321})
-	pvp := &PvPSystem{deps: &handler.Deps{Items: &data.ItemTable{}}}
-	if got := pvp.calcCounterBarrierDmg(p); got != 0 {
+	if got := counterBarrierDamage(p, &data.ItemTable{}); got != 0 {
 		t.Errorf("道具表沒有的武器反擊傷害 %d，要 0", got)
 	}
 }

@@ -31,51 +31,9 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 
 	npc.Heading = calcNpcHeading(npc.X, npc.Y, target.X, target.Y)
 
-	damage := monsterStrike(npc).strikePlayer(npc, target, 0)
+	damage, countered := monsterStrike(npc).meleePlayer(npc, target)
 
 	nearby := s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
-
-	// 反擊屏障（skill 91）：近戰攻擊時機率觸發反彈
-	// Java 參考: L1AttackNpc.calcDamage() — 檢查 target.hasSkillEffect(COUNTER_BARRIER)
-	// Java probability 公式（L1MagicPc.java:670-674 case COUNTER_BARRIER）：
-	//   probability = l1skills.probabilityValue (SQL=25) + (target.Level - npc.Level) + COUNTER_BARRIER_ROM (33)
-	// 即 58 + lvlDiff。yiwei 預設 `各職業技能相關設置.properties:13 COUNTER_BARRIER_ROM = 33`，
-	// skill 91 SQL probability_value=25。
-	if damage > 0 && target.HasBuff(91) {
-		prob := 25 + int(target.Level) - int(npc.Level) + 33
-		if world.RandInt(100)+1 <= prob {
-			// 計算反彈傷害（Java: calcCounterBarrierDamage — NPC 版本：(STR + Level) << 1）
-			cbDmg := int32((npc.CurrentSTR() + int(npc.Level)) << 1)
-			// 套用設定倍率（Java: ConfigSkill.COUNTER_BARRIER_DMG = 1.5）
-			cbDmg = cbDmg * 3 / 2
-			if cbDmg > 0 {
-				// 播放反擊屏障觸發特效（GFX 10710）
-				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, 10710))
-				// 原始攻擊傷害歸零
-				damage = 0
-				if !npcDamageBlockedBySkm0LikeJava(npc) {
-					// 反彈傷害施加在 NPC 身上
-					npc.HP -= cbDmg
-					if npc.HP < 0 {
-						npc.HP = 0
-					}
-					// 如果 NPC 被反彈殺死
-					if npc.HP <= 0 {
-						hpData := handler.BuildHpMeter(npc.ID, 0)
-						handler.BroadcastToPlayers(nearby, hpData)
-						handleNpcDeath(npc, target, nearby, s.deps)
-						return
-					}
-					// 廣播 NPC HP 條
-					hpRatio := int16(0)
-					if npc.MaxHP > 0 {
-						hpRatio = int16((npc.HP * 100) / npc.MaxHP)
-					}
-					handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
-				}
-			}
-		}
-	}
 
 	// 致命身軀（skill 191）：NPC 近戰 23% 機率反彈 40 傷害給 NPC
 	// 對齊 Java `L1PcInstance.java:2788-2796` else-if `attackNpc != null` 分支：
@@ -98,6 +56,10 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 	atkData := buildNpcAttackWithAction(npc.ID, target.CharID, damage, npc.Heading, int(npc.WeaponStatus)+data.ActAttack)
 	handler.BroadcastToPlayers(nearby, atkData)
 
+	if countered {
+		counterNpc(s.deps, npc, target, nearby)
+		return
+	}
 	if damage <= 0 {
 		return
 	}
