@@ -42,12 +42,16 @@ func (c companionConfig) validateMentors() error {
 	return nil
 }
 
-// total 是全部要上線的人數；第 bots 個起是帶隊的。
-func (c companionConfig) total() int { return c.bots + c.mentors }
+// total 是全部要上線的人數；第 bots 個起是帶隊的，再來是護衛。
+func (c companionConfig) total() int { return c.bots + c.mentors + c.wardens }
 
+// isMentor 判斷第 i 個是不是另外的那些很強的人：帶隊的與護衛。他們不分錢和東西，也不編進別人的隊伍。
 func (c companionConfig) isMentor(i int) bool { return i >= c.bots }
 
 func (c companionConfig) account(i int) string {
+	if c.isWarden(i) {
+		return fmt.Sprintf("%s%02d", c.wardenPrefix, i-c.bots-c.mentors+1)
+	}
 	if c.isMentor(i) {
 		return fmt.Sprintf("%s%02d", c.mentorPrefix, i-c.bots+1)
 	}
@@ -55,7 +59,10 @@ func (c companionConfig) account(i int) string {
 }
 
 func (c companionConfig) class(i int) int {
-	if c.isMentor(i) {
+	switch {
+	case c.isWarden(i):
+		i -= c.bots + c.mentors
+	case c.isMentor(i):
 		i -= c.bots
 	}
 	return classFor(i)
@@ -149,7 +156,7 @@ func (c *crew) stranded(name string, now time.Time) int {
 
 // commute 讓落單的帶隊者直接趕回基地，不停下來打路上的怪物，牠們打在他身上不痛。ok 是 false 代表不用趕。
 func (b *companion) commute(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if !b.mentor || !b.squadding() || b.crew.book == nil || b.hp*2 < b.maxHP || b.trip.why != whyFetch && b.atBase(squadReach) || len(b.squad(squadStray)) > 0 {
+	if !b.mentor || b.warden || !b.squadding() || b.crew.book == nil || b.hp*2 < b.maxHP || b.trip.why != whyFetch && b.atBase(squadReach) || len(b.squad(squadStray)) > 0 {
 		return nil, 0, false
 	}
 	if b.trip.why != whyFetch {
@@ -182,7 +189,7 @@ func (b *companion) townward(now time.Time) *packet.Writer {
 
 // seekPupils 讓帶隊的人回村裡接人；ok 是 false 代表不用。
 func (b *companion) seekPupils(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if !b.mentor || !b.squadding() || b.crew.book == nil {
+	if !b.mentor || b.warden || !b.squadding() || b.crew.book == nil {
 		return nil, 0, false
 	}
 	if b.trip.why == whyFetch {

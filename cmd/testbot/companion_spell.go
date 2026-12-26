@@ -459,6 +459,12 @@ func (b *companion) buff(now time.Time, target int32, at point) *packet.Writer {
 // auras 是王族放一次全隊都有的魔法，加傷害的先放。
 var auras = []int32{117, 114}
 
+// uplift 是「靈魂昇華」：體力與魔力上限多兩成，護衛也會放在別的血盟的人身上。
+const uplift = 79
+
+// toAnyone 是可以放在任何玩家身上的魔法（TargetTo 的位元）；沒有的話只能放給同血盟或同隊的人。
+const toAnyone = 1
+
 // blessings 是值得放在隊友身上的魔法：後面的比較好，只放學會的最後一個。
 // 神聖武器只要十點魔力，隊友二十分鐘裡每一下都多一點傷害，比拿去放光箭多好幾倍。
 var blessings = []struct {
@@ -469,6 +475,7 @@ var blessings = []struct {
 	{[]int32{8, 48}, melee},
 	{[]int32{42}, melee},
 	{[]int32{26}, func(p post) bool { return p.class == classElf }},
+	{[]int32{uplift}, func(post) bool { return true }},
 }
 
 // melee 判斷是不是靠近身武器打怪的職業。
@@ -521,10 +528,13 @@ func (b *companion) inspire(now time.Time) *packet.Writer {
 // bless 替旁邊的隊友補上已經過期的魔法；魔力還不夠時先存著，不拿去打怪。
 func (b *companion) bless(now time.Time) *packet.Writer {
 	b.pledge = 0
-	if b.crew.book == nil || !b.casts() || !b.squadding() {
+	if b.crew.book == nil || !b.casts() && !b.warden || !b.squadding() {
 		return nil
 	}
 	team := b.squad(spellRange)
+	if b.warden { // 旁邊的人都幫
+		team = b.mates(spellRange)
+	}
 	for id, a := range b.actors {
 		p, mate := team[a.name]
 		if !a.player || !mate || p.hp <= 0 {
@@ -551,7 +561,7 @@ func (b *companion) blessing(name string, p post, now time.Time) *data.SkillInfo
 			continue
 		}
 		for _, skill := range slices.Backward(group.spells) {
-			if s := b.crew.book.skills.Get(skill); b.knows(s) {
+			if s := b.crew.book.skills.Get(skill); b.knows(s) && (!b.warden || s.TargetTo&toAnyone != 0) {
 				if now.After(b.blessings[blessed{skill, name}]) {
 					return s
 				}

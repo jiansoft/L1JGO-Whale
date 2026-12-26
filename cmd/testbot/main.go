@@ -755,6 +755,8 @@ func main() {
 	names := flag.String("names", "", "陪玩機器人的角色名稱，用逗號分開；沒寫的用內建名稱")
 	mentors := flag.Int("mentors", 0, "另外幾個很強的機器人，各帶一隊其他血盟的人練功；帳號要先有練好的角色")
 	mentorPrefix := flag.String("mentor-prefix", "mentor", "帶隊的機器人的帳號開頭")
+	wardens := flag.Int("wardens", 0, "再另外幾個很強的機器人，各跟著一支其他血盟的隊伍，補血、放輔助魔法並擋下太強的怪物；帳號要先有練好的角色")
+	wardenPrefix := flag.String("warden-prefix", "warden", "護衛的帳號開頭")
 	titles := flag.String("titles", "", "陪玩機器人的稱號，用逗號分開，順序和 -names 一樣；40 級以上才會設，最多 16 個字")
 	goal := flag.Int("level", 0, "陪玩機器人先各自練到幾級，再去找主人；0 代表不用")
 	status := flag.Duration("status", 0, "每隔多久印出所有陪玩機器人的近況；0 代表不印")
@@ -767,6 +769,7 @@ func main() {
 		cfg := newCompanionConfig(*addr, *owner, *password, *names, *play, *duration)
 		cfg.goal, cfg.status, cfg.notes, cfg.join, cfg.settle, cfg.titles = *goal, *status, *notes, *join, *settle, strings.Split(*titles, ",")
 		cfg.skip, cfg.mentors, cfg.mentorPrefix = *skip, *mentors, *mentorPrefix
+		cfg.wardens, cfg.wardenPrefix = *wardens, *wardenPrefix
 		if err := cfg.validate(flagGiven("addr")); err != nil {
 			fmt.Println("❌", err)
 			os.Exit(2)

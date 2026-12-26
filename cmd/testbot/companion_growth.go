@@ -508,6 +508,9 @@ func (c *crew) watch(done <-chan struct{}, every time.Duration) {
 				fmt.Println(line)
 			}
 			fmt.Println(c.clanReport())
+			if line := c.wardReport(); line != "" {
+				fmt.Println(line)
+			}
 			if line := c.mentorReport(); line != "" {
 				fmt.Println(line)
 			}

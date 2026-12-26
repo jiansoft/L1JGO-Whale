@@ -87,7 +87,7 @@ type post struct {
 	when    time.Time
 
 	grown    bool // 不靠隱藏之谷了，會用到基地
-	mentor   bool // 帶別人練功的人
+	mentor   bool // 帶別人練功的人，包括護衛
 	stuck    bool // 剛發現去別的基地只能用走的
 	mr       int  // 魔防
 	hemmed   bool // 被旁邊的人圍住，走不出去
@@ -110,7 +110,7 @@ func (b *companion) report(now time.Time) {
 		p.hunting = b.trip.spot
 	}
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging
-	p.mentor, p.stuck = b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
+	p.mentor, p.stuck = b.warden || b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
 	p.alone, p.calls = b.target != 0 && b.target == b.ownPrey, b.target != 0 && b.target == b.called
 	p.rushing, p.seeking = b.rushing(), b.seeking()
@@ -676,6 +676,9 @@ func (b *companion) nextFoe(now time.Time) (int32, bool) {
 	}
 	if b.mode == modeStay || b.hp*10 < b.maxHP*6 {
 		return 0, false
+	}
+	if b.ward != "" {
+		return b.menacing(now)
 	}
 	if id, ok := b.orders(now); ok && !b.covered(id) {
 		return id, true
