@@ -22,10 +22,10 @@ type camp struct {
 }
 
 // camps 是所有的基地。古魯丁與風木附近的怪物給的經驗少，只適合剛從新手區出來的人。第一個是銀騎士村，離開隱藏之谷時會被送到那裡，還沒安排的人也算在那裡。
-// 銀騎士村與肯特各有兩個：新手打侏儒與狼人，大人多半去打更強的，所以另外算位子，隊伍也分開。
+// 銀騎士村、肯特與燃柳村各有兩個：新手打侏儒與狼人，大人多半去打更強的，所以另外算位子，隊伍也分開。
 var camps = []camp{
 	{place: rally, from: sailLevel, room: 100},
-	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 70},                         // 肯特
+	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 50},                         // 肯特
 	{place: place{4, point{33613, 33249}}, from: 20, room: 70, tutors: 6},                     // 海音：怪物最多；16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
 	{place: place{4, point{34055, 32285}}, from: 22, room: 20, tutors: 8},                     // 歐瑞：經驗最多，但地方小，也比較容易倒下
 	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 6},                     // 威頓：20 級以上的隊伍比在銀騎士村快四成
@@ -36,8 +36,10 @@ var camps = []camp{
 	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},               // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
 	{place: place{cavernMap, point{32571, 32676}}, from: strongFrom, room: 150},               // 大洞穴：怪物最多，重生也快，但沒有商店
 	{place: place{fortressMap, point{33050, 32894}}, from: strongFrom, room: 70, harsh: true}, // 狄亞得要塞：從大洞穴走進去；大家都擠在大洞穴時，到處都有人看著，怪物不會重生
-	{place: rally, from: leaveLevel, to: sailLevel - 1, room: 120},                            // 銀騎士村的新手
-	{place: place{4, point{33062, 32780}}, from: leaveLevel, to: sailLevel - 1, room: 100},    // 肯特的新手
+	{place: rally, from: leaveLevel, to: sailLevel - 1, room: 90},                             // 銀騎士村的新手
+	{place: place{4, point{33062, 32780}}, from: 8, to: sailLevel - 1, room: 30},              // 肯特的新手：低等的怪物 16～19 級的也在打，新手多了兩邊都練不快
+	{place: place{4, point{32745, 32445}}, from: leaveLevel, to: sailLevel - 1, room: 60},     // 燃柳村的新手：從島上付 120 元過來
+	{place: place{4, point{32745, 32445}}, from: sailLevel, room: 50},                         // 燃柳村：11～19 級的怪物每分鐘約六萬經驗，原本幾乎沒有人去
 }
 
 // 很強的人練功的地方。他們留在大陸只會搶走別人的怪物，自己也拿不到多少經驗。
@@ -67,7 +69,7 @@ const sailLevel = 11
 const islandCamp = 6
 
 // campOrder 是先考慮哪個基地：同樣等級的人實測經驗多的在前面。
-var campOrder = []int{9, 10, 11, 3, 2, 4, 8, 12, 7, 13, 0, 5, 1, islandCamp}
+var campOrder = []int{9, 10, 11, 3, 2, 4, 8, 12, 7, 14, 13, 15, 0, 5, 1, islandCamp}
 
 // crush 是現在的人比各基地原本的上限多幾倍，大人與新手分開算。
 type crush struct{ grown, young float64 }
