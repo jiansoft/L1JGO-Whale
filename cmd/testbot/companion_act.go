@@ -622,6 +622,12 @@ func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration
 			return castSpell(s.SkillID, b.target, enemy.at), thinkEvery, true
 		}
 	}
+	if d <= 2 && now.Before(b.targetBy) {
+		if pkt := b.embolden(enemy, now); pkt != nil {
+			b.nextSpell = now.Add(spellPause)
+			return pkt, thinkEvery, true
+		}
+	}
 	shoot := b.arrows() > 0 && b.holdsBow() && b.at.steps(enemy.at) <= shootRange && b.seesAt(enemy.at)
 	if (d <= 1 || shoot) && now.Before(b.targetBy) {
 		if now.Before(b.nextAttack) {

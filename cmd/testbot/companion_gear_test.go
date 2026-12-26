@@ -386,6 +386,27 @@ func TestTellsBlessedItemsApart(t *testing.T) {
 	}
 }
 
+// 有些裝備的名稱本身就以「+9」開頭。認不出來的話會以為那個部位沒穿，另外買普通的換上。
+func TestKnowsGearNamedWithPlus(t *testing.T) {
+	const dragonMail, glove, plainMail = 600384, 400051, 20096
+	b := growingCompanion(t, classKnight, 50)
+	b.give(t, 900, dragonMail, 1, " ($117)")
+	mail := b.bag[0]
+	if mail.info == nil || mail.info.ItemID != dragonMail || mail.enchant != 0 || !mail.equipped {
+		t.Fatalf("「%s」認成 %v，強化 %d", mail.name, mail.info, mail.enchant)
+	}
+	if b.gain(b.crew.book.items.Get(plainMail), 0) > 0 {
+		t.Error("已經穿著更好的，不該換成普通的盔甲")
+	}
+	b.give(t, 901, glove, 1, "")
+	if b.renameItem(901, "+10 "+b.bag[1].name+" ($117)"); b.bag[1].enchant != 10 || !b.bag[1].equipped {
+		t.Errorf("一般裝備的強化值要照算，卻是 %d", b.bag[1].enchant)
+	}
+	if b.renameItem(900, mail.info.Name); b.bag[0].enchant != 0 || b.bag[0].equipped {
+		t.Error("脫下來之後名稱裡的 +9 還是不算強化")
+	}
+}
+
 // 祝福的強化卷軸沒有商人收購，再窮也自己用掉；詛咒的會讓裝備變差，不能用。
 func TestUsesBlessedScrollItself(t *testing.T) {
 	b, _ := squadOf(t)

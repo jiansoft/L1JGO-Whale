@@ -442,7 +442,8 @@ func (b *companion) createCompanion(name string, sex byte) error {
 	}
 }
 
-// companionStats 分配自由點數：一半給主要能力，其餘給體質；施法者先把精神加到 17，回魔快三倍。
+// companionStats 分配自由點數：一半給主要能力，其餘給體質；法師先把精神加到 17，回魔快三倍。
+// 幻術師的武器奇古獸在一般商店買不到，只能拿斧頭，所以和其他近戰職業一樣加力量。
 // 順序是力、敏、體、精、魅、智。
 func companionStats(class int) [6]byte {
 	d := cmp.Or(charcalc.CreateData(class), charcalc.CreateData(1))
@@ -455,7 +456,7 @@ func companionStats(class int) [6]byte {
 		left -= n
 	}
 	switch class {
-	case classWizard, classIllusionist:
+	case classWizard:
 		raise(wisdom, 17, left)
 		raise(intel, highest, left)
 	case classElf: // 弓的傷害與命中看敏捷
