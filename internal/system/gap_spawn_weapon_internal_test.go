@@ -86,11 +86,4 @@ func TestWeaponSkillDamageNeverNegative(t *testing.T) {
 			t.Fatal("凍結目標不受傷害")
 		}
 	}
-	for _, res := range []int16{-100, 0, 100, 300} {
-		for _, intel := range []int16{0, 40} {
-			if calcFireWallDamage(intel, res) < 0 {
-				t.Fatal("火牢傷害不可為負")
-			}
-		}
-	}
 }

@@ -39,13 +39,13 @@ func TestGroundEffectFireWallNpcAbsoluteBarrierBlocksDamageLikeJava(t *testing.T
 		NpcID:        81157,
 		GfxID:        168,
 		Type:         world.GroundEffectFireWall,
-		X:            101,
+		X:            102,
 		Y:            100,
 		MapID:        4,
 		OwnerCharID:  owner.CharID,
 		OwnerSession: owner.SessionID,
 		OwnerName:    owner.Name,
-		OwnerIntel:   owner.Intel,
+		Damage:       41,
 	})
 	sys := NewGroundEffectSystem(ws, &handler.Deps{World: ws, Log: zap.NewNop()})
 

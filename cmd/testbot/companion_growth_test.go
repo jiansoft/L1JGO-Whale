@@ -388,6 +388,52 @@ func TestShedsWaterWhenTooHeavyToFight(t *testing.T) {
 	}
 }
 
+// 箭太多時重到不能攻擊，要丟到剩一千支；不重的時候留著。
+func TestElfShedsExtraArrows(t *testing.T) {
+	const ivoryArrow, orichalcum = 49310, 40748
+	_, elf := squadOf(t)
+	now := time.Now()
+	elf.bag = nil
+	elf.give(t, 900, ivoryArrow, 1000, " (1000)")
+	elf.give(t, 901, orichalcum, 3000, " (3000)")
+	elf.load = loadNoRegen - 1
+	if pkt := elf.unburden(now); pkt != nil {
+		t.Error("不重就不用丟箭")
+	}
+	for i := range 4 {
+		elf.load = loadNoHit + 10
+		pkt := elf.unburden(now.Add(time.Duration(i+1) * 2 * time.Second))
+		if pkt == nil {
+			break
+		}
+		r := packet.NewReader(pkt.RawBytes())
+		id, count := r.ReadD(), r.ReadD()
+		for k := range elf.bag {
+			if elf.bag[k].id == id {
+				elf.bag[k].count -= count
+			}
+		}
+	}
+	if elf.arrows() != arrowsMost {
+		t.Errorf("還剩 %d 支箭，應該剩 %d", elf.arrows(), arrowsMost)
+	}
+}
+
+// 四百瓶自我加速藥水佔了六成的重量，太重時只留五十瓶。
+func TestShedsExtraHastePotions(t *testing.T) {
+	b, _ := squadOf(t)
+	b.bag = nil
+	b.give(t, 900, hastePotionID, 403, " (403)")
+	b.load = loadNoHit
+	pkt := b.unburden(time.Now())
+	if pkt == nil {
+		t.Fatal("重到不能攻擊，應該丟掉多的加速藥水")
+	}
+	if r := packet.NewReader(pkt.RawBytes()); r.ReadD() != 900 || r.ReadD() != 403-hastesMost {
+		t.Error("應該只留五十瓶")
+	}
+}
+
 func TestElfDropsWeaponsAndBooksSheCannotUse(t *testing.T) {
 	now := time.Now()
 	b := fighter(t, 21, 281)

@@ -49,7 +49,7 @@ type GroundEffect struct {
 	OwnerCharID   int32
 	OwnerSession  uint64
 	OwnerName     string
-	OwnerIntel    int16
+	Damage        int32 // 火牢：站在上面的人每次燒多少
 	OwnerClanID   int32
 	Lawful        int32
 	TicksLeft     int

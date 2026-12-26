@@ -75,7 +75,6 @@ func (s *SkillSystem) spawnThunderGrabGroundEffect(caster *world.PlayerInfo, x, 
 		OwnerCharID:  caster.CharID,
 		OwnerSession: caster.SessionID,
 		OwnerName:    caster.Name,
-		OwnerIntel:   caster.Intel,
 		OwnerClanID:  caster.ClanID,
 		TicksLeft:    bindSec * groundEffectTickSec,
 	}
@@ -113,7 +112,6 @@ func (s *SkillSystem) spawnIceBlock(caster *world.PlayerInfo, x, y int32, mapID 
 		OwnerCharID:  caster.CharID,
 		OwnerSession: caster.SessionID,
 		OwnerName:    caster.Name,
-		OwnerIntel:   caster.Intel,
 		OwnerClanID:  caster.ClanID,
 		TicksLeft:    durSec * groundEffectTickSec,
 	}

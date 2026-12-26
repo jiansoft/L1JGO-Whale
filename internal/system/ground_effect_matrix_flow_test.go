@@ -42,7 +42,7 @@ func TestGroundEffectsOnPlayersAndMonsters(t *testing.T) {
 
 			effect := &world.GroundEffect{
 				ID: world.NextNpcID(), Type: typ, X: owner.X, Y: owner.Y, MapID: owner.MapID,
-				OwnerCharID: owner.CharID, OwnerSession: owner.SessionID, OwnerClanID: 7, OwnerIntel: 30, TicksLeft: 60,
+				OwnerCharID: owner.CharID, OwnerSession: owner.SessionID, OwnerClanID: 7, Damage: 41, TicksLeft: 60,
 			}
 			if typ == world.GroundEffectTomb {
 				owner.TombEffectID = effect.ID
