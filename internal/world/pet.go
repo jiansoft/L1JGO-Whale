@@ -196,7 +196,7 @@ func (s *State) AddPet(pet *PetInfo) {
 		s.pets = make(map[int32]*PetInfo)
 	}
 	s.pets[pet.ID] = pet
-	s.npcAoi.Add(pet.ID, pet.X, pet.Y, pet.MapID)
+	s.npcAoi.Put(pet.ID, pet.X, pet.Y, pet.MapID)
 	s.entity.Occupy(pet.MapID, pet.X, pet.Y, pet.ID)
 }
 
@@ -209,7 +209,7 @@ func (s *State) RemovePet(petID int32) *PetInfo {
 	if !ok {
 		return nil
 	}
-	s.npcAoi.Remove(pet.ID, pet.X, pet.Y, pet.MapID)
+	s.npcAoi.Remove(pet.ID)
 	s.entity.Vacate(pet.MapID, pet.X, pet.Y, pet.ID)
 	delete(s.pets, petID)
 	return pet
@@ -254,7 +254,7 @@ func (s *State) UpdatePetPosition(petID int32, newX, newY int32, heading int16) 
 	pet.X = newX
 	pet.Y = newY
 	pet.Heading = heading
-	s.npcAoi.Move(petID, oldX, oldY, pet.MapID, newX, newY, pet.MapID)
+	s.npcAoi.Put(petID, newX, newY, pet.MapID)
 	s.entity.Move(pet.MapID, oldX, oldY, newX, newY, petID)
 }
 
@@ -266,13 +266,13 @@ func (s *State) TeleportPet(petID int32, newX, newY int32, newMapID, heading int
 		return
 	}
 	oldX, oldY, oldMap := pet.X, pet.Y, pet.MapID
-	s.npcAoi.Remove(petID, oldX, oldY, oldMap)
+	s.npcAoi.Remove(petID)
 	s.entity.Vacate(oldMap, oldX, oldY, petID)
 	pet.X = newX
 	pet.Y = newY
 	pet.MapID = newMapID
 	pet.Heading = heading
-	s.npcAoi.Add(petID, newX, newY, newMapID)
+	s.npcAoi.Put(petID, newX, newY, newMapID)
 	s.entity.Occupy(newMapID, newX, newY, petID)
 }
 

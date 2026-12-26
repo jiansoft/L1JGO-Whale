@@ -72,15 +72,15 @@ func TestDoorsAppearAndDisappear(t *testing.T) {
 	v := NewVisibilitySystem(w.deps.World, w.deps)
 	door := &world.DoorInfo{ID: world.NextDoorID(), DoorID: 1, X: p.X + 2, Y: p.Y, MapID: p.MapID}
 	w.deps.World.AddDoor(door)
-	v.updateDoorVisibility(p)
+	v.refresh(p)
 	if _, ok := p.Known.Doors[door.ID]; !ok {
 		t.Fatal("附近的門應被看見")
 	}
 	w.drain()
-	v.updateDoorVisibility(p)
+	v.refresh(p)
 	w.deps.World.UpdatePosition(p.SessionID, p.X+200, p.Y, p.MapID, 0)
 	p.X += 0
-	v.updateDoorVisibility(p)
+	v.refresh(p)
 	if len(p.Known.Doors) != 0 {
 		t.Fatalf("離開後應移除：%v", p.Known.Doors)
 	}

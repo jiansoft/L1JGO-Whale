@@ -78,7 +78,7 @@ func (s *State) AddDoll(doll *DollInfo) {
 		s.dolls = make(map[int32]*DollInfo)
 	}
 	s.dolls[doll.ID] = doll
-	s.npcAoi.Add(doll.ID, doll.X, doll.Y, doll.MapID)
+	s.npcAoi.Put(doll.ID, doll.X, doll.Y, doll.MapID)
 	s.entity.Occupy(doll.MapID, doll.X, doll.Y, doll.ID)
 }
 
@@ -91,7 +91,7 @@ func (s *State) RemoveDoll(dollID int32) *DollInfo {
 	if !ok {
 		return nil
 	}
-	s.npcAoi.Remove(doll.ID, doll.X, doll.Y, doll.MapID)
+	s.npcAoi.Remove(doll.ID)
 	s.entity.Vacate(doll.MapID, doll.X, doll.Y, doll.ID)
 	delete(s.dolls, dollID)
 	return doll
@@ -126,7 +126,7 @@ func (s *State) UpdateDollPosition(dollID int32, newX, newY int32, heading int16
 	doll.X = newX
 	doll.Y = newY
 	doll.Heading = heading
-	s.npcAoi.Move(dollID, oldX, oldY, doll.MapID, newX, newY, doll.MapID)
+	s.npcAoi.Put(dollID, newX, newY, doll.MapID)
 	s.entity.Move(doll.MapID, oldX, oldY, newX, newY, dollID)
 }
 
@@ -138,13 +138,13 @@ func (s *State) TeleportDoll(dollID int32, newX, newY int32, newMapID, heading i
 		return
 	}
 	oldX, oldY, oldMap := doll.X, doll.Y, doll.MapID
-	s.npcAoi.Remove(dollID, oldX, oldY, oldMap)
+	s.npcAoi.Remove(dollID)
 	s.entity.Vacate(oldMap, oldX, oldY, dollID)
 	doll.X = newX
 	doll.Y = newY
 	doll.MapID = newMapID
 	doll.Heading = heading
-	s.npcAoi.Add(dollID, newX, newY, newMapID)
+	s.npcAoi.Put(dollID, newX, newY, newMapID)
 	s.entity.Occupy(newMapID, newX, newY, dollID)
 }
 
@@ -162,7 +162,8 @@ func (s *State) DollCount() int {
 
 // GetNearbyDolls returns all dolls visible from the given position (Chebyshev <= 20).
 func (s *State) GetNearbyDolls(x, y int32, mapID int16) []*DollInfo {
-	nearbyIDs := s.npcAoi.GetNearby(x, y, mapID)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
+	nearbyIDs := s.npcAoiBuf
 	var result []*DollInfo
 	for _, nid := range nearbyIDs {
 		doll := s.dolls[nid]
@@ -189,7 +190,8 @@ func (s *State) GetNearbyDolls(x, y int32, mapID int16) []*DollInfo {
 }
 
 func (s *State) GetNearbyDollsInShow(x, y int32, mapID int16, showID int32) []*DollInfo {
-	nearbyIDs := s.npcAoi.GetNearby(x, y, mapID)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
+	nearbyIDs := s.npcAoiBuf
 	var result []*DollInfo
 	for _, nid := range nearbyIDs {
 		doll := s.dolls[nid]

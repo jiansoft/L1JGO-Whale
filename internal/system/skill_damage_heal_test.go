@@ -16,7 +16,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func newSkillTestSession(t *testing.T, id uint64) *l1net.Session {
+func newSkillTestSession(t testing.TB, id uint64) *l1net.Session {
 	t.Helper()
 	client, server := stdnet.Pipe()
 	t.Cleanup(func() {

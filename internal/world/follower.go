@@ -43,7 +43,7 @@ func (s *State) AddFollower(f *FollowerInfo) {
 		s.followers = make(map[int32]*FollowerInfo)
 	}
 	s.followers[f.ID] = f
-	s.npcAoi.Add(f.ID, f.X, f.Y, f.MapID)
+	s.npcAoi.Put(f.ID, f.X, f.Y, f.MapID)
 	s.entity.Occupy(f.MapID, f.X, f.Y, f.ID)
 }
 
@@ -56,7 +56,7 @@ func (s *State) RemoveFollower(followerID int32) *FollowerInfo {
 	if !ok {
 		return nil
 	}
-	s.npcAoi.Remove(f.ID, f.X, f.Y, f.MapID)
+	s.npcAoi.Remove(f.ID)
 	s.entity.Vacate(f.MapID, f.X, f.Y, f.ID)
 	delete(s.followers, followerID)
 	return f
@@ -90,7 +90,7 @@ func (s *State) UpdateFollowerPosition(followerID int32, newX, newY int32, headi
 	f.X = newX
 	f.Y = newY
 	f.Heading = heading
-	s.npcAoi.Move(followerID, oldX, oldY, f.MapID, newX, newY, f.MapID)
+	s.npcAoi.Put(followerID, newX, newY, f.MapID)
 	s.entity.Move(f.MapID, oldX, oldY, newX, newY, followerID)
 }
 
@@ -102,13 +102,13 @@ func (s *State) TeleportFollower(followerID int32, newX, newY int32, newMapID, h
 		return
 	}
 	oldX, oldY, oldMap := f.X, f.Y, f.MapID
-	s.npcAoi.Remove(followerID, oldX, oldY, oldMap)
+	s.npcAoi.Remove(followerID)
 	s.entity.Vacate(oldMap, oldX, oldY, followerID)
 	f.X = newX
 	f.Y = newY
 	f.MapID = newMapID
 	f.Heading = heading
-	s.npcAoi.Add(followerID, newX, newY, newMapID)
+	s.npcAoi.Put(followerID, newX, newY, newMapID)
 	s.entity.Occupy(newMapID, newX, newY, followerID)
 }
 
@@ -126,7 +126,8 @@ func (s *State) FollowerCount() int {
 
 // GetNearbyFollowers returns all alive followers visible from the given position (Chebyshev <= 20).
 func (s *State) GetNearbyFollowers(x, y int32, mapID int16) []*FollowerInfo {
-	nearbyIDs := s.npcAoi.GetNearby(x, y, mapID)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
+	nearbyIDs := s.npcAoiBuf
 	var result []*FollowerInfo
 	for _, nid := range nearbyIDs {
 		f := s.followers[nid]
@@ -153,7 +154,8 @@ func (s *State) GetNearbyFollowers(x, y int32, mapID int16) []*FollowerInfo {
 }
 
 func (s *State) GetNearbyFollowersInShow(x, y int32, mapID int16, showID int32) []*FollowerInfo {
-	nearbyIDs := s.npcAoi.GetNearby(x, y, mapID)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
+	nearbyIDs := s.npcAoiBuf
 	var result []*FollowerInfo
 	for _, nid := range nearbyIDs {
 		f := s.followers[nid]

@@ -95,7 +95,7 @@ func TestHiddenSpartoiApproachPlayerAppearsAndAggrosLikeJava(t *testing.T) {
 	player.Known.Npcs[npc.ID] = world.KnownPos{X: npc.X, Y: npc.Y}
 	s := NewVisibilitySystem(ws, &handler.Deps{World: ws})
 
-	s.updateNpcVisibility(player)
+	s.refresh(player)
 	packets := drainSkillTestPackets(player.Session)
 
 	if npc.HiddenStatus != world.NpcHiddenNone {

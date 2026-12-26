@@ -545,7 +545,7 @@ func (p *PlayerInfo) SetQuestStep(questID, step int32) {
 	}
 }
 
-// KnownPos 記錄已知實體的最後位置（用於離開視野時解鎖格子）。
+// KnownPos 是第一次看到時的位置。
 type KnownPos struct{ X, Y int32 }
 
 // KnownEntities 追蹤玩家目前視野中的已知實體（類似 Java knownObjects）。
@@ -689,9 +689,10 @@ type State struct {
 	bySession map[uint64]*PlayerInfo // SessionID → PlayerInfo
 	byCharID  map[int32]*PlayerInfo  // CharID → PlayerInfo
 	byName    map[string]*PlayerInfo // CharName → PlayerInfo
-	aoi       *AOIGrid
-	npcAoi    *NpcAOIGrid
-	effectAoi *NpcAOIGrid
+	aoi       *AOIGrid[*PlayerInfo]
+	npcAoi    *AOIGrid[int32] // NPC、召喚獸、娃娃、祭司、隨從與寵物
+	effectAoi *AOIGrid[int32]
+	groundAoi *AOIGrid[*GroundItem]
 	entity    *EntityGrid
 
 	npcs    map[int32]*NpcInfo // NPC object ID → NpcInfo
@@ -699,7 +700,7 @@ type State struct {
 
 	doors    map[int32]*DoorInfo // door object ID → DoorInfo
 	doorList []*DoorInfo         // all doors (for tick iteration)
-	doorAoi  *NpcAOIGrid         // 門的空間格網（門不會移動，只在新增／移除時更新）
+	doorAoi  *AOIGrid[int32]     // 門的空間格網（門不會移動，只在新增／移除時更新）
 	doorBuf  []int32
 
 	pets      map[int32]*PetInfo      // pet object ID → PetInfo
@@ -720,7 +721,7 @@ type State struct {
 	Weather byte // current weather type (0=clear, 1-3=snow, 17-19=rain)
 
 	// 可重用 AOI 查詢 buffer（遊戲迴圈單線程，無需鎖）
-	aoiBuf       []uint64
+	aoiBuf       []*PlayerInfo
 	npcAoiBuf    []int32
 	effectAoiBuf []int32
 }
@@ -746,16 +747,17 @@ func NewState() *State {
 		bySession:     make(map[uint64]*PlayerInfo),
 		byCharID:      make(map[int32]*PlayerInfo),
 		byName:        make(map[string]*PlayerInfo),
-		aoi:           NewAOIGrid(),
-		npcAoi:        NewNpcAOIGrid(),
-		effectAoi:     NewNpcAOIGrid(),
+		aoi:           NewAOIGrid[*PlayerInfo](),
+		npcAoi:        NewAOIGrid[int32](),
+		effectAoi:     NewAOIGrid[int32](),
+		groundAoi:     NewAOIGrid[*GroundItem](),
 		entity:        newEntityGrid(),
 		Parties:       NewPartyManager(),
 		ChatParties:   NewChatPartyManager(),
 		Clans:         NewClanManager(),
 		npcs:          make(map[int32]*NpcInfo),
 		doors:         make(map[int32]*DoorInfo),
-		doorAoi:       NewNpcAOIGrid(),
+		doorAoi:       NewAOIGrid[int32](),
 		pets:          make(map[int32]*PetInfo),
 		summons:       make(map[int32]*SummonInfo),
 		dolls:         make(map[int32]*DollInfo),
@@ -768,10 +770,13 @@ func NewState() *State {
 
 // AddPlayer registers a player in the world.
 func (s *State) AddPlayer(p *PlayerInfo) {
+	if old := s.bySession[p.SessionID]; old != nil && old != p {
+		s.aoi.Remove(old)
+	}
 	s.bySession[p.SessionID] = p
 	s.byCharID[p.CharID] = p
 	s.byName[p.Name] = p
-	s.aoi.Add(p.SessionID, p.X, p.Y, p.MapID)
+	s.aoi.Put(p, p.X, p.Y, p.MapID)
 	s.entity.Occupy(p.MapID, p.X, p.Y, p.CharID)
 }
 
@@ -781,7 +786,7 @@ func (s *State) RemovePlayer(sessionID uint64) *PlayerInfo {
 	if !ok {
 		return nil
 	}
-	s.aoi.Remove(sessionID, p.X, p.Y, p.MapID)
+	s.aoi.Remove(p)
 	s.entity.Vacate(p.MapID, p.X, p.Y, p.CharID)
 	delete(s.bySession, sessionID)
 	delete(s.byCharID, p.CharID)
@@ -815,8 +820,13 @@ func (s *State) UpdatePosition(sessionID uint64, newX, newY int32, newMapID int1
 	p.Y = newY
 	p.MapID = newMapID
 	p.Heading = heading
-	s.aoi.Move(sessionID, oldX, oldY, oldMap, newX, newY, newMapID)
-	s.entity.Move(oldMap, oldX, oldY, newX, newY, p.CharID)
+	s.aoi.Put(p, newX, newY, newMapID)
+	if newMapID == oldMap {
+		s.entity.Move(oldMap, oldX, oldY, newX, newY, p.CharID)
+	} else {
+		s.entity.Vacate(oldMap, oldX, oldY, p.CharID)
+		s.entity.Occupy(newMapID, newX, newY, p.CharID)
+	}
 }
 
 // GetNearbyPlayers returns all players visible to the given position.
@@ -825,18 +835,13 @@ func (s *State) GetNearbyPlayers(x, y int32, mapID int16, excludeSession uint64)
 	if len(s.bySession) == 0 || s.aoi.CountOnMap(mapID) == 0 {
 		return nil
 	}
-	s.aoiBuf = s.aoi.GetNearbyInto(x, y, mapID, s.aoiBuf)
-	nearbyIDs := s.aoiBuf
-	if len(nearbyIDs) == 0 {
+	s.aoiBuf = s.aoi.AppendNear(s.aoiBuf[:0], x, y, mapID, ViewRange)
+	if len(s.aoiBuf) == 0 {
 		return nil
 	}
-	result := make([]*PlayerInfo, 0, len(nearbyIDs))
-	for _, sid := range nearbyIDs {
-		if sid == excludeSession {
-			continue
-		}
-		p := s.bySession[sid]
-		if p == nil {
+	result := make([]*PlayerInfo, 0, len(s.aoiBuf))
+	for _, p := range s.aoiBuf {
+		if p.SessionID == excludeSession {
 			continue
 		}
 		// Chebyshev distance check
@@ -866,18 +871,13 @@ func (s *State) GetNearbyPlayersInShow(x, y int32, mapID int16, excludeSession u
 	if len(s.bySession) == 0 || s.aoi.CountOnMap(mapID) == 0 {
 		return nil
 	}
-	s.aoiBuf = s.aoi.GetNearbyInto(x, y, mapID, s.aoiBuf)
-	nearbyIDs := s.aoiBuf
-	if len(nearbyIDs) == 0 {
+	s.aoiBuf = s.aoi.AppendNear(s.aoiBuf[:0], x, y, mapID, ViewRange)
+	if len(s.aoiBuf) == 0 {
 		return nil
 	}
-	result := make([]*PlayerInfo, 0, len(nearbyIDs))
-	for _, sid := range nearbyIDs {
-		if sid == excludeSession {
-			continue
-		}
-		p := s.bySession[sid]
-		if p == nil {
+	result := make([]*PlayerInfo, 0, len(s.aoiBuf))
+	for _, p := range s.aoiBuf {
+		if p.SessionID == excludeSession {
 			continue
 		}
 		if p.ShowID != viewerShowID {
@@ -907,21 +907,14 @@ func (s *State) GetNearbyPlayersInShowRange(x, y int32, mapID int16, excludeSess
 	if len(s.bySession) == 0 || s.aoi.CountOnMap(mapID) == 0 {
 		return nil
 	}
-	if radius < 0 {
-		radius = 0
-	}
-	s.aoiBuf = s.aoi.GetNearbyIntoRange(x, y, mapID, radius, s.aoiBuf)
-	nearbyIDs := s.aoiBuf
-	if len(nearbyIDs) == 0 {
+	radius = max(radius, 0)
+	s.aoiBuf = s.aoi.AppendNear(s.aoiBuf[:0], x, y, mapID, radius)
+	if len(s.aoiBuf) == 0 {
 		return nil
 	}
-	result := make([]*PlayerInfo, 0, len(nearbyIDs))
-	for _, sid := range nearbyIDs {
-		if sid == excludeSession {
-			continue
-		}
-		p := s.bySession[sid]
-		if p == nil {
+	result := make([]*PlayerInfo, 0, len(s.aoiBuf))
+	for _, p := range s.aoiBuf {
+		if p.SessionID == excludeSession {
 			continue
 		}
 		if p.ShowID != viewerShowID {
@@ -972,7 +965,7 @@ func (s *State) AddDoor(door *DoorInfo) {
 	}
 	s.doors[door.ID] = door
 	s.doorList = append(s.doorList, door)
-	s.doorAoi.Add(door.ID, door.X, door.Y, door.MapID)
+	s.doorAoi.Put(door.ID, door.X, door.Y, door.MapID)
 }
 
 // GetDoor returns a door by its object ID.
@@ -986,7 +979,7 @@ func (s *State) GetNearbyDoors(x, y int32, mapID int16) []*DoorInfo {
 		return nil
 	}
 	var result []*DoorInfo
-	s.doorBuf = s.doorAoi.GetNearbyInto(x, y, mapID, s.doorBuf)
+	s.doorBuf = s.doorAoi.AppendNear(s.doorBuf[:0], x, y, mapID, ViewRange)
 	for _, id := range s.doorBuf {
 		door := s.doors[id]
 		if door == nil || door.MapID != mapID {
@@ -1037,11 +1030,10 @@ func (s *State) TickDoors() (closed []*DoorInfo) {
 
 // RemoveDoor removes a door by its object ID.
 func (s *State) RemoveDoor(id int32) {
-	door, ok := s.doors[id]
-	if !ok {
+	if _, ok := s.doors[id]; !ok {
 		return
 	}
-	s.doorAoi.Remove(id, door.X, door.Y, door.MapID)
+	s.doorAoi.Remove(id)
 	delete(s.doors, id)
 	for i, d := range s.doorList {
 		if d.ID == id {
@@ -1061,7 +1053,7 @@ func (s *State) GetNearbyPets(x, y int32, mapID int16) []*PetInfo {
 	if len(s.pets) == 0 {
 		return nil
 	}
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 	var result []*PetInfo
 	for _, nid := range nearbyIDs {
@@ -1092,7 +1084,7 @@ func (s *State) GetNearbyPetsInShow(x, y int32, mapID int16, showID int32) []*Pe
 	if len(s.pets) == 0 {
 		return nil
 	}
-	s.npcAoiBuf = s.npcAoi.GetNearbyInto(x, y, mapID, s.npcAoiBuf)
+	s.npcAoiBuf = s.npcAoi.AppendNear(s.npcAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.npcAoiBuf
 	var result []*PetInfo
 	for _, nid := range nearbyIDs {
@@ -1124,6 +1116,7 @@ func (s *State) GetNearbyPetsInShow(x, y int32, mapID int16, showID int32) []*Pe
 // AddGroundItem registers a ground item in the world.
 func (s *State) AddGroundItem(item *GroundItem) {
 	s.groundItems[item.ID] = item
+	s.groundAoi.Put(item, item.X, item.Y, item.MapID)
 }
 
 // RemoveGroundItem removes a ground item from the world.
@@ -1133,12 +1126,13 @@ func (s *State) RemoveGroundItem(id int32) *GroundItem {
 		return nil
 	}
 	delete(s.groundItems, id)
+	s.groundAoi.Remove(item)
 	return item
 }
 
 // ClearGroundItems 移除地圖上所有地面物品，不通知客戶端。
 func (s *State) ClearGroundItems(mapID int16) {
-	maps.DeleteFunc(s.groundItems, func(_ int32, item *GroundItem) bool { return item.MapID == mapID })
+	s.SweepGroundItems(func(item *GroundItem) bool { return item.MapID == mapID })
 }
 
 // GetGroundItem returns a ground item by its object ID.
@@ -1153,6 +1147,7 @@ func (s *State) SweepGroundItems(remove func(*GroundItem) bool) []*GroundItem {
 		if !remove(item) {
 			return false
 		}
+		s.groundAoi.Remove(item)
 		swept = append(swept, item)
 		return true
 	})
@@ -1162,10 +1157,7 @@ func (s *State) SweepGroundItems(remove func(*GroundItem) bool) []*GroundItem {
 // GetNearbyGroundItems returns all ground items visible from the given position (Chebyshev <= 20).
 func (s *State) GetNearbyGroundItems(x, y int32, mapID int16) []*GroundItem {
 	var result []*GroundItem
-	for _, item := range s.groundItems {
-		if item.MapID != mapID {
-			continue
-		}
+	for _, item := range s.groundAoi.AppendNear(nil, x, y, mapID, ViewRange) {
 		dx := item.X - x
 		dy := item.Y - y
 		if dx < 0 {
@@ -1187,8 +1179,8 @@ func (s *State) GetNearbyGroundItems(x, y int32, mapID int16) []*GroundItem {
 
 func (s *State) GetNearbyGroundItemsInShow(x, y int32, mapID int16, viewerShowID int32) []*GroundItem {
 	var result []*GroundItem
-	for _, item := range s.groundItems {
-		if item.MapID != mapID || item.ShowID != viewerShowID {
+	for _, item := range s.groundAoi.AppendNear(nil, x, y, mapID, ViewRange) {
+		if item.ShowID != viewerShowID {
 			continue
 		}
 		dx := item.X - x
@@ -1222,6 +1214,7 @@ func (s *State) TickGroundItems() []*GroundItem {
 			if item.TTL <= 0 {
 				expired = append(expired, item)
 				delete(s.groundItems, id)
+				s.groundAoi.Remove(item)
 			}
 		}
 	}
@@ -1232,7 +1225,7 @@ func (s *State) TickGroundItems() []*GroundItem {
 
 func (s *State) AddGroundEffect(effect *GroundEffect) {
 	s.groundEffects[effect.ID] = effect
-	s.effectAoi.Add(effect.ID, effect.X, effect.Y, effect.MapID)
+	s.effectAoi.Put(effect.ID, effect.X, effect.Y, effect.MapID)
 }
 
 func (s *State) RemoveGroundEffect(id int32) *GroundEffect {
@@ -1240,7 +1233,7 @@ func (s *State) RemoveGroundEffect(id int32) *GroundEffect {
 	if !ok {
 		return nil
 	}
-	s.effectAoi.Remove(effect.ID, effect.X, effect.Y, effect.MapID)
+	s.effectAoi.Remove(effect.ID)
 	delete(s.groundEffects, id)
 	return effect
 }
@@ -1258,7 +1251,7 @@ func (s *State) GroundEffectList() []*GroundEffect {
 }
 
 func (s *State) GetNearbyGroundEffects(x, y int32, mapID int16) []*GroundEffect {
-	s.effectAoiBuf = s.effectAoi.GetNearbyInto(x, y, mapID, s.effectAoiBuf)
+	s.effectAoiBuf = s.effectAoi.AppendNear(s.effectAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.effectAoiBuf
 	result := make([]*GroundEffect, 0, len(nearbyIDs))
 	for _, id := range nearbyIDs {
@@ -1274,7 +1267,7 @@ func (s *State) GetNearbyGroundEffects(x, y int32, mapID int16) []*GroundEffect 
 }
 
 func (s *State) GetNearbyGroundEffectsInShow(x, y int32, mapID int16, showID int32) []*GroundEffect {
-	s.effectAoiBuf = s.effectAoi.GetNearbyInto(x, y, mapID, s.effectAoiBuf)
+	s.effectAoiBuf = s.effectAoi.AppendNear(s.effectAoiBuf[:0], x, y, mapID, ViewRange)
 	nearbyIDs := s.effectAoiBuf
 	result := make([]*GroundEffect, 0, len(nearbyIDs))
 	for _, id := range nearbyIDs {
@@ -1290,7 +1283,7 @@ func (s *State) GetNearbyGroundEffectsInShow(x, y int32, mapID int16, showID int
 }
 
 func (s *State) HasGroundEffectAt(x, y int32, mapID int16, npcID int32) bool {
-	s.effectAoiBuf = s.effectAoi.GetNearbyInto(x, y, mapID, s.effectAoiBuf)
+	s.effectAoiBuf = s.effectAoi.AppendNear(s.effectAoiBuf[:0], x, y, mapID, ViewRange)
 	for _, id := range s.effectAoiBuf {
 		effect := s.groundEffects[id]
 		if effect != nil && effect.MapID == mapID && effect.X == x && effect.Y == y && effect.NpcID == npcID {
@@ -1301,7 +1294,7 @@ func (s *State) HasGroundEffectAt(x, y int32, mapID int16, npcID int32) bool {
 }
 
 func (s *State) HasGroundEffectAtInShow(x, y int32, mapID int16, npcID int32, showID int32) bool {
-	s.effectAoiBuf = s.effectAoi.GetNearbyInto(x, y, mapID, s.effectAoiBuf)
+	s.effectAoiBuf = s.effectAoi.AppendNear(s.effectAoiBuf[:0], x, y, mapID, ViewRange)
 	for _, id := range s.effectAoiBuf {
 		effect := s.groundEffects[id]
 		if effect != nil && effect.MapID == mapID && effect.ShowID == showID && effect.X == x && effect.Y == y && effect.NpcID == npcID {
