@@ -81,6 +81,7 @@ type post struct {
 	when    time.Time
 
 	grown    bool // 不靠隱藏之谷了，會用到基地
+	mentor   bool // 帶別人練功的人
 	founding bool // 王族：要在村裡等大家拿錢來創立血盟
 }
 
@@ -100,6 +101,7 @@ func (b *companion) report(now time.Time) {
 		p.hunting = b.trip.spot
 	}
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting
+	p.mentor = b.mentor && b.maxHP >= eliteLife
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
 	p.follows = b.captain != "" && b.store.shop == nil && (b.trip.why == "" || b.trip.why == whySquad) && b.restUntil.IsZero()
 	if b.crowd, b.frail = 0, 0; b.squadding() {

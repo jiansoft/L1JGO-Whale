@@ -67,6 +67,9 @@ type companion struct {
 	class int
 	schooling
 	clanlife
+	mentor bool              // 帶別人練功的人
+	guided bool              // 現在的隊長是帶隊的人
+	feats  map[place]harvest // 帶隊的人自己的練功紀錄
 
 	tasksMu sync.Mutex // 只保護 tasks；其他機器人也會排進來，拿著它時不可以再拿 mu
 	tasks   []task

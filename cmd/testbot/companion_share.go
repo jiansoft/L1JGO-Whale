@@ -35,7 +35,7 @@ type alms struct {
 
 // donate 把錢、水或他才用得到的東西放在旁邊的隊友腳邊；沒有要給的人時是 nil。
 func (b *companion) donate(now time.Time) *packet.Writer {
-	if now.Before(b.nextAlms) || !b.squadding() || b.crew.book == nil || len(b.attackers(now)) > 0 {
+	if b.mentor || now.Before(b.nextAlms) || !b.squadding() || b.crew.book == nil || len(b.attackers(now)) > 0 {
 		return nil
 	}
 	b.nextAlms = now.Add(almsEvery)
@@ -44,7 +44,7 @@ func (b *companion) donate(now time.Time) *packet.Writer {
 		return cmp.Or(compareBool(q == b.captain, p == b.captain), cmp.Compare(near[p].water, near[q].water), cmp.Compare(p, q))
 	}) {
 		p := near[name]
-		if p.hunted || p.hp <= 0 {
+		if p.hunted || p.hp <= 0 || p.mentor {
 			continue
 		}
 		id, count := b.present(name, p)
@@ -138,7 +138,7 @@ func (c *crew) nextBuyer(home int, now time.Time) (name string, buyer post, lack
 	defer c.mu.Unlock()
 	total := int32(0)
 	for who, p := range c.posts {
-		if c.members[who] == nil || p.hp <= 0 || !p.squad || p.camp != home || !camps[home].within(p.mapID, p.at, townNear) || now.Sub(p.when) > squadFresh {
+		if c.members[who] == nil || p.hp <= 0 || p.mentor || !p.squad || p.camp != home || !camps[home].within(p.mapID, p.at, townNear) || now.Sub(p.when) > squadFresh {
 			continue
 		}
 		total += p.spare(p.stock[adenaID])
@@ -155,7 +155,7 @@ func (c *crew) nextBuyer(home int, now time.Time) (name string, buyer post, lack
 
 // sponsor 在集合的村莊裡，把多的錢拿去放在輪到的人旁邊；ok 是 false 代表不用。
 func (b *companion) sponsor(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if !b.squadding() || b.founding() || b.crew.book == nil || !b.atBase(townNear) || len(b.attackers(now)) > 0 {
+	if b.mentor || !b.squadding() || b.founding() || b.crew.book == nil || !b.atBase(townNear) || len(b.attackers(now)) > 0 {
 		return nil, 0, false
 	}
 	name, buyer, lack := b.crew.nextBuyer(b.camp, now)
@@ -179,6 +179,9 @@ func (b *companion) pooling(band map[string]post) bool {
 	me := post{saving: b.saving(), pocket: b.pocket()}
 	total, saving := me.spare(b.purse()), me.saving
 	rich := me.saving && b.purse() >= potionBagGold
+	if b.mentor { // 不出錢
+		total, saving, rich = 0, false, false
+	}
 	for _, p := range band {
 		if p.mapID != b.mapID || b.at.distance(p.at) > squadStray {
 			continue

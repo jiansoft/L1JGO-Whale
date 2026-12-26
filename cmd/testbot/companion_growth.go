@@ -38,7 +38,7 @@ const (
 
 // growing 判斷是不是還沒練到指定的等級，而且主人沒有另外交代事情。
 func (b *companion) growing() bool {
-	return b.level > 0 && int(b.level) < b.crew.cfg.goal && b.onOwn()
+	return b.level > 0 && (b.mentor || int(b.level) < b.crew.cfg.goal) && b.onOwn()
 }
 
 // graduating 判斷該不該回新手村領修練場管理員的第二次升級。他送的是升下一級要的經驗，
@@ -472,6 +472,9 @@ func (c *crew) watch(done <-chan struct{}, every time.Duration) {
 				fmt.Println(line)
 			}
 			fmt.Println(c.clanReport())
+			if line := c.mentorReport(); line != "" {
+				fmt.Println(line)
+			}
 			if c.kiteShare() != kiteGuess {
 				fmt.Printf("◎ 邊退邊打只挨到 %.0f%% 的傷害\n", c.kiteShare()*100)
 			}
@@ -526,10 +529,14 @@ func (b *companion) bulletin(seen map[string]*progress, full bool, every time.Du
 		if i := b.wearing(world.SlotWeapon); i >= 0 {
 			weapon = b.bag[i].name
 		}
-		lines = append(lines, fmt.Sprintf("  %s 職%d %d級 經%d 每分+%.0f 平均%.0f 血%d/%d 魔%d/%d 水%d 金%d 重%d 袋%d 防%d 快%d%d 持%s 殺%d 亡%d 基%d 在%s(%d,%d,%d) %s ｜%s",
+		follows := ""
+		if b.captain != "" {
+			follows = " 跟" + b.captain
+		}
+		lines = append(lines, fmt.Sprintf("  %s 職%d %d級 經%d 每分+%.0f 平均%.0f 血%d/%d 魔%d/%d 水%d 金%d 重%d 袋%d 防%d 快%d%d 持%s 殺%d 亡%d 基%d 在%s(%d,%d,%d) %s%s ｜%s",
 			b.charName, b.class, b.level, b.exp, float64(b.exp-p.reported)/every.Minutes(), float64(b.exp-p.from)/max(now.Sub(p.since).Minutes(), 1),
 			b.hp, b.maxHP, b.mp, b.maxMP, b.potions(), b.count(adenaID), b.load, b.count(potionBagID)+b.count(potionCaseID), b.ac, b.haste, b.brave, weapon, b.kills, b.deaths, b.camp,
-			b.crew.book.placeName(place{b.mapID, b.at}), b.at.x, b.at.y, b.mapID, b.doing(now), p.timetable()))
+			b.crew.book.placeName(place{b.mapID, b.at}), b.at.x, b.at.y, b.mapID, b.doing(now), follows, p.timetable()))
 		p.reported = b.exp
 		clear(p.spent)
 	}

@@ -117,6 +117,9 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodgings = map[string]lodging{}
 	}
 	me, known := c.posts[name]
+	if me.mentor {
+		return c.assign(name, now)
+	}
 	if here := campNear(me); known && me.broke && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
 		if home, had := c.lodgings[name]; had && home.camp != here {
 			c.part(name)
@@ -124,7 +127,7 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodgings[name] = lodging{here, now}
 		return here
 	}
-	if home, had := c.lodgings[name]; had && known && !camps[home.camp].keeps(me.level) { // 太強了，離開原本的隊伍自己走
+	if home, had := c.lodgings[name]; had && known && !camps[home.camp].keeps(me.level) && !c.mentored(name) { // 太強了，離開原本的隊伍自己走
 		delete(c.lodgings, name)
 		c.part(name)
 		for who := range c.bands[name] {
