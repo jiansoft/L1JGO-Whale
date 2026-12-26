@@ -49,10 +49,54 @@ func TestRestingNpcsHaveNothingToDo(t *testing.T) {
 		}
 		if tt.rest && !n.Dead {
 			before := *n
-			if sys.tickNpc(n); !reflect.DeepEqual(before, *n) {
+			if sys.tickNpc(n, glance{}); !reflect.DeepEqual(before, *n) {
 				t.Errorf("%s：跳過的怪物其實有事要做\n之前 %+v\n之後 %+v", tt.name, before, *n)
 			}
 		}
+	}
+}
+
+// 事先由幾個核心看好附近有誰，結果要和輪到自己才看一樣：找最近的、能打的人；看好的人剛被打倒時換別人。
+func TestMonstersLookAheadTogether(t *testing.T) {
+	ws := world.NewState()
+	sys := NewNpcAISystem(ws, &handler.Deps{World: ws, Scripting: scripting.NewEngine(zap.NewNop()), Log: zap.NewNop()})
+	player := func(id, x, y int32) *world.PlayerInfo {
+		p := &world.PlayerInfo{SessionID: uint64(id), Session: newSkillTestSession(t, uint64(id)), CharID: id, X: x, Y: y, MapID: 4, HP: 50, MaxHP: 50, Level: 10}
+		ws.AddPlayer(p)
+		return p
+	}
+	const packs = 3 * glanceShare
+	var mobs []*world.NpcInfo
+	for i := range int32(packs) { // 每隻怪物旁邊都有一個人，再加一個更近但打不得的
+		at := 1000 + i*100
+		n := &world.NpcInfo{ID: 200_000_000 + i, NpcID: 45005, Impl: "L1Monster", X: at, Y: at, SpawnX: at, SpawnY: at, MapID: 4, SpawnMapID: 4, HP: 10, MaxHP: 10, MoveSpeed: 640, Agro: true}
+		ws.AddNpc(n)
+		mobs = append(mobs, n)
+		player(1+i, at+5, at)
+		player(10_001+i, at+2, at).Dead = true
+	}
+	far := &world.NpcInfo{ID: 300_000_000, NpcID: 45005, Impl: "L1Monster", X: 990, Y: 1000, SpawnX: 990, SpawnY: 1000, MapID: 4, SpawnMapID: 4, HP: 10, MaxHP: 10, MoveSpeed: 640, Agro: true}
+	ws.AddNpc(far) // 看得到人，但離超過 8 格
+	sys.Update(0)
+	for i, n := range mobs {
+		if n.AggroTarget != uint64(i+1) {
+			t.Fatalf("第 %d 隻的目標是 %d，應該是 %d", i, n.AggroTarget, i+1)
+		}
+	}
+	if far.AggroTarget != 0 {
+		t.Errorf("太遠的人不該被盯上，目標是 %d", far.AggroTarget)
+	}
+	if n := len(sys.seen); n != packs+1 || sys.seen[0] != (glance{}) {
+		t.Errorf("看完要清掉，不然會留著離線的人：%d 個，第一個 %+v", n, sys.seen[0])
+	}
+
+	mob := mobs[0]
+	mob.AggroTarget = 0
+	seen := sys.look(mob)
+	seen.prey.Dead = true
+	next := player(20_001, mob.X+7, mob.Y)
+	if sys.monsterTurn(mob, seen); mob.AggroTarget != next.SessionID {
+		t.Errorf("看好的人已經倒下，目標應該換成 %d，結果是 %d", next.SessionID, mob.AggroTarget)
 	}
 }
 

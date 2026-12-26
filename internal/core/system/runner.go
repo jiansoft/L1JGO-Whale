@@ -37,8 +37,13 @@ func (r *Runner) TakeCosts() []Cost {
 		costs[i] = Cost{strings.TrimPrefix(fmt.Sprintf("%T", s.System), "*system."), s.spent}
 		s.spent = 0
 	}
-	slices.SortStableFunc(costs, func(a, b Cost) int { return cmp.Compare(b.Spent, a.Spent) })
+	SortCosts(costs)
 	return costs
+}
+
+// SortCosts 把花最多時間的排在前面。
+func SortCosts(costs []Cost) {
+	slices.SortStableFunc(costs, func(a, b Cost) int { return cmp.Compare(b.Spent, a.Spent) })
 }
 
 // SlowTick 描述一次超時的 tick 或單一階段，附上最花時間的 System 方便直接定位瓶頸。

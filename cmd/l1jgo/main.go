@@ -962,8 +962,9 @@ func run() (runErr error) {
 			handler.Announce(worldState, "[公告] 伺服器關閉中。")
 			sessStore.ForEach(func(s *gonet.Session) { s.FlushOutput() })
 		},
-		save:   persistSys.SaveAllPlayers,
-		online: worldState.PlayerCount,
+		save:    persistSys.SaveAllPlayers,
+		online:  worldState.PlayerCount,
+		packets: inputSys.TakeCosts,
 	}.run()
 	log.Info("伺服器已停止")
 	return err

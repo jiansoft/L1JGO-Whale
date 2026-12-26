@@ -4,6 +4,7 @@ import (
 	"maps"
 	"math"
 	"math/rand"
+	"slices"
 	"time"
 
 	"github.com/l1jgo/server/internal/charcalc"
@@ -616,77 +617,72 @@ type Bookmark struct {
 	MapID int16
 }
 
-// tileKey uniquely identifies a tile in the world (map + coordinates).
-type tileKey struct {
-	MapID int16
-	X, Y  int32
-}
-
-// EntityGrid is a tile occupancy map for O(1) collision checks.
-// Supports multiple occupants per tile (for monster stuck-crossing scenarios).
-// Player CharIDs < 100,000; NPC IDs start at 200,000,000 — no overlap.
+// EntityGrid 記錄哪一格站著誰，查一格只要查一次表。同一格可以有好幾個（怪物卡住時會互相穿過）。
+// 玩家編號小於 100,000，NPC 從 200,000,000 開始，不會重複。
 type EntityGrid struct {
-	tiles map[tileKey]map[int32]struct{}
+	tiles map[uint64]int32   // 最先站上去的；一格幾乎都只有一個，不用替每一格另外配置清單
+	more  map[uint64][]int32 // 同一格的其他人
 }
 
 func newEntityGrid() *EntityGrid {
-	return &EntityGrid{tiles: make(map[tileKey]map[int32]struct{})}
+	return &EntityGrid{tiles: map[uint64]int32{}, more: map[uint64][]int32{}}
 }
 
-// Occupy marks an entity as occupying a tile.
-func (g *EntityGrid) Occupy(mapID int16, x, y int32, entityID int32) {
-	k := tileKey{MapID: mapID, X: x, Y: y}
-	cell := g.tiles[k]
-	if cell == nil {
-		cell = make(map[int32]struct{}, 1)
-		g.tiles[k] = cell
-	}
-	cell[entityID] = struct{}{}
-}
-
-// Vacate removes an entity from a tile.
-func (g *EntityGrid) Vacate(mapID int16, x, y int32, entityID int32) {
-	k := tileKey{MapID: mapID, X: x, Y: y}
-	cell := g.tiles[k]
-	if cell != nil {
-		delete(cell, entityID)
-		if len(cell) == 0 {
-			delete(g.tiles, k)
-		}
+// Occupy 讓 id 站在這一格。
+func (g *EntityGrid) Occupy(mapID int16, x, y int32, id int32) {
+	k := spot(mapID, x, y)
+	first, taken := g.tiles[k]
+	switch {
+	case !taken:
+		g.tiles[k] = id
+	case first != id && !slices.Contains(g.more[k], id):
+		g.more[k] = append(g.more[k], id)
 	}
 }
 
-// Move atomically vacates old tile and occupies new tile.
-func (g *EntityGrid) Move(mapID int16, oldX, oldY, newX, newY int32, entityID int32) {
+// Vacate 讓 id 離開這一格；不在這一格就不做事。
+func (g *EntityGrid) Vacate(mapID int16, x, y int32, id int32) {
+	k := spot(mapID, x, y)
+	first, taken := g.tiles[k]
+	if !taken {
+		return
+	}
+	rest := g.more[k]
+	switch {
+	case first != id:
+		rest = slices.DeleteFunc(rest, func(other int32) bool { return other == id })
+	case len(rest) > 0:
+		g.tiles[k], rest = rest[0], rest[1:]
+	default:
+		delete(g.tiles, k)
+		return
+	}
+	if len(rest) > 0 {
+		g.more[k] = rest
+	} else {
+		delete(g.more, k)
+	}
+}
+
+// Move 讓 id 從一格走到另一格。
+func (g *EntityGrid) Move(mapID int16, oldX, oldY, newX, newY int32, id int32) {
 	if oldX == newX && oldY == newY {
 		return
 	}
-	g.Vacate(mapID, oldX, oldY, entityID)
-	g.Occupy(mapID, newX, newY, entityID)
+	g.Vacate(mapID, oldX, oldY, id)
+	g.Occupy(mapID, newX, newY, id)
 }
 
-// IsOccupied returns true if any entity other than excludeID occupies the tile.
-func (g *EntityGrid) IsOccupied(mapID int16, x, y int32, excludeID int32) bool {
-	k := tileKey{MapID: mapID, X: x, Y: y}
-	cell := g.tiles[k]
-	if len(cell) == 0 {
-		return false
-	}
-	for id := range cell {
-		if id != excludeID {
-			return true
-		}
-	}
-	return false
+// IsOccupied 回報這一格有沒有 exclude 以外的人。
+func (g *EntityGrid) IsOccupied(mapID int16, x, y int32, exclude int32) bool {
+	k := spot(mapID, x, y)
+	first, taken := g.tiles[k]
+	return taken && (first != exclude || len(g.more[k]) > 0)
 }
 
-// OccupantAt returns the first occupant ID at the tile, or 0 if empty.
+// OccupantAt 回傳最先站在這一格的，沒有人時是 0。
 func (g *EntityGrid) OccupantAt(mapID int16, x, y int32) int32 {
-	k := tileKey{MapID: mapID, X: x, Y: y}
-	for id := range g.tiles[k] {
-		return id
-	}
-	return 0
+	return g.tiles[spot(mapID, x, y)]
 }
 
 // State tracks all players and NPCs currently in-world.
@@ -842,36 +838,21 @@ func (s *State) UpdatePosition(sessionID uint64, newX, newY int32, newMapID int1
 	}
 }
 
-// GetNearbyPlayers returns all players visible to the given position.
-// Uses Chebyshev distance <= 20 (matching Java PC_RECOGNIZE_RANGE).
+// GetNearbyPlayers 回傳畫面內的玩家，不管在哪個副本（Java: PC_RECOGNIZE_RANGE 20 格）。
 func (s *State) GetNearbyPlayers(x, y int32, mapID int16, excludeSession uint64) []*PlayerInfo {
-	if len(s.bySession) == 0 || s.aoi.CountOnMap(mapID) == 0 {
+	cells, n := s.aoi.around(x, y, mapID)
+	if n == 0 {
 		return nil
 	}
-	s.aoiBuf = s.aoi.AppendNear(s.aoiBuf[:0], x, y, mapID, ViewRange)
-	if len(s.aoiBuf) == 0 {
-		return nil
-	}
-	result := make([]*PlayerInfo, 0, len(s.aoiBuf))
-	for _, p := range s.aoiBuf {
-		if p.SessionID == excludeSession {
+	result := make([]*PlayerInfo, 0, n)
+	for _, c := range cells {
+		if c == nil {
 			continue
 		}
-		// Chebyshev distance check
-		dx := p.X - x
-		dy := p.Y - y
-		if dx < 0 {
-			dx = -dx
-		}
-		if dy < 0 {
-			dy = -dy
-		}
-		dist := dx
-		if dy > dist {
-			dist = dy
-		}
-		if dist <= 20 {
-			result = append(result, p)
+		for _, p := range c.items {
+			if p.SessionID != excludeSession && inView(p.X, p.Y, x, y) {
+				result = append(result, p)
+			}
 		}
 	}
 	return result
@@ -884,28 +865,31 @@ func (s *State) GetNearbyPlayersInShow(x, y int32, mapID int16, excludeSession u
 	var result []*PlayerInfo
 	s.EachNearbyInShow(x, y, mapID, excludeSession, viewerShowID, func(p *PlayerInfo) {
 		if result == nil {
-			result = make([]*PlayerInfo, 0, len(s.aoiBuf))
+			_, n := s.aoi.around(x, y, mapID)
+			result = make([]*PlayerInfo, 0, n)
 		}
 		result = append(result, p)
 	})
 	return result
 }
 
-// EachNearbyInShow 對畫面內每一個同副本的玩家呼叫 fn，不用另外配置名單；fn 裡不可以再找附近的玩家。
+// EachNearbyInShow 對畫面內每一個同副本的玩家呼叫 fn，不用另外配置名單；fn 裡不可以讓玩家移動或離開。
 func (s *State) EachNearbyInShow(x, y int32, mapID int16, exclude uint64, showID int32, fn func(*PlayerInfo)) {
-	s.aoiBuf = s.aoi.AppendNear(s.aoiBuf[:0], x, y, mapID, ViewRange)
-	for _, p := range s.aoiBuf {
-		if p.SessionID != exclude && p.ShowID == showID && inView(p.X, p.Y, x, y) {
-			fn(p)
+	cells, _ := s.aoi.around(x, y, mapID)
+	for _, c := range cells {
+		if c == nil {
+			continue
+		}
+		for _, p := range c.items {
+			if p.SessionID != exclude && p.ShowID == showID && inView(p.X, p.Y, x, y) {
+				fn(p)
+			}
 		}
 	}
 }
 
 // GetNearbyPlayersInShowRange 同 GetNearbyPlayersInShow，但使用指定 Chebyshev 半徑。
 func (s *State) GetNearbyPlayersInShowRange(x, y int32, mapID int16, excludeSession uint64, viewerShowID int32, radius int32) []*PlayerInfo {
-	if len(s.bySession) == 0 || s.aoi.CountOnMap(mapID) == 0 {
-		return nil
-	}
 	radius = max(radius, 0)
 	s.aoiBuf = s.aoi.AppendNear(s.aoiBuf[:0], x, y, mapID, radius)
 	if len(s.aoiBuf) == 0 {
@@ -950,7 +934,8 @@ func (s *State) PlayerCount() int {
 
 // NobodyAround 回報這個座標周圍 3×3 格都沒有玩家，畫面內一定沒有人；回傳 false 時不一定有人。
 func (s *State) NobodyAround(x, y int32, mapID int16) bool {
-	return s.aoi.near[cellAt(x, y, mapID)] == 0
+	_, n := s.aoi.around(x, y, mapID)
+	return n == 0
 }
 
 // AllPlayers iterates all in-world players.

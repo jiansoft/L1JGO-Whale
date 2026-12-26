@@ -173,9 +173,14 @@ func TestFlushAll(t *testing.T) {
 	defer other.Close()
 	for id := range uint64(crowd) {
 		s := NewSession(conn, id, 1, 4, 0, zap.NewNop())
-		store.Add(s)
+		if id%2 == 0 {
+			store.Add(s)
+		}
 		if id%10 != 0 { // 有些人沒有東西要送
 			s.Send([]byte{byte(id), byte(id >> 8)})
+		}
+		if id%2 != 0 { // 加入之前就有東西要送的也要送到
+			store.Add(s)
 		}
 	}
 	store.FlushAll()
@@ -193,8 +198,28 @@ func TestFlushAll(t *testing.T) {
 			t.Fatalf("%d 收到別人的封包 %v", id, p)
 		}
 	}
-	if time.Since(store.FlushedAt) > time.Minute || len(store.due) != 0 {
+	if time.Since(store.FlushedAt) > time.Minute || len(store.due) != 0 || store.due[:1][0] != nil {
 		t.Errorf("要記下送出的時間，也不要留著連線：%v、%d 條", store.FlushedAt, len(store.due))
+	}
+
+	// 佇列放不下的（容量 4）下一次接著送，順序不變；已經自己送過的不會再送一次
+	busy, quick := store.Get(1), store.Get(2)
+	for i := range byte(6) {
+		busy.Send([]byte{i})
+	}
+	quick.Send([]byte{9})
+	quick.FlushOutput()
+	quick.Send([]byte{10})
+	for want := range byte(6) {
+		if want%4 == 0 {
+			store.FlushAll()
+		}
+		if got := receive(t, busy.OutQueue); got[0] != want {
+			t.Fatalf("第 %d 個收到 %v", want, got)
+		}
+	}
+	if len(quick.OutQueue) != 2 || len(store.due) != 0 || busy.queued || quick.queued {
+		t.Errorf("各送一次就好：佇列 %d 個，還在名單上的 %d 條", len(quick.OutQueue), len(store.due))
 	}
 }
 

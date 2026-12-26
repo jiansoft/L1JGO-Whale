@@ -2,6 +2,7 @@ package net
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/l1jgo/server/internal/parallel"
@@ -23,7 +24,7 @@ func (r *readyList) push(s *Session) {
 // 僅由遊戲主迴圈單一 goroutine 存取（Phase 0 與 Phase 4），因此不需要互斥鎖。
 type SessionStore struct {
 	sessions map[uint64]*Session
-	due      []*Session // FlushAll 重複使用
+	due      []*Session // 有封包要送的連線，Send 時排進來，每條只排一次
 	ready    readyList
 	woken    []*Session // Ready 重複使用
 
@@ -38,6 +39,9 @@ func NewSessionStore() *SessionStore {
 // Add 加入一條新連線。加入之前就收到的封包，下一次輪詢會處理。
 func (ss *SessionStore) Add(s *Session) {
 	ss.sessions[s.ID] = s
+	if s.store = ss; len(s.outBuf) > 0 {
+		s.queue()
+	}
 	s.ready.Store(&ss.ready)
 	s.wake()
 }
@@ -76,21 +80,29 @@ func (ss *SessionStore) ForEach(fn func(*Session)) {
 // flushShare 是每一份幾條連線；連線不多時一個人送就好。
 const flushShare = 100
 
-// FlushAll 送出每條連線暫存的封包。連線很多時分給幾個核心一起做，每條連線互不相干；全部送完才回傳。
+// FlushAll 送出每條連線暫存的封包；佇列放不下的留到下一次。
+// 連線很多時分給幾個核心一起做，每條連線互不相干；全部送完才回傳。
 func (ss *SessionStore) FlushAll() {
 	ss.FlushedAt = time.Now()
-	for _, s := range ss.sessions {
-		if len(s.outBuf) > 0 {
-			ss.due = append(ss.due, s)
-		}
-	}
+	var left atomic.Bool
 	parallel.Do(len(ss.due), flushShare, func(_, _, from, to int) {
 		for _, s := range ss.due[from:to] {
 			s.FlushOutput()
+			if s.queued = len(s.outBuf) > 0; s.queued {
+				left.Store(true)
+			}
 		}
 	})
-	clear(ss.due) // 不要留著已經離線的人
-	ss.due = ss.due[:0]
+	kept := ss.due[:0]
+	if left.Load() { // 很少發生，不用每次都再看一遍所有連線
+		for _, s := range ss.due {
+			if s.queued {
+				kept = append(kept, s)
+			}
+		}
+	}
+	clear(ss.due[len(kept):]) // 不要留著已經離線的人
+	ss.due = kept
 }
 
 // Raw 回傳底層 map 供遊戲主迴圈直接走訪（Go map 在 range 走訪期間執行 delete 為安全操作）。

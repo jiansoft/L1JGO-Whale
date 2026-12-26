@@ -87,7 +87,7 @@ func TestPace(t *testing.T) {
 	var p pace
 	at := time.Unix(1000, 0)
 	for _, spent := range []time.Duration{10, 30} {
-		if fields := p.add(spent*time.Millisecond, at, nil); fields != nil {
+		if fields := p.add(spent*time.Millisecond, at, nil, nil); fields != nil {
 			t.Fatalf("時間還沒到就回報了：%v", fields)
 		}
 	}
@@ -95,7 +95,8 @@ func TestPace(t *testing.T) {
 	costs := func() []coresys.Cost {
 		return []coresys.Cost{{Name: "CombatSystem", Spent: paceEvery / 4}, {Name: "RegenSystem", Spent: 3 * time.Millisecond}}
 	}
-	for _, f := range p.add(50*time.Millisecond, at.Add(paceEvery), costs) {
+	packets := func() []coresys.Cost { return []coresys.Cost{{Name: "走路", Spent: 6 * time.Millisecond}} }
+	for _, f := range p.add(50*time.Millisecond, at.Add(paceEvery), costs, packets) {
 		f.AddTo(got)
 	}
 	if got.Fields["average_ms"] != 30.0 || got.Fields["worst_ms"] != 50.0 || got.Fields["ticks"] != int64(3) {
@@ -103,6 +104,9 @@ func TestPace(t *testing.T) {
 	}
 	if top := fmt.Sprint(got.Fields["top"]); got.Fields["busy_percent"] != int64(25) || top != "[CombatSystem 25000.0 RegenSystem 1.0]" {
 		t.Errorf("四分之一的時間在忙，要列出最花時間的系統每圈花多久：%v", got.Fields)
+	}
+	if fmt.Sprint(got.Fields["packets"]) != "[走路 2.0]" {
+		t.Errorf("要列出各種封包每圈花多久：%v", got.Fields["packets"])
 	}
 	if p.ticks != 0 || p.worst != 0 || !p.since.Equal(at.Add(paceEvery)) {
 		t.Errorf("回報後要重新開始算：%+v", p)

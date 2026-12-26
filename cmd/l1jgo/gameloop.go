@@ -17,7 +17,7 @@ const inputPollInterval = 2 * time.Millisecond
 // paceEvery 是每隔多久把主迴圈的快慢寫進日誌。
 const paceEvery = 5 * time.Minute
 
-// paceTop 是日誌裡列出最花時間的幾個系統。
+// paceTop 是日誌裡列出最花時間的幾個系統、幾種封包。
 const paceTop = 6
 
 // pace 是一段時間內系統 tick 的快慢；平均接近 tickRate 就是快要撐不住了。
@@ -27,8 +27,12 @@ type pace struct {
 	total, worst time.Duration
 }
 
-// add 加上一次 tick 花的時間；滿 paceEvery 時回傳要寫進日誌的內容並重新開始算。costs 回傳這段時間各系統花的時間。
-func (p *pace) add(spent time.Duration, now time.Time, costs func() []coresys.Cost) []zap.Field {
+// ms 是毫秒數，留一位小數。
+func ms(d time.Duration) float64 { return math.Round(d.Seconds()*1e4) / 10 }
+
+// add 加上一次 tick 花的時間；滿 paceEvery 時回傳要寫進日誌的內容並重新開始算。
+// costs、packets 回傳這段時間各系統與各種封包花的時間。
+func (p *pace) add(spent time.Duration, now time.Time, costs, packets func() []coresys.Cost) []zap.Field {
 	if p.since.IsZero() {
 		p.since = now
 	}
@@ -36,18 +40,20 @@ func (p *pace) add(spent time.Duration, now time.Time, costs func() []coresys.Co
 	if now.Sub(p.since) < paceEvery {
 		return nil
 	}
-	ms := func(d time.Duration) float64 { return math.Round(d.Seconds()*1e4) / 10 }
 	var busy time.Duration // 包含兩圈之間處理玩家封包的時間
-	var top []string
-	for i, c := range costs() {
+	systems := costs()
+	for _, c := range systems {
 		busy += c.Spent
-		if i < paceTop {
-			top = append(top, fmt.Sprintf("%s %.1f", c.Name, ms(c.Spent/time.Duration(p.ticks))))
+	}
+	top := func(costs []coresys.Cost) (list []string) { // 平均每圈花幾毫秒
+		for _, c := range costs[:min(len(costs), paceTop)] {
+			list = append(list, fmt.Sprintf("%s %.1f", c.Name, ms(c.Spent/time.Duration(p.ticks))))
 		}
+		return list
 	}
 	fields := []zap.Field{
 		zap.Float64("average_ms", ms(p.total/time.Duration(p.ticks))), zap.Float64("worst_ms", ms(p.worst)), zap.Int("ticks", p.ticks),
-		zap.Int("busy_percent", int(100*busy/now.Sub(p.since))), zap.Strings("top", top),
+		zap.Int("busy_percent", int(100*busy/now.Sub(p.since))), zap.Strings("top", top(systems)), zap.Strings("packets", top(packets())),
 	}
 	*p = pace{since: now}
 	return fields
@@ -77,10 +83,11 @@ type gameLoop struct {
 	runner   *coresys.Runner
 	tickRate time.Duration
 	signals  <-chan os.Signal
-	shutdown <-chan struct{} // GM 的關機倒數結束
-	goodbye  func()          // 關閉前通知玩家
-	save     func()          // 替所有線上玩家存檔
-	online   func() int      // 線上人數，寫日誌用
+	shutdown <-chan struct{}       // GM 的關機倒數結束
+	goodbye  func()                // 關閉前通知玩家
+	save     func()                // 替所有線上玩家存檔
+	online   func() int            // 線上人數，寫日誌用
+	packets  func() []coresys.Cost // 各種封包花的時間，寫日誌用
 	log      *zap.Logger
 }
 
@@ -100,7 +107,7 @@ func (l gameLoop) run() error {
 			// Phase 0 可能是空操作，因 inputPoll 已排空
 			begin := time.Now()
 			err = protect(func() { l.runner.Tick(l.tickRate) })
-			if fields := speed.add(time.Since(begin), time.Now(), l.runner.TakeCosts); fields != nil {
+			if fields := speed.add(time.Since(begin), time.Now(), l.runner.TakeCosts, l.packets); fields != nil {
 				l.log.Info("遊戲主迴圈每圈花的時間", append(fields, zap.Int("players", l.online()))...)
 			}
 		case <-inputPoll.C:
