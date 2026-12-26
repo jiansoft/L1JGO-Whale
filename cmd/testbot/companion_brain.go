@@ -145,12 +145,67 @@ func (b *companion) report(now time.Time) {
 
 // mates 是同一張地圖、reach 格內的其他機器人。
 func (b *companion) mates(reach int32) map[string]post {
-	b.crew.mu.Lock()
-	defer b.crew.mu.Unlock()
+	near := b.crew.around(place{b.mapID, b.at}, reach)
+	delete(near, b.charName)
+	return near
+}
+
+const (
+	boardFrom = 300                    // 超過幾個人才照位置分區；人少時直接看最新的
+	boardFor  = 250 * time.Millisecond // 一份用多久
+	boardCell = 32                     // 一區的邊長
+)
+
+// board 是某一刻所有人的近況，照位置分區。做好以後就不再改，看的時候不用上鎖。
+//
+// 上千個機器人每次思考都要看幾次附近的隊友，每次都拿著鎖把全部人看過一遍，其他人就都在等。
+type board struct {
+	when  time.Time
+	cells map[boardKey][]poster
+}
+
+type boardKey struct {
+	mapID  int16
+	cx, cy int32
+}
+
+type poster struct {
+	name string
+	post
+}
+
+// around 是離 at 這個地方 reach 格內的機器人。
+func (c *crew) around(at place, reach int32) map[string]post {
 	near := map[string]post{}
-	for name, p := range b.crew.posts {
-		if name != b.charName && b.crew.members[name] != nil && p.mapID == b.mapID && b.at.distance(p.at) <= reach {
-			near[name] = p
+	c.mu.Lock()
+	if len(c.posts) <= boardFrom {
+		defer c.mu.Unlock()
+		for name, p := range c.posts {
+			if c.members[name] != nil && p.mapID == at.mapID && at.at.distance(p.at) <= reach {
+				near[name] = p
+			}
+		}
+		return near
+	}
+	if now := time.Now(); c.board == nil || now.Sub(c.board.when) >= boardFor {
+		c.board = &board{when: now, cells: map[boardKey][]poster{}}
+		for name, p := range c.posts {
+			if c.members[name] != nil {
+				k := boardKey{p.mapID, p.at.x / boardCell, p.at.y / boardCell}
+				c.board.cells[k] = append(c.board.cells[k], poster{name, p})
+			}
+		}
+	}
+	cells := c.board.cells
+	c.mu.Unlock()
+
+	for cx := (at.at.x - reach) / boardCell; cx <= (at.at.x+reach)/boardCell; cx++ {
+		for cy := (at.at.y - reach) / boardCell; cy <= (at.at.y+reach)/boardCell; cy++ {
+			for _, p := range cells[boardKey{at.mapID, cx, cy}] {
+				if at.at.distance(p.at) <= reach {
+					near[p.name] = p.post
+				}
+			}
 		}
 	}
 	return near

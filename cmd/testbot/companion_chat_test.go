@@ -100,8 +100,8 @@ func TestCalledNoticesNewcomers(t *testing.T) {
 	for i := range mostCalls + 1 {
 		c.called(fmt.Sprint(i))
 	}
-	if len(c.calls) > mostCalls {
-		t.Errorf("記住了 %d 句，太多了", len(c.calls))
+	if n := len(c.calls.heard); n > mostCalls {
+		t.Errorf("記住了 %d 句，太多了", n)
 	}
 }
 

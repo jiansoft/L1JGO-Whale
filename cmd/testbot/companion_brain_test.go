@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -46,6 +47,37 @@ func (b *companion) template(t *testing.T, npcID int32) *data.NpcTemplate {
 	}
 	t.Fatalf("沒有怪物 %d", npcID)
 	return nil
+}
+
+// 人很多時照位置分區找，找到的要和一個一個看一樣；別張地圖與太遠的不算。
+func TestMatesInBigCrew(t *testing.T) {
+	c := &crew{members: map[string]*companion{}, posts: map[string]post{}}
+	me := &companion{TestClient: &TestClient{charName: "自己"}, crew: c}
+	me.mapID, me.at = 4, point{32000, 32000}
+	want := map[int32]int{}
+	for i := range int32(boardFrom + 100) {
+		name, at := fmt.Sprint("隊友", i), point{32000 + (i%40-20)*5, 32000 + (i/40-5)*13}
+		c.members[name] = me
+		c.posts[name] = post{mapID: 4 + int16(i%2), at: at}
+		for _, reach := range []int32{8, 60, 150} {
+			if i%2 == 0 && me.at.distance(at) <= reach {
+				want[reach]++
+			}
+		}
+	}
+	c.members["自己"], c.posts["自己"] = me, post{mapID: 4, at: me.at}
+	c.posts["離線的"] = post{mapID: 4, at: me.at}
+	for reach, n := range want {
+		near := me.mates(reach)
+		if _, self := near["自己"]; len(near) != n || n == 0 || self || c.board == nil {
+			t.Errorf("%d 格內找到 %d 個隊友，應該是 %d", reach, len(near), n)
+		}
+	}
+	c.posts["隊友0"] = post{mapID: 4, at: me.at}
+	c.board.when = time.Now().Add(-boardFor)
+	if _, ok := me.mates(0)["隊友0"]; !ok {
+		t.Error("過一陣子要看最新的位置")
+	}
 }
 
 const (
