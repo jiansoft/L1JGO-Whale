@@ -538,7 +538,9 @@ func ownerName(clan string) string {
 // onCrown 處理頭上皇冠的變化：castle 是 0 代表不再是城主。
 func (b *companion) onCrown(castle, lord int32, now time.Time) {
 	clan := b.clan
-	if lord != b.id {
+	if lord == b.id {
+		b.crowned(castle, now)
+	} else {
 		clan = b.actors[lord].clan
 	}
 	if clan == "" || b.crew.book == nil {

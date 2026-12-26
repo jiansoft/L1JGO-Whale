@@ -280,7 +280,7 @@ func loadHandbook() (*handbook, error) {
 			book.dummies = append(book.dummies, place{s.MapID, point{s.X, s.Y}})
 			book.dummyGfx[uint16(npc.GfxID)] = true
 		}
-		if slices.Contains(helperNPCs, s.NpcID) {
+		if slices.Contains(helperNPCs, s.NpcID) || castleStaff(s.NpcID) {
 			book.helpers[s.NpcID] = append(book.helpers[s.NpcID], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
 		}
 		if npc.Impl == "L1Monster" && npc.Level > 0 {
@@ -655,7 +655,7 @@ func (b *companion) afford(price int64, keep int64) bool {
 
 // vital 是沒有就不能練功的東西，存錢時也要買。
 func vital(itemID int32) bool {
-	return itemID == healPotionID || itemID == arrowID || itemID == homeScrollID
+	return itemID == healPotionID || itemID == arrowID || itemID == homeScrollID || itemID == clanScrollID
 }
 
 // deal 決定在這家店要做的下一筆買賣，沒有時回傳 nil。
@@ -716,6 +716,8 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return min(savingWater-water, b.canCarry())
 	case itemID == healPotionID && thirsty && !strong, itemID == strongPotionID && thirsty && strong:
 		return min(b.stockUpTo()-water, b.canCarry())
+	case itemID == clanScrollID && b.wantsAudit(time.Now()):
+		return missing(1, 1)
 	case itemID == homeScrollID && b.squadding() && gold >= 300 && b.count(ivoryHomeID) == 0:
 		return missing(1, 2) // 走散了要靠它回村，而且只要一個人沒有，整隊就得用走的
 	case itemID == homeScrollID && gold >= 3000:

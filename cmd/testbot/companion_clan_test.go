@@ -60,10 +60,86 @@ func court(t *testing.T) (royal, elf *companion) {
 	return royal, elf
 }
 
+// 血盟還沒收滿時，盟主去村裡等人；自己的基地沒有人可以收就去別的基地，收滿就回去練功。
+func TestLordOpensDesk(t *testing.T) {
+	royal, elf := court(t)
+	now := time.Now()
+	royal.crew.cfg.bots = 26
+	royal.observe(clanPacket(royal.id, "蒼狼騎士團", true))
+	tell := func(home int) {
+		elf.camp = home
+		royal.report(now)
+		elf.report(now)
+	}
+	tell(0)
+	if royal.review(now); !royal.hosting || royal.deskAt() != camps[0].place {
+		t.Fatalf("銀騎士村有人還沒加入血盟，應該在那裡等，卻是 %v %v", royal.hosting, royal.deskAt())
+	}
+	tell(0)
+	if n := royal.crew.pledges(now).hosts[0]; n != 1 {
+		t.Errorf("銀騎士村有 %d 個盟主在等，應該是一個", n)
+	}
+	if royal.review(now.Add(3 * hostFor)); royal.hosting || !royal.nextHost.After(now) {
+		t.Error("等很久沒有人來就先去練功")
+	}
+	royal.nextHost = time.Time{}
+	tell(4)
+	if royal.review(now); !royal.hosting || royal.deskAt() != camps[4].place {
+		t.Fatalf("只有威頓有人還沒加入，應該去那裡，卻是 %v", royal.deskAt())
+	}
+	if royal.review(now); !royal.hosting {
+		t.Error("還沒有人來，要繼續等")
+	}
+	for i := range clanMost {
+		royal.crew.enroll(fmt.Sprint("盟員", i), "蒼狼騎士團")
+	}
+	if royal.review(now); royal.hosting || royal.desk != 0 {
+		t.Error("收滿了就不用再等")
+	}
+	elf.observe(clanPacket(elf.id, "烈焰聯盟", true))
+	royal.crew.clans = map[string]string{royal.charName: "蒼狼騎士團", elf.charName: "烈焰聯盟"}
+	tell(0)
+	if royal.review(now); royal.hosting {
+		t.Error("大家都有血盟了，不用等")
+	}
+}
+
+// 還沒有血盟的人聽說盟主在村裡等，會回去申請；沒有盟主在等就繼續練功。
+func TestGoesToPledge(t *testing.T) {
+	royal, elf := court(t)
+	now := time.Now()
+	royal.crew.cfg.bots = 26
+	royal.observe(clanPacket(royal.id, "蒼狼騎士團", true))
+	elf.at = point{elf.at.x + 60, elf.at.y}
+	royal.report(now)
+	elf.report(now)
+	if _, _, ok := elf.goPledge(now); ok {
+		t.Fatal("沒有盟主在等，不用回村")
+	}
+	royal.hosting = true
+	royal.report(now)
+	elf.nextPledge = time.Time{}
+	if pkt, _, ok := elf.goPledge(now); !ok || pkt == nil || elf.trip.why != whyJoin {
+		t.Fatalf("盟主在村裡等，應該回去申請，卻要%q", elf.trip.why)
+	}
+	elf.at = point{royal.at.x + 1, royal.at.y}
+	elf.report(now)
+	if pkt, _, ok := elf.goPledge(now); !ok || pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_JOIN_PLEDGE || elf.trip.why != "" {
+		t.Fatal("到了盟主旁邊就申請加入")
+	}
+	elf.observe(clanPacket(elf.id, "蒼狼騎士團", true))
+	if _, _, ok := elf.goPledge(now); ok || !elf.pledgeBy.IsZero() {
+		t.Error("加入以後就去做別的事")
+	}
+}
+
 func TestLateCompanionsAreNotRoyal(t *testing.T) {
 	cfg := companionConfig{bots: maxCompanions}
-	if n := cfg.royals(); n != 143 {
-		t.Errorf("王族有 %d 個，應該只有前 %d 個裡的 143 個", n, royalCrew)
+	if n := cfg.royals(); n != 181 || n*clanMost != maxCompanions {
+		t.Errorf("王族有 %d 個，每盟 %d 人，應該剛好是 %d 個人", n, clanMost, maxCompanions)
+	}
+	if n := (companionConfig{bots: royalAgain}).royals(); n != 143 || n*clanMost != royalAgain {
+		t.Errorf("前 %d 個裡有 %d 個王族，應該是 143 個", royalAgain, n)
 	}
 	names := map[string]bool{}
 	for i := range maxCompanions {
@@ -237,14 +313,16 @@ func TestJoinsRandomClan(t *testing.T) {
 	royal, elf := court(t)
 	now := time.Now()
 	royal.crew.cfg.bots = 28 // 四個王族，每盟七人
+	royal.observe(clanPacket(royal.id, "蒼狼騎士團", true))
 	royal.report(now)
 	elf.report(now)
 	c := royal.crew
 	for lord, clan := range map[string]string{"乙": "烈焰聯盟", "丙": "銀月軍團", "丁": "暴風王朝"} {
-		c.posts[lord], c.members[lord] = c.posts[royal.charName], royal
+		p := c.posts[royal.charName]
+		p.clan = clan
+		c.posts[lord], c.members[lord] = p, royal
 		c.enroll(lord, clan)
 	}
-	c.enroll(royal.charName, "蒼狼騎士團")
 	for i := range clanMost {
 		c.enroll(fmt.Sprint("盟員", i), "暴風王朝")
 	}

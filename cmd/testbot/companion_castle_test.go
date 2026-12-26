@@ -1,0 +1,169 @@
+package main
+
+import (
+	"testing"
+	"time"
+
+	"github.com/l1jgo/server/internal/net/packet"
+)
+
+// lordOf 是肯特城的城主，已經可以回城辦事。
+func lordOf(t *testing.T) (royal *companion, now time.Time) {
+	t.Helper()
+	royal, _ = court(t)
+	now = time.Now()
+	royal.observe(clanPacket(royal.id, "蒼狼騎士團", true))
+	crown := packet.NewWriterWithOpcode(packet.S_OPCODE_CASTLEMASTER)
+	crown.WriteC(1)
+	crown.WriteD(royal.id)
+	royal.observe(crown.RawBytes())
+	if royal.keep != 1 || royal.wantsAudit(now) {
+		t.Fatalf("剛上線先不急著回城，城堡是 %d", royal.keep)
+	}
+	royal.nextAudit = now.Add(-time.Second)
+	return royal, now
+}
+
+// opcodeOf 是最後一個排好要送的封包。
+func (b *companion) queued(t *testing.T) *packet.Reader {
+	t.Helper()
+	if len(b.tasks) == 0 {
+		t.Fatal("沒有回答")
+	}
+	return packet.NewReader(b.tasks[len(b.tasks)-1].pkt.RawBytes())
+}
+
+func window(opcode byte, id int32, rest func(w *packet.Writer)) []byte {
+	w := packet.NewWriterWithOpcode(opcode)
+	w.WriteD(id)
+	rest(w)
+	return w.RawBytes()
+}
+
+// 城主買好血盟傳送卷軸就回城，依序請侍從長辦每一件事，最後去地監看看再離開。
+func TestLordRunsTheCastle(t *testing.T) {
+	b, now := lordOf(t)
+	if n := b.crew.book.items.Get(clanScrollID); n == nil {
+		t.Fatal("沒有血盟傳送卷軸")
+	}
+	b.give(t, 811, homeScrollID, 1, "")
+	if _, _, ok := b.audit(now); ok {
+		t.Fatal("沒有血盟傳送卷軸，先去買")
+	}
+	b.give(t, 810, clanScrollID, 1, "")
+	b.give(t, 812, adenaID, 20000, " (20000)")
+	pkt, _, ok := b.audit(now)
+	if !ok || pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_USE_ITEM || !b.auditing() {
+		t.Fatal("用血盟傳送卷軸回城")
+	}
+	b.report(now)
+	if p, _ := b.crew.post(b.charName); p.squad {
+		t.Error("回城辦事時不帶隊伍")
+	}
+
+	stands := b.crew.book.helpers
+	chamberlain, porter := stands[70553][0], stands[50023][0]
+	b.mapID, b.at = 15, point{chamberlain.at.x + 1, chamberlain.at.y}
+	b.actors[501] = actor{at: chamberlain.at, name: chamberlain.nameID}
+	ask := func(action string) {
+		t.Helper()
+		now = now.Add(2 * time.Second)
+		pkt, _, _ := b.audit(now)
+		if pkt == nil {
+			t.Fatalf("沒有請侍從長辦「%s」", action)
+		}
+		raw := packet.NewReader(pkt.RawBytes())
+		if _ = raw.ReadD(); action != "" && raw.ReadS() != action || !b.asking(action) {
+			t.Fatalf("這時候應該辦「%s」", action)
+		}
+	}
+	settle := func() {
+		t.Helper()
+		if n := b.chore; !b.replied {
+			t.Errorf("「%s」伺服器回應了，卻沒有收到", chores[n].name)
+		}
+		b.audit(now.Add(time.Second))
+	}
+	ask("")
+	b.observe(window(packet.S_OPCODE_HYPERTEXT, 501, func(w *packet.Writer) { w.WriteS("ishmael1") }))
+	settle()
+	ask("inex")
+	notice := packet.NewWriterWithOpcode(packet.S_OPCODE_MESSAGE_CODE)
+	notice.WriteH(msgTreasury)
+	notice.WriteC(2)
+	notice.WriteS("肯特")
+	notice.WriteS("102922")
+	b.observe(notice.RawBytes())
+	settle()
+	ask("tax")
+	b.observe(window(packet.S_OPCODE_TAXRATE, b.id, func(w *packet.Writer) { w.WriteC(10); w.WriteC(50) }))
+	if r := b.queued(t); r.ReadD() != b.id {
+		t.Error("調稅率要附上自己的編號")
+	} else if rate := r.ReadC(); rate < 10 || rate > 15 {
+		t.Errorf("稅率調成 %d%%，應該在 10～15%%", rate)
+	}
+	settle()
+	ask("withdrawal")
+	b.observe(window(packet.S_OPCODE_DRAWAL, b.id, func(w *packet.Writer) { w.WriteD(1000) }))
+	if r := b.queued(t); r.ReadD() != b.id || r.ReadD() != 500 {
+		t.Error("從金庫領一半")
+	}
+	b.replied = true
+	settle()
+	ask("cdeposit")
+	b.observe(window(packet.S_OPCODE_DEPOSIT, b.id, func(*packet.Writer) {}))
+	if r := b.queued(t); r.ReadD() != b.id || r.ReadD() != depositGold {
+		t.Error("存一點錢進金庫")
+	}
+	b.replied = true
+	settle()
+	ask("castlegate")
+	fixed := packet.NewWriterWithOpcode(packet.S_OPCODE_MESSAGE_CODE)
+	fixed.WriteH(msgGateFixed)
+	fixed.WriteC(0)
+	b.observe(fixed.RawBytes())
+	settle()
+
+	b.at = point{porter.at.x + 1, porter.at.y}
+	b.actors[502] = actor{at: porter.at, name: porter.nameID}
+	now = now.Add(2 * time.Second)
+	pkt, _, _ = b.audit(now)
+	if pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_HACTION {
+		t.Fatal("辦完事去地監看看")
+	}
+	b.mapID, b.at = 240, point{32721, 33087}
+	b.audit(now)
+	if b.delveBy.IsZero() {
+		t.Fatal("進到地監了")
+	}
+	pkt, _, _ = b.audit(now.Add(delveFor + time.Second))
+	if pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_USE_ITEM {
+		t.Fatal("看完用卷軸離開")
+	}
+	b.mapID = 4
+	if _, _, ok := b.audit(now.Add(delveFor + 4*time.Second)); ok || b.auditing() || b.wantsAudit(now) || b.keep != 1 {
+		t.Error("辦完就回去練功，過幾個小時再來")
+	}
+}
+
+// 伺服器沒有回應時不會一直卡在同一件事，太久就放棄。
+func TestLordGivesUpWhenIgnored(t *testing.T) {
+	b, now := lordOf(t)
+	b.give(t, 810, clanScrollID, 1, "")
+	b.give(t, 811, homeScrollID, 1, "")
+	b.audit(now)
+	at := b.crew.book.helpers[70553][0]
+	b.mapID, b.at = 15, point{at.at.x + 1, at.at.y}
+	b.actors[501] = actor{at: at.at, name: at.nameID}
+	b.audit(now)
+	b.audit(now.Add(time.Second))
+	if b.chore != 0 {
+		t.Error("先等一下回應")
+	}
+	if b.audit(now.Add(choreWait + time.Second)); b.chore != 1 {
+		t.Error("沒有回應就辦下一件")
+	}
+	if _, _, ok := b.audit(now.Add(auditFor + time.Second)); ok || b.auditing() {
+		t.Error("太久就算了")
+	}
+}

@@ -1,6 +1,8 @@
 package handler_test
 
 import (
+	"bytes"
+	"slices"
 	"testing"
 
 	"github.com/l1jgo/server/internal/handler"
@@ -37,7 +39,11 @@ func TestCastleKeeperVaultAndGates(t *testing.T) {
 			act(a)
 		}
 	}
-	castle.IsWar = false
+	castle.IsWar, castle.PublicMoney = false, 12345
+	handler.HandleNpcAction(sess, request(keeper.ID, "inex"), deps)
+	if !slices.ContainsFunc(drain(sess), func(pkt []byte) bool { return bytes.HasSuffix(bytes.TrimRight(pkt, "\x00"), []byte("\x0012345")) }) {
+		t.Error("查金庫要說是哪座城、有多少錢")
+	}
 
 	give(t, deps, p, world.AdenaItemID, 1000)
 	castle.PublicMoney = 0

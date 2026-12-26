@@ -92,6 +92,7 @@ type post struct {
 	mr       int  // 魔防
 	hemmed   bool // 被旁邊的人圍住，走不出去
 	founding bool // 王族：要在村裡等大家拿錢來創立血盟
+	desk     int  // 盟主：在第幾個基地等人加入，從 1 算起；0 代表沒有在等
 }
 
 // report 更新自己的近況。呼叫端要持有 mu。
@@ -109,9 +110,12 @@ func (b *companion) report(now time.Time) {
 	if b.trip.why == whyHunt {
 		p.hunting = b.trip.spot
 	}
-	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging
+	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.auditing()
 	p.mentor, p.stuck = b.warden || b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
+	if b.hosting && b.clan != "" {
+		p.desk = cmp.Or(b.desk, b.camp+1)
+	}
 	p.alone, p.calls = b.target != 0 && b.target == b.ownPrey, b.target != 0 && b.target == b.called
 	p.rushing, p.seeking = b.rushing(), b.seeking()
 	p.follows = b.captain != "" && b.store.shop == nil && (b.trip.why == "" || b.trip.why == whySquad) && b.restUntil.IsZero()

@@ -104,6 +104,9 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	if pkt, wait, ok := b.siege(now); ok {
 		return pkt, wait
 	}
+	if pkt, wait, ok := b.audit(now); ok {
+		return pkt, wait
+	}
 	b.warn(now)
 	if pkt := b.lookFor(now); pkt != nil {
 		return pkt, thinkEvery
@@ -469,6 +472,9 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 		return pkt, 2 * time.Second
 	}
 	if pkt, wait, ok := b.shopping(now, shopRange); ok {
+		return pkt, wait
+	}
+	if pkt, wait, ok := b.goPledge(now); ok {
 		return pkt, wait
 	}
 	if pkt, wait, ok := b.visitRoyal(now); ok {

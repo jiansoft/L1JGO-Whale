@@ -2,6 +2,7 @@ package system
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"time"
 
@@ -126,8 +127,6 @@ func (s *CastleSystem) SetTaxRate(sess *net.Session, player *world.PlayerInfo, c
 		defer cancel()
 		_ = s.deps.CastleRepo.UpdateTaxRate(ctx, castleID, rate)
 	}
-
-	handler.SendServerMessageArgs(sess, 256, handler.Itoa(rate))
 }
 
 // Deposit 存入金幣到城堡寶庫。
@@ -158,8 +157,7 @@ func (s *CastleSystem) Deposit(sess *net.Session, player *world.PlayerInfo, cast
 	} else {
 		handler.SendItemCountUpdate(sess, adena)
 	}
-
-	handler.SendServerMessageArgs(sess, 143, handler.Itoa(amount))
+	handler.SendWeightUpdate(sess, player)
 }
 
 // Withdraw 從城堡寶庫領出金幣。
@@ -203,7 +201,7 @@ func (s *CastleSystem) Withdraw(sess *net.Session, player *world.PlayerInfo, cas
 	}
 	handler.SendWeightUpdate(sess, player)
 
-	handler.SendServerMessageArgs(sess, 142, handler.Itoa(amount))
+	handler.SendServerMessageArgs(sess, 143, "$457", fmt.Sprintf("$4 (%d)", amount)) // %0 給你 %1（Java: C_Drawal）
 }
 
 // saveTreasury 把城堡寶庫金額與玩家背包一起寫入；沒有資料庫（測試）時視為成功。
