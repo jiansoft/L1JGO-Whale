@@ -277,6 +277,7 @@ func TestIllusionistLearnsOgre(t *testing.T) {
 	book := *b.crew.book
 	b.crew.book = &book
 	book.wares = slices.DeleteFunc(slices.Clone(b.crew.book.wares), func(w ware) bool { return w.info.ItemID != ogreCrystalID })
+	b.nextOffers = time.Time{}
 	b.aspire(now)
 	m, trip, ok := b.planShopping(shopRange, now)
 	if !ok || !sells(m.shop, ogreCrystalID) || !trip.apart {

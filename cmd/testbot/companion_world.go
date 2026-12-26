@@ -202,6 +202,9 @@ type companion struct {
 	nextOpen    time.Time // 什麼時候可以再試著打開魔法袋
 	stops       []place   // 找主人時，這個村莊還沒去看的地方
 	nextFarShop time.Time // 什麼時候可以再為了裝備跑遠
+	nextQuest   time.Time // 什麼時候可以再專程去買想要的裝備
+	nextOffers  time.Time
+	offered     []ware // 去得了的店賣的東西
 	dealsLeft   int
 	tried       map[int32]time.Time   // 試穿過的道具，這個時間之前不再試
 	lessons     map[int32]time.Time   // 買過的魔法，這個時間之前不再買
@@ -235,6 +238,9 @@ type companion struct {
 	weaned      bool                // 新手區太擠，還不到 13 級就離開了
 	nextEnlist  time.Time           // 什麼時候再確認隊長、去找隊長、邀隊員
 	nextMarch   time.Time
+	ownPrey     int32 // 自己挑來打的怪物，不是隊長選的
+	called      int32 // 叫大家一起來打的怪物
+	nextForage  time.Time
 	nextMuster  time.Time
 	waitTill    time.Time // 隊長等落後的隊員等到什麼時候
 	prizedAt    time.Time

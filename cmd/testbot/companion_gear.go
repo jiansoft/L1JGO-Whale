@@ -49,6 +49,7 @@ const (
 	shopCheck    = 20 * time.Second // 多久想一次要不要買東西
 	shopEvery    = 2 * time.Minute  // 逛完一家之後隔多久再逛
 	farShopEvery = 30 * time.Minute // 多久才會再為了裝備跑遠
+	questEvery   = 5 * time.Minute  // 專程去買想要的裝備，路上被打斷時多久再出發
 	farShopLevel = 10               // 幾級以後才為了裝備跑遠
 	retryEvery   = 10 * time.Minute // 穿不上的裝備隔多久再試
 )
@@ -780,7 +781,7 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	}
 	laden := b.laden()
 	browse := b.level >= farShopLevel && now.After(b.nextFarShop)
-	quest := !thirsty && b.ready() && (browse || b.merit(b.crew.book.items.Get(b.desire.item)) >= worthAll) // 想要的東西錢存夠了，再遠也去買
+	quest := !thirsty && b.ready() && (now.After(b.nextQuest) || b.merit(b.crew.book.items.Get(b.desire.item)) >= worthAll) // 想要的東西錢存夠了，再遠也去買
 	unarmed := b.class == classElf && b.arrows() == 0 && gold >= 200 && b.ownsBow()
 	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || quest || treasure != 0 || unarmed) {
 		limit = shopFar
@@ -814,6 +815,9 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	}
 	if bestCost > float64(reach)*detourRate && treasure == 0 { // 剛賣掉值錢的東西時，馬上可以再去買裝備
 		b.nextFarShop = now.Add(farShopEvery)
+	}
+	if quest && sells(best.shop, b.desire.item) {
+		b.nextQuest = now.Add(questEvery)
 	}
 	trip := b.tripFrom(reached, from, bestCost, best.place, dealRange-1, whyShop, now)
 	trip.apart, trip.who = bestCost > shopNear || len(trip.legs) > 0, best.nameID // 要搭傳送的自己去就好，不要每個人都付一次錢

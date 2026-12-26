@@ -221,3 +221,51 @@ func TestLeavesCaptainWhoOutgrewHim(t *testing.T) {
 		t.Errorf("隊長高太多級了，不該再跟著 %q", captain)
 	}
 }
+
+// 只存錢買去得了的店賣的東西：到不了、或路上的怪物太強的不算，價格也不能用那裡的。
+func TestWantsOnlyWhatIsInReach(t *testing.T) {
+	const steelClaw, swampBow = 161, 176 // 大馬士革鋼爪在沉默洞穴比較便宜；拉斯塔巴德弓只有狄亞得要塞賣
+	now := time.Now()
+	b := trainee(t, classDarkElf, 20)
+	b.give(t, 1, adenaID, 60000, " (60000)")
+	at := map[int32]int32{}
+	for _, w := range b.offers(now) {
+		at[w.info.ItemID] = w.price
+	}
+	if _, ok := at[swampBow]; ok {
+		t.Error("狄亞得要塞去不了，不該想買那裡的弓")
+	}
+	if at[steelClaw] != 125000 {
+		t.Errorf("路上安全的只有賣 125000 的那家，卻當成 %d", at[steelClaw])
+	}
+	if at[bigAxe] != 12000 {
+		t.Errorf("巨斧在大陸就買得到，價格卻是 %d", at[bigAxe])
+	}
+	if b.offers(now.Add(time.Minute)); !b.nextOffers.Equal(now.Add(offersEvery)) {
+		t.Error("不用每次都重新算路線")
+	}
+}
+
+// 錢夠了就專程去買，不會因為剛跑遠買過水就一直等。
+func TestQuestDoesNotWaitForErrands(t *testing.T) {
+	now := time.Now()
+	b := trainee(t, classDragonKnight, 24)
+	b.str, b.dex = 16, 11
+	b.give(t, 1, ivoryAxe, 1, " ($9)")
+	b.give(t, 2, potionBagID, 1, "")
+	b.give(t, 3, adenaID, 17000, " (17000)")
+	b.give(t, 4, healPotionID, 60, " (60)")
+	b.nextFarShop = now.Add(farShopEvery)
+	b.desire = ambition{bigAxe, 12000}
+	m, _, ok := b.planShopping(shopRange, now)
+	if !ok || !sells(m.shop, bigAxe) {
+		t.Fatalf("應該去買巨斧：%v %v", ok, m.place)
+	}
+	b.at = point{33084, 33300}
+	if m, _, ok := b.planShopping(shopRange, now.Add(time.Second)); ok && sells(m.shop, bigAxe) {
+		t.Error("剛出發過，路上被打斷要等一下再去")
+	}
+	if m, _, ok := b.planShopping(shopRange, now.Add(questEvery+time.Second)); !ok || !sells(m.shop, bigAxe) {
+		t.Error("過一陣子要再去")
+	}
+}

@@ -321,16 +321,25 @@ func (b *companion) squadHelp(reach int32) float64 {
 		if p.hp < 50 {
 			continue
 		}
-		power := 0.5
-		if leads(p.class) {
-			power = 1
+		power := b.strength(p)
+		if p.alone { // 手上的打完才能過來
+			power /= 2
 		}
-		if leads(b.class) {
-			power *= 0.8
-		}
-		help += power * float64(p.level) / float64(max(b.level, 1))
+		help += power
 	}
 	return help
+}
+
+// strength 是一個隊友大約有自己的幾倍強。
+func (b *companion) strength(p post) float64 {
+	power := 0.5
+	if leads(p.class) {
+		power = 1
+	}
+	if leads(b.class) {
+		power *= 0.8
+	}
+	return power * float64(p.level) / float64(max(b.level, 1))
 }
 
 // hurtKey 是估算過的魔法傷害：哪一種怪物、打在魔防多少的人身上。
@@ -448,13 +457,13 @@ func (b *companion) weakest() (least int32, mr int) {
 // shared 是有幫手時，受的傷大約由幾個人分擔。
 func (b *companion) shared(help float64) float64 { return 1 + help*0.75 }
 
-// orders 是隊長正在打、自己該幫忙的怪物；隊長沒有在打時，幫被攻擊的隊友。
+// orders 是隊長正在打、自己該幫忙的怪物；隊長沒有在打時，幫被攻擊或叫大家過去的隊友。
 func (b *companion) orders(now time.Time) (int32, bool) {
 	if id, ok := b.captainFoe(now); ok {
 		return id, true
 	}
 	for _, p := range b.squad(followFar) {
-		if a, seen := b.actors[p.target]; seen && p.hunted && a.monster && !now.Before(b.skip[p.target]) && !now.Before(b.distant[p.target]) {
+		if a, seen := b.actors[p.target]; seen && (p.hunted || p.calls) && a.monster && !now.Before(b.skip[p.target]) && !now.Before(b.distant[p.target]) {
 			return p.target, true
 		}
 	}

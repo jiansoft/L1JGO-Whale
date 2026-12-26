@@ -480,6 +480,10 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if b.resting(now) {
 		return b.idle(now)
 	}
+	if id, ok := b.forage(now); ok {
+		b.engage(id, false)
+		return b.roam(now)
+	}
 	if pkt, wait, ok := b.march(now); ok {
 		return pkt, wait
 	}
