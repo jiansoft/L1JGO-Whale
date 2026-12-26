@@ -10,6 +10,7 @@ import (
 	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net/packet"
+	"golang.org/x/text/encoding/traditionalchinese"
 )
 
 const (
@@ -108,6 +109,7 @@ func TestCompanionConfigValidate(t *testing.T) {
 		{"人太多", func(c *companionConfig) { c.bots = maxCompanions + 1 }, true, false},
 		{"前面兩個不上線", func(c *companionConfig) { c.skip = 2 }, true, true},
 		{"全部都不上線", func(c *companionConfig) { c.skip = 3 }, true, false},
+		{"建立帳號的間隔是負的", func(c *companionConfig) { c.settle = -1 }, true, false},
 		{"跳過的人數是負的", func(c *companionConfig) { c.skip = -1 }, true, false},
 	}
 	for _, tt := range tests {
@@ -331,13 +333,16 @@ func TestRepliesDoNotFlood(t *testing.T) {
 	}
 }
 
-// 名字要夠一人一個，而且不能重複或太長，不然角色會建不起來。
+// 名字要夠一人一個，而且不能重複、太長或用到 Big5 沒有的字，不然角色會建不起來或變成亂碼。
 func TestDefaultNamesAreUnique(t *testing.T) {
 	seen := map[string]bool{}
 	for i := range maxCompanions {
 		name := companionConfig{}.name(i)
 		if seen[name] || len([]rune(name)) > 4 {
 			t.Errorf("第 %d 個名字 %q 重複或太長", i, name)
+		}
+		if _, err := traditionalchinese.Big5.NewEncoder().String(name); err != nil {
+			t.Errorf("第 %d 個名字 %q 沒辦法用 Big5 表示：%v", i, name, err)
 		}
 		seen[name] = true
 	}
@@ -346,14 +351,14 @@ func TestDefaultNamesAreUnique(t *testing.T) {
 // 剛建立新帳號時下一個要多等一會，已經有帳號的可以很快接著上線。
 func TestQueueSlowsDownForNewAccounts(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		c := &crew{cfg: companionConfig{join: joinEvery}}
+		c := &crew{cfg: companionConfig{join: joinEvery, settle: 5 * time.Second}}
 		start := time.Now()
 		if !c.queue(t.Context()) || time.Since(start) != joinEvery {
 			t.Errorf("舊帳號之間等了 %v", time.Since(start))
 		}
 		start = time.Now()
 		c.founded.Store(&start)
-		if !c.queue(t.Context()) || time.Since(start) != settleIn {
+		if !c.queue(t.Context()) || time.Since(start) != 5*time.Second {
 			t.Errorf("建立新帳號以後等了 %v", time.Since(start))
 		}
 		ctx, cancel := context.WithCancel(t.Context())

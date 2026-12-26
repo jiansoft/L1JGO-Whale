@@ -25,7 +25,7 @@ import (
 // ============================================================
 
 const (
-	maxCompanions = 2500
+	maxCompanions = 3750
 	royalCrew     = 1000 // 前面這麼多個才有王族；再多的都是盟員，血盟才不會越來越多
 	// sameIP 是伺服器預設的同一 IP 連線上限。全部用掉時，同一台電腦的玩家自己會連不進去。
 	sameIP    = 20
@@ -35,7 +35,7 @@ const (
 
 	joinEvery = 2 * time.Second // 每個機器人上線的間隔，可以用 -join 改
 
-	// settleIn 是剛建立新帳號時，下一個要多等多久才上線，才不會超過下面說的次數限制。
+	// settleIn 是剛建立新帳號時，下一個要多等多久才上線，才不會超過下面說的次數限制；可以用 -settle 改。
 	settleIn = 8 * time.Second
 
 	// refusedWait 是被拒絕登入時要等多久再試：伺服器限制同一 IP 每分鐘只能登入失敗 10 次，
@@ -65,6 +65,7 @@ type companionConfig struct {
 	status   time.Duration // 每隔多久印出所有人的近況；0 = 不印
 	notes    string        // 記錄各地練功效率的檔案；空的 = 不存
 	join     time.Duration // 每隔多久讓下一個上線
+	settle   time.Duration // 剛建立新帳號時，隔多久才讓下一個上線
 
 	mentors      int    // 另外幾個很強的人，帶其他人練功
 	mentorPrefix string // 他們的帳號開頭
@@ -82,8 +83,8 @@ func (c companionConfig) validate(addrGiven bool) error {
 		return fmt.Errorf("-play 最多 %d 個", maxCompanions)
 	case c.skip < 0 || c.skip >= c.bots:
 		return errors.New("-skip 要在 0 到 -play 之間")
-	case c.join < 0:
-		return errors.New("-join 不能小於 0")
+	case c.join < 0 || c.settle < 0:
+		return errors.New("-join 與 -settle 不能小於 0")
 	case c.duration < 0:
 		return errors.New("-duration 不能小於 0")
 	case c.goal < 0 || c.status < 0:
@@ -94,7 +95,7 @@ func (c companionConfig) validate(addrGiven bool) error {
 
 // newCompanionConfig 由命令列參數組出設定。密碼不使用內建的預設值，免得帳號被人猜到。
 func newCompanionConfig(addr, owner, password, names string, bots int, duration time.Duration) companionConfig {
-	cfg := companionConfig{addr: addr, owner: owner, password: os.Getenv(passwordEnv), prefix: "buddy", bots: bots, join: joinEvery}
+	cfg := companionConfig{addr: addr, owner: owner, password: os.Getenv(passwordEnv), prefix: "buddy", bots: bots, join: joinEvery, settle: settleIn}
 	if flagGiven("password") {
 		cfg.password = password
 	}
@@ -149,7 +150,7 @@ func (c companionConfig) name(i int) string {
 	}
 	k := i - len(defaultNames)
 	moods := nameMoods
-	for _, more := range [][]string{moreMoods, extraMoods, lateMoods, lastMoods} { // 個數都和動物互質，前「心情×動物」個不會重複
+	for _, more := range [][]string{moreMoods, extraMoods, lateMoods, lastMoods, spareMoods} { // 個數都和動物互質，前「心情×動物」個不會重複
 		most := len(moods) * len(nameAnimals)
 		if k < most {
 			break
@@ -184,6 +185,15 @@ var (
 		"洗澡", "梳頭", "剪髮", "戴帽", "穿鞋", "撐傘", "看書", "看戲", "聽歌", "吹笛", "拉琴", "敲鑼", "放炮",
 		"提燈", "猜謎", "抽籤", "許願", "數羊", "數錢", "存錢", "砍柴", "挑水", "種田", "插秧", "割稻", "養雞",
 		"牧羊", "放牛", "撿柴", "撿貝", "抓蝦", "潛水", "衝浪", "跳傘", "攀岩", "溜冰", "射箭", "騎馬",
+	}
+	spareMoods = []string{
+		"怕生", "怕鬼", "怕痛", "怕吵", "愛鬧", "愛唱", "愛跳", "愛跑", "愛買", "愛逛", "愛聊", "愛問", "早睡",
+		"補眠", "夢遊", "翻身", "揉眼", "眨眼", "皺眉", "嘟嘴", "點頭", "搖頭", "揮手", "拍手", "招手", "踏步",
+		"倒立", "翻滾", "側翻", "蹲馬", "練拳", "舉重", "拔河", "賽跑", "登山", "健走", "涉水", "渡河", "撈魚",
+		"撒網", "烤魚", "煎蛋", "蒸糕", "揉麵", "切瓜", "剝蝦", "啃瓜", "嚼糖", "舔糖", "喝粥", "吃粽", "嗑瓜",
+		"熬湯", "磨豆", "縫衣", "補鞋", "繡花", "編籃", "刻印", "磨墨", "練字", "抄書", "背詩", "吟詩", "說書",
+		"變臉", "演戲", "搭棚", "掛燈", "點燈", "掃雪", "看雪", "看星", "看雲", "聽雨", "聽風", "追風", "追雲",
+		"捕蝶", "摘果", "採菇", "採蜜",
 	}
 	nameAnimals = []string{
 		"河馬", "松鼠", "柴犬", "橘貓", "水獺", "企鵝", "刺蝟", "兔子", "烏龜", "狐狸", "浣熊", "鸚鵡", "山羊", "熊貓", "海豹",
@@ -383,7 +393,7 @@ func (c *crew) queue(ctx context.Context) bool {
 		return false
 	}
 	if last := c.founded.Load(); last != nil {
-		return sleep(ctx, settleIn-time.Since(*last))
+		return sleep(ctx, c.cfg.settle-time.Since(*last))
 	}
 	return true
 }
