@@ -162,6 +162,40 @@ func TestServerSession(t *testing.T) {
 	}
 }
 
+// 連線很多時分給幾個核心送，每條連線都要送到，也不能送到別人那裡。
+func TestFlushAll(t *testing.T) {
+	store := NewSessionStore()
+	const crowd = 5 * flushShare
+	conn, other := net.Pipe() // 只看佇列，不會真的送出去
+	defer conn.Close()
+	defer other.Close()
+	for id := range uint64(crowd) {
+		s := NewSession(conn, id, 1, 4, 0, zap.NewNop())
+		store.Add(s)
+		if id%10 != 0 { // 有些人沒有東西要送
+			s.Send([]byte{byte(id), byte(id >> 8)})
+		}
+	}
+	store.FlushAll()
+	for id, s := range store.Raw() {
+		if id%10 == 0 {
+			if len(s.OutQueue) != 0 {
+				t.Fatalf("%d 沒有東西要送，卻送了 %d 個", id, len(s.OutQueue))
+			}
+			continue
+		}
+		if len(s.OutQueue) != 1 || len(s.outBuf) != 0 {
+			t.Fatalf("%d 送出 %d 個、剩下 %d 個，應該是 1 與 0", id, len(s.OutQueue), len(s.outBuf))
+		}
+		if p := <-s.OutQueue; p[0] != byte(id) || p[1] != byte(id>>8) {
+			t.Fatalf("%d 收到別人的封包 %v", id, p)
+		}
+	}
+	if time.Since(store.FlushedAt) > time.Minute || len(store.due) != 0 {
+		t.Errorf("要記下送出的時間，也不要留著連線：%v、%d 條", store.FlushedAt, len(store.due))
+	}
+}
+
 func TestSessionLimits(t *testing.T) {
 	srv, err := NewServer("127.0.0.1:0", 1, 1, 2, zap.NewNop())
 	if err != nil {

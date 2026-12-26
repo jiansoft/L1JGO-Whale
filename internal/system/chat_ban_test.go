@@ -73,6 +73,15 @@ func TestIdleTimeout(t *testing.T) {
 	}
 }
 
+// 人越多隔越久才送一次，但有上限。
+func TestFlushEvery(t *testing.T) {
+	for n, want := range map[int]time.Duration{0: 20, 1600: 20, 2400: 30, 4000: 50, 20000: 60} {
+		if got := flushEvery(n); got != want*time.Millisecond {
+			t.Errorf("%d 條連線隔 %v 送一次，應該是 %d 毫秒", n, got, want)
+		}
+	}
+}
+
 // 送封包來的人馬上收到回應；旁邊的人看到的隔一小段時間再一起送。
 func TestInputAnswersFirstThenBystanders(t *testing.T) {
 	w := newFullWorld(t)
@@ -93,15 +102,15 @@ func TestInputAnswersFirstThenBystanders(t *testing.T) {
 	}
 	in := NewInputSystem(srv, reg, store, 8, nil, nil, nil, nil, w.deps.World, nil, nil, zap.NewNop())
 	w.drain()
-	in.flushedAt = time.Now().Add(time.Hour) // 剛送過
+	store.FlushedAt = time.Now().Add(time.Hour) // 剛送過
 	mover.Session.InQueue <- []byte{packet.C_OPCODE_ATTR}
 	in.Update(0)
 	if a, b := len(mover.Session.OutQueue), len(watcher.Session.OutQueue); a != 1 || b != 0 {
 		t.Errorf("送封包的人收到 %d 個、旁邊的人收到 %d 個，應該是 1 與 0", a, b)
 	}
-	in.flushedAt = time.Now().Add(-flushInterval)
+	store.FlushedAt = time.Now().Add(-flushInterval)
 	in.Update(0)
-	if n := len(watcher.Session.OutQueue); n != 1 || time.Since(in.flushedAt) > time.Minute {
+	if n := len(watcher.Session.OutQueue); n != 1 || time.Since(store.FlushedAt) > time.Minute {
 		t.Errorf("時間到了，旁邊的人收到 %d 個，應該是 1", n)
 	}
 }

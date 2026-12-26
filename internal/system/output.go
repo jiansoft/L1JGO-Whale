@@ -30,7 +30,5 @@ func NewOutputSystem(store *net.SessionStore) *OutputSystem {
 func (s *OutputSystem) Phase() coresys.Phase { return coresys.PhaseOutput }
 
 func (s *OutputSystem) Update(_ time.Duration) {
-	s.store.ForEach(func(sess *net.Session) {
-		sess.FlushOutput()
-	})
+	s.store.FlushAll()
 }

@@ -1,9 +1,18 @@
 package net
 
+import (
+	"runtime"
+	"sync"
+	"time"
+)
+
 // SessionStore 管理伺服器所有活躍連線。
 // 僅由遊戲主迴圈單一 goroutine 存取（Phase 0 與 Phase 4），因此不需要互斥鎖。
 type SessionStore struct {
 	sessions map[uint64]*Session
+	due      []*Session // FlushAll 重複使用
+
+	FlushedAt time.Time // 上次 FlushAll 的時間
 }
 
 // NewSessionStore 建立空的連線儲存庫。
@@ -28,6 +37,33 @@ func (ss *SessionStore) ForEach(fn func(*Session)) {
 	for _, s := range ss.sessions {
 		fn(s)
 	}
+}
+
+// flushShare 是每一份至少幾條連線；連線不多時一個人送就好。
+const flushShare = 200
+
+// FlushAll 送出每條連線暫存的封包。連線很多時分給幾個核心一起做，每條連線互不相干；全部送完才回傳。
+func (ss *SessionStore) FlushAll() {
+	ss.FlushedAt = time.Now()
+	for _, s := range ss.sessions {
+		if len(s.outBuf) > 0 {
+			ss.due = append(ss.due, s)
+		}
+	}
+	workers := max(1, min(runtime.GOMAXPROCS(0), len(ss.due)/flushShare))
+	flush := func(from int) {
+		for i := from; i < len(ss.due); i += workers {
+			ss.due[i].FlushOutput()
+		}
+	}
+	var wg sync.WaitGroup
+	for i := 1; i < workers; i++ {
+		wg.Go(func() { flush(i) })
+	}
+	flush(0)
+	wg.Wait()
+	clear(ss.due) // 不要留著已經離線的人
+	ss.due = ss.due[:0]
 }
 
 // Raw 回傳底層 map 供遊戲主迴圈直接走訪（Go map 在 range 走訪期間執行 delete 為安全操作）。
