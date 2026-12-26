@@ -34,6 +34,7 @@ func TestRestoreRequest(t *testing.T) {
 	}{
 		{name: "武器保留強化值", lost: lostItem{ItemID: 1, Count: 1, Enchant: 9}, want: warehouseAdd{Type: whPersonal, ItemID: 1, Count: 1, Enchant: 9, Bless: testItems[1].Bless}},
 		{name: "使用次數用預設值", lost: lostItem{ItemID: 40006, Count: 1}, want: warehouseAdd{Type: whPersonal, ItemID: 40006, Count: 1, Charge: 15}},
+		{name: "軍馬頭盔可以戴 50 次", lost: lostItem{ItemID: horseHelmet, Count: 1}, want: warehouseAdd{Type: whPersonal, ItemID: horseHelmet, Count: 1, Charge: 50}},
 		{name: "金幣整疊", lost: lostItem{ItemID: 40308, Count: maxStack}, want: warehouseAdd{Type: whPersonal, ItemID: 40308, Count: maxStack, Bless: testItems[40308].Bless, Stackable: true}},
 		{name: "金幣超過上限", lost: lostItem{ItemID: 40308, Count: maxStack + 1}, msg: "count"},
 		{name: "不可堆疊的太多", lost: lostItem{ItemID: 1, Count: maxPerAdd + 1}, msg: "count"},

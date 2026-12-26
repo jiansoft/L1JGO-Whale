@@ -70,7 +70,7 @@ func TestPetEvolutionAndEquipment(t *testing.T) {
 	f.give(t, pet, evolveItem)
 	pet.Level = 30
 	other := give(t, f.deps, f.owner, 40010, 1)
-	f.pets.GiveToPet(f.owner.Session, f.owner, pet, other)
+	f.pets.GiveToPet(f.owner.Session, f.owner, pet, other, 1)
 	if pet.NpcID != npcID || total(f.owner, 40010) != 1 {
 		t.Fatal("不應進化")
 	}
@@ -81,7 +81,7 @@ func TestPetEvolutionAndEquipment(t *testing.T) {
 	}
 	stones := total(f.owner, evolveItem)
 	maxHP := pet.MaxHP
-	f.pets.GiveToPet(f.owner.Session, f.owner, pet, stone)
+	f.pets.GiveToPet(f.owner.Session, f.owner, pet, stone, 1)
 	f.drain()
 	want := f.deps.PetTypes.Get(npcID).EvolvNpcID
 	if pet.NpcID != want || pet.Level != 1 || pet.MaxHP != max(maxHP/2, 1) {

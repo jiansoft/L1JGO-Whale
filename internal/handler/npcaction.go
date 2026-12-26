@@ -72,7 +72,7 @@ func HandleNpcAction(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 	if pet := deps.World.GetPet(objID); pet != nil {
 		if pet.OwnerCharID == player.CharID && deps.PetLife != nil {
-			deps.PetLife.HandlePetAction(sess, player, pet, strings.ToLower(action))
+			handlePetAction(sess, player, pet, strings.ToLower(action), deps)
 		}
 		return
 	}
@@ -665,29 +665,77 @@ func SendCloseList(sess *net.Session, objID int32) {
 // handleSummonAction processes summon control commands from the moncom dialog.
 // Action strings: "aggressive", "defensive", "stay", "extend", "alert", "dismiss".
 func handleSummonAction(sess *net.Session, player *world.PlayerInfo, sum *world.SummonInfo, action string, deps *Deps) {
+	if action == "dismiss" {
+		DismissSummon(sum, player, deps)
+		refreshCompanion(sess, player, deps)
+		return
+	}
+	commandCompanions(sess, player, action, deps)
+	sendSummonMenu(sess, sum)
+}
+
+// handlePetAction 處理寵物視窗的命令。
+func handlePetAction(sess *net.Session, player *world.PlayerInfo, pet *world.PetInfo, action string, deps *Deps) {
+	if commandCompanions(sess, player, action, deps) {
+		return
+	}
+	deps.PetLife.HandlePetAction(sess, player, pet, action)
+	if action == "dismiss" {
+		refreshCompanion(sess, player, deps)
+	}
+}
+
+// commandCompanions 把攻擊、防禦、休息等命令下給主人全部的寵物與召喚獸（Java: L1PetInstance.onFinalAction）；
+// 回報 false 代表 action 不是這種命令。
+func commandCompanions(sess *net.Session, player *world.PlayerInfo, action string, deps *Deps) bool {
+	switch action {
+	case "aggressive", "defensive", "stay", "extend", "alert":
+	default:
+		return false
+	}
+	for _, sum := range deps.World.GetSummonsByOwner(player.CharID) {
+		if !sum.Dead {
+			commandSummon(sum, action)
+		}
+	}
+	if deps.PetLife == nil {
+		return true
+	}
+	for _, pet := range deps.World.GetPetsByOwner(player.CharID) {
+		if !pet.Dead {
+			deps.PetLife.HandlePetAction(sess, player, pet, action)
+		}
+	}
+	return true
+}
+
+func commandSummon(sum *world.SummonInfo, action string) {
 	switch action {
 	case "aggressive":
 		sum.Status = world.SummonAggressive
+		return
 	case "defensive":
 		sum.Status = world.SummonDefensive
-		sum.AggroTarget = 0
 	case "stay":
 		sum.Status = world.SummonRest
-		sum.AggroTarget = 0
 	case "extend":
 		sum.Status = world.SummonExtend
-		sum.AggroTarget = 0
 	case "alert":
 		sum.Status = world.SummonAlert
-		sum.HomeX = sum.X
-		sum.HomeY = sum.Y
-		sum.AggroTarget = 0
-	case "dismiss":
-		DismissSummon(sum, player, deps)
+		sum.HomeX, sum.HomeY = sum.X, sum.Y
+	}
+	sum.AggroTarget = 0
+}
+
+// refreshCompanion 解散一隻之後，重送還在身邊的另一隻，主人的控制介面才會換過去。
+func refreshCompanion(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
+	if pets := deps.World.GetPetsByOwner(player.CharID); len(pets) > 0 {
+		SendPetPack(sess, pets[0], true, player.Name)
 		return
 	}
-	// Refresh menu with updated status
-	sendSummonMenu(sess, sum)
+	if sums := deps.World.GetSummonsByOwner(player.CharID); len(sums) > 0 {
+		SendSummonPack(sess, sums[0], true, player.Name)
+	}
 }
 
 // isNumericString returns true if s is a non-empty string of ASCII digits.

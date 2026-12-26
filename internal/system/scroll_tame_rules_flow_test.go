@@ -96,7 +96,7 @@ func TestTameRefusalsKeepTheMonster(t *testing.T) {
 	try(unknown, "沒有模板的怪")
 	try(wild(45005), "不可馴服的怪")
 
-	f.owner.Cha = 6 // 虎男需要雙倍魅力
+	f.owner.Cha = 5 // 每隻寵物都要 6 點魅力
 	for range 40 {
 		try(wild(45313), "魅力不足的虎男")
 	}

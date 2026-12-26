@@ -1,8 +1,10 @@
 package system
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/persist"
@@ -32,6 +34,48 @@ func (s *PrivateShopSystem) SetupShop(player *world.PlayerInfo, sellList []*worl
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, 3)) // 先取消原有動作
 	shopData := handler.BuildShopAction(player.CharID, shopChat)
 	handler.BroadcastToPlayers(nearby, shopData)
+	s.dressUp(player, shopShape(shopChat), nearby)
+}
+
+// shopShapes 是擺攤時可以選的攤販外型（Java: L1PolyMorph.doPolyPraivateShop）。
+var shopShapes = [...]int32{11479, 11427, 10047, 9688, 11322, 10069, 10034, 10032}
+
+// shopPose 是攤販站著顧攤的姿勢。
+const shopPose byte = 0x46
+
+// shopShape 從擺攤文字裡的 tradezone1～tradezone8 找出玩家選的外型，沒有選時回傳 0。
+func shopShape(chat []byte) int32 {
+	_, rest, found := bytes.Cut(chat, []byte("tradezone"))
+	if !found || len(rest) == 0 || rest[0] < '1' || int(rest[0]-'1') >= len(shopShapes) {
+		return 0
+	}
+	return shopShapes[rest[0]-'1']
+}
+
+// dressUp 換上攤販的外型；原本的變身會解除，和 l1j-tw 一樣收攤後回到職業外型。
+func (s *PrivateShopSystem) dressUp(player *world.PlayerInfo, shape int32, viewers []*world.PlayerInfo) {
+	if shape == 0 {
+		return
+	}
+	if s.deps.Polymorph != nil {
+		s.deps.Polymorph.UndoPoly(player)
+	}
+	player.TempCharGfx, player.PolyID = shape, shape
+	for _, viewer := range viewers {
+		handler.SendChangeShape(viewer.Session, player.CharID, shape, shopPose)
+	}
+	handler.SendShopShape(player.Session, shape)
+	handler.BroadcastToPlayers(viewers, handler.BuildVisualUpdate(player.CharID, shopPose))
+}
+
+// undress 收攤時換回職業外型。
+func (s *PrivateShopSystem) undress(player *world.PlayerInfo, viewers []*world.PlayerInfo) {
+	if !slices.Contains(shopShapes[:], player.TempCharGfx) || s.deps.Polymorph == nil {
+		return
+	}
+	s.deps.Polymorph.UndoPoly(player)
+	handler.SendShopShape(player.Session, player.ClassID)
+	handler.BroadcastToPlayers(viewers, handler.BuildVisualUpdate(player.CharID, player.CurrentWeapon))
 }
 
 // CloseShop 關閉個人商店（清除狀態 + 廣播取消動作）。
@@ -44,6 +88,7 @@ func (s *PrivateShopSystem) CloseShop(player *world.PlayerInfo) {
 
 	nearby := s.privateShopViewers(player)
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, 3))
+	s.undress(player, nearby)
 }
 
 // CancelShopNotTradable 因不可交易物品取消商店設置。

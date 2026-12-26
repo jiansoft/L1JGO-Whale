@@ -76,7 +76,7 @@ func gmSendPresent(sess *net.Session, player *world.PlayerInfo, gift gmItemSpec,
 			EnchantLvl:  int16(gift.enchant),
 			Bless:       int16(gift.info.Bless),
 			Identified:  true,
-			ChargeCount: int16(gift.info.MaxChargeCount),
+			ChargeCount: FreshCharge(gift.info),
 		}, gift.stackable())
 	}
 	if gmFailed(sess, err, "GM 寄送道具失敗", deps) {

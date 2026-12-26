@@ -121,7 +121,7 @@ func TestPetEvolutionWithVictoryFruit(t *testing.T) {
 	pet.Level = 5
 	fruit := give(t, f.deps, f.owner, victoryFruit, 3)
 	drainSkillTestPackets(f.owner.Session)
-	f.pets.GiveToPet(f.owner.Session, f.owner, pet, fruit)
+	f.pets.GiveToPet(f.owner.Session, f.owner, pet, fruit, 1)
 	if pet.NpcID != f.deps.PetTypes.Get(npcID).EvolvNpcID || pet.Level != 1 {
 		t.Fatalf("應進化：npc=%d level=%d", pet.NpcID, pet.Level)
 	}

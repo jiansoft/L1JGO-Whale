@@ -389,7 +389,7 @@ func TestSmallItemEffects(t *testing.T) {
 	if p.PoisonType != 1 {
 		t.Error("酸性液體應中毒")
 	}
-	live := &world.PetInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, X: p.X, Y: p.Y, MapID: p.MapID, Status: world.PetStatusAggressive}
+	live := &world.PetInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, X: p.X, Y: p.Y, MapID: p.MapID, Status: world.PetStatusAggressive, Food: world.PetFoodNew}
 	dead := &world.PetInfo{ID: world.NextNpcID(), OwnerCharID: p.CharID, X: p.X, Y: p.Y, MapID: p.MapID, Dead: true}
 	w.deps.World.AddPet(live)
 	w.deps.World.AddPet(dead)

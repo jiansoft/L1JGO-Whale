@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/handler"
-	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -29,6 +28,10 @@ func (s *CompanionAISystem) tickPets() {
 			return
 		}
 
+		if pet.TickHunger() { // 餓到不聽話，停在原地
+			pet.Status = world.PetStatusRest
+			petDefies(s.deps, pet)
+		}
 		if pet.TickRegen() {
 			sendCompanionHpMeter(master.Session, pet.ID, pet.HP, pet.MaxHP)
 		}
@@ -258,17 +261,5 @@ func (s *CompanionAISystem) savePetToDB(pet *world.PetInfo) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	s.deps.PetRepo.Save(ctx, &persist.PetRow{
-		ItemObjID: pet.ItemObjID,
-		ObjID:     pet.ID,
-		NpcID:     pet.NpcID,
-		Name:      pet.Name,
-		Level:     pet.Level,
-		HP:        pet.HP,
-		MaxHP:     pet.MaxHP,
-		MP:        pet.MP,
-		MaxMP:     pet.MaxMP,
-		Exp:       pet.Exp,
-		Lawful:    pet.Lawful,
-	})
+	s.deps.PetRepo.Save(ctx, petRow(pet))
 }

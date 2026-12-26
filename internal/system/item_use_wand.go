@@ -2,6 +2,7 @@ package system
 
 import (
 	"math/rand"
+	"slices"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -82,6 +83,10 @@ func (s *ItemUseSystem) UseWand(sess *net.Session, player *world.PlayerInfo, inv
 	}
 	if invItem.ChargeCount <= 0 { // 次數用完就消失
 		s.consumeUsedItem(sess, player, invItem)
+		return
+	}
+	if s.deps.Items != nil {
+		sendItemNameUpdate(sess, invItem, s.deps.Items.Get(invItem.ItemID)) // 名稱後面的剩餘次數
 	}
 }
 
@@ -238,23 +243,11 @@ func (s *ItemUseSystem) useLightningWand(sess *net.Session, player *world.Player
 // ==================== 楓木魔杖（變身）====================
 
 // 變身魔杖隨機怪物 GFX 列表（Java: Poly_Magic_Wand.java polyId[]）
-var wandPolyGfxIDs = [...]int32{
-	29, 945, 947, 979, 1037, 1039,
-	3860, 3861, 3862, 3863, 3864, 3865,
-	3904, 3906,
-	95, 146, 2374, 2376, 2377, 2378,
-	3866, 3867, 3868, 3869, 3870, 3871,
-	3872, 3873, 3874, 3875, 3876,
-}
-
-// 禁止變身的 Boss NPC ID（Java: Poly_Magic_Wand.polyAction）
-var polyBannedNpcIDs = map[int32]bool{
-	45464: true, 45473: true, 45488: true, 45497: true, // 四色龍
-	45458: true, // 德雷克
-	45752: true, // 炎魔
-	45492: true, // 庫曼
-	46035: true, // 殭屍王
-	99006: true, // 牛鬼
+// wandPolyImmune 是楓木魔杖變不了的怪物（l1j-tw C_ItemUSe.polyAction），和變形術的名單不同。
+var wandPolyImmune = map[int32]bool{
+	45338: true, 45370: true, 45456: true, // 巨大鱷魚、強盜頭目、魔法師
+	45464: true, 45473: true, 45488: true, 45497: true, // 西瑪、巴土瑟、卡士伯、馬庫爾
+	45516: true, 45529: true, 45458: true, // 伊弗利特、飛龍、德雷克
 }
 
 // 禁止使用變身魔杖的水域地圖（Java: Poly_Magic_Wand.execute）
@@ -262,71 +255,82 @@ var polyBannedMaps = map[int16]bool{
 	63: true, 552: true, 555: true, 557: true, 558: true, 779: true,
 }
 
-// usePolyMorphWand 楓木魔杖 — 對目標施放變身。
-// Java: Poly_Magic_Wand.java — 成功率 = 3*(攻方LV-目標LV) + 100 - 目標MR。
-func (s *ItemUseSystem) usePolyMorphWand(sess *net.Session, player *world.PlayerInfo,
-	invItem *world.InvItem, targetObjID int32) {
-
-	// 地圖限制（水域地圖不可使用）
+// usePolyMorphWand 楓木魔杖與黑暗安特的樹皮：把目標變成隨機的外型（l1j-tw C_ItemUSe.polyAction）。
+// 自己和盟友一定成功，其他人與怪物看等級差和魔防；只要有目標，失敗也會用掉一次。
+func (s *ItemUseSystem) usePolyMorphWand(sess *net.Session, player *world.PlayerInfo, invItem *world.InvItem, targetObjID int32) {
 	if polyBannedMaps[player.MapID] {
 		handler.SendServerMessage(sess, 563) // 這裡無法使用。
 		return
 	}
-
-	// 廣播魔杖使用動作（Java: ACTION_Wand = 17）
 	nearby := s.itemUseViewers(player, 0)
-	actionData := handler.BuildActionGfx(player.CharID, 17)
-	handler.BroadcastToPlayers(nearby, actionData)
+	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, 17)) // ACTION_Wand
 
-	// 隨機選擇變身 GFX
-	polyGfx := wandPolyGfxIDs[rand.Intn(len(wandPolyGfxIDs))]
-
-	// 查找目標
 	npc := s.deps.World.GetNpc(targetObjID)
-	if npc != nil && !npc.Dead {
-		// 對 NPC 施放變身
-		if npc.Level >= 50 {
-			handler.SendServerMessage(sess, 79)
-			return
-		}
-		if polyBannedNpcIDs[npc.NpcID] {
-			handler.SendServerMessage(sess, 79)
-			return
-		}
-
-		// 成功率（Java: probability = 3*(攻LV-防LV) + 100 - 防MR）
-		prob := 3*int(player.Level-npc.Level) + 100 - npc.CurrentMR()
-		if rand.Intn(100)+1 > prob {
-			handler.SendServerMessage(sess, 79) // 失敗
-		} else {
-			// 變身成功 — NPC 改變外觀
-			npc.GfxID = polyGfx
-
-			// 廣播外觀變化
-			for _, viewer := range nearby {
-				handler.SendNpcPack(viewer.Session, npc)
-			}
-		}
-	} else {
-		// 對玩家施放變身（只能對自己）
-		targetPlayer := s.deps.World.GetByCharID(targetObjID)
-		if targetPlayer == nil || targetPlayer.CharID != player.CharID {
-			handler.SendServerMessage(sess, 79)
-			return
-		}
-		if isDragonKnightAwakened(player) {
-			handler.SendServerMessage(sess, 1384) // 目前狀態中無法變身。
-			return
-		}
-
-		// 使用變身系統
-		if s.deps.Polymorph != nil {
-			s.deps.Polymorph.DoPoly(player, polyGfx, 1800, data.PolyCauseMagic) // 30 分鐘
-		}
+	target := s.deps.World.GetByCharID(targetObjID)
+	switch {
+	case npc != nil && !npc.Dead:
+		s.polyNpcByWand(sess, player, npc, nearby)
+	case target != nil && !target.Dead && slices.Contains(nearby, target):
+		s.polyPlayerByWand(sess, player, target)
+	default:
+		handler.SendServerMessage(sess, 79)
+		return
 	}
-
-	// 扣減充能次數
-	// 注意：不發送 S_AddItem — 會在客戶端新增重複物品。充能數僅伺服器端追蹤。
-	invItem.ChargeCount--
+	invItem.ChargeCount-- // 不發送 S_AddItem：會在客戶端新增重複的物品
 	player.Dirty = true
+}
+
+func (s *ItemUseSystem) polyNpcByWand(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo) {
+	if !wandPolyHits(player, npc.Level, npc.CurrentMR()) {
+		handler.SendServerMessage(sess, 79)
+		return
+	}
+	if npc.Impl != "L1Monster" || npc.Level >= 50 || wandPolyImmune[npc.NpcID] {
+		return
+	}
+	applyShapeChangeToNpc(npc, randomShapeChangePolyID(), s.wandPolySeconds())
+	for _, viewer := range nearby {
+		handler.SendChangeShape(viewer.Session, npc.ID, npc.GfxID, 0)
+	}
+}
+
+func (s *ItemUseSystem) polyPlayerByWand(sess *net.Session, player, target *world.PlayerInfo) {
+	self := target.CharID == player.CharID
+	if !self && !sameClan(player, target) && !wandPolyHits(player, target.Level, int(handler.TotalMR(target))) {
+		handler.SendServerMessage(sess, 79)
+		return
+	}
+	if isDragonKnightAwakened(target) {
+		msg := uint16(79)
+		if self {
+			msg = 1384 // 目前狀態中無法變身。
+		}
+		handler.SendServerMessage(sess, msg)
+		return
+	}
+	if hasPolymorphControlRing(target) { // 戴著變形控制戒指的人自己選
+		target.PendingPolySkill = true
+		handler.SendShowPolyList(target.Session, target.CharID)
+		return
+	}
+	if s.deps.Polymorph == nil {
+		return
+	}
+	if !self {
+		handler.SendServerMessageArgs(target.Session, 241, player.Name) // %0 把你變身。
+	}
+	s.deps.Polymorph.DoPoly(target, randomShapeChangePolyID(), s.wandPolySeconds(), data.PolyCauseMagic)
+}
+
+// wandPolyHits 擲骰決定變身成不成功；比變形術難 100%。
+func wandPolyHits(player *world.PlayerInfo, level int16, mr int) bool {
+	return world.RandInt(100)+1 <= 3*(int(player.Level)-int(level))+100-mr
+}
+
+// wandPolySeconds 是變身多久，和變形術一樣。
+func (s *ItemUseSystem) wandPolySeconds() int {
+	if s.deps.Skills == nil {
+		return shapeChangeDuration(nil)
+	}
+	return shapeChangeDuration(s.deps.Skills.Get(handler.SkillShapeChange))
 }

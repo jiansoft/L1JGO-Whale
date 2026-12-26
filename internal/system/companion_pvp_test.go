@@ -182,7 +182,7 @@ func TestPlayerAttacksCompanion(t *testing.T) {
 	pet.HP, pet.Exp = 1, 1000
 	pet.Statuses[skillSilence], pet.WeaponBroken = 100, true
 	strikeUntil(t, func() { swing(1) }, func() bool { return pet.Dead })
-	if pet.Exp >= 1000 || rival.PKCount != 0 || len(pet.Statuses) != 0 || pet.WeaponBroken {
+	if pet.Exp != 1000 || rival.PKCount != 0 || len(pet.Statuses) != 0 || pet.WeaponBroken {
 		t.Errorf("寵物死亡：經驗 %d PK %d 狀態 %v 壞物 %v", pet.Exp, rival.PKCount, pet.Statuses, pet.WeaponBroken)
 	}
 	if swing(5) != 0 {

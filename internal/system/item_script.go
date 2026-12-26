@@ -218,9 +218,15 @@ func canEscape(deps *handler.Deps, player *world.PlayerInfo) bool {
 // callPets 叫寵物回到身邊休息（Java: L1PetInstance.call）。
 func (r *scriptRun) callPets() bool {
 	for _, pet := range r.s.deps.World.GetPetsByOwner(r.player.CharID) {
-		if !pet.Dead {
-			pet.Status = world.PetStatusWhistle
-			pet.AggroTarget = 0
+		if pet.Dead {
+			continue
+		}
+		pet.Status, pet.AggroTarget = world.PetStatusWhistle, 0
+		if pet.Food <= 0 {
+			pet.Status = world.PetStatusRest
+			petDefies(r.s.deps, pet)
+		} else if petType := r.s.deps.PetTypes.Get(pet.NpcID); petType != nil {
+			petSay(r.s.deps.World, pet, petType.LevelUpMsgID(int(pet.Level)))
 		}
 	}
 	return true

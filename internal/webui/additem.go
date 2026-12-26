@@ -373,7 +373,7 @@ func parseAdd(items map[int32]itemTemplate, form url.Values) (warehouseAdd, stri
 	default:
 		return req, "input"
 	}
-	req.Charge = t.MaxChargeCount
+	req.Charge = t.fullCharge()
 	return req, ""
 }
 

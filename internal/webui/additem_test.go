@@ -20,6 +20,7 @@ var testItems = map[int32]itemTemplate{
 	3:     {ItemID: 3, Name: "長劍製作書", Category: "etc", InvGfx: 11, Bless: 1},
 	40308: {ItemID: 40308, Name: "金幣", Category: "etc", InvGfx: 12, Bless: 1},
 	40006: {ItemID: 40006, Name: "松木魔杖", Category: "weapon", MaxChargeCount: 15, Bless: 0},
+	20383: {ItemID: 20383, Name: "軍馬頭盔", Category: "armor", Bless: 0},
 }
 
 func TestSearchItems(t *testing.T) {

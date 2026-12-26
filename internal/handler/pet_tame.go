@@ -8,6 +8,9 @@ import (
 	"go.uber.org/zap"
 )
 
+// msgCannotGive 是「%0 是不可轉移的」。
+const msgCannotGive uint16 = 210
+
 // HandleGiveItem processes C_GIVE (opcode 45).
 // Java: C_GiveItem — 給予 NPC / 寵物 / 召喚獸物品。
 // 路由：馴服、寵物裝備、寵物進化、藥水自動使用、一般物品消化。
@@ -39,7 +42,7 @@ func HandleGiveItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 
 	// bless >= 128 不可給予（Java: item.getBless() >= 128）
 	if invItem.Bless >= 128 {
-		sendServerMessage(sess, 210) // 不可轉移
+		SendServerMessageArgs(sess, msgCannotGive, invItem.Name)
 		return
 	}
 
@@ -47,18 +50,25 @@ func HandleGiveItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 	if deps.Items != nil {
 		itemInfo := deps.Items.Get(invItem.ItemID)
 		if itemInfo != nil && !itemInfo.Tradeable {
-			sendServerMessage(sess, 210) // 不可轉移
+			SendServerMessageArgs(sess, msgCannotGive, invItem.Name)
 			return
 		}
 	}
 
-	// 寵物項圈保護 — 不可給出正在使用的寵物項圈（Java: pet collar check）
+	// 寵物與魔法娃娃還在外面時，項圈與娃娃不能給出去
 	if IsPetCollar(invItem.ItemID) {
 		for _, pet := range deps.World.GetPetsByOwner(player.CharID) {
 			if pet.ItemObjID == invItem.ObjectID {
-				sendServerMessage(sess, 210) // 不可轉移
+				sendServerMessage(sess, 1187) // 寵物項鍊正在使用中。
 				return
 			}
+		}
+	}
+
+	for _, doll := range deps.World.GetDollsByOwner(player.CharID) {
+		if doll.ItemObjID == invItem.ObjectID {
+			sendServerMessage(sess, 1181) // 這個魔法娃娃目前正在使用中。
+			return
 		}
 	}
 
@@ -78,7 +88,7 @@ func HandleGiveItem(sess *net.Session, r *packet.Reader, deps *Deps) {
 			return
 		}
 		if pet.OwnerCharID == player.CharID && deps.PetLife != nil {
-			deps.PetLife.GiveToPet(sess, player, pet, invItem)
+			deps.PetLife.GiveToPet(sess, player, pet, invItem, min(count, invItem.Count))
 		}
 		return
 	}

@@ -102,16 +102,8 @@ func (s *EquipSystem) EquipWeapon(sess *net.Session, player *world.PlayerInfo, i
 	s.broadcastVisualUpdate(sess, player)
 
 	// 套裝變身
-	if oldSetPoly > 0 {
-		if s.deps.Polymorph != nil {
-			s.deps.Polymorph.UndoPoly(player)
-		}
-	}
-	if newSetPoly > 0 {
-		if s.deps.Polymorph != nil {
-			s.deps.Polymorph.DoPoly(player, newSetPoly, 0, data.PolyCauseNPC)
-		}
-	}
+	s.undoSetPoly(player, oldSetPoly)
+	s.doSetPoly(player, newSetPoly)
 
 	// 武器專屬變身（item-on-equip）
 	// 對應 Java com.lineage.data.item_weapon.RealDeathKnightSword.execute case 1
@@ -271,6 +263,7 @@ func (s *EquipSystem) EquipArmor(sess *net.Session, player *world.PlayerInfo, in
 	// 裝備
 	invItem.Equipped = true
 	player.Equip.Set(slot, invItem)
+	canRide := s.rideHorse(player, invItem)
 
 	sendItemNameUpdate(sess, invItem, itemInfo)
 	sendEquipSlotUpdate(sess, invItem.ObjectID, slot, true)
@@ -281,16 +274,10 @@ func (s *EquipSystem) EquipArmor(sess *net.Session, player *world.PlayerInfo, in
 	// 重新計算裝備屬性
 	s.RecalcEquipStats(sess, player)
 
-	// 套裝變身
-	if oldSetPoly > 0 {
-		if s.deps.Polymorph != nil {
-			s.deps.Polymorph.UndoPoly(player)
-		}
-	}
-	if newSetPoly > 0 {
-		if s.deps.Polymorph != nil {
-			s.deps.Polymorph.DoPoly(player, newSetPoly, 0, data.PolyCauseNPC)
-		}
+	// 套裝變身；軍馬頭盔用完次數就只是一頂頭盔
+	s.undoSetPoly(player, oldSetPoly)
+	if canRide {
+		s.doSetPoly(player, newSetPoly)
 	}
 
 	// 特殊裝備效果：隱身斗篷
@@ -362,11 +349,58 @@ func (s *EquipSystem) UnequipSlot(sess *net.Session, player *world.PlayerInfo, s
 	}
 
 	// 套裝破壞時還原變身
-	if brokenSetPoly > 0 {
-		if s.deps.Polymorph != nil {
-			s.deps.Polymorph.UndoPoly(player)
+	s.undoSetPoly(player, brokenSetPoly)
+}
+
+// 軍馬頭盔的外型，男女不同。
+const (
+	horseFemale int32 = 6080
+	horseMale   int32 = 6094
+)
+
+// setShape 是套裝穿齊之後的外型。
+func setShape(player *world.PlayerInfo, polyID int32) int32 {
+	if polyID == horseFemale && player.Sex == 0 {
+		return horseMale
+	}
+	return polyID
+}
+
+// doSetPoly 穿齊套裝時變身；polyID 是 0 代表這套不變身。
+func (s *EquipSystem) doSetPoly(player *world.PlayerInfo, polyID int32) {
+	if polyID <= 0 || s.deps.Polymorph == nil {
+		return
+	}
+	s.deps.Polymorph.DoPoly(player, setShape(player, polyID), 0, data.PolyCauseNPC)
+}
+
+// undoSetPoly 套裝不完整時還原；已經換成別的外型就不動（Java: L1ArmorSet.cancelEffect）。
+func (s *EquipSystem) undoSetPoly(player *world.PlayerInfo, polyID int32) {
+	if polyID <= 0 || s.deps.Polymorph == nil || player.TempCharGfx != setShape(player, polyID) {
+		return
+	}
+	s.deps.Polymorph.UndoPoly(player)
+}
+
+// rideHorse 處理剛戴上的軍馬頭盔：少一次使用次數、解除勇敢藥水；回報 false 代表次數已經用完，不能騎馬。
+// 其他道具一律回報 true。
+func (s *EquipSystem) rideHorse(player *world.PlayerInfo, item *world.InvItem) bool {
+	if item.ItemID != handler.HorseHelmet {
+		return true
+	}
+	if s.deps.Skill != nil && player.HasBuff(handler.SkillStatusBrave) {
+		s.deps.Skill.RemoveBuffAndRevert(player, handler.SkillStatusBrave)
+		player.BraveSpeed, player.BraveTicks = 0, 0
+		for _, viewer := range s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, 0, player.ShowID) {
+			sendBravePacket(viewer.Session, player.CharID, 0, 0)
 		}
 	}
+	if item.ChargeCount == 0 {
+		return false
+	}
+	item.ChargeCount--
+	player.Dirty = true
+	return true
 }
 
 // FindEquippedSlot 找到物品所在的裝備欄位。
@@ -406,10 +440,26 @@ func (s *EquipSystem) InitEquipStats(player *world.PlayerInfo) {
 	player.AC = int16(s.deps.Config.Gameplay.BaseAC)
 	player.BaseACAdj = 0
 	detectActiveArmorSet(player, s.deps.ArmorSets)
+	s.restoreSetShape(player)
 	applyEquipStats(player, s.deps.Items, s.deps.ArmorSets, s.deps.ItemPowers)
 	handler.SyncBaseACMR(player) // 等級與敏捷的 AC、職業與精神的抗魔（Java resetBaseAc/resetBaseMr）
 	s.restoreHasteItemStateOnInit(player)
 	restoreInvisCloak(player)
+}
+
+// restoreSetShape 登入時換回套裝的外型；軍馬頭盔等於重新戴上，一樣少一次（Java: L1PcInventory.loadItems）。
+func (s *EquipSystem) restoreSetShape(player *world.PlayerInfo) {
+	canRide := true
+	if helmet := player.Equip.Get(world.SlotHelm); helmet != nil {
+		canRide = s.rideHorse(player, helmet)
+	}
+	if s.deps.ArmorSets == nil {
+		return
+	}
+	if set := s.deps.ArmorSets.GetByID(player.ActiveSetID); set != nil && set.PolyID > 0 && canRide {
+		player.TempCharGfx = setShape(player, set.PolyID)
+		player.PolyID = player.TempCharGfx
+	}
 }
 
 // SendEquipList 發送完整裝備欄位列表封包（登入時用）。
@@ -428,6 +478,9 @@ func (s *EquipSystem) SendEquipList(sess *net.Session, player *world.PlayerInfo)
 		}
 	}
 }
+
+// elvenShield 是精靈盾牌，妖精拿著時魔防多 5。
+const elvenShield int32 = 20236
 
 // ==================== 套裝系統 ====================
 
@@ -663,6 +716,9 @@ func calcEquipStats(player *world.PlayerInfo, items *data.ItemTable, armorSets *
 		stats.AddMPR += info.AddMPR
 		stats.AddSP += info.AddSP
 		stats.MDef += info.MDef
+		if invItem.ItemID == elvenShield && player.ClassType == 2 {
+			stats.MDef += 5
+		}
 
 		// 元素抗性
 		stats.DefFire += info.DefFire
