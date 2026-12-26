@@ -122,6 +122,7 @@ const (
 	worthMoving = 1.3              // 都滿了的時候，要擠這麼多倍才搬
 	movingGold  = 500              // 搬去別的基地，身上至少要有多少錢：付得起傳送費，到了還買得起幾瓶水
 	sailGold    = 200              // 離開說話之島只要 50 元
+	sailAgain   = 5 * time.Minute  // 搭不到船時，先在島上練多久再試
 )
 
 // islanded 判斷是不是該離開說話之島了，卻還在島上。
@@ -135,10 +136,10 @@ func (b *companion) settled() bool {
 	return home.mapID == rally.mapID && home.takes(b.level)
 }
 
-// broke 判斷現在搬不了家：錢不夠，或是剛發現只能用走的。硬要走過去，路上會一直被打倒。
+// broke 判斷現在搬不了家：錢不夠，剛發現只能用走的，或是搭不到船。硬要走過去，路上會一直被打倒。
 func (b *companion) broke(now time.Time) bool {
 	if b.islanded() {
-		return b.count(adenaID) < sailGold
+		return b.count(adenaID) < sailGold || now.Before(b.grounded)
 	}
 	return b.count(adenaID) < movingGold || now.Before(b.grounded)
 }
@@ -194,7 +195,7 @@ func (c *crew) settle(name string, now time.Time) int {
 		if home, had := c.lodgings[name]; had && home.camp != here {
 			c.part(name)
 		}
-		c.lodge(name, lodging{here, now})
+		c.lodge(name, lodging{here, now.Add(-campStay)}) // 走得了的時候馬上重新安排
 		return here
 	}
 	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me.class)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
