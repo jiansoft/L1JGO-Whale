@@ -85,7 +85,16 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		)
 	}
 
-	if deps.Castle != nil && ch.AccessLevel < 200 { // 攻城時不能在別人的城堡裡上線
+	// 帳號的倉庫密碼與權限。GM 權限可設在帳號或角色上，取較高者。
+	var warehousePassword int32
+	if deps.AccountRepo != nil {
+		if acct, err := deps.AccountRepo.Load(ctx, sess.AccountName); err == nil && acct != nil {
+			warehousePassword = acct.WarehousePassword
+			ch.AccessLevel = max(ch.AccessLevel, acct.AccessLevel)
+		}
+	}
+
+	if deps.Castle != nil && ch.AccessLevel < gmAccessLevel { // 攻城時不能在別人的城堡裡上線
 		if x, y, mapID, ok := deps.Castle.LoginExit(ch.ClanID, ch.X, ch.Y, ch.MapID); ok {
 			ch.X, ch.Y, ch.MapID = x, y, mapID
 		}
@@ -150,14 +159,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	if player.Food >= 225 { // 已經吃飽的，從登入開始累積生存吶喊（Java: setCryOfSurvivalTime）
 		player.FoodFullTime = time.Now().Unix()
 	}
-	// 載入帳號的倉庫密碼與權限。GM 權限可設在帳號或角色上，取較高者。
-	if deps.AccountRepo != nil {
-		acct, acctErr := deps.AccountRepo.Load(ctx, sess.AccountName)
-		if acctErr == nil && acct != nil {
-			player.WarehousePassword = acct.WarehousePassword
-			player.AccessLevel = max(player.AccessLevel, acct.AccessLevel)
-		}
-	}
+	player.WarehousePassword = warehousePassword
 
 	// 任一項角色資料讀取失敗就中斷登入：帶著空白資料進遊戲，下次存檔會整批覆蓋原本的內容。
 	// 必須在 AddPlayer 之前，斷線時才不會把這份不完整的資料存回去。

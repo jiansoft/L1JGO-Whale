@@ -1,6 +1,8 @@
 package system
 
 import (
+	"cmp"
+	"math"
 	"slices"
 
 	"github.com/l1jgo/server/internal/data"
@@ -138,9 +140,15 @@ func (s *SkillSystem) cancelBuffIcon(target *world.PlayerInfo, skillID int32) {
 	s.sendBuffIcon(target, skillID, 0)
 }
 
-// applyBuffEffect 套用屬性變化並註冊 buff 計時器。
+// outlasts 判斷身上這個魔法是不是比重新施放的還久，是的話維持原狀；TicksLeft 是 0 代表沒有時限
+// （Java: L1Character.setSkillEffect）。
+func outlasts(buff *world.ActiveBuff, ticks int) bool {
+	return buff != nil && (buff.TicksLeft == 0 || buff.TicksLeft > ticks)
+}
+
+// applyBuffEffect 套用屬性變化並註冊 buff 計時器；同一種魔法還在身上而且剩得比較久時，什麼都不變。
 func (s *SkillSystem) applyBuffEffect(target *world.PlayerInfo, skill *data.SkillInfo) {
-	if skill.BuffDuration <= 0 {
+	if skill.BuffDuration <= 0 || outlasts(target.GetBuff(skill.SkillID), skill.BuffDuration*5) {
 		return
 	}
 
@@ -417,6 +425,15 @@ func (s *SkillSystem) sendPlayerReappearToVisible(player *world.PlayerInfo) {
 	}
 }
 
+// iconSeconds 是魔法圖示要顯示的秒數：身上原本的比較久時照原本的，沒有寫時間的預設 5 分鐘。
+func iconSeconds(player *world.PlayerInfo, skill *data.SkillInfo) uint16 {
+	seconds := skill.BuffDuration
+	if buff := player.GetBuff(skill.SkillID); buff != nil {
+		seconds = max(seconds, buff.TicksLeft/5)
+	}
+	return uint16(min(cmp.Or(seconds, 300), math.MaxUint16))
+}
+
 // ApplyGMBuff GM 強制套用 buff（繞過已學/MP/材料驗證）。
 func (s *SkillSystem) ApplyGMBuff(player *world.PlayerInfo, skillID int32) bool {
 	skill := s.deps.Skills.Get(skillID)
@@ -424,11 +441,7 @@ func (s *SkillSystem) ApplyGMBuff(player *world.PlayerInfo, skillID int32) bool 
 		return false
 	}
 	s.applyBuffEffect(player, skill)
-	dur := uint16(skill.BuffDuration)
-	if dur == 0 {
-		dur = 300 // 預設 5 分鐘
-	}
-	s.sendBuffIcon(player, skillID, dur)
+	s.sendBuffIcon(player, skillID, iconSeconds(player, skill))
 	handler.SendPlayerStatus(player.Session, player)
 	// 負重強化：套用時更新負重
 	if skillID == 14 {
@@ -448,11 +461,7 @@ func (s *SkillSystem) ApplyGMBuffWithDuration(player *world.PlayerInfo, skillID 
 		effectiveSkill.BuffDuration = int(durationSec)
 	}
 	s.applyBuffEffect(player, &effectiveSkill)
-	dur := uint16(effectiveSkill.BuffDuration)
-	if dur == 0 {
-		dur = 300 // 預設 5 分鐘
-	}
-	s.sendBuffIcon(player, skillID, dur)
+	s.sendBuffIcon(player, skillID, iconSeconds(player, &effectiveSkill))
 	handler.SendPlayerStatus(player.Session, player)
 	// 負重強化：套用時更新負重
 	if skillID == 14 {
