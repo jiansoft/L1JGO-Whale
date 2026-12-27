@@ -75,10 +75,12 @@ func (b *companion) boost(now time.Time) *packet.Writer {
 	return useItem(best)
 }
 
-// drawsMana 是魔力永遠不夠用的職業：法師靠魔法打怪，王族要替全隊放光環。
-func drawsMana(class int) bool { return class == classWizard || class == classRoyal }
+// drawsMana 是魔力永遠不夠用的職業：法師與幻術師靠魔法打怪，王族要替全隊放光環，妖精要放三重矢。
+func drawsMana(class int) bool {
+	return class == classWizard || class == classIllusionist || class == classRoyal || class == classElf
+}
 
-// replenish 魔力不夠時喝藍色藥水，法師每次回魔會從三點變成十點。
+// replenish 魔力不夠時喝藍色藥水，法師每次回魔會從三點變成十點，其他職業也有兩三倍。
 func (b *companion) replenish(now time.Time) *packet.Writer {
 	key := cast{blueStatus, b.id}
 	if !b.squadding() || !drawsMana(b.class) || b.mp*100 >= b.maxMP*lowMana || now.Before(b.buffed[key]) {

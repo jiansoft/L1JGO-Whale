@@ -860,10 +860,12 @@ func (b *companion) resting(now time.Time) bool {
 
 // ---------- 藥水 ----------
 
-// potionPower 是治癒藥水大約補多少血，0 代表不是治癒藥水。
+// potionPower 是喝下去大約補多少血，0 代表不是補血的。怪物掉的體力恢復劑和治癒藥水效果一樣，還比較輕；果汁補 25。
 func potionPower(name string) int32 {
 	switch {
-	case !strings.Contains(name, "治癒藥水"):
+	case strings.HasPrefix(name, "香蕉汁"), strings.HasPrefix(name, "橘子汁"), strings.HasPrefix(name, "蘋果汁"):
+		return 25
+	case !strings.Contains(name, "治癒藥水") && !strings.Contains(name, "體力恢復劑"):
 		return 0
 	case strings.Contains(name, "終極"):
 		return 75

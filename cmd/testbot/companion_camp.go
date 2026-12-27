@@ -33,7 +33,7 @@ var camps = []camp{
 	{place: place{4, point{34055, 32285}}, from: 22, room: 30, tutors: 7},                                                               // 歐瑞：經驗最多，但比較容易倒下；200 格內每分鐘供應約 11 萬經驗，是海音的兩倍多
 	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 2},                                                               // 威頓：20 級以上的隊伍比在銀騎士村快四成
 	{place: place{4, point{33430, 32818}}, from: 22, room: 25},                                                                          // 奇岩：村外多半是 27～40 級的怪物，會主動打人；22 級以下的只能走很遠去別的地方打
-	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 130},                                              // 說話之島：新手區太擠時先來這裡。八百隻以上時，再多人來總共還是只拿得到那麼多經驗
+	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: isleTop, room: 130},                                                    // 說話之島：新手區太擠時先來這裡。八百隻以上時，再多人來總共還是只拿得到那麼多經驗
 	{place: place{4, point{32610, 32762}}, from: leaveLevel, to: tutorBelow - 1, room: 160},                                             // 古魯丁：從島上付 50 元過來；低等的怪物最多，主動打人的最少；在商店與回家卷軸送到的地方中間
 	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 60},                                                       // 風木：會主動打人的比較多，低等的怪物比較少
 	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},                                                         // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
@@ -79,6 +79,17 @@ func (c camp) reaches(from int16) bool {
 // 11 級起倒下會扣經驗，沒有水喝划不來。
 const sailLevel = 11
 
+// isleTop 是最高幾級還適合待在說話之島：12～16 級打得贏的怪物是銀騎士村的三倍，大陸上卻有兩千多人在搶。
+const isleTop = 16
+
+// isleMax 是這個職業最高幾級可以待在說話之島。賣水的商人旁邊的頭目克特會主動打王族與黑暗妖精，11 級以後倒下會扣經驗，不要留。
+func isleMax(class int) byte {
+	if class == classRoyal || class == classDarkElf {
+		return sailLevel - 1
+	}
+	return isleTop
+}
+
 // islandCamp 是說話之島在 camps 裡的位置。
 const islandCamp = 6
 
@@ -107,7 +118,7 @@ func (c *crew) crowding() crush {
 	var grown, young, grownRoom, youngRoom int
 	for name, p := range c.posts {
 		switch {
-		case p.mentor || p.level < leaveLevel || p.level >= strongFrom || c.members[name] == nil || camps[p.camp].deep():
+		case p.mentor || p.level < leaveLevel || p.level >= strongFrom || p.camp == islandCamp && p.level >= sailLevel || c.members[name] == nil || camps[p.camp].deep():
 		case p.level < sailLevel:
 			young++
 		default:
@@ -131,6 +142,9 @@ func (c camp) takes(level byte) bool { return level >= c.from && (c.to == 0 || l
 
 // suits 判斷 p 的職業與裝備能不能在這裡練功，今天還有沒有時間。
 func (c camp) suits(p post) bool {
+	if c.place == camps[islandCamp].place && p.level > isleMax(p.class) {
+		return false
+	}
 	return (!c.harsh || p.class != classWizard) && !slices.Contains(p.weak, c.place) && !slices.Contains(p.spent, timedMaps[c.field.mapID])
 }
 
@@ -195,7 +209,7 @@ const (
 
 // islanded 判斷是不是該離開說話之島了，卻還在島上。
 func (b *companion) islanded() bool {
-	return b.squadding() && b.mapID == camps[islandCamp].mapID && (b.level >= sailLevel || b.settled())
+	return b.squadding() && b.mapID == camps[islandCamp].mapID && (b.level > isleMax(b.class) || b.settled())
 }
 
 // settled 判斷自己的基地是不是大陸上適合現在等級的地方；剛上線還沒安排時不算。
@@ -277,6 +291,14 @@ func (c *crew) settle(name string, now time.Time) int {
 			c.part(who)
 		}
 	}
+	if known && !c.mentored(name) && c.voyage(name, me, now) {
+		c.part(name)
+		for who := range c.bands[name] {
+			c.part(who)
+		}
+		c.lodge(name, lodging{islandCamp, now})
+		return islandCamp
+	}
 	if known && !me.broke && me.at != (point{}) && !c.mentored(name) {
 		if i := c.pit(name, me, now); i >= 0 {
 			c.part(name)
@@ -297,14 +319,6 @@ func (c *crew) settle(name string, now time.Time) int {
 			return i
 		}
 	}
-	if known && c.voyage(name, me, now) {
-		c.part(name)
-		for who := range c.bands[name] {
-			c.part(who)
-		}
-		c.lodge(name, lodging{islandCamp, now})
-		return islandCamp
-	}
 	if m, follows := c.squads[name]; follows {
 		if home, known := c.lodgings[m.captain]; known {
 			c.lodge(name, home)
@@ -318,7 +332,7 @@ func (c *crew) settle(name string, now time.Time) int {
 	if !known || me.at == (point{}) { // 剛登入還不知道自己在哪裡
 		return home.camp
 	}
-	if had && home.camp == islandCamp && me.mapID == camps[islandCamp].mapID && me.level >= caveLevel && me.level < sailLevel { // 島上比大陸好，練到該離開的等級再走
+	if had && home.camp == islandCamp && me.mapID == camps[islandCamp].mapID && seafarer(me.level, me.class) { // 島上比大陸好，練到該離開的等級再走
 		return home.camp
 	}
 	all := c.count(now)

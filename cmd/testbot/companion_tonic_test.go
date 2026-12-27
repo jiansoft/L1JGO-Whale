@@ -96,6 +96,12 @@ func TestMageDrinksBluePotion(t *testing.T) {
 	if mage.replenish(now.Add(time.Minute)) != nil {
 		t.Error("效果還在，不該再喝一瓶")
 	}
+	for _, class := range []int{classIllusionist, classElf} { // 效果過了再喝，換職業也一樣
+		if mage.class = class; used(mage.replenish(now.Add(time.Hour))) != 910 {
+			t.Errorf("職業 %d 魔力不夠，也應該喝藍色藥水", class)
+		}
+		clear(mage.buffed)
+	}
 	if knight.replenish(now) != nil {
 		t.Error("騎士用不到魔力，不該喝")
 	}

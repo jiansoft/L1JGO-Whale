@@ -30,7 +30,7 @@ type quota struct {
 
 var (
 	caveQuota = quota{"隱藏之谷地監", caveRoom, 300, 30}
-	isleQuota = quota{"說話之島", 60, 400, 60}
+	isleQuota = quota{"說話之島", 60, 700, 100}
 )
 
 // gauge 記著一個地方現在開幾個位子，和這一輪開始時每個人的經驗。
@@ -82,7 +82,7 @@ func (c *crew) measureIsle(h *headcount, now time.Time) {
 	in, out := map[string]int64{}, map[string]int64{}
 	for who, p := range c.posts {
 		switch {
-		case !seafarer(p.level) || p.mentor || now.Sub(p.when) >= squadGrace:
+		case !seafarer(p.level, p.class) || p.mentor || now.Sub(p.when) >= squadGrace:
 		case p.mapID == camps[islandCamp].mapID:
 			in[who] = p.exp
 		case p.mapID == rally.mapID:
@@ -132,15 +132,15 @@ func (c *crew) earned(start map[string]int64) (each float64, people int) {
 
 // ---------- 回說話之島 ----------
 
-// seafarer 判斷這個等級適不適合回說話之島：更低的有隱藏之谷，再高就該去大陸了。
-func seafarer(level byte) bool { return level >= caveLevel && level < sailLevel }
+// seafarer 判斷這個等級與職業適不適合回說話之島：更低的有隱藏之谷，再高就該去大陸了。
+func seafarer(level byte, class int) bool { return level >= caveLevel && level <= isleMax(class) }
 
 // voyage 判斷 name 該不該回說話之島練功：大陸上低等的怪物太多人搶，島上同樣等級的人經驗是三倍以上。
 // 一趟只搬一次，付得起船費、水也夠的才去。呼叫端要持有 mu。
 func (c *crew) voyage(name string, me post, now time.Time) bool {
 	home, had := c.lodgings[name]
 	switch {
-	case !seafarer(me.level) || me.broke || me.founding || me.desk != 0 || me.at == (point{}):
+	case !seafarer(me.level, me.class) || me.broke || me.founding || me.desk != 0 || me.at == (point{}):
 		return false
 	case me.mapID != rally.mapID || me.stock[adenaID] < voyageGold || me.water < voyageWater:
 		return false

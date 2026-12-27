@@ -87,7 +87,7 @@ func TestCaveSeatsAfterRestart(t *testing.T) {
 	}
 }
 
-// 大陸上 8～10 級、付得起船費又帶夠水的回說話之島；位子滿了就不去，到了以後練到該離開才走。
+// 大陸上 8～16 級、付得起船費又帶夠水的回說話之島；王族與黑暗妖精會被頭目追打，只到 10 級；位子滿了就不去，到了以後練到該離開才走。
 func TestVoyageBackToTheIsland(t *testing.T) {
 	now := time.Now()
 	base := post{mapID: rally.mapID, at: rally.at, level: 9, hp: 100, squad: true, grown: true, when: now, water: voyageWater, stock: map[int32]int32{adenaID: voyageGold}}
@@ -99,7 +99,10 @@ func TestVoyageBackToTheIsland(t *testing.T) {
 		"可以回去":    {func(*post) {}, 0, true},
 		"錢不夠":     {func(p *post) { p.stock = map[int32]int32{adenaID: voyageGold - 1} }, 0, false},
 		"水不夠":     {func(p *post) { p.water = voyageWater - 1 }, 0, false},
-		"11 級了":   {func(p *post) { p.level = sailLevel }, 0, false},
+		"11 級的王族": {func(p *post) { p.level = sailLevel }, 0, false},
+		"11 級的黑妖": {func(p *post) { p.level, p.class = sailLevel, classDarkElf }, 0, false},
+		"16 級的騎士": {func(p *post) { p.level, p.class = isleTop, classKnight }, 0, true},
+		"17 級的騎士": {func(p *post) { p.level, p.class = isleTop+1, classKnight }, 0, false},
 		"適合隱藏之谷":  {func(p *post) { p.level = caveLevel - 1 }, 0, false},
 		"島上的位子滿了": {func(*post) {}, isleQuota.least, false},
 	} {
@@ -123,7 +126,12 @@ func TestVoyageBackToTheIsland(t *testing.T) {
 			p.mapID, p.at = camps[islandCamp].mapID, camps[islandCamp].at
 			c.posts["甲"] = p
 			if later := now.Add(campStay * 2); c.settle("甲", later) != islandCamp {
-				t.Error("還沒 11 級，不要又搬回大陸")
+				t.Error("還適合待在島上，不要又搬回大陸")
+			}
+			p.level++
+			c.posts["甲"] = p
+			if later := now.Add(campStay * 4); p.level > isleMax(p.class) && c.settle("甲", later) == islandCamp {
+				t.Error("太強了，該回大陸了")
 			}
 		})
 	}
@@ -137,6 +145,10 @@ func TestVoyagerFindsTheFerry(t *testing.T) {
 	b.give(t, 950, adenaID, voyageGold, fmt.Sprintf(" (%d)", voyageGold))
 	if !b.seekGround(now) || b.trip.mapID != camps[islandCamp].mapID || len(b.trip.legs) == 0 {
 		t.Fatalf("應該去搭傳送，實際 %+v", b.trip)
+	}
+	b.class, b.level, b.exp = classKnight, isleTop, 80000
+	if !b.suitable(b.trip.legs[len(b.trip.legs)-1]) {
+		t.Error("16 級的騎士也可以搭")
 	}
 	b.camp = 0
 	if b.suitable(b.trip.legs[len(b.trip.legs)-1]) {
