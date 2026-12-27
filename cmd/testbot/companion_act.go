@@ -450,6 +450,7 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if owner, ok := b.owner(); ok && facing(owner, b.at) {
 		return b.idle(now) // 主人正對著自己，可能要說話或交易，先不要走開
 	}
+	b.tally()
 	if pkt, wait, ok := b.takeGift(now); ok {
 		return pkt, wait
 	}

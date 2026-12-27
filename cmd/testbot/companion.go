@@ -377,7 +377,7 @@ func runCompanions(cfg companionConfig) error {
 		go team.watch(ctx.Done(), cfg.status)
 	}
 	if cfg.notes != "" {
-		if err := team.recallAll(cfg.notes); err != nil {
+		if err := errors.Join(team.recallAll(cfg.notes), team.fund.open(ledgerPath(cfg.notes, cfg.prefix))); err != nil {
 			return err
 		}
 		stopNotes := team.jot(cfg.notes)

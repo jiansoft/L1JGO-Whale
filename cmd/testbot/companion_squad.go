@@ -8,7 +8,6 @@ import (
 	"github.com/l1jgo/server/internal/data"
 
 	"github.com/l1jgo/server/internal/net/packet"
-	"github.com/l1jgo/server/internal/worldcalc"
 )
 
 // ============================================================
@@ -635,8 +634,8 @@ func (b *companion) scattered() bool {
 
 // scrollsHome 判斷在這裡用回家的卷軸，會不會送回基地；伺服器會送到最近的城鎮。
 func (b *companion) scrollsHome() bool {
-	to := worldcalc.HomeScrollLocation(int(b.mapID), int(b.at.x), int(b.at.y))
-	return b.base().within(int16(to.Map), point{int32(to.X), int32(to.Y)}, townNear)
+	to := b.nearestTown()
+	return b.base().within(to.mapID, to.at, townNear)
 }
 
 // homeScroll 是一張現在用了會回到集合村莊的卷軸，沒有時是 0。
@@ -644,6 +643,11 @@ func (b *companion) homeScroll() int32 {
 	if !b.scrollsHome() {
 		return 0
 	}
+	return b.townScroll()
+}
+
+// townScroll 是一張回村莊的卷軸，不管會送到哪一個村莊；沒有時是 0。
+func (b *companion) townScroll() int32 {
 	return cmp.Or(b.find(ivoryHomeID), b.find(homeScrollID))
 }
 

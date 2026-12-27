@@ -3,12 +3,14 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
+	"github.com/l1jgo/server/internal/worldcalc"
 )
 
 // ============================================================
@@ -56,17 +58,11 @@ type parcel struct {
 
 // fund 是分紅的帳本，大家共用。
 type fund struct {
-	mu    sync.Mutex
-	pots  map[string]int32     // 血盟 → 倉庫裡有多少金幣，上次有人打開時看到的
-	users map[string]visit     // 血盟 → 正在用倉庫的人；伺服器一次只讓一個人用
-	jobs  map[string]parcel    // 護衛 → 正在送的
-	paid  map[string]time.Time // 這一輪已經送過的血盟
-	clan  string               // 出錢的血盟
-	share int32                // 這一輪每個血盟分多少
-	left  int32                // 還沒有人領走的
-	clans int                  // 這一輪要分給幾個血盟
-	given int64                // 一共送出去多少
-	doled int64                // 盟員從血盟倉庫領走多少
+	mu sync.Mutex
+	ledger
+	path  string            // 帳存在哪裡；空的代表不存檔
+	users map[string]visit  // 血盟 → 正在用倉庫的人；伺服器一次只讓一個人用
+	jobs  map[string]parcel // 護衛 → 正在送的
 }
 
 // teller 是一個機器人和血盟倉庫有關的狀態。
@@ -75,6 +71,8 @@ type teller struct {
 	nextPromote time.Time
 
 	levy      int32 // 身上要存進血盟倉庫的錢
+	carried   int32 // 帳上記著自己帶了多少
+	recalled  bool  // 上線後查過帳了
 	incoming  int32 // 正在交易、別人要拿給自己的分紅
 	draw      int32 // 正要從倉庫領多少；0 代表要存
 	openedAt  time.Time
@@ -115,38 +113,45 @@ func (f *fund) release(clan, name string) {
 func (f *fund) see(clan string, gold int32) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.pots == nil {
-		f.pots = map[string]int32{}
+	if f.Pots == nil {
+		f.Pots = map[string]int32{}
 	}
-	f.pots[clan] = gold
+	if f.Pots[clan] != gold {
+		f.Pots[clan] = gold
+		f.keep()
+	}
 }
 
 func (f *fund) pot(clan string) int32 {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.pots[clan]
+	return f.Pots[clan]
 }
 
-// begin 把 clan 倉庫裡的錢平均分給 clans 個血盟，開始新的一輪。
-func (f *fund) begin(clan string, clans int) {
+// begin 把 clan 倉庫裡的錢平均分給 clans 個血盟，開始新的一輪；上一輪還沒送完時先送完。
+func (f *fund) begin(clan string, clans int, now time.Time) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if clans == 0 || f.pots[clan]/int32(clans) < leastShare {
+	if clans == 0 || f.Pots[clan]/int32(clans) < leastShare {
 		return
 	}
-	f.clan, f.clans, f.left = clan, clans, f.pots[clan]
-	f.share, f.paid = f.left/int32(clans), map[string]time.Time{}
-	fmt.Printf("♜ 稅金 %d 分給 %d 個血盟，每個 %d\n", f.left, clans, f.share)
+	if f.Clan == clan && len(f.Paid) < f.Clans && now.Sub(f.Begun) < roundMost {
+		return
+	}
+	f.Clan, f.Clans, f.Left, f.Begun = clan, clans, f.Pots[clan], now
+	f.Share, f.Paid = f.Left/int32(clans), map[string]time.Time{}
+	f.keep()
+	fmt.Printf("♜ 稅金 %d 分給 %d 個血盟，每個 %d\n", f.Left, clans, f.Share)
 }
 
 // assign 幫 name 挑一個還沒有人去送的盟主：同一張地圖上最近的先。carried 是手上已經領好的錢。
 func (f *fund) assign(name string, me post, lords map[string]post, avoid map[string]time.Time, carried int32, now time.Time) (parcel, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if me.clan != f.clan || f.share == 0 || carried == 0 && (f.left < f.share || len(f.jobs) >= mostCouriers) {
+	if me.clan != f.Clan || f.Share == 0 || carried == 0 && (f.Left < f.Share || len(f.jobs) >= mostCouriers) {
 		return parcel{}, false
 	}
-	busy := map[string]bool{f.clan: true}
+	busy := map[string]bool{f.Clan: true}
 	for _, j := range f.jobs {
 		busy[j.clan] = true
 	}
@@ -161,7 +166,7 @@ func (f *fund) assign(name string, me post, lords map[string]post, avoid map[str
 	}
 	best := ""
 	for who, p := range lords {
-		if busy[p.clan] || !f.paid[p.clan].IsZero() || p.hp <= 0 || now.Before(avoid[who]) {
+		if busy[p.clan] || !f.Paid[p.clan].IsZero() || p.hp <= 0 || now.Before(avoid[who]) {
 			continue
 		}
 		if best == "" || cmp.Or(cmp.Compare(far(p), far(lords[best])), cmp.Compare(who, best)) < 0 {
@@ -177,7 +182,7 @@ func (f *fund) assign(name string, me post, lords map[string]post, avoid map[str
 	}
 	f.jobs[name] = j
 	if carried == 0 {
-		f.left -= f.share
+		f.Left -= f.Share
 	}
 	return j, true
 }
@@ -186,8 +191,9 @@ func (f *fund) assign(name string, me post, lords map[string]post, avoid map[str
 func (f *fund) refund(clan string, gold int32) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if clan == f.clan {
-		f.left += gold
+	if clan == f.Clan {
+		f.Left += gold
+		f.keep()
 	}
 }
 
@@ -198,6 +204,7 @@ func (f *fund) drew(name string, gold int32) {
 	if j, ok := f.jobs[name]; ok {
 		j.gold = gold
 		f.jobs[name] = j
+		f.keep()
 	}
 }
 
@@ -207,7 +214,7 @@ func (f *fund) drop(name string) {
 	defer f.mu.Unlock()
 	if j, ok := f.jobs[name]; ok {
 		if j.gold == 0 {
-			f.left += f.share
+			f.Left += f.Share
 		}
 		delete(f.jobs, name)
 	}
@@ -218,9 +225,10 @@ func (f *fund) settle(name string, now time.Time) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if j, ok := f.jobs[name]; ok {
-		f.paid[j.clan] = now
-		f.given += int64(j.gold)
+		f.Paid[j.clan] = now
+		f.Given += int64(j.gold)
 		delete(f.jobs, name)
+		f.keep()
 	}
 }
 
@@ -238,11 +246,11 @@ func (f *fund) bound(name, lord string) int32 {
 func (f *fund) report() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.share == 0 && f.doled == 0 {
+	if f.Share == 0 && f.Doled == 0 {
 		return ""
 	}
 	return fmt.Sprintf("◎ 分紅 這一輪送了 %d／%d 個血盟，每個 %d，%d 個人正在送；一共送出 %d，盟員領走 %d",
-		len(f.paid), f.clans, f.share, len(f.jobs), f.given, f.doled)
+		len(f.Paid), f.Clans, f.Share, len(f.jobs), f.Given, f.Doled)
 }
 
 // lords 是現在在線上的每個盟主。
@@ -324,20 +332,47 @@ func (b *companion) promote(now time.Time) *packet.Writer {
 // mayBank 判斷自己的階級能不能用血盟倉庫。
 func (b *companion) mayBank() bool { return b.clan != "" && b.standing > world.ClanRankPublic }
 
-// vaultTown 是去用倉庫的村莊：自己的基地；那裡沒有倉庫時是銀騎士村。
+// vaultNear 判斷 at 附近有沒有倉庫。
+func (h *handbook) vaultNear(at place, reach int32) bool {
+	return slices.ContainsFunc(h.helpers[vaultKeeper], func(s stand) bool { return at.within(s.mapID, s.at, reach) })
+}
+
+// vaultTown 是去用倉庫的村莊：已經在旁邊就這裡，不然是最近的村莊、自己的基地；都沒有倉庫時是銀騎士村。
 func (b *companion) vaultTown() place {
-	home := b.base()
-	for _, s := range b.crew.book.helpers[vaultKeeper] {
-		if home.within(s.mapID, s.at, 2*townNear) {
-			return home
+	here := place{b.mapID, b.at}
+	if b.crew.book.vaultNear(here, townNear) {
+		return here
+	}
+	for _, town := range []place{b.nearestTown(), b.base()} {
+		if b.crew.book.vaultNear(town, 2*townNear) {
+			return town
 		}
 	}
 	return rally
 }
 
+// nearestTown 是回家的卷軸現在會送到的村莊；落點每次不太一樣。
+func (b *companion) nearestTown() place {
+	to := worldcalc.HomeScrollLocation(int(b.mapID), int(b.at.x), int(b.at.y))
+	return place{int16(to.Map), point{int32(to.X), int32(to.Y)}}
+}
+
+// vaultScroll 用回家的卷軸去 town；不遠、不能離開這張地圖、送不到那裡或沒有卷軸時是 nil。
+func (b *companion) vaultScroll(town place, now time.Time) *packet.Writer {
+	scroll := b.townScroll()
+	if scroll == 0 || now.Before(b.nextHome) || town.within(b.mapID, b.at, scrollFrom) || !b.mayEscape() || !b.nearestTown().within(town.mapID, town.at, townNear) {
+		return nil
+	}
+	b.nextHome, b.trip = now.Add(shopStop), journey{}
+	return useItem(scroll)
+}
+
 // visitVault 去村裡把 levy 存進血盟倉庫，或領 draw 出來；ok 是 false 代表已經辦好，或現在辦不到。
 func (b *companion) visitVault(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
 	if town := b.vaultTown(); !town.within(b.mapID, b.at, townNear) {
+		if pkt = b.vaultScroll(town, now); pkt != nil {
+			return pkt, 2 * time.Second, true
+		}
 		if pkt, wait, ok = b.headFor(town, whyVault, now); !ok {
 			b.nextVault = now.Add(time.Minute)
 		}
@@ -387,7 +422,7 @@ func (b *companion) closeVault(now time.Time, done bool) {
 		f.drew(b.charName, b.draw)
 	case b.draw > 0:
 		f.mu.Lock()
-		f.doled += int64(b.draw)
+		f.Doled += int64(b.draw)
 		f.mu.Unlock()
 	default:
 		b.levy = max(b.levy+moved, 0)
@@ -396,7 +431,7 @@ func (b *companion) closeVault(now time.Time, done bool) {
 			fmt.Printf("♜ %s 把稅金 %d 存進血盟倉庫\n", b.charName, -moved)
 			lords := b.crew.lords(now)
 			delete(lords, b.charName)
-			f.begin(b.clan, len(lords))
+			f.begin(b.clan, len(lords), now)
 		}
 	}
 	f.release(b.clan, b.charName)
@@ -497,7 +532,7 @@ func (b *companion) courier(now time.Time) (pkt *packet.Writer, wait time.Durati
 	if j.gold == 0 {
 		if b.draw == 0 {
 			f.mu.Lock()
-			b.draw = f.share
+			b.draw = f.Share
 			f.mu.Unlock()
 		}
 		if pkt, wait, ok = b.visitVault(now); !ok && j.gold == 0 {
