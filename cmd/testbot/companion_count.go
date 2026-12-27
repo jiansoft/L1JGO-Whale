@@ -78,6 +78,7 @@ func (c *crew) count(now time.Time) *headcount {
 		slices.SortFunc(list, func(p, q candidate) int { return q.preferred(p) })
 	}
 	h.ground, h.cave = c.lineUp(ground), c.lineUp(cave)
+	c.measureCave(h, now)
 	c.lastCount = h
 	return h
 }

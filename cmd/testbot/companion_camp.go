@@ -324,7 +324,7 @@ func (c *crew) lives(name string) bool {
 const (
 	valleyRoom = 40  // 地面：7 級以下。四十隻以上時，再多人來總共還是只拿得到那麼多經驗
 	valleyMost = 100 // 到處都很擠時，地面最多留幾個：每個人分到的仍比外面多
-	caveRoom   = 100 // 地監：8 到 12 級，包括在地面補水的。擠到五十幾人時經驗仍比外面多五成，也很少倒下
+	caveRoom   = 100 // 地監至少留幾個：8 到 12 級，包括在地面補水的。實際的位子見 caveGauge
 	cavePasses = 3   // 要幾張卷軸才從外面回來：進谷、離開地監、留給修練場管理員
 	caveWater  = 30  // 要帶幾瓶水才從外面回來；太早喝完就得出來，卷軸不夠再進去一次
 )
@@ -347,7 +347,7 @@ func (c *crew) wean(name string, now time.Time) bool {
 	deep, all := me.level >= caveLevel, c.count(now)
 	there, room := &all.ground, all.crush.valley()
 	if deep {
-		there, room = &all.cave, caveRoom
+		there, room = &all.cave, c.cave.seats()
 	}
 	i, counted := there.rank[name]
 	nests := c.nests(name, me, now)
