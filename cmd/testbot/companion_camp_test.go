@@ -17,6 +17,7 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 		c.posts[name] = post{mapID: 4, at: at, level: level, hp: 100, squad: true, when: now}
 		return c.settle(name, now)
 	}
+	c.idled = map[string]time.Time{"老手": now.Add(time.Hour), "隊長": now.Add(time.Hour), "隊員": now.Add(time.Hour)} // 不去地下
 	count := make([]int, len(camps))
 	for i := range 100 {
 		count[arrive(fmt.Sprintf("新手%d", i), 13, rally.at)]++
@@ -26,8 +27,8 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 			t.Errorf("第 %d 個基地去了 %d 個 13 級的，位子有 %d 個", i, n, camps[i].room)
 		}
 	}
-	if got := arrive("老手", 30, rally.at); got != 3 {
-		t.Errorf("30 級的去了第 %d 個基地", got)
+	if got := arrive("老手", 23, rally.at); got != 3 {
+		t.Errorf("23 級的去了第 %d 個基地", got)
 	}
 
 	// 已經在別的基地附近的人留在那裡；剛登入還不知道位置時先不決定
@@ -43,16 +44,16 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 	c.lodgings = map[string]lodging{"隊長": {0, now.Add(-campStay)}, "隊員": {0, now.Add(-campStay)}}
 	c.follow("隊員", "隊長", now)
 	arrive("隊員", 19, rally.at)
-	stay := arrive("隊長", 30, rally.at)
+	stay := arrive("隊長", 23, rally.at)
 	if !camps[stay].takes(19) {
 		t.Errorf("隊員才 19 級，整隊卻搬去第 %d 個基地", stay)
 	}
-	arrive("隊員", 26, rally.at)
-	if got := arrive("隊長", 30, rally.at); got != stay {
+	arrive("隊員", 22, rally.at)
+	if got := arrive("隊長", 23, rally.at); got != stay {
 		t.Error("剛決定住哪裡，不該又搬家")
 	}
 	c.lodgings["隊長"] = lodging{0, now.Add(-campStay)}
-	if got := arrive("隊長", 30, rally.at); got == 0 || c.settle("隊員", now) != got {
+	if got := arrive("隊長", 23, rally.at); got == 0 || c.settle("隊員", now) != got {
 		t.Errorf("整隊都夠強了：隊長去第 %d 個基地，隊員去第 %d 個", got, c.settle("隊員", now))
 	}
 }
@@ -507,13 +508,14 @@ func TestCrowdedValleySendsStrongerOnesAway(t *testing.T) {
 
 func TestCrowdedCampSendsSquadsAway(t *testing.T) {
 	now := time.Now()
-	c := &crew{members: map[string]*companion{}, posts: map[string]post{}, lodgings: map[string]lodging{}}
+	c := &crew{members: map[string]*companion{}, posts: map[string]post{}, lodgings: map[string]lodging{}, idled: map[string]time.Time{}}
 	const people = 1000 // 大陸的人比全部基地原本的上限多好幾倍，又全部擠在銀騎士村
 	for i := range people {
 		name := fmt.Sprintf("老手%d", i)
 		c.members[name] = &companion{}
 		c.posts[name] = post{mapID: rally.mapID, at: rally.at, level: byte(13 + i%12), when: now}
 		c.lodgings[name] = lodging{0, now.Add(-campStay)}
+		c.idled[name] = now.Add(time.Hour) // 不去地下
 	}
 	for i := range people {
 		c.settle(fmt.Sprintf("老手%d", i), now)
@@ -529,7 +531,7 @@ func TestCrowdedCampSendsSquadsAway(t *testing.T) {
 		t.Errorf("放大 %.1f 倍後最多住 %d 人，銀騎士村卻還有 %d 人", scale.grown, camps[0].holds(scale), count[0])
 	}
 	for i, k := range camps {
-		if k.to == 0 && k.from < strongFrom && count[i] == 0 {
+		if k.to == 0 && k.from < strongFrom && !k.deep() && count[i] == 0 {
 			t.Errorf("第 %d 個基地沒有人去", i)
 		}
 	}

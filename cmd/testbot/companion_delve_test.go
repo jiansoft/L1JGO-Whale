@@ -1,0 +1,235 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+	"time"
+)
+
+// delvers 是一隊 26 級的人，都在銀騎士村：隊長是騎士，其他人照 classes。
+func delvers(t *testing.T, classes ...int) (team []*companion, now time.Time) {
+	t.Helper()
+	now = time.Now()
+	captain := growingCompanion(t, classKnight, 26)
+	captain.onTerrain(t)
+	captain.crew.cfg.goal = 45
+	pit := slices.IndexFunc(camps, camp.deep)
+	for i, class := range append([]int{classKnight}, classes...) {
+		b := captain
+		if i > 0 {
+			b = growingCompanion(t, class, 26)
+			b.crew = captain.crew
+		}
+		b.charName, b.id, b.number = fmt.Sprintf("員%d", i), int32(100+i), i
+		b.mode, b.mapID, b.at, b.camp = modeFree, rally.mapID, point{rally.at.x + int32(i), rally.at.y}, pit
+		b.hp, b.maxHP, b.str, b.dex, b.con, b.ac, b.exp, b.mr = 400, 400, 18, 14, 16, -9, 500000, 20
+		b.give(t, 900, 148, 1, " ($9)")
+		b.give(t, 901, healPotionID, 30, " (30)")
+		b.give(t, 902, homeScrollID, 3, " (3)")
+		b.give(t, 903, adenaID, 20000, "")
+		captain.crew.members[b.charName] = b
+		captain.crew.mu.Lock()
+		if captain.crew.lodgings == nil {
+			captain.crew.lodgings = map[string]lodging{}
+		}
+		captain.crew.lodgings[b.charName] = lodging{pit, now}
+		captain.crew.mu.Unlock()
+		team = append(team, b)
+	}
+	reports(team, now)
+	captain.crew.mu.Lock()
+	for _, b := range team[1:] {
+		captain.crew.follow(b.charName, captain.charName, now)
+	}
+	captain.crew.mu.Unlock()
+	return team, now
+}
+
+// lose 讓背包裡的一件道具不見了。
+func (b *companion) lose(id int32) {
+	b.bag = slices.DeleteFunc(b.bag, func(it bagItem) bool { return it.id == id })
+	b.tally()
+}
+
+func reports(team []*companion, now time.Time) {
+	for _, b := range team {
+		b.report(now)
+	}
+}
+
+func TestDelveNeedsAFullTeam(t *testing.T) {
+	for name, tt := range map[string]struct {
+		classes []int
+		spoil   func(team []*companion)
+		want    bool
+	}{
+		"人和職業都齊":  {classes: []int{classElf, classDragonKnight, classDarkElf}, want: true},
+		"人太少":     {classes: []int{classElf, classDragonKnight}},
+		"沒有人會補血":  {classes: []int{classDarkElf, classDragonKnight, classDarkElf, classKnight}},
+		"有人等級不夠":  {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[3].level = 18 }},
+		"有人還沒來":   {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[2].at.x += townNear + 10 }},
+		"沒有回村的卷軸": {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[1].lose(902) }},
+		"水不夠": {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) {
+			for _, b := range team {
+				b.lose(901)
+			}
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			team, now := delvers(t, tt.classes...)
+			if tt.spoil != nil {
+				tt.spoil(team)
+			}
+			reports(team, now)
+			captain := team[0]
+			captain.sortie(captain.band(), now)
+			if captain.delving != tt.want {
+				t.Errorf("出發：%v，應該是 %v", captain.delving, tt.want)
+			}
+		})
+	}
+}
+
+// 整隊從村裡走到地下：隊長先過傳送點時會等大家，人都到了才繼續；剩兩個人時一起用卷軸回村裡。
+func TestDelveTravelsTogether(t *testing.T) {
+	team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
+	captain, field := team[0], camps[team[0].camp].field
+	if captain.regroup(now); !captain.delving {
+		t.Fatal("湊齊了卻沒有出發")
+	}
+	if !captain.seekGround(now) || captain.trip.mapID != field.mapID || len(captain.trip.legs) != 2 {
+		t.Fatalf("應該搭傳送到風木村旁邊，再走進地下：%+v", captain.trip)
+	}
+
+	leg := captain.trip.legs[0]
+	captain.at, captain.jumped = leg.to, true // 隊長先被傳送過去
+	captain.travel(now)
+	reports(team, now)
+	if len(captain.trip.legs) != 1 || captain.crossedAt != now {
+		t.Fatalf("過了傳送點，還剩 %d 段", len(captain.trip.legs))
+	}
+	if _, _, waits := captain.regroup(now); !waits || !captain.rallyBy.IsZero() || !captain.delving {
+		t.Fatal("後面的人還沒到，隊長應該在原地等，不要回村集合")
+	}
+	mate := team[1]
+	if mate.march(now); !mate.delving || mate.trip.why != whySquad || mate.trip.legs[0].to != leg.to {
+		t.Fatalf("隊員應該搭同一個傳送跟上去：%+v", mate.trip)
+	}
+	for _, b := range team[1:] {
+		b.at, b.trip = leg.to, journey{}
+	}
+	reports(team, now)
+	if _, _, waits := captain.regroup(now); waits {
+		t.Fatal("大家都到了，應該繼續走")
+	}
+
+	for _, b := range team {
+		b.mapID, b.at, b.trip, b.camp = field.mapID, field.at, journey{}, captain.camp
+	}
+	reports(team, now)
+	if captain.astray() || !captain.seekGround(now) || captain.trip.mapID != field.mapID || len(captain.trip.legs) != 0 {
+		t.Fatalf("到了地下，應該在這一層找怪打：%+v", captain.trip)
+	}
+
+	now = now.Add(convoyWait + time.Second)
+	for _, b := range team[2:] { // 兩個人倒下，回到村裡；其中一個已經跟了別的隊伍
+		b.mapID, b.at = rally.mapID, rally.at
+	}
+	captain.crew.part(team[3].charName)
+	captain.nextRally = now.Add(time.Hour) // 剛集合過也一樣
+	reports(team, now)
+	pkt, _, _ := captain.regroup(now)
+	if used(pkt) != 902 {
+		t.Fatal("剩兩個人，應該用卷軸回村裡")
+	}
+	captain.report(now)
+	mate.nextHome = time.Time{}
+	if pkt, _, _ = mate.march(now); used(pkt) != 902 {
+		t.Error("隊長要回去，隊員也要一起用卷軸回去")
+	}
+	captain.mapID, captain.at = rally.mapID, rally.at
+	captain.report(now)
+	if captain.regroup(now); captain.delving {
+		t.Error("回到村裡，要重新湊齊才能再去")
+	}
+}
+
+// 等級夠的人離開等級低的隊伍，去地下的基地集合；越強的去越深的地方，位子滿了就去淺一點的。
+func TestStrongerOnesGatherForDelving(t *testing.T) {
+	now := time.Now()
+	c := &crew{members: map[string]*companion{}, posts: map[string]post{}, lodgings: map[string]lodging{}}
+	arrive := func(name string, level byte, home int, since time.Time) int {
+		c.members[name] = &companion{}
+		c.posts[name] = post{mapID: rally.mapID, at: rally.at, level: level, hp: 100, squad: true, when: now, class: classKnight}
+		c.lodgings[name] = lodging{home, since}
+		return c.settle(name, now)
+	}
+	depth := func(i int) int16 { return camps[i].field.mapID }
+	long := now.Add(-campStay)
+	arrive("隊員", 18, 0, long)
+	c.follow("隊員", "隊長", now)
+	if got := arrive("隊長", 22, 0, long); depth(got) != 307 || len(c.squads) != 0 {
+		t.Errorf("22 級的去了第 %d 個基地，還有 %d 個隊員跟著", got, len(c.squads))
+	}
+	if got := arrive("剛到", 22, 0, now); depth(got) != 0 {
+		t.Error("剛決定住哪裡，不該又搬家")
+	}
+	if got := arrive("更強", 26, 0, long); depth(got) != 308 {
+		t.Errorf("26 級的去了第 %d 個基地", got)
+	}
+	if got := arrive("最強", 32, 0, long); depth(got) != 309 {
+		t.Errorf("32 級的去了第 %d 個基地", got)
+	}
+	second := slices.IndexFunc(camps, func(k camp) bool { return k.field.mapID == 308 })
+	for i := range camps[second].room {
+		arrive(fmt.Sprintf("路人%d", i), 26, second, now)
+	}
+	if got := arrive("晚到", 26, 0, long); depth(got) != 307 {
+		t.Errorf("二樓滿了，26 級的卻去第 %d 個基地", got)
+	}
+
+	// 在地下升級了，回到村裡才換到更深的地方
+	first := slices.IndexFunc(camps, camp.deep)
+	c.lodgings = map[string]lodging{"升級": {first, long}}
+	c.members["升級"], c.posts["升級"] = &companion{}, post{mapID: 307, at: camps[first].field.at, level: 26, hp: 100, when: now, delving: true}
+	c.out("升級", now)
+	if got := c.settle("升級", now); got != first {
+		t.Errorf("還在地下就換到第 %d 個基地", got)
+	}
+	c.posts["升級"] = post{mapID: rally.mapID, at: rally.at, level: 26, hp: 100, when: now}
+	if got := c.settle("升級", now); depth(got) != 308 {
+		t.Errorf("回到村裡，應該換到二樓，卻是第 %d 個基地", got)
+	}
+
+	// 一直湊不齊的人先去別的地方練功，一陣子內不再排他來
+	c.sorties = nil
+	if got := arrive("湊不齊", 22, first, long.Add(-time.Second)); depth(got) != 0 {
+		t.Errorf("等了半小時都沒有出發，還留在第 %d 個基地", got)
+	}
+	now = now.Add(campStay)
+	if got := arrive("湊不齊", 22, 0, long); depth(got) != 0 {
+		t.Errorf("剛離開又被排回第 %d 個基地", got)
+	}
+}
+
+// 最後一個位子留給會補血的人；隊伍已經到了地下，倒下回村的人跟別的隊伍走。
+func TestDelveSeats(t *testing.T) {
+	team, now := delvers(t, classDragonKnight, classDarkElf, classKnight)
+	c, captain := team[0].crew, team[0].charName
+	c.mu.Lock()
+	if c.seated(captain, post{class: classKnight}) || !c.seated(captain, post{class: classElf}) {
+		t.Error("還沒有人會補血，最後一個位子要留給妖精或法師")
+	}
+	c.mu.Unlock()
+	for _, b := range team[:3] {
+		b.delving, b.mapID, b.at = true, 307, camps[b.camp].field.at
+	}
+	reports(team, now)
+	if got, _ := c.enlist(team[1].charName, now); got != captain {
+		t.Errorf("一起在地下的人應該繼續跟著隊長，卻是 %q", got)
+	}
+	if got, _ := c.enlist(team[3].charName, now); got == captain {
+		t.Error("隊伍已經在地下，不該一個人走過去")
+	}
+}

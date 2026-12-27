@@ -35,7 +35,7 @@ const (
 	chasePad          = 10 // 追人時只在附近這幾格內找路
 	repelTries        = 2
 
-	inquireRest = 10 * time.Minute
+	inquireRest = 2 * time.Minute
 	whyInquire  = "去問攻城時間"
 
 	dwarfKeep = 6 // 血盟傳送卷軸送到侏儒城裡一間鎖著的房間，開戰後走不到塔

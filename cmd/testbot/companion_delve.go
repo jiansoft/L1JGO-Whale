@@ -1,0 +1,186 @@
+package main
+
+import (
+	"fmt"
+	"slices"
+	"time"
+)
+
+// ============================================================
+// 遠征：等級高了以後，村莊附近的怪物又少又弱，還要和一大群人搶。更好的地方在地下，但一個人去很容易倒下。
+//
+// 所以這種基地是「在村裡集合、到地下練功」：人數、職業、水和卷軸都湊齊了，整隊才一起出發；
+// 過傳送點時等大家都到了再走；人少了一半或水喝完，就一起用卷軸回村裡，重新湊齊再去。
+// 還沒湊齊時，先在村莊附近打。
+// ============================================================
+
+const (
+	delveLeast = 4                // 幾個人以上才出發
+	delveStay  = 3                // 路上或裡面剩不到幾個人就一起回去
+	delveWater = 12               // 平均每人有幾瓶水以上才出發；太多會讓錢少的隊伍一直走不了
+	delveDry   = 5                // 在裡面平均每人剩幾瓶水以下就回去；比在村莊附近早一點，因為回程只能靠卷軸
+	convoyWait = 75 * time.Second // 過了傳送點，最多等落後的人多久
+	delveSteps = 500              // 從村裡走回地下大約要走幾步
+	delveTry   = 20 * time.Minute // 這麼久都湊不齊，就先去別的基地
+)
+
+// deep 判斷這是不是「在村裡集合、到別的地方練功」的基地。
+func (c camp) deep() bool { return c.field.mapID != 0 }
+
+// hunts 判斷 at 是不是自己這一隊現在該練功的地方。
+func (b *companion) hunts(mapID int16, at point, reach int32) bool {
+	if b.delving {
+		return mapID == camps[b.camp].field.mapID
+	}
+	return b.base().within(mapID, at, reach)
+}
+
+// lair 是自己這一隊現在該去的地方：出征時是地下的入口，平常是基地。
+func (b *companion) lair() place {
+	if b.delving {
+		return camps[b.camp].field
+	}
+	return b.base()
+}
+
+// mends 判斷這個職業能不能替隊友補血。
+func mends(class int) bool { return class == classElf || class == classWizard }
+
+// sortie 決定隊長現在要不要帶隊出征：在村裡湊齊了就出發，回到村裡或換了基地就重新來過。
+func (b *companion) sortie(band map[string]post, now time.Time) {
+	home := camps[b.camp]
+	switch {
+	case !home.deep() || len(band) == 0:
+		b.delving = false
+	case b.delving:
+		b.delving = !(b.atBase(townNear) && now.Before(b.rallyBy))
+	case b.atBase(townNear) && !now.Before(b.rallyBy) && b.complete(band):
+		b.delving, b.trip, b.crossedAt = true, journey{}, now
+		fmt.Printf("⛏ %s「%s」帶 %d 人去%s\n", now.Format(time.TimeOnly), b.charName, len(band), b.crew.book.mapNames[home.field.mapID])
+	}
+}
+
+// complete 判斷隊伍齊不齊：人數、職業、等級、水和回村的卷軸，而且都在旁邊。
+func (b *companion) complete(band map[string]post) bool {
+	if b.homeScroll() == 0 || b.hp*10 < b.maxHP*7 {
+		return false
+	}
+	here, water := map[string]post{}, b.potions()
+	for who, p := range band {
+		if p.mapID == b.mapID && b.at.distance(p.at) <= townNear && p.scroll && p.hp >= 50 {
+			here[who] = p
+			water += p.water
+		}
+	}
+	return b.balanced(here) && water >= int32(len(here)+1)*delveWater
+}
+
+// balanced 判斷人數、職業與等級夠不夠去地下：要有人走在前面，也要有人補血。
+func (b *companion) balanced(band map[string]post) bool {
+	home := camps[b.camp]
+	people, front, mender := 1, leads(b.class), mends(b.class)
+	if !home.deep() || !home.keeps(b.level) {
+		return false
+	}
+	for _, p := range band {
+		if home.keeps(p.level) {
+			people++
+			front = front || leads(p.class)
+			mender = mender || mends(p.class)
+		}
+	}
+	return people >= delveLeast && front && mender
+}
+
+// convoy 判斷隊長是不是該等：剛過傳送點，後面的人還沒到。people 是到了的人，包括自己。
+func (b *companion) convoy(people, all int, now time.Time) bool {
+	return b.delving && people < all && now.Sub(b.crossedAt) < convoyWait
+}
+
+// thinned 判斷出征的隊伍是不是剩太少人，該一起回去了。people 是還在一起的人，包括自己。
+func (b *companion) thinned(people int) bool { return b.delving && people < delveStay }
+
+// marooned 判斷是不是一個人留在地下：隊伍散了，先用卷軸回村裡，不要一個人走出去。
+func (b *companion) marooned() bool {
+	return b.squadding() && !b.delving && slices.ContainsFunc(camps, func(c camp) bool { return c.deep() && c.field.mapID == b.mapID })
+}
+
+// keepPace 讓隊員記得現在是不是在出征；隊長換人時，接手的人才知道要去哪裡。
+func (b *companion) keepPace(captain post) { b.delving = captain.delving && captain.camp == b.camp }
+
+// ---------- 分配 ----------
+
+// missed 判斷隊伍已經到了地下，自己卻還在村裡（倒下了，或沒跟上）：不要一個人走過去，留下來跟別的隊伍。呼叫端要持有 mu。
+func (c *crew) missed(name, captain string) bool {
+	me, lead := c.posts[name], c.posts[captain]
+	home := camps[lead.camp]
+	return lead.delving && home.deep() && lead.mapID == home.field.mapID && home.within(me.mapID, me.at, townNear)
+}
+
+// out 記下 name 正在出征。呼叫端要持有 mu。
+func (c *crew) out(name string, now time.Time) {
+	if c.sorties == nil {
+		c.sorties = map[string]time.Time{}
+	}
+	c.sorties[name] = now
+}
+
+// pit 替等級夠的人挑一個地下的基地，越深越好；不用換或沒有位子時是 -1。
+// 他多半帶著等級低的人，或跟著他們，整隊去不了，所以自己離隊去和差不多強的人集合。呼叫端要持有 mu。
+func (c *crew) pit(name string, me post, now time.Time) int {
+	home, had := c.lodgings[name]
+	if me.level >= strongFrom || had && now.Sub(home.since) < campStay || me.founding || me.desk != 0 || !now.After(c.idled[name]) {
+		return -1
+	}
+	if had && camps[home.camp].deep() && !camps[home.camp].within(me.mapID, me.at, townNear) { // 回到村裡再換
+		return -1
+	}
+	lodged := c.count(now).lodged
+	for i := len(camps) - 1; i >= 0; i-- {
+		k := camps[i]
+		if !k.deep() || !k.takes(me.level) || !k.reaches(me.mapID) {
+			continue
+		}
+		if had && home.camp == i {
+			return -1
+		}
+		if lodged[i] < k.room {
+			return i
+		}
+	}
+	return -1
+}
+
+// dawdled 判斷 name 這一隊在地下的基地待了很久都湊不齊；是的話一陣子內不再排他去。呼叫端要持有 mu。
+func (c *crew) dawdled(name string, home lodging, now time.Time) bool {
+	if now.Sub(home.since) < delveTry || now.Sub(c.sorties[name]) < delveTry {
+		return false
+	}
+	if c.idled == nil {
+		c.idled = map[string]time.Time{}
+	}
+	c.idled[name] = now.Add(2 * campStay)
+	return true
+}
+
+// seated 判斷 me 能不能加入 captain 要帶去地下的隊伍：最後一個位子留給會補血的人。呼叫端要持有 mu。
+func (c *crew) seated(captain string, me post) bool {
+	lead := c.posts[captain]
+	if !camps[lead.camp].deep() || mends(me.class) || mends(lead.class) || len(c.bands[captain]) < squadMost-1 {
+		return true
+	}
+	for who := range c.bands[captain] {
+		if mends(c.posts[who].class) {
+			return true
+		}
+	}
+	return false
+}
+
+// delveNote 是近況裡的說明；不是在出征時是空的。
+func (b *companion) delveNote() string {
+	if !b.delving {
+		return ""
+	}
+	return fmt.Sprintf("｜出征圖%d", camps[b.camp].field.mapID)
+}

@@ -310,7 +310,7 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		return nil, thinkEvery, true
 	}
 	if len(b.trip.legs) > 0 && b.jumped && b.mapID == b.trip.legs[0].toMap && b.at.distance(b.trip.legs[0].to) <= 5 {
-		b.trip.legs, b.jumped = b.trip.legs[1:], false
+		b.trip.legs, b.jumped, b.crossedAt = b.trip.legs[1:], false, now
 		b.trip.left, b.trip.wasted = 0, 0
 	}
 	next, reach, who, g := b.trip.place, b.trip.reach, b.trip.who, gate{}
@@ -710,11 +710,11 @@ func (b *companion) scout(limit float64, goal taste, suits func(spot) float64, n
 		reach = mentorLeash
 	}
 	for i, s := range b.crew.book.spots {
-		if !openMap(s.mapID) || teaming && !b.base().within(s.mapID, s.at, reach) {
+		if !openMap(s.mapID) || teaming && !b.hunts(s.mapID, s.at, reach) {
 			continue // 隊伍要常回村裡補水，不跑遠；落單的人也要待在附近才找得到隊伍
 		}
 		from, cost := nearest(reached, place{s.mapID, point{s.at.x + blockSize/2, s.at.y + blockSize/2}})
-		if from < 0 || cost > limit || from > 0 && teaming && b.mapID == s.mapID && camps[b.camp].from >= strongFrom {
+		if from < 0 || cost > limit || from > 0 && teaming && b.mapID == s.mapID && (camps[b.camp].from >= strongFrom || b.delving) {
 			continue // 大洞穴有些地方要穿過狄亞得要塞才到得了，走得到的怪物就夠打了
 		}
 		value := b.worth(s, goal)

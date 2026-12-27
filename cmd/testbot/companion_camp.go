@@ -17,8 +17,9 @@ type camp struct {
 	to   byte // 超過這一級就該離開；0 代表不限
 	room int  // 適合多少人一起練功；人多時照比例放大，見 crowding
 
-	harsh  bool // 怪物打得很痛，血少的法師來不及喝水就倒下了
-	tutors int  // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
+	field  place // 練功的地方不在村莊附近時，是那裡的入口：在村裡湊齊一隊才去，見 companion_delve.go
+	harsh  bool  // 怪物打得很痛，血少的法師來不及喝水就倒下了
+	tutors int   // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
 }
 
 // camps 是所有的基地。古魯丁與風木附近的怪物給的經驗少，只適合剛從新手區出來的人。第一個是銀騎士村，離開隱藏之谷時會被送到那裡，還沒安排的人也算在那裡。
@@ -40,6 +41,9 @@ var camps = []camp{
 	{place: place{4, point{33062, 32780}}, from: 8, to: sailLevel - 1, room: 30},              // 肯特的新手：低等的怪物 16～19 級的也在打，新手多了兩邊都練不快
 	{place: place{4, point{32745, 32445}}, from: leaveLevel, to: sailLevel - 1, room: 60},     // 燃柳村的新手：從島上付 120 元過來
 	{place: place{4, point{32745, 32445}}, from: sailLevel, room: 50},                         // 燃柳村：11～19 級的怪物每分鐘約六萬經驗，原本幾乎沒有人去
+	{place: rally, from: 20, room: 120, field: place{307, point{32761, 32822}}},               // 拉斯塔巴德地下洞穴一樓：19～25 級的歐姆，不會主動打人；從風木村旁邊走進去。這三層的怪物倒下二十秒就重生
+	{place: rally, from: 24, room: 180, field: place{308, point{32751, 32823}}},               // 二樓：26～33 級，也不會主動打人，每分鐘約 29 萬經驗
+	{place: rally, from: 30, room: 200, field: place{309, point{32757, 32836}}},               // 三樓：28～45 級，兩成會主動打人，每分鐘約 65 萬經驗
 }
 
 // 很強的人練功的地方。他們留在大陸只會搶走別人的怪物，自己也拿不到多少經驗。
@@ -76,6 +80,9 @@ type crush struct{ grown, young float64 }
 
 // holds 是人這麼多時，這裡最多住幾個人。
 func (c camp) holds(n crush) int {
+	if c.deep() { // 位子是照怪物的數量算的，外面再擠也不能多塞
+		return c.room
+	}
 	if c.young() {
 		return int(float64(c.room) * n.young)
 	}
@@ -90,7 +97,7 @@ func (c *crew) crowding() crush {
 	var grown, young, grownRoom, youngRoom int
 	for name, p := range c.posts {
 		switch {
-		case p.mentor || p.level < leaveLevel || p.level >= strongFrom || c.members[name] == nil:
+		case p.mentor || p.level < leaveLevel || p.level >= strongFrom || c.members[name] == nil || camps[p.camp].deep():
 		case p.level < sailLevel:
 			young++
 		default:
@@ -101,7 +108,7 @@ func (c *crew) crowding() crush {
 		switch {
 		case k.young():
 			youngRoom += k.room
-		case k.from < strongFrom:
+		case k.from < strongFrom && !k.deep():
 			grownRoom += k.room
 		}
 	}
@@ -194,7 +201,11 @@ func (c *crew) settle(name string, now time.Time) int {
 		return c.assign(name, now)
 	}
 	if here := campNear(me); known && me.broke && !c.mentored(name) && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
-		if home, had := c.lodgings[name]; had && home.camp != here {
+		home, had := c.lodgings[name]
+		if had && camps[home.camp].place == camps[here].place { // 就在這個村莊集合，不用搬
+			here = home.camp
+		}
+		if had && home.camp != here {
 			c.part(name)
 		}
 		c.lodge(name, lodging{here, now.Add(-campStay)}) // 走得了的時候馬上重新安排
@@ -205,6 +216,16 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.part(name)
 		for who := range c.bands[name] {
 			c.part(who)
+		}
+	}
+	if known && !me.broke && me.at != (point{}) && !c.mentored(name) {
+		if i := c.pit(name, me, now); i >= 0 {
+			c.part(name)
+			for who := range c.bands[name] {
+				c.part(who)
+			}
+			c.lodge(name, lodging{i, now})
+			return i
 		}
 	}
 	if m, follows := c.squads[name]; follows {
@@ -232,9 +253,12 @@ func (c *crew) settle(name string, now time.Time) int {
 			taken[l.camp]--
 		}
 	}
+	if had && camps[home.camp].deep() && camps[home.camp].keeps(lowest) && camps[home.camp].keeps(highest) && !c.dawdled(name, home, now) {
+		return home.camp
+	}
 	takes := func(i int) bool {
 		k := camps[i]
-		if !k.suits(me.class) || lowest >= strongFrom && k.from < strongFrom { // 很強的人寧可擠一點，也不留在大陸
+		if k.deep() || !k.suits(me.class) || lowest >= strongFrom && k.from < strongFrom { // 很強的人寧可擠一點，也不留在大陸
 			return false
 		}
 		return k.takes(lowest) && k.takes(highest) && k.reaches(me.mapID)

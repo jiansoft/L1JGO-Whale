@@ -142,6 +142,10 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		return "", true
 	}
 	old, had := c.squads[name]
+	if had && c.missed(name, old.captain) {
+		c.part(name)
+		old, had = member{}, false
+	}
 	if lead := c.posts[old.captain]; had && !lead.mentor && able(old.captain) && levelGap(lead, c.posts[name]) > squadGap {
 		c.part(name) // 他升得太快，跟著去的地方自己打不動
 		old, had = member{}, false
@@ -242,7 +246,7 @@ func (c *crew) yield(name string, now time.Time) string {
 
 // astray 判斷是不是離大家練功的地方太遠，找不到隊伍。
 func (b *companion) astray() bool {
-	return b.squadding() && !b.atBase(squadReach)
+	return b.squadding() && !b.hunts(b.mapID, b.at, squadReach)
 }
 
 // appeal 是帶著 size 個人的隊長有多值得跟：先補滿快滿的隊伍，再加入已經滿的，最後才找落單的人重新組隊。
@@ -554,6 +558,7 @@ func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration
 	if p.mentor && (p.mapID != b.mapID || b.at.distance(p.at) > squadStray) {
 		return b.awaitMentor(now)
 	}
+	b.keepPace(p)
 	b.rallyBy, b.huddleBy = time.Time{}, time.Time{}                         // 剛把隊長讓給別人時，原本的安排不算了
 	if p.homing && (p.scroll || b.base().within(p.mapID, p.at, squadBand)) { // 隊長要大家回村裡
 		if b.atBase(townNear) {
@@ -700,7 +705,11 @@ func (b *companion) worthRestock(band map[string]post) bool {
 	if b.pooling(band) { // 大家湊得出一份魔法袋的錢
 		water = max(water, caseBottles)
 	}
-	walk := float64(b.at.distance(b.base().at)) * detourRate * b.stepEvery().Seconds()
+	steps := float64(b.at.distance(b.base().at)) * detourRate
+	if b.delving {
+		steps = delveSteps
+	}
+	walk := steps * b.stepEvery().Seconds()
 	trip := walk + shopStop.Seconds()
 	if !scrolls {
 		trip += walk
@@ -712,11 +721,17 @@ func (b *companion) worthRestock(band map[string]post) bool {
 // ok 是 false 代表可以繼續練功。
 func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
 	band := b.band()
+	b.sortie(band, now)
 	if len(band) == 0 {
 		if b.trip.why == whyRally {
 			b.trip = journey{}
 		}
 		b.rallyBy, b.huddleBy = time.Time{}, time.Time{}
+		if b.marooned() && len(b.attackers(now)) == 0 {
+			if pkt := b.homeward(now); pkt != nil {
+				return pkt, 2 * time.Second, true
+			}
+		}
 		return nil, 0, false
 	}
 	if len(b.attackers(now)) > 0 {
@@ -726,7 +741,11 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 	if b.maxHP > 0 {
 		own = b.hp * 100 / b.maxHP
 	}
-	near, coming, busy, water, health, lowest, scrolls := int32(1), 0, 0, min(b.potions(), 2*squadDry), own, own, true
+	least := int32(squadDry)
+	if b.delving {
+		least = delveDry
+	}
+	near, coming, busy, water, health, lowest, scrolls := int32(1), 0, 0, min(b.potions(), 2*least), own, own, true
 	for _, p := range band {
 		d := b.at.distance(p.at)
 		if p.mapID != b.mapID || d > squadStray {
@@ -743,15 +762,23 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 		near++
 		health += p.hp
 		lowest = min(lowest, p.hp)
-		water += min(p.water, 2*squadDry) // 一個人有很多，別人還是會缺
+		water += min(p.water, 2*least) // 一個人有很多，別人還是會缺
+	}
+	if b.convoy(coming, len(band), now) {
+		pkt, wait = b.idle(now)
+		return pkt, wait, true
 	}
 	health /= near
-	dry := water <= near*squadDry || b.potions() <= fewWater // 大家的水會互相分，全隊都快喝完了才一起回村買；隊長快沒水又沒人能接手時也要回去
+	dry := water <= near*least || b.potions() <= fewWater // 大家的水會互相分，全隊都快喝完了才一起回村買；隊長快沒水又沒人能接手時也要回去
 	restock := dry && b.worthRestock(band)
-	pooling := b.atBase(townNear) && b.pooling(band) // 已經在村裡，湊好錢買了魔法袋再走
-	gathered := coming*2 >= len(band) || b.mentor    // 帶隊的人另外決定什麼時候回去接人
+	pooling := !b.delving && b.atBase(townNear) && b.pooling(band) // 已經在村裡，湊好錢買了魔法袋再走
+	gathered := coming*2 >= len(band) || b.mentor                  // 帶隊的人另外決定什麼時候回去接人
+	muster, thin := !b.delving && b.balanced(band), b.thinned(coming+1)
+	if gathered = gathered && !thin; muster && now.Before(b.rallyBy) { // 湊得齊去地下的隊伍，等每個人都到
+		gathered = coming == len(band)
+	}
 
-	if b.rallyBy.IsZero() && (!gathered || restock || pooling) && now.After(b.nextRally) {
+	if b.rallyBy.IsZero() && (!gathered || restock || pooling || muster) && (thin || now.After(b.nextRally)) {
 		b.rallyBy, b.nextRally, b.ralliedAt = now.Add(rallyFor), now.Add(rallyEvery), time.Time{}
 		if restock {
 			b.nextRally = now.Add(2 * rallyEvery)
@@ -774,7 +801,7 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 			}
 			b.rallyBy = time.Time{}
 		} else {
-			if pkt := b.homeward(now); scrolls && pkt != nil {
+			if pkt := b.homeward(now); (scrolls || b.delving) && pkt != nil {
 				return pkt, 2 * time.Second, true
 			}
 			if b.trip.why != whyRally {

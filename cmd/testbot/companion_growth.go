@@ -585,7 +585,7 @@ func (b *companion) bulletin(seen map[string]*progress, full bool, every time.Du
 		}
 		follows := ""
 		if b.captain != "" {
-			follows = " 跟" + b.captain
+			follows = " 跟" + b.captain + b.delveNote()
 		}
 		if info := b.crew.book.items.Get(b.desire.item); info != nil {
 			follows += " 想買" + info.Name
