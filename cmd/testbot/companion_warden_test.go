@@ -249,7 +249,7 @@ func TestWardenHealsAndBlesses(t *testing.T) {
 func TestElitesTrainAlone(t *testing.T) {
 	captain, archer := squadOf(t)
 	b := fighter(t, 60, 900)
-	b.crew, b.charName, b.veteran, b.almoner = captain.crew, "高手", true, true
+	b.crew, b.charName, b.veteran = captain.crew, "高手", true
 	b.mode, b.exp, b.mapID, b.at = modeFree, 40000, captain.mapID, point{captain.at.x, captain.at.y + 1}
 	b.crew.members["高手"], b.crew.cfg.wardens = b, 1
 	now := time.Now()
@@ -259,8 +259,8 @@ func TestElitesTrainAlone(t *testing.T) {
 	if p, _ := b.crew.post("高手"); p.mentor || !p.elite {
 		t.Errorf("不帶人，但看得出是另外那些很強的人：%+v", p)
 	}
-	if !b.elite() || !b.alms() || !b.growing() || b.founding() {
-		t.Error("他們自己有血盟，練到幾級都繼續練，也照樣分送稅金")
+	if !b.elite() || !b.growing() || b.founding() {
+		t.Error("他們自己有血盟，練到幾級都繼續練")
 	}
 	if line := b.crew.wardReport(); line != "" {
 		t.Errorf("沒有護衛，不用報告：%q", line)

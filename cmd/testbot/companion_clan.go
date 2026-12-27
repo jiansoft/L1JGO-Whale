@@ -360,7 +360,7 @@ func (b *companion) visitRoyal(now time.Time) (pkt *packet.Writer, wait time.Dur
 	c := &b.call
 	b.crew.mu.Lock()
 	p := b.crew.posts[c.to]
-	there := b.crew.reachable(c.to, p, now) && p.mapID == b.mapID && !p.hunted && (c.gold == 0 || p.founding || c.to == b.parcel.to)
+	there := b.crew.reachable(c.to, p, now) && p.mapID == b.mapID && !p.hunted && (c.gold == 0 || p.founding)
 	b.crew.mu.Unlock()
 	failed := now.After(c.by) || c.asks >= mostAsks && now.Sub(c.asked) > callAgain
 	if failed {

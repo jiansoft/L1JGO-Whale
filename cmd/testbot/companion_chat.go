@@ -721,7 +721,7 @@ func (b *companion) answer(question uint16, from string) {
 	case askRevive, askRevivePlus:
 		yes = true
 	case askTrade:
-		yes = fromOwner || b.hosting && b.crew.member(from) != nil || b.crew.fund.bound(from, b.charName) > 0 // 隊友拿錢來給自己創盟，或送分紅來
+		yes = fromOwner || b.hosting && b.crew.member(from) != nil // 隊友拿錢來給自己創盟
 	case askJoinClan:
 		yes = fromOwner || b.crew.member(from) != nil
 	case askChatParty:

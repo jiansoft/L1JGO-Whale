@@ -251,15 +251,7 @@ func (b *companion) handOver() *packet.Writer {
 func (b *companion) closeTrade(done bool) {
 	b.trading, b.partner, b.tradeUntil = false, "", time.Now().Add(statusBusy)
 	if b.call.given {
-		b.handed(done)
 		b.hangUp()
-		return
-	}
-	if b.incoming > 0 { // 別的血盟分給自己血盟的
-		if done {
-			b.levy += b.incoming
-		}
-		b.incoming = 0
 		return
 	}
 	if !b.errand.given {

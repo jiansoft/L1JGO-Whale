@@ -278,6 +278,3 @@ func (c *crew) mentorReport() string {
 
 // elite 判斷是不是另外的那些很強的人。他們有自己的血盟，也練得比別人高，不管有沒有在帶別人都一樣。
 func (b *companion) elite() bool { return b.veteran || b.mentor }
-
-// alms 判斷是不是要分送稅金的血盟的人。
-func (b *companion) alms() bool { return b.almoner || b.warden }

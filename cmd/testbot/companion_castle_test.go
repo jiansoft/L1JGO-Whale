@@ -264,7 +264,7 @@ func TestLordTravelsForScroll(t *testing.T) {
 	b := fighter(t, 60, eliteLife)
 	b.onTerrain(t)
 	now := time.Now()
-	b.class, b.mode, b.mapID, b.at, b.keep = classRoyal, modeFree, 4, point{33550, 32630}, sharedKeep
+	b.class, b.mode, b.mapID, b.at, b.keep = classRoyal, modeFree, 4, point{33550, 32630}, diad
 	b.give(t, 700, adenaID, 500_000, "")
 	b.give(t, 701, healPotionID, 200, " (200)")
 	b.give(t, 702, homeScrollID, 5, " (5)")
