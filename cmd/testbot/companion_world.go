@@ -137,9 +137,11 @@ type companion struct {
 	raiding    bool                  // 正在找隊友合力打 target
 	markAt     point                 // 用來判斷有沒有卡住
 	marked     time.Time
-	strode     time.Time // 上次往前走的時間
-	wayOut     []byte    // 陷在牆裡時，還要往哪些方向走才出得來
-	wayAt      place     // 走到這裡了
+	strode     time.Time      // 上次往前走的時間
+	wayOut     []byte         // 陷在牆裡時，還要往哪些方向走才出得來
+	wayAt      place          // 走到這裡了
+	rations    map[int]ration // 每組限時地圖今天還剩多久
+	clocked    bool           // 進了這張地圖以後，已經收過剩餘時間
 	nextHome   time.Time
 	nextWarn   time.Time
 	fleeUntil  time.Time
@@ -348,7 +350,7 @@ func (b *companion) observe(raw []byte) {
 	defer b.mu.Unlock()
 	switch raw[0] {
 	case packet.S_OPCODE_WORLD:
-		b.mapID = int16(r.ReadH())
+		b.mapID, b.clocked = int16(r.ReadH()), false
 		b.delved = b.delved || b.auditing() && b.mapID == keepStaffs[b.keep].dungeon
 		clear(b.actors)
 		clear(b.litter)
@@ -460,6 +462,8 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_EVENT:
 		if kind := r.ReadC(); kind == eventWeight {
 			b.load = r.ReadC()
+		} else if kind == eventMapTimer {
+			b.onMapTimer(time.Duration(r.ReadH())*time.Second, time.Now())
 		} else if kind == eventRank {
 			b.onRank(int16(r.ReadC()), r.ReadS())
 		} else if kind <= eventWarTaken {

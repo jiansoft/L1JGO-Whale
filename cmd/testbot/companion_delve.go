@@ -89,7 +89,7 @@ func (b *companion) sortie(band map[string]post, now time.Time) {
 func (b *companion) packed(band map[string]post) map[string]post {
 	here := map[string]post{}
 	for who, p := range band {
-		if p.mapID == b.mapID && b.at.distance(p.at) <= townNear && camps[b.camp].keeps(p.level) && p.scroll && p.stock[adenaID] >= delveFare && p.hp >= 50 {
+		if p.mapID == b.mapID && b.at.distance(p.at) <= townNear && camps[b.camp].keeps(p.level) && camps[b.camp].suits(p) && p.scroll && p.stock[adenaID] >= delveFare && p.hp >= 50 {
 			here[who] = p
 		}
 	}
@@ -190,7 +190,7 @@ func (c *crew) pit(name string, me post, now time.Time) int {
 	lodged := c.count(now).lodged
 	for _, i := range pitOrder {
 		k := camps[i]
-		if !k.takes(me.level) || !k.reaches(me.mapID) {
+		if !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) {
 			continue
 		}
 		if had && home.camp == i {
@@ -225,7 +225,7 @@ func (c *crew) release(who string) {
 // seated 判斷 me 能不能加入 captain 要帶去地下的隊伍：已經出發的不等人，最後一個位子留給會補血的人。呼叫端要持有 mu。
 func (c *crew) seated(captain string, me post) bool {
 	lead := c.posts[captain]
-	if lead.delving {
+	if lead.delving || !camps[lead.camp].suits(me) {
 		return false
 	}
 	if !camps[lead.camp].deep() || mends(me.class) || mends(lead.class) || len(c.bands[captain]) < squadMost-1 {
