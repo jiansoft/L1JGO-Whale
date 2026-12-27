@@ -70,6 +70,7 @@ type companion struct {
 	schooling
 	clanlife
 	steward
+	teller
 	wardrobe
 	siegework
 	mentor    bool                 // 帶別人練功的人，包括護衛
@@ -441,6 +442,8 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_EVENT:
 		if kind := r.ReadC(); kind == eventWeight {
 			b.load = r.ReadC()
+		} else if kind == eventRank {
+			b.onRank(int16(r.ReadC()), r.ReadS())
 		} else if kind <= eventWarTaken {
 			b.onWar(kind, int32(r.ReadC()), time.Now())
 		} else {
@@ -465,6 +468,8 @@ func (b *companion) observe(raw []byte) {
 		if r.ReadD() != b.id {
 			b.onPage(r.ReadS())
 		}
+	case packet.S_OPCODE_RETRIEVE_LIST:
+		b.onVault(r)
 	case packet.S_OPCODE_TAXRATE, packet.S_OPCODE_DRAWAL, packet.S_OPCODE_DEPOSIT:
 		b.onCastleWindow(raw[0], r)
 	case packet.S_OPCODE_POISON: // 後面兩個位元組是綠色與灰色
@@ -490,6 +495,7 @@ func (b *companion) observe(raw []byte) {
 		b.answer(r.ReadH(), r.ReadS())
 	case packet.S_OPCODE_TRADE:
 		b.trading, b.partner, b.confirmAt = true, r.ReadS(), time.Now().Add(statusBusy)
+		b.incoming = b.crew.fund.bound(b.partner, b.charName)
 	case packet.S_OPCODE_TRADESTATUS:
 		b.closeTrade(r.ReadC() == 0)
 	}
@@ -581,7 +587,8 @@ func (b *companion) seeObject(r *packet.Reader) {
 	_ = r.ReadD()
 	clan := r.ReadS()
 	master := r.ReadS()
-	_, _, _ = r.ReadC(), r.ReadC(), r.ReadC()
+	rank := r.ReadC() // 自己的外觀才有
+	_, _ = r.ReadC(), r.ReadC()
 	a.level, a.gfx, a.clan = r.ReadC(), gfx, clan
 
 	switch {
@@ -591,6 +598,9 @@ func (b *companion) seeObject(r *packet.Reader) {
 		b.poisoned = flags&1 != 0
 		b.entered, b.title = true, title
 		b.joinClan(clan)
+		if clan != "" {
+			b.standing = int16(rank >> 4)
+		}
 	case id < firstNpcID:
 		a.player, a.dead, a.poisoned = true, status == actionDie, flags&1 != 0
 		b.actors[id] = a

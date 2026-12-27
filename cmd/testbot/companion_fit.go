@@ -113,7 +113,7 @@ type (
 		item, price int32
 	}
 
-	// ware 是商店裡買得到的裝備或技能書。
+	// ware 是商店裡買得到的裝備、技能書或強化卷軸。
 	ware struct {
 		info  *data.ItemInfo
 		price int32 // 最便宜的
@@ -390,13 +390,15 @@ func (b *companion) tuition(info *data.ItemInfo) int {
 	return heartening
 }
 
-// merit 是得到這樣東西比現在強千分之幾：裝備看換上之後，技能書看學會之後。
+// merit 是得到這樣東西比現在強千分之幾：裝備看換上之後，技能書看學會之後，強化卷軸看用掉之後。
 func (b *companion) merit(info *data.ItemInfo) int {
 	switch {
 	case info == nil || b.owns(info):
 		return 0
 	case info.Category != data.CategoryEtcItem:
 		return b.gain(info, 0)
+	case enchants(info.ItemID):
+		return b.polish(info.ItemID)
 	}
 	return b.tuition(info)
 }
@@ -413,7 +415,7 @@ func (h *handbook) stockWares() {
 		}
 		for _, item := range m.shop.SellingItems {
 			info := h.items.Get(item.ItemID)
-			if info == nil || item.SellingPrice <= 0 || info.Category == data.CategoryEtcItem && info.ItemType != "spellbook" {
+			if info == nil || item.SellingPrice <= 0 || info.Category == data.CategoryEtcItem && info.ItemType != "spellbook" && !enchants(item.ItemID) {
 				continue
 			}
 			i, known := at[item.ItemID]
@@ -462,8 +464,11 @@ func (b *companion) aspire(now time.Time) {
 	}
 	best, savings := 0.0, b.savings()
 	for _, w := range b.offers(now) {
-		merit := b.merit(w.info)
-		if merit < worthTravel || now.Before(b.shunned[w.info.ItemID]) {
+		merit, least := b.merit(w.info), worthTravel
+		if enchants(w.info.ItemID) { // 強化好的裝備可以一直加上去，每次只強一點點也值得
+			least = worthPolish
+		}
+		if merit < least || now.Before(b.shunned[w.info.ItemID]) {
 			continue
 		}
 		wait := float64(max(withTax(w.price)-savings, 0)) / income

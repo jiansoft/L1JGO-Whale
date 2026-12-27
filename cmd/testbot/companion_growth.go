@@ -210,7 +210,7 @@ const (
 	fumesHurt    = 60.0
 )
 
-// pawns 判斷強化卷軸要不要賣掉：一張能換幾百瓶水，窮的時候比加一點攻擊力有用。
+// pawns 判斷強化卷軸要不要賣掉：一張能換幾百瓶水，窮的時候比強化普通的裝備有用。
 func (b *companion) pawns() bool {
 	return b.growing() && b.count(adenaID) < pawnBelow
 }
@@ -271,7 +271,7 @@ func (b *companion) useless(it bagItem) bool {
 		}
 		switch it.info.ItemID {
 		case weaponScrollID, armorScrollID:
-			return b.pawns()
+			return b.pawns() && b.polish(it.info.ItemID) < worthPolish
 		case identifyID, blindPotionID:
 			return true
 		}
@@ -518,6 +518,9 @@ func (c *crew) watch(done <-chan struct{}, every time.Duration) {
 				fmt.Println(line)
 			}
 			if line := c.mentorReport(); line != "" {
+				fmt.Println(line)
+			}
+			if line := c.fund.report(); line != "" {
 				fmt.Println(line)
 			}
 			if c.kiteShare() != kiteGuess {

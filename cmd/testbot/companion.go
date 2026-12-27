@@ -222,6 +222,7 @@ type crew struct {
 	batters sync.Map // batterKey → 平均傷害；同職業同等級的人共用，不用每個人都擲一次骰
 	book    *handbook
 	war     warroom // 攻城的戰況與各血盟的目標
+	fund    fund    // 稅金分紅的帳本
 
 	mu       sync.Mutex
 	members  map[string]*companion // 角色名稱 → 機器人

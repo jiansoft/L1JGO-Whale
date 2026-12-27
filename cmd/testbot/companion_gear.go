@@ -290,6 +290,9 @@ func loadHandbook() (*handbook, error) {
 			book.dummies = append(book.dummies, place{s.MapID, point{s.X, s.Y}})
 			book.dummyGfx[uint16(npc.GfxID)] = true
 		}
+		if npc.Impl == "L1Dwarf" {
+			book.helpers[vaultKeeper] = append(book.helpers[vaultKeeper], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
+		}
 		if slices.Contains(helperNPCs, s.NpcID) || castleStaff(s.NpcID) || doormen[s.NpcID] {
 			book.helpers[s.NpcID] = append(book.helpers[s.NpcID], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
 		}
@@ -615,30 +618,19 @@ func (b *companion) enchant(now time.Time) *packet.Writer {
 	b.nextEnchant = now.Add(3 * time.Second)
 	for _, scroll := range b.bag {
 		kind := scroll.kind()
-		if kind != weaponScrollID && kind != armorScrollID || kind == scroll.info.ItemID && b.pawns() {
-			continue // 窮的時候賣掉換水；祝福的沒有人收，自己用
+		if !enchants(kind) || kind == scroll.info.ItemID && b.useless(scroll) {
+			continue // 要賣掉換錢的；祝福的沒有人收，自己用
 		}
-		if target := b.enchantTarget(kind); target != 0 {
+		if target, ok := b.enchantTarget(kind); ok {
+			if b.growing() {
+				fmt.Printf("✦ %s（%d 級）強化 %s，現在 +%d\n", b.charName, b.level, target.info.Name, target.enchant)
+			}
 			w := useItem(scroll.id)
-			w.WriteD(target)
+			w.WriteD(target.id)
 			return w
 		}
 	}
 	return nil
-}
-
-// enchantTarget 是這種卷軸還能安全強化的一件裝備，沒有時是 0。
-func (b *companion) enchantTarget(scrollID int32) int32 {
-	for _, it := range b.bag {
-		// 象牙塔裝備要用專用的卷軸
-		if !it.equipped || it.info == nil || it.enchant >= it.info.SafeEnchant || strings.HasPrefix(it.info.Name, "象牙塔") {
-			continue
-		}
-		if (it.info.Category == data.CategoryWeapon) == (scrollID == weaponScrollID) {
-			return it.id
-		}
-	}
-	return 0
 }
 
 // count 是背包裡某種道具的數量。
@@ -690,12 +682,6 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 			cost := int64(item.SellingPrice) * int64(n)
 			if b.afford(cost, 3) || (vital(item.ItemID) && (b.saving() || b.founding())) && cost*13/10 <= int64(b.count(adenaID)) {
 				return buy(npc, i, n)
-			}
-		}
-		switch item.ItemID {
-		case weaponScrollID, armorScrollID:
-			if b.count(item.ItemID) == 0 && b.enchantTarget(item.ItemID) != 0 && b.afford(int64(item.SellingPrice), 2) {
-				return buy(npc, i, 1)
 			}
 		}
 	}
@@ -796,7 +782,8 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	browse := b.level >= farShopLevel && now.After(b.nextFarShop)
 	quest := !thirsty && b.ready() && (now.After(b.nextQuest) || b.merit(b.crew.book.items.Get(b.desire.item)) >= worthAll) // 想要的東西錢存夠了，再遠也去買
 	unarmed := b.class == classElf && b.arrows() == 0 && gold >= 200 && b.ownsBow()
-	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || quest || treasure != 0 || unarmed) {
+	stranded := b.wantsAudit(now) && b.count(clanScrollID) == 0 && gold >= 1000 // 城主該回城了，沒有卷軸回不去
+	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || quest || treasure != 0 || unarmed || stranded) {
 		limit = shopFar
 	}
 	best, bestCost, from, urgent := merchant{}, limit, -1, false
@@ -810,7 +797,7 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	}
 	for _, m := range b.crew.book.merchants {
 		i, cost := nearest(reached, m.place)
-		pays := treasure != 0 && buys(m.shop, treasure) || quest && sells(m.shop, b.desire.item) || unarmed && sells(m.shop, arrowID)
+		pays := treasure != 0 && buys(m.shop, treasure) || quest && sells(m.shop, b.desire.item) || unarmed && sells(m.shop, arrowID) || stranded && sells(m.shop, clanScrollID)
 		first := pays && !thirsty // 快沒水時先買水，不然先去賣值錢的東西
 		if i < 0 || cost >= limit || urgent && !first || urgent == first && cost >= bestCost || now.Before(b.noWay[m.place]) || thirsty && !pays && !sells(m.shop, healPotionID) || b.deal(m.shop, 0) == nil {
 			continue

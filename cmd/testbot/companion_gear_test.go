@@ -408,12 +408,13 @@ func TestKnowsGearNamedWithPlus(t *testing.T) {
 	}
 }
 
-// 祝福的強化卷軸沒有商人收購，再窮也自己用掉；詛咒的會讓裝備變差，不能用。
+// 祝福的強化卷軸沒有商人收購，再窮也留到有好裝備時自己用；詛咒的會讓裝備變差，不能用。
 func TestUsesBlessedScrollItself(t *testing.T) {
 	b, _ := squadOf(t)
 	now := time.Now()
+	b.level, b.crew.cfg.goal = 30, 45
 	b.bag = nil
-	b.give(t, 900, 4, 1, " ($9)") // 沒強化過的武器
+	b.give(t, 900, goodWeapon(t, b), 1, " ($9)")
 	b.give(t, 901, 240087, 1, "")
 	if b.enchant(now) != nil {
 		t.Fatal("詛咒的強化卷軸不能用")

@@ -321,6 +321,9 @@ func (b *companion) consult(npc int32, now time.Time) (*packet.Writer, time.Dura
 			fmt.Printf("⚠ %s 請侍從長%s，伺服器沒有回應\n", b.charName, c.name)
 		} else if gold := b.count(adenaID) - b.goldAt; gold != 0 {
 			fmt.Printf("♜ %s %s：身上的錢 %+d\n", b.charName, c.name, gold)
+			if c.action == "withdrawal" && b.keep == sharedKeep {
+				b.levy += gold
+			}
 		} else {
 			fmt.Printf("♜ %s %s：可以\n", b.charName, c.name)
 		}
@@ -380,7 +383,11 @@ func (b *companion) onCastleWindow(opcode byte, r *packet.Reader) {
 		fmt.Printf("♜ %s 把稅率調成 %d%%\n", b.charName, rate)
 		reply(packet.C_OPCODE_TAX, func(w *packet.Writer) { w.WriteC(rate) })
 	case opcode == packet.S_OPCODE_DRAWAL && b.asking("withdrawal"):
-		if money := min(r.ReadD()/2, drawMost); money > 0 {
+		money := r.ReadD()
+		if b.keep != sharedKeep { // 要分給大家的全部領出來
+			money = min(money/2, drawMost)
+		}
+		if money > 0 {
 			reply(packet.C_OPCODE_WITHDRAW, func(w *packet.Writer) { w.WriteD(money) })
 		} else {
 			b.replied = true // 金庫沒有錢
