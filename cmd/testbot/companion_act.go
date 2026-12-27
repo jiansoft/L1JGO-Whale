@@ -466,6 +466,9 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if pkt, wait, ok := b.treat(now); ok {
 		return pkt, wait
 	}
+	if pkt := b.reveal(now); pkt != nil {
+		return pkt, spellPause
+	}
 	if pkt, wait, ok := b.collect(now); ok {
 		return pkt, wait
 	}
@@ -683,7 +686,13 @@ func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration
 		return nil, 0, false
 	}
 	d := b.at.distance(enemy.at)
-	if d <= shootRange && now.After(b.nextSpell) && now.Before(b.targetBy) && b.seesAt(enemy.at) {
+	if enemy.hidden && d <= 1 {
+		if b.lure(b.target, now) {
+			return nil, thinkEvery, true
+		}
+		return nil, 0, false
+	}
+	if !enemy.hidden && d <= shootRange && now.After(b.nextSpell) && now.Before(b.targetBy) && b.seesAt(enemy.at) {
 		if s := b.nuke(b.target, now); s != nil {
 			b.nextSpell = now.Add(max(spellPause, time.Duration(s.ReuseDelay)*time.Millisecond))
 			return castSpell(s.SkillID, b.target, enemy.at), thinkEvery, true
@@ -695,7 +704,7 @@ func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration
 			return pkt, thinkEvery, true
 		}
 	}
-	shoot := b.arrows() > 0 && b.holdsBow() && b.at.steps(enemy.at) <= shootRange && b.seesAt(enemy.at)
+	shoot := !enemy.hidden && b.arrows() > 0 && b.holdsBow() && b.at.steps(enemy.at) <= shootRange && b.seesAt(enemy.at)
 	if (d <= 1 || shoot) && now.Before(b.targetBy) {
 		if now.Before(b.nextAttack) {
 			if pkt, wait, ok := b.backstep(enemy, now); ok {

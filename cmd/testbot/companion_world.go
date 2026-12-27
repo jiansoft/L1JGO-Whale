@@ -35,6 +35,8 @@ type actor struct {
 	foe      *data.NpcTemplate // 怪物的資料，認不出來時是 nil
 	dummy    bool              // 木人
 	poisoned bool              // 中毒
+	hidden   bool              // 怪物躲起來了，打不到
+	buried   bool              // 躲在地下，無所遁形術叫得出來
 
 	foughtBy int32 // 最後打牠的玩家
 	foughtAt time.Time
@@ -143,6 +145,9 @@ type companion struct {
 	rations    map[int]ration // 每組限時地圖今天還剩多久
 	clocked    bool           // 進了這張地圖以後，已經收過剩餘時間
 	healBy     time.Time      // 倒下後在村裡養血，最多養到什麼時候
+	luring     int32          // 正在等哪一隻躲起來的怪物出來
+	lureBy     time.Time
+	nextReveal time.Time
 	nextHome   time.Time
 	nextWarn   time.Time
 	fleeUntil  time.Time
@@ -643,6 +648,8 @@ func (b *companion) seeObject(r *packet.Reader) {
 		a.monster = exp > 0 && master == ""
 		if a.monster {
 			a.foe = b.crew.book.foe(a.name, gfx, b.mapID, a.level)
+			a.buried = status == statusBuried
+			a.hidden = a.buried || rank == flyingHigh // 怪物的這一欄是飛行旗標
 		}
 		if a.monster && a.foe == nil && b.crew.book != nil && b.crew.book.dummyGfx[gfx] {
 			a.monster, a.dummy = false, true
@@ -650,6 +657,7 @@ func (b *companion) seeObject(r *packet.Reader) {
 		if old, ok := b.actors[id]; ok {
 			a.hp, a.foughtBy, a.foughtAt = old.hp, old.foughtBy, old.foughtAt
 		}
+		a = b.conceal(id, a, time.Now())
 		b.actors[id] = a
 	case id >= firstGroundID:
 		b.spot(id, leftover{at: a.at, name: a.name, count: int32(exp)})
