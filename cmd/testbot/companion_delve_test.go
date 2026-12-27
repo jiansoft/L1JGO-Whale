@@ -204,6 +204,17 @@ func TestStrongerOnesGatherForDelving(t *testing.T) {
 	}
 	depth := func(i int) int16 { return camps[i].field.mapID }
 	long := now.Add(-campStay)
+	gludin := func() { // 古魯丁地監四、五樓先坐滿
+		for i, k := range camps {
+			if k.field.mapID == 10 || k.field.mapID == 11 {
+				for n := range k.room {
+					arrive(fmt.Sprintf("古魯丁%d-%d", i, n), 26, i, now)
+				}
+			}
+		}
+		c.lastCount = nil
+	}
+	gludin()
 	arrive("隊員", 18, 0, long)
 	c.follow("隊員", "隊長", now)
 	if got := arrive("隊長", 22, 0, long); depth(got) != 307 || len(c.squads) != 0 {
@@ -237,7 +248,9 @@ func TestStrongerOnesGatherForDelving(t *testing.T) {
 
 	// 在地下升級了，回到村裡才換到更深的地方
 	first := slices.IndexFunc(camps, camp.deep)
-	c.lodgings, c.lastCount = map[string]lodging{"升級": {first, long}}, nil
+	c.lodgings = map[string]lodging{}
+	gludin()
+	c.lodgings["升級"] = lodging{first, long}
 	c.members["升級"], c.posts["升級"] = &companion{}, post{mapID: 307, at: camps[first].field.at, level: 26, hp: 100, when: now, delving: true}
 	c.out("升級", now)
 	if got := c.settle("升級", now); got != first {
@@ -367,7 +380,7 @@ func TestGludinDungeon(t *testing.T) {
 		}
 		return camps[c.settle(name, now)].field.mapID
 	}
-	for level, want := range map[byte]int16{11: 7, 12: 7, 13: 8, 15: 8, 16: 9, 17: 9, 18: 11, 19: 11, 21: 307} {
+	for level, want := range map[byte]int16{11: 7, 12: 7, 13: 8, 15: 8, 16: 9, 17: 9, 18: 9, 19: 9, 21: 307, 24: 11, 28: 11, 29: 308} {
 		if got := settle(fmt.Sprint(level, "級"), level); got != want {
 			t.Errorf("%d 級應該去圖 %d，卻去圖 %d", level, want, got)
 		}

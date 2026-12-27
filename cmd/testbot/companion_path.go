@@ -94,10 +94,16 @@ func (b *companion) unwedge(now time.Time) (pkt *packet.Writer, wait time.Durati
 	if b.crew.maps == nil || b.crew.book == nil || b.crew.maps.GetInfo(b.mapID) == nil {
 		return nil, 0, false
 	}
-	if way := b.wayOut; len(way) > 0 && b.wayAt == (place{b.mapID, b.at}) { // 走到一半，旁邊可能只是一小塊封閉的空地
-		return b.squeeze(way)
+	halfway := len(b.wayOut) > 0 && b.wayAt == (place{b.mapID, b.at}) // 走到一半，旁邊可能只是一小塊封閉的空地
+	boxed := b.boxed(b.at)
+	if !halfway && !boxed {
+		return nil, 0, false
 	}
-	if !b.boxed(b.at) {
+	taken := b.occupied() // 站了人或 NPC 的格子伺服器會擋
+	if halfway && !taken[b.at.step(b.wayOut[0])] {
+		return b.squeeze(b.wayOut)
+	}
+	if !boxed {
 		return nil, 0, false
 	}
 	if scroll := b.townScroll(); scroll != 0 && b.mayEscape() && !now.Before(b.nextHome) {
@@ -118,7 +124,7 @@ func (b *companion) unwedge(now time.Time) (pkt *packet.Writer, wait time.Durati
 		for _, s := range ring {
 			for h := range byte(8) {
 				to := s.at.step(h)
-				if seen[to] || b.crew.book.portals[b.mapID][to] || slices.ContainsFunc(b.crew.book.seams[b.mapID][s.at], func(w *bulwark) bool { return w.parts(s.at, to) }) {
+				if seen[to] || taken[to] || b.crew.book.portals[b.mapID][to] || slices.ContainsFunc(b.crew.book.seams[b.mapID][s.at], func(w *bulwark) bool { return w.parts(s.at, to) }) {
 					continue
 				}
 				seen[to] = true
