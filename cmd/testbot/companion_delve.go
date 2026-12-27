@@ -102,7 +102,7 @@ func (b *companion) complete(packed map[string]post) bool {
 	for _, p := range packed {
 		water += p.water
 	}
-	return b.homeScroll() != 0 && b.count(adenaID) >= delveFare && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= int32(len(packed)+1)*delveWater
+	return b.homeScroll() != 0 && b.count(adenaID) >= delveFare && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= int32(len(packed)+1)*cmp.Or(camps[b.camp].water, delveWater)
 }
 
 // balanced 判斷人數、職業與等級夠不夠去地下：要有人走在前面，也要有人補血。
