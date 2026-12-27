@@ -21,7 +21,8 @@ func TestLedgerSurvivesRestart(t *testing.T) {
 	god.standing = world.ClanRankGuardian
 	tell(now, god)
 	f.see(templeName, 900)
-	f.begin(templeName, 3, now)
+	three := map[string]int32{wolfName: 20, "另一個血盟": 30, "還有一個": 40}
+	f.begin(templeName, three, now)
 	zeus.holds(t, 5000)
 	zeus.levy = 2000
 	god.holds(t, 700)
@@ -65,10 +66,10 @@ func TestLedgerSurvivesRestart(t *testing.T) {
 
 	// 還沒送完又收到稅金，先送完這一輪；太久了才重新分
 	g.see(templeName, 9000)
-	if g.begin(templeName, 3, now.Add(time.Minute)); g.Share != 300 {
+	if g.begin(templeName, three, now.Add(time.Minute)); g.Share != 300 {
 		t.Errorf("這一輪還沒送完，每個還是 300，不是 %d", g.Share)
 	}
-	if g.begin(templeName, 3, now.Add(roundMost+time.Minute)); g.Share != 3000 {
+	if g.begin(templeName, three, now.Add(roundMost+time.Minute)); g.Share != 3000 {
 		t.Errorf("太久了，要重新分，每個 3000，不是 %d", g.Share)
 	}
 }

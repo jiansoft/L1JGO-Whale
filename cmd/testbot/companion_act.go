@@ -472,7 +472,7 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if pkt, wait, ok := b.collect(now); ok {
 		return pkt, wait
 	}
-	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.bank, b.dole, b.sponsor} { // 先存先領，再去買東西
+	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.bank, b.dole, b.sponsor, b.inquire, b.lyra} { // 先存先領，再去買東西
 		if pkt, wait, ok := task(now); ok {
 			return pkt, wait
 		}

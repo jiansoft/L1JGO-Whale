@@ -114,8 +114,10 @@ type stronghold struct {
 	tower     point
 	subs      []point // 要先打倒三座的子塔，只有亞丁城有
 	muster    point   // 旗子外面集合的地方
+	inner     int16   // 城裡面是哪張地圖
 	gates     []*bulwark
-	tough     bool // 只有很強的血盟打得進去
+	posts     [][]point // 守每一道城門時站的地方，和 gates 同樣順序
+	tough     bool      // 只有很強的血盟打得進去
 }
 
 // holds 判斷這個位置是不是在旗子裡面。
@@ -173,7 +175,7 @@ func (h *handbook) fortify(maps *data.MapDataTable) error {
 	}
 	for _, c := range castles.All() {
 		hold := &stronghold{
-			id: c.ID, name: c.Name, mapID: c.WarArea.Map, tower: point{c.Tower.X, c.Tower.Y},
+			id: c.ID, name: c.Name, mapID: c.WarArea.Map, inner: c.InnerMap, tower: point{c.Tower.X, c.Tower.Y},
 			low: point{c.WarArea.X1, c.WarArea.Y1}, high: point{c.WarArea.X2, c.WarArea.Y2},
 		}
 		for _, sub := range c.SubTowers {
@@ -221,6 +223,7 @@ func (h *handbook) breach(hold *stronghold, c *data.CastleConfig, maps *data.Map
 			}
 			trail = append(trail, at)
 		}
+		h.stations(hold, maps, from, way)
 		return hold.muster != point{}
 	}
 	return false
@@ -354,6 +357,7 @@ type battle struct {
 	on      bool
 	owner   string // 城主血盟；空的代表沒有主人
 	ownerAt time.Time
+	next    time.Time // 下次什麼時候開戰；還沒問到時是零值
 }
 
 // campaign 是一個血盟正在打或正在守哪一座城。
@@ -373,10 +377,11 @@ type campaign struct {
 type warroom struct {
 	mu        sync.Mutex
 	battles   map[int32]battle
-	campaigns map[string]campaign            // 血盟 → 目標
-	avoid     map[string]map[int32]time.Time // 血盟 → 城堡 → 這個時間之前不考慮
-	raging    atomic.Bool                    // 有沒有城堡正在攻城
-	turn      atomic.Int64                   // 城門開關過幾次
+	campaigns map[string]campaign              // 血盟 → 目標
+	avoid     map[string]map[int32]time.Time   // 血盟 → 城堡 → 這個時間之前不考慮
+	raging    atomic.Bool                      // 有沒有城堡正在攻城
+	turn      atomic.Int64                     // 城門開關過幾次
+	realms    atomic.Pointer[map[string]realm] // 血盟 → 他們的城堡
 
 	told      []tiding // 上次轉告別人的
 	nextHeard time.Time
@@ -414,11 +419,15 @@ func (w *warroom) change(castle int32, f func(*battle)) (old, now battle) {
 	now = old
 	f(&now)
 	w.battles[castle] = now
-	raging := false
-	for _, b := range w.battles {
-		raging = raging || b.on
+	raging, realms := false, map[string]realm{}
+	for id, s := range w.battles {
+		raging = raging || s.on
+		if s.owner != "" && s.owner != someoneElse {
+			realms[s.owner] = realm{castle: id, on: s.on, next: s.next}
+		}
 	}
 	w.raging.Store(raging)
+	w.realms.Store(&realms)
 	return old, now
 }
 
@@ -623,7 +632,7 @@ func (b *companion) command(now time.Time) {
 	if busy {
 		s := w.battle(c.castle)
 		switch {
-		case !s.on: // 打完了
+		case !s.on && !(c.defend && b.mustering(now)): // 打完了
 			busy = false
 		case s.owner == b.clan:
 			if c.defend {
@@ -659,6 +668,8 @@ func (b *companion) command(now time.Time) {
 	w.assign(b.clan, c)
 	what, words := "去攻打%s城，直接打進去", "去打%s城了 等級夠的都來"
 	switch {
+	case b.mustering(now):
+		what, words = "提早進%s城準備守城", "%s城快開戰了 水帶夠 先進城 開戰後城門就關了"
 	case c.defend:
 		what, words = "去守%s城", "開戰了 大家回來守%s城"
 	case c.muster:
@@ -738,7 +749,7 @@ func (b *companion) pickCastle(troops []string, now time.Time) (best *stronghold
 	for _, h := range b.crew.book.holds {
 		s := battles[h.id]
 		if s.owner == b.clan {
-			return h, b.clan, s.on // 自己的城要守
+			return h, b.clan, s.on || b.mustering(now) // 自己的城要守
 		}
 		if !s.on || h.tough && !strong || now.Before(avoid[h.id]) || s.owner == someoneElse {
 			continue
@@ -849,13 +860,14 @@ type siegework struct {
 	sieging  bool
 	crested  bool // 盟主：這次上線設過盟徽了
 	nextPlan time.Time
-	benched  time.Time          // 這個時間之前不參加（找不到路）
-	troopAt  time.Time          // 什麼時候再確認自己有沒有被點到
-	lord     string             // 自己的盟主
-	rank     int                // 自己是第幾個去打仗的，-1 代表沒有被點到
-	rooted   time.Time          // 站不到自己的位置時，這個時間之前先不動
-	doors    map[int32]*bulwark // 看得到的城門
-	fallen   map[point]bool     // 已經倒下的子塔
+	benched  time.Time // 這個時間之前不參加（找不到路）
+	troopAt  time.Time // 什麼時候再確認自己有沒有被點到
+	lord     string    // 自己的盟主
+	rank     int       // 自己是第幾個去打仗的，-1 代表沒有被點到
+	inquiry
+	rooted time.Time          // 站不到自己的位置時，這個時間之前先不動
+	doors  map[int32]*bulwark // 看得到的城門
+	fallen map[point]bool     // 已經倒下的子塔
 
 	walled     bool // 沒有在攻城，卻被關在城牆裡
 	nextWall   time.Time
@@ -868,7 +880,8 @@ type siegework struct {
 
 // siege 參加自己血盟的攻城；ok 是 false 代表沒有要參加。
 func (b *companion) siege(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if b.walled = b.mode == modeFree && !b.crew.war.raging.Load() && (b.walled || b.immured(now)); b.walled {
+	early := b.mustering(now)
+	if b.walled = b.mode == modeFree && !b.crew.war.raging.Load() && !early && (b.walled || b.immured(now)); b.walled {
 		if len(b.attackers(now)) > 0 {
 			if pkt, wait, ok = b.fight(now); ok {
 				return pkt, wait, true
@@ -876,7 +889,7 @@ func (b *companion) siege(now time.Time) (pkt *packet.Writer, wait time.Duration
 		}
 		return b.demob(now)
 	}
-	if !b.crew.war.raging.Load() && !b.sieging {
+	if !b.crew.war.raging.Load() && !early && !b.sieging {
 		return nil, 0, false
 	}
 	if b.clan == "" || b.crew.book == nil || b.mode != modeFree || b.level < siegeLevel || inValley(b.mapID) || now.Before(b.benched) {
@@ -898,7 +911,7 @@ func (b *companion) siege(now time.Time) (pkt *packet.Writer, wait time.Duration
 		return nil, 0, false
 	}
 	if !b.sieging { // 放下手邊的事
-		b.sieging, b.captain, b.fallen = true, "", map[point]bool{}
+		b.sieging, b.captain, b.fallen, b.refused = true, "", map[point]bool{}, nil
 		b.dropPlans()
 	}
 	inside := hold.holds(b.mapID, b.at)
@@ -908,11 +921,15 @@ func (b *companion) siege(now time.Time) (pkt *packet.Writer, wait time.Duration
 			return pkt, wait, true
 		}
 	}
-	awaited := b.lord == b.charName && c.enemy == "" // 沒有主人的城先搶先贏，大家都在等盟主點皇冠，不要跑去買水
+	awaited := b.lord == b.charName && c.enemy == "" && !c.defend // 沒有主人的城先搶先贏，大家都在等盟主點皇冠，不要跑去買水
 	if !inside && !awaited && b.potions() < b.thirstyBelow() {
 		if pkt, wait, ok = b.shopping(now, shopRange); ok {
 			return pkt, wait, true
 		}
+	}
+	if !inside && c.defend && b.recalls(hold, now) {
+		b.nextVanish = now.Add(lostFor)
+		return useItem(b.find(clanScrollID)), 3 * time.Second, true
 	}
 	if !inside && (b.mapID != hold.mapID || b.at.distance(hold.muster) > musterReach && (c.muster || b.at.distance(hold.tower) > hold.tower.distance(hold.muster))) {
 		return b.deploy(hold, now)
@@ -1033,32 +1050,72 @@ func (b *companion) repel(hold *stronghold, c campaign, now time.Time) (pkt *pac
 	} else if b.reach() > 1 {
 		sight = b.reach()
 	}
-	best, near := int32(0), sight+1
+	var near []int32
 	for id, a := range b.actors {
 		boss := c.defend && a.monster && b.tyrant(a.foe) // 守城時大家一起打塔旁邊的頭目
 		if !a.player && !boss || a.dead || a.player && a.clan == b.clan || !hold.holds(b.mapID, a.at) || !c.defend && (a.clan == "" || a.clan != c.enemy) {
 			continue
 		}
-		if d := b.at.distance(a.at); d < near && b.seesAt(a.at) {
-			best, near = id, d
+		if b.at.distance(a.at) <= sight && b.seesAt(a.at) {
+			near = append(near, id)
 		}
 	}
-	if best == 0 {
-		return nil, 0, false
+	slices.SortFunc(near, func(p, q int32) int {
+		return cmp.Or(cmp.Compare(b.at.distance(b.actors[p].at), b.at.distance(b.actors[q].at)), cmp.Compare(p, q))
+	})
+	for _, id := range near[:min(len(near), repelTries)] {
+		a := b.actors[id]
+		if pkt, wait, ok = b.strikeFrom(id, a, now); ok {
+			return pkt, wait, true
+		}
+		if b.chases(a.at) { // 隔著城門或城牆的不追，不要離開自己的位置
+			return b.pound(id, a, now)
+		}
 	}
-	return b.pound(best, b.actors[best], now)
+	return nil, 0, false
 }
 
-// garrison 守在塔的旁邊。
+// chases 判斷 at 是不是在附近繞幾步就走得到。
+func (b *companion) chases(at point) bool {
+	way := findPathWithin(b.at, at, 1, chasePad, b.opening(at, nil), func(point) int32 { return 0 })
+	return walked(b.at, way).distance(at) <= 1
+}
+
+// garrison 守在城門裡面或塔的旁邊。
 func (b *companion) garrison(hold *stronghold, now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if gate := b.barrier(hold, now); gate != nil { // 攻城時守門人不開門，被關在外面就守在城門口
+	on := b.crew.war.battle(hold.id).on
+	goal, atGate := b.gatePost(hold, on)
+	if !atGate {
+		goal = hold.tower
+	}
+	if gate := b.barred(goal, now); gate != nil {
+		if !on && !slices.Contains(b.refused, gate) { // 還沒開戰，請守門人開門
+			if pkt, wait, ok = b.unlatch(gate, now); ok {
+				return pkt, wait, true
+			}
+		}
+		// 攻城時守門人不開門，被關在外面就守在城門口
 		if pkt, wait, ok = b.approach(gate.at, guardRing-int32(b.number)%3, now); ok {
 			return pkt, wait, true
 		}
 		pkt, wait = b.idle(now)
 		return pkt, wait, true
 	}
+	if atGate {
+		return b.standAt(goal, now)
+	}
 	return b.standBy(hold, now)
+}
+
+// standAt 站到 spot；站不過去時先不動，過幾秒再試。
+func (b *companion) standAt(spot point, now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.at != spot && now.After(b.rooted) {
+		if pkt, wait, ok = b.approach(spot, 0, now); ok {
+			return pkt, wait, true
+		}
+		b.rooted = now.Add(jitter(5 * time.Second))
+	}
+	return nil, thinkEvery, true
 }
 
 // standBy 站到自己的位置上，守塔或等盟主點皇冠。每個人一格，在塔的四個斜角散開；
@@ -1192,6 +1249,17 @@ func (b *companion) npcAt(hold *stronghold, at point, kind int32) (int32, actor)
 
 // pound 用魔法、弓或手上的武器打一個目標；太遠就走過去。
 func (b *companion) pound(id int32, a actor, now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if pkt, wait, ok = b.strikeFrom(id, a, now); ok {
+		return pkt, wait, true
+	}
+	if pkt, wait, ok = b.approach(a.at, 1, now); ok {
+		return pkt, wait, true
+	}
+	return nil, thinkEvery, true // 旁邊站滿了人，等一下
+}
+
+// strikeFrom 站在原地打一個目標；ok 是 false 代表從這裡打不到。
+func (b *companion) strikeFrom(id int32, a actor, now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
 	d := b.at.distance(a.at)
 	if d <= shootRange && now.After(b.nextSpell) && b.seesAt(a.at) {
 		if s := b.nuke(id, now); s != nil {
@@ -1206,10 +1274,7 @@ func (b *companion) pound(id int32, a actor, now time.Time) (pkt *packet.Writer,
 		}
 		return b.strikeAt(id, a.at, shoot), thinkEvery, true
 	}
-	if pkt, wait, ok = b.approach(a.at, 1, now); ok {
-		return pkt, wait, true
-	}
-	return nil, thinkEvery, true // 旁邊站滿了人，等一下
+	return nil, 0, false
 }
 
 // batterGate 打城門。

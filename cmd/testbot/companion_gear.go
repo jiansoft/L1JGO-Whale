@@ -293,7 +293,7 @@ func loadHandbook() (*handbook, error) {
 		if npc.Impl == "L1Dwarf" {
 			book.helpers[vaultKeeper] = append(book.helpers[vaultKeeper], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
 		}
-		if slices.Contains(helperNPCs, s.NpcID) || castleStaff(s.NpcID) || doormen[s.NpcID] {
+		if slices.Contains(helperNPCs, s.NpcID) || s.NpcID == lyraNPC || castleStaff(s.NpcID) || doormen[s.NpcID] {
 			book.helpers[s.NpcID] = append(book.helpers[s.NpcID], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
 		}
 		if npc.Impl == "L1Monster" && npc.Level > 0 {
@@ -712,9 +712,15 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		}
 		return min(savingWater-water, b.canCarry())
 	case itemID == healPotionID && thirsty && !strong, itemID == strongPotionID && thirsty && strong:
-		return min(b.stockUpTo()-water, b.canCarry())
+		full := b.stockUpTo()
+		if strong {
+			full = min(full, stockFull) // 一瓶補得多，不用帶那麼多
+		}
+		return min(full-water, b.canCarry())
 	case itemID == clanScrollID && b.wantsAudit(time.Now()):
 		return missing(1, 1)
+	case itemID == clanScrollID && b.level >= siegeLevel && b.bracing(time.Now()): // 趕回去守城
+		return missing(1, 2)
 	case itemID == homeScrollID && b.squadding() && gold >= 300 && b.count(ivoryHomeID) == 0:
 		return missing(1, 2) // 走散了要靠它回村，而且只要一個人沒有，整隊就得用走的
 	case itemID == homeScrollID && gold >= 3000:

@@ -463,6 +463,9 @@ func (b *companion) aspire(now time.Time) {
 		return
 	}
 	best, savings := 0.0, b.savings()
+	if b.endowed() { // 血盟倉庫裡有金庫的錢可以領
+		savings += int64(b.crew.fund.pot(b.clan) / keepPart)
+	}
 	for _, w := range b.offers(now) {
 		merit, least := b.merit(w.info), worthTravel
 		if enchants(w.info.ItemID) { // 強化好的裝備可以一直加上去，每次只強一點點也值得

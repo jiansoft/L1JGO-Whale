@@ -73,6 +73,7 @@ type companion struct {
 	teller
 	wardrobe
 	siegework
+	totemist
 	mentor    bool                 // 帶別人練功的人，包括護衛
 	warden    bool                 // 護衛：跟著別的隊伍保護他們，不入隊
 	ward      string               // 護衛：現在負責的隊伍的隊長
@@ -465,8 +466,13 @@ func (b *companion) observe(raw []byte) {
 		b.onCastleNotice(code, args)
 		b.hearNotice(code, strings.Join(args[:min(len(args), 1)], ""))
 	case packet.S_OPCODE_HYPERTEXT:
-		if r.ReadD() != b.id {
-			b.onPage(r.ReadS())
+		if npc := r.ReadD(); npc != b.id {
+			page, _ := r.ReadS(), r.ReadH()
+			words := make([]string, min(r.ReadH(), 64))
+			for i := range words {
+				words[i] = r.ReadS()
+			}
+			b.onPage(npc, page, words)
 		}
 	case packet.S_OPCODE_RETRIEVE_LIST:
 		b.onVault(r)

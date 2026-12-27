@@ -123,8 +123,8 @@ func TestLordRunsTheCastle(t *testing.T) {
 	settle()
 	ask("withdrawal")
 	b.observe(window(packet.S_OPCODE_DRAWAL, b.id, func(w *packet.Writer) { w.WriteD(1000) }))
-	if r := b.queued(t); r.ReadD() != b.id || r.ReadD() != 500 {
-		t.Error("從金庫領一半")
+	if r := b.queued(t); r.ReadD() != b.id || r.ReadD() != 1000 {
+		t.Error("從金庫全部領出來")
 	}
 	b.replied = true
 	settle()

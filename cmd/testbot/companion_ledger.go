@@ -25,6 +25,7 @@ type ledger struct {
 	Share  int32                `json:"share"`  // 這一輪每個血盟分多少
 	Left   int32                `json:"left"`   // 還沒有人領走的
 	Begun  time.Time            `json:"begun"`  // 這一輪什麼時候開始
+	Levels map[string]int32     `json:"levels"` // 這一輪要分的血盟，以及盟員的平均等級；等級低的先送
 	Paid   map[string]time.Time `json:"paid"`   // 這一輪已經送過的血盟
 	Pots   map[string]int32     `json:"pots"`   // 血盟 → 倉庫裡有多少金幣，上次有人打開時看到的
 	Purses map[string]int32     `json:"purses"` // 機器人 → 身上帶著多少要存進倉庫或送出去的錢

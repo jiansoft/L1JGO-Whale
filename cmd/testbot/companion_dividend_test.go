@@ -251,7 +251,7 @@ func TestCourierReturnsMoney(t *testing.T) {
 	god.standing = world.ClanRankGuardian
 	tell(now, god)
 	f.see(templeName, 1000)
-	f.begin(templeName, 2, now)
+	f.begin(templeName, map[string]int32{wolfName: 20, "另一個血盟": 10}, now)
 	if !god.takeJob(now) || f.Left != 500 {
 		t.Fatalf("沒有接到工作，剩 %d", f.Left)
 	}
@@ -317,10 +317,10 @@ func TestLordPromotesMembers(t *testing.T) {
 	}
 }
 
-// 狄亞得的稅金全部領出來，其他城還是只領一半。
-func TestDrawsWholeSharedTreasury(t *testing.T) {
+// 攻城開始時金庫會歸零，所以全部領出來。
+func TestDrawsWholeTreasury(t *testing.T) {
 	zeus, _, _, _, now := temple(t)
-	for keep, want := range map[int32]int32{sharedKeep: 1000, 1: 500} {
+	for keep, want := range map[int32]int32{sharedKeep: 1000, 1: 1000} {
 		zeus.steward = steward{keep: keep, auditBy: now.Add(time.Minute), askedAt: now, chore: 3}
 		if chores[zeus.chore].action != "withdrawal" {
 			t.Fatal("第四件事應該是領錢")
