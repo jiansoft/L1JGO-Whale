@@ -75,6 +75,30 @@ const firstInnMap = 16384 // 這個編號以上是旅館房間，要有鑰匙
 
 func openMap(mapID int16) bool { return mapID < firstInnMap && !slices.Contains(noEntry, mapID) }
 
+// guided 是要請傳送師送才到得了的地監：騎士洞穴二到四樓。
+var guided = []int16{26, 27, 28}
+
+// sealed 是四周都不能站的門：入口在山壁或城堡裡，外面的人走不進去。
+func (c *crew) sealed(g gate) bool {
+	if c.maps == nil || c.book == nil || !g.stepped() {
+		return false
+	}
+	c.sealOnce.Do(func() {
+		c.seals = map[place]bool{}
+		for _, g := range c.book.gates {
+			open := !g.stepped()
+			for h := byte(0); h < 8 && !open; h++ {
+				next := g.at.step(h)
+				open = c.maps.IsPassablePoint(g.mapID, next.x, next.y)
+			}
+			if !open {
+				c.seals[place{g.mapID, g.at}] = true
+			}
+		}
+	})
+	return c.seals[place{g.mapID, g.at}]
+}
+
 // addPortals 登記踩上去就會被送走的格子。
 func (h *handbook) addPortals(entries []data.PortalEntry) {
 	h.portals = map[int16]map[point]bool{}
@@ -288,7 +312,7 @@ func (b *companion) tripTo(to place, reach int32, why string, now time.Time) (jo
 		purse /= fareShare
 	}
 	if b.delving && b.captain == "" { // 帶隊去地下時走大家都付得起的路
-		purse = min(purse, delveFare)
+		purse = min(purse, int64(camps[b.camp].toll()))
 	}
 	reached := b.explore(farthest, purse, now)
 	i, cost := nearest(reached, to)

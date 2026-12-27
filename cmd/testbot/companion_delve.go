@@ -38,6 +38,9 @@ func (c camp) covers(mapID int16, at point) bool {
 	return c.deep() && mapID == c.field.mapID
 }
 
+// toll 是去那裡一趟，身上至少要有多少錢。
+func (c camp) toll() int32 { return cmp.Or(c.fare, delveFare) }
+
 // hunts 判斷 at 是不是自己這一隊現在該練功的地方。
 func (b *companion) hunts(mapID int16, at point, reach int32) bool {
 	if b.delving {
@@ -89,7 +92,7 @@ func (b *companion) sortie(band map[string]post, now time.Time) {
 func (b *companion) packed(band map[string]post) map[string]post {
 	here := map[string]post{}
 	for who, p := range band {
-		if p.mapID == b.mapID && b.at.distance(p.at) <= townNear && camps[b.camp].keeps(p.level) && camps[b.camp].suits(p) && p.scroll && p.stock[adenaID] >= delveFare && p.hp >= 50 {
+		if p.mapID == b.mapID && b.at.distance(p.at) <= townNear && camps[b.camp].keeps(p.level) && camps[b.camp].suits(p) && p.scroll && p.stock[adenaID] >= camps[b.camp].toll() && p.hp >= 50 {
 			here[who] = p
 		}
 	}
@@ -102,7 +105,7 @@ func (b *companion) complete(packed map[string]post) bool {
 	for _, p := range packed {
 		water += p.water
 	}
-	return b.homeScroll() != 0 && b.count(adenaID) >= delveFare && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= int32(len(packed)+1)*cmp.Or(camps[b.camp].water, delveWater)
+	return b.homeScroll() != 0 && b.count(adenaID) >= camps[b.camp].toll() && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= int32(len(packed)+1)*cmp.Or(camps[b.camp].water, delveWater)
 }
 
 // balanced 判斷人數、職業與等級夠不夠去地下：要有人走在前面，也要有人補血。
@@ -177,7 +180,12 @@ var pitOrder = func() []int {
 	return pits
 }()
 
-// pit 替等級夠的人挑一個地下的基地，越深越好；不用換或沒有位子時是 -1。
+const (
+	pitClimb = 4 // 已經有地下的基地時，要難幾級以上的地方才換
+	tollPart = 4 // 傳送費最多佔身上幾分之一的錢，留著買水
+)
+
+// pit 替等級夠的人挑一個地下的基地，先去最空的，到處都有人；一樣空時去越深的。不用換或沒有位子時是 -1。
 // 他多半帶著等級低的人，或跟著他們，整隊去不了，所以自己離隊去和差不多強的人集合。呼叫端要持有 mu。
 func (c *crew) pit(name string, me post, now time.Time) int {
 	home, had := c.lodgings[name]
@@ -190,20 +198,28 @@ func (c *crew) pit(name string, me post, now time.Time) int {
 	if had && camps[home.camp].deep() && !camps[home.camp].within(me.mapID, me.at, townNear) { // 回到村裡再換
 		return -1
 	}
+	lowest := byte(0)
+	if had && camps[home.camp].deep() && camps[home.camp].takes(me.level) && camps[home.camp].suits(me) {
+		lowest = camps[home.camp].from + pitClimb
+	}
 	lodged := c.count(now).lodged
-	for _, i := range pitOrder {
-		k := camps[i]
-		if !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) {
-			continue
-		}
-		if had && home.camp == i {
+	full := func(i int) float64 {
+		if camps[i].prime {
 			return -1
 		}
-		if lodged[i] < k.room {
-			return i
+		return float64(lodged[i]) / float64(camps[i].room)
+	}
+	best := -1
+	for _, i := range pitOrder {
+		k := camps[i]
+		if k.from < lowest || !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) || lodged[i] >= k.room || k.fare > 0 && me.stock[adenaID] < k.fare*tollPart {
+			continue
+		}
+		if best < 0 || full(i) < full(best) {
+			best = i
 		}
 	}
-	return -1
+	return best
 }
 
 // dawdled 判斷 name 這一隊在地下的基地待了很久都湊不齊；是的話一陣子內不再排他去。呼叫端要持有 mu。

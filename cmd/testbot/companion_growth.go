@@ -84,7 +84,7 @@ func (b *companion) homesick() bool {
 
 // suitable 判斷現在適不適合搭這一道門。
 func (b *companion) suitable(g gate) bool {
-	if b.closed(g.toMap, time.Now()) {
+	if b.closed(g.toMap, time.Now()) || b.crew.sealed(g) {
 		return false
 	}
 	if g.toMap == valleyCave && g.mapID == beginnerMap {

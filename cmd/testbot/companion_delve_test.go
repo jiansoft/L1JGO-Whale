@@ -192,7 +192,7 @@ func TestDelveEndsWhenVillageIsOutOfReach(t *testing.T) {
 	}
 }
 
-// 等級夠的人離開等級低的隊伍，去地下的基地集合；越強的去越深的地方，位子滿了就去淺一點的。
+// 等級夠的人離開等級低的隊伍，去地下的基地集合：先去經驗最多的，再來是最空的；滿了的不去，練強了回到村裡才換。
 func TestStrongerOnesGatherForDelving(t *testing.T) {
 	now := time.Now()
 	c := &crew{members: map[string]*companion{}, posts: map[string]post{}, lodgings: map[string]lodging{}}
@@ -204,67 +204,54 @@ func TestStrongerOnesGatherForDelving(t *testing.T) {
 	}
 	depth := func(i int) int16 { return camps[i].field.mapID }
 	long := now.Add(-campStay)
-	gludin := func() { // 古魯丁地監四、五樓先坐滿
-		for i, k := range camps {
-			if k.field.mapID == 10 || k.field.mapID == 11 {
-				for n := range k.room {
-					arrive(fmt.Sprintf("古魯丁%d-%d", i, n), 26, i, now)
-				}
-			}
-		}
-		c.lastCount = nil
-	}
-	gludin()
 	arrive("隊員", 18, 0, long)
 	c.follow("隊員", "隊長", now)
-	if got := arrive("隊長", 22, 0, long); depth(got) != 307 || len(c.squads) != 0 {
+	if got := arrive("隊長", 22, 0, long); !camps[got].deep() || !camps[got].takes(22) || len(c.squads) != 0 {
 		t.Errorf("22 級的去了第 %d 個基地，還有 %d 個隊員跟著", got, len(c.squads))
 	}
 	if got := arrive("剛到", 22, 0, now); depth(got) != 0 {
 		t.Error("剛決定住哪裡，不該又搬家")
 	}
-	if got := arrive("更強", 26, 0, long); depth(got) != 308 {
-		t.Errorf("26 級的去了第 %d 個基地", got)
-	}
+	best := slices.IndexFunc(camps, func(k camp) bool { return k.field.mapID == 309 })
+	arrive("先來的", 32, best, now) // 別的地方比較空，還是先去經驗最多的
+	c.lastCount = nil
 	if got := arrive("最強", 32, 0, long); depth(got) != 309 {
 		t.Errorf("32 級的去了第 %d 個基地", got)
 	}
-	second := slices.IndexFunc(camps, func(k camp) bool { return k.field.mapID == 308 })
-	for i := range camps[second].room {
-		arrive(fmt.Sprintf("路人%d", i), 26, second, now)
+	for i := range camps[best].room {
+		arrive(fmt.Sprintf("高手%d", i), 32, best, now)
 	}
 	c.lastCount = nil // 上面直接改了住處，重新統計
-	valley := arrive("晚到", 26, 0, long)
-	if camps[valley].title != "龍之谷" {
-		t.Errorf("二樓滿了，26 級的卻去第 %d 個基地", valley)
-	}
-	for i := range camps[valley].room {
-		arrive(fmt.Sprintf("旅人%d", i), 26, valley, now)
-	}
-	c.lastCount = nil
-	if got := arrive("更晚到", 26, 0, long); depth(got) != 307 {
-		t.Errorf("龍之谷也滿了，26 級的卻去第 %d 個基地", got)
+	first := arrive("甲", 32, 0, long)
+	second := arrive("乙", 32, 0, long)
+	if !camps[first].deep() || depth(first) == 309 || first == second {
+		t.Errorf("三樓滿了，要分散到別的地方，卻是第 %d、%d 個基地", first, second)
 	}
 
-	// 在地下升級了，回到村裡才換到更深的地方
-	first := slices.IndexFunc(camps, camp.deep)
-	c.lodgings = map[string]lodging{}
-	gludin()
-	c.lodgings["升級"] = lodging{first, long}
-	c.members["升級"], c.posts["升級"] = &companion{}, post{mapID: 307, at: camps[first].field.at, level: 26, hp: 100, when: now, delving: true}
+	// 在地下升級了，回到村裡才換到更難的地方；差不多難的不換
+	easy := slices.IndexFunc(camps, camp.deep)
+	c.lodgings = map[string]lodging{"升級": {easy, long}}
+	c.members["升級"], c.posts["升級"] = &companion{}, post{mapID: 307, at: camps[easy].field.at, level: 26, hp: 100, when: now, delving: true}
 	c.out("升級", now)
-	if got := c.settle("升級", now); got != first {
+	c.lastCount = nil
+	if got := c.settle("升級", now); got != easy {
 		t.Errorf("還在地下就換到第 %d 個基地", got)
 	}
 	c.lastCount = nil
 	c.posts["升級"] = post{mapID: rally.mapID, at: rally.at, level: 26, hp: 100, when: now}
-	if got := c.settle("升級", now); depth(got) != 308 {
-		t.Errorf("回到村裡，應該換到二樓，卻是第 %d 個基地", got)
+	if got := c.settle("升級", now); camps[got].from < camps[easy].from+pitClimb {
+		t.Errorf("回到村裡，應該換到更難的地方，卻是第 %d 個基地", got)
+	}
+	c.lodgings["升級"], c.lastCount = lodging{easy, long}, nil
+	c.posts["升級"] = post{mapID: rally.mapID, at: rally.at, level: 21, hp: 100, when: now}
+	c.out("升級", now)
+	if got := c.settle("升級", now); got != easy {
+		t.Errorf("還適合原本的地方，不用換到第 %d 個基地", got)
 	}
 
 	// 一直湊不齊的人先去別的地方練功，一陣子內不再排他來
 	c.sorties = nil
-	if got := arrive("湊不齊", 22, first, long.Add(-time.Second)); depth(got) != 0 {
+	if got := arrive("湊不齊", 22, easy, long.Add(-time.Second)); depth(got) != 0 {
 		t.Errorf("等了半小時都沒有出發，還留在第 %d 個基地", got)
 	}
 	now = now.Add(campStay)
@@ -421,9 +408,10 @@ func TestGludinDungeon(t *testing.T) {
 		}
 		return camps[c.settle(name, now)].field.mapID
 	}
-	for level, want := range map[byte]int16{11: 7, 12: 7, 13: 8, 14: 4, 15: 4, 16: 9, 17: 9, 18: 9, 19: 9, 21: 307, 24: 11, 28: 11, 29: 308} {
-		if got := settle(fmt.Sprint(level, "級"), level); got != want {
-			t.Errorf("%d 級應該去圖 %d，卻去圖 %d", level, want, got)
+	for _, level := range []byte{11, 13, 15, 17, 19, 21, 24, 28} {
+		field := settle(fmt.Sprint(level, "級"), level)
+		if i := slices.IndexFunc(camps, func(k camp) bool { return k.field.mapID == field && k.takes(level) }); field == 0 || i < 0 {
+			t.Errorf("%d 級去了圖 %d，不適合他", level, field)
 		}
 	}
 	if got := settle("11級", 17); got == 7 {
