@@ -120,6 +120,9 @@ func (b *companion) convoy(people, all int, now time.Time) bool {
 // thinned 判斷出征的隊伍是不是剩太少人，該一起回去了。people 是還在一起的人，包括自己。
 func (b *companion) thinned(people int) bool { return b.delving && people < delveStay }
 
+// afield 判斷是不是出征在外，還沒回到村裡。
+func (b *companion) afield() bool { return b.delving && !b.atBase(townNear) }
+
 // marooned 判斷是不是一個人留在地下：隊伍散了，先用卷軸回村裡，不要一個人走出去。
 func (b *companion) marooned() bool {
 	return b.squadding() && !b.delving && slices.ContainsFunc(camps, func(c camp) bool { return c.deep() && c.field.mapID == b.mapID })

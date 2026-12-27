@@ -259,3 +259,17 @@ func TestDelveSeats(t *testing.T) {
 		t.Error("隊伍已經在地下，不該一個人走過去")
 	}
 }
+
+// 出征在外不去買賣或辦事：隊長一走，後面的人就散了，剛到的整隊又得回村。
+func TestDelversRunNoErrandsUntilTheyReturn(t *testing.T) {
+	team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
+	captain := team[0]
+	captain.mapID, captain.at = 4, point{32640, 33203} // 去地下的路上，離集合的村莊很遠
+	captain.lose(901)                                  // 沒有水，一定會想去買
+	for _, delving := range []bool{true, false} {
+		captain.delving, captain.nextShop, captain.nextHome, captain.nextGift = delving, time.Time{}, time.Time{}, now.Add(time.Hour)
+		if _, _, busy := captain.errands(now); busy == delving {
+			t.Errorf("出征：%v，去辦事：%v", delving, busy)
+		}
+	}
+}

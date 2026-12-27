@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"time"
 
@@ -782,6 +783,9 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 		b.rallyBy, b.nextRally, b.ralliedAt = now.Add(rallyFor), now.Add(rallyEvery), time.Time{}
 		if restock {
 			b.nextRally = now.Add(2 * rallyEvery)
+		}
+		if b.delving {
+			fmt.Printf("⛏ %s「%s」帶隊回村：在一起的 %d 個人（隊員共 %d 個），水 %d\n", now.Format(time.TimeOnly), b.charName, coming+1, len(band), water)
 		}
 	}
 	if now.Before(b.rallyBy) {

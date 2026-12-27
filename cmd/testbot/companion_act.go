@@ -460,36 +460,10 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if pkt, wait, ok := b.treat(now); ok {
 		return pkt, wait
 	}
-	if pkt, wait, ok := b.welfare(b.errandReach(now), now); ok {
-		return pkt, wait
-	}
-	if pkt, wait, ok := b.reunite(now); ok {
-		return pkt, wait
-	}
-	if pkt := b.donate(now); pkt != nil {
-		return pkt, thinkEvery
-	}
 	if pkt, wait, ok := b.collect(now); ok {
 		return pkt, wait
 	}
-	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.bank, b.dole, b.sponsor, b.inquire, b.lyra} { // 先存先領，再去買東西
-		if pkt, wait, ok := task(now); ok {
-			return pkt, wait
-		}
-	}
-	if pkt := b.resupply(now); pkt != nil {
-		return pkt, 2 * time.Second
-	}
-	if pkt, wait, ok := b.shopping(now, shopRange); ok {
-		return pkt, wait
-	}
-	if pkt, wait, ok := b.goPledge(now); ok {
-		return pkt, wait
-	}
-	if pkt, wait, ok := b.visitRoyal(now); ok {
-		return pkt, wait
-	}
-	if pkt, wait, ok := b.host(now); ok {
+	if pkt, wait, ok := b.errands(now); ok {
 		return pkt, wait
 	}
 	if b.resting(now) {
@@ -559,6 +533,39 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 		b.activity = activityRest
 	}
 	return b.idle(now)
+}
+
+// errands 去村裡辦事：領東西、存錢、補給、買賣、入盟。出征時一個人離開會讓整隊散掉，等大家一起回村再辦。
+func (b *companion) errands(now time.Time) (*packet.Writer, time.Duration, bool) {
+	if b.afield() {
+		return nil, 0, false
+	}
+	if pkt, wait, ok := b.welfare(b.errandReach(now), now); ok {
+		return pkt, wait, true
+	}
+	if pkt, wait, ok := b.reunite(now); ok {
+		return pkt, wait, true
+	}
+	if pkt := b.donate(now); pkt != nil {
+		return pkt, thinkEvery, true
+	}
+	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.bank, b.dole, b.sponsor, b.inquire, b.lyra} { // 先存先領，再去買東西
+		if pkt, wait, ok := task(now); ok {
+			return pkt, wait, true
+		}
+	}
+	if pkt := b.resupply(now); pkt != nil {
+		return pkt, 2 * time.Second, true
+	}
+	if pkt, wait, ok := b.shopping(now, shopRange); ok {
+		return pkt, wait, true
+	}
+	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.goPledge, b.visitRoyal, b.host} {
+		if pkt, wait, ok := task(now); ok {
+			return pkt, wait, true
+		}
+	}
+	return nil, 0, false
 }
 
 // errandReach 是為了領東西願意走幾格：自由活動時可以去別的村莊，在主人附近或正要去找他時不繞遠路。
