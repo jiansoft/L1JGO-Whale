@@ -22,7 +22,7 @@ func TestSellsTotemsToLyra(t *testing.T) {
 	if !ok {
 		t.Fatal("地圖 4 上應該有萊拉")
 	}
-	b.at, b.nextLyra = camps[15].at, time.Time{}
+	b.at, b.nextLyra = camps[14].at, time.Time{}
 	if _, _, ok := b.lyra(now); !ok || b.trip.why != whyLyra {
 		t.Fatalf("在燃柳村要去找萊拉，正在 %q", b.trip.why)
 	}

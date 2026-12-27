@@ -210,7 +210,7 @@ func TestMentorsSpreadOverGoodGrounds(t *testing.T) {
 		c.members[name], c.posts[name], c.mentors[name] = mentor, c.posts[mentor.charName], true
 		home := c.settle(name, now)
 		went[home]++
-		if c.settle(name, now.Add(time.Hour)) != home {
+		if c.settle(name, now.Add(delveTry/2)) != home {
 			t.Error("決定了就不要再搬，隊員才找得到他")
 		}
 	}
@@ -218,6 +218,81 @@ func TestMentorsSpreadOverGoodGrounds(t *testing.T) {
 		if went[i] != k.tutors {
 			t.Errorf("第 %d 個基地去了 %d 個人帶隊，適合 %d 個：%v", i, went[i], k.tutors, went)
 		}
+	}
+	for name := range c.mentors {
+		if home := c.settle(name, now.Add(delveTry*2)); camps[home].deep() || camps[home].tutors == 0 {
+			t.Errorf("一直湊不到人去地下，應該改去別的地方帶，不是第 %d 個基地", home)
+		}
+	}
+}
+
+// 帶隊去地下三樓：只收夠強的人，在村裡湊齊了才走；出發以後不回村接人，隊員落後一張地圖也不離隊。
+func TestMentorLeadsTeamUnderground(t *testing.T) {
+	team, now := delvers(t, classElf, classWizard, classDarkElf)
+	mentor, c := team[0], team[0].crew
+	third := slices.IndexFunc(camps, func(k camp) bool { return k.field.mapID == 309 })
+	if third < 0 {
+		t.Fatal("沒有要帶隊去的地下基地")
+	}
+	mentor.mentor, mentor.level, mentor.hp, mentor.maxHP = true, 50, eliteLife, eliteLife
+	c.mentors, c.clans, c.squads, c.bands = map[string]bool{mentor.charName: true}, map[string]string{}, nil, nil
+	c.lodgings = map[string]lodging{mentor.charName: {third, now}}
+	for _, b := range team[1:] {
+		b.level, c.clans[b.charName] = 31, "蒼狼聯盟"
+	}
+	c.idled = map[string]time.Time{}
+	team[3].level = 24
+	for _, b := range team {
+		b.camp = third
+	}
+	reports(team, now)
+	for _, b := range team[1:] {
+		if captain, _ := c.enlist(b.charName, now); (captain == mentor.charName) != (b.level >= 30) {
+			t.Errorf("%d 級的隊長是 %q", b.level, captain)
+		}
+	}
+	if pkt, _, ok := mentor.seekPupils(now); !ok || pkt != nil && mentor.trip.why != "" {
+		t.Error("人還沒湊齊，應該在村裡等，不要去搶附近的怪物")
+	}
+	team[3].level = 31
+	reports(team, now)
+	c.enlist(team[3].charName, now)
+	if mentor.regroup(now); !mentor.delving {
+		t.Fatal("四個人都準備好了，應該出發")
+	}
+	if _, _, ok := mentor.seekPupils(now.Add(time.Hour)); ok {
+		t.Error("已經出發了，不要回村接人")
+	}
+	mentor.at = camps[8].at // 先傳送到風木，隊員還沒跟過來
+	mentor.report(now)
+	if _, _, ok := mentor.commute(now); ok {
+		t.Error("在等隊員傳送過來，不要又趕回基地")
+	}
+	mentor.give(t, 950, adenaID, 1_000_000, " (1000000)")
+	trip, ok := mentor.tripTo(camps[third].field, squadBand, whyHunt, now)
+	if !ok || len(trip.legs) == 0 {
+		t.Fatal("前提是從風木走得到")
+	}
+	mentor.noWay = map[place]time.Time{{4, trip.legs[0].at}: now.Add(time.Hour)} // 入口暫時擠不過去
+	trip, _ = mentor.tripTo(camps[third].field, squadBand, whyHunt, now)
+	total := int32(0)
+	for _, g := range trip.legs {
+		total += g.price
+	}
+	if total > delveFare {
+		t.Errorf("繞別的路傳送要花 %d 元，隊員付不起", total)
+	}
+	mentor.noWay = nil
+	pupil := team[1]
+	if pupil.march(now); pupil.trip.why != whySquad || !pupil.delving {
+		t.Errorf("隊長帶大家去地下了，應該跟上去，不是在村裡等他來接：%q", pupil.trip.why)
+	}
+	mentor.mapID, mentor.at = 307, point{32761, 32822}
+	mentor.report(now)
+	late := now.Add(pupilTravel + time.Minute)
+	reports(team, late)
+	if captain, _ := c.enlist(team[1].charName, late); captain != mentor.charName {
+		t.Errorf("還在路上就離隊了，隊長變成 %q", captain)
 	}
 }
 

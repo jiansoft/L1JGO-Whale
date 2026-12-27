@@ -13,7 +13,7 @@ import (
 // reachableFrom 判斷城門都照現在的樣子時，從 from 走不走得到 to。
 func (b *companion) reachableFrom(mapID int16, from, to point) bool {
 	b.mapID, b.at = mapID, from
-	way := findPathWithin(from, to, 1, surveyPad, b.opening(to, nil), func(point) int32 { return 0 })
+	way := findPathWithin(from, to, 1, surveyPad, b.opening(to, nil), noToll)
 	return walked(from, way).distance(to) <= 1
 }
 

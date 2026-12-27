@@ -28,6 +28,7 @@ const (
 	strongPotionID = 40011 // 強力治癒藥水
 	hastePotionID  = 40013
 	bravePotionID  = 40014
+	lifeFruitID    = 49158 // 生命之樹果實：龍騎士與幻術師的勇敢藥水
 	homeScrollID   = 40079
 	arrowID        = 40743
 
@@ -331,8 +332,8 @@ func loadHandbook() (*handbook, error) {
 	for _, d := range travel.Teleports {
 		town := (d.MapID == 0 || d.MapID == 4) && !strings.Contains(d.Action, "elvenforest") && book.village(d.MapID, point{d.X, d.Y}, villageRange)
 		town = town || camps[islandCamp].within(d.MapID, point{d.X, d.Y}, villageRange) // 藥水商人在村外
-		if !town && d.MapID != valleyCave && d.MapID != silveriaMap && d.MapID != cavernMap {
-			continue // 只去說話之島與大陸上有補給的村莊、新手村的地監、幻術師的村莊與大洞穴；妖精森林只讓妖精住
+		if !town && d.MapID != valleyCave && d.MapID != silveriaMap && d.MapID != silentMap && d.MapID != cavernMap {
+			continue // 只去說話之島與大陸上有補給的村莊、新手村的地監、幻術師與黑暗妖精的村莊、大洞穴；妖精森林只讓妖精住
 		}
 		for _, g := range stands[d.NpcID] {
 			g.action, g.to, g.toMap, g.price = d.Action, point{d.X, d.Y}, d.MapID, d.Price
@@ -494,7 +495,7 @@ func classesOf(info *data.ItemInfo) [7]bool {
 // usable 判斷職業與等級能不能用這件裝備。受詛咒的裝備脫不下來，不穿。
 func usable(info *data.ItemInfo, class int, level byte) bool {
 	const cursed = 2
-	if info.Category == data.CategoryEtcItem || info.Bless == cursed ||
+	if info.Category == data.CategoryEtcItem || info.Bless == cursed || forbidden(info) ||
 		(info.MinLevel > 0 && int(level) < info.MinLevel) || (info.MaxLevel > 0 && int(level) > info.MaxLevel) {
 		return false
 	}
@@ -731,8 +732,12 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return missing(1, 2+gold/2500) // 走路和攻擊都快三成，換到的比花掉的多
 	case itemID == hastePotionID && gold >= 12000:
 		return missing(1, 3)
-	case itemID == bravePotionID && gold >= 30000 && b.class == classKnight:
-		return missing(1, 2)
+	case (itemID == bravePotionID || itemID == lifeFruitID) && b.desire.item != 0 && sells(shop, b.desire.item): // 先買存了很久的錢要買的東西
+		return 0
+	case itemID == bravePotionID && gold >= 10000 && b.class == classKnight: // 五分鐘八百元，打怪與走路都快三成
+		return missing(2, min(2+gold/5000, bravesMost))
+	case itemID == lifeFruitID && gold >= 5000 && (b.class == classDragonKnight || b.class == classIllusionist): // 八分鐘五百元
+		return missing(2, min(2+gold/2500, bravesMost))
 	case itemID == arrowID && b.class == classElf && b.arrows() < 100 && gold >= 2000:
 		return arrowsMost // 十支才一元，也很輕；射完了又得跑一趟
 	case itemID == arrowID && b.class == classElf && b.arrows() < 100:
@@ -832,6 +837,7 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 
 const (
 	silveriaMap = 1000 // 希培莉亞，幻術師的村莊
+	silentMap   = 304  // 沉默洞穴，黑暗妖精的村莊；鋼爪只有那裡賣得便宜
 )
 
 // bargain 是這家店買得起的裝備裡，最好的一件比現在好多少。

@@ -94,19 +94,16 @@ func (b *companion) present(name string, p post) (id, count int32) {
 	if short := min(p.room, stockFull)*bottleGold - p.stock[adenaID]; gold >= wealthy && short >= poorBelow && p.water < 2*stockLow {
 		return b.find(adenaID), min(short, almsGold, gold/3) // 在野外就先給：大家都有錢買水，隊長才會判斷回村划算
 	}
+	if it, ok := b.heirloom(&p); ok {
+		return it.id, it.count
+	}
 	spare := b.hastes() - keepHaste
 	for _, it := range b.bag {
 		if it.info == nil || it.equipped || it.gift {
 			continue
 		}
-		if it.info.ItemID == p.asks && b.gain(it.info, it.enchant) <= 0 {
-			return it.id, 1 // 自己用不到，他穿了比較好
-		}
 		if e := tonic(it); e != nil && e.Type == "haste" && it.info.Tradeable && spare > 0 && p.hastes == 0 {
 			return it.id, min(it.count, spare, keepHaste) // 隊伍要一起走，最好每個人都有得喝
-		}
-		if p.stock[it.kind()] == 0 && it.info.Tradeable && b.serves(it, p.class, p.level, p.spells) && !b.serves(it, b.class, b.level, b.spells) {
-			return it.id, max(it.count, 1)
 		}
 	}
 	return 0, 0
@@ -244,8 +241,8 @@ func (b *companion) collect(now time.Time) (*packet.Writer, time.Duration, bool)
 	if !now.Before(mine.until) || mine.mapID != b.mapID || b.at.distance(mine.at) > hearRange {
 		return nil, 0, false
 	}
-	for id, at := range b.litter {
-		if at.distance(mine.at) <= 1 && now.After(b.skip[id]) && b.crew.mayPick(id, b.charName, now) {
+	for id, l := range b.litter {
+		if l.at.distance(mine.at) <= 1 && now.After(b.skip[id]) && b.crew.mayPick(id, b.charName, now) {
 			return b.pickUp(id, now)
 		}
 	}

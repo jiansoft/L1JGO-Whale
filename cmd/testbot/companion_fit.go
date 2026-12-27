@@ -36,6 +36,7 @@ const (
 	shunFor      = time.Hour
 	offersEvery  = 10 * time.Minute // 隔多久重新看一次哪些店去得了
 	fareBasis    = 2000             // 錢還不多時，照存到這麼多錢來算付得起哪些傳送
+	fareMost     = 700              // 為了買貴的東西，最多搭多少錢的傳送；買得起的時候身上的錢一定夠付
 	covetEvery   = 10 * time.Second
 	guessIncome  = 60.0 // 還沒有紀錄時，當成每分鐘賺多少錢
 	guessMinutes = 10.0
@@ -459,7 +460,7 @@ func (b *companion) income(now time.Time) float64 {
 func (b *companion) aspire(now time.Time) {
 	income := b.income(now)
 	b.desire = ambition{}
-	if b.crew.book == nil || b.mentor || !b.growing() || !b.grown() || b.founding() {
+	if b.crew.book == nil || b.mentor && !b.rearming() || !b.growing() || !b.grown() || b.founding() {
 		return
 	}
 	best, savings := 0.0, b.savings()
@@ -488,9 +489,26 @@ func (b *companion) offers(now time.Time) []ware {
 		return b.offered
 	}
 	b.nextOffers = now.Add(offersEvery)
-	purse := int64(max(b.count(adenaID), fareBasis)) / fareShare
+	prices := b.tagged(max(b.count(adenaID), fareBasis)/fareShare, now)
+	for item, price := range b.tagged(fareMost, now) { // 很貴的東西等錢存夠了，傳送費就不算什麼
+		if near, known := prices[item]; withTax(price) >= fareMost*fareShare && (!known || price < near) {
+			prices[item] = price
+		}
+	}
+	b.offered = nil
+	for _, w := range b.crew.book.wares {
+		if p, sold := prices[w.info.ItemID]; sold {
+			w.price = p
+			b.offered = append(b.offered, w)
+		}
+	}
+	return b.offered
+}
+
+// tagged 是每次傳送最多花 fare 元時，去得了的店裡每樣東西的最低價。
+func (b *companion) tagged(fare int32, now time.Time) map[int32]int32 {
 	reached := b.crew.book.survey(place{b.mapID, b.at}, shopFar, func(g gate) bool {
-		return int64(g.price) <= purse && now.After(b.noWay[place{g.mapID, g.at}]) && (g.toMap == silveriaMap || b.suitable(g))
+		return g.price <= fare && now.After(b.noWay[place{g.mapID, g.at}]) && (g.toMap == silveriaMap || g.toMap == silentMap || b.suitable(g))
 	})
 	prices := map[int32]int32{}
 	for _, m := range b.crew.book.merchants {
@@ -504,14 +522,7 @@ func (b *companion) offers(now time.Time) []ware {
 			}
 		}
 	}
-	b.offered = nil
-	for _, w := range b.crew.book.wares {
-		if p, sold := prices[w.info.ItemID]; sold {
-			w.price = p
-			b.offered = append(b.offered, w)
-		}
-	}
-	return b.offered
+	return prices
 }
 
 // ready 判斷存的錢夠不夠買想要的東西。
@@ -554,9 +565,9 @@ func (b *companion) soldAt(mapID int16) bool {
 	})
 }
 
-// ---------- 隊友互相讓裝備 ----------
+// ---------- 隊友與盟友互相讓裝備 ----------
 
-// covet 找出隊友用不到、自己換上去進步最多的裝備；讓給自己比賣給商店有用。
+// covet 找出隊友與附近盟友用不到、自己換上去進步最多的裝備；讓給自己比賣給商店有用。
 func (b *companion) covet(now time.Time) int32 {
 	if b.crew.book == nil || b.mentor || !b.squadding() {
 		return 0
@@ -566,8 +577,8 @@ func (b *companion) covet(now time.Time) int32 {
 	}
 	b.nextCovet, b.coveted = now.Add(covetEvery), 0
 	most := 0
-	for _, p := range b.squad(squadStray) {
-		for _, id := range p.spares {
+	consider := func(spares []int32) {
+		for _, id := range spares {
 			info := b.crew.book.items.Get(id)
 			if info == nil || !info.Tradeable || b.owns(info) {
 				continue
@@ -576,6 +587,12 @@ func (b *companion) covet(now time.Time) int32 {
 				most, b.coveted = g, id
 			}
 		}
+	}
+	for _, p := range b.squad(squadStray) {
+		consider(p.spares)
+	}
+	for _, p := range b.kin(kinNear) {
+		consider(p.spares)
 	}
 	return b.coveted
 }

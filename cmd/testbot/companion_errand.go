@@ -20,6 +20,9 @@ const (
 	mostAsks  = 3
 	pickFor   = 30 * time.Second
 	pickNear  = 2
+	pickTold  = 2 * time.Second // 說要撿以後，多久內不見的算是自己撿到的
+
+	mostPickups = 1000 // 記著這麼多誰要撿什麼時，清掉過期的
 )
 
 // errand 是主人要的東西。
@@ -281,8 +284,8 @@ func (b *companion) tidy(now time.Time) (*packet.Writer, time.Duration, bool) {
 		return nil, 0, false
 	}
 	best, bestGap := int32(0), int32(hearRange)
-	for id, at := range b.litter {
-		if gap := b.at.distance(at); gap < bestGap && now.After(b.skip[id]) && b.crew.mayPick(id, b.charName, now) {
+	for id, l := range b.litter {
+		if gap := b.at.distance(l.at); gap < bestGap && now.After(b.skip[id]) && b.crew.mayPick(id, b.charName, now) {
 			best, bestGap = id, gap
 		}
 	}
@@ -295,12 +298,16 @@ func (b *companion) tidy(now time.Time) (*packet.Writer, time.Duration, bool) {
 
 // pickUp 走過去撿起地上的一樣東西。
 func (b *companion) pickUp(id int32, now time.Time) (*packet.Writer, time.Duration, bool) {
-	at := b.litter[id]
-	b.crew.reserve(id, b.charName, now)
+	at := b.litter[id].at
+	b.crew.keepFor(id, b.charName, now.Add(pickFor))
 	if pkt, wait, ok := b.walk(at, pickNear); ok {
 		return pkt, wait, true
 	}
 	b.skip[id] = now.Add(time.Minute) // 撿不起來的不要一直試
+	if b.at.distance(at) > pickNear { // 走不過去
+		return nil, 0, false
+	}
+	b.grabbed, b.grabbedAt = id, now
 	w := packet.NewWriterWithOpcode(packet.C_OPCODE_GET)
 	w.WriteH(uint16(at.x))
 	w.WriteH(uint16(at.y))
@@ -321,13 +328,4 @@ func (c *crew) mayPick(id int32, name string, now time.Time) bool {
 	defer c.mu.Unlock()
 	p, ok := c.pickups[id]
 	return !ok || p.by == name || now.After(p.until)
-}
-
-func (c *crew) reserve(id int32, name string, now time.Time) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.pickups == nil {
-		c.pickups = map[int32]pickup{}
-	}
-	c.pickups[id] = pickup{name, now.Add(pickFor)}
 }

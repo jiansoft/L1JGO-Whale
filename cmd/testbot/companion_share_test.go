@@ -24,7 +24,7 @@ func TestRichShareWithPoorTeammate(t *testing.T) {
 	// 錢出現在隊長腳邊：給誰的就誰撿
 	const pile = firstGroundID + 1
 	for _, b := range []*companion{captain, archer} {
-		b.litter = map[int32]point{pile: captain.at}
+		b.litter = map[int32]leftover{pile: {at: captain.at}}
 	}
 	if _, _, ok := captain.collect(now); ok {
 		t.Error("自己丟的不該自己撿回來")
@@ -163,7 +163,7 @@ func TestSeveralPeopleChipIn(t *testing.T) {
 		t.Fatal("還沒有人給過")
 	}
 	const pile = firstGroundID + 1
-	captain.litter = map[int32]point{pile: archer.at}
+	captain.litter = map[int32]leftover{pile: {at: archer.at}}
 	if _, _, ok := captain.collect(now); !ok {
 		t.Fatal("應該去撿")
 	}

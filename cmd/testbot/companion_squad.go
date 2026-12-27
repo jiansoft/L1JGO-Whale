@@ -556,7 +556,7 @@ func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration
 		}
 		return b.regroup(now)
 	}
-	if p.mentor && (p.mapID != b.mapID || b.at.distance(p.at) > squadStray) {
+	if p.mentor && !p.delving && (p.mapID != b.mapID || b.at.distance(p.at) > squadStray) { // 帶大家去地下時要跟上去，不是等他來接
 		return b.awaitMentor(now)
 	}
 	b.keepPace(p)
@@ -819,7 +819,7 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 				}
 			}
 			b.rallyBy = time.Time{} // 走不過去，就在這裡繼續
-			if b.mapID == b.base().mapID {
+			if b.mapID == b.base().mapID && !camps[b.camp].covers(b.mapID, b.at) {
 				b.delving = false // 已經離開地下了，不算出征，不然每次都覺得人太少，一直想回去
 			}
 		}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"time"
@@ -23,15 +24,24 @@ const (
 	convoyWait = 75 * time.Second // 過了傳送點，最多等落後的人多久
 	delveSteps = 500              // 從村裡走回地下大約要走幾步
 	delveTry   = 20 * time.Minute // 這麼久都湊不齊，就先去別的基地
+	fieldReach = 290              // 練功的地方和村莊在同一張地圖時，離入口幾格內都算
 )
 
 // deep 判斷這是不是「在村裡集合、到別的地方練功」的基地。
 func (c camp) deep() bool { return c.field.mapID != 0 }
 
+// covers 判斷 at 是不是在出征的地方裡面；和村莊在同一張地圖時，離村莊比較近的不算。
+func (c camp) covers(mapID int16, at point) bool {
+	if c.field.mapID == c.mapID {
+		return c.field.within(mapID, at, fieldReach) && c.field.at.distance(at) < c.at.distance(at)
+	}
+	return c.deep() && mapID == c.field.mapID
+}
+
 // hunts 判斷 at 是不是自己這一隊現在該練功的地方。
 func (b *companion) hunts(mapID int16, at point, reach int32) bool {
 	if b.delving {
-		return mapID == camps[b.camp].field.mapID
+		return camps[b.camp].covers(mapID, at)
 	}
 	return b.base().within(mapID, at, reach)
 }
@@ -71,7 +81,7 @@ func (b *companion) sortie(band map[string]post, now time.Time) {
 			}
 		}
 		b.delving, b.trip, b.crossedAt = true, journey{}, now
-		fmt.Printf("⛏ %s「%s」帶 %d 人去%s\n", now.Format(time.TimeOnly), b.charName, len(band), b.crew.book.mapNames[home.field.mapID])
+		fmt.Printf("⛏ %s「%s」帶 %d 人去%s\n", now.Format(time.TimeOnly), b.charName, len(band), cmp.Or(home.title, b.crew.book.mapNames[home.field.mapID]))
 	}
 }
 
@@ -109,7 +119,11 @@ func (b *companion) balanced(band map[string]post) bool {
 			mender = mender || mends(p.class)
 		}
 	}
-	return people >= delveLeast && front && mender
+	least := delveLeast
+	if !b.mentor {
+		least = max(least, home.least)
+	}
+	return people >= least && front && mender
 }
 
 // convoy 判斷隊長是不是該等：剛過傳送點，後面的人還沒到。people 是到了的人，包括自己。
@@ -124,8 +138,11 @@ func (b *companion) thinned(people int) bool { return b.delving && people < delv
 func (b *companion) afield() bool { return b.delving && !b.atBase(townNear) }
 
 // marooned 判斷是不是一個人留在地下：隊伍散了，先用卷軸回村裡，不要一個人走出去。
+// 地面上的出征地點有別人路過，只看自己是不是去那裡的。
 func (b *companion) marooned() bool {
-	return b.squadding() && !b.delving && slices.ContainsFunc(camps, func(c camp) bool { return c.deep() && c.field.mapID == b.mapID })
+	return b.squadding() && !b.delving && slices.ContainsFunc(camps, func(c camp) bool {
+		return c.covers(b.mapID, b.at) && (c.field.mapID != c.mapID || c.place == b.base() && camps[b.camp].field == c.field)
+	})
 }
 
 // keepPace 讓隊員記得現在是不是在出征；隊長換人時，接手的人才知道要去哪裡。
@@ -137,7 +154,7 @@ func (b *companion) keepPace(captain post) { b.delving = captain.delving && capt
 func (c *crew) missed(name, captain string) bool {
 	me, lead := c.posts[name], c.posts[captain]
 	home := camps[lead.camp]
-	return lead.delving && home.deep() && lead.mapID == home.field.mapID && home.within(me.mapID, me.at, townNear)
+	return lead.delving && home.covers(lead.mapID, lead.at) && home.within(me.mapID, me.at, townNear)
 }
 
 // out 記下 name 正在出征。呼叫端要持有 mu。
