@@ -51,9 +51,9 @@ var camps = []camp{
 	{place: place{4, point{32610, 32762}}, from: 16, to: 20, room: 30, field: place{9, point{32801, 32755}}, least: 5},                  // 三樓：6～22 級，平均 14 級
 	{place: place{4, point{32610, 32762}}, from: 18, to: 23, room: 30, field: place{10, point{32763, 32774}}, least: 5},                 // 四樓：6～24 級，平均 16 級
 	{place: place{4, point{32610, 32762}}, from: 18, to: 23, room: 30, field: place{11, point{32728, 32724}}, least: 5},                 // 五樓：和四樓差不多
-	{place: place{4, point{33430, 32818}}, from: strongFrom, room: 130},                                                                 // 奇岩、歐瑞、威頓的強者：裝備還不夠好的，在大洞穴走得到的地方只有這裡的十分之一打得動
+	{place: place{4, point{33430, 32818}}, from: strongFrom, room: 80},                                                                  // 奇岩、歐瑞、威頓的強者，位子照實測的經驗分：奇岩再多人就會搶走一般人的怪物。裝備還不夠好的，在大洞穴走得到的地方只有這裡的十分之一打得動
 	{place: place{4, point{34055, 32285}}, from: strongFrom, room: 90},
-	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 70},
+	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 120},
 }
 
 // 很強的人練功的地方。裝備夠好時去大洞穴，留在大陸只會搶走別人的怪物；打不動那裡的怪物時才留在大陸，見 weakCamps。

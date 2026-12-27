@@ -98,6 +98,13 @@ func TestKeepsToOneExit(t *testing.T) {
 	b.noWay = map[place]time.Time{}
 	b.at, b.exit = point{32571, 32676}, exit{}
 	first = leg(now)
+	b.learnDeath(now)
+	if other := leg(now.Add(time.Minute)); other == first {
+		t.Error("在路上倒下了，要改走另一個出口")
+	}
+	b.noWay = map[place]time.Time{}
+	b.at, b.exit = point{32571, 32676}, exit{}
+	first = leg(now)
 	b.at = point{32535, 32778}
 	if other := leg(now.Add(exitFor + time.Second)); other == first {
 		t.Error("太久沒走到，要重新選")
