@@ -147,6 +147,8 @@ func (b *companion) thirstyBelow() int32 {
 		return siegeLow
 	case b.remote():
 		return cavernLow
+	case b.squadding() && !b.delving && camps[b.camp].water > 0: // 要走很久才到，出發前先買夠
+		return camps[b.camp].water
 	case b.growing() && b.level >= leaveLevel:
 		return stockLow
 	}

@@ -20,6 +20,7 @@ type camp struct {
 	field  place  // 練功的地方不在村莊附近時，是那裡的入口。在村裡湊齊一隊才去，見 companion_delve.go
 	title  string // 那裡叫什麼；空白時用地圖的名稱
 	least  int    // 沒有高手帶時，至少幾個人才去；0 代表照 delveLeast
+	water  int32  // 平均每人要帶幾瓶水才出發；0 代表照 delveWater
 	harsh  bool   // 怪物打得很痛，血少的法師來不及喝水就倒下了
 	tutors int    // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
 }
@@ -49,8 +50,8 @@ var camps = []camp{
 	{place: place{4, point{32610, 32762}}, from: 11, to: 15, room: 24, field: place{7, point{32811, 32724}}},                            // 古魯丁地監一樓：6～16 級的骷髏，八成會主動打人；從古魯丁村走進去，離村莊一百七十步。裡面的經驗只有同等級在地面的一半，所以每一樓只放幾隊人
 	{place: place{4, point{32610, 32762}}, from: 13, to: 17, room: 24, field: place{8, point{32751, 32798}}},                            // 二樓：6～22 級
 	{place: place{4, point{32610, 32762}}, from: 16, to: 20, room: 30, field: place{9, point{32801, 32755}}, least: 5},                  // 三樓：6～22 級，平均 14 級
-	{place: place{4, point{32610, 32762}}, from: 24, to: 28, room: 30, field: place{10, point{32763, 32774}}, least: 5},                 // 四樓：6～24 級，平均 16 級；18～23 級的隊伍走到三樓就散了，所以派強一點的去，經驗比地下洞穴少
-	{place: place{4, point{32610, 32762}}, from: 24, to: 28, room: 30, field: place{11, point{32728, 32724}}, least: 5},                 // 五樓：和四樓差不多
+	{place: place{4, point{32610, 32762}}, from: 24, to: 28, room: 30, field: place{10, point{32763, 32774}}, least: 5, water: 40},      // 四樓：6～24 級，平均 16 級；18～23 級的隊伍走到三樓就散了，所以派強一點的去，經驗比地下洞穴少
+	{place: place{4, point{32610, 32762}}, from: 24, to: 28, room: 30, field: place{11, point{32728, 32724}}, least: 5, water: 40},      // 五樓：和四樓差不多
 	{place: place{4, point{33430, 32818}}, from: strongFrom, room: 80},                                                                  // 奇岩、歐瑞、威頓的強者，位子照實測的經驗分：奇岩再多人就會搶走一般人的怪物。裝備還不夠好的，在大洞穴走得到的地方只有這裡的十分之一打得動
 	{place: place{4, point{34055, 32285}}, from: strongFrom, room: 90},
 	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 120},
