@@ -30,7 +30,7 @@ const (
 	loadNoHit   = 197  // 伺服器在這個負重以上不讓人攻擊
 	titleLevel  = 40   // 這一級以上可以替自己設稱號
 	arrowsMost  = 1000 // 太重時最多留幾支箭
-	hastesMost  = 50   // 太重時最多留幾瓶自我加速藥水
+	hastesMost  = 20   // 太重時最多留幾瓶自我加速藥水
 	sundryMost  = 10   // 太重時，其他的藥水與卷軸每種最多留幾個
 
 	worthSelling = 300 // 太重時，用不到的東西加起來賣得到這麼多錢才特地跑一趟
