@@ -363,6 +363,9 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		return nil, thinkEvery, true
 	}
 	goal := b.whereis(who, next.at)
+	if pause := now.Sub(b.strode); b.delving && pause > strideGap { // 出征路上打怪、等人的時間不算，不然走到三樓就逾時，把前面的入口當成走不到
+		b.trip.by = b.trip.by.Add(min(pause, queueFor))
+	}
 	if now.Before(b.trip.by) && !b.stuck(now) && b.trip.wasted <= mostWasted {
 		switch {
 		case len(b.trip.legs) == 0:

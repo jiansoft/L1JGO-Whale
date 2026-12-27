@@ -76,17 +76,18 @@ type post struct {
 	fast   bool            // 正在加速
 
 	mode    mode
-	leading bool // 正在替主人帶路
-	partied bool // 已經有隊伍
-	hunting int  // 正要去哪一區練功（handbook.spots 的位置），沒有時是 -1
-	squad   bool // 可以編隊
-	follows bool // 正要去找隊長，不是在忙別的
-	alone   bool // target 是自己挑的，不用別人幫忙
-	calls   bool // target 要大家一起打
-	rushing bool // 正在趕去很遠的地方
-	seeking bool // 隊長：正在附近找怪
-	camp    int  // 哪一個基地（camps 的位置）
-	delving bool // 正和隊伍去地下練功
+	leading bool  // 正在替主人帶路
+	partied bool  // 已經有隊伍
+	hunting int   // 正要去哪一區練功（handbook.spots 的位置），沒有時是 -1
+	squad   bool  // 可以編隊
+	follows bool  // 正要去找隊長，不是在忙別的
+	alone   bool  // target 是自己挑的，不用別人幫忙
+	calls   bool  // target 要大家一起打
+	rushing bool  // 正在趕去很遠的地方
+	seeking bool  // 隊長：正在附近找怪
+	camp    int   // 哪一個基地（camps 的位置）
+	delving bool  // 正和隊伍去地下練功
+	spent   []int // 今天時間不夠、不能再去的限時地圖組別
 	when    time.Time
 
 	grown    bool    // 不靠隱藏之谷了，會用到基地
@@ -117,7 +118,7 @@ func (b *companion) report(now time.Time) {
 	}
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.walled && !b.auditing()
 	p.mentor, p.stuck = b.warden || b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
-	p.elite, p.weak = b.elite(), b.weakCamps(now)
+	p.elite, p.weak, p.spent = b.elite(), b.weakCamps(now), b.spent(now)
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
 	if b.hosting && b.clan != "" {
 		p.desk = cmp.Or(b.desk, b.camp+1)

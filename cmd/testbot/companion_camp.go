@@ -129,9 +129,9 @@ func (c *crew) crowding() crush {
 // takes 判斷這個等級適不適合這裡。
 func (c camp) takes(level byte) bool { return level >= c.from && (c.to == 0 || level <= c.to) }
 
-// suits 判斷 p 的職業與裝備能不能在這裡練功。
+// suits 判斷 p 的職業與裝備能不能在這裡練功，今天還有沒有時間。
 func (c camp) suits(p post) bool {
-	return (!c.harsh || p.class != classWizard) && !slices.Contains(p.weak, c.place)
+	return (!c.harsh || p.class != classWizard) && !slices.Contains(p.weak, c.place) && !slices.Contains(p.spent, timedMaps[c.field.mapID])
 }
 
 const (

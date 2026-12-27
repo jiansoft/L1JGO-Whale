@@ -84,6 +84,9 @@ func (b *companion) homesick() bool {
 
 // suitable 判斷現在適不適合搭這一道門。
 func (b *companion) suitable(g gate) bool {
+	if b.closed(g.toMap, time.Now()) {
+		return false
+	}
 	if g.toMap == valleyCave && g.mapID == beginnerMap {
 		return b.nestling() && b.level >= caveLevel && b.potions() >= cavePotions && b.count(valleyScrollID) >= caveScrolls
 	}
