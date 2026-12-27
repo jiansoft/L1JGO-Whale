@@ -46,13 +46,13 @@ jobs:
       - name: 逐套件涵蓋率（每個套件至少 95%）
         run: bash tools/check_coverage.sh 95
 
-  # 併發檢查最花時間，用 matrix 把 handler、system 與其他套件拆開平行跑。
+  # 併發檢查最花時間，用 matrix 把 handler、system、testbot 與其他套件拆開平行跑；testbot 的測試最多，再分成三份。
   race:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        group: [handler, system, other]
+        group: [handler, system, testbot-0, testbot-1, testbot-2, other]
     services:
       postgres:
         image: postgres:16
@@ -83,8 +83,20 @@ jobs:
             system)
               go test -race -count=1 -timeout 20m ./internal/system
               ;;
+            testbot-*)
+              # 照名單輪流分，每一項都會剛好在其中一份跑到
+              set -eo pipefail
+              part="${{ matrix.group }}"; part="${part#testbot-}"
+              go test -race -c -o /tmp/testbot.test ./cmd/testbot
+              cd cmd/testbot
+              /tmp/testbot.test -test.list '^(Test|Example|Fuzz)' > /tmp/tests.txt
+              mine=$(awk -v p="$part" 'NR % 3 == p' /tmp/tests.txt | paste -sd'|')
+              [ -n "$mine" ]
+              echo "共 $(wc -l < /tmp/tests.txt) 項，這一份 $(awk -v p="$part" 'NR % 3 == p' /tmp/tests.txt | wc -l) 項"
+              /tmp/testbot.test -test.count=1 -test.timeout 20m -test.run "^($mine)$"
+              ;;
             other)
-              pkgs=$(go list ./... | grep -vE '/internal/(handler|system)$')
+              pkgs=$(go list ./... | grep -vE '/(internal/(handler|system)|cmd/testbot)$')
               go test -race -count=1 -timeout 20m $pkgs
               ;;
           esac
