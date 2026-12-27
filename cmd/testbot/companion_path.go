@@ -50,7 +50,7 @@ func (b *companion) walk(goal point, reach int32) (pkt *packet.Writer, wait time
 	threats := b.threats(now)
 	switch {
 	case !b.path.leads(b.at, goal, reach):
-		b.path = path{goal: goal, reach: reach, steps: b.route(goal, reach, taken, avoiding(threats), now)}
+		b.path = path{goal: goal, reach: reach, steps: b.route(goal, reach, taken, b.tolls(threats), now)}
 	case taken[b.at.step(b.path.steps[0])], len(threats) > 0 && now.After(b.path.check):
 		b.detour(taken, threats, now)
 	}
@@ -62,9 +62,14 @@ func (b *companion) walk(goal point, reach int32) (pkt *packet.Writer, wait time
 	}
 	heading := b.path.steps[0]
 	if next := b.at.step(heading); taken[next] && next != goal { // 窄路上站了人，等他走開
-		return nil, thinkEvery, true
+		aside, ok := b.sidestep(heading, taken)
+		if !ok {
+			return nil, thinkEvery, true
+		}
+		heading, b.path.steps = aside, nil // 走一步以後重新找路
+	} else {
+		b.path.steps = b.path.steps[1:]
 	}
-	b.path.steps = b.path.steps[1:]
 	b.at, b.heading = b.at.step(heading), heading
 	b.path.at = b.at
 	w := packet.NewWriterWithOpcode(packet.C_OPCODE_MOVE)
@@ -76,13 +81,13 @@ func (b *companion) walk(goal point, reach int32) (pkt *packet.Writer, wait time
 
 // trek 是走到 goal 旁邊實際要幾步；ok 是 false 代表走不到。
 func (b *companion) trek(goal point) (steps int, ok bool) {
-	way := findPath(b.at, goal, 1, b.opening(goal, nil), func(point) int32 { return 0 })
+	way := findPath(b.at, goal, 1, b.opening(goal, nil), noToll)
 	return len(way), walked(b.at, way).distance(goal) <= 1
 }
 
 // detour 重新算接下來的一小段，接回原本的路線；接不回去就整條重算。
 func (b *companion) detour(taken map[point]bool, threats []point, now time.Time) {
-	open, extra := b.opening(b.path.goal, taken), avoiding(threats)
+	open, extra := b.opening(b.path.goal, taken), b.tolls(threats)
 	at := b.at
 	for i, h := range b.path.steps {
 		at = at.step(h)
@@ -101,7 +106,7 @@ func (b *companion) detour(taken map[point]bool, threats []point, now time.Time)
 
 // route 找出走到 goal 的整條路。中間隔著很長的牆時，附近這一塊裡找不到路；
 // 趕路時會把範圍放大再找一次，追怪物時不繞那麼遠。
-func (b *companion) route(goal point, reach int32, taken map[point]bool, extra func(at point) int32, now time.Time) []byte {
+func (b *companion) route(goal point, reach int32, taken map[point]bool, extra toll, now time.Time) []byte {
 	open := b.opening(goal, taken)
 	steps := findPath(b.at, goal, reach, open, extra)
 	if b.trip.why != "" && b.trip.bound == goal && len(taken) > 0 && b.at.distance(goal) > crowdFar {
@@ -113,7 +118,13 @@ func (b *companion) route(goal point, reach int32, taken map[point]bool, extra f
 			}
 		}
 	}
-	if b.trip.why == "" || b.trip.bound != goal || now.Before(b.nextChart) || walked(b.at, steps).distance(goal) <= reach || !b.crew.lands.joined(b.crew.maps, b.mapID, b.at, goal) {
+	if b.trip.why == "" || b.trip.bound != goal || walked(b.at, steps).distance(goal) <= reach {
+		return steps
+	}
+	if old := b.path; old.at == b.at && old.goal == goal && len(old.steps) > 0 && walked(b.at, old.steps).distance(goal) <= reach { // 本來就在繞遠路，只是前面站了人：等他走開，不要又走回牆邊
+		return old.steps
+	}
+	if now.Before(b.nextChart) || !b.crew.lands.joined(b.crew.maps, b.mapID, b.at, goal) {
 		return steps
 	}
 	b.nextChart = now.Add(chartEvery)
@@ -161,8 +172,8 @@ func (b *companion) threats(now time.Time) []point {
 	return append(spots, b.crew.dangersNear(b.mapID, b.at, b.level, now)...)
 }
 
-func avoiding(threats []point) func(point) int32 {
-	return func(at point) int32 {
+func avoiding(threats []point) toll {
+	return func(at point, _ byte) int32 {
 		if slices.ContainsFunc(threats, func(t point) bool { return t.distance(at) <= threatNear }) {
 			return threatCost
 		}
@@ -201,12 +212,12 @@ func (b *companion) opening(goal point, taken map[point]bool) func(point, byte) 
 
 // findPath 用 A* 找出從 from 走到 goal 的 reach 格以內的路線，回傳每一步的方向。
 // 走不到時回傳到最近處的路線；已經到了或無法更靠近時是空的。
-func findPath(from, goal point, reach int32, open func(from point, heading byte) bool, extra func(at point) int32) []byte {
+func findPath(from, goal point, reach int32, open func(from point, heading byte) bool, extra toll) []byte {
 	return findPathWithin(from, goal, reach, min(max(from.distance(goal)/2, padMin), padMax), open, extra)
 }
 
 // findPathWithin 和 findPath 一樣，但由呼叫端決定長方形要往外幾格。
-func findPathWithin(from, goal point, reach, pad int32, open func(from point, heading byte) bool, extra func(at point) int32) []byte {
+func findPathWithin(from, goal point, reach, pad int32, open func(from point, heading byte) bool, extra toll) []byte {
 	if from.distance(goal) <= reach {
 		return nil
 	}
@@ -248,7 +259,7 @@ search:
 				if next.x < low.x || next.y < low.y || next.x >= low.x+w || next.y >= low.y+h || !open(n.at, heading) {
 					continue
 				}
-				cost := n.cost + stepCost + int32(heading%2) + extra(next)
+				cost := n.cost + stepCost + int32(heading%2) + extra(next, heading)
 				if old := costs[cell(next)]; old != 0 && old <= cost {
 					continue
 				}

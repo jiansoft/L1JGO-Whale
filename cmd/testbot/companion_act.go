@@ -112,7 +112,7 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		return pkt, thinkEvery
 	}
 	b.nextOrder(now)
-	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.aid, b.stepAside, b.recruit, b.deliver, b.tidy, b.resupplying, b.school} {
+	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.aid, b.stepAside, b.recruit, b.deliver, b.tidy, b.scavenge, b.passDown, b.resupplying, b.school} {
 		if pkt, wait, ok := task(now); ok {
 			return pkt, wait
 		}
@@ -180,6 +180,9 @@ func (b *companion) takeCare(now time.Time) *packet.Writer {
 		return nil
 	}
 	if pkt := b.unpack(now); pkt != nil { // 打到一半水喝完了也要馬上開
+		return pkt
+	}
+	if pkt := b.renounce(now); pkt != nil {
 		return pkt
 	}
 	if now.Before(b.nextGrowth) || b.target != 0 && !b.outOfArrows() {

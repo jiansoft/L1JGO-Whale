@@ -227,7 +227,7 @@ func (b *companion) latched(goal point) (gate *bulwark, ok bool) {
 	seams, portals := b.crew.book.seams[b.mapID], b.crew.book.portals[b.mapID]
 	way := findPath(b.at, goal, 1, func(at point, heading byte) bool {
 		return !portals[at.step(heading)] && b.crew.maps.IsPassableIgnoreOccupant(b.mapID, at.x, at.y, int(heading))
-	}, func(point) int32 { return 0 })
+	}, noToll)
 	if walked(b.at, way).distance(goal) > 1 {
 		return nil, false
 	}

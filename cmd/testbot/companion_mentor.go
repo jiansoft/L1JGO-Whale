@@ -83,7 +83,7 @@ func (c *crew) mentored(name string) bool {
 func (c *crew) adrift(name string, now time.Time) bool {
 	m, p := c.squads[name], c.posts[name]
 	lead := c.posts[m.captain]
-	if !lead.mentor {
+	if !lead.mentor || lead.delving { // 已經去地下的，和一般的隊伍一樣看，見 missed
 		return false
 	}
 	if !c.serving(m.captain) && (p.mapID != lead.mapID || p.at.distance(lead.at) > squadStray) { // 他還沒到基地，不要在村裡空等
@@ -105,16 +105,20 @@ func (c *crew) mentorFor(name string, able func(string) bool, size func(string) 
 	if !c.learns(name, me) || me.broke || me.mapID != rally.mapID {
 		return ""
 	}
-	best, most, fits := "", -1, false
+	best, most, fits, depth := "", -1, false, byte(0)
 	for who := range c.mentors {
 		home, lodged := c.lodgings[who]
 		n := size(who)
 		if !lodged || !c.posts[who].mentor || !able(who) || n >= mentorMost || !c.serving(who) {
 			continue
 		}
-		suits := camps[home.camp].takes(me.level)
-		if best == "" || cmp.Or(compareBool(suits, fits), cmp.Compare(n, most), cmp.Compare(best, who)) > 0 {
-			best, most, fits = who, n, suits
+		k := camps[home.camp]
+		suits := k.takes(me.level)
+		if k.deep() && !suits {
+			continue
+		}
+		if best == "" || cmp.Or(compareBool(suits, fits), cmp.Compare(k.from, depth), cmp.Compare(n, most), cmp.Compare(best, who)) > 0 { // 都適合時去怪物最強的地方，那裡最沒有人搶
+			best, most, fits, depth = who, n, suits, k.from
 		}
 	}
 	return best
@@ -122,7 +126,9 @@ func (c *crew) mentorFor(name string, able func(string) bool, size func(string) 
 
 // assign 決定帶隊的人去哪個基地：照每個地方適合幾個人帶平均分散，才不會互相搶怪。呼叫端要持有 mu。
 func (c *crew) assign(name string, now time.Time) int {
-	if home, had := c.lodgings[name]; had {
+	home, had := c.lodgings[name]
+	idle := had && camps[home.camp].deep() && !c.posts[name].delving && c.dawdled(name, home, now)
+	if had && !idle {
 		return home.camp
 	}
 	staff := make([]int, len(camps))
@@ -133,6 +139,9 @@ func (c *crew) assign(name string, now time.Time) int {
 	}
 	best := 0
 	for i, k := range camps {
+		if idle && k.deep() { // 湊不到人去地下，改去別的地方帶
+			continue
+		}
 		if k.tutors*(staff[best]+1) > camps[best].tutors*(staff[i]+1) {
 			best = i
 		}
@@ -155,8 +164,9 @@ func (c *crew) stranded(name string, now time.Time) int {
 }
 
 // commute 讓落單的帶隊者直接趕回基地，不停下來打路上的怪物，牠們打在他身上不痛。ok 是 false 代表不用趕。
+// 帶隊去地下時也不用：先傳送過去的時候旁邊沒有人，趕回去就會在兩個村莊之間來回。
 func (b *companion) commute(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if !b.mentor || b.warden || !b.squadding() || b.crew.book == nil || b.hp*2 < b.maxHP || b.trip.why != whyFetch && b.atBase(squadReach) || len(b.squad(squadStray)) > 0 {
+	if !b.mentor || b.warden || !b.squadding() || b.crew.book == nil || b.delving || b.hp*2 < b.maxHP || b.trip.why != whyFetch && b.atBase(squadReach) || len(b.squad(squadStray)) > 0 {
 		return nil, 0, false
 	}
 	if b.trip.why != whyFetch {
@@ -189,8 +199,12 @@ func (b *companion) townward(now time.Time) *packet.Writer {
 
 // seekPupils 讓帶隊的人回村裡接人；ok 是 false 代表不用。
 func (b *companion) seekPupils(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if !b.mentor || b.warden || !b.squadding() || b.crew.book == nil {
+	if !b.mentor || b.warden || !b.squadding() || b.crew.book == nil || b.delving {
 		return nil, 0, false
+	}
+	if camps[b.camp].deep() && b.atBase(townNear) { // 等人湊齊了一起去地下，不要去搶村莊附近的怪物
+		pkt, wait = b.idle(now)
+		return pkt, wait, true
 	}
 	if b.trip.why == whyFetch {
 		return b.travel(now)
@@ -200,7 +214,7 @@ func (b *companion) seekPupils(now time.Time) (pkt *packet.Writer, wait time.Dur
 	}
 	b.nextFetch = now.Add(fetchEvery)
 	near := len(b.squad(squadStray))
-	if b.crew.stranded(b.charName, now) == 0 || near >= mentorFew && now.Before(b.fetched.Add(mentorRound)) {
+	if !camps[b.camp].deep() && b.crew.stranded(b.charName, now) == 0 || near >= mentorFew && now.Before(b.fetched.Add(mentorRound)) {
 		return nil, 0, false
 	}
 	b.fetched = now

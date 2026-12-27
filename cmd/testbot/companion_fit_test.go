@@ -35,6 +35,30 @@ func mage(t *testing.T, level byte) *companion {
 
 func (b *companion) gainOf(id int32) int { return b.gain(b.crew.book.items.Get(id), 0) }
 
+// 鋼爪只有沉默洞穴賣得便宜：錢還不多時也要知道去得了，不然會去存別家貴三倍的，一直存不到。
+func TestDarkElfSavesForAffordableClaw(t *testing.T) {
+	const novice, claw, cheap = 156, 161, 40000 // 象牙塔鋼爪、大馬士革 鋼爪
+	b := trainee(t, classDarkElf, 22)
+	b.onTerrain(t)
+	b.str, b.dex, b.con, b.ac = 18, 14, 12, -7
+	b.give(t, 900, novice, 1, " ($9)")
+	b.give(t, 950, adenaID, 1000, " (1000)") // 還付不起去那裡的車資
+	now := time.Now()
+	i := slices.IndexFunc(b.offers(now), func(w ware) bool { return w.info.ItemID == claw })
+	if i < 0 || b.offered[i].price != cheap {
+		t.Fatalf("應該知道哪裡買得到 %d 元的大馬士革鋼爪", cheap)
+	}
+	b.desire = ambition{claw, cheap}
+	b.give(t, 951, healPotionID, 40, " (40)")
+	b.give(t, 950, adenaID, 57000, " (58000)")
+	if m, trip, ok := b.planShopping(shopRange, now); !ok || m.mapID != silentMap || len(trip.legs) == 0 {
+		t.Errorf("錢夠了，應該去沉默洞穴買，實際去 %v", m.place)
+	}
+	if b.desire = (ambition{}); b.suitable(gate{action: "teleport", mapID: 4, toMap: silentMap}) {
+		t.Error("沒有要買東西時不用去")
+	}
+}
+
 // 雙手武器打得比較痛，但要放下盾牌，兩件事一起算；法師靠魔法打怪，魔力回得快的法杖比打得痛的斧頭好。
 func TestWeighsWholeOutfit(t *testing.T) {
 	const oldTwoHander = 143 // 戰斧：比新手的斧頭還弱

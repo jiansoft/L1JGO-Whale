@@ -285,6 +285,9 @@ func (b *companion) tripTo(to place, reach int32, why string, now time.Time) (jo
 	if !sails && (!b.astray() || why != whyHunt && why != whySquad) { // 搬去基地或找隊長時，錢全部拿去付傳送費也划算
 		purse /= fareShare
 	}
+	if b.delving && b.captain == "" { // 帶隊去地下時走大家都付得起的路
+		purse = min(purse, delveFare)
+	}
 	reached := b.explore(farthest, purse, now)
 	i, cost := nearest(reached, to)
 	if i < 0 || now.Before(b.noWay[to]) {
@@ -778,11 +781,11 @@ func (b *companion) scout(limit float64, goal taste, suits func(spot) float64, n
 	return trip, true
 }
 
-// standIn 在一區裡挑一格從 from 走得到、最近沒有人倒下的地方。
+// standIn 在一區裡挑一格從 from 好走、最近也沒有人倒下的地方。
 func (b *companion) standIn(s spot, from point, now time.Time) (point, bool) {
 	for range 8 {
 		at := point{s.at.x + rand.Int32N(blockSize), s.at.y + rand.Int32N(blockSize)}
-		if b.crew.maps.IsPassablePoint(s.mapID, at.x, at.y) && b.crew.lands.joined(b.crew.maps, s.mapID, from, at) && now.After(b.noWay[place{s.mapID, at}]) && !b.crew.dangerous(s.mapID, at, b.level, now) {
+		if b.crew.maps.IsPassablePoint(s.mapID, at.x, at.y) && b.crew.lands.joined(b.crew.maps, s.mapID, from, at) && now.After(b.noWay[place{s.mapID, at}]) && !b.crew.dangerous(s.mapID, at, b.level, now) && b.crew.direct(s.mapID, from, at) {
 			return at, true
 		}
 	}

@@ -6,8 +6,6 @@ import (
 	"time"
 )
 
-func noExtra(point) int32 { return 0 }
-
 func TestPathGoesAroundWalls(t *testing.T) {
 	// x=5 是一道牆，只有 y=8 有缺口
 	open := func(from point, h byte) bool {
@@ -16,7 +14,7 @@ func TestPathGoesAroundWalls(t *testing.T) {
 	}
 	start, goal := point{0, 0}, point{10, 0}
 	at := start
-	steps := findPath(start, goal, 1, open, noExtra)
+	steps := findPath(start, goal, 1, open, noToll)
 	for _, h := range steps {
 		if !open(at, h) {
 			t.Fatalf("在 %v 往 %d 撞牆", at, h)
@@ -28,13 +26,13 @@ func TestPathGoesAroundWalls(t *testing.T) {
 	}
 
 	closed := func(from point, h byte) bool { return from.step(h).x != 5 }
-	if at := walked(start, findPath(start, goal, 1, closed, noExtra)); at.x != 4 {
+	if at := walked(start, findPath(start, goal, 1, closed, noToll)); at.x != 4 {
 		t.Errorf("過不去時停在 %v，應該在牆邊 x=4", at)
 	}
-	if steps := findPath(start, goal, 1, func(point, byte) bool { return false }, noExtra); len(steps) != 0 {
+	if steps := findPath(start, goal, 1, func(point, byte) bool { return false }, noToll); len(steps) != 0 {
 		t.Error("四面都是牆還走得動")
 	}
-	if steps := findPath(start, start, 0, open, noExtra); len(steps) != 0 {
+	if steps := findPath(start, start, 0, open, noToll); len(steps) != 0 {
 		t.Error("已經到了還在走")
 	}
 }
@@ -42,7 +40,7 @@ func TestPathGoesAroundWalls(t *testing.T) {
 func TestPathIsStraightAndAvoidsThreats(t *testing.T) {
 	open := func(point, byte) bool { return true }
 	start, goal := point{0, 0}, point{60, 0}
-	steps := findPath(start, goal, 0, open, noExtra)
+	steps := findPath(start, goal, 0, open, noToll)
 	for _, h := range steps {
 		if h != 2 {
 			t.Fatalf("空地上應該直直往東走，卻走了 %v", steps)

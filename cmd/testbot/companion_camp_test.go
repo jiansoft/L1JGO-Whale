@@ -43,13 +43,13 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 	// 隊員跟著隊長搬；有隊員等級不夠時整隊都不搬，剛到的也不馬上搬
 	c.lodgings = map[string]lodging{"隊長": {0, now.Add(-campStay)}, "隊員": {0, now.Add(-campStay)}}
 	c.follow("隊員", "隊長", now)
-	arrive("隊員", 19, rally.at)
-	stay := arrive("隊長", 23, rally.at)
-	if !camps[stay].takes(19) {
-		t.Errorf("隊員才 19 級，整隊卻搬去第 %d 個基地", stay)
+	arrive("隊員", 16, rally.at)
+	stay := arrive("隊長", 19, rally.at)
+	if !camps[stay].takes(16) {
+		t.Errorf("隊員才 16 級，整隊卻搬去第 %d 個基地", stay)
 	}
 	arrive("隊員", 22, rally.at)
-	if got := arrive("隊長", 23, rally.at); got != stay {
+	if got := arrive("隊長", 19, rally.at); got != stay {
 		t.Error("剛決定住哪裡，不該又搬家")
 	}
 	c.lodgings["隊長"] = lodging{0, now.Add(-campStay)}
@@ -231,28 +231,20 @@ func TestIslandOverflowsToMainland(t *testing.T) {
 	}
 }
 
-// 燃柳村附近原本沒有人去：島上的新手付得起船費，附近買得到水；十幾級的找得到怪打。
-func TestWillowCamps(t *testing.T) {
-	b, _ := squadOf(t)
+// 燃柳村外都是會叫同伴的妖魔，低等的隊伍走不出村子，只收 17 級以上的；附近買得到水，也找得到怪打。
+func TestWillowCamp(t *testing.T) {
 	now := time.Now()
 	willow := slices.IndexFunc(camps, func(c camp) bool { return c.place == place{4, point{32745, 32445}} })
-	if willow < 0 || !slices.Contains(campOrder, willow) || !camps[willow].takes(leaveLevel) || camps[willow].takes(sailLevel) {
-		t.Fatal("燃柳村應該收新手")
+	if willow < 0 || !slices.Contains(campOrder, willow) || camps[willow].takes(leaveLevel) || camps[willow].takes(16) || !camps[willow].takes(17) {
+		t.Fatal("燃柳村只收 17 級以上的")
 	}
-	b.weaned, b.level, b.exp, b.mapID, b.at, b.camp = true, 6, 1500, camps[islandCamp].mapID, point{32595, 32915}, willow
-	b.give(t, 950, adenaID, sailGold, fmt.Sprintf(" (%d)", sailGold))
-	trip, ok := b.tripTo(camps[willow].place, squadBand, whyHunt, now)
-	if !ok || len(trip.legs) == 0 {
-		t.Fatalf("只有 %d 元，應該搭得到船：%+v", sailGold, trip)
+	if i := campNear(post{mapID: 4, at: camps[willow].at, level: 10, class: classKnight}); i >= 0 {
+		t.Errorf("10 級的在燃柳村應該去別的地方，不是留在第 %d 個基地", i)
 	}
-	grown := slices.IndexFunc(camps, func(c camp) bool { return c.place == camps[willow].place && c.takes(17) })
-	if grown < 0 || !slices.Contains(campOrder, grown) {
-		t.Fatal("燃柳村也應該收十幾級的")
-	}
-	b = fighter(t, 17, 300)
+	b := fighter(t, 17, 300)
 	b.onTerrain(t)
-	b.mode, b.camp, b.mapID, b.at = modeFree, grown, 4, camps[grown].at
-	if trip, ok = b.huntTrip(true, now); !ok || trip.mapID != 4 || camps[willow].at.distance(trip.at) > squadReach+blockSize {
+	b.mode, b.camp, b.mapID, b.at = modeFree, willow, 4, camps[willow].at
+	if trip, ok := b.huntTrip(true, now); !ok || trip.mapID != 4 || camps[willow].at.distance(trip.at) > squadReach+blockSize {
 		t.Errorf("附近應該找得到地方打怪，實際 %+v", trip)
 	}
 	if !slices.ContainsFunc(b.crew.book.merchants, func(m merchant) bool {
@@ -620,5 +612,79 @@ func TestStrongOnesTrainElsewhere(t *testing.T) {
 	}
 	if b.mapID, b.at, b.camp = lostIsland, island.at, 9; !b.scrollsHome() {
 		t.Error("在遺忘之島用回家卷軸，應該還在島上")
+	}
+}
+
+// 練到 20 級的人不要被隊裡等級低的拖住：自己離隊去怪物比較強的基地。
+func TestOutgrowsLowCamp(t *testing.T) {
+	now := time.Now()
+	for name, tt := range map[string]struct {
+		level byte
+		gold  int32
+		stay  time.Duration
+		full  bool
+		moves bool
+	}{
+		"隊長帶著等級低的": {21, 5000, campStay + time.Minute, false, true},
+		"等級還不夠":    {19, 5000, campStay + time.Minute, false, false},
+		"付不起傳送費":   {21, 100, campStay + time.Minute, false, false},
+		"剛搬來":      {21, 5000, time.Minute, false, false},
+		"那邊都滿了":    {21, 5000, campStay + time.Minute, true, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			captain, archer := squadOf(t)
+			captain.level, archer.level = tt.level, 17
+			captain.give(t, 950, adenaID, tt.gold, "")
+			c := captain.crew
+			captain.report(now)
+			archer.report(now)
+			c.lodgings = map[string]lodging{captain.charName: {0, now.Add(-tt.stay)}, archer.charName: {0, now.Add(-tt.stay)}}
+			c.follow(archer.charName, captain.charName, now)
+			c.idled = map[string]time.Time{captain.charName: now.Add(time.Hour)} // 不去地下
+			for i, k := range camps {
+				for n := 0; tt.full && k.from >= riseFrom && n < k.room; n++ {
+					who := fmt.Sprintf("住客%d之%d", i, n)
+					c.members[who], c.lodgings[who] = &companion{}, lodging{i, now}
+					c.posts[who] = post{mapID: k.mapID, at: k.at, level: strongFrom, camp: i, hp: 100, when: now}
+				}
+			}
+			got := c.settle(captain.charName, now)
+			if moved := camps[got].from >= riseFrom; moved != tt.moves {
+				t.Fatalf("去了第 %d 個基地", got)
+			}
+			if _, follows := c.squads[archer.charName]; follows == tt.moves {
+				t.Errorf("隊員還跟著是 %v", follows)
+			}
+			if tt.moves && camps[c.settle(archer.charName, now)].from >= riseFrom {
+				t.Error("17 級的還不能去")
+			}
+		})
+	}
+}
+
+// 奇岩村外都是很強的怪物，等級低的不要住那裡。
+func TestLowLevelsAvoidGiran(t *testing.T) {
+	giran := camps[5]
+	if giran.at != (point{33430, 32818}) || giran.takes(21) || !giran.takes(22) {
+		t.Fatalf("奇岩只收 22 級以上的：%+v", giran)
+	}
+	if i := campNear(post{mapID: 4, at: giran.at, level: 18, class: classKnight}); i >= 0 {
+		t.Errorf("18 級的在奇岩應該去別的地方，不是留在第 %d 個基地", i)
+	}
+}
+
+// 剛上線時 20 級以上的直接去好地方，不因為人在低等的村莊就留下來。
+func TestLoginPrefersBetterCamp(t *testing.T) {
+	now := time.Now()
+	b, _ := squadOf(t)
+	c := b.crew
+	c.posts, c.members, c.lodgings = map[string]post{}, map[string]*companion{}, nil
+	c.idled = map[string]time.Time{"強": now.Add(time.Hour), "弱": now.Add(time.Hour)} // 不去地下
+	for name, level := range map[string]byte{"強": 21, "弱": 18} {
+		c.members[name] = b
+		c.posts[name] = post{mapID: 4, at: camps[1].at, level: level, hp: 100, squad: true, when: now}
+		if got := c.settle(name, now); (camps[got].from >= riseFrom) != (level >= riseFrom) {
+			t.Errorf("%d 級的去了第 %d 個基地", level, got)
+		}
 	}
 }

@@ -308,7 +308,7 @@ func (h *handbook) wayIn(maps *data.MapDataTable, mapID int16, from, to point, p
 			}
 		}
 		return !h.portals[mapID][next] && maps.IsPassableIgnoreOccupant(mapID, at.x, at.y, int(heading))
-	}, func(at point) int32 {
+	}, func(at point, _ byte) int32 {
 		switch {
 		case h.cracks[mapID][at]:
 			return crackCost
@@ -981,7 +981,7 @@ func (b *companion) immured(now time.Time) bool {
 		return false
 	}
 	out := b.crew.book.holds[i].muster
-	way := findPathWithin(b.at, out, 1, surveyPad, b.opening(out, nil), func(point) int32 { return 0 })
+	way := findPathWithin(b.at, out, 1, surveyPad, b.opening(out, nil), noToll)
 	return walked(b.at, way).distance(out) > 1
 }
 
@@ -1077,7 +1077,7 @@ func (b *companion) repel(hold *stronghold, c campaign, now time.Time) (pkt *pac
 
 // chases 判斷 at 是不是在附近繞幾步就走得到。
 func (b *companion) chases(at point) bool {
-	way := findPathWithin(b.at, at, 1, chasePad, b.opening(at, nil), func(point) int32 { return 0 })
+	way := findPathWithin(b.at, at, 1, chasePad, b.opening(at, nil), noToll)
 	return walked(b.at, way).distance(at) <= 1
 }
 

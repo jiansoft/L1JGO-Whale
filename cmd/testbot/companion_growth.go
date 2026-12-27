@@ -33,7 +33,7 @@ const (
 	hastesMost  = 50   // 太重時最多留幾瓶自我加速藥水
 	sundryMost  = 10   // 太重時，其他的藥水與卷軸每種最多留幾個
 
-	worthSelling = 300 // 賣得到這個價錢的先留著，等到了店裡再賣
+	worthSelling = 300 // 太重時，用不到的東西加起來賣得到這麼多錢才特地跑一趟
 
 	expStall = 10 * time.Minute // 這麼久沒有經驗就提醒
 )
@@ -87,14 +87,14 @@ func (b *companion) suitable(g gate) bool {
 	if g.toMap == valleyCave && g.mapID == beginnerMap {
 		return b.nestling() && b.level >= caveLevel && b.potions() >= cavePotions && b.count(valleyScrollID) >= caveScrolls
 	}
-	if g.toMap == silveriaMap && !b.soldAt(silveriaMap) {
-		return false // 那裡沒有怪物，只有要買水晶的時候去
+	if (g.toMap == silveriaMap || g.toMap == silentMap && !g.stepped()) && !b.soldAt(g.toMap) {
+		return false // 只有要買那裡的東西時才去
 	}
 	if g.toMap == cavernMap && b.level < strongFrom {
 		return false
 	}
 	if island := camps[islandCamp].mapID; g.toMap == island && g.mapID == rally.mapID {
-		return b.hosting // 一趟要五百元以上，只有去收人的盟主才搭
+		return b.hosting || b.camp == islandCamp && b.level < sailLevel // 一趟要五百元以上，只有去收人的盟主和要回去練功的才搭
 	}
 	if b.growing() && b.level < sailLevel && g.mapID == camps[islandCamp].mapID && g.toMap == rally.mapID {
 		return b.settled() // 去了大陸就回不到說話之島
@@ -362,7 +362,8 @@ func (b *companion) potionsAbove(power int32) (total int32) {
 	return total
 }
 
-// unburden 背太重時丟掉一樣用不到的東西，先丟最重又最不值錢的；不用丟時是 nil。
+// unburden 背太重時把一樣用不到的東西丟進垃圾桶，先丟最重又最不值錢的；不用丟時是 nil。
+// 賣得掉的留著拿去商店，重到不能回血又賣不到多少錢，或重到快不能攻擊時才丟。
 func (b *companion) unburden(now time.Time) *packet.Writer {
 	comfort := byte(loadComfort)
 	if b.squadding() {
@@ -379,9 +380,7 @@ func (b *companion) unburden(now time.Time) *packet.Writer {
 			continue
 		}
 		price := b.crew.book.price[it.info.ItemID] * max(it.count, 1)
-		junk := b.squadding() && float64(price) < float64(weightOf(it))*waterWorth || // 同樣的重量拿來背水更划算
-			b.load >= loadNoRegen && !b.useless(b.bag[i]) // 帶太多的消耗品不會拿去賣，留著也沒用
-		if !junk && (b.load <= loadComfort || price >= worthSelling && b.load < loadNoFight) {
+		if price > 0 && (b.load < loadNoRegen || b.load < loadNoFight && b.useless(b.bag[i]) && b.laden()) {
 			continue
 		}
 		if v := float64(weightOf(it)) / float64(price+10); v > most {
@@ -410,11 +409,18 @@ func (b *companion) style(now time.Time) *packet.Writer {
 	return w
 }
 
-// laden 判斷是不是背著一堆值錢的東西，重到該去賣掉了；背很多水不算。
+// laden 判斷是不是重到不能回血了，用不到的東西加起來又值得跑一趟去賣。
 func (b *companion) laden() bool {
-	return int32(b.load)-b.loadOf(b.waterWeight()) >= loadNoRegen && slices.ContainsFunc(b.bag, func(it bagItem) bool {
-		return b.useless(it) && b.crew.book.price[it.info.ItemID]*max(it.count, 1) >= worthSelling
-	})
+	if b.load < loadNoRegen {
+		return false
+	}
+	total := int64(0)
+	for _, it := range b.bag {
+		if b.useless(it) {
+			total += int64(b.crew.book.price[it.info.ItemID]) * int64(max(it.count, 1))
+		}
+	}
+	return total >= worthSelling
 }
 
 // ---------- 回報 ----------

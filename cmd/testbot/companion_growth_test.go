@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -364,8 +365,8 @@ func TestDropsWhatNobodyBuys(t *testing.T) {
 			dropped[packet.NewReader(pkt.RawBytes()).ReadD()] = true
 		}
 	}
-	if !dropped[920] || !dropped[921] {
-		t.Errorf("用不到又賣不掉的應該丟掉，只丟了 %v", dropped)
+	if !dropped[920] || dropped[921] {
+		t.Errorf("賣不掉的弓應該丟掉，賣得掉的藥水要留著賣，實際丟了 %v", dropped)
 	}
 }
 
@@ -611,5 +612,39 @@ func TestStaysOnIslandAfterLogin(t *testing.T) {
 	}
 	if !back {
 		t.Error("地監有空位，應該用卷軸回去")
+	}
+}
+
+// 賣得掉的雜物不丟：重到不能回血時跑一趟去賣；全部賣不到多少錢，或重到快不能攻擊時才丟。
+func TestSellsJunkInsteadOfDestroying(t *testing.T) {
+	const junk = 172
+	for name, tt := range map[string]struct {
+		load         byte
+		price        int32
+		laden, throw bool
+	}{
+		"還不重":     {loadTidy + 10, worthSelling, false, false},
+		"太重就去賣":   {loadNoRegen, worthSelling, true, false},
+		"太重又不值錢":  {loadNoRegen, worthSelling - 1, false, true},
+		"快不能攻擊了":  {loadNoFight, worthSelling, true, true},
+		"商店不收就丟掉": {loadTidy + 10, 0, false, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b, _ := squadOf(t)
+			prices := maps.Clone(b.crew.book.price)
+			prices[junk] = tt.price
+			old := b.crew.book.price
+			b.crew.book.price = prices
+			defer func() { b.crew.book.price = old }()
+			b.bag = nil
+			b.give(t, 920, junk, 1, "")
+			b.load = tt.load
+			if b.laden() != tt.laden {
+				t.Errorf("要特地去賣是 %v", !tt.laden)
+			}
+			if (b.unburden(time.Now()) != nil) != tt.throw {
+				t.Errorf("丟掉是 %v", !tt.throw)
+			}
+		})
 	}
 }

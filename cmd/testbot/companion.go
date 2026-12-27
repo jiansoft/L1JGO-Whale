@@ -245,6 +245,8 @@ type crew struct {
 	sorties  map[string]time.Time       // 最近一次在地下練功是什麼時候，見 companion_delve.go
 	idled    map[string]time.Time       // 湊不齊隊伍的人，什麼時候以後才再排他去地下
 	lands    lands                      // 哪些地方走得到
+	roads    roads                      // 哪裡到哪裡好走
+	lanes    lanes                      // 哪些地方是窄路
 	clans    map[string]string          // 角色名稱 → 血盟
 	visits   map[string]visit           // 王族 → 正要去找他的人
 
@@ -267,6 +269,7 @@ type crew struct {
 	offer     offer                // 等主人答應的提議
 	topic     topic                // 主人剛剛聊到的東西
 	pickups   map[int32]pickup
+	labels    sync.Map        // 地上看到的名稱 → 是哪一種道具，見 labelled
 	alms      map[string]alms // 隊員 → 別人留給他的東西
 	room      room
 	spoken    []utterance           // 主人剛剛說的話，沒聽到的隊友由這裡得知
@@ -275,7 +278,8 @@ type crew struct {
 	board     atomic.Pointer[board] // 人多時看的近況快照，見 glimpse
 	drawing   atomic.Bool           // 有人正在重畫快照
 	lastCount *headcount            // 全體的統計，見 count
-	cave      caveGauge             // 隱藏之谷地監要開幾個位子
+	cave      gauge                 // 隱藏之谷地監要開幾個位子
+	isle      gauge                 // 說話之島要讓幾個人留下來
 	turnover  atomic.Int64          // 名單改過幾次
 	calls     callbook              // 說過的話叫了誰
 }

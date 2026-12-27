@@ -17,33 +17,35 @@ type camp struct {
 	to   byte // 超過這一級就該離開；0 代表不限
 	room int  // 適合多少人一起練功；人多時照比例放大，見 crowding
 
-	field  place // 練功的地方不在村莊附近時，是那裡的入口：在村裡湊齊一隊才去，見 companion_delve.go
-	harsh  bool  // 怪物打得很痛，血少的法師來不及喝水就倒下了
-	tutors int   // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
+	field  place  // 練功的地方不在村莊附近時，是那裡的入口。在村裡湊齊一隊才去，見 companion_delve.go
+	title  string // 那裡叫什麼；空白時用地圖的名稱
+	least  int    // 沒有高手帶時，至少幾個人才去；0 代表照 delveLeast
+	harsh  bool   // 怪物打得很痛，血少的法師來不及喝水就倒下了
+	tutors int    // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
 }
 
 // camps 是所有的基地。古魯丁與風木附近的怪物給的經驗少，只適合剛從新手區出來的人。第一個是銀騎士村，離開隱藏之谷時會被送到那裡，還沒安排的人也算在那裡。
-// 銀騎士村、肯特與燃柳村各有兩個：新手打侏儒與狼人，大人多半去打更強的，所以另外算位子，隊伍也分開。
+// 銀騎士村與肯特各有兩個：新手打侏儒與狼人，大人多半去打更強的，所以另外算位子，隊伍也分開。
 var camps = []camp{
 	{place: rally, from: sailLevel, room: 100},
-	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 50},                         // 肯特
-	{place: place{4, point{33613, 33249}}, from: 20, room: 70, tutors: 6},                     // 海音：怪物最多；16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
-	{place: place{4, point{34055, 32285}}, from: 22, room: 20, tutors: 8},                     // 歐瑞：經驗最多，但地方小，也比較容易倒下
-	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 6},                     // 威頓：20 級以上的隊伍比在銀騎士村快四成
-	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 30},                        // 奇岩：八十人左右怪就不夠分
-	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 130},    // 說話之島：新手區太擠時先來這裡。八百隻以上時，再多人來總共還是只拿得到那麼多經驗
-	{place: place{4, point{32610, 32762}}, from: leaveLevel, to: tutorBelow - 1, room: 160},   // 古魯丁：從島上付 50 元過來；低等的怪物最多，主動打人的最少；在商店與回家卷軸送到的地方中間
-	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 60},             // 風木：會主動打人的比較多，低等的怪物比較少
-	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},               // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
-	{place: place{cavernMap, point{32571, 32676}}, from: strongFrom, room: 150},               // 大洞穴：怪物最多，重生也快，但沒有商店
-	{place: place{fortressMap, point{33050, 32894}}, from: strongFrom, room: 70, harsh: true}, // 狄亞得要塞：從大洞穴走進去；大家都擠在大洞穴時，到處都有人看著，怪物不會重生
-	{place: rally, from: leaveLevel, to: sailLevel - 1, room: 90},                             // 銀騎士村的新手
-	{place: place{4, point{33062, 32780}}, from: 8, to: sailLevel - 1, room: 30},              // 肯特的新手：低等的怪物 16～19 級的也在打，新手多了兩邊都練不快
-	{place: place{4, point{32745, 32445}}, from: leaveLevel, to: sailLevel - 1, room: 60},     // 燃柳村的新手：從島上付 120 元過來
-	{place: place{4, point{32745, 32445}}, from: sailLevel, room: 50},                         // 燃柳村：11～19 級的怪物每分鐘約六萬經驗，原本幾乎沒有人去
-	{place: rally, from: 20, room: 120, field: place{307, point{32761, 32822}}},               // 拉斯塔巴德地下洞穴一樓：19～25 級的歐姆，不會主動打人；從風木村旁邊走進去。這三層的怪物倒下二十秒就重生
-	{place: rally, from: 24, room: 180, field: place{308, point{32751, 32823}}},               // 二樓：26～33 級，也不會主動打人，每分鐘約 29 萬經驗
-	{place: rally, from: 30, room: 200, field: place{309, point{32757, 32836}}},               // 三樓：28～45 級，兩成會主動打人，每分鐘約 65 萬經驗
+	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 60},                                                                   // 肯特：村外 10～15 級的怪物最多，每個人分到的是銀騎士村的兩倍
+	{place: place{4, point{33613, 33249}}, from: 20, room: 70, tutors: 3},                                                               // 海音：怪物最多；16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
+	{place: place{4, point{34055, 32285}}, from: 22, room: 30, tutors: 7},                                                               // 歐瑞：經驗最多，但比較容易倒下；200 格內每分鐘供應約 11 萬經驗，是海音的兩倍多
+	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 2},                                                               // 威頓：20 級以上的隊伍比在銀騎士村快四成
+	{place: place{4, point{33430, 32818}}, from: 22, room: 25},                                                                          // 奇岩：村外多半是 27～40 級的怪物，會主動打人；22 級以下的只能走很遠去別的地方打
+	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 130},                                              // 說話之島：新手區太擠時先來這裡。八百隻以上時，再多人來總共還是只拿得到那麼多經驗
+	{place: place{4, point{32610, 32762}}, from: leaveLevel, to: tutorBelow - 1, room: 160},                                             // 古魯丁：從島上付 50 元過來；低等的怪物最多，主動打人的最少；在商店與回家卷軸送到的地方中間
+	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 60},                                                       // 風木：會主動打人的比較多，低等的怪物比較少
+	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},                                                         // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
+	{place: place{cavernMap, point{32571, 32676}}, from: strongFrom, room: 150},                                                         // 大洞穴：怪物最多，重生也快，但沒有商店
+	{place: place{fortressMap, point{33050, 32894}}, from: strongFrom, room: 70, harsh: true},                                           // 狄亞得要塞：從大洞穴走進去；大家都擠在大洞穴時，到處都有人看著，怪物不會重生
+	{place: rally, from: leaveLevel, to: sailLevel - 1, room: 90},                                                                       // 銀騎士村的新手
+	{place: place{4, point{33062, 32780}}, from: 8, to: sailLevel - 1, room: 30},                                                        // 肯特的新手：低等的怪物 16～19 級的也在打，新手多了兩邊都練不快
+	{place: place{4, point{32745, 32445}}, from: tutorBelow + 4, room: 50},                                                              // 燃柳村：村外都是會叫同伴的妖魔，17 級以下的隊伍走不出村子，8～10 級每分鐘只有 2～22 經驗
+	{place: rally, from: 20, room: 120, field: place{307, point{32761, 32822}}},                                                         // 拉斯塔巴德地下洞穴一樓：19～25 級的歐姆，不會主動打人；從風木村旁邊走進去。這三層的怪物倒下二十秒就重生
+	{place: place{4, point{33722, 32494}}, from: 24, room: 80, field: place{4, point{33480, 32480}}, title: "龍之谷", least: 6, tutors: 4}, // 龍之谷：兩百多隻 27 級的骷髏，會主動打人；離每個村莊都有四百多步，在威頓湊齊一隊才走過去。骷髏會互相幫忙，四個人只能打外圍；高手帶的話是最好的地方
+	{place: rally, from: 24, room: 260, field: place{308, point{32751, 32823}}},                                                         // 二樓：26～33 級，也不會主動打人，每分鐘約 29 萬經驗；一百四十人時只用掉四分之一
+	{place: rally, from: 30, room: 200, field: place{309, point{32757, 32836}}, tutors: 4},                                              // 三樓：28～45 級，兩成會主動打人，每分鐘約 65 萬經驗
 }
 
 // 很強的人練功的地方。他們留在大陸只會搶走別人的怪物，自己也拿不到多少經驗。
@@ -59,7 +61,7 @@ func (c camp) reaches(from int16) bool {
 	switch {
 	case c.mapID == lostIsland || from == lostIsland:
 		return c.mapID == from
-	case c.mapID == camps[islandCamp].mapID: // 從大陸過去要五百到九百元，那裡只適合新手，不值得搬回去
+	case c.mapID == camps[islandCamp].mapID: // 從大陸過去要五百到九百元，付得起的另外安排，見 voyage
 		return from != rally.mapID && from != cavernMap && from != fortressMap
 	}
 	return true
@@ -73,7 +75,7 @@ const sailLevel = 11
 const islandCamp = 6
 
 // campOrder 是先考慮哪個基地：同樣等級的人實測經驗多的在前面。
-var campOrder = []int{9, 10, 11, 3, 2, 4, 8, 12, 7, 14, 13, 15, 0, 5, 1, islandCamp}
+var campOrder = []int{9, 10, 11, 3, 5, 2, 4, 8, 12, 7, 13, 14, 1, 0, islandCamp}
 
 // crush 是現在的人比各基地原本的上限多幾倍，大人與新手分開算。
 type crush struct{ grown, young float64 }
@@ -126,6 +128,7 @@ func (c camp) suits(class int) bool { return !c.harsh || class != classWizard }
 func (c camp) keeps(level byte) bool { return c.takes(level) || level+1 == c.from }
 
 const (
+	riseFrom    = 20               // 幾級以後去怪物比較強的基地：同樣等級的人在那裡的經驗是低等基地的兩倍
 	campStay    = 30 * time.Minute // 在一個基地至少待多久，才考慮換到更好的
 	slack       = 1.1              // 上限比平均多留一點，整隊才塞得進去
 	worthMoving = 1.3              // 都滿了的時候，要擠這麼多倍才搬
@@ -228,6 +231,24 @@ func (c *crew) settle(name string, now time.Time) int {
 			return i
 		}
 	}
+	if known && !me.broke && me.at != (point{}) && !c.mentored(name) {
+		if i := c.rise(name, me, now); i >= 0 {
+			c.part(name)
+			for who := range c.bands[name] {
+				c.part(who)
+			}
+			c.lodge(name, lodging{i, now})
+			return i
+		}
+	}
+	if known && c.voyage(name, me, now) {
+		c.part(name)
+		for who := range c.bands[name] {
+			c.part(who)
+		}
+		c.lodge(name, lodging{islandCamp, now})
+		return islandCamp
+	}
 	if m, follows := c.squads[name]; follows {
 		if home, known := c.lodgings[m.captain]; known {
 			c.lodge(name, home)
@@ -239,6 +260,9 @@ func (c *crew) settle(name string, now time.Time) int {
 		return home.camp
 	}
 	if !known || me.at == (point{}) { // 剛登入還不知道自己在哪裡
+		return home.camp
+	}
+	if had && home.camp == islandCamp && me.mapID == camps[islandCamp].mapID && me.level >= caveLevel && me.level < sailLevel { // 島上比大陸好，練到該離開的等級再走
 		return home.camp
 	}
 	all := c.count(now)
@@ -275,7 +299,7 @@ func (c *crew) settle(name string, now time.Time) int {
 		}
 	}
 	for i := 0; !had && i < len(camps); i++ { // 剛上線時人已經在別的基地附近，就留在那裡；很強的人不留在大陸
-		home := best < 0 || camps[best].from < strongFrom || camps[i].from >= strongFrom
+		home := best < 0 || camps[i].from >= strongFrom || camps[best].from < strongFrom && (camps[best].from < riseFrom || camps[i].from >= riseFrom) // 可以去更好的地方時也不留
 		if home && fits(i) && camps[i].within(me.mapID, me.at, squadReach/2) {
 			best = i
 		}
@@ -293,6 +317,23 @@ func (c *crew) settle(name string, now time.Time) int {
 	}
 	c.lodge(name, lodging{best, now})
 	return best
+}
+
+// rise 替練到 riseFrom 級、還住在低等基地的人挑更好的地方；不用換或沒有位子時是 -1。
+// 整隊要一起搬時，只要有一個人等級不夠就都走不了，所以他自己離隊，去那裡和差不多強的人集合。呼叫端要持有 mu。
+func (c *crew) rise(name string, me post, now time.Time) int {
+	home, had := c.lodgings[name]
+	if !had || me.level < riseFrom || me.level >= strongFrom || camps[home.camp].from >= riseFrom || now.Sub(home.since) < campStay || me.founding || me.desk != 0 {
+		return -1
+	}
+	all := c.count(now)
+	for _, i := range campOrder {
+		k := camps[i]
+		if k.from >= riseFrom && k.takes(me.level) && k.suits(me.class) && k.reaches(me.mapID) && all.lodged[i] < k.holds(all.crush) {
+			return i
+		}
+	}
+	return -1
 }
 
 // lodge 讓 name 改住別的基地；人數馬上跟著變，同一秒決定的人才不會全擠過去。呼叫端要持有 mu。
@@ -324,7 +365,7 @@ func (c *crew) lives(name string) bool {
 const (
 	valleyRoom = 40  // 地面：7 級以下。四十隻以上時，再多人來總共還是只拿得到那麼多經驗
 	valleyMost = 100 // 到處都很擠時，地面最多留幾個：每個人分到的仍比外面多
-	caveRoom   = 100 // 地監至少留幾個：8 到 12 級，包括在地面補水的。實際的位子見 caveGauge
+	caveRoom   = 100 // 地監至少留幾個：8 到 12 級，包括在地面補水的。實際的位子見 gauge
 	cavePasses = 3   // 要幾張卷軸才從外面回來：進谷、離開地監、留給修練場管理員
 	caveWater  = 30  // 要帶幾瓶水才從外面回來；太早喝完就得出來，卷軸不夠再進去一次
 )
@@ -347,7 +388,7 @@ func (c *crew) wean(name string, now time.Time) bool {
 	deep, all := me.level >= caveLevel, c.count(now)
 	there, room := &all.ground, all.crush.valley()
 	if deep {
-		there, room = &all.cave, c.cave.seats()
+		there, room = &all.cave, c.cave.seats(caveQuota)
 	}
 	i, counted := there.rank[name]
 	nests := c.nests(name, me, now)

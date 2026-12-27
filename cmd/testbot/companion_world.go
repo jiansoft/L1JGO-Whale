@@ -191,10 +191,10 @@ type companion struct {
 	waitSince time.Time            // 帶路時從什麼時候開始等主人
 	told      place                // 帶路時已經說明過的傳送點
 	toldAt    time.Time
-	heardOn   byte            // 主人剛剛在哪個頻道說話
-	serving   bool            // 正在回答主人，可以順便提議幫忙
-	stock     map[int32]int32 // 給隊友看的背包內容
-	litter    map[int32]point // 地上的道具
+	heardOn   byte               // 主人剛剛在哪個頻道說話
+	serving   bool               // 正在回答主人，可以順便提議幫忙
+	stock     map[int32]int32    // 給隊友看的背包內容
+	litter    map[int32]leftover // 地上的道具
 
 	actors   map[int32]actor
 	ownerObj int32     // 主人最近一次出現時的編號
@@ -204,62 +204,69 @@ type companion struct {
 	spells   spellbook
 	mode     mode
 
-	store       merchant // 正要去的商店，shop 是 nil 代表沒有要買東西
-	nextShop    time.Time
-	nextGift    time.Time // 什麼時候可以再找旅人諮詢員領裝備
-	nextBag     time.Time // 什麼時候可以再找他買魔法袋
-	nextUnpack  time.Time
-	nextOpen    time.Time // 什麼時候可以再試著打開魔法袋
-	stops       []place   // 找主人時，這個村莊還沒去看的地方
-	nextFarShop time.Time // 什麼時候可以再為了裝備跑遠
-	nextQuest   time.Time // 什麼時候可以再專程去買想要的裝備
-	nextOffers  time.Time
-	offered     []ware // 去得了的店賣的東西
-	dealsLeft   int
-	tried       map[int32]time.Time   // 試穿過的道具，這個時間之前不再試
-	lessons     map[int32]time.Time   // 買過的魔法，這個時間之前不再買
-	buffed      map[cast]time.Time    // 輔助魔法什麼時候要補
-	blessings   map[blessed]time.Time // 替隊友放的魔法什麼時候要補
-	pledge      int32                 // 留給隊友加持的魔力，不拿去打怪
-	nextEnchant time.Time
-	nextDiscard time.Time
-	lastPrize   float64 // 最近挑的怪物有多划算，每秒幾點經驗
-	promise     float64 // 現在這個練功的地方，照估計每秒有多少好處
-	harvestExp  int64   // 上次記錄練功效率時的經驗與時間
-	harvestAt   time.Time
-	kiteHP      int32 // 上次記錄邊退邊打時的血量與時間
-	kiteAt      time.Time
-	nextTonic   time.Time // 什麼時候可以再為了加速去找新手導師
-	rallyBy     time.Time // 隊長：在村裡集合到什麼時候
-	delving     bool      // 正和隊伍去地下練功，見 companion_delve.go
-	crossedAt   time.Time // 出征時上次過傳送點或出發的時間
-	passed      place     // 出征時上次想事情的位置，用來看出剛被傳送
-	ralliedAt   time.Time // 隊長：什麼時候到村裡的
-	nextRally   time.Time
-	grounded    time.Time // 在這之前不搬家：沒有傳送可以搭，只能走很遠的路
-	huddleBy    time.Time // 隊長：整隊休息到什麼時候
-	nextHuddle  time.Time
-	nextAlms    time.Time
-	nextChip    time.Time           // 什麼時候可以再拿錢去湊魔法袋
-	crowd       float64             // 旁邊的隊員合計的戰力，以自己為 1
-	frail       int32               // 隊伍裡血最少的人滿血是多少；沒有隊伍時是 0
-	softest     int                 // 隊伍裡最低的魔防
-	blasts      map[hurtKey]float64 // 怪物編號 → 放一次範圍魔法的傷害
-	jolts       map[hurtKey]float64 // 每種怪物最痛的一次魔法
-	captain     string              // 一起練功的隊長，自己是隊長或沒有編隊時是空的
-	camp        int                 // 自己這一隊的基地（camps 的位置）
-	weaned      bool                // 新手區太擠，還不到 13 級就離開了
-	nextEnlist  time.Time           // 什麼時候再確認隊長、去找隊長、邀隊員
-	nextMarch   time.Time
-	ownPrey     int32 // 自己挑來打的怪物，不是隊長選的
-	called      int32 // 叫大家一起來打的怪物
-	nextForage  time.Time
-	nextMuster  time.Time
-	waitTill    time.Time // 隊長等落後的隊員等到什麼時候
-	prizedAt    time.Time
-	kept        map[int32]time.Time // 丟過的道具，這個時間之前不再丟
-	deaths      int                 // 上線後倒下幾次
-	nextGrowth  time.Time
+	store        merchant // 正要去的商店，shop 是 nil 代表沒有要買東西
+	nextShop     time.Time
+	nextGift     time.Time // 什麼時候可以再找旅人諮詢員領裝備
+	nextBag      time.Time // 什麼時候可以再找他買魔法袋
+	nextUnpack   time.Time
+	nextOpen     time.Time // 什麼時候可以再試著打開魔法袋
+	stops        []place   // 找主人時，這個村莊還沒去看的地方
+	nextFarShop  time.Time // 什麼時候可以再為了裝備跑遠
+	nextQuest    time.Time // 什麼時候可以再專程去買想要的裝備
+	nextOffers   time.Time
+	offered      []ware // 去得了的店賣的東西
+	dealsLeft    int
+	tried        map[int32]time.Time   // 試穿過的道具，這個時間之前不再試
+	lessons      map[int32]time.Time   // 買過的魔法，這個時間之前不再買
+	buffed       map[cast]time.Time    // 輔助魔法什麼時候要補
+	blessings    map[blessed]time.Time // 替隊友放的魔法什麼時候要補
+	pledge       int32                 // 留給隊友加持的魔力，不拿去打怪
+	nextEnchant  time.Time
+	nextDiscard  time.Time
+	lastPrize    float64 // 最近挑的怪物有多划算，每秒幾點經驗
+	promise      float64 // 現在這個練功的地方，照估計每秒有多少好處
+	harvestExp   int64   // 上次記錄練功效率時的經驗與時間
+	harvestAt    time.Time
+	kiteHP       int32 // 上次記錄邊退邊打時的血量與時間
+	kiteAt       time.Time
+	nextTonic    time.Time // 什麼時候可以再為了加速去找新手導師
+	rallyBy      time.Time // 隊長：在村裡集合到什麼時候
+	delving      bool      // 正和隊伍去地下練功，見 companion_delve.go
+	crossedAt    time.Time // 出征時上次過傳送點或出發的時間
+	passed       place     // 出征時上次想事情的位置，用來看出剛被傳送
+	ralliedAt    time.Time // 隊長：什麼時候到村裡的
+	nextRally    time.Time
+	grounded     time.Time // 在這之前不搬家：沒有傳送可以搭，只能走很遠的路
+	huddleBy     time.Time // 隊長：整隊休息到什麼時候
+	nextHuddle   time.Time
+	nextAlms     time.Time
+	nextScavenge time.Time // 什麼時候再看地上有沒有要撿的
+	nextRenounce time.Time // 什麼時候再看有沒有不准拿的武器
+	fetching     int32     // 正要去撿哪一樣
+	grabbed      int32     // 剛說要撿起來的東西
+	grabbedAt    time.Time
+	nextKin      time.Time           // 什麼時候再看盟友要不要自己用不到的裝備
+	kinBy        time.Time           // 追不上要給的盟友時，什麼時候放棄
+	nextChip     time.Time           // 什麼時候可以再拿錢去湊魔法袋
+	crowd        float64             // 旁邊的隊員合計的戰力，以自己為 1
+	frail        int32               // 隊伍裡血最少的人滿血是多少；沒有隊伍時是 0
+	softest      int                 // 隊伍裡最低的魔防
+	blasts       map[hurtKey]float64 // 怪物編號 → 放一次範圍魔法的傷害
+	jolts        map[hurtKey]float64 // 每種怪物最痛的一次魔法
+	captain      string              // 一起練功的隊長，自己是隊長或沒有編隊時是空的
+	camp         int                 // 自己這一隊的基地（camps 的位置）
+	weaned       bool                // 新手區太擠，還不到 13 級就離開了
+	nextEnlist   time.Time           // 什麼時候再確認隊長、去找隊長、邀隊員
+	nextMarch    time.Time
+	ownPrey      int32 // 自己挑來打的怪物，不是隊長選的
+	called       int32 // 叫大家一起來打的怪物
+	nextForage   time.Time
+	nextMuster   time.Time
+	waitTill     time.Time // 隊長等落後的隊員等到什麼時候
+	prizedAt     time.Time
+	kept         map[int32]time.Time // 丟過的道具，這個時間之前不再丟
+	deaths       int                 // 上線後倒下幾次
+	nextGrowth   time.Time
 
 	ownerHP    int32     // 主人的血量百分比；不知道時是 100
 	lostAt     point     // 主人消失前要去的那一格
@@ -291,7 +298,7 @@ type companion struct {
 func newCompanion(tc *TestClient, c *crew, class int) *companion {
 	return &companion{
 		TestClient: tc, crew: c, class: class, ownerHP: 100,
-		actors: map[int32]actor{}, litter: map[int32]point{}, skip: map[int32]time.Time{}, distant: map[int32]time.Time{},
+		actors: map[int32]actor{}, litter: map[int32]leftover{}, skip: map[int32]time.Time{}, distant: map[int32]time.Time{},
 		tried: map[int32]time.Time{}, lessons: map[int32]time.Time{}, buffed: map[cast]time.Time{},
 		noWay: map[place]time.Time{}, kept: map[int32]time.Time{},
 		dreaded: map[dread]bool{}, foes: map[int32]foe{}, rates: map[strikeKey]float64{}, spellRates: map[spellKey]float64{}, dealt: map[strikeKey]tally{}, taken: map[int32]tally{}, blows: map[blowKey]float64{}, fears: map[int32]fear{}, str: 10, dex: 10, ac: 10,
@@ -634,7 +641,7 @@ func (b *companion) seeObject(r *packet.Reader) {
 		}
 		b.actors[id] = a
 	case id >= firstGroundID:
-		b.litter[id] = a.at
+		b.spot(id, leftover{at: a.at, name: a.name, count: int32(exp)})
 	case id >= firstDoorID:
 		b.seeDoor(id, a.at, status)
 	}
@@ -731,6 +738,9 @@ func (b *companion) loseObject(id int32) {
 			// 主人走遠或進了傳送點：往他最後的方向多走一步，才會踩到同一個傳送點
 			b.chasing, b.lostAt = true, a.at.step(a.heading)
 		}
+	}
+	if l, seen := b.litter[id]; seen && id == b.grabbed && l.info != nil && time.Since(b.grabbedAt) < pickTold { // 剛說要撿就不見了，是自己撿到的
+		fmt.Printf("◆ %s「%s」撿到%s\n", time.Now().Format(time.TimeOnly), b.charName, l.name)
 	}
 	delete(b.actors, id)
 	delete(b.litter, id)
