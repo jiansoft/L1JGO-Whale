@@ -181,6 +181,9 @@ func (w *pgWriter) removeBag(ctx context.Context, charID int32, ids []int32) (in
 		if err := lockOffline(ctx, tx, charID); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `SELECT item_flow_open((NOW() AT TIME ZONE 'UTC')::date)`); err != nil { // 遊戲伺服器沒開時，今天的可能還沒準備好
+			return err
+		}
 		// 同一句 SQL 刪除並寫入道具流向紀錄，查詢時才知道道具是從網頁刪掉的
 		rows, err := tx.Query(ctx, `WITH gone AS (
 				DELETE FROM character_items WHERE char_id = $1 AND NOT equipped AND id = ANY($2)

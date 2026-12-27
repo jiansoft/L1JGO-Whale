@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	rowInterval   = 5 * time.Second // 不可堆疊道具的寫入間隔
-	stackInterval = time.Minute     // 可堆疊道具（箭、藥水、金幣）合併成一筆的時間
-	purgeInterval = 24 * time.Hour
+	rowInterval   = 5 * time.Second  // 不可堆疊道具的寫入間隔
+	stackInterval = time.Minute      // 可堆疊道具（箭、藥水、金幣）合併成一筆的時間
+	purgeInterval = time.Hour        // 資料一天丟一次；備份正在讀的時候丟不掉，下個小時再試
+	purgeTimeout  = 10 * time.Second // 等別人用完資料表最多等多久
 	writeTimeout  = 10 * time.Second
 	closeTimeout  = 10 * time.Second
 	retryDelay    = time.Second
@@ -287,7 +288,7 @@ func (r *Recorder) purge() {
 	if r.retention <= 0 {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), purgeTimeout)
 	defer cancel()
 	n, err := r.store.Purge(ctx, time.Now().Add(-r.retention))
 	if err != nil {
@@ -295,6 +296,6 @@ func (r *Recorder) purge() {
 		return
 	}
 	if n > 0 {
-		r.log.Info("已清除過期的道具流向紀錄", zap.Int64("筆數", n))
+		r.log.Info("已清除過期的道具流向紀錄", zap.Int64("天數", n))
 	}
 }

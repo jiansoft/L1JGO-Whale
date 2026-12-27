@@ -99,7 +99,8 @@ func must(t *testing.T, err error) {
 func contents(t *testing.T, pool *pgxpool.Pool) map[string]string {
 	t.Helper()
 	ctx := t.Context()
-	rows, err := pool.Query(ctx, `SELECT tablename::text FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'goose_db_version'`)
+	rows, err := pool.Query(ctx, `SELECT relname::text FROM pg_class WHERE relnamespace = 'public'::regnamespace
+		AND relkind IN ('r', 'p') AND NOT relispartition AND relname <> 'goose_db_version'`)
 	must(t, err)
 	tables, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	must(t, err)
@@ -127,15 +128,31 @@ func seed(t *testing.T, pool *pgxpool.Pool) {
 	}
 }
 
+// seedFlow 放入三天的道具流向紀錄，每天各存在不同的地方。
+func seedFlow(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	for _, sql := range []string{
+		`DO $$ BEGIN EXECUTE 'DROP TABLE ' || (SELECT inhrelid::regclass FROM pg_inherits WHERE inhparent = 'item_flow'::regclass); END $$`,
+		`SELECT item_flow_open((NOW() AT TIME ZONE 'UTC')::date - n) FROM generate_series(0, 2) n`,
+		`INSERT INTO item_flow (created_at, char_id, char_name, obj_id, item_id, item_name, delta, count_after, reason)
+			SELECT NOW() - make_interval(days => n), 1, '勇者', 1, 40308, '金幣', 5, 5, '撿取' FROM generate_series(0, 2) n`,
+	} {
+		if _, err := pool.Exec(t.Context(), sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+}
+
 func TestBackupAndRestore(t *testing.T) {
 	d := newDatabase(t)
 	ctx := t.Context()
 	pool := d.open(t)
 	must(t, persist.RunMigrations(ctx, pool))
 	seed(t, pool)
+	seedFlow(t, pool)
 	want := contents(t, pool)
-	if len(want) < 20 {
-		t.Fatalf("只比對到 %d 張表", len(want))
+	if len(want) < 20 || !strings.HasPrefix(want["item_flow"], "3 ") {
+		t.Fatalf("只比對到 %d 張表，道具流向 %q", len(want), want["item_flow"])
 	}
 
 	dir := filepath.Join(t.TempDir(), "backups")
