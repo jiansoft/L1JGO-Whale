@@ -7,6 +7,28 @@ import (
 	"github.com/l1jgo/server/internal/net/packet"
 )
 
+// 旁邊站著 NPC 時，伺服器不讓人走過去，要繞開；正式伺服器上有兩隻一直往 NPC 身上走，出不來。
+func TestLeavesTheWallAroundNPC(t *testing.T) {
+	now := time.Now()
+	for at, npc := range map[point]point{{33105, 33378}: {33106, 33377}, {33080, 33369}: {33080, 33368}} {
+		b := fighter(t, 8, 120)
+		b.onTerrain(t)
+		b.mode, b.mapID, b.at = modeFree, 4, at
+		b.actors[9001] = actor{at: npc}
+		for range wedgeReach {
+			if _, _, ok := b.unwedge(now); !ok {
+				break
+			}
+			if b.at == npc {
+				t.Errorf("%v：走到 NPC 站的 %v", at, npc)
+			}
+		}
+		if len(b.wayOut) > 0 || !b.crew.lands.joined(b.crew.maps, b.mapID, b.at, b.nearestTown().at) {
+			t.Errorf("%v：繞過 NPC 走到 %v，還是走不到村莊", at, b.at)
+		}
+	}
+}
+
 // 陷在牆裡：有卷軸就回村，沒有就走回旁邊能走的地方；正式伺服器上真的有人站在這些格子裡。
 func TestLeavesTheWall(t *testing.T) {
 	now := time.Now()
