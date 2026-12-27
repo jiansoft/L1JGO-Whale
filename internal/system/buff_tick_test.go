@@ -21,7 +21,9 @@ var tickStates = []func(p *world.PlayerInfo){
 	},
 	func(p *world.PlayerInfo) { p.HasteTicks, p.BraveTicks, p.WisdomTicks = 5, 50, 1 },
 	func(p *world.PlayerInfo) { p.PinkName, p.PinkNameTicks = true, 6 },
-	func(p *world.PlayerInfo) { p.PoisonType, p.PoisonTicksLeft, p.PoisonDmgAmount, p.PoisonDmgIntervalTicks = 1, 30, 3, 4 },
+	func(p *world.PlayerInfo) {
+		p.PoisonType, p.PoisonTicksLeft, p.PoisonDmgAmount, p.PoisonDmgIntervalTicks = 1, 30, 3, 4
+	},
 	func(p *world.PlayerInfo) { p.CurseType, p.CurseTicksLeft = 1, 4 },
 	func(p *world.PlayerInfo) { p.Level = 60 },
 	func(p *world.PlayerInfo) { p.HellTime = 30 },
