@@ -310,7 +310,7 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		return nil, thinkEvery, true
 	}
 	if len(b.trip.legs) > 0 && b.jumped && b.mapID == b.trip.legs[0].toMap && b.at.distance(b.trip.legs[0].to) <= 5 {
-		b.trip.legs, b.jumped, b.crossedAt = b.trip.legs[1:], false, now
+		b.trip.legs, b.jumped = b.trip.legs[1:], false
 		b.trip.left, b.trip.wasted = 0, 0
 	}
 	next, reach, who, g := b.trip.place, b.trip.reach, b.trip.who, gate{}

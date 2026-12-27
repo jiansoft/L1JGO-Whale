@@ -18,6 +18,7 @@ const (
 	delveLeast = 4                // 幾個人以上才出發
 	delveStay  = 3                // 路上或裡面剩不到幾個人就一起回去
 	delveWater = 12               // 平均每人有幾瓶水以上才出發；太多會讓錢少的隊伍一直走不了
+	delveFare  = 150              // 身上至少要有多少錢：去地下要付傳送費
 	delveDry   = 5                // 在裡面平均每人剩幾瓶水以下就回去；比在村莊附近早一點，因為回程只能靠卷軸
 	convoyWait = 75 * time.Second // 過了傳送點，最多等落後的人多久
 	delveSteps = 500              // 從村裡走回地下大約要走幾步
@@ -49,30 +50,49 @@ func mends(class int) bool { return class == classElf || class == classWizard }
 // sortie 決定隊長現在要不要帶隊出征：在村裡湊齊了就出發，回到村裡或換了基地就重新來過。
 func (b *companion) sortie(band map[string]post, now time.Time) {
 	home := camps[b.camp]
+	if !b.passed.within(b.mapID, b.at, squadStray/2) { // 一踏進去就要等，不能先看到旁邊沒有人就掉頭
+		b.crossedAt = now
+	}
+	b.passed = place{b.mapID, b.at}
 	switch {
 	case !home.deep() || len(band) == 0:
 		b.delving = false
 	case b.delving:
 		b.delving = !(b.atBase(townNear) && now.Before(b.rallyBy))
-	case b.atBase(townNear) && !now.Before(b.rallyBy) && b.complete(band):
+	case b.atBase(townNear) && !now.Before(b.rallyBy):
+		packed := b.packed(band)
+		if !b.complete(packed) {
+			return
+		}
+		for who := range band {
+			if _, comes := packed[who]; !comes {
+				delete(band, who)
+				b.crew.release(who)
+			}
+		}
 		b.delving, b.trip, b.crossedAt = true, journey{}, now
 		fmt.Printf("⛏ %s「%s」帶 %d 人去%s\n", now.Format(time.TimeOnly), b.charName, len(band), b.crew.book.mapNames[home.field.mapID])
 	}
 }
 
-// complete 判斷隊伍齊不齊：人數、職業、等級、水和回村的卷軸，而且都在旁邊。
-func (b *companion) complete(band map[string]post) bool {
-	if b.homeScroll() == 0 || b.hp*10 < b.maxHP*7 {
-		return false
-	}
-	here, water := map[string]post{}, b.potions()
+// packed 是準備好可以出發的隊員：在旁邊、等級夠、有回村的卷軸、付得起傳送費、不是殘血。
+func (b *companion) packed(band map[string]post) map[string]post {
+	here := map[string]post{}
 	for who, p := range band {
-		if p.mapID == b.mapID && b.at.distance(p.at) <= townNear && p.scroll && p.hp >= 50 {
+		if p.mapID == b.mapID && b.at.distance(p.at) <= townNear && camps[b.camp].keeps(p.level) && p.scroll && p.stock[adenaID] >= delveFare && p.hp >= 50 {
 			here[who] = p
-			water += p.water
 		}
 	}
-	return b.balanced(here) && water >= int32(len(here)+1)*delveWater
+	return here
+}
+
+// complete 判斷準備好的人湊不湊得成一隊：人數、職業，還有大家的水。
+func (b *companion) complete(packed map[string]post) bool {
+	water := b.potions()
+	for _, p := range packed {
+		water += p.water
+	}
+	return b.homeScroll() != 0 && b.count(adenaID) >= delveFare && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= int32(len(packed)+1)*delveWater
 }
 
 // balanced 判斷人數、職業與等級夠不夠去地下：要有人走在前面，也要有人補血。
@@ -163,9 +183,19 @@ func (c *crew) dawdled(name string, home lodging, now time.Time) bool {
 	return true
 }
 
-// seated 判斷 me 能不能加入 captain 要帶去地下的隊伍：最後一個位子留給會補血的人。呼叫端要持有 mu。
+// release 讓 who 離開隊伍，去找別的隊長。
+func (c *crew) release(who string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.part(who)
+}
+
+// seated 判斷 me 能不能加入 captain 要帶去地下的隊伍：已經出發的不等人，最後一個位子留給會補血的人。呼叫端要持有 mu。
 func (c *crew) seated(captain string, me post) bool {
 	lead := c.posts[captain]
+	if lead.delving {
+		return false
+	}
 	if !camps[lead.camp].deep() || mends(me.class) || mends(lead.class) || len(c.bands[captain]) < squadMost-1 {
 		return true
 	}

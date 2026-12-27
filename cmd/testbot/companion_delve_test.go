@@ -49,7 +49,7 @@ func delvers(t *testing.T, classes ...int) (team []*companion, now time.Time) {
 // lose 讓背包裡的一件道具不見了。
 func (b *companion) lose(id int32) {
 	b.bag = slices.DeleteFunc(b.bag, func(it bagItem) bool { return it.id == id })
-	b.tally()
+	b.takeStock()
 }
 
 func reports(team []*companion, now time.Time) {
@@ -64,12 +64,13 @@ func TestDelveNeedsAFullTeam(t *testing.T) {
 		spoil   func(team []*companion)
 		want    bool
 	}{
-		"人和職業都齊":  {classes: []int{classElf, classDragonKnight, classDarkElf}, want: true},
-		"人太少":     {classes: []int{classElf, classDragonKnight}},
-		"沒有人會補血":  {classes: []int{classDarkElf, classDragonKnight, classDarkElf, classKnight}},
-		"有人等級不夠":  {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[3].level = 18 }},
-		"有人還沒來":   {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[2].at.x += townNear + 10 }},
-		"沒有回村的卷軸": {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[1].lose(902) }},
+		"人和職業都齊":   {classes: []int{classElf, classDragonKnight, classDarkElf}, want: true},
+		"人太少":      {classes: []int{classElf, classDragonKnight}},
+		"沒有人會補血":   {classes: []int{classDarkElf, classDragonKnight, classDarkElf, classKnight}},
+		"有人等級不夠":   {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[3].level = 18 }},
+		"有人還沒來":    {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[2].at.x += townNear + 10 }},
+		"沒有回村的卷軸":  {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[1].lose(902) }},
+		"有人付不起傳送費": {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[2].lose(903) }},
 		"水不夠": {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) {
 			for _, b := range team {
 				b.lose(901)
@@ -91,6 +92,17 @@ func TestDelveNeedsAFullTeam(t *testing.T) {
 	}
 }
 
+// 還沒準備好的人留在村裡，去跟下一隊；不要讓大家在傳送點等他。
+func TestDelveLeavesTheUnreadyBehind(t *testing.T) {
+	team, now := delvers(t, classElf, classDragonKnight, classDarkElf, classKnight)
+	team[4].lose(903)
+	reports(team, now)
+	captain := team[0]
+	if captain.regroup(now); !captain.delving || len(captain.band()) != 3 {
+		t.Errorf("應該帶另外三個人出發，出發：%v，隊員 %d 個", captain.delving, len(captain.band()))
+	}
+}
+
 // 整隊從村裡走到地下：隊長先過傳送點時會等大家，人都到了才繼續；剩兩個人時一起用卷軸回村裡。
 func TestDelveTravelsTogether(t *testing.T) {
 	team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
@@ -103,12 +115,9 @@ func TestDelveTravelsTogether(t *testing.T) {
 	}
 
 	leg := captain.trip.legs[0]
+	now = now.Add(convoyWait * 2)
 	captain.at, captain.jumped = leg.to, true // 隊長先被傳送過去
-	captain.travel(now)
 	reports(team, now)
-	if len(captain.trip.legs) != 1 || captain.crossedAt != now {
-		t.Fatalf("過了傳送點，還剩 %d 段", len(captain.trip.legs))
-	}
 	if _, _, waits := captain.regroup(now); !waits || !captain.rallyBy.IsZero() || !captain.delving {
 		t.Fatal("後面的人還沒到，隊長應該在原地等，不要回村集合")
 	}
@@ -122,6 +131,16 @@ func TestDelveTravelsTogether(t *testing.T) {
 	reports(team, now)
 	if _, _, waits := captain.regroup(now); waits {
 		t.Fatal("大家都到了，應該繼續走")
+	}
+	if captain.travel(now); len(captain.trip.legs) != 1 {
+		t.Fatalf("過了傳送點，還剩 %d 段", len(captain.trip.legs))
+	}
+
+	now = now.Add(convoyWait * 2)
+	captain.mapID, captain.at = field.mapID, field.at // 隊長先走進地下
+	reports(team, now)
+	if _, _, waits := captain.regroup(now); !waits || !captain.rallyBy.IsZero() || !captain.delving {
+		t.Fatal("剛走進地下，隊長應該等大家，不要回村集合")
 	}
 
 	for _, b := range team {
@@ -220,6 +239,13 @@ func TestDelveSeats(t *testing.T) {
 	c.mu.Lock()
 	if c.seated(captain, post{class: classKnight}) || !c.seated(captain, post{class: classElf}) {
 		t.Error("還沒有人會補血，最後一個位子要留給妖精或法師")
+	}
+	c.mu.Unlock()
+	team[0].delving = true
+	team[0].report(now)
+	c.mu.Lock()
+	if c.seated(captain, post{class: classElf}) {
+		t.Error("已經出發的隊伍不收人")
 	}
 	c.mu.Unlock()
 	for _, b := range team[:3] {
