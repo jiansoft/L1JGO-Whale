@@ -203,10 +203,7 @@ func (c *crew) remember(path string, mentor bool) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(path+".tmp", raw, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(path+".tmp", path)
+	return swapIn(path, raw)
 }
 
 // jot 定時存檔，回傳的函式會停止並存最後一次。

@@ -66,6 +66,24 @@ func TestPolishesOnlyGoodGear(t *testing.T) {
 	}
 }
 
+// 妖精的箭射完時暫時拿斧頭，不要把卷軸用在上面；沒有弓的才是真的拿斧頭。
+func TestDoesNotPolishMakeshiftWeapon(t *testing.T) {
+	const battleAxe, longBow = 143, 169
+	b := growingCompanion(t, classElf, 60)
+	b.mode, b.crew.cfg.goal, b.str, b.maxHP, b.hp = modeFree, 65, 18, 1000, 1000
+	now := time.Now()
+	b.give(t, 900, battleAxe, 1, " ($9)")
+	b.give(t, 901, weaponScrollID, 1, "")
+	if b.enchant(now) == nil {
+		t.Fatal("沒有弓的妖精會一直拿著斧頭，應該強化")
+	}
+	b.give(t, 902, longBow, 1, "")
+	b.nextEnchant, b.gains = time.Time{}, nil
+	if b.enchant(now) != nil {
+		t.Error("有弓只是沒有箭，斧頭是暫時拿的，不該強化")
+	}
+}
+
 // 跟著主人的，主人給什麼卷軸就用什麼。
 func TestFollowerUsesGivenScroll(t *testing.T) {
 	b := growingCompanion(t, classKnight, 10)

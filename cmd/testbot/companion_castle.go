@@ -106,7 +106,7 @@ func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration
 			return nil, 0, false
 		}
 		scroll, beside := b.find(clanScrollID), b.nearKeep(now)
-		if !beside && (scroll == 0 || b.homeScroll() == 0) {
+		if !beside && (scroll == 0 || b.townScroll() == 0) {
 			return nil, 0, false
 		}
 		b.dropPlans()
@@ -347,9 +347,9 @@ func (b *companion) consult(npc int32, now time.Time) (*packet.Writer, time.Dura
 	return npcAction(id, c.action), 2 * time.Second, true
 }
 
-// leaveKeep 用卷軸離開城堡或地監，辦事結束。
+// leaveKeep 用卷軸離開城堡或地監，辦事結束；送到哪個村莊都比自己走出去快。
 func (b *companion) leaveKeep(now time.Time) (*packet.Writer, time.Duration, bool) {
-	scroll := b.homeScroll()
+	scroll := b.townScroll()
 	if scroll == 0 || b.left {
 		b.steward = steward{keep: b.keep, nextAudit: b.nextAudit}
 		return nil, 0, false

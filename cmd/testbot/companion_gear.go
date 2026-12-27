@@ -623,7 +623,7 @@ func (b *companion) enchant(now time.Time) *packet.Writer {
 		}
 		if target, ok := b.enchantTarget(kind); ok {
 			if b.growing() {
-				fmt.Printf("✦ %s（%d 級）強化 %s，現在 +%d\n", b.charName, b.level, target.info.Name, target.enchant)
+				fmt.Printf("✦ %s（%d 級）強化 %s（原本 +%d）\n", b.charName, b.level, target.info.Name, target.enchant)
 			}
 			w := useItem(scroll.id)
 			w.WriteD(target.id)

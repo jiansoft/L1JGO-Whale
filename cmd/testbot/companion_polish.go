@@ -51,9 +51,14 @@ func (b *companion) polish(scrollID int32) int {
 	return b.gain(it.info, it.enchant+1)
 }
 
+// makeshift 判斷是不是沒有箭才暫時拿的武器，買到箭就會換回弓。
+func (b *companion) makeshift(it bagItem) bool {
+	return it.info.Category == data.CategoryWeapon && it.info.Type != "bow" && b.arrows() == 0 && b.ownsBow()
+}
+
 // keeps 判斷身上的這件裝備是不是好到會一直穿下去：買得起的東西裡，現在和再升幾級之後都沒有更好的。
 func (b *companion) keeps(it bagItem, scrollID int32) bool {
-	if b.level < polishFrom {
+	if b.level < polishFrom || b.makeshift(it) {
 		return false
 	}
 	h, soon := b.crew.book, b.level+polishAhead

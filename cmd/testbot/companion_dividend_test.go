@@ -107,8 +107,18 @@ func TestSharesCastleTax(t *testing.T) {
 	if _, _, ok := zeus.bank(now); ok || zeus.levy != 0 {
 		t.Fatalf("存好了，身上不該再有要存的 %d", zeus.levy)
 	}
-	if f.share != 100_200 || f.clans != 1 {
-		t.Fatalf("只有一個別的血盟，全部給他，卻是 %d 份、每份 %d", f.clans, f.share)
+	if zeus.bank(now); f.Share != 0 {
+		t.Fatalf("大家還在陸續上線，先不要分：分給 %d 個血盟", f.Clans)
+	}
+	zeus.crew.allHere.Store(true)
+	god.keep = 1
+	if god.bank(now); f.Share != 0 {
+		t.Fatal("只有狄亞得的城主能決定")
+	}
+	god.keep = 0
+	zeus.bank(now)
+	if f.Share != 100_200 || f.Clans != 1 {
+		t.Fatalf("只有一個別的血盟，全部給他，卻是 %d 份、每份 %d", f.Clans, f.Share)
 	}
 
 	if _, _, ok := god.courier(now); ok {
@@ -172,10 +182,10 @@ func TestSharesCastleTax(t *testing.T) {
 	for _, b := range []*companion{god, lord} { // 護衛先收到完成的通知，盟主也要記得是分紅
 		status(b, packet.S_OPCODE_TRADESTATUS, func(w *packet.Writer) { w.WriteC(0) })
 	}
-	if god.parcel.to != "" || god.call.to != "" || f.given != 100_200 || lord.levy != 100_200 {
-		t.Fatalf("送完了：%+v，一共送出 %d，盟主要存 %d", god.parcel, f.given, lord.levy)
+	if god.parcel.to != "" || god.call.to != "" || f.Given != 100_200 || lord.levy != 100_200 {
+		t.Fatalf("送完了：%+v，一共送出 %d，盟主要存 %d", god.parcel, f.Given, lord.levy)
 	}
-	god.nextParcel, f.left = time.Time{}, f.share
+	god.nextParcel, f.Left = time.Time{}, f.Share
 	if god.takeJob(now) {
 		t.Error("這一輪已經送過了")
 	}
@@ -201,8 +211,8 @@ func TestSharesCastleTax(t *testing.T) {
 		t.Fatalf("盟員領的是 %d：%d", kind, qty)
 	}
 	mate.holds(t, 200+doleMost-vaultFee)
-	if _, _, ok := mate.dole(now); ok || f.doled != doleMost || f.pot(wolfName) != 100_200-doleMost {
-		t.Errorf("領走 %d，剩 %d", f.doled, f.pot(wolfName))
+	if _, _, ok := mate.dole(now); ok || f.Doled != doleMost || f.pot(wolfName) != 100_200-doleMost {
+		t.Errorf("領走 %d，剩 %d", f.Doled, f.pot(wolfName))
 	}
 	mate.holds(t, 100)
 	if _, _, ok := mate.dole(now); ok {
@@ -241,13 +251,13 @@ func TestCourierReturnsMoney(t *testing.T) {
 	god.standing = world.ClanRankGuardian
 	tell(now, god)
 	f.see(templeName, 1000)
-	f.begin(templeName, 2)
-	if !god.takeJob(now) || f.left != 500 {
-		t.Fatalf("沒有接到工作，剩 %d", f.left)
+	f.begin(templeName, 2, now)
+	if !god.takeJob(now) || f.Left != 500 {
+		t.Fatalf("沒有接到工作，剩 %d", f.Left)
 	}
 	god.fail(now)
-	if f.left != 1000 || len(f.jobs) != 0 {
-		t.Fatalf("還沒領就放棄，要留給別人：剩 %d", f.left)
+	if f.Left != 1000 || len(f.jobs) != 0 {
+		t.Fatalf("還沒領就放棄，要留給別人：剩 %d", f.Left)
 	}
 	if god.nextParcel = (time.Time{}); god.takeJob(now) {
 		t.Fatal("剛剛去不了的盟主先不要再去")
@@ -266,10 +276,10 @@ func TestCourierReturnsMoney(t *testing.T) {
 		t.Fatalf("沒有人可以送了，要存回去：%d", god.levy)
 	}
 	f.refund(templeName, 500)
-	if f.left != 1000 {
-		t.Errorf("存回去以後還有 %d 可以送", f.left)
+	if f.Left != 1000 {
+		t.Errorf("存回去以後還有 %d 可以送", f.Left)
 	}
-	if f.refund(wolfName, 500); f.left != 1000 {
+	if f.refund(wolfName, 500); f.Left != 1000 {
 		t.Error("別的血盟存自己的錢，和這一輪沒關係")
 	}
 }
@@ -322,17 +332,38 @@ func TestDrawsWholeSharedTreasury(t *testing.T) {
 	}
 }
 
-// 每個基地都有倉庫可以用；大洞穴與遺忘之島附近沒有，去銀騎士村。
+// 每個基地都找得到倉庫；人在別的地方時去最近的村莊，遠的話用卷軸。
 func TestVaultNearEveryCamp(t *testing.T) {
 	b := growingCompanion(t, classKnight, 60)
 	b.mode = modeFree
+	book, now := b.crew.book, time.Now()
 	for i, k := range camps {
-		if b.camp = i; b.base() != k.place {
-			continue
+		b.camp, b.mapID, b.at = i, k.mapID, k.at
+		town := b.vaultTown()
+		if !book.vaultNear(town, 2*townNear) {
+			t.Errorf("第 %d 個基地 %v 要去 %v，那裡沒有倉庫", i, k.place, town)
 		}
-		town, far := b.vaultTown(), k.mapID == lostIsland || k.mapID == cavernMap
-		if want := map[bool]place{false: k.place, true: rally}[far]; town != want {
-			t.Errorf("第 %d 個基地 %v 要去 %v 的倉庫，卻是 %v", i, k.place, want, town)
+		if book.vaultNear(k.place, townNear) && town != k.place {
+			t.Errorf("第 %d 個基地 %v 旁邊就有倉庫，卻要去 %v", i, k.place, town)
 		}
+	}
+
+	// 狄亞得要塞下面的歐姆地監：走出去要經過好幾層，用卷軸回銀騎士村
+	b.onTerrain(t)
+	b.mapID, b.at, b.nextHome = 310, point{32783, 32894}, time.Time{}
+	town := b.vaultTown()
+	if town.mapID != 4 || b.vaultScroll(town, now) != nil {
+		t.Fatalf("要去大陸的村莊，沒有卷軸時不能用：%v", town)
+	}
+	b.give(t, 811, homeScrollID, 1, "")
+	if pkt := b.vaultScroll(town, now); used(pkt) != 811 {
+		t.Error("有卷軸就用卷軸回去")
+	}
+	if b.vaultScroll(town, now) != nil {
+		t.Error("剛用過，等送到了再說")
+	}
+	b.mapID, b.at, b.nextHome = town.mapID, point{town.at.x + scrollFrom, town.at.y}, time.Time{}
+	if b.vaultScroll(town, now) != nil {
+		t.Error("很近就用走的")
 	}
 }
