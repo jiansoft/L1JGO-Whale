@@ -138,6 +138,8 @@ type companion struct {
 	markAt     point                 // 用來判斷有沒有卡住
 	marked     time.Time
 	strode     time.Time // 上次往前走的時間
+	wayOut     []byte    // 陷在牆裡時，還要往哪些方向走才出得來
+	wayAt      place     // 走到這裡了
 	nextHome   time.Time
 	nextWarn   time.Time
 	fleeUntil  time.Time

@@ -436,6 +436,9 @@ func (b *companion) search(now time.Time) (*packet.Writer, time.Duration) {
 
 // roam 自由活動：打怪、補給、換地方練功，偶爾散步、休息、找人。
 func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
+	if pkt, wait, ok := b.unwedge(now); ok {
+		return pkt, wait
+	}
 	if pkt, wait, ok := b.commute(now); ok {
 		return pkt, wait
 	}

@@ -72,11 +72,82 @@ func (b *companion) walk(goal point, reach int32) (pkt *packet.Writer, wait time
 	}
 	b.at, b.heading = b.at.step(heading), heading
 	b.path.at = b.at
+	return b.stepPacket(), b.stepEvery(), true
+}
+
+// wedgeReach 是陷在牆裡時，最多往旁邊找幾格。
+const wedgeReach = 3
+
+// boxed 判斷 at 是不是在牆裡，往哪裡都走不出去。
+func (b *companion) boxed(at point) bool {
+	for h := range byte(8) {
+		if b.crew.maps.IsPassableIgnoreOccupant(b.mapID, at.x, at.y, int(h)) {
+			return false
+		}
+	}
+	return true
+}
+
+// unwedge 離開牆裡：有一步和伺服器對不上時會走進牆裡，照地圖資料就再也找不到路，一直站著不動。
+// 先用卷軸回村；沒有卷軸就走回旁邊最近、走得到村莊的地方。伺服器和 Java 一樣相信客戶端，不會擋；關著的門還是不能穿。
+func (b *companion) unwedge(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.crew.maps == nil || b.crew.book == nil || b.crew.maps.GetInfo(b.mapID) == nil {
+		return nil, 0, false
+	}
+	if way := b.wayOut; len(way) > 0 && b.wayAt == (place{b.mapID, b.at}) { // 走到一半，旁邊可能只是一小塊封閉的空地
+		return b.squeeze(way)
+	}
+	if !b.boxed(b.at) {
+		return nil, 0, false
+	}
+	if scroll := b.townScroll(); scroll != 0 && b.mayEscape() && !now.Before(b.nextHome) {
+		b.nextHome, b.trip = now.Add(shopStop), journey{}
+		return useItem(scroll), 2 * time.Second, true
+	}
+	town := b.nearestTown()
+	out := func(at point) bool {
+		return !b.boxed(at) && b.crew.maps.IsPassablePoint(b.mapID, at.x, at.y) && (town.mapID != b.mapID || b.crew.lands.joined(b.crew.maps, b.mapID, at, town.at))
+	}
+	type step struct {
+		at  point
+		way []byte
+	}
+	seen, ring := map[point]bool{b.at: true}, []step{{at: b.at}}
+	for range wedgeReach {
+		var next []step
+		for _, s := range ring {
+			for h := range byte(8) {
+				to := s.at.step(h)
+				if seen[to] || b.crew.book.portals[b.mapID][to] || slices.ContainsFunc(b.crew.book.seams[b.mapID][s.at], func(w *bulwark) bool { return w.parts(s.at, to) }) {
+					continue
+				}
+				seen[to] = true
+				way := append(slices.Clone(s.way), h)
+				if out(to) {
+					return b.squeeze(way)
+				}
+				next = append(next, step{to, way})
+			}
+		}
+		ring = next
+	}
+	return nil, 0, false
+}
+
+// squeeze 照 way 走一步，剩下的下次再走。
+func (b *companion) squeeze(way []byte) (*packet.Writer, time.Duration, bool) {
+	b.at, b.heading, b.path = b.at.step(way[0]), way[0], path{}
+	b.wayOut, b.wayAt = way[1:], place{b.mapID, b.at}
+	return b.stepPacket(), b.stepEvery(), true
+}
+
+// stepPacket 是走到 b.at 那一步的封包。
+func (b *companion) stepPacket() *packet.Writer {
 	w := packet.NewWriterWithOpcode(packet.C_OPCODE_MOVE)
 	w.WriteH(uint16(b.at.x))
 	w.WriteH(uint16(b.at.y))
-	w.WriteC(heading ^ 0x49)
-	return w, b.stepEvery(), true
+	w.WriteC(b.heading ^ 0x49)
+	return w
 }
 
 // trek 是走到 goal 旁邊實際要幾步；ok 是 false 代表走不到。
