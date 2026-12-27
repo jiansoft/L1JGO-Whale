@@ -199,7 +199,8 @@ const mostPeril = 2 // 路上估計會遇到超過這麼多隻就不去
 
 // journey 是正要去的地方：先搭完 legs 的每一道門，再走到 at 的 reach 格以內。
 type journey struct {
-	legs []gate
+	paced place // 已經照實際要走幾步算過時間的地方
+	legs  []gate
 	place
 	reach int32
 	why   string    // 去做什麼；空的代表沒有要去哪裡
@@ -382,6 +383,10 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		b.trip.bound = goal
 		if pkt, wait, ok = b.walk(goal, reach); ok {
 			b.trip.headway(len(b.path.steps) + 1)
+			if b.trip.paced != next { // 出發時照直線估時間，迷宮裡繞來繞去會不夠：古魯丁地監四樓直線 40 格要走 230 步
+				b.trip.paced = next
+				b.trip.by = latest(b.trip.by, now.Add(time.Duration(len(b.path.steps)*3/2)*b.stepEvery()+time.Minute))
+			}
 			if len(b.trip.legs) == 0 && b.at.distance(goal) <= huntRange*4 {
 				b.trip.far = false // 快到了，可以邊走邊找怪
 			}

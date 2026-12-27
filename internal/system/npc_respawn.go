@@ -36,6 +36,7 @@ func (s *NpcRespawnSystem) Update(_ time.Duration) {
 		}
 		if !npc.Dead {
 			npc.TickRegen()
+			healBuried(npc)
 			expireSummoned(s.deps, npc)
 			continue
 		}

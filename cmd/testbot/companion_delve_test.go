@@ -444,3 +444,27 @@ func TestFightingIsNotStuck(t *testing.T) {
 		t.Error("真的卡住了，要換條路")
 	}
 }
+
+// 古魯丁地監四樓到五樓的樓梯，直線四十幾格要繞兩百多步；時間要夠走完，不然以為走不到，就留在四樓閒晃。
+func TestMazeGetsEnoughTime(t *testing.T) {
+	team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
+	b := team[0]
+	b.mapID, b.at = 10, point{32763, 32773}
+	stairs := point{32726, 32737}
+	trip, ok := b.tripTo(place{11, point{32728, 32724}}, 5, whyHunt, now)
+	if !ok || len(trip.legs) != 1 || trip.legs[0].at != stairs {
+		t.Fatalf("應該走樓梯下去：%v", trip.legs)
+	}
+	b.trip = trip
+	steps := len(b.route(stairs, 0, nil, noToll, now))
+	if steps < 200 || trip.by.Sub(now) > time.Duration(steps)*b.stepEvery() {
+		t.Fatalf("這條路要夠長，照直線估的時間走不完才有意義：%d 步、%v", steps, trip.by.Sub(now))
+	}
+	if _, _, ok := b.travel(now); !ok || b.trip.by.Sub(now) < time.Duration(steps)*b.stepEvery() {
+		t.Fatalf("%d 步只給 %v", steps, b.trip.by.Sub(now))
+	}
+	by := b.trip.by
+	if b.travel(now.Add(time.Minute)); b.trip.by != by {
+		t.Error("同一段路只算一次，不然真的走不到時不會放棄")
+	}
+}

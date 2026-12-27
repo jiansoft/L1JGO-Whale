@@ -125,6 +125,21 @@ func tryNpcHideOnDamageRoll(npc *world.NpcInfo, ws *world.State, roll int) bool 
 	return true
 }
 
+// buriedHealTicks 是受傷鑽進地下的史巴托多久後回滿血：5 分鐘。
+const buriedHealTicks = 5 * 60 * 1000 / world.TickMillis
+
+// healBuried 讓受傷鑽進地下、又不會自己回血的怪物過一陣子回滿血，有人走近就會出來。
+// l1j-tw 的史巴托會永遠待在地下佔住那一格，久了會塞住地監的走道，所以這裡和 l1j-tw 不同。
+func healBuried(npc *world.NpcInfo) {
+	if npc.HiddenStatus != world.NpcHiddenSink || npc.HP >= npc.MaxHP || npc.HPRegen.Amount > 0 {
+		npc.BuriedTicks = 0
+		return
+	}
+	if npc.BuriedTicks++; npc.BuriedTicks >= buriedHealTicks {
+		npc.HP, npc.BuriedTicks = npc.MaxHP, 0
+	}
+}
+
 func setNpcHidden(npc *world.NpcInfo, hiddenStatus int, actionStatus byte) {
 	if npc == nil {
 		return
