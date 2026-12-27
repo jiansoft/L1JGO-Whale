@@ -106,6 +106,7 @@ func (c *crew) warnOf(d danger) {
 // learnDeath 在倒下時記取教訓：被一隻打倒就先不惹那種怪，被圍攻就讓大家避開那個地方。
 func (b *companion) learnDeath(now time.Time) {
 	b.deaths++
+	b.scarred(now)
 	if e := b.exit; e.from == b.mapID && now.Before(e.until) { // 往出口的路上倒下了，回頭改走另一個出口
 		b.noWay[place{e.from, e.legs[0].at}] = now.Add(noWayFor)
 	}

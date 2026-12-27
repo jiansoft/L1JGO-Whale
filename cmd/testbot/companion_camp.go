@@ -186,9 +186,9 @@ func (b *companion) weakCamps(now time.Time) []place {
 		gains[k.place] = sum
 		best = max(best, sum)
 	}
-	b.weak = nil // 發佈之後不再修改，所以每次都換新的
+	b.weak = b.offLimits(now) // 發佈之後不再修改，所以每次都換新的
 	for at, sum := range gains {
-		if sum < best*fairPart {
+		if sum < best*fairPart && !slices.Contains(b.weak, at) {
 			b.weak = append(b.weak, at)
 		}
 	}
