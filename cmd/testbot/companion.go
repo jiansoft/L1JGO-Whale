@@ -224,6 +224,8 @@ type crew struct {
 	war     warroom // 攻城的戰況與各血盟的目標
 	fund    fund    // 稅金分紅的帳本
 
+	allHere atomic.Bool // 每個人都上線了
+
 	mu       sync.Mutex
 	members  map[string]*companion // 角色名稱 → 機器人
 	claims   map[string]claim
@@ -395,6 +397,9 @@ func runCompanions(cfg companionConfig) error {
 				refused.Store(i, err)
 			}
 		})
+	}
+	if sleep(ctx, gatherFor) {
+		team.allHere.Store(true)
 	}
 	running.Wait()
 	failed := 0

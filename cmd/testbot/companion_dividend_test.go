@@ -107,6 +107,16 @@ func TestSharesCastleTax(t *testing.T) {
 	if _, _, ok := zeus.bank(now); ok || zeus.levy != 0 {
 		t.Fatalf("存好了，身上不該再有要存的 %d", zeus.levy)
 	}
+	if zeus.bank(now); f.Share != 0 {
+		t.Fatalf("大家還在陸續上線，先不要分：分給 %d 個血盟", f.Clans)
+	}
+	zeus.crew.allHere.Store(true)
+	god.keep = 1
+	if god.bank(now); f.Share != 0 {
+		t.Fatal("只有狄亞得的城主能決定")
+	}
+	god.keep = 0
+	zeus.bank(now)
 	if f.Share != 100_200 || f.Clans != 1 {
 		t.Fatalf("只有一個別的血盟，全部給他，卻是 %d 份、每份 %d", f.Clans, f.Share)
 	}

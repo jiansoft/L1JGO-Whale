@@ -27,6 +27,9 @@ const (
 	vaultHold   = 10 * time.Second
 	vaultRest   = 5 * time.Minute
 
+	gatherFor  = time.Minute      // 最後一個人登入之後，再等多久才算大家都上線了
+	roundCheck = 30 * time.Second // 城主多久看一次要不要分新的一輪
+
 	leastShare   = 300 // 一份少於這麼多就先不分
 	mostCouriers = 40  // 同時最多幾個人去送，其他的繼續保護隊伍
 	courierFor   = 12 * time.Minute
@@ -83,6 +86,7 @@ type teller struct {
 	parcel     parcel
 	nextParcel time.Time
 	nextDole   time.Time
+	nextRound  time.Time
 }
 
 // ---------- 帳本 ----------
@@ -327,6 +331,19 @@ func (b *companion) promote(now time.Time) *packet.Writer {
 	return w
 }
 
+// ---------- 分配 ----------
+
+// apportion 讓狄亞得的城主決定稅金分給幾個血盟。要等大家都上線才數得出有幾個盟主，不然會全部分給先上線的那幾個。
+func (b *companion) apportion(now time.Time) {
+	if b.keep != sharedKeep || b.levy > 0 || !b.crew.allHere.Load() || now.Before(b.nextRound) {
+		return
+	}
+	b.nextRound = now.Add(roundCheck)
+	lords := b.crew.lords(now)
+	delete(lords, b.charName)
+	b.crew.fund.begin(b.clan, len(lords), now)
+}
+
 // ---------- 血盟倉庫 ----------
 
 // mayBank 判斷自己的階級能不能用血盟倉庫。
@@ -429,9 +446,6 @@ func (b *companion) closeVault(now time.Time, done bool) {
 		f.refund(b.clan, -moved)
 		if b.keep == sharedKeep {
 			fmt.Printf("♜ %s 把稅金 %d 存進血盟倉庫\n", b.charName, -moved)
-			lords := b.crew.lords(now)
-			delete(lords, b.charName)
-			f.begin(b.clan, len(lords), now)
 		}
 	}
 	f.release(b.clan, b.charName)
@@ -478,6 +492,7 @@ func (b *companion) onVault(r *packet.Reader) {
 
 // bank 把要存的錢放進血盟倉庫。城主與護衛會特地去，其他盟主等自己回村的時候再存；ok 是 false 代表不用。
 func (b *companion) bank(now time.Time) (*packet.Writer, time.Duration, bool) {
+	b.apportion(now)
 	if b.openedAt.IsZero() && b.levy > 0 {
 		b.draw = 0
 	}
