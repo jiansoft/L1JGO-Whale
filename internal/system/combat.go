@@ -308,7 +308,7 @@ func (s *CombatSystem) kirtasReflects(player *world.PlayerInfo, npc *world.NpcIn
 	}
 
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, 2))
-	hurtPlayer(s.deps, player, cbDmg)
+	hurtPlayerBy(s.deps, player, cbDmg, hitter{npc: npc})
 	handler.SendHpUpdate(player.Session, player)
 	if player.HP <= 0 && s.deps.Death != nil {
 		s.deps.Death.KillPlayer(player, npc.Name)

@@ -60,14 +60,23 @@ func BaseMR(p *world.PlayerInfo) int16 {
 	return mr
 }
 
+func baseACMR(p *world.PlayerInfo) (adj, mr int16) {
+	return baseACAdjust(p.Level, BaseStats(p).Dex) - int16(p.InitBonus.AC), BaseMR(p)
+}
+
+// BaseACMRSettled 判斷基礎 AC 與抗魔是不是已經照目前的等級與能力值算好，只讀不改。
+func BaseACMRSettled(p *world.PlayerInfo) bool {
+	adj, mr := baseACMR(p)
+	return adj == p.BaseACAdj && mr == p.BaseMR
+}
+
 // SyncBaseACMR 依目前等級與能力值重算基礎 AC 與抗魔，回傳是否有變動。
 // 等級、加點、萬能藥、裝備與 buff 改到敏捷或精神之後都要呼叫。
 func SyncBaseACMR(p *world.PlayerInfo) bool {
-	adj := baseACAdjust(p.Level, BaseStats(p).Dex) - int16(p.InitBonus.AC)
-	mr := BaseMR(p)
-	if adj == p.BaseACAdj && mr == p.BaseMR {
+	if BaseACMRSettled(p) {
 		return false
 	}
+	adj, mr := baseACMR(p)
 	p.AC += adj - p.BaseACAdj
 	p.BaseACAdj, p.BaseMR = adj, mr
 	return true

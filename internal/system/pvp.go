@@ -94,16 +94,6 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 		}
 	}
 
-	// 致命身軀（skill 191）：PvP 近戰 23% 機率反彈 40 傷害
-	// 對齊 Java `L1PcInstance.java:2775-2798`：在 CounterBarrier 後檢查（`if (!isCounterBarrier)`），
-	// 若觸發 → 攻擊者扣 40 HP（聖界 68 減半），原始傷害歸零。
-	if newDmg, reflected := mortalBodyReflectPvP(target, attacker, damage, nearby); reflected {
-		damage = newDmg
-		if attacker.HP <= 0 {
-			s.deps.Death.KillPlayerBy(attacker, target)
-		}
-	}
-
 	if damage <= 0 {
 		effect = 0
 	}
@@ -115,7 +105,7 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	}
 
 	if damage > 0 {
-		hurtPlayer(s.deps, target, int32(damage))
+		hurtPlayerBy(s.deps, target, int32(damage), hitter{player: attacker})
 		handler.SendHpUpdate(target.Session, target)
 
 		// 尖刺盔甲（skill 89）：PvP 近戰命中時 10% 機率破壞攻擊者武器
@@ -214,7 +204,7 @@ func (s *PvPSystem) HandlePvPFarAttack(attacker, target *world.PlayerInfo) {
 	}
 
 	if damage > 0 {
-		hurtPlayer(s.deps, target, int32(damage))
+		hurtPlayerBy(s.deps, target, int32(damage), hitter{player: attacker})
 		handler.SendHpUpdate(target.Session, target)
 
 		// 武器附毒（skill 98）：玩家遠程命中時 10% 機率對目標施加傷害毒

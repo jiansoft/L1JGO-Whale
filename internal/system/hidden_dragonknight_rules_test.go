@@ -81,22 +81,6 @@ func TestDragonKnightPassiveRules(t *testing.T) {
 		t.Error("非鎖鏈劍不應影響弱點")
 	}
 
-	if got, reflected := mortalBodyReflectPvP(target, attacker, 100, nil); got != 100 || reflected {
-		t.Error("沒有致命身軀不反彈")
-	}
-	target.AddBuff(activeBuff(skillMortalBody, 100))
-	attacker.HP, attacker.MaxHP = 30, 30
-	reflected := false
-	for range 500 {
-		if got, ok := mortalBodyReflectPvP(target, attacker, 100, nil); ok {
-			reflected = got == 0
-			break
-		}
-	}
-	if !reflected || attacker.HP != 0 {
-		t.Errorf("反彈=%v 攻擊者 HP=%d", reflected, attacker.HP)
-	}
-
 	skill := &data.SkillInfo{DamageValue: 5, ProbabilityValue: 500}
 	if n := foeSlayerRandomBonus(skill); n < 1 || n > 5 {
 		t.Errorf("隨機加成=%d", n)

@@ -10,8 +10,8 @@ const (
 	PhasePreUpdate               // 1: process last tick's events
 	PhaseUpdate                  // 2: game logic
 	PhasePostUpdate              // 3: regen, spawn, visibility
-	PhaseOutput                  // 4: build + send packets
-	PhasePersist                 // 5: WAL flush + batch save
+	PhasePersist                 // 4: WAL flush + batch save；送封包會叫醒幾千條連線，排在後面才不用和它們搶核心
+	PhaseOutput                  // 5: build + send packets
 	PhaseCleanup                 // 6: destroy queued entities
 )
 

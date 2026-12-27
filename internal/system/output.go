@@ -8,9 +8,9 @@ import (
 )
 
 // OutputSystem flushes buffered output packets for all sessions.
-// Phase 4 (Output) — runs after all game logic, before persistence.
+// Phase 5 (Output) — runs after all game logic and persistence.
 //
-// During Phases 0-3, handlers and systems call sess.Send() which appends
+// During Phases 0-4, handlers and systems call sess.Send() which appends
 // packets to a per-session buffer. OutputSystem drains these buffers into
 // the OutQueue channels, where writeLoop goroutines pick them up for
 // encryption and TCP transmission.
@@ -18,7 +18,7 @@ import (
 // Benefits:
 //   - Single flush point = predictable network I/O timing
 //   - Multiple packets per tick are batched into fewer channel operations
-//   - Compliant with CLAUDE.md Phase 4 architecture
+//   - Compliant with CLAUDE.md output phase architecture
 type OutputSystem struct {
 	store *net.SessionStore
 }

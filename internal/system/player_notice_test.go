@@ -106,15 +106,15 @@ func TestEnchantTimeRunsInTurns(t *testing.T) {
 	w := newFullWorld(t)
 	p := w.player(t, 1, "附魔的人")
 	sword := give(t, w.deps, p, 1, 1)
-	sword.DmgByMagic, sword.DmgMagicExpiry = 5, 4*enchantTurns
+	sword.DmgByMagic, sword.DmgMagicExpiry = 5, 4*secondTurns
 	sys := NewBuffTickSystem(w.deps.World, w.deps)
-	for range 2 * enchantTurns {
+	for range 2 * secondTurns {
 		sys.Update(0)
 	}
-	if sword.DmgMagicExpiry != 2*enchantTurns || sword.DmgByMagic != 5 {
+	if sword.DmgMagicExpiry != 2*secondTurns || sword.DmgByMagic != 5 {
 		t.Errorf("過了一半，還剩 %d 個 tick、傷害 +%d", sword.DmgMagicExpiry, sword.DmgByMagic)
 	}
-	for range 2 * enchantTurns {
+	for range 2 * secondTurns {
 		sys.Update(0)
 	}
 	if sword.DmgMagicExpiry != 0 || sword.DmgByMagic != 0 {

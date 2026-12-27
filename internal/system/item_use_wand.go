@@ -222,7 +222,7 @@ func (s *ItemUseSystem) useLightningWand(sess *net.Session, player *world.Player
 				if playerDamageBlockedBySkm0LikeJava(targetPlayer) {
 					return
 				}
-				hurtPlayer(s.deps, targetPlayer, dmg)
+				hurtPlayerBy(s.deps, targetPlayer, dmg, hitter{player: player})
 				handler.SendHpUpdate(targetPlayer.Session, targetPlayer)
 
 				// 受傷動畫

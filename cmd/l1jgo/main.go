@@ -914,9 +914,9 @@ func run() (runErr error) {
 	runner.Register(system.NewTrapRespawnSystem(trapMgr))
 	runner.Register(system.NewCastleWarTickSystem(deps.Castle))
 	runner.Register(system.NewVisibilitySystem(worldState, deps))
-	// Phase 4: Output — flush buffered packets to TCP
+	// Phase 5: Output — flush buffered packets to TCP
 	runner.Register(system.NewOutputSystem(sessStore))
-	// Phase 5: Persistence (auto-save interval from config)
+	// Phase 4: Persistence (auto-save interval from config)
 	persistSys := system.NewPersistenceSystem(worldState, charRepo, itemRepo, buffRepo, walRepo, log, cfg.Persistence.BatchIntervalTicks)
 	runner.Register(persistSys)
 	if deps.ItemFlow != nil {

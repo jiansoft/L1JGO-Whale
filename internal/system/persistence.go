@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 )
 
-// PersistenceSystem 定期自動存檔在線玩家的角色、背包、書籤、魔法書與 buff。Phase 5（Persist）。
+// PersistenceSystem 定期自動存檔在線玩家的角色、背包、書籤、魔法書與 buff。Phase 4（Persist）。
 //
 // 自動存檔分散到各 tick：每一輪長度為 interval ticks，輪開始時把在線角色依 CharID 排好，
 // 之後每 tick 存「剩餘人數 ÷ 剩餘 tick 數（進位）」位，不再於同一 tick 一次存完所有人而卡住遊戲迴圈。

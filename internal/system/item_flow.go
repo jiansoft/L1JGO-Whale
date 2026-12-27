@@ -75,7 +75,7 @@ func packetReason(opcode byte) string {
 	return fmt.Sprintf("封包 %d", opcode)
 }
 
-// ItemFlowSystem 在每個 tick 結束時記錄沒有經過封包處理的背包變動，並定期送出紀錄。Phase 5 (Persist)。
+// ItemFlowSystem 在每個 tick 結束時記錄沒有經過封包處理的背包變動，並定期送出紀錄。Phase 4 (Persist)。
 type ItemFlowSystem struct {
 	flow    *itemflow.Recorder
 	world   *world.State
