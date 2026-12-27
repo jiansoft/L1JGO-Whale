@@ -22,8 +22,9 @@ const (
 	dangerRange = 15 // 倒下的地方幾格內先不去
 	raidRange   = 10 // 幾格內的隊友可以一起打強怪
 	stuckAfter  = 12 * time.Second
-	homeEvery   = time.Minute // 多久才會再用一張回家的卷軸
-	fearLevels  = 2           // 被單獨一隻打倒後，要多升幾級才再去打
+	strideGap   = 4 * time.Second // 隔這麼久才又開始走，中間是停下來打怪、休息或等人
+	homeEvery   = time.Minute     // 多久才會再用一張回家的卷軸
+	fearLevels  = 2               // 被單獨一隻打倒後，要多升幾級才再去打
 )
 
 // tally 累計攻擊的次數與傷害，沒打中也算一次。
@@ -331,9 +332,11 @@ func (b *companion) station(owner actor) point {
 	return owner.at
 }
 
-// stuck 判斷是不是走了很久都在同一個地方。
+// stuck 判斷是不是走了很久都在同一個地方；停下來打怪的時間不算。
 func (b *companion) stuck(now time.Time) bool {
-	if b.markAt.distance(b.at) > 3 || b.marked.IsZero() || now.Sub(b.marked) > 2*stuckAfter {
+	paused := now.Sub(b.strode) > strideGap
+	b.strode = now
+	if paused || b.markAt.distance(b.at) > 3 || b.marked.IsZero() || now.Sub(b.marked) > 2*stuckAfter {
 		b.markAt, b.marked = b.at, now
 		return false
 	}
