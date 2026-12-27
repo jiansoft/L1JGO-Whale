@@ -367,7 +367,7 @@ func (b *companion) lessonValue(s *data.SkillInfo) float64 {
 
 // useful 判斷機器人會不會用這個魔法。
 func useful(s *data.SkillInfo) bool {
-	return attackSpell(s) || s.SkillID == turnUndeadID || s.SkillID == bodyToMindID || slices.Contains(visions, s.SkillID) || slices.Contains(healSpells, s.SkillID) || slices.Contains(cureSpells, s.SkillID) ||
+	return attackSpell(s) || s.SkillID == turnUndeadID || s.SkillID == bodyToMindID || s.SkillID == detectionID || slices.Contains(visions, s.SkillID) || slices.Contains(healSpells, s.SkillID) || slices.Contains(cureSpells, s.SkillID) ||
 		slices.ContainsFunc(buffGroups, func(g []int32) bool { return slices.Contains(g, s.SkillID) })
 }
 
