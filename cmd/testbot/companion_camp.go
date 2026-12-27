@@ -27,9 +27,9 @@ type camp struct {
 var camps = []camp{
 	{place: rally, from: sailLevel, room: 100},
 	{place: place{4, point{33062, 32780}}, from: sailLevel, room: 50},                         // 肯特
-	{place: place{4, point{33613, 33249}}, from: 20, room: 70, tutors: 6},                     // 海音：怪物最多；16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
-	{place: place{4, point{34055, 32285}}, from: 22, room: 20, tutors: 8},                     // 歐瑞：經驗最多，但地方小，也比較容易倒下
-	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 6},                     // 威頓：20 級以上的隊伍比在銀騎士村快四成
+	{place: place{4, point{33613, 33249}}, from: 20, room: 70, tutors: 3},                     // 海音：怪物最多；16～19 級在這裡倒下的次數是別處的四倍，經驗卻沒有比較多
+	{place: place{4, point{34055, 32285}}, from: 22, room: 20, tutors: 12},                    // 歐瑞：經驗最多，但比較容易倒下；200 格內每分鐘供應約 11 萬經驗，是海音的兩倍多
+	{place: place{4, point{33722, 32494}}, from: 20, room: 35, tutors: 5},                     // 威頓：20 級以上的隊伍比在銀騎士村快四成
 	{place: place{4, point{33430, 32818}}, from: tutorBelow, room: 30},                        // 奇岩：八十人左右怪就不夠分
 	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: sailLevel - 1, room: 130},    // 說話之島：新手區太擠時先來這裡。八百隻以上時，再多人來總共還是只拿得到那麼多經驗
 	{place: place{4, point{32610, 32762}}, from: leaveLevel, to: tutorBelow - 1, room: 160},   // 古魯丁：從島上付 50 元過來；低等的怪物最多，主動打人的最少；在商店與回家卷軸送到的地方中間

@@ -819,6 +819,9 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 				}
 			}
 			b.rallyBy = time.Time{} // 走不過去，就在這裡繼續
+			if b.mapID == b.base().mapID {
+				b.delving = false // 已經離開地下了，不算出征，不然每次都覺得人太少，一直想回去
+			}
 		}
 	} else {
 		b.rallyBy = time.Time{}

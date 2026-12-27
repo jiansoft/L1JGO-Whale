@@ -174,6 +174,24 @@ func TestDelveTravelsTogether(t *testing.T) {
 	}
 }
 
+// 出來以後走不回集合的地方，就結束出征在附近練功，不要一直重複想回村。
+func TestDelveEndsWhenVillageIsOutOfReach(t *testing.T) {
+	team, now := delvers(t, classElf)
+	captain := team[0]
+	for _, b := range team {
+		b.delving, b.camp = true, captain.camp
+		b.at.x += 200
+		b.lose(902) // 沒有卷軸
+	}
+	now = now.Add(convoyWait * 2)
+	captain.passed = place{captain.mapID, captain.at}
+	captain.noWay = map[place]time.Time{captain.base(): now.Add(time.Hour)}
+	reports(team, now)
+	if captain.regroup(now); captain.delving {
+		t.Error("走不回村裡，還當作在出征")
+	}
+}
+
 // 等級夠的人離開等級低的隊伍，去地下的基地集合；越強的去越深的地方，位子滿了就去淺一點的。
 func TestStrongerOnesGatherForDelving(t *testing.T) {
 	now := time.Now()
