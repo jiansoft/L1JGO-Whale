@@ -42,6 +42,7 @@ const (
 	queueFor   = convoyWait       // 在洞口前最多排隊多久；隊長過了洞口也只等這麼久
 	jamPeople  = 15               // NPC 旁邊有這麼多人，就是擠不過去
 	roamRange  = 14               // 村裡的 NPC 會在原位 8 格內閒晃，一次最多走 6 格
+	exitFor    = 10 * time.Minute // 選好從哪裡離開這張地圖後，多久內不改
 	leaveLevel = 5                // 幾級以後才離開新手村
 	fareShare  = 5                // 一次傳送最多花掉身上的幾分之一
 	company    = 60               // 主人幾格內算在他身邊
@@ -305,6 +306,29 @@ func (b *companion) tripFrom(reached []arrival, i int, cost float64, to place, r
 	trip.by = now.Add(time.Duration(cost*2)*b.stepEvery() + time.Minute)
 	b.jumped, b.marked = false, time.Time{} // 站了很久才出發的，不要當成卡住
 	return trip
+}
+
+// exit 是要去另一張地圖的基地或找隊長時，選好的那條路。
+type exit struct {
+	from  int16 // 人在這張地圖時選的
+	to    place
+	legs  []gate
+	until time.Time
+}
+
+// tripHome 安排去基地或隊長那裡的路。要換地圖時，路上打完怪重新出發也走原本選的出口：路程是照直線估的，
+// 繞著牆走到一半，另一個出口看起來會比較近，每次都重選就一直在兩個出口中間來回。
+func (b *companion) tripHome(to place, reach int32, why string, now time.Time) (journey, bool) {
+	if e := b.exit; e.from == b.mapID && e.to.within(to.mapID, to.at, squadReach) && now.Before(e.until) && now.After(b.noWay[place{e.from, e.legs[0].at}]) {
+		steps := b.at.distance(e.legs[0].at) * 4 // 會繞路
+		b.jumped, b.marked = false, time.Time{}
+		return journey{place: to, reach: reach, why: why, spot: -1, far: true, legs: e.legs, by: now.Add(time.Duration(steps)*b.stepEvery() + time.Minute)}, true
+	}
+	trip, ok := b.tripTo(to, reach, why, now)
+	if ok && len(trip.legs) > 0 && to.mapID != b.mapID && trip.legs[0].mapID == b.mapID {
+		b.exit = exit{b.mapID, to, trip.legs, now.Add(exitFor)}
+	}
+	return trip, ok
 }
 
 // travel 往目的地前進一步。ok 是 false 代表沒有要去哪裡、已經到了，或是過不去。

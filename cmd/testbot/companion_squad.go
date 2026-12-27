@@ -589,7 +589,7 @@ func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration
 		if now.Before(b.nextMarch) && b.trip.why != whySquad {
 			return nil, 0, false
 		}
-		trip, found := b.tripTo(place{p.mapID, p.at}, squadNear, whySquad, now)
+		trip, found := b.tripHome(place{p.mapID, p.at}, squadNear, whySquad, now)
 		if !found || b.tooFar(trip, now) {
 			b.nextMarch = now.Add(shopCheck)
 			return nil, 0, false
@@ -809,7 +809,7 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 				return pkt, 2 * time.Second, true
 			}
 			if b.trip.why != whyRally {
-				if trip, found := b.tripTo(b.base(), squadNear, whyRally, now); found {
+				if trip, found := b.tripHome(b.base(), squadNear, whyRally, now); found {
 					b.trip = trip
 				}
 			}

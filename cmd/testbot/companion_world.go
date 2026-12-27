@@ -82,6 +82,7 @@ type companion struct {
 	avoid     map[string]time.Time // 護衛：去不了的隊伍，到什麼時候以後再考慮
 	weak      []place              // 裝備還不夠好、打不動的基地
 	nextGauge time.Time            // 什麼時候再看自己打得動哪裡
+	exit      exit                 // 去別張地圖的基地時，選好的那條路
 	guided    bool                 // 現在的隊長是帶隊的人
 	nextFetch time.Time            // 什麼時候再看有沒有人在村裡等
 	fetched   time.Time            // 上次回村接人的時間

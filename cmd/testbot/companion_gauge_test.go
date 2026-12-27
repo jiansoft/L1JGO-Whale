@@ -56,3 +56,50 @@ func TestStrongPickCampByGear(t *testing.T) {
 		t.Errorf("一般的人再擠，強者的位子也不變，卻是 %d", n)
 	}
 }
+
+// 從大洞穴搬去奇岩：選好出口就走到底，走到一半另一個出口比較近也不折返。
+func TestKeepsToOneExit(t *testing.T) {
+	b := fighter(t, 60, 1500)
+	b.veteran, b.mode, b.camp = true, modeFree, 24
+	b.onTerrain(t)
+	b.give(t, 2, adenaID, 500_000, " (500000)")
+	b.mapID, b.at = cavernMap, point{32571, 32676}
+	now, giran := time.Now(), camps[24].at
+	leg := func(now time.Time) gate {
+		t.Helper()
+		b.trip = journey{}
+		if !b.seekGround(now) || b.trip.place != b.base() || len(b.trip.legs) == 0 {
+			t.Fatalf("要去奇岩，卻是 %+v", b.trip)
+		}
+		return b.trip.legs[0]
+	}
+	first := leg(now)
+	b.at = point{32535, 32778} // 繞路時離另一個出口比較近
+	if again := leg(now.Add(time.Minute)); again != first {
+		t.Errorf("本來要走 %v，卻折返去 %v", first.at, again.at)
+	}
+	if trip, ok := b.tripHome(b.base(), squadNear, whyRally, now.Add(time.Minute)); !ok || trip.legs[0] != first || trip.why != whyRally {
+		t.Errorf("去集合也走同一個出口：%+v", trip)
+	}
+	if trip, _ := b.tripHome(place{4, point{giran.x + 50, giran.y}}, squadNear, whySquad, now.Add(time.Minute)); trip.legs[0] != first || trip.at.x != giran.x+50 {
+		t.Errorf("隊長在基地附近，去找他也走同一個出口：%+v", trip)
+	}
+	b.camp = 25
+	if other := leg(now.Add(time.Minute)); other == first {
+		t.Error("換了基地要重新選路")
+	}
+	b.camp, b.at = 24, point{32571, 32676}
+	first = leg(now)
+	b.at = point{32535, 32778}
+	b.noWay = map[place]time.Time{{first.mapID, first.at}: now.Add(noWayFor)}
+	if other := leg(now.Add(time.Minute)); other == first {
+		t.Error("過不去的出口要換掉")
+	}
+	b.noWay = map[place]time.Time{}
+	b.at, b.exit = point{32571, 32676}, exit{}
+	first = leg(now)
+	b.at = point{32535, 32778}
+	if other := leg(now.Add(exitFor + time.Second)); other == first {
+		t.Error("太久沒走到，要重新選")
+	}
+}
