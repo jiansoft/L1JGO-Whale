@@ -183,3 +183,49 @@ func TestCountsTheWayAroundWalls(t *testing.T) {
 		t.Errorf("該打 %v 的，不是牆後面 %v 的，選了 %d（打得贏：%v、%v）", open, hidden, id, b.winnable(mobID, time.Now()), b.winnable(mobID+1, time.Now()))
 	}
 }
+
+// 威頓往北只有一條三格寬的通道，剛好有幾個人站在那裡時，以前會往西繞四百步，繞一圈回來又遇到別人，一直打轉。
+func TestCrowdInNarrowPassIsWaitedOut(t *testing.T) {
+	b := growingCompanion(t, classKnight, 26)
+	b.onTerrain(t)
+	b.mapID, b.at, b.mode = 4, point{33697, 32502}, modeFree
+	b.hp, b.maxHP = 400, 400
+	now, entrance := time.Now(), point{33631, 32369}
+	direct, ok := b.trek(entrance)
+	if !ok {
+		t.Fatal("走不到洞穴入口")
+	}
+	trip, ok := b.tripTo(place{4, entrance}, 0, whyHunt, now)
+	if !ok {
+		t.Fatal("走得到的地方卻說去不了")
+	}
+	b.trip, b.trip.bound = trip, entrance
+	pass := point{33659, 32474}
+	for i, dx := range []int32{-2, -1, 0, 1, 2} {
+		b.stand(int32(7000+i), point{pass.x + dx, pass.y})
+	}
+	way := b.route(entrance, 0, b.occupied(), avoiding(nil), now)
+	if walked(b.at, way) != entrance || len(way) > direct+mostDetour {
+		t.Fatalf("直接走要 %d 步，窄路有人時卻走 %d 步，停在 %v", direct, len(way), walked(b.at, way))
+	}
+	waited := 0
+	for range direct {
+		pkt, _, moving := b.walk(entrance, 0)
+		if !moving {
+			t.Fatalf("在 %v 就不走了", b.at)
+		}
+		if pkt == nil {
+			if waited++; waited == 3 {
+				if b.at.distance(pass) > 3 {
+					t.Errorf("離窄路還有 %d 格就停下來等", b.at.distance(pass))
+				}
+				for id := range b.actors { // 站在那裡的人走開了
+					delete(b.actors, id)
+				}
+			}
+		}
+	}
+	if waited != 3 || b.at.distance(entrance) > 10 {
+		t.Errorf("等了 %d 次，最後在 %v，應該快到 %v", waited, b.at, entrance)
+	}
+}
