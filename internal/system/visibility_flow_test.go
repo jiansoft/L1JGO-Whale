@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/l1jgo/server/internal/handler"
+	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -146,10 +147,11 @@ func BenchmarkVisibilityCrowd(b *testing.B) {
 // 人多時分給好幾個 goroutine 一起更新，結果要和一個一個更新一樣，走掉的人也要從每個人的畫面移除。
 func TestVisibilityUpdatesCrowdTogether(t *testing.T) {
 	const crowd = visibilityShare * 6
-	ws := world.NewState()
+	ws, store := world.NewState(), net.NewSessionStore() // 大家的封包都排進同一份待送名單
 	var players []*world.PlayerInfo
 	for i := range int32(crowd) {
 		p := &world.PlayerInfo{SessionID: uint64(i + 1), Session: newSkillTestSession(t, uint64(i+1)), CharID: i + 1, X: 32000 + i%10, Y: 32000 + i/10, MapID: 4, Known: world.NewKnownEntities()}
+		store.Add(p.Session)
 		ws.AddPlayer(p)
 		players = append(players, p)
 	}

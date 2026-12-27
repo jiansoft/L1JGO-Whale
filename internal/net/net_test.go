@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"go.uber.org/zap"
+
+	"github.com/l1jgo/server/internal/parallel"
 )
 
 func TestCipherRoundTrip(t *testing.T) {
@@ -198,8 +200,8 @@ func TestFlushAll(t *testing.T) {
 			t.Fatalf("%d 收到別人的封包 %v", id, p)
 		}
 	}
-	if time.Since(store.FlushedAt) > time.Minute || len(store.due) != 0 || store.due[:1][0] != nil {
-		t.Errorf("要記下送出的時間，也不要留著連線：%v、%d 條", store.FlushedAt, len(store.due))
+	if time.Since(store.FlushedAt) > time.Minute || len(store.due.list) != 0 || store.due.list[:1][0] != nil {
+		t.Errorf("要記下送出的時間，也不要留著連線：%v、%d 條", store.FlushedAt, len(store.due.list))
 	}
 
 	// 佇列放不下的（容量 4）下一次接著送，順序不變；已經自己送過的不會再送一次
@@ -218,8 +220,34 @@ func TestFlushAll(t *testing.T) {
 			t.Fatalf("第 %d 個收到 %v", want, got)
 		}
 	}
-	if len(quick.OutQueue) != 2 || len(store.due) != 0 || busy.queued || quick.queued {
-		t.Errorf("各送一次就好：佇列 %d 個，還在名單上的 %d 條", len(quick.OutQueue), len(store.due))
+	if len(quick.OutQueue) != 2 || len(store.due.list) != 0 || busy.queued || quick.queued {
+		t.Errorf("各送一次就好：佇列 %d 個，還在名單上的 %d 條", len(quick.OutQueue), len(store.due.list))
+	}
+}
+
+// 更新畫面時好幾個核心同時送封包給不同的人，每個人都要排進待送名單；漏掉的人會一直等到自己送封包才收得到。
+func TestSendTogether(t *testing.T) {
+	store := NewSessionStore()
+	conn, other := net.Pipe() // 只看佇列，不會真的送出去
+	defer conn.Close()
+	defer other.Close()
+	crowd := make([]*Session, 4000)
+	for id := range crowd {
+		crowd[id] = NewSession(conn, uint64(id), 1, 64, 0, zap.NewNop())
+		store.Add(crowd[id])
+	}
+	for round := range 20 {
+		parallel.Do(len(crowd), 1, func(_, _, from, to int) {
+			for _, s := range crowd[from:to] {
+				s.Send([]byte{byte(round)})
+			}
+		})
+		store.FlushAll()
+		for id, s := range crowd {
+			if len(s.OutQueue) != round+1 {
+				t.Fatalf("第 %d 次，%d 收到 %d 個封包", round+1, id, len(s.OutQueue))
+			}
+		}
 	}
 }
 

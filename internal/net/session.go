@@ -33,7 +33,7 @@ type Session struct {
 	// 主迴圈送封包時每次都要碰的放在一起，和 readLoop、writeLoop 會寫的欄位隔開，不然幾個核心會一直互相搶同一條快取線。
 	outBuf [][]byte    // 主迴圈當前 tick 暫存的待發封包（僅主迴圈存取，無須加鎖）
 	closed atomic.Bool // 幾乎只讀
-	queued bool        // 已經在 store 的待送名單裡（僅主迴圈與它分出去的 FlushAll 存取）
+	queued bool        // 已經在 store 的待送名單裡（存取方式同 outBuf）
 	store  *SessionStore
 	_      [64]byte
 
@@ -52,8 +52,8 @@ type Session struct {
 
 	LastActive time.Time // 最後一次操作的時間（僅主迴圈存取），閒置斷線用
 
-	ready   atomic.Pointer[readyList] // 有事要主迴圈處理時排進這裡；加入 SessionStore 之後才有
-	waiting atomic.Bool               // 已經在 ready 裡，不用再排一次
+	ready   atomic.Pointer[sessionList] // 有事要主迴圈處理時排進這裡；加入 SessionStore 之後才有
+	waiting atomic.Bool                 // 已經在 ready 裡，不用再排一次
 
 	writeBuf []byte // writeLoop 專用的批次合併寫入緩衝區，僅在同步 Write 返回後重用
 
@@ -143,7 +143,7 @@ func (s *Session) Start() {
 
 // Send 將待發送封包暫存至本 tick 的輸出緩衝區（outBuf）。
 // 實際推入 OutQueue 的動作由 InputSystem 與 OutputSystem 呼叫 FlushOutput 批次完成。
-// 僅由遊戲主迴圈呼叫，無須加鎖。
+// 僅由遊戲主迴圈與它分出去的 goroutine 呼叫；同一條連線同時只會有一個在用，不同連線可以同時送。
 func (s *Session) Send(data []byte) {
 	if s.closed.Load() {
 		return
@@ -163,7 +163,7 @@ func (s *Session) Send(data []byte) {
 func (s *Session) queue() {
 	if s.store != nil {
 		s.queued = true
-		s.store.due = append(s.store.due, s)
+		s.store.due.push(s)
 	}
 }
 
