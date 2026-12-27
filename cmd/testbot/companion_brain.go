@@ -89,14 +89,15 @@ type post struct {
 	delving bool // 正和隊伍去地下練功
 	when    time.Time
 
-	grown    bool // 不靠隱藏之谷了，會用到基地
-	mentor   bool // 帶別人練功的人，包括護衛
-	elite    bool // 另外的那些很強的人，有自己的血盟
-	stuck    bool // 剛發現去別的基地只能用走的
-	mr       int  // 魔防
-	hemmed   bool // 被旁邊的人圍住，走不出去
-	founding bool // 王族：要在村裡等大家拿錢來創立血盟
-	desk     int  // 盟主：在第幾個基地等人加入，從 1 算起；0 代表沒有在等
+	grown    bool    // 不靠隱藏之谷了，會用到基地
+	mentor   bool    // 帶別人練功的人，包括護衛
+	elite    bool    // 另外的那些很強的人，有自己的血盟
+	weak     []place // 裝備還不夠好、打不動的基地；發佈之後不再修改
+	stuck    bool    // 剛發現去別的基地只能用走的
+	mr       int     // 魔防
+	hemmed   bool    // 被旁邊的人圍住，走不出去
+	founding bool    // 王族：要在村裡等大家拿錢來創立血盟
+	desk     int     // 盟主：在第幾個基地等人加入，從 1 算起；0 代表沒有在等
 }
 
 // report 更新自己的近況。呼叫端要持有 mu。
@@ -116,7 +117,7 @@ func (b *companion) report(now time.Time) {
 	}
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.walled && !b.auditing()
 	p.mentor, p.stuck = b.warden || b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
-	p.elite = b.elite()
+	p.elite, p.weak = b.elite(), b.weakCamps(now)
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
 	if b.hosting && b.clan != "" {
 		p.desk = cmp.Or(b.desk, b.camp+1)
