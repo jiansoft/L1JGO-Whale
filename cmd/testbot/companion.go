@@ -72,6 +72,7 @@ type companionConfig struct {
 	mentorPrefix string // 他們的帳號開頭
 	wardens      int    // 再另外幾個很強的人，跟著別的隊伍保護他們
 	wardenPrefix string // 他們的帳號開頭
+	escort       bool   // 那些很強的人要不要帶隊與保護別人；不用時自己練功
 }
 
 func (c companionConfig) validate(addrGiven bool) error {
@@ -373,10 +374,11 @@ func runCompanions(cfg companionConfig) error {
 
 	fmt.Printf("陪玩模式：%d 個機器人連到 %s，主人是 %s。按 Ctrl+C 讓他們下線。\n", cfg.bots-cfg.skip, cfg.addr, cfg.owner)
 	team := &crew{cfg: cfg, maps: maps, sprites: sprites, book: book, members: map[string]*companion{}, claims: map[string]claim{}}
-	if cfg.mentors > 0 {
+	switch strong := cfg.mentors + cfg.wardens; {
+	case strong > 0 && !cfg.escort:
+		fmt.Printf("另外 %d 個（%s、%s 開頭的帳號）自己練功。\n", strong, cfg.mentorPrefix, cfg.wardenPrefix)
+	case strong > 0:
 		fmt.Printf("另外 %d 個（%s 開頭的帳號）帶其他血盟的人練功。\n", cfg.mentors, cfg.mentorPrefix)
-	}
-	if cfg.wardens > 0 {
 		fmt.Printf("再另外 %d 個（%s 開頭的帳號）當護衛，保護其他血盟的隊伍。\n", cfg.wardens, cfg.wardenPrefix)
 	}
 	if cfg.total()-cfg.skip > roomyTeam {
@@ -484,7 +486,8 @@ func (c *crew) session(ctx context.Context, account string, i int) error {
 	}
 	defer tc.close()
 	b := newCompanion(tc, c, c.cfg.class(i))
-	b.mentor, b.warden = c.cfg.isMentor(i), c.cfg.isWarden(i)
+	b.veteran, b.almoner = c.cfg.isMentor(i), c.cfg.isWarden(i)
+	b.mentor, b.warden = b.veteran && c.cfg.escort, b.almoner && c.cfg.escort
 	if i < len(c.cfg.titles) {
 		b.honor = strings.TrimSpace(c.cfg.titles[i])
 	}
@@ -521,7 +524,7 @@ func (b *companion) enter(account, password, name string, sex byte) error {
 		return fmt.Errorf("登入: %w", err)
 	}
 	err := b.TestCharList()
-	if errors.Is(err, errNoCharacter) && b.mentor {
+	if errors.Is(err, errNoCharacter) && b.elite() {
 		return fmt.Errorf("%w：帶隊的帳號 %s 沒有角色", errRefused, account)
 	}
 	if errors.Is(err, errNoCharacter) {

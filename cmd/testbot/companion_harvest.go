@@ -59,7 +59,7 @@ func (b *companion) noteHarvest(now time.Time) {
 	if gained < 0 { // 在這裡倒下了：下次還是可能倒下，當成已經練了好一陣子，不要再被估計騙過去
 		secs += 2 * fieldTrust.Seconds()
 	}
-	b.crew.reap(b.mentor, fieldOf(place{b.mapID, b.at}), harvest{gained, secs, promised})
+	b.crew.reap(b.elite(), fieldOf(place{b.mapID, b.at}), harvest{gained, secs, promised})
 }
 
 // fields 是練功紀錄；帶隊的人練得快很多，另外記一份。呼叫端要持有 mu。

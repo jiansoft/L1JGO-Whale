@@ -186,10 +186,15 @@ func (b *companion) commute(now time.Time) (pkt *packet.Writer, wait time.Durati
 	return b.travel(now)
 }
 
+// getback 是回家的卷軸現在會送到哪裡，倒下後也在那裡重生。
+func (b *companion) getback() worldcalc.Location {
+	return worldcalc.Getback(int(b.mapID), int(b.at.x), int(b.at.y), b.class == classElf)
+}
+
 // townward 用卷軸回最近的村莊，那裡有傳送師；已經在村莊附近時是 nil。
 func (b *companion) townward(now time.Time) *packet.Writer {
 	scroll := cmp.Or(b.find(ivoryHomeID), b.find(homeScrollID))
-	to := worldcalc.HomeScrollLocation(int(b.mapID), int(b.at.x), int(b.at.y))
+	to := b.getback()
 	if scroll == 0 || now.Before(b.nextHome) || int16(to.Map) == b.mapID && b.at.distance(point{int32(to.X), int32(to.Y)}) <= squadStray {
 		return nil
 	}
@@ -270,3 +275,9 @@ func (c *crew) mentorReport() string {
 	}
 	return fmt.Sprintf("◎ 帶隊 %d／%d 人，帶著 %d 個人練功", leading, len(c.mentors), pupils)
 }
+
+// elite 判斷是不是另外的那些很強的人。他們有自己的血盟，也練得比別人高，不管有沒有在帶別人都一樣。
+func (b *companion) elite() bool { return b.veteran || b.mentor }
+
+// alms 判斷是不是要分送稅金的血盟的人。
+func (b *companion) alms() bool { return b.almoner || b.warden }

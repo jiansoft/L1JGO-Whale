@@ -336,7 +336,7 @@ func fits(info *data.ItemInfo, class int) bool {
 func (b *companion) spares() []int32 {
 	var ids []int32
 	for _, it := range b.bag {
-		if !it.equipped && !it.gift && it.info != nil && it.info.Category != data.CategoryEtcItem && b.gain(it.info, it.enchant) <= 0 {
+		if !it.equipped && !it.gift && !b.banned(it) && it.info != nil && it.info.Category != data.CategoryEtcItem && b.gain(it.info, it.enchant) <= 0 {
 			ids = append(ids, it.info.ItemID)
 		}
 	}

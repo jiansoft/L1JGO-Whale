@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -292,4 +293,78 @@ func TestQuestDoesNotWaitForErrands(t *testing.T) {
 	if m, _, ok := b.planShopping(shopRange, now.Add(questEvery+time.Second)); !ok || !sells(m.shop, bigAxe) {
 		t.Error("過一陣子要再去")
 	}
+}
+
+// 一半的騎士習慣武士刀配盾牌：手上有強化過的巨斧也會換；其他騎士照傷害挑。
+func TestSomeKnightsPreferKatana(t *testing.T) {
+	const axe, katana, shield = 148, 41, 20231
+	some := 0
+	for i := range 200 {
+		if b := growingCompanion(t, classKnight, 25); i >= 0 {
+			if b.charName = fmt.Sprint("騎士", i); b.swordsman() {
+				some++
+			}
+		}
+	}
+	if some < 70 || some > 130 {
+		t.Errorf("兩百個騎士裡有 %d 個拿武士刀，應該大約一半", some)
+	}
+	for name, likes := range map[string]bool{"甲": true, "乙": false} {
+		b := growingCompanion(t, classKnight, 25)
+		b.charName, b.str, b.dex, b.con = name, 18, 12, 18
+		if b.swordsman() != likes {
+			t.Fatalf("%s 的喜好應該是 %v", name, likes)
+		}
+		b.give(t, 1, axe, 1, " ($9)")
+		b.bag[len(b.bag)-1].enchant = 6
+		if got := b.gain(b.crew.book.items.Get(katana), 0) > 0; got != likes {
+			t.Errorf("%s 拿著 +6 巨斧，要不要換武士刀：%v", name, got)
+		}
+		b.bag[len(b.bag)-1].equipped = false
+		b.give(t, 2, katana, 1, " ($9)")
+		if got := b.gain(b.crew.book.items.Get(axe), 6) > 0; got == likes {
+			t.Errorf("%s 拿著武士刀，要不要換回巨斧：%v", name, got)
+		}
+		if likes && b.gain(b.crew.book.items.Get(shield), 0) <= 0 {
+			t.Errorf("拿武士刀的要想買盾牌")
+		}
+	}
+	if b := growingCompanion(t, classRoyal, 25); b.swordsman() {
+		t.Error("只有騎士才這樣")
+	}
+}
+
+// 強化卷軸很貴、每張只強一點：就算買得起，也先買便宜又有用的頭盔。
+func TestBuysArmorBeforeScroll(t *testing.T) {
+	const axe = 148
+	b := growingCompanion(t, classKnight, 32)
+	b.charName, b.str, b.dex, b.con = "乙", 18, 12, 18
+	b.mode, b.exp, b.crew.cfg.goal, b.mapID, b.at = modeFree, 4_000_000, 45, 4, rally.at
+	b.expSince, b.goldMade = time.Now().Add(-time.Hour), 20_000
+	b.give(t, 1, axe, 1, " ($9)")
+	b.bag[len(b.bag)-1].enchant = 4
+	b.give(t, 2, adenaID, 200_000, " (200000)")
+	for range 8 { // 買到不想買裝備為止
+		b.nextOffers = time.Time{}
+		b.aspire(time.Now())
+		info := b.crew.book.items.Get(b.desire.item)
+		if info == nil {
+			t.Fatal("裝備買齊之後應該想買強化卷軸")
+		}
+		if !enchants(info.ItemID) {
+			for i := range b.bag {
+				if b.bag[i].info != nil && slotOf(b.bag[i].info) == slotOf(info) {
+					b.bag[i].equipped = false
+				}
+			}
+			b.give(t, 100+info.ItemID, info.ItemID, 1, " ($117)")
+			b.bag[len(b.bag)-1].equipped = true
+			continue
+		}
+		if b.wearing(world.SlotHelm) < 0 || b.wearing(world.SlotBoots) < 0 || b.wearing(world.SlotArmor) < 0 {
+			t.Error("還有空著的部位就想買卷軸了")
+		}
+		return
+	}
+	t.Error("一直在買裝備")
 }

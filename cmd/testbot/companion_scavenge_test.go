@@ -28,7 +28,7 @@ func TestScavengesWhatIsWorthTaking(t *testing.T) {
 		"勇敢藥水留給騎士": {"勇敢藥水 (3)", nil, true},
 		"認不出來":     {"看不懂的東西", nil, true},
 		"正在打怪":     {"金幣 (500)", func(b *companion) { b.target = 700 }, false},
-		"高手不用撿":    {"金幣 (500)", func(b *companion) { b.mentor = true }, false},
+		"高手也要自己撿":  {"金幣 (500)", func(b *companion) { b.mentor = true }, true},
 		"主人叫他待著":   {"金幣 (500)", func(b *companion) { b.mode = modeStay }, false},
 		"背不動了":     {"金幣 (500)", func(b *companion) { b.load = loadNoRegen }, false},
 		"先逃命":      {"金幣 (500)", func(b *companion) { b.hp = b.maxHP / 4 }, false},

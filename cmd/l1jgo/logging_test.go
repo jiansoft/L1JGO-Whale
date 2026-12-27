@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 
@@ -62,5 +63,23 @@ func TestWarnUnknownKeys(t *testing.T) {
 	warnUnknownKeys(zap.New(core), "server.toml", []string{"network.read_timeout", "lua"})
 	if logs.Len() != 2 || logs.All()[0].ContextMap()["renamed_to"] != "network.login_timeout" || logs.All()[1].ContextMap()["name"] != "lua" {
 		t.Fatalf("警告 %+v", logs.All())
+	}
+}
+
+// 玩家平常的動作只寫進檔案；王出現、攻城與警告要留在視窗。
+func TestQuietCoreHidesActivities(t *testing.T) {
+	seen, logs := observer.New(zapcore.InfoLevel)
+	log := zap.New(quietCore{seen}).With(zap.String("k", "v"))
+	log.Info("NPC 被擊殺  擊殺者=甲  NPC=妖魔  經驗=5")
+	log.Info("回家卷軸  角色=甲  目標=(1,2) 地圖=4")
+	log.Info("Boss 出現", zap.String("name", "巴風特"))
+	log.Info("攻城戰開始")
+	log.Warn("玩家連線")
+	var got []string
+	for _, e := range logs.All() {
+		got = append(got, e.Message)
+	}
+	if want := []string{"Boss 出現", "攻城戰開始", "玩家連線"}; !slices.Equal(got, want) {
+		t.Errorf("視窗顯示 %q，應該是 %q", got, want)
 	}
 }

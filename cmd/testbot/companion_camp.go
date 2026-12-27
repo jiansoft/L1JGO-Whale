@@ -46,6 +46,11 @@ var camps = []camp{
 	{place: place{4, point{33722, 32494}}, from: 24, room: 80, field: place{4, point{33480, 32480}}, title: "龍之谷", least: 6, tutors: 4}, // 龍之谷：兩百多隻 27 級的骷髏，會主動打人；離每個村莊都有四百多步，在威頓湊齊一隊才走過去。骷髏會互相幫忙，四個人只能打外圍；高手帶的話是最好的地方
 	{place: rally, from: 24, room: 260, field: place{308, point{32751, 32823}}},                                                         // 二樓：26～33 級，也不會主動打人，每分鐘約 29 萬經驗；一百四十人時只用掉四分之一
 	{place: rally, from: 30, room: 200, field: place{309, point{32757, 32836}}, tutors: 4},                                              // 三樓：28～45 級，兩成會主動打人，每分鐘約 65 萬經驗
+	{place: place{4, point{32610, 32762}}, from: 11, to: 15, room: 24, field: place{7, point{32811, 32724}}},                            // 古魯丁地監一樓：6～16 級的骷髏，八成會主動打人；從古魯丁村走進去，離村莊一百七十步。裡面的經驗只有同等級在地面的一半，所以每一樓只放幾隊人
+	{place: place{4, point{32610, 32762}}, from: 13, to: 17, room: 24, field: place{8, point{32751, 32798}}},                            // 二樓：6～22 級
+	{place: place{4, point{32610, 32762}}, from: 16, to: 20, room: 30, field: place{9, point{32801, 32755}}, least: 5},                  // 三樓：6～22 級，平均 14 級
+	{place: place{4, point{32610, 32762}}, from: 18, to: 23, room: 30, field: place{10, point{32763, 32774}}, least: 5},                 // 四樓：6～24 級，平均 16 級
+	{place: place{4, point{32610, 32762}}, from: 18, to: 23, room: 30, field: place{11, point{32728, 32724}}, least: 5},                 // 五樓：和四樓差不多
 }
 
 // 很強的人練功的地方。他們留在大陸只會搶走別人的怪物，自己也拿不到多少經驗。
@@ -92,7 +97,7 @@ func (c camp) holds(n crush) int {
 }
 
 // young 判斷是不是給新手的基地。
-func (c camp) young() bool { return c.to != 0 }
+func (c camp) young() bool { return c.to != 0 && !c.deep() }
 
 // crowding 算現在有多擠：人多時每個基地一起多擠一點，不要全部塞在同一個地方。要先鎖住 c.mu。
 func (c *crew) crowding() crush {
@@ -171,7 +176,7 @@ func campNear(p post) int {
 		if c.place == camps[islandCamp].place {
 			return c.within(p.mapID, p.at, squadReach)
 		}
-		return c.takes(p.level) && c.suits(p.class) && c.within(p.mapID, p.at, squadReach/2)
+		return !c.deep() && c.takes(p.level) && c.suits(p.class) && c.within(p.mapID, p.at, squadReach/2)
 	})
 }
 

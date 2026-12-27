@@ -723,7 +723,7 @@ func (b *companion) scout(limit float64, goal taste, suits func(spot) float64, n
 	var bestAt point
 	hazards := map[int]float64{}
 	owner, known := b.crew.whereabouts(now)
-	crowded, proven, promise := b.crew.scouted(b.charName, now), b.crew.proven(b.mentor), 0.0
+	crowded, proven, promise := b.crew.scouted(b.charName, now), b.crew.proven(b.elite()), 0.0
 	teaming := b.squadding()
 	if teaming { // 要去的地方是全隊一起去，落後的人也算
 		defer func(crowd float64) { b.crowd = crowd }(b.crowd)

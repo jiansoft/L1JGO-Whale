@@ -15,7 +15,6 @@ import (
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net/packet"
-	"github.com/l1jgo/server/internal/worldcalc"
 )
 
 // ============================================================
@@ -1011,7 +1010,7 @@ func (b *companion) demob(now time.Time) (pkt *packet.Writer, wait time.Duration
 
 // scrollOut 是一張用了會回到別張地圖的卷軸，沒有時是 0；在遺忘之島用只會回到島上的村莊。
 func (b *companion) scrollOut() int32 {
-	if to := worldcalc.HomeScrollLocation(int(b.mapID), int(b.at.x), int(b.at.y)); int16(to.Map) == b.mapID {
+	if to := b.getback(); int16(to.Map) == b.mapID {
 		return 0
 	}
 	return cmp.Or(b.find(homeScrollID), b.find(ivoryHomeID))

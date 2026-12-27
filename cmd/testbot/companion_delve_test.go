@@ -354,3 +354,53 @@ func TestDragonValleyExpedition(t *testing.T) {
 		t.Error("別的基地的人只是路過，不用回村")
 	}
 }
+
+// 古魯丁地監：照等級分到各樓，練到太強就離開；從村裡走得到每一樓。
+func TestGludinDungeon(t *testing.T) {
+	now := time.Now()
+	c := &crew{members: map[string]*companion{}, posts: map[string]post{}, lodgings: map[string]lodging{}}
+	settle := func(name string, level byte) int16 {
+		c.members[name] = &companion{}
+		c.posts[name] = post{mapID: rally.mapID, at: rally.at, level: level, hp: 100, squad: true, when: now, class: classKnight}
+		if _, had := c.lodgings[name]; !had {
+			c.lodgings[name] = lodging{0, now.Add(-campStay)}
+		}
+		return camps[c.settle(name, now)].field.mapID
+	}
+	for level, want := range map[byte]int16{11: 7, 12: 7, 13: 8, 15: 8, 16: 9, 17: 9, 18: 11, 19: 11, 21: 307} {
+		if got := settle(fmt.Sprint(level, "級"), level); got != want {
+			t.Errorf("%d 級應該去圖 %d，卻去圖 %d", level, want, got)
+		}
+	}
+	if got := settle("11級", 17); got == 7 {
+		t.Error("17 級還留在一樓，太強了")
+	}
+
+	team, now := delvers(t, classElf, classDragonKnight, classDarkElf, classKnight, classWizard)
+	b := team[0]
+	for i, k := range camps {
+		if k.field.mapID < 7 || k.field.mapID > 11 {
+			continue
+		}
+		if k.young() {
+			t.Error("地監的位子不能跟著新手的人數放大")
+		}
+		b.camp, b.level, b.delving, b.trip = i, k.from, true, journey{}
+		b.mapID, b.at = k.mapID, k.at
+		if trip, ok := b.tripTo(k.field, townNear, whyHunt, now); !ok || trip.mapID != k.field.mapID || len(trip.legs) != int(k.field.mapID)-6 {
+			t.Errorf("從古魯丁村走不到圖 %d：%v %+v", k.field.mapID, ok, trip)
+		}
+	}
+}
+
+// 沒錢搬家的人只能留在地面的基地練功，不能算成要去地下的人。
+func TestBrokeStaysAboveGround(t *testing.T) {
+	gludin := post{mapID: 4, at: point{32610, 32762}, class: classKnight, level: 14}
+	if i := campNear(gludin); i >= 0 {
+		t.Errorf("14 級在古魯丁村，附近沒有適合他的地面基地，卻是第 %d 個", i)
+	}
+	gludin.level = 6
+	if i := campNear(gludin); i < 0 || camps[i].deep() {
+		t.Errorf("6 級可以留在古魯丁，卻是 %d", i)
+	}
+}

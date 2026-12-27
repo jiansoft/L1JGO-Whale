@@ -17,7 +17,7 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 		c.posts[name] = post{mapID: 4, at: at, level: level, hp: 100, squad: true, when: now}
 		return c.settle(name, now)
 	}
-	c.idled = map[string]time.Time{"老手": now.Add(time.Hour), "隊長": now.Add(time.Hour), "隊員": now.Add(time.Hour)} // 不去地下
+	c.idled = map[string]time.Time{"老手": now.Add(time.Hour), "在肯特": now.Add(time.Hour), "隊長": now.Add(time.Hour), "隊員": now.Add(time.Hour)} // 不去地下
 	count := make([]int, len(camps))
 	for i := range 100 {
 		count[arrive(fmt.Sprintf("新手%d", i), 13, rally.at)]++

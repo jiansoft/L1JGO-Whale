@@ -1,79 +1,91 @@
 package worldcalc
 
-import (
-	"math/rand"
-	"testing"
-)
+import "testing"
 
-func TestRespawnLocation(t *testing.T) {
-	if got := RespawnLocation(350); got != (Location{33435, 32803, 4}) {
-		t.Errorf("奇岩市場重生到奇岩：%+v", got)
-	}
-	if got := RespawnLocation(2005); got.Map != 2005 {
-		t.Errorf("新手區留在原地圖：%+v", got)
-	}
-	if got := RespawnLocation(99999); got != (Location{33084, 33391, 4}) {
-		t.Errorf("未知地圖回銀騎士村莊：%+v", got)
-	}
-}
-
-func TestTownTablesConsistent(t *testing.T) {
-	names := map[string]bool{}
-	for _, tw := range towns {
-		if names[tw.name] || len(tw.spots) != 4 {
-			t.Errorf("城鎮 %s 重複或落點數不是 4", tw.name)
+// 每一條都要有目的地，指到的城鎮要存在，地圖範圍不能互相蓋到。
+func TestGetbackTable(t *testing.T) {
+	whole := map[int]bool{}
+	for _, g := range getbacks {
+		if g.first > g.last {
+			t.Errorf("%d～%d 順序相反", g.first, g.last)
 		}
-		names[tw.name] = true
-	}
-	for m, name := range homeScrollTown {
-		if !names[name] {
-			t.Errorf("地圖 %d 指向不存在的城鎮 %q", m, name)
+		if g.town == 0 && len(g.spots) == 0 {
+			t.Errorf("%d～%d 沒有目的地", g.first, g.last)
 		}
-	}
-}
-
-func TestHomeScrollLocation(t *testing.T) {
-	rand.Seed(7)
-	inTown := func(name string, x, y, m int) bool {
-		tw, _ := townByName(name)
-		for _, p := range tw.spots {
-			if p[0] == x && p[1] == y && tw.mapID == m {
-				return true
+		for _, id := range []int{g.town, g.elf} {
+			if id != 0 && len(towns[id].spots) == 0 {
+				t.Errorf("%d～%d 指向不存在的城鎮 %d", g.first, g.last, id)
 			}
 		}
-		return false
-	}
-	// 主大陸：依座標找最近城鎮；亞丁附近 → 亞丁
-	for range 50 {
-		if l := HomeScrollLocation(4, 34010, 33150); !inTown("亞丁", l.X, l.Y, l.Map) {
-			t.Fatalf("亞丁附近應回亞丁：%+v", l)
+		if g.area != [4]int{} {
+			if whole[g.first] {
+				t.Errorf("地圖 %d 的一塊要排在整張之前", g.first)
+			}
+			continue
+		}
+		for m := g.first; m <= g.last; m++ {
+			if whole[m] {
+				t.Errorf("地圖 %d 重複", m)
+			}
+			whole[m] = true
 		}
 	}
-	// 落點會隨機分散，四處都要出現
-	seen := map[Location]bool{}
-	for range 500 {
-		seen[HomeScrollLocation(4, 33429, 32814)] = true
+}
+
+func TestGetback(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		m, x, y   int
+		elf       bool
+		town      string
+		mapID     int
+		scattered int // 有幾個落點
+	}{
+		{"說話之島地監", 1, 0, 0, false, "說話之島", 0, 4},
+		{"古魯丁地監一樓", 7, 0, 0, false, "古魯丁", 4, 4},
+		{"古魯丁地監七樓", 13, 0, 0, false, "古魯丁", 4, 4},
+		{"龍之谷地監", 30, 0, 0, false, "奇岩", 4, 4},
+		{"傲慢之塔一百樓", 200, 0, 0, false, "亞丁", 4, 4},
+		{"眠龍洞穴，人類", 19, 0, 0, false, "獸人森林", 4, 4},
+		{"眠龍洞穴，妖精", 19, 0, 0, true, "妖森", 4, 4},
+		{"奇岩，妖精也一樣", 4, 33429, 32814, true, "奇岩", 4, 4},
+		{"火龍窟外面", 4, 33700, 32300, false, "威頓", 4, 4},
+		{"龍之谷，妖精", 4, 33300, 32300, true, "妖森", 4, 4},
+		{"歐瑞的雪地", 4, 34100, 32300, false, "歐瑞", 4, 4},
+		{"海賊島地監", 441, 0, 0, false, "海賊島", 440, 2},
+	} {
+		want := map[Location]bool{}
+		for _, tw := range towns {
+			if tw.name == c.town {
+				for _, p := range tw.spots {
+					want[Location{p[0], p[1], c.mapID}] = true
+				}
+			}
+		}
+		seen := map[Location]bool{}
+		for range 500 {
+			at := Getback(c.m, c.x, c.y, c.elf)
+			if !want[at] {
+				t.Fatalf("%s 應該回%s，卻到 %+v", c.name, c.town, at)
+			}
+			seen[at] = true
+		}
+		if len(seen) != c.scattered {
+			t.Errorf("%s 應該有 %d 個落點，實際 %d", c.name, c.scattered, len(seen))
+		}
 	}
-	if len(seen) != 4 {
-		t.Errorf("奇岩應有 4 個落點，實際 %d", len(seen))
-	}
-	// 非主大陸：查表
-	if l := HomeScrollLocation(13, 0, 0); !inTown("古魯丁", l.X, l.Y, l.Map) {
-		t.Errorf("古魯丁地下城回古魯丁：%+v", l)
-	}
-	if l := HomeScrollLocation(0, 32640, 32950); !inTown("說話之島", l.X, l.Y, l.Map) {
-		t.Errorf("在說話之島應該回島上的村莊：%+v", l)
-	}
-	if l := HomeScrollLocation(70, 1, 1); l != (Location{32828, 32848, 70}) {
-		t.Errorf("遺忘之島固定座標：%+v", l)
-	}
-	if l := HomeScrollLocation(31337, 1, 1); l != (Location{33084, 33391, 4}) {
-		t.Errorf("未知地圖回銀騎士村莊：%+v", l)
-	}
-	// 對照表指向缺少的城鎮時退回預設（防禦用分支）
-	homeScrollTown[31338] = "不存在"
-	defer delete(homeScrollTown, 31338)
-	if l := HomeScrollLocation(31338, 0, 0); l != defaultRespawn {
-		t.Errorf("城鎮不存在退回預設：%+v", l)
+	for _, c := range []struct {
+		m, x, y int
+		want    Location
+	}{
+		{70, 1, 1, Location{32828, 32848, 70}},           // 遺忘之島
+		{400, 32600, 32700, Location{32563, 32680, 400}}, // 大洞穴反抗軍村莊那一邊
+		{400, 32600, 32900, Location{32600, 32922, 400}}, // 隱遁者村莊那一邊
+		{400, 1, 1, defaultRespawn},                      // 哪一塊都不是
+		{307, 1, 1, defaultRespawn},                      // 表裡沒有
+	} {
+		if at := Getback(c.m, c.x, c.y, false); at != c.want {
+			t.Errorf("圖 %d (%d,%d) 應該到 %+v，卻是 %+v", c.m, c.x, c.y, c.want, at)
+		}
 	}
 }

@@ -348,9 +348,9 @@ func TestVaultNearEveryCamp(t *testing.T) {
 		}
 	}
 
-	// 狄亞得要塞下面的歐姆地監：走出去要經過好幾層，用卷軸回銀騎士村
+	// 地下洞穴二樓：走出去要經過好幾層，用卷軸回銀騎士村
 	b.onTerrain(t)
-	b.mapID, b.at, b.nextHome = 310, point{32783, 32894}, time.Time{}
+	b.mapID, b.at, b.nextHome = 308, point{32751, 32823}, time.Time{}
 	town := b.vaultTown()
 	if town.mapID != 4 || b.vaultScroll(town, now) != nil {
 		t.Fatalf("要去大陸的村莊，沒有卷軸時不能用：%v", town)

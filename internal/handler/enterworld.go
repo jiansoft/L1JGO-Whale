@@ -61,14 +61,8 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	revivedOnLogin := ch.HP <= 0
 	if revivedOnLogin {
 		oldX, oldY, oldMap := ch.X, ch.Y, ch.MapID
-		loc := deps.Scripting.GetRespawnLocation(int(ch.MapID))
-		if loc != nil {
-			ch.X = int32(loc.X)
-			ch.Y = int32(loc.Y)
-			ch.MapID = int16(loc.Map)
-		} else {
-			ch.X, ch.Y, ch.MapID = 33084, 33391, 4 // fallback: 王城
-		}
+		loc := deps.Scripting.Getback(int(ch.MapID), int(ch.X), int(ch.Y), ch.ClassType == 2)
+		ch.X, ch.Y, ch.MapID = int32(loc.X), int32(loc.Y), int16(loc.Map)
 		ch.HP = int32(ch.Level)
 		if ch.HP < 1 {
 			ch.HP = 1

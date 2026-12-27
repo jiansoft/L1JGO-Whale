@@ -41,6 +41,9 @@ func newLogger(cfg config.LoggingConfig) (*zap.Logger, func(), error) {
 	}
 	fileCore := zapcore.NewCore(fileEncoder(cfg.Format), w, parseLevel(cfg.FileLevel))
 	log = log.WithOptions(zap.WrapCore(func(console zapcore.Core) zapcore.Core {
+		if fileCore.Enabled(zapcore.InfoLevel) { // 檔案裡查得到的，視窗才不顯示
+			console = quietCore{console}
+		}
 		return zapcore.NewTee(console, fileCore)
 	}))
 	if err := saveCrashes(filepath.Join(cfg.FileDir, "crash.log")); err != nil {

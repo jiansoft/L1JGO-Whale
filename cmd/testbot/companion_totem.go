@@ -42,7 +42,7 @@ func (b *companion) totemWorth() int32 {
 
 // lyra 在附近時去接萊拉的委託，或把圖騰賣給她；ok 是 false 代表現在不用。
 func (b *companion) lyra(now time.Time) (*packet.Writer, time.Duration, bool) {
-	if b.trip.why != whyLyra && now.Before(b.nextLyra) || b.mentor || !b.squadding() || len(b.attackers(now)) > 0 {
+	if b.trip.why != whyLyra && now.Before(b.nextLyra) || b.elite() || !b.squadding() || len(b.attackers(now)) > 0 {
 		return nil, 0, false
 	}
 	reach := int32(lyraReach)

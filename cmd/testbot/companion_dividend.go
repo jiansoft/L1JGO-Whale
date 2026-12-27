@@ -10,7 +10,6 @@ import (
 
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
-	"github.com/l1jgo/server/internal/worldcalc"
 )
 
 // ============================================================
@@ -320,7 +319,7 @@ func (b *companion) promote(now time.Time) *packet.Writer {
 		return nil
 	}
 	b.nextPromote = now.Add(jitter(20 * time.Second))
-	if b.warden { // 人多，也等著要送錢
+	if b.alms() { // 人多，也等著要送錢
 		b.nextPromote = now.Add(jitter(3 * time.Second))
 	}
 	var low []string
@@ -386,7 +385,7 @@ func (b *companion) vaultTown() place {
 
 // nearestTown 是回家的卷軸現在會送到的村莊；落點每次不太一樣。
 func (b *companion) nearestTown() place {
-	to := worldcalc.HomeScrollLocation(int(b.mapID), int(b.at.x), int(b.at.y))
+	to := b.getback()
 	return place{int16(to.Map), point{int32(to.X), int32(to.Y)}}
 }
 
@@ -518,7 +517,7 @@ func (b *companion) bank(now time.Time) (*packet.Writer, time.Duration, bool) {
 	if b.levy = min(b.levy, b.count(adenaID)); b.levy == 0 || !b.mayBank() || now.Before(b.nextVault) || b.crew.war.raging.Load() {
 		return nil, 0, false
 	}
-	if !b.warden && b.keep == 0 && !b.atBase(townNear) {
+	if !b.alms() && b.keep == 0 && !b.atBase(townNear) {
 		return nil, 0, false
 	}
 	return b.visitVault(now)
@@ -527,7 +526,7 @@ func (b *companion) bank(now time.Time) (*packet.Writer, time.Duration, bool) {
 // dole 讓缺錢的盟員在村裡時去血盟倉庫領一點；有城堡的血盟照每個人的需要領。ok 是 false 代表不用。
 func (b *companion) dole(now time.Time) (*packet.Writer, time.Duration, bool) {
 	rich := b.endowed()
-	if b.mentor && !rich || !b.mayBank() || b.levy > 0 || !b.squadding() || now.Before(b.nextVault) {
+	if b.elite() && !rich || !b.mayBank() || b.levy > 0 || !b.squadding() || now.Before(b.nextVault) {
 		return nil, 0, false
 	}
 	if !b.atBase(townNear) {
@@ -554,9 +553,9 @@ func (b *companion) dole(now time.Time) (*packet.Writer, time.Duration, bool) {
 
 // ---------- 送錢 ----------
 
-// courier 讓護衛把一份稅金送去給其他血盟的盟主；ok 是 false 代表沒有要送。
+// courier 讓分送稅金的人把一份稅金送去給其他血盟的盟主；ok 是 false 代表沒有要送。
 func (b *companion) courier(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if !b.warden || !b.mayBank() || b.standing == world.ClanRankPrince || b.levy > 0 || b.crew.war.raging.Load() {
+	if !b.alms() || !b.mayBank() || b.standing == world.ClanRankPrince || b.levy > 0 || b.crew.war.raging.Load() {
 		return nil, 0, false
 	}
 	f, j := &b.crew.fund, &b.parcel

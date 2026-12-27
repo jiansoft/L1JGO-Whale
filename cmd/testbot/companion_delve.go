@@ -165,6 +165,18 @@ func (c *crew) out(name string, now time.Time) {
 	c.sorties[name] = now
 }
 
+// pitOrder 是地下的基地，怪物強的在前面。
+var pitOrder = func() []int {
+	var pits []int
+	for i, k := range camps {
+		if k.deep() {
+			pits = append(pits, i)
+		}
+	}
+	slices.SortFunc(pits, func(i, j int) int { return cmp.Or(cmp.Compare(camps[j].from, camps[i].from), j-i) })
+	return pits
+}()
+
 // pit 替等級夠的人挑一個地下的基地，越深越好；不用換或沒有位子時是 -1。
 // 他多半帶著等級低的人，或跟著他們，整隊去不了，所以自己離隊去和差不多強的人集合。呼叫端要持有 mu。
 func (c *crew) pit(name string, me post, now time.Time) int {
@@ -176,9 +188,9 @@ func (c *crew) pit(name string, me post, now time.Time) int {
 		return -1
 	}
 	lodged := c.count(now).lodged
-	for i := len(camps) - 1; i >= 0; i-- {
+	for _, i := range pitOrder {
 		k := camps[i]
-		if !k.deep() || !k.takes(me.level) || !k.reaches(me.mapID) {
+		if !k.takes(me.level) || !k.reaches(me.mapID) {
 			continue
 		}
 		if had && home.camp == i {
