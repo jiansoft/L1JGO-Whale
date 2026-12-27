@@ -93,8 +93,8 @@ func (s *MapTimerSystem) resetAllOnlinePlayers() {
 // Java: Teleportation.teleportation() 中的 isTimingMap 檢查。
 func (s *MapTimerSystem) OnEnterTimedMap(player *world.PlayerInfo, mapID int16) {
 	grp := handler.GetMapTimerGroup(mapID)
-	if grp == nil {
-		// 離開限時地圖 → 停止計時
+	if grp == nil || !s.deps.DungeonsTimed() {
+		// 離開限時地圖，或沒有開啟限時 → 停止計時
 		player.MapTimerGroupIdx = -1
 		return
 	}

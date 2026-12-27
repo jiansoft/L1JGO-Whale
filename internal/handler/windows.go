@@ -21,7 +21,7 @@ func HandleWindows(sess *net.Session, r *packet.Reader, deps *Deps) {
 	case 9:
 		// Ctrl+Q 查詢限時地圖剩餘時間
 		// Java: pc.sendPackets(new S_MapTimerOut(pc))
-		SendMapTimerOut(sess, player)
+		SendMapTimerOut(sess, player, deps)
 
 	case 0x22:
 		// 書籤排序（記憶場所順序配置）：照順序表重排書籤清單，下次存檔時一起寫入

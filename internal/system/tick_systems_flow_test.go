@@ -88,8 +88,27 @@ func TestNpcChatSequence(t *testing.T) {
 	}
 }
 
+// 預設沒有限時：今天待了很久的人照樣能一直待在地監。
+func TestDungeonsUnlimitedByDefault(t *testing.T) {
+	w := newFullWorld(t)
+	p := w.player(t, 1, "甲")
+	s := NewMapTimerSystem(w.deps.World, w.deps)
+	grp := handler.GetMapTimerGroup(11)
+	w.deps.World.UpdatePosition(p.SessionID, 32728, 32724, 11, 0)
+	p.MapTimeUsed = map[int]int{grp.OrderID: grp.MaxTimeSec}
+	s.OnEnterTimedMap(p, 11)
+	for range 15 {
+		s.Update(200 * time.Millisecond)
+		w.drain()
+	}
+	if p.MapID != 11 || p.MapTimeUsed[grp.OrderID] != grp.MaxTimeSec {
+		t.Errorf("沒有限時卻被送到圖 %d，已用 %d 秒", p.MapID, p.MapTimeUsed[grp.OrderID])
+	}
+}
+
 func TestMapTimerExpiresAndResets(t *testing.T) {
 	w := newFullWorld(t)
+	w.deps.Config.Gameplay.DungeonTimeLimit = true
 	w.deps.CharRepo = persist.NewCharacterRepo(newFlowDB(t)) // 跨日重置會清資料庫
 	p := w.player(t, 1, "甲")
 	s := NewMapTimerSystem(w.deps.World, w.deps)

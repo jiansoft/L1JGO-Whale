@@ -188,6 +188,9 @@ type GameplayConfig struct {
 
 	// RevivalPotion 升到 99 級時給一瓶返生藥水（Java: RevivalPotion，預設關閉）。
 	RevivalPotion bool `toml:"revival_potion"`
+
+	// DungeonTimeLimit 古魯丁地監、傲慢之塔等地監每人每天只能待 2 小時；l1j-tw 沒有這個限制，預設關閉。
+	DungeonTimeLimit bool `toml:"dungeon_time_limit"`
 }
 
 type DebugConfig struct {
