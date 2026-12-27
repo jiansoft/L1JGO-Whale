@@ -212,9 +212,14 @@ func companionCanAttack(npc *world.NpcInfo) bool {
 
 // strikeFoe 讓寵物或召喚獸普攻對象一下。
 func (s *CompanionAISystem) strikeFoe(c *companion, f foe) {
-	damage := s.physicalDamage(c, f, 0)
+	damage, countered := s.meleeDamage(c, f)
 	nearby := companionViewersAt(s.world, c.x, c.y, c.mapID, c.showID)
 	handler.BroadcastToPlayers(nearby, buildNpcAttack(c.id, f.id, damage, calcNpcHeading(c.x, c.y, f.x, f.y)))
+	if countered {
+		handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(c.id, actionHurt))
+		woundCompanion(s.deps, c, f.id, counterBarrierDamage(f.player, s.deps.Items))
+		return
+	}
 	s.hitFoe(c, f, damage, nearby)
 }
 

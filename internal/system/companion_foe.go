@@ -82,6 +82,15 @@ func companionPvPDamage(deps *handler.Deps, damage, x, y int32, mapID int16) int
 	return damage / companionPvPDivisor
 }
 
+// meleeDamage 擲骰決定普通攻擊打一下的傷害，countered 代表被玩家的反擊屏障擋下。
+func (s *CompanionAISystem) meleeDamage(c *companion, f foe) (damage int32, countered bool) {
+	if f.player == nil {
+		return s.physicalDamage(c, f, 0), false
+	}
+	damage, countered = c.strike.meleePlayer(c.body, f.player)
+	return companionPvPDamage(s.deps, damage, f.x, f.y, f.mapID), countered
+}
+
 // physicalDamage 擲骰決定一次物理攻擊的傷害，0 代表沒打中。
 func (s *CompanionAISystem) physicalDamage(c *companion, f foe, leverage int) int32 {
 	if f.player != nil {

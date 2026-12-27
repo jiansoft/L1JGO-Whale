@@ -261,16 +261,38 @@ func fadeMagic(target *world.PlayerInfo, damage int32) int32 {
 	return int32(float64(damage) * (1 - float64(left)/float64(magicFadeWindow)*2/3))
 }
 
-// strikePlayer 是怪物、寵物或召喚獸物理攻擊玩家一下的傷害，0 代表沒打中或被完全擋下
-// （l1j-tw L1Attack.calcNpcPcHit、calcNpcPcDamage）。寵物與召喚獸最後的八分之一由呼叫端處理。
+// landsOn 擲骰決定怪物、寵物或召喚獸的物理攻擊有沒有打中玩家（l1j-tw L1Attack.calcNpcPcHit）。
+func (a npcStrike) landsOn(body *world.NpcInfo, target *world.PlayerInfo) bool {
+	return !playerDamageBlockedBySkm0LikeJava(target) && a.hits(target.ArmorClass(), int(target.Dodge)) &&
+		(!shotFromAfar(body, target) || world.RandInt(100) >= playerER(target))
+}
+
+// shotFromAfar 回報 body 是不是在遠處射 target。
+func shotFromAfar(body *world.NpcInfo, target *world.PlayerInfo) bool {
+	return body.Ranged >= rangedCompanionReach && chebyshev32(body.X, body.Y, target.X, target.Y) >= 2
+}
+
+// meleePlayer 是怪物、寵物或召喚獸打玩家一下的傷害，countered 代表被反擊屏障擋下。
+func (a npcStrike) meleePlayer(body *world.NpcInfo, target *world.PlayerInfo) (damage int32, countered bool) {
+	switch {
+	case !a.landsOn(body, target):
+		return 0, false
+	case !shotFromAfar(body, target) && counterBarrierBlocks(target, int(body.Level)):
+		return 0, true
+	}
+	return a.damagePlayer(body, target, 0), false
+}
+
+// strikePlayer 是不會被反擊的物理攻擊（遠程與技能）打玩家一下的傷害，0 代表沒打中或被完全擋下。
 func (a npcStrike) strikePlayer(body *world.NpcInfo, target *world.PlayerInfo, leverage int) int32 {
-	if playerDamageBlockedBySkm0LikeJava(target) || !a.hits(target.ArmorClass(), int(target.Dodge)) {
+	if !a.landsOn(body, target) {
 		return 0
 	}
-	if body.Ranged >= rangedCompanionReach && chebyshev32(body.X, body.Y, target.X, target.Y) >= 2 &&
-		world.RandInt(100) < playerER(target) {
-		return 0
-	}
+	return a.damagePlayer(body, target, leverage)
+}
+
+// damagePlayer 是打中玩家的傷害（l1j-tw L1Attack.calcNpcPcDamage）。寵物與召喚獸最後的八分之一由呼叫端處理。
+func (a npcStrike) damagePlayer(body *world.NpcInfo, target *world.PlayerInfo, leverage int) int32 {
 	a.dice, a.bonus = int(body.Level), body.CurrentDmgBonus()
 	if body.Level < lowLevelStrikeBelow {
 		a.bonus += lowLevelStrikeBonus

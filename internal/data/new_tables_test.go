@@ -1,6 +1,7 @@
 package data
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -108,6 +109,19 @@ func TestTimeSpawnActive(t *testing.T) {
 	day := TimeSpawn{start: 6 * 60, end: 18 * 60}
 	if !day.Active(12*60) || day.Active(20*60) {
 		t.Fatal("不跨午夜的時段判斷錯誤")
+	}
+}
+
+// 八座城的侍從長都要出現，城主才領得到稅金；l1j-tw 台版沒有放出狄亞得的，是另外決定的。
+func TestChamberlainsSpawn(t *testing.T) {
+	spawns, err := LoadSpawnList(realData + "spawn_list.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for npcID, mapID := range map[int32]int16{70553: 15, 70822: 4, 70784: 29, 70623: 52, 70880: 64, 70665: 66, 70721: 300, 81155: 330} {
+		if !slices.ContainsFunc(spawns, func(s SpawnEntry) bool { return s.NpcID == npcID && s.MapID == mapID && s.Count == 1 }) {
+			t.Errorf("侍從長 %d 沒有出現在地圖 %d", npcID, mapID)
+		}
 	}
 }
 

@@ -213,7 +213,14 @@ func (s *SkillSystem) executeFoeSlayerOnPlayer(sess *net.Session, caster *world.
 	// 三段都會打完，不管目標中途有沒有倒下
 	for range foeSlayerHitCount {
 		damage := s.calcFoeSlayerPlayerHitDamage(caster, target)
+		countered := damage > 0 && counterBarrierBlocksPlayer(caster, target, s.deps.Items)
+		if countered {
+			damage = 0
+		}
 		s.broadcastFoeSlayerAttack(caster, target.CharID, damage, nearby)
+		if countered {
+			counterPlayer(s.deps, caster, target, nearby)
+		}
 		s.applyFoeSlayerPlayerDamage(sess, caster, target, damage)
 	}
 	bonus := foeSlayerRandomBonus(skill)

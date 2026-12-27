@@ -52,6 +52,14 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 	nearby := s.deps.World.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
 	strike, weaponType := meleeOnPlayer(attacker, target, s.deps.Items)
 	damage, effect := swing(attacker, strike, weaponType, target.CharID, int(handler.TotalMR(target)), nearby)
+	if damage > 0 && counterBarrierBlocksPlayer(attacker, target, s.deps.Items) {
+		handler.BroadcastToPlayers(nearby, handler.BuildMeleeAttackPacket(attacker.CharID, target.CharID, 0, attacker.Heading, 0))
+		if attacker.AttackView {
+			handler.SendDamageNumbers(attacker.Session, target.CharID, 0)
+		}
+		counterPlayer(s.deps, attacker, target, nearby)
+		return
+	}
 	if damage > 0 {
 		s.applyDragonKnightWeaknessFromMelee(attacker, target.CharID)
 	}
@@ -83,30 +91,6 @@ func (s *PvPSystem) HandlePvPAttack(attacker, target *world.PlayerInfo) {
 		damage = newDmg
 		if consumed {
 			handler.BroadcastToPlayers(nearby, buildEffectLocation(target.X, target.Y, 6591))
-		}
-	}
-
-	// 反擊屏障（skill 91）：PvP 近戰機率反彈（Java: L1AttackPc.calcCounterBarrierDamage）
-	// Java probability 公式（L1MagicPc.java:670-674 case COUNTER_BARRIER）：
-	//   probability = l1skills.probabilityValue (SQL=25) + (target.Level - attacker.Level) + COUNTER_BARRIER_ROM (33)
-	// 即 58 + lvlDiff。yiwei 預設 `各職業技能相關設置.properties:13 COUNTER_BARRIER_ROM = 33`，
-	// skill 91 SQL probability_value=25。
-	if damage > 0 && target.HasBuff(91) {
-		prob := 25 + int(target.Level) - int(attacker.Level) + 33
-		if world.RandInt(100)+1 <= prob {
-			cbDmg := s.calcCounterBarrierDmg(target)
-			// Java `L1AttackPc.commitCounterBarrier()` 第 3339-3341 行：若攻擊者持有 IMMUNE_TO_HARM(68)
-			// 反彈傷害減半。Go 套用同一濾鏡（applyImmuneToHarmDamage 以接受傷害者為對象）。
-			cbDmg = applyImmuneToHarmDamage(attacker, cbDmg)
-			if cbDmg > 0 {
-				hurtPlayer(s.deps, attacker, cbDmg)
-				handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, 10710))
-				handler.SendHpUpdate(attacker.Session, attacker)
-				damage = 0 // 反彈後原傷害歸零
-				if attacker.HP <= 0 {
-					s.deps.Death.KillPlayerBy(attacker, target)
-				}
-			}
 		}
 	}
 
@@ -337,24 +321,4 @@ func (s *PvPSystem) breakPlayerSleep(target *world.PlayerInfo) {
 	target.RemoveBuff(66)  // 沉睡之霧
 	target.RemoveBuff(103) // 暗黑盲咒
 	handler.SendParalysis(target.Session, handler.SleepRemove)
-}
-
-// calcCounterBarrierDmg 計算 PvP 反擊屏障的反彈傷害。
-// Java: L1AttackMode.calcCounterBarrierDamage（PC 版本）
-// 公式：(武器大傷 + 強化等級 + 傷害修正) × 2 × 1.5 倍率
-func (s *PvPSystem) calcCounterBarrierDmg(target *world.PlayerInfo) int32 {
-	wpn := target.Equip.Weapon()
-	if wpn == nil {
-		return 0
-	}
-	info := s.deps.Items.Get(wpn.ItemID)
-	if info == nil {
-		return 0
-	}
-	dmg := int32((info.DmgLarge + int(wpn.EnchantLvl) + info.DmgMod) << 1)
-	dmg = dmg * 3 / 2 // 倍率 1.5（Java: ConfigSkill.COUNTER_BARRIER_DMG）
-	if dmg < 0 {
-		dmg = 0
-	}
-	return dmg
 }

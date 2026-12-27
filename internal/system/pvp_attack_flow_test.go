@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -122,7 +121,7 @@ func TestPvPAttackRules(t *testing.T) {
 	// 反擊屏障會把近戰傷害彈回攻擊者
 	reset(field)
 	b.AddBuff(&world.ActiveBuff{SkillID: 91, TicksLeft: 1000})
-	handler.HandleUseItem(b.Session, reqBytes(give(t, w.deps, b, 35, 1).ObjectID), w.deps) // 反擊傷害依防守方武器計算
+	wield(t, w.deps, b, testTwoHandSword) // 拿雙手劍才會彈回去
 	if _, lost := hitMany(60, pvp.HandlePvPAttack); lost <= 0 {
 		t.Error("反擊屏障應反彈傷害")
 	}

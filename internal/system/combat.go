@@ -178,7 +178,7 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 		damage = 0
 	}
 	damage = playerDamageToNpc(player, npc, damage)
-	if s.tryNpcCounterBarrierAgainstPlayerLikeJava(player, npc, weaponType, damage, nearby) {
+	if s.kirtasReflects(player, npc, damage, nearby) {
 		damage = 0
 	}
 	if damage > 0 {
@@ -295,32 +295,11 @@ func (s *CombatSystem) ExecuteRangedAttackOnNpc(player *world.PlayerInfo, npcID 
 	s.processRangedAttackForPlayer(player, npcID)
 }
 
-const (
-	npcCounterBarrierSkillID int32 = 91
-	npcKirtasBarrier1SkillID int32 = 11060
-)
-
-func (s *CombatSystem) tryNpcCounterBarrierAgainstPlayerLikeJava(player *world.PlayerInfo, npc *world.NpcInfo, weaponType string, damage int32, nearby []*world.PlayerInfo) bool {
-	if player == nil || npc == nil || damage <= 0 {
+// kirtasReflects 讓吉爾塔斯的屏障把近戰傷害彈回去，回報有沒有彈。
+func (s *CombatSystem) kirtasReflects(player *world.PlayerInfo, npc *world.NpcInfo, damage int32, nearby []*world.PlayerInfo) bool {
+	if damage <= 0 || !npc.HasDebuff(mobSkillKirtasBarrier1) {
 		return false
 	}
-	if npc.HasDebuff(npcKirtasBarrier1SkillID) {
-		return s.reflectNpcCounterBarrierDamageToPlayerLikeJava(player, npc, nearby)
-	}
-	if !npc.HasDebuff(npcCounterBarrierSkillID) {
-		return false
-	}
-	if !isCounterBarrierMeleeWeaponLikeJava(weaponType) {
-		return false
-	}
-	prob := 25 + int(npc.Level) - int(player.Level) + 33
-	if world.RandInt(100)+1 > prob {
-		return false
-	}
-	return s.reflectNpcCounterBarrierDamageToPlayerLikeJava(player, npc, nearby)
-}
-
-func (s *CombatSystem) reflectNpcCounterBarrierDamageToPlayerLikeJava(player *world.PlayerInfo, npc *world.NpcInfo, nearby []*world.PlayerInfo) bool {
 	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 10710))
 	cbDmg := int32(((npc.CurrentSTR() + int(npc.Level)) << 1) * 3 / 2)
 	cbDmg = applyImmuneToHarmDamage(player, cbDmg)
@@ -335,15 +314,6 @@ func (s *CombatSystem) reflectNpcCounterBarrierDamageToPlayerLikeJava(player *wo
 		s.deps.Death.KillPlayer(player, npc.Name)
 	}
 	return true
-}
-
-func isCounterBarrierMeleeWeaponLikeJava(weaponType string) bool {
-	switch weaponType {
-	case "bow", "singlebow", "gauntlet", "kiringku", "tohandkiringku":
-		return false
-	default:
-		return true
-	}
 }
 
 // processRangedAttack 對目標施加遠程攻擊（佇列入口，由 CombatSystem.Update 呼叫）。

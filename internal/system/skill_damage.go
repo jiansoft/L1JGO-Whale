@@ -173,6 +173,11 @@ func (s *SkillSystem) strikePlayerWithSkill(sess *net.Session, player *world.Pla
 		return
 	}
 	res := s.skillDamageOnPlayer(player, p, skill, nearby)
+	if skill.SkillID == skillBoneBreak && res.Damage > 0 && counterBarrierBlocksPlayer(player, p, s.deps.Items) {
+		showAttackSkill(player, p, skill, 0, nearby)
+		counterPlayer(s.deps, player, p, nearby)
+		return
+	}
 	dmg := int32(res.Damage)
 	if !playerDamageBlockedBySkm0LikeJava(p) {
 		takePlayerMana(p, int32(res.DrainMP))

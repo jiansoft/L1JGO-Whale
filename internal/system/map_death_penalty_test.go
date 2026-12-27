@@ -76,7 +76,7 @@ func TestDeathPenaltyByCause(t *testing.T) {
 	skills := f.deps.Skill.(*SkillSystem)
 	bolt := &data.SkillInfo{SkillID: 4, ActionID: 18}
 	pvp := f.deps.PvP.(*PvPSystem)
-	killer.Equip.Set(world.SlotWeapon, give(t, f.deps, killer, 35, 1)) // 反擊屏障的傷害看防守方的武器
+	killer.Equip.Set(world.SlotWeapon, give(t, f.deps, killer, testTwoHandSword, 1)) // 反擊屏障拿雙手劍才會彈回去
 	all, natural := deathResult{true, true, true}, deathResult{false, true, true}
 	for _, tt := range []struct {
 		name string
@@ -236,7 +236,7 @@ func TestReflectedDeathInCombatZone(t *testing.T) {
 	for _, p := range []*world.PlayerInfo{f.killer, f.victim} {
 		f.deps.World.UpdatePosition(p.SessionID, exemptCombatX, exemptY, 4, 0)
 	}
-	f.killer.Equip.Set(world.SlotWeapon, give(t, f.deps, f.killer, 35, 1))
+	f.killer.Equip.Set(world.SlotWeapon, give(t, f.deps, f.killer, testTwoHandSword, 1)) // 拿雙手劍才會彈回去
 	got := f.die(func() {
 		f.killer.AddBuff(&world.ActiveBuff{SkillID: 91, TicksLeft: 100})
 		for range 200 {
