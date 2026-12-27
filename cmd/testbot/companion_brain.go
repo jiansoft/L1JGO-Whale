@@ -51,6 +51,7 @@ type post struct {
 	hunted bool  // 正在被怪物打
 	life   int32 // 滿血是多少
 	level  byte
+	exp    int64
 	raid   bool // 一個人打不贏 target，需要幫忙
 	class  int
 	buffs  int // 會幾種能放在別人身上的輔助魔法
@@ -100,7 +101,7 @@ type post struct {
 // report 更新自己的近況。呼叫端要持有 mu。
 func (b *companion) report(now time.Time) {
 	p := post{
-		mapID: b.mapID, at: b.at, hp: 100, life: b.maxHP, target: b.target, hunted: b.pressure(now) > 0, level: b.level, raid: b.raiding,
+		mapID: b.mapID, at: b.at, hp: 100, life: b.maxHP, target: b.target, hunted: b.pressure(now) > 0, level: b.level, exp: int64(b.exp), raid: b.raiding,
 		class: b.class, heals: b.bestHeal() != nil, water: b.potions(), stock: b.stock, buffs: b.gifts(), spells: b.spells, leading: b.leading,
 		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.spares(), asks: b.covet(now), clan: b.clan, rank: b.standing,
 		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp, delving: b.delving, broke: b.broke(now),

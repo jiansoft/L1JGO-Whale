@@ -190,7 +190,7 @@ func TestWriteRetriesAndPurges(t *testing.T) {
 		time.Sleep(2 * purgeInterval)
 		r.Close()
 		if len(st.purged) != 3 || time.Since(st.purged[2]) < 30*24*time.Hour {
-			t.Fatalf("啟動時與每天要清除過期紀錄 %v", st.purged)
+			t.Fatalf("啟動時與每隔一段時間要清除過期紀錄 %v", st.purged)
 		}
 		if logs.FilterMessage("清除過期的道具流向紀錄失敗").Len() != 1 || logs.FilterMessage("已清除過期的道具流向紀錄").Len() != 2 {
 			t.Error("清除結果要寫入日誌")

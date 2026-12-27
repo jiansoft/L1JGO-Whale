@@ -47,13 +47,23 @@ type table struct {
 
 func (t table) file() string { return "tables/" + t.Name + ".copy" }
 
-// target 是 COPY 指令裡的「表 (欄位…)」。
-func (t table) target() string {
+// columnList 是用逗號隔開的欄位。
+func (t table) columnList() string {
 	columns := make([]string, len(t.Columns))
 	for i, c := range t.Columns {
 		columns[i] = pgx.Identifier{c}.Sanitize()
 	}
-	return pgx.Identifier{t.Name}.Sanitize() + " (" + strings.Join(columns, ", ") + ")"
+	return strings.Join(columns, ", ")
+}
+
+// target 是還原時 COPY 指令裡的「表 (欄位…)」。
+func (t table) target() string {
+	return pgx.Identifier{t.Name}.Sanitize() + " (" + t.columnList() + ")"
+}
+
+// export 是備份用的 COPY 指令。分開存放的表不能直接 COPY，所以一律用查詢。
+func (t table) export() string {
+	return "COPY (SELECT " + t.columnList() + " FROM " + pgx.Identifier{t.Name}.Sanitize() + ") TO STDOUT"
 }
 
 type sequence struct {
@@ -106,7 +116,7 @@ func write(ctx context.Context, pool *pgxpool.Pool, w io.Writer, now time.Time) 
 			if err != nil {
 				return err
 			}
-			tag, err := tx.Conn().PgConn().CopyTo(ctx, out, "COPY "+t.target()+" TO STDOUT")
+			tag, err := tx.Conn().PgConn().CopyTo(ctx, out, t.export())
 			if err != nil {
 				return fmt.Errorf("備份 %s: %w", t.Name, err)
 			}
@@ -120,7 +130,7 @@ func write(ctx context.Context, pool *pgxpool.Pool, w io.Writer, now time.Time) 
 	})
 }
 
-// describe 列出要備份的表與序號；goose 的版本表由還原時的 migration 自己建立，不備份。
+// describe 列出要備份的表與序號，分開存放的表只列整張、不列每一塊；goose 的版本表由還原時的 migration 自己建立，不備份。
 func describe(ctx context.Context, tx pgx.Tx) (manifest, error) {
 	var m manifest
 	if err := tx.QueryRow(ctx, `SELECT max(version_id) FROM goose_db_version WHERE is_applied`).Scan(&m.Migration); err != nil {
@@ -130,7 +140,7 @@ func describe(ctx context.Context, tx pgx.Tx) (manifest, error) {
 	m.Tables, err = query[table](ctx, tx, `
 		SELECT c.relname, array_agg(a.attname::text ORDER BY a.attnum), 0::bigint
 		FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
-		WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind = 'r' AND c.relname <> 'goose_db_version'
+		WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition AND c.relname <> 'goose_db_version'
 			AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = ''
 		GROUP BY c.relname ORDER BY c.relname`)
 	if err != nil {
