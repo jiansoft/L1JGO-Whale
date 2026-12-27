@@ -168,12 +168,27 @@ func TestWalksFarForWater(t *testing.T) {
 func TestNoticesBeingStuck(t *testing.T) {
 	now := time.Now()
 	b := fighter(t, 10, 100)
-	if b.stuck(now) || !b.stuck(now.Add(stuckAfter+time.Second)) {
+	walks := func() (stuck bool) { // 每秒走一步，走到超過 stuckAfter
+		for range int(stuckAfter/time.Second) + 1 {
+			stuck = b.stuck(now) || stuck
+			now = now.Add(time.Second)
+		}
+		return stuck
+	}
+	if !walks() {
 		t.Error("在原地太久應該算卡住")
 	}
+	b.marked = time.Time{}
+	b.stuck(now)
+	now = now.Add(stuckAfter + time.Second)
+	if b.stuck(now) {
+		t.Error("停下來打怪不算卡住")
+	}
+	b.marked = time.Time{}
 	b.stuck(now)
 	b.at.x += 10
-	if b.stuck(now.Add(stuckAfter + time.Second)) {
+	now = now.Add(time.Second)
+	if b.stuck(now.Add(stuckAfter - 2*time.Second)) {
 		t.Error("有在移動不算卡住")
 	}
 }

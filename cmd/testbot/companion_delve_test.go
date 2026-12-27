@@ -404,3 +404,30 @@ func TestBrokeStaysAboveGround(t *testing.T) {
 		t.Errorf("6 級可以留在古魯丁，卻是 %d", i)
 	}
 }
+
+// 在路上停下來打怪不是卡住：打完要接著走，不能把前面的入口當成過不去，讓整隊留在一樓閒晃。
+func TestFightingIsNotStuck(t *testing.T) {
+	team, now := delvers(t, classKnight, classElf, classWizard, classKnight)
+	captain := team[0]
+	first := slices.IndexFunc(camps, func(c camp) bool { return c.field.mapID == 10 })
+	for _, b := range team {
+		b.camp, b.delving, b.mapID, b.at = first, true, 7, point{32780, 32760} // 古魯丁地監一樓，要去四樓
+	}
+	reports(team, now)
+	if !captain.seekGround(now) || len(captain.trip.legs) != 3 {
+		t.Fatalf("要走三道門去四樓：%+v", captain.trip)
+	}
+	next := captain.trip.legs[0]
+	captain.travel(now)
+	now = now.Add(stuckAfter + 5*time.Second) // 打了十幾秒的怪
+	if _, _, ok := captain.travel(now); !ok || len(captain.trip.legs) != 3 || now.Before(captain.noWay[place{next.mapID, next.at}]) {
+		t.Fatal("打完怪要接著往四樓走")
+	}
+	for range int(stuckAfter/time.Second) + 1 { // 一直在走，卻沒有動
+		now, captain.at = now.Add(time.Second), point{32780, 32760}
+		captain.travel(now)
+	}
+	if !now.Before(captain.noWay[place{next.mapID, next.at}]) {
+		t.Error("真的卡住了，要換條路")
+	}
+}
