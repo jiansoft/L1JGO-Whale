@@ -35,24 +35,6 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 
 	nearby := s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 
-	// 致命身軀（skill 191）：NPC 近戰 23% 機率反彈 40 傷害給 NPC
-	// 對齊 Java `L1PcInstance.java:2788-2796` else-if `attackNpc != null` 分支：
-	// 在 CounterBarrier 後檢查，若觸發 → NPC 扣 40 HP，原始傷害歸零。
-	if newDmg, reflected := mortalBodyReflectFromNpc(target, npc, damage, nearby); reflected {
-		damage = newDmg
-		if npc.HP <= 0 {
-			hpData := handler.BuildHpMeter(npc.ID, 0)
-			handler.BroadcastToPlayers(nearby, hpData)
-			handleNpcDeath(npc, target, nearby, s.deps)
-			return
-		}
-		hpRatio := int16(0)
-		if npc.MaxHP > 0 {
-			hpRatio = int16((npc.HP * 100) / npc.MaxHP)
-		}
-		handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
-	}
-
 	atkData := buildNpcAttackWithAction(npc.ID, target.CharID, damage, npc.Heading, int(npc.WeaponStatus)+data.ActAttack)
 	handler.BroadcastToPlayers(nearby, atkData)
 
@@ -64,7 +46,7 @@ func (s *NpcAISystem) npcMeleeAttack(npc *world.NpcInfo, target *world.PlayerInf
 		return
 	}
 
-	hurtPlayer(s.deps, target, int32(damage))
+	hurtPlayerBy(s.deps, target, int32(damage), hitter{npc: npc})
 	if target.HP <= 0 {
 		killedByNpc(s.deps, target, npc)
 		npc.AggroTarget = 0
@@ -110,7 +92,7 @@ func (s *NpcAISystem) npcRangedAttack(npc *world.NpcInfo, target *world.PlayerIn
 		return
 	}
 
-	hurtPlayer(s.deps, target, int32(damage))
+	hurtPlayerBy(s.deps, target, int32(damage), hitter{npc: npc})
 	if target.HP <= 0 {
 		killedByNpc(s.deps, target, npc)
 		npc.AggroTarget = 0
@@ -223,7 +205,7 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 				npc.X, npc.Y, target.X, target.Y)
 			handler.BroadcastToPlayers(nearby, skillAtkData)
 
-			hurtPlayer(s.deps, target, fadeMagic(target, damage))
+			hurtPlayerBy(s.deps, target, fadeMagic(target, damage), hitter{npc: npc})
 			if target.HP <= 0 {
 				killedByNpc(s.deps, target, npc)
 				npc.AggroTarget = 0
@@ -308,7 +290,7 @@ func (s *NpcAISystem) npcAreaMagic(npc *world.NpcInfo, skill *data.SkillInfo, le
 		damage = guardPlayer(p, applyNpcMagicLeverageLikeJava(damage, leverage))
 		s.clearEraseMagic(p)
 		damage = applyDragonEyeMagicDamageReductionLikeYiwei(p, damage, world.RandInt(100), nearby)
-		hurtPlayer(s.deps, p, fadeMagic(p, damage))
+		hurtPlayerBy(s.deps, p, fadeMagic(p, damage), hitter{npc: npc})
 		if p.HP > 0 {
 			sendHPUpdate(p.Session, p.HP, p.MaxHP)
 			continue

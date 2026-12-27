@@ -67,7 +67,7 @@ func (s *NpcAISystem) npcPhysicalSkillHurts(npc *world.NpcInfo, target *world.Pl
 		handler.SendParalysis(target.Session, handler.SleepRemove)
 	}
 
-	hurtPlayer(s.deps, target, damage)
+	hurtPlayerBy(s.deps, target, damage, hitter{npc: npc})
 	if target.HP <= 0 {
 		if s.deps.Death != nil {
 			killedByNpc(s.deps, target, npc)

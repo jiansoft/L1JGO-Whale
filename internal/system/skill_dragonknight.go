@@ -129,76 +129,6 @@ const (
 	foeSlayerDefaultBonusMax = 10
 )
 
-const (
-	skillMortalBody = int32(191)
-
-	mortalBodyChance      = 23 // Java `_random.nextInt(100) < 23` 觸發率
-	mortalBodyDamage      = 40 // Java `int dmg = 40` 反彈基礎傷害
-	mortalBodyEffectGfx   = 10710
-	mortalBodyAttackerGfx = 2 // Java `S_DoActionGFX(attacker.getId(), 2)`
-)
-
-// mortalBodyReflectPvP 處理 PvP 路徑下致命身軀（191）反彈邏輯。
-// 對齊 Java `L1PcInstance.java:2775-2798`：當 target 持有 191 buff 且 attacker 非自身、
-// 23% 機率觸發 → 攻擊者承受 40 傷害（聖界 IMMUNE_TO_HARM=68 減半）+ 廣播音效，
-// 原始攻擊傷害歸零（Java 用 `return` 跳過後續 receiveDamage）。
-// 回傳：(可能被歸零的傷害, 是否觸發反彈)。
-func mortalBodyReflectPvP(target, attacker *world.PlayerInfo, damage int32, nearby []*world.PlayerInfo) (int32, bool) {
-	if damage <= 0 || target == nil || attacker == nil || target.CharID == attacker.CharID {
-		return damage, false
-	}
-	if !target.HasBuff(skillMortalBody) {
-		return damage, false
-	}
-	if world.RandInt(100) >= mortalBodyChance {
-		return damage, false
-	}
-	reflectDmg := int32(mortalBodyDamage)
-	reflectDmg = applyImmuneToHarmDamage(attacker, reflectDmg)
-	if reflectDmg > 0 {
-		attacker.HP -= axeWound(attacker, reflectDmg)
-		if attacker.HP < 0 {
-			attacker.HP = 0
-		}
-		handler.SendHpUpdate(attacker.Session, attacker)
-	}
-	// Java `attackPc.sendPacketsAll(S_DoActionGFX(attackPc.getId(), 2))` + `this.sendPacketsAll(S_SkillSound(this.getId(), 10710))`
-	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(attacker.CharID, mortalBodyAttackerGfx))
-	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, mortalBodyEffectGfx))
-	return 0, true
-}
-
-// mortalBodyReflectFromNpc 處理 NPC 攻擊玩家時的致命身軀反彈邏輯（npc_ai.go 攻擊管線）。
-// 對齊 Java `L1PcInstance:2788-2796` else-if `attackNpc != null` 分支：
-// attackNpc.receiveDamage(this, dmg) + broadcastPacketAll(S_DoActionGFX(npc.getId(), 2))。
-// 回傳：(可能被歸零的傷害, 是否觸發反彈)。
-func mortalBodyReflectFromNpc(target *world.PlayerInfo, npc *world.NpcInfo, damage int32, nearby []*world.PlayerInfo) (int32, bool) {
-	if damage <= 0 || target == nil || npc == nil {
-		return damage, false
-	}
-	if !target.HasBuff(skillMortalBody) {
-		return damage, false
-	}
-	if world.RandInt(100) >= mortalBodyChance {
-		return damage, false
-	}
-	reflectDmg := int32(mortalBodyDamage)
-	// 注意：Java `attackNpc.hasSkillEffect(68)` 對 NPC 也檢查（NPC 也可被施 IMMUNE_TO_HARM）。
-	// Go npc.HasDebuff(68) 為 NPC 旗標路徑；目前 Go 無對 NPC 套用 IMMUNE_TO_HARM 的場景，但保留 hook。
-	if npc.HasDebuff(immuneToHarmSkillID) {
-		reflectDmg /= 2
-	}
-	if reflectDmg > 0 && !npcDamageBlockedBySkm0LikeJava(npc) {
-		npc.HP -= reflectDmg
-		if npc.HP < 0 {
-			npc.HP = 0
-		}
-	}
-	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(npc.ID, mortalBodyAttackerGfx))
-	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(target.CharID, mortalBodyEffectGfx))
-	return 0, true
-}
-
 func (s *SkillSystem) executeFoeSlayerOnPlayer(sess *net.Session, caster *world.PlayerInfo, skill *data.SkillInfo, target *world.PlayerInfo, nearby []*world.PlayerInfo) {
 	if caster == nil || target == nil || skill == nil || target.Dead {
 		return
@@ -290,7 +220,7 @@ func (s *SkillSystem) applyFoeSlayerPlayerDamage(sess *net.Session, caster, targ
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)
 	}
-	hurtPlayer(s.deps, target, damage)
+	hurtPlayerBy(s.deps, target, damage, hitter{player: caster})
 	if target.HP <= 0 {
 		if s.deps.Death != nil {
 			s.deps.Death.KillPlayerBy(target, caster)

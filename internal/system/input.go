@@ -242,7 +242,7 @@ doneDead:
 		}
 	}
 
-	// 其他人看到的（例如旁邊的人走動）隔一小段時間再一起送，不等 Phase 4 的 OutputSystem。
+	// 其他人看到的（例如旁邊的人走動）隔一小段時間再一起送，不等 Phase 5 的 OutputSystem。
 	// 人很多時每次輪詢都送，等於一次只送一兩個封包，時間都花在呼叫作業系統。
 	if time.Since(s.store.FlushedAt) >= flushEvery(s.store.Len()) {
 		s.closeIdle()

@@ -21,7 +21,7 @@ func (r *sessionList) push(s *Session) {
 }
 
 // SessionStore 管理伺服器所有活躍連線。
-// 僅由遊戲主迴圈單一 goroutine 存取（Phase 0 與 Phase 4），因此不需要互斥鎖。
+// 僅由遊戲主迴圈單一 goroutine 存取（Phase 0 與 Phase 5），因此不需要互斥鎖。
 type SessionStore struct {
 	sessions map[uint64]*Session
 	due      sessionList // 有封包要送的連線，Send 時排進來，每條只排一次；更新畫面時好幾個 goroutine 會一起排

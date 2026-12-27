@@ -15,9 +15,6 @@ import (
 
 // tickPlayerBuffs 每 tick 遞減 buff 計時器並處理到期。
 func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
-	if p.ActiveBuffs == nil {
-		return
-	}
 	for skillID, buff := range p.ActiveBuffs {
 		if buff.TicksLeft <= 0 {
 			continue
@@ -128,7 +125,11 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 		}
 	}
 
-	// 同步藥水倒數
+	tickPotionTimers(p)
+}
+
+// tickPotionTimers 扣掉藥水與粉紅名的剩餘時間，只改 p 自己的資料。
+func tickPotionTimers(p *world.PlayerInfo) {
 	if p.HasteTicks > 0 {
 		p.HasteTicks--
 	}

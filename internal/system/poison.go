@@ -55,7 +55,7 @@ func TickPlayerPoison(p *world.PlayerInfo, deps *handler.Deps) {
 			if attacker != nil && deps.PvP != nil {
 				deps.PvP.TriggerPinkName(attacker, p)
 			}
-			hurtPlayer(deps, p, dmg)
+			hurtPlayerBy(deps, p, dmg, hitter{player: attacker})
 			if p.HP <= 0 {
 				CurePoison(p, deps)
 				if attacker == nil { // 怪物下的毒，或下毒的人已經離線

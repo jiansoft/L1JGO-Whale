@@ -185,7 +185,7 @@ func (s *SkillSystem) applyCounterMirrorMagicDamage(attacker, target *world.Play
 	}
 	s.removeBuffAndRevert(target, skillCounterMirror)
 	if attacker.HP > 0 {
-		hurtPlayer(s.deps, attacker, damage)
+		hurtPlayerBy(s.deps, attacker, damage, hitter{player: target})
 		sendHpUpdate(attacker.Session, attacker)
 	}
 	if len(nearby) > 0 {

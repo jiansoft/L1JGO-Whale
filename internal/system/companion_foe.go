@@ -139,7 +139,7 @@ func (s *CompanionAISystem) hitPlayer(c *companion, p *world.PlayerInfo, damage 
 	if p.Sleeped {
 		breakPlayerSleepBySkill(p)
 	}
-	hurtPlayer(s.deps, p, damage)
+	hurtPlayerBy(s.deps, p, damage, hitter{pet: c})
 	sendHpUpdate(p.Session, p)
 	if p.HP == 0 {
 		*c.target = 0

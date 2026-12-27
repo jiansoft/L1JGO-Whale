@@ -65,7 +65,7 @@ func (s *SkillSystem) applyNpcKirtasMirrorMagicDamageLikeJava(attacker *world.Pl
 		return damage
 	}
 	if attacker.HP > 0 {
-		hurtPlayer(s.deps, attacker, damage)
+		hurtPlayerBy(s.deps, attacker, damage, hitter{npc: npc})
 		sendHpUpdate(attacker.Session, attacker)
 	}
 	if len(nearby) > 0 {
@@ -303,7 +303,7 @@ func woundPlayer(deps *handler.Deps, attacker, target *world.PlayerInfo, damage 
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)
 	}
-	hurtPlayer(deps, target, damage)
+	hurtPlayerBy(deps, target, damage, hitter{player: attacker})
 	if target.HP > 0 {
 		sendHpUpdate(target.Session, target)
 	} else if deps.Death != nil {

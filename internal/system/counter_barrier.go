@@ -43,28 +43,11 @@ func counterBarrierDamage(target *world.PlayerInfo, items *data.ItemTable) int32
 // counterPlayer 讓近戰被 target 的反擊屏障擋下的玩家受傷。
 func counterPlayer(deps *handler.Deps, attacker, target *world.PlayerInfo, nearby []*world.PlayerInfo) {
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(attacker.CharID, actionHurt))
-	damage := counterBarrierDamage(target, deps.Items)
-	if damage == 0 || attacker.Dead {
-		return
-	}
-	hurtPlayer(deps, attacker, damage)
-	handler.SendHpUpdate(attacker.Session, attacker)
-	if attacker.HP <= 0 {
-		deps.Death.KillPlayerBy(attacker, target)
-	}
+	recoilPlayer(deps, attacker, target, counterBarrierDamage(target, deps.Items))
 }
 
 // counterNpc 讓近戰被 target 的反擊屏障擋下的怪物受傷。
 func counterNpc(deps *handler.Deps, npc *world.NpcInfo, target *world.PlayerInfo, nearby []*world.PlayerInfo) {
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(npc.ID, actionHurt))
-	damage := counterBarrierDamage(target, deps.Items)
-	if damage == 0 || npcDamageBlockedBySkm0LikeJava(npc) {
-		return
-	}
-	npc.HP = max(0, npc.HP-damage)
-	AddPlayerHateLikeJava(deps.World, npc, target, damage)
-	handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, int16(npc.HP*100/max(npc.MaxHP, 1))))
-	if npc.HP == 0 {
-		handleNpcDeath(npc, target, nearby, deps)
-	}
+	recoilNpc(deps, npc, target, counterBarrierDamage(target, deps.Items), nearby)
 }
