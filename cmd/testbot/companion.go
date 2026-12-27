@@ -223,9 +223,7 @@ type crew struct {
 	batters sync.Map // batterKey → 平均傷害；同職業同等級的人共用，不用每個人都擲一次骰
 	book    *handbook
 	war     warroom // 攻城的戰況與各血盟的目標
-	fund    fund    // 稅金分紅的帳本
-
-	allHere atomic.Bool // 每個人都上線了
+	fund    fund    // 血盟倉庫的帳本
 
 	mu       sync.Mutex
 	members  map[string]*companion // 角色名稱 → 機器人
@@ -407,9 +405,6 @@ func runCompanions(cfg companionConfig) error {
 			}
 		})
 	}
-	if sleep(ctx, gatherFor) {
-		team.allHere.Store(true)
-	}
 	running.Wait()
 	failed := 0
 	refused.Range(func(_, _ any) bool { failed++; return true })
@@ -486,8 +481,8 @@ func (c *crew) session(ctx context.Context, account string, i int) error {
 	}
 	defer tc.close()
 	b := newCompanion(tc, c, c.cfg.class(i))
-	b.veteran, b.almoner = c.cfg.isMentor(i), c.cfg.isWarden(i)
-	b.mentor, b.warden = b.veteran && c.cfg.escort, b.almoner && c.cfg.escort
+	b.veteran = c.cfg.isMentor(i)
+	b.mentor, b.warden = b.veteran && c.cfg.escort, c.cfg.isWarden(i) && c.cfg.escort
 	if i < len(c.cfg.titles) {
 		b.honor = strings.TrimSpace(c.cfg.titles[i])
 	}

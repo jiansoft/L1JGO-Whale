@@ -294,46 +294,11 @@ func TestCastleClanSpendsTax(t *testing.T) {
 		t.Errorf("想買的是 %s", mate.wishName())
 	}
 
-	god.crew.war.crown(sharedKeep, templeName, time.Time{})
-	if god.endowed() || !mate.endowed() {
-		t.Error("狄亞得的稅金是要分給別人的，自己不能花")
+	god.crew.war.crown(diad, templeName, time.Time{})
+	if !god.endowed() || !mate.endowed() {
+		t.Error("每一座城的稅金都給自己的血盟花")
 	}
 	if mate.count(adenaID) > stockGold && mate.growing() && mate.stockUpTo() != siegeFull {
 		t.Errorf("守城的人水要帶到 %d 瓶", siegeFull)
-	}
-}
-
-// 分紅不給有城堡的血盟，盟員平均等級低的先送。
-func TestDividendGoesToTheNeedy(t *testing.T) {
-	zeus, god, lord, mate, now := temple(t)
-	f := &zeus.crew.fund
-	weak, rich := fighter(t, 12, 200), fighter(t, 30, 400)
-	for i, b := range []*companion{weak, rich} {
-		b.crew, b.id, b.charName = lord.crew, int32(21+i), []string{"新手盟主", "有城的盟主"}[i]
-		b.clan, b.standing, b.class = []string{"新手盟", "有城盟"}[i], world.ClanRankPrince, classRoyal
-		b.mode, b.mapID, b.at = modeFree, 4, point{god.at.x + 200, god.at.y}
-		b.crew.members[b.charName] = b
-	}
-	god.standing = world.ClanRankGuardian
-	tell(now, zeus, god, lord, mate, weak, rich)
-	zeus.crew.war.crown(kent, "有城盟", time.Time{})
-	zeus.crew.war.crown(sharedKeep, templeName, time.Time{})
-	zeus.crew.allHere.Store(true)
-	f.see(templeName, 10_000)
-	zeus.apportion(now)
-	if f.Clans != 2 || f.Share != 5000 || f.Levels["有城盟"] != 0 || f.Levels["新手盟"] != 12 {
-		t.Fatalf("應該只分給沒有城堡的兩個血盟：%+v", f.ledger)
-	}
-	if want := (int32(lord.level) + int32(mate.level)) / 2; f.Levels[wolfName] != want {
-		t.Errorf("平均等級是 %d，應該是 %d", f.Levels[wolfName], want)
-	}
-	if !god.takeJob(now) || god.parcel.to != weak.charName {
-		t.Errorf("等級低的先送，雖然比較遠，卻要送給 %s", god.parcel.to)
-	}
-	f.drop(god.charName)
-	god.parcel, god.nextParcel = parcel{}, time.Time{}
-	delete(f.Levels, "新手盟")
-	if !god.takeJob(now) || god.parcel.to != lord.charName {
-		t.Errorf("不在名單上的不送，卻要送給 %s", god.parcel.to)
 	}
 }

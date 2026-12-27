@@ -72,11 +72,8 @@ func (b *companion) bracing(now time.Time) bool {
 	return r.castle != 0 && r.on || r.nears(now, stockEarly)
 }
 
-// endowed 判斷自己的血盟有沒有金庫的錢可以花；狄亞得的稅金要分給別的血盟，不算。
-func (b *companion) endowed() bool {
-	castle := b.realm().castle
-	return castle != 0 && castle != sharedKeep
-}
+// endowed 判斷自己的血盟有沒有城堡的稅金可以花。
+func (b *companion) endowed() bool { return b.realm().castle != 0 }
 
 // shortfall 是還差多少錢：先算守城的水，再算正在存錢買的裝備或卷軸。
 func (b *companion) shortfall() int32 {

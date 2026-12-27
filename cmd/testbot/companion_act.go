@@ -454,9 +454,6 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 		return b.idle(now) // 主人正對著自己，可能要說話或交易，先不要走開
 	}
 	b.tally()
-	if pkt, wait, ok := b.takeGift(now); ok {
-		return pkt, wait
-	}
 	if pkt := b.promote(now); pkt != nil {
 		return pkt, thinkEvery
 	}
@@ -471,9 +468,6 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	}
 	if b.resting(now) {
 		return b.idle(now)
-	}
-	if pkt, wait, ok := b.courier(now); ok {
-		return pkt, wait
 	}
 	if pkt, wait, ok := b.shield(now); ok {
 		return pkt, wait
