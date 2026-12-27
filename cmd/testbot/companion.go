@@ -224,6 +224,7 @@ type crew struct {
 	book    *handbook
 	war     warroom // 攻城的戰況與各血盟的目標
 	fund    fund    // 血盟倉庫的帳本
+	scars   scars   // 誰在大洞穴倒下過
 
 	mu       sync.Mutex
 	members  map[string]*companion // 角色名稱 → 機器人
@@ -386,7 +387,7 @@ func runCompanions(cfg companionConfig) error {
 		go team.watch(ctx.Done(), cfg.status)
 	}
 	if cfg.notes != "" {
-		if err := errors.Join(team.recallAll(cfg.notes), team.fund.open(ledgerPath(cfg.notes, cfg.prefix))); err != nil {
+		if err := errors.Join(team.recallAll(cfg.notes), team.fund.open(ledgerPath(cfg.notes, cfg.prefix)), team.scars.open(scarsPath(cfg.notes))); err != nil {
 			return err
 		}
 		stopNotes := team.jot(cfg.notes)

@@ -96,6 +96,9 @@ func (b *companion) suitable(g gate) bool {
 	if g.toMap == cavernMap && b.level < strongFrom {
 		return false
 	}
+	if g.toMap == cavernMap && g.mapID == rally.mapID && b.squadding() && !slices.Contains(deepWilds, camps[b.camp].mapID) {
+		return false // 基地在大陸的不要進去找困在裡面的隊長，那裡沒有水，會一起倒下
+	}
 	if island := camps[islandCamp].mapID; g.toMap == island && g.mapID == rally.mapID {
 		return b.hosting || b.camp == islandCamp && b.level <= isleMax(b.class) // 一趟要五百元以上，只有去收人的盟主和要回去練功的才搭
 	}
