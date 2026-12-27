@@ -85,6 +85,7 @@ type post struct {
 	rushing bool // 正在趕去很遠的地方
 	seeking bool // 隊長：正在附近找怪
 	camp    int  // 哪一個基地（camps 的位置）
+	delving bool // 正和隊伍去地下練功
 	when    time.Time
 
 	grown    bool // 不靠隱藏之谷了，會用到基地
@@ -102,7 +103,7 @@ func (b *companion) report(now time.Time) {
 		mapID: b.mapID, at: b.at, hp: 100, life: b.maxHP, target: b.target, hunted: b.pressure(now) > 0, level: b.level, raid: b.raiding,
 		class: b.class, heals: b.bestHeal() != nil, water: b.potions(), stock: b.stock, buffs: b.gifts(), spells: b.spells, leading: b.leading,
 		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.spares(), asks: b.covet(now), clan: b.clan, rank: b.standing,
-		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp, broke: b.broke(now),
+		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp, delving: b.delving, broke: b.broke(now),
 	}
 	if b.squadding() && b.crew.book != nil {
 		p.room, p.scroll, p.purse, p.hastes = b.canCarry(), b.homeScroll() != 0, b.purse(), b.hastes()
@@ -145,6 +146,9 @@ func (b *companion) report(now time.Time) {
 		b.crew.posts = map[string]post{}
 	}
 	b.crew.posts[b.charName] = p
+	if p.delving {
+		b.crew.out(b.charName, now)
+	}
 	n := len(b.crew.posts)
 	b.crew.mu.Unlock()
 	if n > boardFrom && b.crew.board.Load() == nil {

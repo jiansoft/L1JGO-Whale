@@ -39,6 +39,7 @@ const (
 	inView     = 18               // 看得到幾格內的怪物
 	noWayFor   = 10 * time.Minute // 走不到的地方多久內不再試
 	jamFor     = 2 * time.Minute  // 只是旁邊站滿了人時，多久後再試
+	queueFor   = convoyWait       // 在洞口前最多排隊多久；隊長過了洞口也只等這麼久
 	jamPeople  = 15               // NPC 旁邊有這麼多人，就是擠不過去
 	roamRange  = 14               // 村裡的 NPC 會在原位 8 格內閒晃，一次最多走 6 格
 	leaveLevel = 5                // 幾級以後才離開新手村
@@ -215,6 +216,8 @@ type journey struct {
 	bound  point // 現在正往哪裡走：下一個傳送點，或是目的地
 	left   int   // 走最近的時候，離下一個要到的地方剩幾步
 	wasted int   // 之後又走了幾步，都沒有更近
+
+	queue time.Time // 在洞口前排隊時，最多等到什麼時候
 }
 
 // mostWasted 是連走幾步都沒有更靠近，就當作在原地打轉。
@@ -355,6 +358,9 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 			return pkt, wait, true
 		}
 	}
+	if len(b.trip.legs) > 0 && g.stepped() && b.queuing(goal, now) {
+		return nil, thinkEvery, true
+	}
 	if len(b.trip.legs) > 0 || b.at.distance(goal) > reach {
 		b.noWay[next] = now.Add(noWayFor)
 		if b.jammed(goal) {
@@ -363,6 +369,21 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	}
 	b.endTrip(len(b.trip.legs) == 0 && b.at.distance(goal) <= reach+2)
 	return nil, 0, false
+}
+
+// queuing 判斷要不要在洞口前排隊：路是通的，只是擠了別人。很多隊伍會同時走到同一個洞口，掉頭走別條路就跟不上隊長了。
+func (b *companion) queuing(goal point, now time.Time) bool {
+	if b.at.distance(goal) > crowdFar {
+		return false
+	}
+	if b.trip.queue.IsZero() {
+		b.trip.queue = now.Add(queueFor)
+	}
+	if _, clear := b.trek(goal); !clear || now.After(b.trip.queue) {
+		return false
+	}
+	b.trip.by, b.trip.wasted = latest(b.trip.by, now.Add(queueFor)), 0
+	return true
 }
 
 // jammed 判斷 at 就在眼前，只是旁邊站滿了人才走不過去。
@@ -710,11 +731,11 @@ func (b *companion) scout(limit float64, goal taste, suits func(spot) float64, n
 		reach = mentorLeash
 	}
 	for i, s := range b.crew.book.spots {
-		if !openMap(s.mapID) || teaming && !b.base().within(s.mapID, s.at, reach) {
+		if !openMap(s.mapID) || teaming && !b.hunts(s.mapID, s.at, reach) {
 			continue // 隊伍要常回村裡補水，不跑遠；落單的人也要待在附近才找得到隊伍
 		}
 		from, cost := nearest(reached, place{s.mapID, point{s.at.x + blockSize/2, s.at.y + blockSize/2}})
-		if from < 0 || cost > limit || from > 0 && teaming && b.mapID == s.mapID && camps[b.camp].from >= strongFrom {
+		if from < 0 || cost > limit || from > 0 && teaming && b.mapID == s.mapID && (camps[b.camp].from >= strongFrom || b.delving) {
 			continue // 大洞穴有些地方要穿過狄亞得要塞才到得了，走得到的怪物就夠打了
 		}
 		value := b.worth(s, goal)

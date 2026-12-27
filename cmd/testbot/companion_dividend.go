@@ -14,10 +14,10 @@ import (
 )
 
 // ============================================================
-// 分紅：狄亞得要塞的稅金來自每個人的買賣，所以分給其他所有的血盟。
+// 分紅：狄亞得要塞的稅金來自每個人的買賣，所以分給其他沒有城堡的血盟，等級低的先送。
 //
 // 城主把領到的稅金存進自己的血盟倉庫；護衛一個人負責一個血盟，領一份出來，走到那個盟主面前用交易拿給他。
-// 盟主有空回村時存進自己的血盟倉庫，缺錢的盟員再去領。最低階級的盟員不能用倉庫，盟主要先幫他們升階。
+// 盟主有空回村時存進自己的血盟倉庫，缺錢的盟員再去領。其他城的城主把稅金存進自己的血盟倉庫，給自己的盟員用。最低階級的盟員不能用倉庫，盟主要先幫他們升階。
 // ============================================================
 
 const (
@@ -132,23 +132,24 @@ func (f *fund) pot(clan string) int32 {
 	return f.Pots[clan]
 }
 
-// begin 把 clan 倉庫裡的錢平均分給 clans 個血盟，開始新的一輪；上一輪還沒送完時先送完。
-func (f *fund) begin(clan string, clans int, now time.Time) {
+// begin 把 clan 倉庫裡的錢平均分給 levels 裡的血盟，開始新的一輪；上一輪還沒送完時先送完。
+func (f *fund) begin(clan string, levels map[string]int32, now time.Time) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	clans := len(levels)
 	if clans == 0 || f.Pots[clan]/int32(clans) < leastShare {
 		return
 	}
 	if f.Clan == clan && len(f.Paid) < f.Clans && now.Sub(f.Begun) < roundMost {
 		return
 	}
-	f.Clan, f.Clans, f.Left, f.Begun = clan, clans, f.Pots[clan], now
+	f.Clan, f.Clans, f.Levels, f.Left, f.Begun = clan, clans, levels, f.Pots[clan], now
 	f.Share, f.Paid = f.Left/int32(clans), map[string]time.Time{}
 	f.keep()
 	fmt.Printf("♜ 稅金 %d 分給 %d 個血盟，每個 %d\n", f.Left, clans, f.Share)
 }
 
-// assign 幫 name 挑一個還沒有人去送的盟主：同一張地圖上最近的先。carried 是手上已經領好的錢。
+// assign 幫 name 挑一個還沒有人去送的盟主：血盟等級低的先，一樣時同一張地圖上最近的先。carried 是手上已經領好的錢。
 func (f *fund) assign(name string, me post, lords map[string]post, avoid map[string]time.Time, carried int32, now time.Time) (parcel, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -170,10 +171,10 @@ func (f *fund) assign(name string, me post, lords map[string]post, avoid map[str
 	}
 	best := ""
 	for who, p := range lords {
-		if busy[p.clan] || !f.Paid[p.clan].IsZero() || p.hp <= 0 || now.Before(avoid[who]) {
+		if _, due := f.Levels[p.clan]; busy[p.clan] || !due && len(f.Levels) > 0 || !f.Paid[p.clan].IsZero() || p.hp <= 0 || now.Before(avoid[who]) {
 			continue
 		}
-		if best == "" || cmp.Or(cmp.Compare(far(p), far(lords[best])), cmp.Compare(who, best)) < 0 {
+		if best == "" || cmp.Or(cmp.Compare(f.Levels[p.clan], f.Levels[lords[best].clan]), cmp.Compare(far(p), far(lords[best])), cmp.Compare(who, best)) < 0 {
 			best = who
 		}
 	}
@@ -260,23 +261,48 @@ func (f *fund) report() string {
 // lords 是現在在線上的每個盟主。
 func (c *crew) lords(now time.Time) map[string]post {
 	found := map[string]post{}
-	note := func(who string, p post) {
-		if p.rank == world.ClanRankPrince && p.clan != "" && now.Sub(p.when) < squadFresh {
+	c.eachMember(now, func(who string, p post) {
+		if p.rank == world.ClanRankPrince {
 			found[who] = p
+		}
+	})
+	return found
+}
+
+// needy 是盟主在線上、沒有城堡的血盟，以及線上盟員的平均等級。
+func (c *crew) needy(now time.Time) map[string]int32 {
+	total, people, led := map[string]int32{}, map[string]int32{}, map[string]bool{}
+	c.eachMember(now, func(_ string, p post) {
+		total[p.clan] += int32(p.level)
+		people[p.clan]++
+		led[p.clan] = led[p.clan] || p.rank == world.ClanRankPrince
+	})
+	for clan, n := range people {
+		if total[clan] /= n; !led[clan] || c.war.realm(clan).castle != 0 {
+			delete(total, clan)
+		}
+	}
+	return total
+}
+
+// eachMember 看過每一個在線上、有血盟的人。
+func (c *crew) eachMember(now time.Time, f func(who string, p post)) {
+	look := func(who string, p post) {
+		if p.clan != "" && now.Sub(p.when) < squadFresh {
+			f(who, p)
 		}
 	}
 	if bd := c.glimpse(); bd != nil {
 		for who, p := range bd.everyone() {
-			note(who, p)
+			look(who, p)
 		}
-		return found
+		return
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for who, p := range c.present() {
-		note(who, p)
+		look(who, p)
 	}
-	return found
 }
 
 // ---------- 階級 ----------
@@ -299,26 +325,15 @@ func (b *companion) promote(now time.Time) *packet.Writer {
 	}
 	var low []string
 	rank := map[string]int16{}
-	note := func(who string, p post) {
-		if p.clan != b.clan || p.rank != world.ClanRankPublic || now.Sub(p.when) >= squadFresh {
+	b.crew.eachMember(now, func(who string, p post) {
+		if p.clan != b.clan || p.rank != world.ClanRankPublic {
 			return
 		}
 		low, rank[who] = append(low, who), world.ClanRankProbation
 		if p.level >= guardianLevel {
 			rank[who] = world.ClanRankGuardian
 		}
-	}
-	if bd := b.crew.glimpse(); bd != nil {
-		for who, p := range bd.everyone() {
-			note(who, p)
-		}
-	} else {
-		b.crew.mu.Lock()
-		for who, p := range b.crew.present() {
-			note(who, p)
-		}
-		b.crew.mu.Unlock()
-	}
+	})
 	if len(low) == 0 {
 		b.nextPromote = now.Add(jitter(5 * time.Minute))
 		return nil
@@ -339,9 +354,10 @@ func (b *companion) apportion(now time.Time) {
 		return
 	}
 	b.nextRound = now.Add(roundCheck)
-	lords := b.crew.lords(now)
-	delete(lords, b.charName)
-	b.crew.fund.begin(b.clan, len(lords), now)
+	b.crew.listen(now)
+	levels := b.crew.needy(now)
+	delete(levels, b.clan)
+	b.crew.fund.begin(b.clan, levels, now)
 }
 
 // ---------- 血盟倉庫 ----------
@@ -441,10 +457,13 @@ func (b *companion) closeVault(now time.Time, done bool) {
 		f.mu.Lock()
 		f.Doled += int64(b.draw)
 		f.mu.Unlock()
+		if b.endowed() {
+			fmt.Printf("♜ %s 從血盟倉庫領了 %d（水 %d 瓶，想買 %s）\n", b.charName, b.draw, b.potions(), b.wishName())
+		}
 	default:
 		b.levy = max(b.levy+moved, 0)
 		f.refund(b.clan, -moved)
-		if b.keep == sharedKeep {
+		if b.keep != 0 {
 			fmt.Printf("♜ %s 把稅金 %d 存進血盟倉庫\n", b.charName, -moved)
 		}
 	}
@@ -499,15 +518,16 @@ func (b *companion) bank(now time.Time) (*packet.Writer, time.Duration, bool) {
 	if b.levy = min(b.levy, b.count(adenaID)); b.levy == 0 || !b.mayBank() || now.Before(b.nextVault) || b.crew.war.raging.Load() {
 		return nil, 0, false
 	}
-	if !b.warden && !b.atBase(townNear) {
+	if !b.warden && b.keep == 0 && !b.atBase(townNear) {
 		return nil, 0, false
 	}
 	return b.visitVault(now)
 }
 
-// dole 讓缺錢的盟員在村裡時去血盟倉庫領一點；ok 是 false 代表不用。
+// dole 讓缺錢的盟員在村裡時去血盟倉庫領一點；有城堡的血盟照每個人的需要領。ok 是 false 代表不用。
 func (b *companion) dole(now time.Time) (*packet.Writer, time.Duration, bool) {
-	if b.mentor || !b.mayBank() || b.levy > 0 || !b.squadding() || now.Before(b.nextVault) {
+	rich := b.endowed()
+	if b.mentor && !rich || !b.mayBank() || b.levy > 0 || !b.squadding() || now.Before(b.nextVault) {
 		return nil, 0, false
 	}
 	if !b.atBase(townNear) {
@@ -516,14 +536,18 @@ func (b *companion) dole(now time.Time) (*packet.Writer, time.Duration, bool) {
 	}
 	if b.draw == 0 {
 		gold := b.count(adenaID)
-		if gold >= doleBelow || gold < vaultFee || now.Before(b.nextDole) {
+		if gold >= doleBelow && !rich || gold < vaultFee || now.Before(b.nextDole) {
 			return nil, 0, false
 		}
-		most := min(b.crew.fund.pot(b.clan)/dolePart, doleMost)
+		pot, rest := b.crew.fund.pot(b.clan), doleRest
+		most := min(pot/dolePart, doleMost)
+		if rich {
+			most, rest = min(pot/keepPart, b.shortfall()), keepRest
+		}
 		if most < doleLeast {
 			return nil, 0, false
 		}
-		b.draw, b.nextDole = most, now.Add(doleRest)
+		b.draw, b.nextDole = most, now.Add(rest)
 	}
 	return b.visitVault(now)
 }

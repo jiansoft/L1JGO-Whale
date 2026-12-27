@@ -73,6 +73,7 @@ type companion struct {
 	teller
 	wardrobe
 	siegework
+	totemist
 	mentor    bool                 // 帶別人練功的人，包括護衛
 	warden    bool                 // 護衛：跟著別的隊伍保護他們，不入隊
 	ward      string               // 護衛：現在負責的隊伍的隊長
@@ -230,6 +231,9 @@ type companion struct {
 	kiteAt      time.Time
 	nextTonic   time.Time // 什麼時候可以再為了加速去找新手導師
 	rallyBy     time.Time // 隊長：在村裡集合到什麼時候
+	delving     bool      // 正和隊伍去地下練功，見 companion_delve.go
+	crossedAt   time.Time // 出征時上次過傳送點或出發的時間
+	passed      place     // 出征時上次想事情的位置，用來看出剛被傳送
 	ralliedAt   time.Time // 隊長：什麼時候到村裡的
 	nextRally   time.Time
 	grounded    time.Time // 在這之前不搬家：沒有傳送可以搭，只能走很遠的路
@@ -465,8 +469,13 @@ func (b *companion) observe(raw []byte) {
 		b.onCastleNotice(code, args)
 		b.hearNotice(code, strings.Join(args[:min(len(args), 1)], ""))
 	case packet.S_OPCODE_HYPERTEXT:
-		if r.ReadD() != b.id {
-			b.onPage(r.ReadS())
+		if npc := r.ReadD(); npc != b.id {
+			page, _ := r.ReadS(), r.ReadH()
+			words := make([]string, min(r.ReadH(), 64))
+			for i := range words {
+				words[i] = r.ReadS()
+			}
+			b.onPage(npc, page, words)
 		}
 	case packet.S_OPCODE_RETRIEVE_LIST:
 		b.onVault(r)

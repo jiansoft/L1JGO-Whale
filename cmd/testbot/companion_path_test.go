@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -181,5 +182,108 @@ func TestCountsTheWayAroundWalls(t *testing.T) {
 	b.wild(t, mobID+1, wolfID, open)
 	if id, _ := b.prey(time.Now()); id != mobID+1 {
 		t.Errorf("該打 %v 的，不是牆後面 %v 的，選了 %d（打得贏：%v、%v）", open, hidden, id, b.winnable(mobID, time.Now()), b.winnable(mobID+1, time.Now()))
+	}
+}
+
+// 威頓往北只有一條三格寬的通道，剛好有幾個人站在那裡時，以前會往西繞四百步，繞一圈回來又遇到別人，一直打轉。
+func TestCrowdInNarrowPassIsWaitedOut(t *testing.T) {
+	b := growingCompanion(t, classKnight, 26)
+	b.onTerrain(t)
+	b.mapID, b.at, b.mode = 4, point{33697, 32502}, modeFree
+	b.hp, b.maxHP = 400, 400
+	now, entrance := time.Now(), point{33631, 32369}
+	direct, ok := b.trek(entrance)
+	if !ok {
+		t.Fatal("走不到洞穴入口")
+	}
+	trip, ok := b.tripTo(place{4, entrance}, 0, whyHunt, now)
+	if !ok {
+		t.Fatal("走得到的地方卻說去不了")
+	}
+	b.trip, b.trip.bound = trip, entrance
+	pass := point{33659, 32474}
+	for i, dx := range []int32{-2, -1, 0, 1, 2} {
+		b.stand(int32(7000+i), point{pass.x + dx, pass.y})
+	}
+	way := b.route(entrance, 0, b.occupied(), avoiding(nil), now)
+	if walked(b.at, way) != entrance || len(way) > direct+mostDetour {
+		t.Fatalf("直接走要 %d 步，窄路有人時卻走 %d 步，停在 %v", direct, len(way), walked(b.at, way))
+	}
+	waited := 0
+	for range direct {
+		pkt, _, moving := b.walk(entrance, 0)
+		if !moving {
+			t.Fatalf("在 %v 就不走了", b.at)
+		}
+		if pkt == nil {
+			if waited++; waited == 3 {
+				if b.at.distance(pass) > 3 {
+					t.Errorf("離窄路還有 %d 格就停下來等", b.at.distance(pass))
+				}
+				for id := range b.actors { // 站在那裡的人走開了
+					delete(b.actors, id)
+				}
+			}
+		}
+	}
+	if waited != 3 || b.at.distance(entrance) > 10 {
+		t.Errorf("等了 %d 次，最後在 %v，應該快到 %v", waited, b.at, entrance)
+	}
+}
+
+// 很多隊伍同時走到地下洞穴的入口時，擠不進去的人在旁邊等，不要把入口當成不通、掉頭走別條路。
+func TestQueuesAtCrowdedEntrance(t *testing.T) {
+	b := growingCompanion(t, classKnight, 26)
+	b.onTerrain(t)
+	field := camps[slices.IndexFunc(camps, camp.deep)].field
+	b.mapID, b.at, b.mode = 4, point{32565, 33440}, modeFree
+	b.hp, b.maxHP = 400, 400
+	now := time.Now()
+	trip, ok := b.tripTo(field, squadNear, whySquad, now)
+	if !ok || len(trip.legs) == 0 {
+		t.Fatal("去不了地下洞穴")
+	}
+	b.trip = trip
+	entrance := trip.legs[0].at
+	id := int32(7000)
+	for dx := int32(-4); dx <= 4; dx++ {
+		for dy := int32(-4); dy <= 4; dy++ {
+			if dx != 0 || dy != 0 {
+				b.stand(id, point{entrance.x + dx, entrance.y + dy})
+				id++
+			}
+		}
+	}
+	for range 60 {
+		now = now.Add(500 * time.Millisecond)
+		if _, _, ok := b.travel(now); !ok || len(b.noWay) > 0 {
+			t.Fatalf("在 %v 放棄了，記成不通的地方：%v", b.at, b.noWay)
+		}
+	}
+	for id := range b.actors { // 前面的人都進去了
+		delete(b.actors, id)
+	}
+	for range 40 {
+		now = now.Add(500 * time.Millisecond)
+		b.travel(now)
+	}
+	if b.at != entrance {
+		t.Errorf("人走光了還沒進去，停在 %v", b.at)
+	}
+
+	b.trip, b.at = trip, point{32565, 33440}
+	for i := range int32(81) {
+		b.stand(7000+i, point{entrance.x - 4 + i%9, entrance.y - 4 + i/9})
+	}
+	gaveUp := false
+	for range 400 {
+		now = now.Add(500 * time.Millisecond)
+		if b.travel(now); len(b.noWay) > 0 {
+			gaveUp = true
+			break
+		}
+	}
+	if !gaveUp {
+		t.Error("一直擠不進去，應該放棄")
 	}
 }

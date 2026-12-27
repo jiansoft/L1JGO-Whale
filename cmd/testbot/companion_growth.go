@@ -134,7 +134,10 @@ const (
 
 // thirstyBelow 與 stockUpTo 是補水的下限與目標。自己練功時多帶一點，才不會一直往返。
 func (b *companion) thirstyBelow() int32 {
-	if b.growing() && b.level >= leaveLevel {
+	switch {
+	case b.bracing(time.Now()):
+		return siegeLow
+	case b.growing() && b.level >= leaveLevel:
 		return stockLow
 	}
 	return potionsLow
@@ -142,6 +145,9 @@ func (b *companion) thirstyBelow() int32 {
 
 func (b *companion) stockUpTo() int32 {
 	if b.growing() && b.level >= leaveLevel && b.count(adenaID) > stockGold {
+		if b.realm().castle != 0 { // 守城要很多水
+			return siegeFull
+		}
 		return stockFull
 	}
 	return potionsFull
@@ -579,7 +585,7 @@ func (b *companion) bulletin(seen map[string]*progress, full bool, every time.Du
 		}
 		follows := ""
 		if b.captain != "" {
-			follows = " 跟" + b.captain
+			follows = " 跟" + b.captain + b.delveNote()
 		}
 		if info := b.crew.book.items.Get(b.desire.item); info != nil {
 			follows += " 想買" + info.Name

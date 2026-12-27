@@ -242,6 +242,8 @@ type crew struct {
 	bands    map[string]map[string]bool // 隊長 → 隊員，和 squads 一致；不用每次都掃過所有人
 	lodgings map[string]lodging         // 角色名稱 → 基地
 	weaned   map[string]bool            // 新手區太擠，提早離開的人
+	sorties  map[string]time.Time       // 最近一次在地下練功是什麼時候，見 companion_delve.go
+	idled    map[string]time.Time       // 湊不齊隊伍的人，什麼時候以後才再排他去地下
 	lands    lands                      // 哪些地方走得到
 	clans    map[string]string          // 角色名稱 → 血盟
 	visits   map[string]visit           // 王族 → 正要去找他的人

@@ -101,7 +101,7 @@ func (c *crew) captainFor(name string, now time.Time) string {
 			continue
 		}
 		lead, ok := c.candidate(old.name, now) // 統計之後可能跟了別人或收滿了
-		if !ok || c.posts[old.name].camp != me.camp {
+		if !ok || c.posts[old.name].camp != me.camp || !c.seated(old.name, me) {
 			continue
 		}
 		if lead.preferred(mine) > 0 {

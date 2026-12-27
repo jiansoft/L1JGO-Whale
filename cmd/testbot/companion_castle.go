@@ -23,8 +23,7 @@ const (
 	delveFor   = 40 * time.Second // 在地監裡待多久
 	keepStroll = 100              // 侍從長在幾格內就直接走過去
 
-	delveGold   = 10000  // 進地監的費用
-	drawMost    = 200000 // 一次最多從金庫領多少
+	delveGold   = 10000 // 進地監的費用
 	depositGold = 1000
 
 	msgTreasury, msgGiven, msgGateFixed = 309, 143, 990
@@ -51,8 +50,8 @@ var keepStaffs = map[int32]keepStaff{
 
 // castleStaff 判斷這是不是城主會找的 NPC。
 func castleStaff(npcID int32) bool {
-	for _, k := range keepStaffs {
-		if npcID == k.chamberlain || npcID == k.porter {
+	for castle, k := range keepStaffs {
+		if npcID == k.chamberlain || npcID == k.porter || slices.Contains(keepGuards[castle], npcID) {
 			return true
 		}
 	}
@@ -111,7 +110,7 @@ func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration
 		}
 		b.dropPlans()
 		b.captain, b.hosting, b.desk = "", false, 0
-		b.steward = steward{keep: b.keep, nextAudit: now.Add(auditEvery), auditBy: now.Add(auditFor)}
+		b.steward = steward{keep: b.keep, nextAudit: b.returnBy(now), auditBy: now.Add(auditFor)}
 		if beside {
 			return nil, thinkEvery, true
 		}
@@ -321,7 +320,7 @@ func (b *companion) consult(npc int32, now time.Time) (*packet.Writer, time.Dura
 			fmt.Printf("⚠ %s 請侍從長%s，伺服器沒有回應\n", b.charName, c.name)
 		} else if gold := b.count(adenaID) - b.goldAt; gold != 0 {
 			fmt.Printf("♜ %s %s：身上的錢 %+d\n", b.charName, c.name, gold)
-			if c.action == "withdrawal" && b.keep == sharedKeep {
+			if c.action == "withdrawal" { // 先存進血盟倉庫，再由大家去領
 				b.levy += gold
 			}
 		} else {
@@ -383,11 +382,7 @@ func (b *companion) onCastleWindow(opcode byte, r *packet.Reader) {
 		fmt.Printf("♜ %s 把稅率調成 %d%%\n", b.charName, rate)
 		reply(packet.C_OPCODE_TAX, func(w *packet.Writer) { w.WriteC(rate) })
 	case opcode == packet.S_OPCODE_DRAWAL && b.asking("withdrawal"):
-		money := r.ReadD()
-		if b.keep != sharedKeep { // 要分給大家的全部領出來
-			money = min(money/2, drawMost)
-		}
-		if money > 0 {
+		if money := r.ReadD(); money > 0 { // 攻城開始時金庫會歸零，全部領出來
 			reply(packet.C_OPCODE_WITHDRAW, func(w *packet.Writer) { w.WriteD(money) })
 		} else {
 			b.replied = true // 金庫沒有錢
@@ -412,8 +407,15 @@ func (b *companion) onCastleNotice(code uint16, args []string) {
 	}
 }
 
-// onPage 處理對話視窗；城主看到的是可以管理城堡的那一頁，名稱最後是 1。
-func (b *companion) onPage(page string) {
+// onPage 處理對話視窗；words 是視窗裡會變的字。城主看到的是可以管理城堡的那一頁，名稱最後是 1。
+func (b *companion) onPage(npc int32, page string, words []string) {
+	if castle := guardPages[page]; castle != 0 {
+		b.onWarTime(castle, words, time.Now())
+		return
+	}
+	if b.onLyra(npc, page) {
+		return
+	}
 	if b.asking("") {
 		if b.replied = len(page) > 0 && page[len(page)-1] == '1'; !b.replied {
 			fmt.Printf("⚠ %s 是城主，侍從長卻給了「%s」這一頁\n", b.charName, page)
