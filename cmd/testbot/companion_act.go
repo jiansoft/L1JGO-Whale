@@ -450,6 +450,12 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if owner, ok := b.owner(); ok && facing(owner, b.at) {
 		return b.idle(now) // 主人正對著自己，可能要說話或交易，先不要走開
 	}
+	if pkt, wait, ok := b.takeGift(now); ok {
+		return pkt, wait
+	}
+	if pkt := b.promote(now); pkt != nil {
+		return pkt, thinkEvery
+	}
 	if pkt, wait, ok := b.treat(now); ok {
 		return pkt, wait
 	}
@@ -465,8 +471,10 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if pkt, wait, ok := b.collect(now); ok {
 		return pkt, wait
 	}
-	if pkt, wait, ok := b.sponsor(now); ok {
-		return pkt, wait
+	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.bank, b.dole, b.sponsor} { // 先存先領，再去買東西
+		if pkt, wait, ok := task(now); ok {
+			return pkt, wait
+		}
 	}
 	if pkt := b.resupply(now); pkt != nil {
 		return pkt, 2 * time.Second
@@ -485,6 +493,9 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	}
 	if b.resting(now) {
 		return b.idle(now)
+	}
+	if pkt, wait, ok := b.courier(now); ok {
+		return pkt, wait
 	}
 	if pkt, wait, ok := b.shield(now); ok {
 		return pkt, wait

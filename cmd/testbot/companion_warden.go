@@ -151,14 +151,19 @@ func (b *companion) shield(now time.Time) (pkt *packet.Writer, wait time.Duratio
 			return pkt, wait, true
 		}
 	}
-	if b.trip.why != whyWard || b.trip.place.mapID != p.mapID || b.trip.place.at.distance(p.at) > followFar {
-		trip, found := b.tripTo(place{p.mapID, p.at}, wardNear, whyWard, now)
+	if pkt, wait, ok = b.goNear(place{p.mapID, p.at}, whyWard, now); !ok {
+		b.cantReach(b.ward, now)
+		b.ward, b.nextEnlist = "", time.Time{}
+		b.crew.unguard(b.charName)
+	}
+	return pkt, wait, ok
+}
+
+// goNear 為了 why 去找在 to 附近走動的人；他走遠了就重新找路。ok 是 false 代表去不了。
+func (b *companion) goNear(to place, why string, now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.trip.why != why || b.trip.place.mapID != to.mapID || b.trip.place.at.distance(to.at) > followFar {
+		trip, found := b.tripTo(to, wardNear, why, now)
 		if !found || b.tooFar(trip, now) {
-			if b.avoid == nil {
-				b.avoid = map[string]time.Time{}
-			}
-			b.avoid[b.ward], b.ward, b.nextEnlist = now.Add(wardRetry), "", time.Time{}
-			b.crew.unguard(b.charName)
 			return nil, 0, false
 		}
 		b.trip = trip

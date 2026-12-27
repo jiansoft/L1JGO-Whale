@@ -60,6 +60,7 @@ type post struct {
 	spares []int32 // 自己用不到的裝備
 	asks   int32   // 想要隊友讓給自己的裝備
 	clan   string
+	rank   int16           // 在血盟裡的階級
 	water  int32           // 治癒藥水剩幾瓶
 	room   int32           // 還背得動幾瓶治癒藥水
 	scroll bool            // 現在用卷軸回得到集合的村莊
@@ -100,7 +101,7 @@ func (b *companion) report(now time.Time) {
 	p := post{
 		mapID: b.mapID, at: b.at, hp: 100, life: b.maxHP, target: b.target, hunted: b.pressure(now) > 0, level: b.level, raid: b.raiding,
 		class: b.class, heals: b.bestHeal() != nil, water: b.potions(), stock: b.stock, buffs: b.gifts(), spells: b.spells, leading: b.leading,
-		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.spares(), asks: b.covet(now), clan: b.clan,
+		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.spares(), asks: b.covet(now), clan: b.clan, rank: b.standing,
 		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp, broke: b.broke(now),
 	}
 	if b.squadding() && b.crew.book != nil {

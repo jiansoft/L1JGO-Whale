@@ -249,12 +249,36 @@ func TestLordOpensTheGates(t *testing.T) {
 	// 沒有守門人肯開時，侍從長就是走不到
 	inner.open.Store(false)
 	b.at, b.nextAudit, b.noWay = point{32818, 32805}, now.Add(-time.Second), map[place]time.Time{}
-	b.crew.book.helpers[inner.keeper], b.crew.book.helpers[-1] = nil, b.crew.book.helpers[inner.keeper]
+	keepers := b.crew.book.helpers[inner.keeper]
+	b.crew.book.helpers[inner.keeper] = nil
 	defer func() {
-		b.crew.book.helpers[inner.keeper] = b.crew.book.helpers[-1]
-		delete(b.crew.book.helpers, -1)
+		b.crew.book.helpers[inner.keeper] = keepers
 	}()
 	if _, _, ok := b.audit(now); ok {
 		t.Error("沒有人可以開門，要用卷軸")
+	}
+}
+
+// 城主該回城時，附近的店沒有賣血盟傳送卷軸也要特地去買；不然一直在野外的人永遠回不了城。
+func TestLordTravelsForScroll(t *testing.T) {
+	b := fighter(t, 60, eliteLife)
+	b.onTerrain(t)
+	now := time.Now()
+	b.class, b.mode, b.mapID, b.at, b.keep = classRoyal, modeFree, 4, point{33550, 32630}, sharedKeep
+	b.give(t, 700, adenaID, 500_000, "")
+	b.give(t, 701, healPotionID, 200, " (200)")
+	b.give(t, 702, homeScrollID, 5, " (5)")
+	b.nextFarShop, b.nextAudit = now.Add(time.Hour), now.Add(time.Hour)
+	if m, _, ok := b.planShopping(shopRange, now); ok && sells(m.shop, clanScrollID) && b.deal(m.shop, 0) != nil {
+		t.Errorf("還不用回城，不該去 %v 買", m.place)
+	}
+	b.nextAudit = now.Add(-time.Second)
+	m, _, ok := b.planShopping(shopRange, now)
+	if !ok || !sells(m.shop, clanScrollID) {
+		t.Fatalf("要去買血盟傳送卷軸：%v %v", ok, m.place)
+	}
+	b.give(t, 703, clanScrollID, 1, "")
+	if m, _, ok = b.planShopping(shopRange, now); ok && b.deal(m.shop, 0) == nil {
+		t.Error("已經有了，不用再去")
 	}
 }

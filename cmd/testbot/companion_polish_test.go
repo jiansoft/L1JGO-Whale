@@ -1,0 +1,112 @@
+package main
+
+import (
+	"testing"
+	"time"
+
+	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/world"
+)
+
+// goodWeapon 是這個人買得到最強的武器，不會很快就想換掉。
+func goodWeapon(t *testing.T, b *companion) int32 {
+	t.Helper()
+	best, most := int32(0), 0.0
+	for _, w := range b.crew.book.wares {
+		if slotOf(w.info) != world.SlotWeapon || w.info.Category != data.CategoryWeapon || !usable(w.info, b.class, b.level+polishAhead) || w.info.SafeEnchant <= 0 {
+			continue
+		}
+		if f := b.force(w.info, 0); f > most {
+			best, most = w.info.ItemID, f
+		}
+	}
+	if best == 0 {
+		t.Fatal("沒有買得到的武器")
+	}
+	return best
+}
+
+// 卷軸很貴，只強化不會很快換掉的好裝備；普通的裝備不強化，卷軸拿去換錢。
+func TestPolishesOnlyGoodGear(t *testing.T) {
+	const plainAxe = 148
+	b := growingCompanion(t, classKnight, 30)
+	b.mode, b.crew.cfg.goal, b.str, b.maxHP, b.hp = modeFree, 45, 18, 500, 500
+	now := time.Now()
+	good := goodWeapon(t, b)
+	for name, c := range map[string]struct {
+		weapon  int32
+		level   byte
+		enchant int
+		want    bool
+	}{
+		"買得到更好的": {plainAxe, 30, 0, false},
+		"最好的":    {good, 30, 0, true},
+		"等級還低":   {good, 15, 0, false},
+		"到安全值了":  {good, 30, b.crew.book.items.Get(good).SafeEnchant, false},
+	} {
+		b.level, b.bag, b.nextEnchant, b.gains = c.level, nil, time.Time{}, nil
+		b.give(t, 900, c.weapon, 1, " ($9)")
+		b.bag[0].enchant = c.enchant
+		b.give(t, 901, weaponScrollID, 1, "")
+		scroll := b.bag[1]
+		pkt := b.enchant(now)
+		if (pkt != nil) != c.want {
+			t.Errorf("%s：強化了 %v", name, pkt != nil)
+		}
+		if b.useless(scroll) == c.want {
+			t.Errorf("%s：窮的時候要不要賣掉卷軸 %v", name, !c.want)
+		}
+		if pkt == nil {
+			continue
+		}
+		if r := packet.NewReader(pkt.RawBytes()); r.ReadD() != 901 || r.ReadD() != 900 {
+			t.Errorf("%s：卷軸或目標不對", name)
+		}
+	}
+}
+
+// 跟著主人的，主人給什麼卷軸就用什麼。
+func TestFollowerUsesGivenScroll(t *testing.T) {
+	b := growingCompanion(t, classKnight, 10)
+	b.mode = modeFollow
+	b.give(t, 900, 148, 1, " ($9)")
+	b.give(t, 901, weaponScrollID, 1, "")
+	if b.growing() || b.enchant(time.Now()) == nil {
+		t.Error("主人給的卷軸應該用掉")
+	}
+}
+
+// 裝備都買到最好的以後，存錢買卷軸；還有更值得買的時先買那個。
+func TestSavesForScrollLast(t *testing.T) {
+	b := growingCompanion(t, classKnight, 30)
+	b.onTerrain(t)
+	b.mode, b.mapID, b.at, b.crew.cfg.goal, b.str, b.maxHP, b.hp = modeFree, 4, rally.at, 45, 18, 500, 500
+	now := time.Now()
+	scroll := ware{info: b.crew.book.items.Get(weaponScrollID), price: 75000}
+	axe := ware{info: b.crew.book.items.Get(148), price: 14300}
+	b.nextOffers, b.offered = now.Add(time.Hour), []ware{scroll, axe}
+	b.give(t, 902, adenaID, 200_000, "")
+	b.aspire(now)
+	if b.desire.item != 148 {
+		t.Fatalf("空手時先買武器，卻想要 %d", b.desire.item)
+	}
+	b.give(t, 900, goodWeapon(t, b), 1, " ($9)")
+	b.aspire(now)
+	if b.desire.item != weaponScrollID {
+		t.Fatalf("武器已經是最好的，應該買卷軸，卻想要 %d", b.desire.item)
+	}
+	shop := &data.Shop{SellingItems: []*data.ShopItem{{ItemID: weaponScrollID, SellingPrice: 75000}}}
+	if b.deal(shop, 1) == nil {
+		t.Fatal("錢夠了，應該買卷軸")
+	}
+	b.give(t, 901, weaponScrollID, 1, "")
+	if b.deal(shop, 1) != nil {
+		t.Error("已經有一張了，用掉再買")
+	}
+	b.bag = b.bag[:len(b.bag)-1]
+	b.holds(t, 50_000)
+	if b.deal(shop, 1) != nil {
+		t.Error("錢不夠，不能買")
+	}
+}

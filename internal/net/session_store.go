@@ -8,13 +8,13 @@ import (
 	"github.com/l1jgo/server/internal/parallel"
 )
 
-// readyList 是等主迴圈處理的連線：收到封包或已經斷線。幾千條連線裡，每次輪詢只有幾條有事，不用全部看一遍。
-type readyList struct {
+// sessionList 是等主迴圈處理的連線。幾千條連線裡每次只有一部分有事，不用全部看一遍。
+type sessionList struct {
 	mu   sync.Mutex
 	list []*Session
 }
 
-func (r *readyList) push(s *Session) {
+func (r *sessionList) push(s *Session) {
 	r.mu.Lock()
 	r.list = append(r.list, s)
 	r.mu.Unlock()
@@ -24,9 +24,9 @@ func (r *readyList) push(s *Session) {
 // 僅由遊戲主迴圈單一 goroutine 存取（Phase 0 與 Phase 4），因此不需要互斥鎖。
 type SessionStore struct {
 	sessions map[uint64]*Session
-	due      []*Session // 有封包要送的連線，Send 時排進來，每條只排一次
-	ready    readyList
-	woken    []*Session // Ready 重複使用
+	due      sessionList // 有封包要送的連線，Send 時排進來，每條只排一次；更新畫面時好幾個 goroutine 會一起排
+	ready    sessionList // 收到封包或已經斷線的連線
+	woken    []*Session  // Ready 重複使用
 
 	FlushedAt time.Time // 上次 FlushAll 的時間
 }
@@ -85,24 +85,25 @@ const flushShare = 100
 func (ss *SessionStore) FlushAll() {
 	ss.FlushedAt = time.Now()
 	var left atomic.Bool
-	parallel.Do(len(ss.due), flushShare, func(_, _, from, to int) {
-		for _, s := range ss.due[from:to] {
+	due := ss.due.list // 這段時間沒有人會 Send
+	parallel.Do(len(due), flushShare, func(_, _, from, to int) {
+		for _, s := range due[from:to] {
 			s.FlushOutput()
 			if s.queued = len(s.outBuf) > 0; s.queued {
 				left.Store(true)
 			}
 		}
 	})
-	kept := ss.due[:0]
+	kept := due[:0]
 	if left.Load() { // 很少發生，不用每次都再看一遍所有連線
-		for _, s := range ss.due {
+		for _, s := range due {
 			if s.queued {
 				kept = append(kept, s)
 			}
 		}
 	}
-	clear(ss.due[len(kept):]) // 不要留著已經離線的人
-	ss.due = kept
+	clear(due[len(kept):]) // 不要留著已經離線的人
+	ss.due.list = kept
 }
 
 // Raw 回傳底層 map 供遊戲主迴圈直接走訪（Go map 在 range 走訪期間執行 delete 為安全操作）。

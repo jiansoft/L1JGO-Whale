@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/world"
 )
 
 // ============================================================
@@ -114,6 +115,14 @@ func (b *companion) joinClan(clan string) {
 	}
 	asked := b.call.to != "" && b.call.gold == 0 || b.class == classRoyal && time.Now().Before(b.nextFound)
 	b.clan = clan
+	switch {
+	case clan == "":
+		b.standing = 0
+	case b.class == classRoyal && asked:
+		b.standing = world.ClanRankPrince
+	default:
+		b.standing = world.ClanRankPublic
+	}
 	if b.mentor { // 他們的血盟不收這裡的人，不算進名冊
 		return
 	}
@@ -351,7 +360,7 @@ func (b *companion) visitRoyal(now time.Time) (pkt *packet.Writer, wait time.Dur
 	c := &b.call
 	b.crew.mu.Lock()
 	p := b.crew.posts[c.to]
-	there := b.crew.reachable(c.to, p, now) && p.mapID == b.mapID && !p.hunted && (c.gold == 0 || p.founding)
+	there := b.crew.reachable(c.to, p, now) && p.mapID == b.mapID && !p.hunted && (c.gold == 0 || p.founding || c.to == b.parcel.to)
 	b.crew.mu.Unlock()
 	failed := now.After(c.by) || c.asks >= mostAsks && now.Sub(c.asked) > callAgain
 	if failed {
