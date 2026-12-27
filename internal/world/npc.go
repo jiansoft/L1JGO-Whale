@@ -179,6 +179,7 @@ type NpcInfo struct {
 	Provoked           bool // 已經有人動手打過，第一擊的額外仇恨只給一次
 	HiddenStatus       int  // Java L1NpcInstance.HIDDEN_STATUS_*，0=none, 1=sink
 	HiddenActionStatus byte // Java setStatus() for hidden NPC packs; 0 uses the default mapping.
+	BuriedTicks        int  // 受傷鑽進地下多久了，以 tick 計；不會自己回血的怪物才算
 	KirtasBarrierTicks int  // Java KIRTAS_Timer _barrierTime，以 200ms tick 計數。
 
 	// AI state — 仇恨系統
