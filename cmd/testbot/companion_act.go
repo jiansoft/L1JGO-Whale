@@ -101,6 +101,9 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 			return pkt, wait
 		}
 	}
+	if !b.storming() && b.recuperate(now) {
+		return b.idle(now)
+	}
 	if pkt, wait, ok := b.siege(now); ok {
 		return pkt, wait
 	}

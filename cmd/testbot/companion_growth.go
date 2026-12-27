@@ -128,9 +128,11 @@ func (b *companion) standard(now time.Time) float64 {
 // ---------- 補血 ----------
 
 const (
-	stockLow  = 12   // 自己練功時，少於幾瓶就去買
-	stockFull = 60   // 一次買到幾瓶
-	stockGold = 1500 // 至少留這麼多錢，不全部拿去買水
+	stockLow   = 12   // 自己練功時，少於幾瓶就去買
+	stockFull  = 60   // 一次買到幾瓶
+	cavernLow  = 30   // 大洞穴沒有商店，走出去要三百多步，剩這麼多就要回去買
+	cavernFull = 120  // 去大洞穴時一次帶幾瓶
+	stockGold  = 1500 // 至少留這麼多錢，不全部拿去買水
 
 	treatClose = 9 * time.Second // 走這麼近就到新手導師時，回去補比喝水划算
 )
@@ -140,6 +142,8 @@ func (b *companion) thirstyBelow() int32 {
 	switch {
 	case b.bracing(time.Now()):
 		return siegeLow
+	case b.remote():
+		return cavernLow
 	case b.growing() && b.level >= leaveLevel:
 		return stockLow
 	}
@@ -151,9 +155,35 @@ func (b *companion) stockUpTo() int32 {
 		if b.realm().castle != 0 { // 守城要很多水
 			return siegeFull
 		}
+		if b.remote() {
+			return cavernFull
+		}
 		return stockFull
 	}
 	return potionsFull
+}
+
+// remote 判斷是不是在大洞穴練功，或正要去：那裡買不到水，用卷軸也只回得到洞穴裡的村莊。
+func (b *companion) remote() bool {
+	return b.growing() && b.level >= strongFrom && (b.mapID == cavernMap || b.squadding() && camps[b.camp].mapID == cavernMap)
+}
+
+const (
+	healedPart  = 9                // 血回到十分之幾才出村
+	healPatient = 20 * time.Minute // 最多在村裡養多久；回不了血時也不能一直站著
+)
+
+// recuperate 倒下後在大洞穴的村莊養血：重生時只有一成不到的血，又沒有水，走出去沒幾步就又倒下。村莊是安全區。
+func (b *companion) recuperate(now time.Time) bool {
+	if b.mapID != cavernMap || b.crew.maps == nil || b.potions() > potionsLow || b.hp*10 >= b.maxHP*healedPart ||
+		b.regen() == 0 || !b.crew.maps.IsSafetyZone(b.mapID, b.at.x, b.at.y) || len(b.attackers(now)) > 0 {
+		b.healBy = time.Time{}
+		return false
+	}
+	if b.healBy.IsZero() {
+		b.healBy = now.Add(healPatient)
+	}
+	return now.Before(b.healBy)
 }
 
 // reserve 是沒有怪的時候至少留幾瓶水，剩這麼多就坐著回血。自己練功時水喝完再買，坐著太花時間。

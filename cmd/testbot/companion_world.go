@@ -142,6 +142,7 @@ type companion struct {
 	wayAt      place          // 走到這裡了
 	rations    map[int]ration // 每組限時地圖今天還剩多久
 	clocked    bool           // 進了這張地圖以後，已經收過剩餘時間
+	healBy     time.Time      // 倒下後在村裡養血，最多養到什麼時候
 	nextHome   time.Time
 	nextWarn   time.Time
 	fleeUntil  time.Time
