@@ -178,9 +178,14 @@ const (
 	healPatient = 20 * time.Minute // 最多在村裡養多久；回不了血時也不能一直站著
 )
 
-// recuperate 倒下後在大洞穴的村莊養血：重生時只有一成不到的血，又沒有水，走出去沒幾步就又倒下。村莊是安全區。
+// stranded 判斷是不是在買不到水的村莊：大洞穴，或付不起傳送費離開的歐姆地監。
+func (b *companion) stranded() bool {
+	return b.mapID == cavernMap || b.mapID == oumMap && b.count(adenaID) < oumFare*fareShare
+}
+
+// recuperate 倒下後在買不到水的村莊養血：重生時只有一成不到的血，又沒有水，走出去沒幾步就又倒下。村莊是安全區。
 func (b *companion) recuperate(now time.Time) bool {
-	if b.mapID != cavernMap || b.crew.maps == nil || b.potions() > potionsLow || b.hp*10 >= b.maxHP*healedPart ||
+	if !b.stranded() || b.crew.maps == nil || b.potions() > potionsLow || b.hp*10 >= b.maxHP*healedPart ||
 		b.regen() == 0 || !b.crew.maps.IsSafetyZone(b.mapID, b.at.x, b.at.y) || len(b.attackers(now)) > 0 {
 		b.healBy = time.Time{}
 		return false

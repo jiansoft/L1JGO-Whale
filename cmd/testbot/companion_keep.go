@@ -172,7 +172,8 @@ type inquiry struct {
 
 // inquire 讓城主走去自己城堡的守衛旁邊，問下次什麼時候攻城；ok 是 false 代表不用問，或去不了。
 func (b *companion) inquire(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if r := b.realm(); b.keep == 0 || r.castle != b.keep || r.next.After(now) || b.levy > 0 || now.Before(b.nextInquiry) || b.crew.war.raging.Load() {
+	if r := b.realm(); b.keep == 0 || r.castle != b.keep || r.next.After(now) || b.levy > 0 || now.Before(b.nextInquiry) || b.crew.war.raging.Load() ||
+		slices.Contains(deepWilds, b.mapID) && b.potions() <= potionsLow { // 在危險的地方沒水了，先去買水再辦事
 		b.inquiredAt = time.Time{}
 		return nil, 0, false
 	}

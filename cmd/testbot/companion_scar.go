@@ -22,7 +22,7 @@ import (
 const scarFor = 3 * 24 * time.Hour
 
 // deepWilds 是大洞穴一帶的地圖：大洞穴與它的通道、歐姆地監、狄亞得要塞與地監。
-var deepWilds = []int16{cavernMap, 401, 310, fortressMap, 330}
+var deepWilds = []int16{cavernMap, 401, oumMap, fortressMap, 330}
 
 // scars 記得誰吃過虧，到什麼時候才可以再去。
 type scars struct {

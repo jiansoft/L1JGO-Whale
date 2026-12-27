@@ -302,3 +302,37 @@ func TestCastleClanSpendsTax(t *testing.T) {
 		t.Errorf("守城的人水要帶到 %d 瓶", siegeFull)
 	}
 }
+
+// 在歐姆地監的村莊重生、身上沒有水的城主，先請傳送師送去買水，不要就這樣走出村莊去問攻城時間；沒錢的先養血。
+func TestLordBuysWaterBeforeAsking(t *testing.T) {
+	now := time.Now()
+	lord := army(t, "甲盟", 26, 2)[0]
+	lord.crew.war.crown(kent, "甲盟", time.Time{})
+	lord.keep, lord.nextAudit = kent, now.Add(3*time.Hour)
+	lord.entered, lord.veteran, lord.mode, lord.level, lord.con = true, true, modeFree, 50, 18
+	lord.mapID, lord.at, lord.hp, lord.maxHP = oumMap, point{32800, 32800}, 70, 577
+	if !lord.crew.maps.IsSafetyZone(lord.mapID, lord.at.x, lord.at.y) {
+		t.Fatal("這裡應該是村莊")
+	}
+	lord.lose(901) // army 給的水
+	lord.give(t, 930, adenaID, 1000, "")
+	if !lord.recuperate(now) {
+		t.Error("付不起傳送費又沒有水，要先在村裡養血")
+	}
+	lord.lose(930)
+	lord.give(t, 930, adenaID, 300000, "")
+	if lord.recuperate(now) {
+		t.Error("有錢就去買水，不用在這裡等")
+	}
+	if _, _, ok := lord.inquire(now); ok {
+		t.Error("沒有水就要走出村莊去問攻城時間")
+	}
+	if _, _, ok := lord.shopping(now, shopFar); !ok || lord.trip.why != whyShop || len(lord.trip.legs) == 0 || lord.trip.legs[0].stepped() {
+		t.Errorf("要請村裡的傳送師送去買水，卻是 %q %v", lord.trip.why, lord.trip.legs)
+	}
+	lord.dropPlans()
+	lord.give(t, 931, healPotionID, 40, " (40)")
+	if _, _, ok := lord.inquire(now); !ok {
+		t.Error("有水就可以去問")
+	}
+}
