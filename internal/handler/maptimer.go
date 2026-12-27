@@ -110,9 +110,16 @@ func SendMapTimer(sess *net.Session, remainingSeconds int) {
 
 // --- Ctrl+Q 查看限時地圖剩餘時間 ---
 
+// DungeonsTimed 回報地監有沒有每天的時間限制。
+func (d *Deps) DungeonsTimed() bool { return d.Config != nil && d.Config.Gameplay.DungeonTimeLimit }
+
 // SendMapTimerOut 發送 S_PacketBox(DISPLAY_MAP_TIME=159) — Ctrl+Q 顯示所有限時地圖剩餘時間。
 // Java: S_MapTimerOut / S_PacketBoxMapTimer — [C 250][C 159][D 組數]{[D orderID][S 名稱][D 剩餘分鐘]}...
-func SendMapTimerOut(sess *net.Session, player *world.PlayerInfo) {
+// 沒有限時就不回應。
+func SendMapTimerOut(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
+	if !deps.DungeonsTimed() {
+		return
+	}
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT) // 250
 	w.WriteC(159)                                          // DISPLAY_MAP_TIME
 	w.WriteD(int32(len(mapTimerGroups)))
