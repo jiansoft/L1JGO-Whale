@@ -217,14 +217,16 @@ var (
 
 // crew 是同一批機器人共用的東西。
 type crew struct {
-	cfg     companionConfig
-	maps    *data.MapDataTable
-	sprites *data.SprTable
-	batters sync.Map // batterKey → 平均傷害；同職業同等級的人共用，不用每個人都擲一次骰
-	book    *handbook
-	war     warroom // 攻城的戰況與各血盟的目標
-	fund    fund    // 血盟倉庫的帳本
-	scars   scars   // 誰在大洞穴倒下過
+	cfg      companionConfig
+	maps     *data.MapDataTable
+	sprites  *data.SprTable
+	batters  sync.Map // batterKey → 平均傷害；同職業同等級的人共用，不用每個人都擲一次骰
+	book     *handbook
+	war      warroom        // 攻城的戰況與各血盟的目標
+	fund     fund           // 血盟倉庫的帳本
+	scars    scars          // 誰在大洞穴倒下過
+	seals    map[place]bool // 走不進去的門，見 sealed
+	sealOnce sync.Once
 
 	mu       sync.Mutex
 	members  map[string]*companion // 角色名稱 → 機器人
