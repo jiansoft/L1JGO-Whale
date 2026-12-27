@@ -368,6 +368,47 @@ func TestDragonValleyExpedition(t *testing.T) {
 	}
 }
 
+// 海音西邊的野外：14～19 級的在銀騎士村湊齊一隊才走過去，練到 20 級就換地方；怪物會主動打人，不能一個人去。
+func TestWildsWestOfHeine(t *testing.T) {
+	wilds := slices.IndexFunc(camps, func(k camp) bool { return k.title == "海音西邊的野外" })
+	if wilds < 0 || !camps[wilds].takes(14) || !camps[wilds].takes(19) || camps[wilds].takes(13) || camps[wilds].takes(20) {
+		t.Fatal("收 14～19 級的")
+	}
+	home := camps[wilds]
+	if !home.deep() || home.place != rally || !home.covers(4, home.field.at) || home.covers(4, rally.at) {
+		t.Error("在銀騎士村集合，野外才算出征的地方")
+	}
+	gather := func(classes ...int) ([]*companion, time.Time) {
+		team, now := delvers(t, classes...)
+		for i, b := range team {
+			b.level, b.camp, b.at, b.trip = 16, wilds, point{rally.at.x + int32(i), rally.at.y}, journey{}
+			b.crew.lodgings[b.charName] = lodging{wilds, now}
+		}
+		reports(team, now)
+		return team, now
+	}
+	few, now := gather(classElf, classDragonKnight, classDarkElf)
+	if few[0].regroup(now); few[0].delving {
+		t.Error("四個人太少，不要出發")
+	}
+	team, now := gather(classElf, classDragonKnight, classDarkElf, classKnight)
+	captain := team[0]
+	if captain.regroup(now); !captain.delving {
+		t.Fatal("湊齊了應該出發")
+	}
+	reports(team, now)
+	if !captain.seekGround(now) || !home.covers(captain.trip.mapID, captain.trip.at) {
+		t.Fatalf("應該走去野外，實際 %+v", captain.trip)
+	}
+	for i, b := range team {
+		b.at, b.trip = point{home.field.at.x + int32(i), home.field.at.y}, journey{}
+	}
+	reports(team, now)
+	if trip, ok := captain.huntTrip(true, now); !ok || !home.covers(trip.mapID, trip.at) {
+		t.Errorf("到了應該找得到怪打，實際 %v %+v", ok, trip)
+	}
+}
+
 // 古魯丁地監：照等級分到各樓，練到太強就離開；從村裡走得到每一樓。
 func TestGludinDungeon(t *testing.T) {
 	now := time.Now()
@@ -380,7 +421,7 @@ func TestGludinDungeon(t *testing.T) {
 		}
 		return camps[c.settle(name, now)].field.mapID
 	}
-	for level, want := range map[byte]int16{11: 7, 12: 7, 13: 8, 15: 8, 16: 9, 17: 9, 18: 9, 19: 9, 21: 307, 24: 11, 28: 11, 29: 308} {
+	for level, want := range map[byte]int16{11: 7, 12: 7, 13: 8, 14: 4, 15: 4, 16: 9, 17: 9, 18: 9, 19: 9, 21: 307, 24: 11, 28: 11, 29: 308} {
 		if got := settle(fmt.Sprint(level, "級"), level); got != want {
 			t.Errorf("%d 級應該去圖 %d，卻去圖 %d", level, want, got)
 		}

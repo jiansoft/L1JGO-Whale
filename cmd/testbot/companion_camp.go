@@ -54,6 +54,7 @@ var camps = []camp{
 	{place: place{4, point{33430, 32818}}, from: strongFrom, room: 80},                                                                  // 奇岩、歐瑞、威頓的強者，位子照實測的經驗分：奇岩再多人就會搶走一般人的怪物。裝備還不夠好的，在大洞穴走得到的地方只有這裡的十分之一打得動
 	{place: place{4, point{34055, 32285}}, from: strongFrom, room: 90},
 	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 120},
+	{place: rally, from: 14, to: 19, room: 100, field: place{4, point{33400, 33264}}, title: "海音西邊的野外", least: 5}, // 10～22 級的怪物，大多會主動打人；離銀騎士村三百多步。14～16 級在這裡每分鐘約 270 經驗，擠在村外只有 20
 }
 
 // 很強的人練功的地方。裝備夠好時去大洞穴，留在大陸只會搶走別人的怪物；打不動那裡的怪物時才留在大陸，見 weakCamps。
