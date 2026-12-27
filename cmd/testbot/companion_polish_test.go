@@ -31,7 +31,7 @@ func goodWeapon(t *testing.T, b *companion) int32 {
 func TestPolishesOnlyGoodGear(t *testing.T) {
 	const plainAxe = 148
 	b := growingCompanion(t, classKnight, 30)
-	b.mode, b.crew.cfg.goal, b.str, b.maxHP, b.hp = modeFree, 45, 18, 500, 500
+	b.charName, b.mode, b.crew.cfg.goal, b.str, b.maxHP, b.hp = "乙", modeFree, 45, 18, 500, 500 // 乙不偏好武士刀
 	now := time.Now()
 	good := goodWeapon(t, b)
 	for name, c := range map[string]struct {
@@ -99,6 +99,7 @@ func TestFollowerUsesGivenScroll(t *testing.T) {
 func TestSavesForScrollLast(t *testing.T) {
 	b := growingCompanion(t, classKnight, 30)
 	b.onTerrain(t)
+	b.charName = "乙" // 不偏好武士刀
 	b.mode, b.mapID, b.at, b.crew.cfg.goal, b.str, b.maxHP, b.hp = modeFree, 4, rally.at, 45, 18, 500, 500
 	now := time.Now()
 	scroll := ware{info: b.crew.book.items.Get(weaponScrollID), price: 75000}

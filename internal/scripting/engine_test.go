@@ -76,11 +76,8 @@ func TestEngineBridges(t *testing.T) {
 	if e.CalcHeal(10, 6, 2, 18, 0, 10) <= 0 {
 		t.Error("治療量應大於 0")
 	}
-	if loc := e.GetRespawnLocation(4); loc == nil || loc.X == 0 {
-		t.Errorf("重生點=%+v", loc)
-	}
 	for _, at := range [][3]int{{4, 33084, 33391}, {0, 0, 0}, {9999, 0, 0}} {
-		if loc := e.GetHomeScrollLocation(at[0], at[1], at[2]); loc == nil || loc.X == 0 {
+		if loc := e.Getback(at[0], at[1], at[2], false); loc.X == 0 {
 			t.Errorf("回卷 %v → %+v", at, loc)
 		}
 	}

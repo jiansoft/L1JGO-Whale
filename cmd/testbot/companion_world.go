@@ -75,6 +75,8 @@ type companion struct {
 	siegework
 	totemist
 	mentor    bool                 // 帶別人練功的人，包括護衛
+	veteran   bool                 // 另外的那些很強的人，不管有沒有在帶別人
+	almoner   bool                 // 其中人多的那個血盟：城堡的稅金由他們分送
 	warden    bool                 // 護衛：跟著別的隊伍保護他們，不入隊
 	ward      string               // 護衛：現在負責的隊伍的隊長
 	assaults  map[int32]assault    // 護衛：正在打別人的怪物

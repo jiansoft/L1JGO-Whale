@@ -78,7 +78,7 @@ func (b *companion) keeps(it bagItem, scrollID int32) bool {
 		case usable(w.info, b.class, b.level):
 			better = b.gain(w.info, 0) >= worthTravel
 		case slot == world.SlotWeapon:
-			better = b.force(w.info, 0) > b.force(it.info, 0)*outclass
+			better = b.taste(w.info)*b.force(w.info, 0) > b.taste(it.info)*b.force(it.info, 0)*outclass
 		}
 		if better {
 			return false

@@ -25,7 +25,7 @@ func TestDeathRestartRebuildsGroundItemsOnlySameShowLikeJava(t *testing.T) {
 		MaxMP:     50,
 	})
 	deps := newDeathTombDeps(t, ws, false)
-	rx, ry, rmap := getBackLocation(player.MapID, deps)
+	rx, ry, rmap := getBackLocation(player, deps)
 
 	sameGround := &world.GroundItem{ID: 7801, ItemID: 1001, Count: 1, Name: "same_ground", X: rx + 1, Y: ry, MapID: rmap, ShowID: 77}
 	otherGround := &world.GroundItem{ID: 7802, ItemID: 1001, Count: 1, Name: "other_ground", X: rx + 2, Y: ry, MapID: rmap, ShowID: 88}

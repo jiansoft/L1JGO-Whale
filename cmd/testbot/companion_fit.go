@@ -1,6 +1,7 @@
 package main
 
 import (
+	"hash/fnv"
 	"maps"
 	"math"
 	"slices"
@@ -31,8 +32,9 @@ const (
 	heartening   = 40    // 輔助魔法與補血術當成強千分之幾
 	peerGap      = 2     // 差幾級以內算是和自己差不多強的怪物
 	peersMost    = 6
-	patience     = 30.0 // 要多存這麼多分鐘的錢，划算程度就減半
-	pocketMoney  = 500  // 買想要的東西時，身上至少留多少錢買水
+	patience     = 30.0            // 要多存這麼多分鐘的錢，划算程度就減半
+	pocketMoney  = 500             // 買想要的東西時，身上至少留多少錢買水
+	shunBare     = 3 * time.Minute // 手上沒有武器時，買不到的多久以後再試
 	shunFor      = time.Hour
 	offersEvery  = 10 * time.Minute // 隔多久重新看一次哪些店去得了
 	fareBasis    = 2000             // 錢還不多時，照存到這麼多錢來算付得起哪些傳送
@@ -156,7 +158,7 @@ func (b *companion) worn() []bagItem {
 func (b *companion) prowess(set []bagItem, lesson *data.SkillInfo) float64 {
 	now, then := totalOf(b.worn()), totalOf(set)
 	intel, sp := b.intel+then.intel-now.intel, b.sp+then.sp-now.sp
-	damage := b.wield(then.weapon, then.enchant, b.str+then.str-now.str, b.dex+then.dex-now.dex, intel+sp)
+	damage := b.taste(then.weapon) * b.wield(then.weapon, then.enchant, b.str+then.str-now.str, b.dex+then.dex-now.dex, intel+sp)
 	life := float64(max(int(b.maxHP)+then.hp-now.hp, 1) + drinksWorth)
 	armor, ward := then.ac-now.ac, then.mr-now.mr
 	hurt := b.mauled(b.ac-armor, b.mr+ward) - float64(then.block-now.block)
@@ -182,6 +184,26 @@ func (b *companion) prowess(set []bagItem, lesson *data.SkillInfo) float64 {
 		damage = best
 	}
 	return damage * math.Sqrt(life/hurt)
+}
+
+// swordsman 判斷這個騎士是不是習慣武士刀配盾牌的那一半；同一個人每次都一樣。
+func (b *companion) swordsman() bool {
+	h := fnv.New32a()
+	h.Write([]byte(b.charName))
+	return b.class == classKnight && h.Sum32()%2 == 0
+}
+
+// taste 是對這把武器的喜好，乘在傷害上：習慣拿盾牌的騎士不愛雙手武器，有強得多的單手武器時才換掉武士刀。
+func (b *companion) taste(info *data.ItemInfo) float64 {
+	switch {
+	case info == nil || !b.swordsman():
+		return 1
+	case info.Type == "bow" || world.IsTwoHanded(info.Type):
+		return 0.45 // 雙手武器的傷害高很多，再加上已經強化過，差距要夠大才會換
+	case info.Name == "武士刀":
+		return 1.15
+	}
+	return 1
 }
 
 // stamina 是和自己差不多強的怪物平均有多少血。
@@ -460,7 +482,7 @@ func (b *companion) income(now time.Time) float64 {
 func (b *companion) aspire(now time.Time) {
 	income := b.income(now)
 	b.desire = ambition{}
-	if b.crew.book == nil || b.mentor && !b.rearming() || !b.growing() || !b.grown() || b.founding() {
+	if b.crew.book == nil || !b.growing() || !b.grown() || b.founding() {
 		return
 	}
 	best, savings := 0.0, b.savings()
@@ -475,7 +497,11 @@ func (b *companion) aspire(now time.Time) {
 		if merit < least || now.Before(b.shunned[w.info.ItemID]) {
 			continue
 		}
-		wait := float64(max(withTax(w.price)-savings, 0)) / income
+		short := max(withTax(w.price)-savings, 0)
+		if enchants(w.info.ItemID) { // 卷軸很貴，每張又只強一點：花掉的錢也算進去，讓還空著的部位先買
+			short = withTax(w.price)
+		}
+		wait := float64(short) / income
 		if value := float64(merit) / (1 + wait/patience); value > best {
 			best, b.desire = value, ambition{w.info.ItemID, w.price}
 		}
@@ -555,6 +581,9 @@ func (b *companion) giveUp(item int32, now time.Time) {
 		b.shunned = map[int32]time.Time{}
 	}
 	b.shunned[item] = now.Add(shunFor)
+	if b.wearing(world.SlotWeapon) < 0 { // 空手不能等那麼久
+		b.shunned[item] = now.Add(shunBare)
+	}
 	b.desire = ambition{}
 }
 

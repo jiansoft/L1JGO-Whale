@@ -17,7 +17,7 @@ func guarding(t *testing.T) (warden, captain, archer *companion) {
 	warden.crew, warden.charName = captain.crew, "護衛"
 	warden.mentor, warden.warden = true, true
 	warden.mode, warden.exp, warden.mapID, warden.at = modeFree, 40000, captain.mapID, point{captain.at.x, captain.at.y + 1}
-	captain.crew.members["護衛"], captain.crew.cfg.wardens = warden, 1
+	captain.crew.members["護衛"], captain.crew.cfg.wardens, captain.crew.cfg.escort = warden, 1, true
 	now := time.Now()
 	for _, b := range []*companion{captain, archer, warden} {
 		b.report(now)
@@ -242,5 +242,30 @@ func TestWardenHealsAndBlesses(t *testing.T) {
 	}
 	if !given[uplift] || !given[48] || given[42] {
 		t.Errorf("放了 %v，應該有靈魂昇華與祝福魔法武器，沒有只對自己人有效的體魄強健術", given)
+	}
+}
+
+// 沒有開 -escort 時，很強的人自己練功：不帶隊、不當護衛、不編進別人的隊伍，但還是自己血盟的人、自己練裝備。
+func TestElitesTrainAlone(t *testing.T) {
+	captain, archer := squadOf(t)
+	b := fighter(t, 60, 900)
+	b.crew, b.charName, b.veteran, b.almoner = captain.crew, "高手", true, true
+	b.mode, b.exp, b.mapID, b.at = modeFree, 40000, captain.mapID, point{captain.at.x, captain.at.y + 1}
+	b.crew.members["高手"], b.crew.cfg.wardens = b, 1
+	now := time.Now()
+	for _, m := range []*companion{captain, archer, b} {
+		m.report(now)
+	}
+	if p, _ := b.crew.post("高手"); p.mentor || !p.elite {
+		t.Errorf("不帶人，但看得出是另外那些很強的人：%+v", p)
+	}
+	if !b.elite() || !b.alms() || !b.growing() || b.founding() {
+		t.Error("他們自己有血盟，練到幾級都繼續練，也照樣分送稅金")
+	}
+	if line := b.crew.wardReport(); line != "" {
+		t.Errorf("沒有護衛，不用報告：%q", line)
+	}
+	if !b.banned(bagItem{info: b.crew.book.items.Get(148), enchant: 10, use: 1}) {
+		t.Error("不帶人也一樣不能拿給的 +10 武器")
 	}
 }

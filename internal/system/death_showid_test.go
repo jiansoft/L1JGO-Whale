@@ -94,7 +94,7 @@ func TestDeathRestartRebuildsOnlySameShowObjectsLikeJava(t *testing.T) {
 	})
 
 	deps := newDeathTombDeps(t, ws, false)
-	rx, ry, rmap := getBackLocation(player.MapID, deps)
+	rx, ry, rmap := getBackLocation(player, deps)
 
 	sameNewViewer := addSkillTestPlayer(ws, &world.PlayerInfo{
 		CharID:    7104,

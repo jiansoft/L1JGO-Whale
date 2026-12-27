@@ -314,10 +314,10 @@ func TestLeavesByScroll(t *testing.T) {
 	troops := army(t, "丙盟", 60, 4)
 	lord := troops[0]
 	lord.observe(warNews(eventWarBegin, aden))
-	book := *lord.crew.book // 大洞穴的出口都不能走
+	book := *lord.crew.book // 地下洞穴的出口都不能走
 	book.gatesOn = map[int16][]int{}
 	lord.crew.book = &book
-	lord.mapID, lord.at = 400, point{32734, 32764}
+	lord.mapID, lord.at = 308, point{32751, 32823}
 	if _, ok := lord.plan(now); ok {
 		t.Fatal("沒有卷軸離不開")
 	}

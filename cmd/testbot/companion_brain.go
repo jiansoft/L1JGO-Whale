@@ -91,6 +91,7 @@ type post struct {
 
 	grown    bool // 不靠隱藏之谷了，會用到基地
 	mentor   bool // 帶別人練功的人，包括護衛
+	elite    bool // 另外的那些很強的人，有自己的血盟
 	stuck    bool // 剛發現去別的基地只能用走的
 	mr       int  // 魔防
 	hemmed   bool // 被旁邊的人圍住，走不出去
@@ -115,6 +116,7 @@ func (b *companion) report(now time.Time) {
 	}
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.walled && !b.auditing()
 	p.mentor, p.stuck = b.warden || b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
+	p.elite = b.elite()
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
 	if b.hosting && b.clan != "" {
 		p.desk = cmp.Or(b.desk, b.camp+1)

@@ -20,6 +20,8 @@ func squadOf(t *testing.T) (captain, archer *companion) {
 	captain.charName, archer.charName = "隊長", "隊員"
 	captain.crew.cfg.goal = 20
 	captain.crew.members = map[string]*companion{"隊長": captain, "隊員": archer}
+	later := time.Now().Add(24 * time.Hour)
+	captain.crew.idled = map[string]time.Time{"隊長": later, "隊員": later} // 不去地下練功
 	captain.onTerrain(t)
 	for i, b := range []*companion{captain, archer} {
 		b.mode, b.exp, b.mapID, b.at = modeFree, 40000, 4, point{33084 + int32(i)*2, 33391}

@@ -133,16 +133,9 @@ func (e *Engine) GetSpellTiers(classType int) []SpellTierInfo { return skillcalc
 // RespawnLocation 已搬到 worldcalc 套件。
 type RespawnLocation = worldcalc.Location
 
-// GetRespawnLocation 回傳死亡後的重生點（見 worldcalc.RespawnLocation）。
-func (e *Engine) GetRespawnLocation(mapID int) *RespawnLocation {
-	loc := worldcalc.RespawnLocation(mapID)
-	return &loc
-}
-
-// GetHomeScrollLocation 回家卷軸依地圖和座標找最近城鎮（見 worldcalc.HomeScrollLocation）。
-func (e *Engine) GetHomeScrollLocation(mapID, x, y int) *RespawnLocation {
-	loc := worldcalc.HomeScrollLocation(mapID, x, y)
-	return &loc
+// Getback 回傳使用回家卷軸或倒下後重生的目的地（見 worldcalc.Getback）。
+func (e *Engine) Getback(mapID, x, y int, elf bool) RespawnLocation {
+	return worldcalc.Getback(mapID, x, y, elf)
 }
 
 // CalcDeathExpPenalty 是死亡扣除的經驗（Go 實作，見 expcalc.DeathPenalty）。

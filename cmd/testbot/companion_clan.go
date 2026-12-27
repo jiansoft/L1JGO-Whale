@@ -105,7 +105,7 @@ type clanlife struct {
 
 // founding 判斷是不是在存錢創立血盟的王族。
 func (b *companion) founding() bool {
-	return b.class == classRoyal && b.clan == "" && b.squadding() && !b.mentor
+	return b.class == classRoyal && b.clan == "" && b.squadding() && !b.elite()
 }
 
 // joinClan 記下自己現在的血盟；空的代表沒有。
@@ -123,7 +123,7 @@ func (b *companion) joinClan(clan string) {
 	default:
 		b.standing = world.ClanRankPublic
 	}
-	if b.mentor { // 他們的血盟不收這裡的人，不算進名冊
+	if b.elite() { // 他們的血盟不收這裡的人，不算進名冊
 		return
 	}
 	b.crew.enroll(b.charName, clan)
@@ -224,7 +224,7 @@ func canvass(posts iter.Seq2[string, post], size map[string]int, room int, now t
 	g := &pledge{size: size, room: room, loose: map[int]int{}, hosts: map[int]int{}, founders: map[int][]string{}}
 	people, gold := map[int]int{}, map[string]int32{}
 	for who, p := range posts {
-		if p.hp <= 0 || p.mentor || now.Sub(p.when) >= squadFresh {
+		if p.hp <= 0 || p.mentor || p.elite || now.Sub(p.when) >= squadFresh {
 			continue
 		}
 		if p.desk > 0 && !g.full(p.clan) {
@@ -275,7 +275,7 @@ func (c *crew) liegeFor(name string, reach int32, snubs map[string]time.Time, no
 	g := c.pledges(now)
 	var open []string
 	for who, p := range c.around(place{me.mapID, me.at}, reach) {
-		if p.class != classRoyal || p.clan == "" || p.mentor || p.hunted || p.hp <= 0 || now.Sub(p.when) >= squadFresh || g.full(p.clan) || now.Before(snubs[who]) {
+		if p.class != classRoyal || p.clan == "" || p.mentor || p.elite || p.hunted || p.hp <= 0 || now.Sub(p.when) >= squadFresh || g.full(p.clan) || now.Before(snubs[who]) {
 			continue
 		}
 		if by := c.guest(who, now); by == "" || by == name {
@@ -404,7 +404,7 @@ func (b *companion) visitRoyal(now time.Time) (pkt *packet.Writer, wait time.Dur
 
 // nextVisit 決定要不要去找王族：還沒有血盟的先加入，再來是在村裡把多的錢拿給要創盟的人。
 func (b *companion) nextVisit(now time.Time) call {
-	if b.mentor {
+	if b.elite() {
 		return call{}
 	}
 	home := b.atBase(townNear)
@@ -436,7 +436,7 @@ func (b *companion) nextVisit(now time.Time) call {
 
 // goPledge 讓還沒有血盟的人在盟主來基地收人時回村裡申請，輪到自己之前在旁邊等；ok 是 false 代表沒有要去。
 func (b *companion) goPledge(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if b.clan != "" || b.class == classRoyal || b.mentor || !b.squadding() || len(b.attackers(now)) > 0 {
+	if b.clan != "" || b.class == classRoyal || b.elite() || !b.squadding() || len(b.attackers(now)) > 0 {
 		if b.trip.why == whyJoin {
 			b.trip = journey{}
 		}
@@ -574,7 +574,7 @@ func (b *companion) review(now time.Time) {
 // openDesk 決定盟主現在要不要去村裡等人加入。
 func (b *companion) openDesk(now time.Time) {
 	g := b.crew.pledges(now)
-	if b.mentor || g.full(b.clan) || !b.squadding() || b.sieging || b.auditing() {
+	if b.elite() || g.full(b.clan) || !b.squadding() || b.sieging || b.auditing() {
 		b.hosting, b.desk = false, 0
 		return
 	}

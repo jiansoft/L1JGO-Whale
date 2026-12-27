@@ -272,11 +272,12 @@ func (s *TownSystem) payResident(sess *net.Session, player *world.PlayerInfo) {
 	handler.SendServerMessageStr(sess, 761, strconv.FormatInt(pay, 10))
 }
 
-// townReturn 隨機挑一個村莊的落點；沒有這個村莊時用一般的重生點。
+// townReturn 隨機挑一個村莊的落點；沒有這個村莊時去說話之島。
 func townReturn(deps *handler.Deps, townID int32) (x, y int32, mapID int16) {
 	town := deps.Towns.Get(townID)
 	if town == nil {
-		return getBackLocation(0, deps)
+		loc := deps.Scripting.Getback(0, 0, 0, false)
+		return int32(loc.X), int32(loc.Y), int16(loc.Map)
 	}
 	loc := town.Return[world.RandInt(len(town.Return))]
 	return loc[0], loc[1], town.MapID

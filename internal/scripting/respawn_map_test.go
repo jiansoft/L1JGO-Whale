@@ -3,6 +3,7 @@ package scripting_test
 // 回家卷軸與死亡重生的目的地必須能站、走得出去，否則角色會卡在原地。
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
@@ -18,19 +19,16 @@ func TestReturnDestinationsAreWalkable(t *testing.T) {
 	e := scripting.NewEngine(zap.NewNop())
 
 	reported := map[scripting.RespawnLocation]bool{}
-	check := func(from string, loc *scripting.RespawnLocation) {
+	check := func(from string, loc scripting.RespawnLocation) {
 		t.Helper()
-		if loc == nil {
-			t.Fatalf("%s 沒有目的地", from)
-		}
 		exits := 0
 		for _, d := range [8][2]int32{{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}} {
 			if maps.IsPassablePoint(int16(loc.Map), int32(loc.X)+d[0], int32(loc.Y)+d[1]) {
 				exits++
 			}
 		}
-		if (!maps.IsPassablePoint(int16(loc.Map), int32(loc.X), int32(loc.Y)) || exits == 0) && !reported[*loc] {
-			reported[*loc] = true
+		if (!maps.IsPassablePoint(int16(loc.Map), int32(loc.X), int32(loc.Y)) || exits == 0) && !reported[loc] {
+			reported[loc] = true
 			t.Errorf("%s → map %d (%d,%d) 不能站或走不出去", from, loc.Map, loc.X, loc.Y)
 		}
 	}
@@ -43,22 +41,24 @@ func TestReturnDestinationsAreWalkable(t *testing.T) {
 	}
 	for range samples {
 		for _, at := range towns {
-			check("主大陸回家", e.GetHomeScrollLocation(4, at[0], at[1]))
+			check("主大陸回家", e.Getback(4, at[0], at[1], false))
 		}
 	}
-	for mapID := range 3000 {
-		if mapID == 4 {
+	for mapID := range 24000 {
+		if mapID == 4 || maps.GetInfo(int16(mapID)) == nil {
 			continue
 		}
 		n := 1
-		if e.GetHomeScrollLocation(mapID, 0, 0).Map != mapID {
+		if e.Getback(mapID, 0, 0, false).Map != mapID {
 			n = 30
 		}
 		for range n {
-			check("回家", e.GetHomeScrollLocation(mapID, 0, 0))
+			check(fmt.Sprintf("圖 %d", mapID), e.Getback(mapID, 0, 0, false))
+			check(fmt.Sprintf("圖 %d 的妖精", mapID), e.Getback(mapID, 0, 0, true))
 		}
-		check("重生", e.GetRespawnLocation(mapID))
 	}
+	check("大洞穴反抗軍村莊", e.Getback(400, 32600, 32700, false))
+	check("大洞穴隱遁者村莊", e.Getback(400, 32600, 32900, false))
 }
 
 // 回村莊、城鎮的落點要在倉庫管理員附近。
@@ -74,7 +74,7 @@ func TestHomeScrollLandsNearWarehouse(t *testing.T) {
 	e := scripting.NewEngine(zap.NewNop())
 
 	const maxDist = 4
-	near := func(loc *scripting.RespawnLocation) bool {
+	near := func(loc scripting.RespawnLocation) bool {
 		for _, sp := range spawns {
 			dx, dy := int(sp.X)-loc.X, int(sp.Y)-loc.Y
 			if int(sp.MapID) != loc.Map || max(dx, -dx, dy, -dy) > maxDist {
@@ -99,8 +99,8 @@ func TestHomeScrollLandsNearWarehouse(t *testing.T) {
 			if mapID == 0 {
 				mapID = 1
 			}
-			if loc := e.GetHomeScrollLocation(mapID, at[1], at[2]); !near(loc) && !reported[*loc] {
-				reported[*loc] = true
+			if loc := e.Getback(mapID, at[1], at[2], false); !near(loc) && !reported[loc] {
+				reported[loc] = true
 				t.Errorf("map %d (%d,%d) 附近 %d 格內沒有倉庫", loc.Map, loc.X, loc.Y, maxDist)
 			}
 		}

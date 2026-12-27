@@ -226,7 +226,7 @@ func (b *companion) menacing(now time.Time) (int32, bool) {
 
 // wardReport 是現在有幾個護衛、保護幾支隊伍；沒有護衛時是空的。
 func (c *crew) wardReport() string {
-	if c.cfg.wardens == 0 {
+	if c.cfg.wardens == 0 || !c.cfg.escort {
 		return ""
 	}
 	c.mu.Lock()

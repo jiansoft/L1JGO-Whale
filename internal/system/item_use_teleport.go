@@ -7,7 +7,6 @@ import (
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/net/packet"
-	"github.com/l1jgo/server/internal/scripting"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -97,11 +96,7 @@ func (s *ItemUseSystem) UseHomeScroll(sess *net.Session, player *world.PlayerInf
 		return
 	}
 
-	// 取得回家目的地（依地圖和座標找最近城鎮，非死亡重生點）
-	loc := s.deps.Scripting.GetHomeScrollLocation(int(player.MapID), int(player.X), int(player.Y))
-	if loc == nil {
-		loc = &scripting.RespawnLocation{X: 33089, Y: 33397, Map: 4}
-	}
+	toX, toY, toMap := getBackLocation(player, s.deps)
 
 	// 取消交易
 	if s.deps.Trade != nil {
@@ -121,11 +116,9 @@ func (s *ItemUseSystem) UseHomeScroll(sess *net.Session, player *world.PlayerInf
 	// 特效在本 tick 末尾 flush 給客戶端，傳送在下一 tick 執行
 	s.BroadcastEffect(sess, player, 169)
 	player.ScrollTPTick = 2
-	player.ScrollTPX = int32(loc.X)
-	player.ScrollTPY = int32(loc.Y)
-	player.ScrollTPMap = int16(loc.Map)
+	player.ScrollTPX, player.ScrollTPY, player.ScrollTPMap = toX, toY, toMap
 
-	s.deps.Log.Info(fmt.Sprintf("回家卷軸  角色=%s  目標=(%d,%d) 地圖=%d", player.Name, loc.X, loc.Y, loc.Map))
+	s.deps.Log.Info(fmt.Sprintf("回家卷軸  角色=%s  目標=(%d,%d) 地圖=%d", player.Name, toX, toY, toMap))
 }
 
 // UseFixedTeleportScroll 處理指定傳送卷軸使用。

@@ -146,8 +146,7 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 	player.Food = int16(s.deps.Config.Gameplay.InitialFood)
 	player.Dirty = true
 
-	// 取得重生位置（Lua: scripts/world/respawn.lua）
-	rx, ry, rmap := getBackLocation(player.MapID, s.deps)
+	rx, ry, rmap := getBackLocation(player, s.deps)
 	if player.HellTime > 0 { // 刑期未滿的在地獄復活
 		rx, ry, rmap = handler.HellX, handler.HellY, handler.HellMapID
 	}
@@ -427,11 +426,8 @@ func applyDeathExpPenalty(player *world.PlayerInfo, deps *handler.Deps) bool {
 	return true
 }
 
-// getBackLocation 透過 Lua 取得重生座標。
-func getBackLocation(mapID int16, deps *handler.Deps) (int32, int32, int16) {
-	loc := deps.Scripting.GetRespawnLocation(int(mapID))
-	if loc != nil {
-		return int32(loc.X), int32(loc.Y), int16(loc.Map)
-	}
-	return 33084, 33391, 4
+// getBackLocation 是從玩家現在的地方回村莊的落點：回家卷軸與倒下後重生都一樣（Java: Getback）。
+func getBackLocation(player *world.PlayerInfo, deps *handler.Deps) (x, y int32, mapID int16) {
+	loc := deps.Scripting.Getback(int(player.MapID), int(player.X), int(player.Y), player.ClassType == classElf)
+	return int32(loc.X), int32(loc.Y), int16(loc.Map)
 }

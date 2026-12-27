@@ -570,6 +570,9 @@ func slotOf(info *data.ItemInfo) world.EquipSlot {
 
 // wear 換上背包裡更好的裝備。內衣要在盔甲與斗篷之前穿，外層擋住時先脫外層。
 func (b *companion) wear(now time.Time) *packet.Writer {
+	if b.purging() {
+		return nil
+	}
 	best, bestGain := -1, 0
 	layer := func(i int) int {
 		switch slotOf(b.bag[i].info) {
@@ -581,7 +584,7 @@ func (b *companion) wear(now time.Time) *packet.Writer {
 		return 0
 	}
 	for i, it := range b.bag {
-		if it.equipped || now.Before(b.tried[it.id]) {
+		if it.equipped || now.Before(b.tried[it.id]) || b.banned(it) {
 			continue
 		}
 		g := b.gain(it.info, it.enchant)

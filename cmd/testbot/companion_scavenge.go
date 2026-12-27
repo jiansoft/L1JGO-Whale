@@ -106,9 +106,9 @@ func (b *companion) scavenge(now time.Time) (*packet.Writer, time.Duration, bool
 	return b.pickUp(best, now)
 }
 
-// idles 判斷現在有沒有空去撿東西：沒有在打怪、趕路或攻城。高手不缺東西，留給別人。
+// idles 判斷現在有沒有空去撿東西：沒有在打怪、趕路或攻城。
 func (b *companion) idles(now time.Time) bool {
-	if b.crew.book == nil || b.mentor || b.warden || b.sieging || b.mode == modeStay || b.target != 0 || b.rushing() || b.store.shop != nil {
+	if b.crew.book == nil || b.sieging || b.mode == modeStay || b.target != 0 || b.rushing() || b.store.shop != nil {
 		return false
 	}
 	switch b.trip.why {
@@ -171,7 +171,7 @@ func (b *companion) kin(reach int32) iter.Seq2[string, *post] {
 // heirloom 是自己用不到、這個人用得到的一疊東西：他穿了比較好的裝備、他才喝得了的藥水，或他快學得會的技能書。沒有時是 false。
 func (b *companion) heirloom(p *post) (bagItem, bool) {
 	for _, it := range b.bag {
-		if it.info == nil || it.equipped || it.gift {
+		if it.info == nil || it.equipped || it.gift || b.banned(it) {
 			continue
 		}
 		if it.info.ItemID == p.asks && b.gain(it.info, it.enchant) <= 0 {

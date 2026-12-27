@@ -275,7 +275,7 @@ func (b *companion) pickWeapon() int32 {
 	}
 	first := int32(0)
 	for _, it := range b.bag {
-		if it.use != 1 || it.equipped {
+		if it.use != 1 || it.equipped || b.banned(it) {
 			continue
 		}
 		if strings.Contains(it.name, want) {
