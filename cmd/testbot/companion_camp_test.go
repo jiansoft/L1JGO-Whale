@@ -155,11 +155,11 @@ func TestStaysNearbyWhenBroke(t *testing.T) {
 	}
 }
 
-// 11 級以後該離開說話之島：錢留著付船費，夠了就走，不夠就先在島上練。
+// 太強了就該離開說話之島：錢留著付船費，夠了就走，不夠就先在島上練。
 func TestSavesForLeavingIsland(t *testing.T) {
 	b, _ := squadOf(t)
 	now := time.Now()
-	b.level, b.exp, b.weaned, b.mapID, b.at = sailLevel, 18000, true, camps[islandCamp].mapID, camps[islandCamp].at
+	b.class, b.level, b.exp, b.weaned, b.mapID, b.at = classKnight, isleTop+1, 100000, true, camps[islandCamp].mapID, camps[islandCamp].at
 	b.give(t, 970, adenaID, sailGold-1, fmt.Sprintf(" (%d)", sailGold-1))
 	b.report(now)
 	if got := b.crew.settle(b.charName, now); got != islandCamp {
@@ -468,12 +468,12 @@ func TestCrowdedValleySendsStrongerOnesAway(t *testing.T) {
 	if _, ok := b.tripTo(rally, squadBand, whyShop, now); ok {
 		t.Error("不到 11 級就搭船去大陸，會回不來")
 	}
-	b.level = sailLevel
+	b.level = isleTop + 1
 	if _, ok := b.tripTo(rally, squadBand, whyShop, now); !ok {
-		t.Error("11 級以後應該能去大陸")
+		t.Error("太強了應該能去大陸")
 	}
 
-	// 隊長升到 11 級就去大陸，隊員留下來
+	// 當隊長的王族升到 11 級就去大陸，隊員留下來
 	c.posts = map[string]post{
 		"隊長": {mapID: 0, at: b.at, level: 10, hp: 100, squad: true, when: now},
 		"隊員": {mapID: 0, at: b.at, level: 9, hp: 100, squad: true, when: now},

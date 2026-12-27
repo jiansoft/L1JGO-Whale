@@ -184,6 +184,9 @@ func (c *crew) pit(name string, me post, now time.Time) int {
 	if me.level >= strongFrom || had && now.Sub(home.since) < campStay || me.founding || me.desk != 0 || !now.After(c.idled[name]) {
 		return -1
 	}
+	if me.mapID == camps[islandCamp].mapID && seafarer(me.level, me.class) { // 島上的經驗比較多，不用特地搭船去
+		return -1
+	}
 	if had && camps[home.camp].deep() && !camps[home.camp].within(me.mapID, me.at, townNear) { // 回到村裡再換
 		return -1
 	}

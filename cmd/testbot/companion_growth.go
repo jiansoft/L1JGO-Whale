@@ -97,9 +97,9 @@ func (b *companion) suitable(g gate) bool {
 		return false
 	}
 	if island := camps[islandCamp].mapID; g.toMap == island && g.mapID == rally.mapID {
-		return b.hosting || b.camp == islandCamp && b.level < sailLevel // 一趟要五百元以上，只有去收人的盟主和要回去練功的才搭
+		return b.hosting || b.camp == islandCamp && b.level <= isleMax(b.class) // 一趟要五百元以上，只有去收人的盟主和要回去練功的才搭
 	}
-	if b.growing() && b.level < sailLevel && g.mapID == camps[islandCamp].mapID && g.toMap == rally.mapID {
+	if b.growing() && b.level <= isleMax(b.class) && g.mapID == camps[islandCamp].mapID && g.toMap == rally.mapID {
 		return b.settled() // 去了大陸就回不到說話之島
 	}
 	return !b.nestling() || g.toMap == beginnerMap || g.toMap == valleyCave
