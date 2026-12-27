@@ -51,9 +51,12 @@ var camps = []camp{
 	{place: place{4, point{32610, 32762}}, from: 16, to: 20, room: 30, field: place{9, point{32801, 32755}}, least: 5},                  // 三樓：6～22 級，平均 14 級
 	{place: place{4, point{32610, 32762}}, from: 18, to: 23, room: 30, field: place{10, point{32763, 32774}}, least: 5},                 // 四樓：6～24 級，平均 16 級
 	{place: place{4, point{32610, 32762}}, from: 18, to: 23, room: 30, field: place{11, point{32728, 32724}}, least: 5},                 // 五樓：和四樓差不多
+	{place: place{4, point{33430, 32818}}, from: strongFrom, room: 130},                                                                 // 奇岩、歐瑞、威頓的強者：裝備還不夠好的，在大洞穴走得到的地方只有這裡的十分之一打得動
+	{place: place{4, point{34055, 32285}}, from: strongFrom, room: 90},
+	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 70},
 }
 
-// 很強的人練功的地方。他們留在大陸只會搶走別人的怪物，自己也拿不到多少經驗。
+// 很強的人練功的地方。裝備夠好時去大洞穴，留在大陸只會搶走別人的怪物；打不動那裡的怪物時才留在大陸，見 weakCamps。
 const (
 	strongFrom  = 45  // 幾級以後去
 	lostIsland  = 70  // 遺忘之島：搭船要等時刻與船票，機器人不搭，所以只有本來就在島上的人用得到
@@ -80,14 +83,14 @@ const sailLevel = 11
 const islandCamp = 6
 
 // campOrder 是先考慮哪個基地：同樣等級的人實測經驗多的在前面。
-var campOrder = []int{9, 10, 11, 3, 5, 2, 4, 8, 12, 7, 13, 14, 1, 0, islandCamp}
+var campOrder = []int{9, 10, 11, 24, 25, 26, 3, 5, 2, 4, 8, 12, 7, 13, 14, 1, 0, islandCamp}
 
 // crush 是現在的人比各基地原本的上限多幾倍，大人與新手分開算。
 type crush struct{ grown, young float64 }
 
 // holds 是人這麼多時，這裡最多住幾個人。
 func (c camp) holds(n crush) int {
-	if c.deep() { // 位子是照怪物的數量算的，外面再擠也不能多塞
+	if c.deep() || c.from >= strongFrom { // 位子是照怪物的數量算的，外面再擠也不能多塞
 		return c.room
 	}
 	if c.young() {
@@ -126,8 +129,56 @@ func (c *crew) crowding() crush {
 // takes 判斷這個等級適不適合這裡。
 func (c camp) takes(level byte) bool { return level >= c.from && (c.to == 0 || level <= c.to) }
 
-// suits 判斷這個職業能不能在這裡練功。
-func (c camp) suits(class int) bool { return !c.harsh || class != classWizard }
+// suits 判斷 p 的職業與裝備能不能在這裡練功。
+func (c camp) suits(p post) bool {
+	return (!c.harsh || p.class != classWizard) && !slices.Contains(p.weak, c.place)
+}
+
+const (
+	richSpots = 10               // 比較幾個最好的練功點
+	fairPart  = 0.35             // 普通裝備在大洞穴約 0.2～0.3，最好的裝備約 0.44；普通裝備在奇岩約 0.41
+	gearCheck = 20 * time.Minute // 多久看一次自己的裝備打得動哪裡
+)
+
+// weakCamps 是照現在的裝備還打不動的地方：很強的人去的基地裡，好處不到最好那裡 fairPart 的。
+// 只看等級的話，換回普通裝備的人會一直在大洞穴找不到打得贏的怪物。
+func (b *companion) weakCamps(now time.Time) []place {
+	if b.level < strongFrom || !b.squadding() || b.crew.book == nil || b.maxHP == 0 || len(b.bag) == 0 {
+		return nil
+	}
+	if now.Before(b.nextGauge) {
+		return b.weak
+	}
+	b.nextGauge = now.Add(gearCheck)
+	defer func(crowd float64) { b.crowd = crowd }(b.crowd)
+	b.crowd = 0
+	gains, best := map[place]float64{}, 0.0
+	for _, k := range camps {
+		if k.from < strongFrom || !k.reaches(b.mapID) {
+			continue
+		}
+		var values []float64
+		for _, s := range b.crew.book.spots {
+			if k.within(s.mapID, s.at, squadReach) {
+				values = append(values, b.worth(s, b.reward))
+			}
+		}
+		slices.Sort(values)
+		sum := 0.0
+		for _, v := range values[max(len(values)-richSpots, 0):] {
+			sum += v
+		}
+		gains[k.place] = sum
+		best = max(best, sum)
+	}
+	b.weak = nil // 發佈之後不再修改，所以每次都換新的
+	for at, sum := range gains {
+		if sum < best*fairPart {
+			b.weak = append(b.weak, at)
+		}
+	}
+	return b.weak
+}
 
 // keeps 判斷已經在這裡的人能不能留下來；倒下掉了一級不用馬上離隊，很快就練回來。
 func (c camp) keeps(level byte) bool { return c.takes(level) || level+1 == c.from }
@@ -176,7 +227,7 @@ func campNear(p post) int {
 		if c.place == camps[islandCamp].place {
 			return c.within(p.mapID, p.at, squadReach)
 		}
-		return !c.deep() && c.takes(p.level) && c.suits(p.class) && c.within(p.mapID, p.at, squadReach/2)
+		return !c.deep() && c.takes(p.level) && c.suits(p) && c.within(p.mapID, p.at, squadReach/2)
 	})
 }
 
@@ -219,7 +270,7 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodge(name, lodging{here, now.Add(-campStay)}) // 走得了的時候馬上重新安排
 		return here
 	}
-	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me.class)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
+	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
 		c.moveOut(name)
 		c.part(name)
 		for who := range c.bands[name] {
@@ -287,7 +338,7 @@ func (c *crew) settle(name string, now time.Time) int {
 	}
 	takes := func(i int) bool {
 		k := camps[i]
-		if k.deep() || !k.suits(me.class) || lowest >= strongFrom && k.from < strongFrom { // 很強的人寧可擠一點，也不留在大陸
+		if k.deep() || !k.suits(me) || lowest >= strongFrom && k.from < strongFrom { // 很強的人寧可擠一點，也不留在大陸
 			return false
 		}
 		return k.takes(lowest) && k.takes(highest) && k.reaches(me.mapID)
@@ -334,7 +385,7 @@ func (c *crew) rise(name string, me post, now time.Time) int {
 	all := c.count(now)
 	for _, i := range campOrder {
 		k := camps[i]
-		if k.from >= riseFrom && k.takes(me.level) && k.suits(me.class) && k.reaches(me.mapID) && all.lodged[i] < k.holds(all.crush) {
+		if k.from >= riseFrom && k.takes(me.level) && k.suits(me) && k.reaches(me.mapID) && all.lodged[i] < k.holds(all.crush) {
 			return i
 		}
 	}

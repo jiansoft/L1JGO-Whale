@@ -80,6 +80,8 @@ type companion struct {
 	ward      string               // 護衛：現在負責的隊伍的隊長
 	assaults  map[int32]assault    // 護衛：正在打別人的怪物
 	avoid     map[string]time.Time // 護衛：去不了的隊伍，到什麼時候以後再考慮
+	weak      []place              // 裝備還不夠好、打不動的基地
+	nextGauge time.Time            // 什麼時候再看自己打得動哪裡
 	guided    bool                 // 現在的隊長是帶隊的人
 	nextFetch time.Time            // 什麼時候再看有沒有人在村裡等
 	fetched   time.Time            // 上次回村接人的時間
