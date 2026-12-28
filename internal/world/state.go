@@ -964,9 +964,11 @@ func (s *State) TakeKills() int {
 }
 
 // AllPlayers iterates all in-world players.
+// 走名單不走 map：好幾個系統每圈都要看過每一個人，一萬人時光是走 map 就佔主迴圈近一成。
+// 由後往前，fn 可以讓目前這個人離開世界，補進他位子的是已經看過的人；不可以移走別人。
 func (s *State) AllPlayers(fn func(*PlayerInfo)) {
-	for _, p := range s.bySession {
-		fn(p)
+	for i := len(s.roster) - 1; i >= 0; i-- {
+		fn(s.roster[i])
 	}
 }
 
