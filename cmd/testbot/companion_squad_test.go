@@ -188,7 +188,7 @@ func TestCaptainAvoidsPaidTeleports(t *testing.T) {
 }
 
 func TestSquadAvoidsCastersInNumbers(t *testing.T) {
-	const orcMage = 45121 // 妖魔法師：火球打三格內所有人
+	const hellHound = 45241 // 地獄犬：魔法會打到旁邊所有人
 	captain, archer := squadOf(t)
 	now := time.Now()
 	for range 2 {
@@ -197,14 +197,14 @@ func TestSquadAvoidsCastersInNumbers(t *testing.T) {
 			b.march(now)
 		}
 	}
-	mage := foeOf(captain.crew.book, orcMage)
-	if mage == nil || captain.scorch(mage) < 30 {
-		t.Fatal("妖魔法師的範圍魔法應該很痛")
+	hound := foeOf(captain.crew.book, hellHound)
+	if hound == nil || captain.scorch(hound) < 30 {
+		t.Fatal("地獄犬的範圍魔法應該很痛")
 	}
-	if captain.blown([]actor{{foe: mage}}) {
+	if captain.blown([]actor{{foe: hound}}) {
 		t.Error("只有一隻時集火就好")
 	}
-	if !captain.blown([]actor{{foe: mage}, {foe: mage}}) {
+	if !captain.blown([]actor{{foe: hound}, {foe: hound}}) {
 		t.Error("兩隻一起放，妖精撐不住")
 	}
 }
