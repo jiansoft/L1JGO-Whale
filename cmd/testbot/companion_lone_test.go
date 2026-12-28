@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -93,6 +94,28 @@ func TestLonersLeaveTheirSquad(t *testing.T) {
 	c.mu.Lock()
 	if len(c.bands["隊長"]) != 0 {
 		t.Error("隊長要自己練了，跟著他的人去找別的隊伍")
+	}
+}
+
+// 法師自己練時魔力一下子就用光，經驗只有編隊的四分之一到一半，所以不自己練；很強的法師不受影響。
+func TestWizardsStayInSquads(t *testing.T) {
+	for _, tt := range []struct {
+		class int
+		level byte
+		alone bool
+	}{
+		{classRoyal, 20, true}, {classKnight, 20, true}, {classElf, 20, true}, {classDarkElf, 20, true},
+		{classDragonKnight, 20, true}, {classIllusionist, 20, true},
+		{classWizard, 20, false}, {classWizard, 44, false}, {classWizard, 45, true},
+	} {
+		b, now := trainee(t, tt.class, tt.level), time.Now()
+		b.crew.cfg.goal, b.crew.cfg.lone = 60, 100
+		if b.report(now); b.lone != tt.alone {
+			t.Errorf("職業 %d、%d 級：自己練 %v，應該是 %v", tt.class, tt.level, b.lone, tt.alone)
+		}
+		if line := b.bulletin(map[string]*progress{}, true, time.Minute, now); strings.Contains(line, "自己練") != tt.alone {
+			t.Errorf("職業 %d、%d 級：近況寫的和實際不一樣：%s", tt.class, tt.level, line)
+		}
 	}
 }
 

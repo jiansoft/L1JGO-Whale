@@ -654,7 +654,7 @@ func (b *companion) bulletin(seen map[string]*progress, full bool, every time.Du
 		follows := ""
 		if b.captain != "" {
 			follows = " 跟" + b.captain + b.delveNote()
-		} else if b.squadding() && b.crew.loner(b.charName, now) && !camps[b.camp].deep() {
+		} else if b.squadding() && b.hermit(now) && !camps[b.camp].deep() {
 			follows = " 自己練"
 		}
 		if info := b.crew.book.items.Get(b.desire.item); info != nil {
