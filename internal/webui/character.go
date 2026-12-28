@@ -97,9 +97,9 @@ type characterPage struct {
 	WeightNote             string // ""、"無法自然回復" 或 "超重（無法攻擊／施法）"
 	TotalMaxHP, TotalMaxMP int
 	Stats                  []statRow
-	Extra                  []statRow // 只來自裝備/buff 的數值（資料庫沒有存基礎值）
-	ElemResists            []statRow // 屬性抗性（裝備加成）
-	StatusResists          []statRow // 狀態抗性（裝備加成）
+	Extra                  []statRow  // 只來自裝備/buff 的數值（資料庫沒有存基礎值）
+	ElemResists            []statRow  // 屬性抗性（裝備加成）
+	StatusResists          []statRow  // 狀態抗性（裝備加成）
 	Equipped               []itemView // 依部位排序，空部位 Name 為空字串
 	EquippedCount          int
 	Doll                   [15]dollCell // 裝備視窗 3×5 格

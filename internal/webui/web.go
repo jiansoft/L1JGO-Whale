@@ -143,7 +143,7 @@ var funcs = template.FuncMap{
 	"clanRankName":  clanRankName,
 	"clanRankClass": clanRankClass,
 	"num":           formatNumber,
-	"add64":      func(a, b int64) int64 { return a + b },
+	"add64":         func(a, b int64) int64 { return a + b },
 	"lawfulClass": func(v int32) string {
 		switch {
 		case v >= 500:

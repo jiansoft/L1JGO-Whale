@@ -334,7 +334,9 @@ const defaultClanMemberOrder = clanRankPriorityExpr + ", a.online DESC, c.level 
 
 var clanMemberSortCols = []charSortSpec{
 	{Key: "name", Label: "角色", DefaultDir: "asc", orderBy: func(d string) string { return "c.name " + d + ", c.id" }},
-	{Key: "rank", Label: "階級", DefaultDir: "asc", orderBy: func(d string) string { return clanRankPriorityExpr + " " + d + ", a.online DESC, c.level DESC, c.exp DESC, c.id" }},
+	{Key: "rank", Label: "階級", DefaultDir: "asc", orderBy: func(d string) string {
+		return clanRankPriorityExpr + " " + d + ", a.online DESC, c.level DESC, c.exp DESC, c.id"
+	}},
 	{Key: "account", Label: "帳號", DefaultDir: "asc", orderBy: func(d string) string { return "c.account_name " + d + ", c.id" }},
 	{Key: "class", Label: "職業", DefaultDir: "asc", orderBy: func(d string) string { return "c.class_type " + d + ", c.level DESC, c.exp DESC, c.id" }},
 	{Key: "level", Label: "等級", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.level " + d + ", c.exp " + d + ", c.id" }},
