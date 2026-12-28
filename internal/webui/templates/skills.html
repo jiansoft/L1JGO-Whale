@@ -1,17 +1,10 @@
 {{define "content"}}{{with .Data}}
-<div class="page-head">
-  <div>
-    <h1>魔法與技能圖鑑</h1>
-    <div class="page-sub">各職業能學的魔法與技能：消耗、距離、持續時間與學習條件</div>
-  </div>
-  <span class="pill gold">共 {{num .Total}} 項</span>
-</div>
-
 <form class="toolbar" action="/skills" method="get">
   <input type="search" name="q" value="{{.Q}}" placeholder="輸入魔法或技能名稱、編號搜尋…">
   <input type="hidden" name="class" value="{{.Class}}">
   <button type="submit">搜尋</button>
   {{if .Q}}<a class="btn-ghost" href="/skills?class={{.Class}}">清除條件</a>{{end}}
+  <span class="pill gold" style="margin-left:auto">共 {{num .Total}} 項</span>
 </form>
 
 <nav class="tabs" aria-label="職業">

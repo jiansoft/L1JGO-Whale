@@ -1,652 +1,89 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 {{if .Refresh}}<meta http-equiv="refresh" content="{{.Refresh}}">{{end}}
-<title>{{.Title}} · {{.ServerName}}</title>
-<style>
-:root{
-  --bg:#0a0c12;
-  --bg-2:#0f131c;
-  --card:#151924;
-  --card-2:#10141d;
-  --card-hi:#1c2231;
-  --slot:#090b10;
-  --fg:#ebe4d5;
-  --fg-hi:#fff9ec;
-  --mut:#8e96a8;
-  --dim:#5a6275;
-  --line:#252c3d;
-  --bronze:#463923;
-  --gold-dim:#785f32;
-  --gold:#cfa758;
-  --gold-hi:#f3d289;
-  --ok:#4ade80;
-  --bad:#f87171;
-  --sky:#67c3ff;
-  --hp-1:#7f1920;--hp-2:#d6363c;
-  --mp-1:#1a4699;--mp-2:#3898ff;
-  --exp-1:#7a5618;--exp-2:#dfb357;
-  --food-1:#21573f;--food-2:#48b581;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-html{background:var(--bg);scrollbar-color:var(--bronze) var(--bg)}
-body{
-  margin:0;min-height:100vh;color:var(--fg);
-  background:
-    radial-gradient(900px 380px at 50% -80px,rgba(207,167,88,.13),transparent 70%),
-    radial-gradient(700px 420px at 90% 10%,rgba(56,152,255,.05),transparent 70%),
-    linear-gradient(180deg,#0c0f17 0%,var(--bg) 100%);
-  font:15px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
-}
-a{color:var(--gold-hi);text-decoration:none;transition:color .15s ease}
-a:hover{color:#fff3d1;text-decoration:underline}
-
-/* 頂部王國導覽列 */
-header.topbar{
-  position:sticky;top:0;z-index:30;
-  background:linear-gradient(180deg,rgba(22,26,37,.96),rgba(13,16,24,.95));
-  backdrop-filter:blur(10px);
-  border-bottom:1px solid var(--bronze);
-  box-shadow:0 1px 0 rgba(243,210,137,.08),0 8px 24px rgba(0,0,0,.5);
-}
-.topbar-in{
-  max-width:1240px;margin:0 auto;padding:0 22px;min-height:60px;
-  display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;
-}
-.brand{
-  display:inline-flex;align-items:center;gap:10px;
-  font-weight:800;font-size:18px;letter-spacing:.04em;
-  color:var(--fg-hi);text-decoration:none;
-}
-.brand:hover{text-decoration:none;color:#fff}
-.brand-crest{
-  width:32px;height:32px;border-radius:7px;flex:none;
-  display:inline-flex;align-items:center;justify-content:center;
-  background:linear-gradient(145deg,#2a2113,#120f0a);
-  border:1px solid var(--gold-dim);
-  box-shadow:inset 0 1px 0 rgba(243,210,137,.28),0 2px 8px rgba(0,0,0,.5);
-  color:var(--gold-hi);
-}
-.brand-text{
-  background:linear-gradient(180deg,#fff7e2 15%,#cfa758 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-}
-nav.topnav{display:flex;align-items:center;gap:6px}
-nav.topnav a{
-  position:relative;display:inline-flex;align-items:center;gap:7px;
-  padding:8px 10px;border-radius:7px;white-space:nowrap;
-  color:var(--mut);font-weight:600;font-size:14px;letter-spacing:.03em;
-  border:1px solid transparent;transition:all .16s ease;
-}
-nav.topnav a:hover{
-  color:var(--fg-hi);text-decoration:none;
-  background:rgba(207,167,88,.07);border-color:rgba(207,167,88,.2);
-}
-nav.topnav a.on{
-  color:var(--gold-hi);
-  background:linear-gradient(180deg,rgba(207,167,88,.16),rgba(207,167,88,.05));
-  border-color:var(--gold-dim);
-  box-shadow:inset 0 1px 0 rgba(243,210,137,.22),0 2px 10px rgba(0,0,0,.3);
-}
-.meta-stamp{
-  margin-left:auto;display:inline-flex;align-items:center;gap:8px;
-  color:var(--mut);font-size:12.5px;
-  padding:4px 11px;border-radius:999px;
-  background:rgba(9,11,16,.65);border:1px solid var(--line);
-}
-.meta-stamp i{width:6px;height:6px;border-radius:50%;background:var(--gold);display:inline-block;box-shadow:0 0 6px var(--gold)}
-
-/* 主內容與標題 */
-main{max-width:1240px;margin:0 auto;padding:24px 22px 48px}
-.page-head{
-  display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;
-  gap:12px;margin:0 0 18px;padding-bottom:12px;
-  border-bottom:1px solid rgba(207,167,88,.22);
-}
-.page-head h1{margin:0}
-.page-sub{color:var(--mut);font-size:13.5px}
-h1{
-  font-size:24px;font-weight:800;letter-spacing:.04em;margin:0 0 16px;
-  color:var(--fg-hi);text-shadow:0 2px 10px rgba(0,0,0,.6);
-}
-h2{
-  display:flex;align-items:center;gap:8px;
-  font-size:15px;font-weight:700;letter-spacing:.05em;
-  color:var(--gold-hi);margin:0 0 13px;padding-bottom:9px;
-  border-bottom:1px solid rgba(207,167,88,.18);
-}
-h2::before{
-  content:"◆";font-size:10px;color:var(--gold);
-  text-shadow:0 0 8px rgba(207,167,88,.55);
-}
-h2 .cnt{
-  margin-left:auto;font-size:12px;font-weight:600;color:var(--mut);
-  padding:1px 9px;border-radius:999px;background:var(--slot);border:1px solid var(--line);
-}
-
-/* 版面網格與暗黑描金卡片 */
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));margin-bottom:16px;align-items:start}
-.tiles{display:grid;gap:13px;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));margin-bottom:18px}
-.card{
-  position:relative;overflow-x:auto;min-width:0;
-  background:linear-gradient(180deg,var(--card) 0%,var(--card-2) 100%);
-  border:1px solid var(--bronze);border-radius:10px;padding:17px 18px;
-  box-shadow:inset 0 1px 0 rgba(243,210,137,.1),0 10px 26px rgba(0,0,0,.42);
-}
-.card::before{
-  content:"";position:absolute;top:0;left:18px;right:18px;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(243,210,137,.42),transparent);
-  pointer-events:none;
-}
-section.card{margin-bottom:16px}
-.grid section.card{margin-bottom:0}
-
-/* 頂部橫幅（系統狀態 / 角色英雄卡） */
-.hero{
-  display:flex;flex-wrap:wrap;gap:18px 24px;align-items:center;justify-content:space-between;
-  margin-bottom:18px;padding:18px 22px;
-  background:
-    radial-gradient(520px 180px at 0% 0%,rgba(207,167,88,.14),transparent 70%),
-    linear-gradient(180deg,#1a1f2d 0%,#111520 100%);
-  border:1px solid var(--gold-dim);border-radius:12px;
-  box-shadow:inset 0 1px 0 rgba(243,210,137,.2),0 12px 30px rgba(0,0,0,.5);
-}
-.hero-main{display:flex;align-items:center;gap:16px;min-width:0}
-.hero-emblem{
-  width:52px;height:52px;border-radius:11px;flex:none;
-  display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(145deg,#2b2213,#110e09);
-  border:1px solid var(--gold);
-  box-shadow:inset 0 1px 0 rgba(255,235,180,.3),0 4px 14px rgba(0,0,0,.55);
-  color:var(--gold-hi);font-size:22px;font-weight:800;
-}
-.hero-title{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
-.hero-title h1{margin:0;font-size:23px}
-.hero-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:5px;color:var(--mut);font-size:13.5px}
-.hero-kpis{display:flex;flex-wrap:wrap;gap:18px 26px;align-items:center}
-.hero-kpi small{display:block;color:var(--mut);font-size:12px;letter-spacing:.04em}
-.hero-kpi strong{font-size:21px;color:var(--fg-hi);font-variant-numeric:tabular-nums}
-.hero-kpi strong.gold{color:var(--gold-hi)}
-
-/* 指標小卡 */
-.tile{padding:14px 16px;transition:transform .15s ease,border-color .15s ease}
-.tile:hover{border-color:var(--gold-dim);transform:translateY(-1px)}
-.tile small{color:var(--mut);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;margin-bottom:4px}
-.tile strong{display:block;font-size:23px;font-weight:800;color:var(--fg-hi);font-variant-numeric:tabular-nums;letter-spacing:.01em}
-.tile.gold strong{color:var(--gold-hi)}
-.tile .sub{font-size:12px;color:var(--dim);font-weight:500}
-
-/* 狀態徽章與職業徽章 */
-.pill{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;
-  border:1px solid var(--line);background:var(--slot);color:var(--mut);white-space:nowrap;
-}
-.pill.on{color:#86efac;background:rgba(21,128,61,.18);border-color:rgba(74,222,128,.38)}
-.pill.off{color:var(--mut);background:rgba(15,18,26,.8);border-color:var(--line)}
-.pill.bad{color:#fca5a5;background:rgba(180,35,24,.22);border-color:rgba(248,113,113,.4)}
-.pill.gold{color:var(--gold-hi);background:rgba(207,167,88,.14);border-color:rgba(207,167,88,.42)}
-.pill.sky{color:#93c5fd;background:rgba(37,99,235,.18);border-color:rgba(96,165,250,.38)}
-.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
-.pill.on .dot{box-shadow:0 0 8px #4ade80}
-
-.cbadge{
-  display:inline-flex;align-items:center;padding:1px 9px;border-radius:5px;
-  font-size:12.5px;font-weight:700;letter-spacing:.03em;border:1px solid var(--line);white-space:nowrap;
-}
-.cbadge.c0{color:#f5d284;background:#292011;border-color:#785c25} /* 王族 */
-.cbadge.c1{color:#fca5a5;background:#2a1417;border-color:#732d33} /* 騎士 */
-.cbadge.c2{color:#6ee7b7;background:#10271f;border-color:#235e47} /* 精靈 */
-.cbadge.c3{color:#7dd3fc;background:#102233;border-color:#255178} /* 法師 */
-.cbadge.c4{color:#d8b4fe;background:#201530;border-color:#55387d} /* 黑暗精靈 */
-.cbadge.c5{color:#fdba74;background:#2b1910;border-color:#78421e} /* 龍騎士 */
-.cbadge.c6{color:#5eead4;background:#0f2627;border-color:#215d5a} /* 幻術師 */
-.cbadge.cx{color:var(--mut);background:var(--slot);border-color:var(--line)}
-
-.lv-pill{
-  display:inline-block;min-width:44px;text-align:center;
-  padding:1px 7px;border-radius:5px;font-weight:700;font-size:13px;
-  color:var(--gold-hi);background:rgba(207,167,88,.1);border:1px solid rgba(207,167,88,.28);
-}
-.clan-tag{
-  display:inline-flex;align-items:center;gap:5px;
-  color:#d9d0be;font-size:13px;padding:1px 8px;border-radius:5px;
-  background:rgba(255,255,255,.03);border:1px solid var(--line);
-}
-
-/* 正義值陣營顏色 */
-.lawful{color:#7cc4ff}
-.neutral{color:var(--fg)}
-.chaotic{color:#ff8080}
-
-/* 表格樣式 */
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{padding:8px 10px;border-bottom:1px solid rgba(37,44,61,.85);text-align:left;white-space:nowrap}
-th{
-  color:var(--mut);font-weight:600;font-size:12.5px;letter-spacing:.05em;
-  background:rgba(9,11,16,.45);border-bottom:1px solid var(--bronze);
-}
-td.r,th.r{text-align:right}
-th a.sort-link{display:inline-flex;align-items:center;gap:4px;color:inherit;text-decoration:none}
-th a.sort-link:hover,th a.sort-link.on{color:var(--gold-hi)}
-th a.sort-link .sort-ico{font-size:10px;opacity:.45;line-height:1}
-th a.sort-link.on .sort-ico{opacity:1}
-/* 固定角色與血盟成員表格欄寬，避免切換分頁時欄位忽大忽小 */
-table.chars,table.clan-members{table-layout:fixed}
-table.chars th,table.chars td,table.clan-members th,table.clan-members td{overflow:hidden;text-overflow:ellipsis}
-table.chars th:nth-child(1),table.clan-members th:nth-child(1){width:15%}
-table.chars th:nth-child(2){width:14%}
-table.chars th:nth-child(3){width:10%}
-table.chars th:nth-child(4){width:8%}
-table.chars th:nth-child(5){width:13%}
-table.chars th:nth-child(6){width:18%}
-table.chars th:nth-child(7){width:13%}
-table.chars th:nth-child(8){width:9%}
-table.clan-members th:nth-child(2){width:12%}
-table.clan-members th:nth-child(3){width:14%}
-table.clan-members th:nth-child(4){width:10%}
-table.clan-members th:nth-child(5){width:8%}
-table.clan-members th:nth-child(6){width:13%}
-table.clan-members th:nth-child(7){width:19%}
-table.clan-members th:nth-child(8){width:9%}
-tr:last-child td{border-bottom:0}
-tbody tr{transition:background .12s ease}
-tbody tr:hover td{background:rgba(207,167,88,.045)}
-table.kv td:first-child{color:var(--mut);width:40%}
-table.kv td:last-child{white-space:normal}
-table.bans td:nth-child(2){white-space:normal;width:100%}
-.mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}.gold-txt{color:var(--gold-hi)}.sky-txt{color:var(--sky)}
-
-/* 血量 / 魔力 / 經驗 / 分布進度條 */
-.vitals{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));width:100%;padding-top:14px;border-top:1px solid rgba(207,167,88,.16)}
-.vital-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;margin-bottom:5px;font-variant-numeric:tabular-nums}
-.vital-top b{letter-spacing:.05em;font-size:12px;color:var(--mut)}
-.vital-top span{font-weight:700;color:var(--fg-hi)}
-.bar{
-  height:11px;background:var(--slot);border:1px solid #2a3142;border-radius:6px;
-  overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.85);
-}
-.bar i{
-  display:block;height:100%;border-radius:5px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
-}
-.bar.hp i{background:linear-gradient(90deg,var(--hp-1),var(--hp-2))}
-.bar.mp i{background:linear-gradient(90deg,var(--mp-1),var(--mp-2))}
-.bar.exp i{background:linear-gradient(90deg,var(--exp-1),var(--exp-2))}
-.bar.food i{background:linear-gradient(90deg,var(--food-1),var(--food-2))}
-.bar.weight i{background:linear-gradient(90deg,#3d7a5a,#6ee7b7)}
-.bar.weight.warn i{background:linear-gradient(90deg,#b47a1f,#f5d284)}
-.bar.weight.over i{background:linear-gradient(90deg,#991b1b,#f87171)}
-.resist-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:12px;padding-top:12px;border-top:1px solid rgba(207,167,88,.16)}
-.resist-title{font-size:12px;color:var(--mut);margin-bottom:6px;letter-spacing:.04em}
-.resist-items{display:flex;flex-wrap:wrap;gap:6px}
-.resist-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:12.5px;background:var(--slot);border:1px solid var(--line)}
-.bar.mini{height:6px;min-width:78px;margin-top:3px}
-
-.meter{
-  height:10px;background:var(--slot);border:1px solid #262d3d;border-radius:5px;
-  overflow:hidden;min-width:120px;box-shadow:inset 0 1px 2px rgba(0,0,0,.8);
-}
-.meter i{
-  display:block;height:100%;
-  background:linear-gradient(90deg,#6e511e,#cfa758,#f0cf85);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
-}
-
-/* 裝備視窗：仿遊戲內的 3×5 格 + 底部一排 */
-.eq-wrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
-.doll{
-  flex:none;width:292px;padding:12px;
-  background:linear-gradient(180deg,#3a3a33,#2b2b26);
-  border:2px solid #55554a;border-radius:6px;
-  box-shadow:inset 0 0 0 1px #17170f,inset 0 0 18px rgba(0,0,0,.55),0 6px 18px rgba(0,0,0,.45);
-}
-.doll-grid{
-  display:grid;grid-template-columns:repeat(3,80px);gap:6px;justify-content:center;
-  padding:10px 6px;background:#33332c;border:1px solid #1d1d17;border-radius:3px;
-  box-shadow:inset 0 0 10px rgba(0,0,0,.5);
-}
-.doll-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
-.doll-cell{
-  position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;
-  background:#1b1a16;border:2px solid #0e0d0a;border-radius:2px;
-  box-shadow:inset 0 0 0 1px #3d3b31,inset 0 0 12px rgba(0,0,0,.7);
-}
-.doll-cell .item{width:100%;height:100%;justify-content:center;border-radius:0}
-.doll-cell img{width:64px;height:64px;image-rendering:pixelated;display:block}
-.doll-strip .doll-cell img{width:50%;height:auto}
-.doll-cell:hover:not(.empty){border-color:#8a7a45;box-shadow:inset 0 0 0 1px #c9a959,0 0 10px rgba(207,167,88,.35)}
-.doll-cell.blessed{box-shadow:inset 0 0 0 1px #8a6d2c,inset 0 0 12px rgba(207,167,88,.18)}
-.doll-cell.cursed{box-shadow:inset 0 0 0 1px #7a2e2e,inset 0 0 12px rgba(248,113,113,.18)}
-.doll-cell.empty{background:#14130f}
-.doll-cell.locked{background:repeating-linear-gradient(45deg,#14130f 0 6px,#1a1914 6px 12px)}
-.doll-noimg{font-size:11px;color:#8d8670;text-align:center;line-height:1.3}
-.eq-list{flex:1;min-width:300px;border-collapse:collapse;font-size:13.5px}
-.eq-list th{text-align:left;font-weight:500;font-size:12px;color:var(--mut);padding:6px 10px;border-bottom:1px solid #2a2f3d}
-.eq-list td{padding:7px 10px;border-bottom:1px solid #1d2230;vertical-align:top}
-.eq-slotname{color:var(--mut);white-space:nowrap;width:1%}
-.eq-notes{font-size:12px;color:var(--gold)}
-
-/* 道具圖示框與名稱品質 */
-.icon{
-  display:inline-flex;align-items:center;justify-content:center;
-  width:38px;height:38px;padding:2px;margin-right:9px;vertical-align:middle;flex:none;
-  background:radial-gradient(circle at 50% 35%,#1b2130,#090b10);
-  border:1px solid #473b26;border-radius:6px;
-  box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(243,210,137,.08);
-}
-.icon.no-img::after{content:"❖";font-size:13px;color:#3d3526}
-.icon img{width:32px;height:32px;image-rendering:pixelated;display:block}
-.item{display:inline-flex;align-items:center;cursor:help;outline:none;border-radius:6px;max-width:100%}
-.item:hover .icon,.item:focus-visible .icon{
-  border-color:var(--gold-hi);
-  box-shadow:0 0 0 1px var(--gold),0 0 12px rgba(207,167,88,.35);
-}
-.iname{font-weight:600;color:var(--fg-hi)}
-a.iname:hover{text-decoration:underline}
-.iname.blessed{color:#f6cc73;text-shadow:0 0 10px rgba(246,204,115,.22)}
-.iname.cursed{color:#ff8078;text-shadow:0 0 10px rgba(255,128,120,.2)}
-
-/* 天堂風道具浮動說明視窗 */
-.tip{
-  display:none;position:fixed;z-index:60;width:296px;padding:13px 15px;
-  white-space:normal;text-align:left;line-height:1.55;font-size:13px;color:#ece6d8;
-  background:
-    radial-gradient(240px 90px at 50% 0%,rgba(207,167,88,.14),transparent 75%),
-    linear-gradient(180deg,#1a202d 0%,#0d1017 100%);
-  border:1px solid var(--gold);border-radius:10px;
-  box-shadow:0 0 0 1px #000,inset 0 1px 0 rgba(255,235,185,.25),0 16px 38px rgba(0,0,0,.78);
-  pointer-events:none;
-}
-.tip.show{display:block;animation:tipin .12s ease-out}
-@keyframes tipin{from{opacity:0;transform:translateY(4px)}}
-.tip-head{display:flex;gap:11px;align-items:center;padding-bottom:9px;border-bottom:1px solid rgba(207,167,88,.35)}
-.tip-head b{display:block;font-size:15px;color:#fff}.tip-head b.blessed{color:#f6cc73}.tip-head b.cursed{color:#ff8078}
-.tip small{display:block;color:#98a2b6;font-size:12px}
-.icon.mon{width:48px;height:48px;padding:3px}
-.icon.mon img{width:auto;height:auto;max-width:42px;max-height:42px;image-rendering:auto}
-.icon.big.mon{width:112px;height:112px;padding:6px}
-.icon.big.mon img{max-width:98px;max-height:98px}
-.icon.big{width:46px;height:46px;padding:6px;margin:0;flex:none;border:1px solid var(--gold-dim)}
-.tip-sec{display:block;padding:8px 0;border-bottom:1px solid rgba(207,167,88,.18)}
-.tip-row{display:flex;justify-content:space-between;gap:12px}.tip-row>span:first-child{color:#98a2b6}
-.tip-bonus{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;color:#7ee2a8;font-weight:600}
-.tip-foot{display:flex;justify-content:space-between;gap:10px;padding-top:8px;color:#747e94;font-size:12px}
-
-/* 法術書標籤與搜尋列 */
-.tags{display:flex;flex-wrap:wrap;gap:7px}
-.tags span{
-  display:inline-flex;align-items:center;gap:5px;
-  background:linear-gradient(180deg,#191e2b,#111520);
-  border:1px solid #3c3424;border-radius:6px;
-  padding:3px 11px;font-size:13px;color:#e5decb;
-  box-shadow:inset 0 1px 0 rgba(243,210,137,.08);
-}
-.tags span::before{content:"✦";font-size:10px;color:var(--gold)}
-.tags span.mut::before{content:none}
-.note{color:var(--mut);font-size:12.5px;margin:10px 0 0;line-height:1.55}
-
-.toolbar{
-  display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px;
-}
-input[type="search"],input[type="text"]{
-  font:inherit;color:var(--fg-hi);
-  background:var(--slot);border:1px solid var(--bronze);border-radius:7px;
-  padding:8px 13px;min-width:260px;outline:none;
-  box-shadow:inset 0 1px 3px rgba(0,0,0,.7);
-  transition:border-color .15s ease,box-shadow .15s ease;
-}
-input[type="search"]:focus,input[type="text"]:focus{
-  border-color:var(--gold);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 0 0 2px rgba(207,167,88,.2);
-}
-button{
-  font:inherit;font-weight:700;letter-spacing:.04em;cursor:pointer;
-  color:#1a1306;
-  background:linear-gradient(180deg,#efd089 0%,#c59a49 100%);
-  border:1px solid #f5dca0;border-radius:7px;padding:8px 18px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 8px rgba(0,0,0,.4);
-  transition:filter .15s ease,transform .1s ease;
-}
-button:hover{filter:brightness(1.07)}
-button:active{transform:translateY(1px)}
-.btn-ghost{
-  display:inline-flex;align-items:center;padding:7px 13px;border-radius:7px;
-  font-size:13.5px;color:var(--mut);border:1px solid var(--line);background:rgba(15,19,28,.7);
-}
-.btn-ghost:hover{color:var(--fg-hi);border-color:var(--bronze);text-decoration:none}
-
-/* 角色頁跳轉列 */
-.jump{
-  position:sticky;top:61px;z-index:20;display:flex;gap:6px;overflow-x:auto;
-  margin:0 0 16px;padding:8px 0;background:rgba(10,12,18,.94);backdrop-filter:blur(8px);
-}
-.jump a{
-  flex:none;padding:5px 14px;border-radius:999px;font-size:13.5px;font-weight:600;
-  color:var(--mut);border:1px solid var(--line);background:var(--card-2);
-}
-.jump a:hover{color:var(--fg-hi);border-color:var(--gold-dim);text-decoration:none}
-[id]{scroll-margin-top:118px}
-
-/* 可收合區塊 */
-details.card{margin-bottom:16px}
-details.card>summary{list-style:none;cursor:pointer}
-details.card>summary::-webkit-details-marker{display:none}
-details.card>summary h2::after{content:"▾";color:var(--mut);font-size:13px}
-details.card:not([open])>summary h2{margin:0;padding:0;border:0}
-details.card:not([open])>summary h2::after{content:"▸"}
-
-/* 道具與 Buff 網格 */
-.cells{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
-.cell{
-  display:flex;align-items:center;gap:8px;min-width:0;min-height:52px;padding:6px 10px;
-  background:linear-gradient(180deg,#121620,#0c0f16);border:1px solid var(--line);border-radius:8px;
-}
-.cell:hover{border-color:var(--gold-dim)}
-.cell-main{flex:1;min-width:0;line-height:1.35}
-.cell-main .item{max-width:100%}
-.cell-main .icon,.cell>.icon{margin-right:9px}
-.cell-note{display:block;font-size:12px;color:var(--mut)}
-/* 道具格的備註對齊名稱（圖示 38px + 間距 9px） */
-.cell-main .item~.cell-note{margin:-9px 0 0 47px}
-.cell-side{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
-
-/* 管理表單：跳出視窗編輯（新增道具、修改角色） */
-.open-dlg{padding:6px 14px;font-size:13.5px}
-.card-actions{margin:0 0 12px}
-.card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.cell[hidden]{display:none}
-.head-item{display:flex;align-items:center;gap:14px}
-.head-item h1{margin:0}
-.desc-text{margin:0 0 12px;line-height:1.7;color:var(--fg-hi);white-space:pre-wrap}
-.skill-desc{margin-top:5px;font-size:12.5px;line-height:1.65;color:var(--fg)}
-.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:16px}
-.pager a,.pager span{
-  display:inline-flex;align-items:center;justify-content:center;
-  min-width:36px;height:34px;padding:0 10px;border-radius:12px;
-  font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;
-  border:1px solid var(--line);background:#10141d;color:var(--fg-hi);
-  text-decoration:none;transition:border-color .12s ease,background .12s ease,color .12s ease;
-}
-.pager a:hover{border-color:var(--gold-dim);background:rgba(207,167,88,.12);color:var(--gold-hi)}
-.pager .pg-on{color:#1a1308;background:linear-gradient(180deg,var(--gold-hi),var(--gold));border-color:var(--gold);font-weight:800;box-shadow:0 2px 8px rgba(207,167,88,.25)}
-.pager .pg-off{opacity:.35;pointer-events:none}
-.btn-ghost.off{opacity:.4;pointer-events:none}
-.toolbar input[type="number"],.toolbar select{
-  font:inherit;color:var(--fg-hi);background:var(--slot);border:1px solid var(--bronze);border-radius:7px;
-  padding:8px 13px;outline:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)
-}
-.toolbar input.narrow{width:110px;flex:none}
-.toolbar select{min-width:120px}
-.toolbar .f-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--fg-hi)}
-code{padding:1px 6px;border-radius:4px;background:#10141d;border:1px solid var(--line);font-size:12.5px}
-.tabs{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 -1px;padding:0 6px;position:relative;z-index:1}
-.tab{padding:7px 14px;font-size:13.5px;color:var(--mut);background:#10141d;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;white-space:nowrap}
-.tab span{margin-left:5px;font-size:11.5px;color:var(--gold-dim)}
-.tab:hover{color:var(--fg-hi);text-decoration:none;border-color:var(--gold-dim)}
-.tab.on{color:#1a1308;background:var(--gold);border-color:var(--gold);font-weight:700}
-.tab.on span{color:#3a2c10}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.chip{padding:3px 11px;font-size:12.5px;color:var(--mut);background:#10141d;border:1px solid var(--line);border-radius:14px}
-.chip span{margin-left:3px;color:var(--gold-dim)}
-.chip:hover{color:var(--fg-hi);border-color:var(--gold-dim);filter:none}
-.chip.on{color:#1a1308;background:var(--gold);border-color:var(--gold)}
-.chip.on span{color:#1a1308}
-.sel-all{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--mut);cursor:pointer}
-button.danger{background:linear-gradient(180deg,#b42318,#7a1a12);border-color:#f87171;color:#fff}
-button.danger:disabled{background:none;border-color:var(--line);color:var(--mut)}
-.cell .pick{flex:none;width:16px;height:16px;margin:0;accent-color:#f87171;cursor:pointer}
-.cell.picked-row{border-color:#f87171;background:linear-gradient(180deg,#241519,#160d10)}
-.stage-btn{justify-content:flex-end}
-.stage-btn button{padding:7px 8px;font-size:13px}
-.staged{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#0f131c}
-.staged-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:13px;color:var(--gold)}
-.staged-head button{padding:3px 10px;font-size:12px}
-.staged ul,.del-list{list-style:none;margin:0;padding:0;max-height:min(240px,32dvh);overflow-y:auto}
-.staged li,.del-list li{display:flex;align-items:center;gap:8px;padding:4px 2px;border-top:1px solid var(--line);font-size:13.5px;color:var(--fg-hi)}
-.staged li:first-child,.del-list li:first-child{border-top:0}
-.staged li .st-name,.del-list li .st-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.staged li small,.del-list li small{color:var(--mut);white-space:nowrap}
-.staged li button{padding:1px 8px;font-size:12px;line-height:1.4}
-.del-list{margin:0 0 12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#0f131c}
-html:has(dialog[open]){overflow:hidden}
-.modal{
-  width:min(660px,calc(100vw - 20px));max-height:calc(92dvh - 16px);overflow-y:auto;
-  margin:8vh auto auto;padding:18px 20px;color:var(--fg);
-  background:#141925;border:1px solid var(--gold-dim);border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.75);
-}
-.modal::backdrop{background:rgba(4,6,10,.74);backdrop-filter:blur(3px)}
-.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.modal-head h2{margin:0;padding:0;border:0;outline:none}
-.modal-x{padding:0 10px;font-size:22px;line-height:1.4;color:var(--mut);background:none;border-color:transparent;box-shadow:none}
-.modal-x:hover{color:var(--fg-hi)}
-/* 內容超出時按鈕固定在視窗底部 */
-.modal-actions{position:sticky;bottom:-18px;display:flex;justify-content:flex-end;gap:8px;margin:6px 0 -18px;padding:10px 0 18px;background:#141925}
-.modal button:disabled{opacity:.45;cursor:default}
-.form-grid{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;border:0;min-width:0}
-.form-grid>*{min-width:0}
-.form-grid .wide{grid-column:1/-1}
-.form-grid label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
-.form-grid input:not([type="checkbox"]),.form-grid select{
-  width:100%;min-width:0;font:inherit;font-size:14px;color:var(--fg-hi);background:var(--slot);
-  border:1px solid var(--bronze);border-radius:7px;padding:7px 10px;outline:none;
-}
-.form-grid input:focus,.form-grid select:focus{border-color:var(--gold)}
-.form-grid input:disabled{opacity:.4}
-.form-grid label.f-check{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--fg-hi)}
-.form-grid:disabled{opacity:.45}
-/* Buff 勾選清單 */
-.buff-set,.buff-options{margin:0;padding:0;border:0;min-width:0}
-.buff-set:disabled{opacity:.45}
-.buff-set h3{margin:12px 0 6px;font-size:13px;color:var(--gold)}
-.buff-set h3:first-child{margin-top:0}
-.buff-grid{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-.buff-opt{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border:1px solid var(--line);border-radius:7px;cursor:pointer;background:#0f131c}
-.buff-opt:hover{border-color:var(--gold-dim)}
-.buff-opt:has(input:checked){border-color:var(--gold);background:rgba(207,167,88,.14)}
-.buff-opt.conflict,.buff-opt.conflict:has(input:checked){border-color:#f87171;background:rgba(180,35,24,.24);box-shadow:0 0 0 1px rgba(248,113,113,.35)}
-.buff-opt .cf-tag{display:none;margin-left:6px;padding:0 6px;border-radius:4px;font-size:11px;font-style:normal;font-weight:700;color:#fecaca;background:rgba(180,35,24,.55);border:1px solid rgba(248,113,113,.5)}
-.buff-opt.conflict .cf-tag{display:inline-block}
-.buff-opt input{margin:3px 0 0}
-.buff-opt span{min-width:0;line-height:1.35}
-.buff-opt b{font-size:13.5px;color:var(--fg-hi)}
-.buff-opt em{margin-left:6px;font-size:11.5px;font-style:normal;color:#86efac}
-.buff-opt small{display:block;font-size:11.5px;color:var(--mut)}
-.buff-options{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.form-grid .wide2{grid-column:span 2}
-.hint{margin:10px 0 0;font-size:12px;color:var(--mut);line-height:1.55}
-.picked{margin:6px 0 0;font-size:12.5px;color:var(--gold)}
-.picked:empty{display:none}
-/* 清單排在版面內（不浮動），才不會被視窗邊界切掉 */
-.suggest{
-  max-height:min(300px,38dvh);overflow-y:auto;margin:4px 0 0;padding:4px;list-style:none;
-  background:#0f131c;border:1px solid var(--gold-dim);border-radius:8px;
-}
-.suggest li{display:flex;align-items:center;padding:4px 8px;border-radius:6px;cursor:pointer;color:var(--fg-hi);font-size:14px}
-.suggest li.on,.suggest li:hover{background:rgba(207,167,88,.18)}
-.suggest li.none{color:var(--mut);cursor:default}
-.suggest .sg-name{flex:1;min-width:0}
-.suggest .bless-tag{margin-left:6px;padding:0 6px;border-radius:9px;font-size:11px;font-style:normal;border:1px solid}
-.suggest .bless-tag.bl{color:#7dd3fc;border-color:rgba(125,211,252,.45)}
-.suggest .bless-tag.cu{color:#fca5a5;border-color:rgba(252,165,165,.45)}
-.suggest small{margin-left:8px;color:var(--mut);white-space:nowrap}
-.flash{margin:0 0 12px;padding:8px 12px;border-radius:7px;font-size:13.5px;border:1px solid}
-.flash.ok{color:#86efac;background:rgba(21,128,61,.18);border-color:rgba(74,222,128,.38)}
-.flash.bad{color:#fca5a5;background:rgba(180,35,24,.22);border-color:rgba(248,113,113,.4)}
-.flash.warn{color:var(--gold-hi);background:rgba(207,167,88,.11);border-color:rgba(207,167,88,.38)}
-.flash ul{margin:5px 0 0;padding-left:18px;line-height:1.55}
-.flash[hidden]{display:none}
-
-@media (max-width:720px){
-  .modal{margin-top:8px;max-height:calc(100dvh - 16px);padding:14px}
-  .modal-actions{bottom:-14px;margin-bottom:-14px;padding-bottom:14px}
-  .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .form-grid input:not([type="checkbox"]),.form-grid select{font-size:16px}
-  header.topbar{position:static}
-  .jump{top:0}
-  [id]{scroll-margin-top:56px}
-  .cells{grid-template-columns:1fr}
-  .tiles{grid-template-columns:1fr 1fr}
-  .tiles>:last-child:nth-child(odd){grid-column:1/-1}
-  /* 角色清單改為一人一張卡，避免欄位被切掉 */
-  table.chars thead{display:none}
-  table.chars,table.chars tbody{display:block}
-  table.chars tr{
-    display:grid;gap:4px 8px;align-items:center;padding:10px 0;
-    grid-template-columns:1fr auto auto auto;
-    grid-template-areas:"name cls lv st" "acct exp exp exp" "map map clan clan";
-    border-bottom:1px solid var(--line);
-  }
-  table.chars tr:last-child{border-bottom:0}
-  table.chars td{display:block;padding:0;border:0;min-width:0}
-  table.chars td[colspan]{grid-column:1/-1}
-  .c-name{grid-area:name}.c-acct{grid-area:acct}.c-cls{grid-area:cls}.c-lv{grid-area:lv}
-  .c-exp{grid-area:exp}.c-map{grid-area:map}.c-clan{grid-area:clan;justify-self:end}.c-st{grid-area:st}
-  table.chars td.c-exp::before{content:"經驗 ";color:var(--mut);font-size:12px}
-  .topbar-in{padding:10px 14px}
-  nav.topnav{flex-wrap:wrap}
-  .meta-stamp{margin-left:0;width:100%;justify-content:center}
-  main{padding:16px 14px 36px}
-  .grid{grid-template-columns:1fr}
-  .hero{padding:15px}
-  input[type="search"]{min-width:0;flex:1}
-}
-</style>
+<title>{{if .Title}}{{.Title}} — {{end}}{{.ServerName}}</title>
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="topbar-in">
-    <a class="brand" href="/">
-      <span class="brand-crest" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5.5v6c0 5.3 3.4 9.9 8 11.5 4.6-1.6 8-6.2 8-11.5v-6L12 2Z"/><path d="M12 7v10M9 10h6"/></svg>
-      </span>
-      <span class="brand-text">{{.ServerName}}</span>
+<div class="app">
+  <aside class="rail">
+    <a class="rail-brand" href="/">
+      <span class="logo-mark" aria-hidden="true">L1</span>
+      <span class="rail-brand-text"><b>{{.ServerName}}</b><small>Server Ops Console</small></span>
     </a>
-    <nav class="topnav">
-      <a href="/" {{if eq .Nav "overview"}}class="on"{{end}}>系統狀態</a>
-      <a href="/characters" {{if eq .Nav "characters"}}class="on"{{end}}>角色名冊</a>
-      <a href="/clans" {{if eq .Nav "clans"}}class="on"{{end}}>血盟盟約</a>
-      <a href="/items" {{if eq .Nav "items"}}class="on"{{end}}>道具圖鑑</a>
-      <a href="/monsters" {{if eq .Nav "monsters"}}class="on"{{end}}>怪物圖鑑</a>
-      <a href="/skills" {{if eq .Nav "skills"}}class="on"{{end}}>魔法技能</a>
-      {{if .Admin}}<a href="/ipbans" {{if eq .Nav "ipbans"}}class="on"{{end}}>封鎖 IP</a>{{end}}
+    <button class="rail-cmd" type="button" data-cmd-open><span>快速跳轉…</span><kbd>Ctrl K</kbd></button>
+    <nav class="rail-nav" aria-label="主導覽">
+      <div>
+        <div class="nav-sec-label">Console</div>
+        <a class="nav-link{{if eq .Nav "overview"}} on{{end}}" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>系統狀態</a>
+      </div>
+      <div>
+        <div class="nav-sec-label">World</div>
+        <a class="nav-link{{if eq .Nav "characters"}} on{{end}}" href="/characters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>角色名冊</a>
+        <a class="nav-link{{if eq .Nav "clans"}} on{{end}}" href="/clans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5.5v6c0 5.3 3.4 9.9 8 11.5 4.6-1.6 8-6.2 8-11.5v-6L12 2Z"/></svg>血盟盟約</a>
+      </div>
+      <div>
+        <div class="nav-sec-label">Encyclopedia</div>
+        <a class="nav-link{{if eq .Nav "items"}} on{{end}}" href="/items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/></svg>道具圖鑑</a>
+        <a class="nav-link{{if eq .Nav "monsters"}} on{{end}}" href="/monsters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M8 15c1.5-1 6.5-1 8 0"/></svg>怪物圖鑑</a>
+        <a class="nav-link{{if eq .Nav "skills"}} on{{end}}" href="/skills"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6Z"/></svg>魔法技能</a>
+      </div>
+      {{if .Admin}}
+      <div>
+        <div class="nav-sec-label">Security</div>
+        <a class="nav-link{{if eq .Nav "ipbans"}} on{{end}}" href="/ipbans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>封鎖 IP</a>
+      </div>
+      {{end}}
     </nav>
-    <span class="meta-stamp"><i></i>查詢 {{.Now}} · 唯讀快照（約 5 分鐘自動存檔）</span>
+    <div class="rail-foot">
+      <div class="live-line"><i class="pulse-dot"></i>唯讀快照</div>
+      <div class="dim" style="margin-top:4px">{{.Now}} · 約 5 分鐘存檔</div>
+    </div>
+  </aside>
+
+  <div class="stage">
+    <header class="bar-top">
+      <button class="menu-toggle" type="button" data-menu aria-label="開啟選單">☰</button>
+      <div class="crumb"><span>{{.ServerName}}</span><span>/</span><b>{{if .Title}}{{.Title}}{{else}}Console{{end}}</b></div>
+      <div class="top-actions">
+        <button class="icon-btn" type="button" data-theme-toggle>☾ 深色</button>
+        <span class="icon-btn" style="cursor:default"><i class="dot" style="color:var(--ok)"></i>{{.Now}}</span>
+      </div>
+    </header>
+    <main class="page">{{template "content" .}}</main>
   </div>
-</header>
-<main>{{template "content" .}}</main>
+</div>
+
+<div class="modal-bg" id="cmd-modal">
+  <div class="cmd">
+    <input id="cmd-input" placeholder="輸入頁面名稱快速跳轉…">
+    <ul id="cmd-list">
+      <li><a href="/"><span><b>系統狀態</b></span><span class="dim">總覽</span></a></li>
+      <li><a href="/characters"><span><b>角色名冊</b></span><span class="dim">玩家</span></a></li>
+      <li><a href="/clans"><span><b>血盟盟約</b></span><span class="dim">血盟</span></a></li>
+      <li><a href="/items"><span><b>道具圖鑑</b></span><span class="dim">圖鑑</span></a></li>
+      <li><a href="/monsters"><span><b>怪物圖鑑</b></span><span class="dim">圖鑑</span></a></li>
+      <li><a href="/skills"><span><b>魔法技能</b></span><span class="dim">圖鑑</span></a></li>
+      {{if .Admin}}<li><a href="/ipbans"><span><b>封鎖 IP</b></span><span class="dim">安全</span></a></li>{{end}}
+    </ul>
+  </div>
+</div>
 <script src="/tooltip.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>
 {{define "chartable"}}
-<table class="chars">
-  <thead>
-    <tr><th>角色</th><th>帳號</th><th>職業</th><th class="r">等級</th><th class="r">經驗值</th><th>所在地圖</th><th>血盟</th><th>狀態</th></tr>
-  </thead>
-  {{template "chartable_body" .}}
-</table>
+<div class="table-scroll">
+  <table class="chars">
+    <thead>
+      <tr><th>角色</th><th>帳號</th><th>職業</th><th class="r">等級</th><th class="r">經驗值</th><th>所在地圖</th><th>血盟</th><th>狀態</th></tr>
+    </thead>
+    {{template "chartable_body" .}}
+  </table>
+</div>
 {{end}}
 {{define "chartable_body"}}
   <tbody>
@@ -656,7 +93,7 @@ html:has(dialog[open]){overflow:hidden}
     <td class="c-acct mut">{{.Account}}</td>
     <td class="c-cls"><span class="cbadge {{classCode .ClassType}}">{{className .ClassType}}</span></td>
     <td class="c-lv r"><span class="lv-pill">Lv.{{.Level}}</span></td>
-    <td class="c-exp r">{{num .Exp}}</td>
+    <td class="c-exp r num">{{num .Exp}}</td>
     <td class="c-map">{{.MapName}}</td>
     <td class="c-clan">{{if .ClanName}}<span class="clan-tag">{{.ClanName}}</span>{{else}}<span class="mut">—</span>{{end}}</td>
     <td class="c-st">{{if .Online}}<span class="pill on"><i class="dot"></i>在線</span>{{else}}<span class="pill off">離線</span>{{end}}</td>

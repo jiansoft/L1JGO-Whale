@@ -1,30 +1,27 @@
 {{define "content"}}
-<div class="page-head">
-  <div>
-    <h1>血盟盟約</h1>
-    <div class="page-sub">伺服器內已創立的血盟、盟主、城池與小屋歸屬，點選血盟名稱或人數可查看成員明細</div>
+<section class="grid-card">
+  <div class="grid-toolbar" style="justify-content:flex-end">
+    <span class="delta gold">共 {{len .Data}} 個血盟</span>
   </div>
-  <span class="pill gold">共 {{len .Data}} 個血盟</span>
-</div>
-
-<section class="card">
-  <table>
-    <thead>
-      <tr><th>血盟名稱</th><th>王族盟主</th><th class="r">盟員人數</th><th class="r">佔領城池</th><th class="r">血盟小屋</th></tr>
-    </thead>
-    <tbody>
-      {{range .Data}}
-      <tr>
-        <td><a href="/clans/{{.ID}}"><b>{{.Name}}</b></a></td>
-        <td>{{.Leader}}</td>
-        <td class="r"><a class="pill" href="/clans/{{.ID}}">{{num .Members}} 人</a></td>
-        <td class="r">{{if .Castle}}<span class="pill gold">◆ {{castleName .Castle}}</span>{{else}}<span class="mut">—</span>{{end}}</td>
-        <td class="r">{{if .House}}<span class="pill sky">小屋 #{{.House}}</span>{{else}}<span class="mut">—</span>{{end}}</td>
-      </tr>
-      {{else}}
-      <tr><td colspan="5" class="mut">目前尚無創立任何血盟</td></tr>
-      {{end}}
-    </tbody>
-  </table>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>血盟名稱</th><th>王族盟主</th><th class="r">盟員人數</th><th class="r">佔領城池</th><th class="r">血盟小屋</th></tr>
+      </thead>
+      <tbody>
+        {{range .Data}}
+        <tr>
+          <td><a href="/clans/{{.ID}}"><b>{{.Name}}</b></a></td>
+          <td>{{.Leader}}</td>
+          <td class="r"><a class="pill" href="/clans/{{.ID}}">{{num .Members}} 人</a></td>
+          <td class="r">{{if .Castle}}<span class="delta gold">◆ {{castleName .Castle}}</span>{{else}}<span class="dim">—</span>{{end}}</td>
+          <td class="r">{{if .House}}<span class="delta info">小屋 #{{.House}}</span>{{else}}<span class="dim">—</span>{{end}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="5" class="mut">目前尚無創立任何血盟</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
 </section>
 {{end}}

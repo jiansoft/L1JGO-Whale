@@ -1,31 +1,26 @@
 {{define "content"}}{{with .Data}}
-<div class="page-head">
-  <div>
-    <h1>封鎖 IP</h1>
-    <div class="page-sub">名單內的 IP 連不進遊戲；已經連上的約 5 秒內斷線，在線上的角色會先存檔</div>
-  </div>
-  <button type="button" class="open-dlg danger" data-dialog="ipban-dlg">＋ 封鎖 IP</button>
-</div>
-
 {{if and .Message (not .Retry)}}<p class="flash {{if .OK}}ok{{else}}bad{{end}}" role="{{if .OK}}status{{else}}alert{{end}}">{{.Message}}</p>{{end}}
 
-<section class="card">
-  <table class="bans">
-    <thead>
-      <tr><th>IP</th><th>原因</th><th></th></tr>
-    </thead>
-    <tbody>
-      {{range .Rows}}
-      <tr>
-        <td><b>{{.IP}}</b></td>
-        <td>{{if .Reason}}{{.Reason}}<br>{{end}}<small class="mut">{{.BannedBy}} · {{.CreatedAt.Local.Format "2006-01-02 15:04"}}</small></td>
-        <td><button type="button" class="open-dlg" data-unban="{{.IP}}">解除封鎖</button></td>
-      </tr>
-      {{else}}
-      <tr><td colspan="3" class="mut">目前沒有封鎖的 IP</td></tr>
-      {{end}}
-    </tbody>
-  </table>
+<section class="grid-card">
+  <div class="grid-toolbar" style="justify-content:flex-end">
+    <button type="button" class="open-dlg danger" data-dialog="ipban-dlg">＋ 封鎖 IP</button>
+  </div>
+  <div class="table-scroll">
+    <table class="bans">
+      <thead><tr><th>IP</th><th>原因</th><th></th></tr></thead>
+      <tbody>
+        {{range .Rows}}
+        <tr>
+          <td><code class="mono">{{.IP}}</code></td>
+          <td>{{if .Reason}}{{.Reason}}<br>{{end}}<small class="mut">{{.BannedBy}} · {{.CreatedAt.Local.Format "2006-01-02 15:04"}}</small></td>
+          <td class="r"><button type="button" class="open-dlg btn-ghost" data-unban="{{.IP}}">解除封鎖</button></td>
+        </tr>
+        {{else}}
+        <tr><td colspan="3" class="mut">目前沒有封鎖的 IP</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <dialog class="modal" id="ipban-dlg" aria-labelledby="ipban-title" {{if .Retry}}data-open{{end}}>
