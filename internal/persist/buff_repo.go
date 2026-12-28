@@ -103,9 +103,3 @@ func queueBuffs(batch *pgx.Batch, charID int32, buffs []BuffRow) {
 		)
 	}
 }
-
-// DeleteByCharID removes all persisted buffs for a character.
-func (r *BuffRepo) DeleteByCharID(ctx context.Context, charID int32) error {
-	_, err := r.db.Pool.Exec(ctx, `DELETE FROM character_buffs WHERE char_id = $1`, charID)
-	return err
-}
