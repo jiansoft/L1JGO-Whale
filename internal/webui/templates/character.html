@@ -11,7 +11,7 @@
             {{if .C.Online}}<span class="pill on"><i class="dot"></i>在線</span>{{else}}<span class="pill off">離線</span>{{end}}
             <span class="cbadge {{classCode .C.ClassType}}">{{className .C.ClassType}} {{if eq .C.Sex 0}}♂{{else}}♀{{end}}</span>
             <span class="lv-pill">Lv.{{.C.Level}}</span>
-            {{if .C.Banned}}<span class="pill bad">已封鎖</span>{{end}}
+            {{if .C.Banned}}<span class="pill bad">帳號已封鎖</span>{{end}}
           </div>
           {{if .C.Title}}<div class="gold-txt" style="font-size:12px;margin-top:4px">「{{.C.Title}}」</div>{{end}}
         </div>
