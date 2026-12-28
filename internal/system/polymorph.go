@@ -309,9 +309,6 @@ func directPolyScrollInfo(player *world.PlayerInfo, itemID int32) (*data.Polymor
 		return nil, false
 	}
 	polyID := forms[classType][sex]
-	if polyID == 0 {
-		return nil, false
-	}
 	minLevel := directSharnaMinLevel(itemID)
 	return &data.PolymorphInfo{
 		PolyID:      polyID,

@@ -178,12 +178,6 @@ func (s *ClanSystem) JoinRequest(sess *net.Session, player *world.PlayerInfo) {
 		return
 	}
 
-	clan := s.deps.World.Clans.GetClan(target.ClanID)
-	if clan == nil {
-		handler.SendServerMessage(sess, 90)
-		return
-	}
-
 	// 發送 Y/N 對話框到目標（盟主/守護騎士）
 	target.PendingYesNoType = 97
 	target.PendingYesNoData = player.CharID

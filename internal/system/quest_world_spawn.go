@@ -33,10 +33,6 @@ import (
 //   - RespawnDelay=0（副本 NPC 不重生，全由 Round 引擎控制）
 //   - 不寫 SpawnX/SpawnY 等重生欄位（避免被 NpcRespawnSystem 誤判）
 func buildDungeonNpc(deps *handler.Deps, tmpl *data.NpcTemplate, x, y int32, mapID, heading int16, showID int32) *world.NpcInfo {
-	if tmpl == nil {
-		return nil
-	}
-
 	var sprTable *data.SprTable
 	if deps != nil {
 		sprTable = deps.SprTable
@@ -58,9 +54,6 @@ func buildDungeonNpc(deps *handler.Deps, tmpl *data.NpcTemplate, x, y int32, map
 //
 // 呼叫前 caller 應透過 inst.MarkRoundSpawned(round.ID) 確保不重複觸發。
 func (s *QuestWorldSystem) spawnRound(inst *world.QuestInstance, round *data.DungeonRound) int {
-	if inst == nil || round == nil {
-		return 0
-	}
 	if s.deps == nil || s.deps.Npcs == nil {
 		return 0
 	}
@@ -106,9 +99,6 @@ func (s *QuestWorldSystem) spawnRound(inst *world.QuestInstance, round *data.Dun
 			}
 
 			npc := buildDungeonNpc(s.deps, tmpl, x, y, inst.MapID, heading, inst.ID)
-			if npc == nil {
-				continue
-			}
 			if sp.Auxiliary {
 				// 輔助 NPC（商人/對話/任務）：加進世界但不計入 round clear。
 				s.addDungeonAuxiliaryNpc(inst, npc)
@@ -150,11 +140,8 @@ func (s *QuestWorldSystem) pickSpawnPoint(sp *data.DungeonSpawn, mapID int16) (i
 		// FindNpcSpawnPoint 在無 X/Y 時也能透過 area 候選點工作
 		rule.X = (sp.Area[0] + sp.Area[2]) / 2
 		rule.Y = (sp.Area[1] + sp.Area[3]) / 2
-	} else if len(sp.Fixed) == 2 {
-		rule.X = sp.Fixed[0]
-		rule.Y = sp.Fixed[1]
-	} else {
-		return 0, 0, false
+	} else { // 載入時確認過 area 與 fixed 至少有一個
+		rule.X, rule.Y = sp.Fixed[0], sp.Fixed[1]
 	}
 
 	var maps npcSpawnMap
@@ -166,9 +153,6 @@ func (s *QuestWorldSystem) pickSpawnPoint(sp *data.DungeonSpawn, mapID int16) (i
 
 // addDungeonNpc 將副本 NPC 加入世界 + 副本實例的 NPC 清單 + 廣播給副本內玩家。
 func (s *QuestWorldSystem) addDungeonNpc(inst *world.QuestInstance, npc *world.NpcInfo) {
-	if s.ws == nil || inst == nil || npc == nil {
-		return
-	}
 	s.ws.AddNpc(npc)
 	inst.AddNpc(npc.ID)
 
@@ -187,9 +171,6 @@ func (s *QuestWorldSystem) addDungeonNpc(inst *world.QuestInstance, npc *world.N
 // 與 addDungeonNpc 差異：不呼叫 inst.AddNpc，使其在最後一隻怪死亡判定時被忽略。
 // 仍會註冊到世界、設定 ShowID + Transient、向副本內玩家廣播，並在副本結束時被 cleanupDungeonNpcs 統一銷毀。
 func (s *QuestWorldSystem) addDungeonAuxiliaryNpc(inst *world.QuestInstance, npc *world.NpcInfo) {
-	if s.ws == nil || inst == nil || npc == nil {
-		return
-	}
 	s.ws.AddNpc(npc)
 	if s.deps != nil && s.deps.MapData != nil {
 		s.deps.MapData.SetImpassable(npc.MapID, npc.X, npc.Y, true)
@@ -245,9 +226,6 @@ func (s *QuestWorldSystem) spawnGroupMinions(inst *world.QuestInstance, leader *
 			}
 
 			mob := buildDungeonNpc(s.deps, mTmpl, mx, my, leader.MapID, leader.Heading, inst.ID)
-			if mob == nil {
-				continue
-			}
 			mob.IsMinion = true
 			mob.GroupInfo = groupInfo
 			ApplyNpcMinionHideLikeJava(mob, leader)

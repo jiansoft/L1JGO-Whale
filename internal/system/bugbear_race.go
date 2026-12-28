@@ -1,6 +1,7 @@
 package system
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"math/rand/v2"
@@ -215,11 +216,8 @@ func (s *BugBearRaceSystem) spawnRunners() {
 		x, y := int32(33522-i*2), int32(32861+i*2)
 		npc := world.NewNpc(tmpl, x, y, raceMapID, raceSegmentHeading[0], s.deps.SprTable)
 		npc.NameID = fmt.Sprintf("#%d %s", n+1, tmpl.NameID)
-		interval := 2 * time.Duration(npc.MoveSpeed) * time.Millisecond // Java spawnOne 移動速度 ×2
-		if interval <= 0 {
-			interval = 640 * time.Millisecond
-		}
-		npc.MoveSpeed = 0 // 不交給一般 NPC AI 隨機走動
+		interval := 2 * time.Duration(cmp.Or(npc.MoveSpeed, 320)) * time.Millisecond // Java spawnOne 移動速度 ×2
+		npc.MoveSpeed = 0                                                            // 不交給一般 NPC AI 隨機走動
 		s.world.AddNpc(npc)
 		for _, viewer := range s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID) {
 			sendNpcPack(viewer.Session, npc)

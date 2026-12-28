@@ -46,18 +46,7 @@ func (s *SkillSystem) tickPlayerBuffs(p *world.PlayerInfo) {
 
 			// 麻痺/睡眠/致盲到期
 			if buff.SetParalyzed {
-				switch skillID {
-				case 87, 208:
-					handler.SendParalysis(p.Session, handler.StunRemove)
-				case 157, 50, 80, 30:
-					handler.SendParalysis(p.Session, handler.FreezeRemove)
-					// 清除灰色色調
-					broadcastPlayerPoison(p, 0, s.deps)
-				case 192, statusFetter:
-					handler.SendParalysis(p.Session, handler.BindRemove)
-				default:
-					handler.SendParalysis(p.Session, handler.ParalysisRemove)
-				}
+				s.releaseParalysis(p, skillID)
 			}
 			if buff.SetSleeped {
 				handler.SendParalysis(p.Session, handler.SleepRemove)
@@ -249,15 +238,7 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 		if weapon != nil {
 			changed := applyWeaponBreakDurability(weapon, calcWeaponBreakDurabilityDamage(player))
 			handler.SendServerMessageArgs(target.Session, 268, itemLogName(weapon))
-			if s.deps.Items != nil {
-				if itemInfo := s.deps.Items.Get(weapon.ItemID); itemInfo != nil {
-					handler.SendItemStatusUpdate(target.Session, weapon, itemInfo)
-				} else {
-					handler.SendItemCountUpdate(target.Session, weapon)
-				}
-			} else {
-				handler.SendItemCountUpdate(target.Session, weapon)
-			}
+			handler.SendItemStatusUpdate(target.Session, weapon, s.deps.Items.Get(weapon.ItemID))
 			if changed {
 				target.Dirty = true
 			}
@@ -430,9 +411,6 @@ func (s *SkillSystem) executeBuffSkill(sess *net.Session, player *world.PlayerIn
 				}
 			}
 			handler.SendPlayerStatus(target.Session, target)
-			if skill.SysMsgHappen > 0 {
-				handler.SendServerMessage(target.Session, uint16(skill.SysMsgHappen))
-			}
 		}
 		// 無論首次或再施放都廣播音效（Java skillmode sendPacketsX8）
 		if skill.CastGfx > 0 {
