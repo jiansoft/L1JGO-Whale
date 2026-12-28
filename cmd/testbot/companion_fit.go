@@ -533,7 +533,7 @@ func (b *companion) offers(now time.Time) []ware {
 
 // tagged 是每次傳送最多花 fare 元時，去得了的店裡每樣東西的最低價。
 func (b *companion) tagged(fare int32, now time.Time) map[int32]int32 {
-	reached := b.crew.book.survey(place{b.mapID, b.at}, shopFar, func(g gate) bool {
+	reached := b.crew.survey(place{b.mapID, b.at}, shopFar, func(g gate) bool {
 		return g.price <= fare && now.After(b.noWay[place{g.mapID, g.at}]) && (g.toMap == silveriaMap || g.toMap == silentMap || b.suitable(g))
 	})
 	prices := map[int32]int32{}

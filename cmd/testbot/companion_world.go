@@ -53,6 +53,7 @@ type bagItem struct {
 	bless    byte // 0 祝福、1 普通、2 詛咒、3 還沒鑑定；封印的再加 128
 	count    int32
 	enchant  int
+	heals    int32 // 喝下去大約補多少血，見 potionPower
 	equipped bool
 	gift     bool           // 主人給的，不會自己換掉或賣掉
 	info     *data.ItemInfo // 認不出來時是 nil
@@ -155,6 +156,7 @@ type companion struct {
 	gashes     []gash // 最近幾次掉的血
 	ran        lap    // 離開大洞穴時跑到哪裡了
 	nextVanish time.Time
+	trapped    bool      // 在走不出去的地方，只能用卷軸離開
 	restUntil  time.Time // 坐下休息到什麼時候，零值代表沒有在休息
 	nextRest   time.Time
 	nextBoost  time.Time
@@ -873,7 +875,7 @@ func (it bagItem) kind() int32 {
 
 // rename 更新顯示名稱；強化等級與有沒有穿著都寫在名稱裡。
 func (it *bagItem) rename(name string) {
-	it.name = name
+	it.name, it.heals = name, potionPower(name)
 	it.enchant = enchantOf(name, it.info)
 	it.equipped = strings.Contains(name, "($9)") || strings.Contains(name, "($117)")
 }

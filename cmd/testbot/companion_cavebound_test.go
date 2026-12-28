@@ -17,7 +17,7 @@ func cavern(t *testing.T) *companion {
 	b.veteran, b.mode, b.con, b.camp, b.level, b.exp = true, modeFree, 18, 24, 60, 400_000_000
 	b.mapID, b.at = cavernMap, point{32563, 32680}
 	b.lose(healPotionID)
-	b.bag = slices.DeleteFunc(b.bag, func(it bagItem) bool { return potionPower(it.name) > 0 })
+	b.bag = slices.DeleteFunc(b.bag, func(it bagItem) bool { return it.heals > 0 })
 	b.give(t, 903, adenaID, 100_000, "")
 	return b
 }
@@ -347,5 +347,24 @@ func TestFleesWhenBleedingFast(t *testing.T) {
 	weak.HP = 100
 	if b.losing(now) {
 		t.Error("怪物再一下就倒了，不用逃")
+	}
+}
+
+// 大洞穴的通道分成三塊，互相走不過去。直線最近的出口在另外一塊時，不能當成走得到，一直往牆壁走。
+func TestLeavesTheSplitPass(t *testing.T) {
+	now := time.Now()
+	for _, c := range []struct {
+		from  point
+		opens bool
+	}{{point{32768, 32791}, true}, {point{32808, 32794}, false}, {point{32801, 32853}, false}} {
+		b := cavern(t)
+		b.mapID, b.at = cavernPass, c.from
+		trip, ok := b.tripTo(camps[24].place, townNear, whyLeave, now)
+		if ok != c.opens {
+			t.Errorf("從 %v 走得出去嗎：%v %+v", c.from, ok, trip.legs)
+		}
+		if b.trip = trip; ok && b.finish(t).mapID != rally.mapID {
+			t.Errorf("從 %v 出發，最後停在圖 %d %v", c.from, b.mapID, b.at)
+		}
 	}
 }

@@ -129,42 +129,45 @@ type arrival struct {
 }
 
 // survey 算出從 from 出發、走 limit 格以內能搭哪些門、各會到哪裡，由近到遠排列；第一個是原地。
-func (h *handbook) survey(from place, limit float64, usable func(gate) bool) []arrival {
-	return h.surveyAround(from, limit, usable, nil)
+func (c *crew) survey(from place, limit float64, usable func(gate) bool) []arrival {
+	return c.surveyAround(from, limit, usable, nil)
 }
 
 // surveyAround 和 survey 相同，但不走 shut 裡的路段。
-func (h *handbook) surveyAround(from place, limit float64, usable func(gate) bool, shut map[stretch]bool) []arrival {
+// 隔著山壁或海、走不到的門不算：大洞穴的通道分成三塊，直線最近的出口常常在另外一塊。
+func (c *crew) surveyAround(from place, limit float64, usable func(gate) bool, shut map[stretch]bool) []arrival {
 	reached := []arrival{{-1, -1, from, 0}}
-	type offer struct {
-		cost float64
-		prev int
-	}
-	offers, taken := map[int]offer{}, map[int]bool{}
-	for i := 0; ; i++ {
+	least := make([]float64, len(c.book.gates)) // 搭到每一道門最少要走幾格；0 是還沒有走法
+	var offers []arrival                        // 還沒去看過的門
+	for i := 0; i < len(reached); i++ {
 		here := reached[i]
-		for _, g := range h.gatesOn[here.mapID] {
-			way := h.gates[g]
+		ground := c.lands.of(c.maps, here.mapID)
+		shores := ground.shores(here.at)
+		for _, g := range c.book.gatesOn[here.mapID] {
+			way := &c.book.gates[g]
 			cost := here.cost + float64(here.at.distance(way.at))*detourRate + gateSteps + float64(way.price)/goldSteps
-			if old, ok := offers[g]; taken[g] || cost > limit || ok && old.cost <= cost || !usable(way) || shut[stretch{here.place, way.at}] {
+			if cost > limit || least[g] > 0 && least[g] <= cost || !ground.joins(shores, way.at, way.within()) ||
+				!usable(*way) || shut[stretch{here.place, way.at}] {
 				continue
 			}
-			offers[g] = offer{cost, i}
+			least[g] = cost
+			offers = append(offers, arrival{g, i, place{way.toMap, way.to}, cost})
 		}
-		next := -1
-		for g, o := range offers {
-			if next < 0 || o.cost < offers[next].cost {
-				next = g
+		for len(offers) > 0 && len(reached) == i+1 {
+			next, last := 0, len(offers)-1
+			for k := range offers {
+				if offers[k].cost < offers[next].cost {
+					next = k
+				}
 			}
+			if o := offers[next]; o.cost == least[o.gate] { // 不相等的，是後來找到更近的走法
+				reached = append(reached, o)
+			}
+			offers[next] = offers[last]
+			offers = offers[:last]
 		}
-		if next < 0 {
-			return reached
-		}
-		way := h.gates[next]
-		reached = append(reached, arrival{next, offers[next].prev, place{way.toMap, way.to}, offers[next].cost})
-		taken[next] = true
-		delete(offers, next)
 	}
+	return reached
 }
 
 // ---------- 路上的危險 ----------
@@ -306,7 +309,7 @@ func (b *companion) explore(limit float64, purse int64, now time.Time) []arrival
 
 // exploreAround 和 explore 相同，但不走 shut 裡的路段。
 func (b *companion) exploreAround(limit float64, purse int64, now time.Time, shut map[stretch]bool) []arrival {
-	return b.crew.book.surveyAround(place{b.mapID, b.at}, limit, func(g gate) bool {
+	return b.crew.surveyAround(place{b.mapID, b.at}, limit, func(g gate) bool {
 		return int64(g.price) <= purse && now.After(b.noWay[place{g.mapID, g.at}]) && b.suitable(g)
 	}, shut)
 }

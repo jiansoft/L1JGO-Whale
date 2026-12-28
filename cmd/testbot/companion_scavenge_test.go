@@ -206,3 +206,11 @@ func TestBuysBravePotionsForOwnClass(t *testing.T) {
 		})
 	}
 }
+
+// 地上的治癒藥水撿起來就能喝，不能當成雜物。
+func TestKnowsWaterOnTheGround(t *testing.T) {
+	water := fighter(t, 20, 300).crew.book.items.Get(healPotionID)
+	if got := (leftover{name: water.Name, info: water, count: 3}).carried(); got.heals == 0 || got.count != 3 {
+		t.Errorf("三瓶%s當成 %+v", water.Name, got)
+	}
+}

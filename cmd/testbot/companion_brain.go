@@ -100,6 +100,7 @@ type post struct {
 	hemmed   bool      // 被旁邊的人圍住，走不出去
 	founding bool      // 王族：要在村裡等大家拿錢來創立血盟
 	leaving  bool      // 正要離開大洞穴
+	trapped  bool      // 在走不出去的地方
 	desk     int       // 盟主：在第幾個基地等人加入，從 1 算起；0 代表沒有在等
 }
 
@@ -118,11 +119,11 @@ func (b *companion) report(now time.Time) {
 	if b.trip.why == whyHunt {
 		p.hunting = b.trip.spot
 	}
-	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.walled && !b.auditing()
+	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.walled && !b.trapped && !b.auditing()
 	p.mentor, p.stuck = b.warden || b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
 	p.elite, p.weak, p.spent = b.elite(), b.weakCamps(now), b.spent(now)
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
-	p.leaving = b.trip.why == whyLeave
+	p.leaving, p.trapped = b.trip.why == whyLeave, b.trapped
 	if b.hosting && b.clan != "" {
 		p.desk = cmp.Or(b.desk, b.camp+1)
 	}
@@ -731,7 +732,7 @@ func (b *companion) losing(now time.Time) bool {
 	}
 	healing := 0.0
 	for _, it := range b.bag {
-		healing = max(healing, float64(potionPower(it.name)))
+		healing = max(healing, float64(it.heals))
 	}
 	help := 1 + b.backup(group[0].foe)
 	seconds, damage = seconds/help, damage/help
@@ -888,7 +889,7 @@ func potionPower(name string) int32 {
 func (b *companion) potions() int32 {
 	total := int32(0)
 	for _, it := range b.bag {
-		if potionPower(it.name) > 0 {
+		if it.heals > 0 {
 			total += max(it.count, 1)
 		}
 	}
@@ -913,7 +914,7 @@ func (b *companion) drink(now time.Time) *packet.Writer {
 	missing := b.maxHP - b.hp
 	best, bestPower := -1, int32(0)
 	for i, it := range b.bag {
-		power := potionPower(it.name)
+		power := it.heals
 		if power == 0 {
 			continue
 		}

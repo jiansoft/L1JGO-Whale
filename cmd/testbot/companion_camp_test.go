@@ -58,14 +58,14 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 	}
 }
 
-// 威頓村莊西邊只有很差的練功點，好的在山壁東邊。遠處好很多時要直接過去，不要在附近空繞。
+// 威頓村莊旁邊只有很差的練功點。遠處好很多時要直接過去，不要在附近空繞。
 func TestLeavesPoorGroundForMuchBetter(t *testing.T) {
 	b, _ := squadOf(t)
 	b.crew.cfg.goal = 45
 	b.level, b.hp, b.maxHP, b.ac, b.haste = 36, 560, 560, -9, 1
 	b.give(t, 910, 147, 1, " ($9)") // 象牙塔斧頭
 	b.give(t, 911, healPotionID, 40, " (40)")
-	b.camp, b.mapID, b.at = 4, 4, point{33480, 32520}
+	b.camp, b.mapID, b.at = 4, 4, point{33760, 32500}
 	b.nextTrip = time.Now().Add(time.Hour)
 
 	now := time.Now()

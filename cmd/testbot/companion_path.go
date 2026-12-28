@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"slices"
 	"time"
 
@@ -80,12 +81,57 @@ const wedgeReach = 3
 
 // boxed 判斷 at 是不是在牆裡，往哪裡都走不出去。
 func (b *companion) boxed(at point) bool {
-	for h := range byte(8) {
-		if b.crew.maps.IsPassableIgnoreOccupant(b.mapID, at.x, at.y, int(h)) {
-			return false
+	l := b.crew.lands.of(b.crew.maps, b.mapID)
+	i := l.index(at)
+	return i < 0 || l.ways[i] == 0
+}
+
+// cutOff 判斷自己是不是在走不出去的地方。瞬間移動的落點是隨機的，有時候會掉進山裡的空地。
+func (b *companion) cutOff() bool {
+	here := b.crew.lands.of(b.crew.maps, b.mapID).at(b.at)
+	return here != 0 && b.crew.enclosed(isle{b.mapID, here})
+}
+
+// breakOut 離開走不出去的地方：有卷軸就用掉，沒有就等別人給；ok 是 false 代表現在沒有辦法。
+func (b *companion) breakOut(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if pkt := b.lendScroll(now); pkt != nil {
+		return pkt, thinkEvery, true
+	}
+	if pkt := b.vanishFrom(now); pkt != nil {
+		return pkt, 2 * time.Second, true
+	}
+	return b.collect(now)
+}
+
+// vanishFrom 用卷軸離開這裡；沒有卷軸或剛用過時是 nil。
+func (b *companion) vanishFrom(now time.Time) *packet.Writer {
+	if now.Before(b.nextVanish) || !b.mayEscape() {
+		return nil
+	}
+	pkt := b.vanish()
+	if pkt != nil {
+		b.nextVanish, b.trip = now.Add(10*time.Second), journey{}
+	}
+	return pkt
+}
+
+// lendScroll 把多的一張卷軸放在旁邊的人腳邊，他也出不去，身上又一張都沒有；沒有這樣的人，或自己只剩一張時是 nil。
+func (b *companion) lendScroll(now time.Time) *packet.Writer {
+	spare, blink, useful := b.find(homeScrollID), int32(0), []int32{homeScrollID, ivoryHomeID}
+	if b.crew.maps.GetInfo(b.mapID).Teleportable {
+		blink = b.count(teleportScrollID)
+		spare, useful = cmp.Or(b.find(teleportScrollID), spare), append(useful, teleportScrollID, ivoryTeleportID)
+	}
+	if blink+b.count(homeScrollID) < 2 {
+		return nil
+	}
+	for name, p := range b.nearby(almsReach) {
+		escapes := slices.ContainsFunc(useful, func(id int32) bool { return p.stock[id] > 0 })
+		if p.trapped && !escapes && b.crew.leaveFor(name, place{b.mapID, b.at}, now) {
+			return b.putDown(spare, 1)
 		}
 	}
-	return true
+	return nil
 }
 
 // unwedge 離開牆裡：有一步和伺服器對不上時會走進牆裡，照地圖資料就再也找不到路，一直站著不動。
@@ -93,6 +139,9 @@ func (b *companion) boxed(at point) bool {
 func (b *companion) unwedge(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
 	if b.crew.maps == nil || b.crew.book == nil || b.crew.maps.GetInfo(b.mapID) == nil {
 		return nil, 0, false
+	}
+	if b.trapped = b.cutOff(); b.trapped {
+		return b.breakOut(now)
 	}
 	halfway := len(b.wayOut) > 0 && b.wayAt == (place{b.mapID, b.at}) // 走到一半，旁邊可能只是一小塊封閉的空地
 	boxed := b.boxed(b.at)
@@ -137,7 +186,8 @@ func (b *companion) unwedge(now time.Time) (pkt *packet.Writer, wait time.Durati
 		}
 		ring = next
 	}
-	return nil, 0, false
+	b.trapped = true // 旁邊都是牆
+	return b.breakOut(now)
 }
 
 // squeeze 照 way 走一步，剩下的下次再走。
@@ -201,7 +251,7 @@ func (b *companion) route(goal point, reach int32, taken map[point]bool, extra t
 	if old := b.path; old.at == b.at && old.goal == goal && len(old.steps) > 0 && walked(b.at, old.steps).distance(goal) <= reach { // 本來就在繞遠路，只是前面站了人：等他走開，不要又走回牆邊
 		return old.steps
 	}
-	if now.Before(b.nextChart) || !b.crew.borders(stretch{place{b.mapID, b.at}, goal}) {
+	if now.Before(b.nextChart) || !b.crew.borders(stretch{place{b.mapID, b.at}, goal}, reach) {
 		return steps
 	}
 	b.nextChart = now.Add(chartEvery)
@@ -275,12 +325,13 @@ func (b *companion) openingOn(mapID int16, goal point, taken map[point]bool) fun
 			cracks = b.crew.book.cracks[mapID]
 		}
 	}
+	terrain := b.crew.lands.of(b.crew.maps, mapID)
 	return func(from point, h byte) bool {
 		to := from.step(h)
-		if portals[to] {
-			return to == goal
+		if to == goal && portals[to] {
+			return true
 		}
-		if cracks[to] {
+		if !terrain.open(from, h) || taken[to] || portals[to] || cracks[to] {
 			return false
 		}
 		for _, w := range seams[from] { // 關著的城門
@@ -288,7 +339,7 @@ func (b *companion) openingOn(mapID int16, goal point, taken map[point]bool) fun
 				return false
 			}
 		}
-		return !taken[to] && b.crew.maps.IsPassableIgnoreOccupant(mapID, from.x, from.y, int(h))
+		return true
 	}
 }
 

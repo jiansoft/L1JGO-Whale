@@ -374,7 +374,7 @@ func (b *companion) surplus(it bagItem) int32 {
 		return 0
 	}
 	if b.load >= loadNoRegen { // 重到不能回血甚至不能攻擊，帶太多的消耗品也得丟
-		switch power := potionPower(it.name); {
+		switch power := it.heals; {
 		case it.info.ItemType == "arrow":
 			return min(it.count, max(b.arrows()-arrowsMost, 0))
 		case it.info.ItemID == hastePotionID:
@@ -391,7 +391,7 @@ func (b *companion) surplus(it bagItem) int32 {
 	if keep, limited := hoard[it.info.ItemID]; limited {
 		return max(it.count-keep, 0)
 	}
-	sundry := (it.info.ItemType == "potion" || it.info.ItemType == "scroll") && potionPower(it.name) == 0
+	sundry := (it.info.ItemType == "potion" || it.info.ItemType == "scroll") && it.heals == 0
 	if b.load < loadNoRegen || !sundry || it.info.ItemID == hastePotionID || it.info.ItemID == weaponScrollID || it.info.ItemID == armorScrollID {
 		return 0
 	}
@@ -401,7 +401,7 @@ func (b *companion) surplus(it bagItem) int32 {
 // potionsAbove 是一瓶補得比 power 多的治癒藥水總共有幾瓶。
 func (b *companion) potionsAbove(power int32) (total int32) {
 	for _, it := range b.bag {
-		if potionPower(it.name) > power {
+		if it.heals > power {
 			total += max(it.count, 1)
 		}
 	}

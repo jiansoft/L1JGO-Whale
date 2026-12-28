@@ -64,22 +64,15 @@ func (b *companion) walkable(s stretch, reach int32, now time.Time) bool {
 	way := b.openingOn(s.mapID, s.to, nil)
 	arrives := func(steps []byte) bool { return walked(s.at, steps).distance(s.to) <= reach }
 	open := arrives(findPath(s.at, s.to, reach, way, noToll)) ||
-		b.crew.borders(s) && arrives(findPathWithin(s.at, s.to, reach, padMax, way, noToll))
+		b.crew.borders(s, reach) && arrives(findPathWithin(s.at, s.to, reach, padMax, way, noToll))
 	b.crew.trails.learn(key, open, now)
 	return open
 }
 
-// borders 判斷起點和終點在不在同一塊陸地。洞口那一格常常標成不能走，所以終點看旁邊的格子。
-func (c *crew) borders(s stretch) bool {
-	if c.lands.joined(c.maps, s.mapID, s.at, s.to) {
-		return true
-	}
-	for h := range byte(8) {
-		if side := s.to.step(h); c.maps.IsPassablePoint(s.mapID, side.x, side.y) && c.lands.joined(c.maps, s.mapID, s.at, side) {
-			return true
-		}
-	}
-	return false
+// borders 判斷起點所在的陸地到不到得了離終點 reach 格的地方。
+func (c *crew) borders(s stretch, reach int32) bool {
+	l := c.lands.of(c.maps, s.mapID)
+	return l.joins(l.shores(s.at), s.to, reach)
 }
 
 // broken 找出去 to 的路上走不到的那一段：reached 的第 i 個地方是最後一次搭門之後會到的地方。
