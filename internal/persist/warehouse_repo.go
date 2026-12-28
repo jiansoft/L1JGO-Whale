@@ -45,36 +45,24 @@ func NewWarehouseRepo(db *DB) *WarehouseRepo {
 
 // Load returns all warehouse items for an account + warehouse type.
 func (r *WarehouseRepo) Load(ctx context.Context, accountName string, whType int16) ([]WarehouseItem, error) {
-	rows, err := r.db.Pool.Query(ctx,
-		`SELECT id, account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified,
-			item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
-			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, COALESCE(acc_bonus, '{}'), remain_time
-		 FROM warehouse_items WHERE account_name = $1 AND wh_type = $2`, accountName, whType,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []WarehouseItem
-	for rows.Next() {
-		var it WarehouseItem
-		if err := rows.Scan(
+	return collect(ctx, r.db.Pool, func(it *WarehouseItem) []any {
+		return []any{
 			&it.ID, &it.AccountName, &it.CharName, &it.WhType,
 			&it.ItemID, &it.Count, &it.EnchantLvl, &it.Bless, &it.Identified,
 			&it.ItemObjID, &it.ChargeCount, &it.Durability, &it.AttrEnchantKind, &it.AttrEnchantLevel,
 			&it.InnKeyID, &it.InnNpcID, &it.InnHall, &it.InnDueTime, &it.LastUsedAt, &it.AccBonus, &it.RemainTime,
-		); err != nil {
-			return nil, err
 		}
-		result = append(result, it)
-	}
-	return result, rows.Err()
+	},
+		`SELECT id, account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified,
+			item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
+			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, COALESCE(acc_bonus, '{}'), remain_time
+		 FROM warehouse_items WHERE account_name = $1 AND wh_type = $2`, accountName, whType)
 }
 
 // querier 是 *pgxpool.Pool 與 pgx.Tx 共同的查詢介面，讓同一段 SQL 可在交易內外使用。
 type querier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
@@ -231,31 +219,18 @@ func withdrawWarehouse(ctx context.Context, q querier, whItemID, count int32) (b
 // LoadByCharName 載入角色專屬倉庫（wh_type=6），以 char_name 為主鍵。
 // Java 角色倉庫以 character ID 為鍵，每個角色獨立。
 func (r *WarehouseRepo) LoadByCharName(ctx context.Context, charName string, whType int16) ([]WarehouseItem, error) {
-	rows, err := r.db.Pool.Query(ctx,
-		`SELECT id, account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified,
-			item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
-			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, COALESCE(acc_bonus, '{}'), remain_time
-		 FROM warehouse_items WHERE char_name = $1 AND wh_type = $2`, charName, whType,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []WarehouseItem
-	for rows.Next() {
-		var it WarehouseItem
-		if err := rows.Scan(
+	return collect(ctx, r.db.Pool, func(it *WarehouseItem) []any {
+		return []any{
 			&it.ID, &it.AccountName, &it.CharName, &it.WhType,
 			&it.ItemID, &it.Count, &it.EnchantLvl, &it.Bless, &it.Identified,
 			&it.ItemObjID, &it.ChargeCount, &it.Durability, &it.AttrEnchantKind, &it.AttrEnchantLevel,
 			&it.InnKeyID, &it.InnNpcID, &it.InnHall, &it.InnDueTime, &it.LastUsedAt, &it.AccBonus, &it.RemainTime,
-		); err != nil {
-			return nil, err
 		}
-		result = append(result, it)
-	}
-	return result, rows.Err()
+	},
+		`SELECT id, account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified,
+			item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
+			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, COALESCE(acc_bonus, '{}'), remain_time
+		 FROM warehouse_items WHERE char_name = $1 AND wh_type = $2`, charName, whType)
 }
 
 // InsertClanWarehouseHistory 寫入血盟倉庫操作歷史。
@@ -291,26 +266,13 @@ func (r *WarehouseRepo) LoadClanWarehouseHistory(ctx context.Context, clanID int
 		return nil, err
 	}
 
-	rows, err := r.db.Pool.Query(ctx,
+	return collect(ctx, r.db.Pool, func(e *ClanWarehouseHistoryEntry) []any {
+		return []any{&e.CharName, &e.Type, &e.ItemName, &e.ItemCount, &e.MinutesAgo}
+	},
 		`SELECT char_name, type, item_name, item_count,
 		        EXTRACT(EPOCH FROM (NOW() - record_time))::int / 60 AS minutes_ago
 		 FROM clan_warehouse_history WHERE clan_id = $1 ORDER BY id DESC`,
-		clanID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []ClanWarehouseHistoryEntry
-	for rows.Next() {
-		var e ClanWarehouseHistoryEntry
-		if err := rows.Scan(&e.CharName, &e.Type, &e.ItemName, &e.ItemCount, &e.MinutesAgo); err != nil {
-			return nil, err
-		}
-		result = append(result, e)
-	}
-	return result, rows.Err()
+		clanID)
 }
 
 // nonNilBonus 保證寫入的飾品加成不是 NULL（欄位為 NOT NULL）。

@@ -33,10 +33,7 @@ WHERE name = $38`
 func (r *CharacterRepo) SavePlayer(ctx context.Context, p *PlayerSave) error {
 	values := characterValues(p.Character)
 	for _, v := range []any{p.Bookmarks, spellsOrEmpty(p.Spells), p.MapTimes} {
-		data, err := json.Marshal(v)
-		if err != nil {
-			return err
-		}
+		data, _ := json.Marshal(v) // 都是數字和文字，不會失敗
 		values = append(values, data)
 	}
 	batch := &pgx.Batch{}

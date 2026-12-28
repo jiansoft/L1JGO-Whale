@@ -291,11 +291,13 @@ func TestRestoreFailureKeepsOriginal(t *testing.T) {
 			t.Fatalf("%s：資料庫 %v", name, names)
 		}
 	}
-	for name, sum := range contents(t, d.open(t)) {
+	after := d.open(t)
+	for name, sum := range contents(t, after) {
 		if sum != want[name] {
 			t.Errorf("失敗的還原改到了 %s", name)
 		}
 	}
+	after.Close() // 還有連線的話，下面每一種情況都會先被當成使用中
 
 	good := writeZip(t, base, nil)
 	// 要用的名稱已經有資料庫：不可動到那個資料庫，也不可動到原本的
@@ -303,13 +305,20 @@ func TestRestoreFailureKeepsOriginal(t *testing.T) {
 	for _, taken := range []string{"_restore_", "_before_"} {
 		other := d.name + taken + now.Format("20060102_150405")
 		d.exec(t, `CREATE DATABASE `+quote(other))
-		if _, err := Restore(ctx, d.dsn, good, now); err == nil {
-			t.Errorf("%s 已存在時應回報錯誤", taken)
+		if _, err := Restore(ctx, d.dsn, good, now); err == nil || errors.Is(err, ErrInUse) {
+			t.Errorf("%s 已存在時應回報錯誤：%v", taken, err)
 		}
 		if names := d.databases(t); len(names) != 2 || names[0] != d.name || names[1] != other {
 			t.Fatalf("資料庫 %v", names)
 		}
 		d.exec(t, `DROP DATABASE `+quote(other))
+	}
+	// 新的資料庫換不上去：原本的要改回原名
+	if err := swap(ctx, d.admin, d.name, d.name+"_gone", d.name+"_old"); err == nil {
+		t.Error("換不上去時應回報錯誤")
+	}
+	if names := d.databases(t); len(names) != 1 || names[0] != d.name {
+		t.Fatalf("換不上去後資料庫剩 %v", names)
 	}
 	if _, err := Restore(ctx, "postgres://x:secret@127.0.0.1:1/none?connect_timeout=1", good, time.Now()); err == nil {
 		t.Error("連不上資料庫應回報錯誤")
@@ -347,6 +356,17 @@ func TestRestoreStepErrors(t *testing.T) {
 	cancel()
 	if err := fill(canceled, cfg, "", manifest{}); err == nil {
 		t.Error("取消時應回報錯誤")
+	}
+	cfg.MaxConns = 0
+	if err := fill(ctx, cfg, "", manifest{}); err == nil {
+		t.Error("連線設定不能用時應回報錯誤")
+	}
+	gone := manifest{Tables: []table{{Name: "gone", Columns: []string{"a"}}}}
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `CREATE TABLE gone (a INT)`)
+		return errors.Join(err, load(ctx, tx, writeZip(t, gone, nil), gone))
+	}); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("備份檔裡少了一張表應回報錯誤：%v", err)
 	}
 	must(t, pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		if err := load(ctx, tx, filepath.Join(t.TempDir(), "none.zip"), manifest{}); err == nil {

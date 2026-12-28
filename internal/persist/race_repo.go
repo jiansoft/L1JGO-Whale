@@ -21,20 +21,10 @@ func NewRaceRepo(db *DB) *RaceRepo {
 
 // LoadAll 載入所有場次。
 func (r *RaceRepo) LoadAll(ctx context.Context) ([]RaceRound, error) {
-	rows, err := r.db.Pool.Query(ctx, `SELECT round, winner, payout, finished FROM race_rounds`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var result []RaceRound
-	for rows.Next() {
-		var rr RaceRound
-		if err := rows.Scan(&rr.Round, &rr.Winner, &rr.Payout, &rr.Finished); err != nil {
-			return nil, err
-		}
-		result = append(result, rr)
-	}
-	return result, rows.Err()
+	return collect(ctx, r.db.Pool, func(rr *RaceRound) []any {
+		return []any{&rr.Round, &rr.Winner, &rr.Payout, &rr.Finished}
+	},
+		`SELECT round, winner, payout, finished FROM race_rounds`)
 }
 
 // Start 記錄新的一場開始販售彩券。

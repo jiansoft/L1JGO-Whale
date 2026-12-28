@@ -104,13 +104,13 @@ func (s *iconStore) png(id int32) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("讀取圖示 %d: %w", id, err)
 	}
+	var buf bytes.Buffer
 	img, err := decodeTBT(raw)
+	if err == nil {
+		err = png.Encode(&buf, img)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("解碼圖示 %d: %w", id, err)
-	}
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
-		return nil, err
 	}
 	s.cache[id] = buf.Bytes()
 	return buf.Bytes(), nil

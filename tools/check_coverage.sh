@@ -6,7 +6,7 @@
 # cmd/* 是啟動程式，不計入；沒有測試檔的套件也不計。
 set -euo pipefail
 
-behind="backup handler persist system webui"
+behind="handler system"
 
 threshold="${1:-95}"
 profile="$(mktemp)"
@@ -27,6 +27,7 @@ NR == 1 { next }
   sub(/\/[^\/]+$/, "", file)
   total[file] += $2
   if ($3 > 0) covered[file] += $2
+  else if ($2 > 0) missed[file] = missed[file] "       沒跑到 " $1 "\n"
 }
 END {
   bad = 0
@@ -37,6 +38,7 @@ END {
     mark = "ok  "
     if (pct < min || !(name in late) && covered[pkg] < total[pkg]) { mark = "FAIL"; bad = 1 }
     printf "%s %-60s %6.2f%%  (%d/%d)\n", mark, pkg, pct, covered[pkg], total[pkg]
+    if (!(name in late)) printf "%s", missed[pkg] | "sort >&2"
   }
   if (bad) { printf "有套件低於 %s%%，或應該 100%% 的套件沒有補滿\n", min; exit 1 }
 }' "$profile" | sort

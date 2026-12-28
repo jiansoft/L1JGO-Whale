@@ -162,6 +162,10 @@ func TestItemRelatedTables(t *testing.T) {
 	if rare.RollBox(1) == nil || rare.RollBox(2) == nil {
 		t.Fatal("抽不中時應隨機給一個")
 	}
+	sure := &ItemBoxTable{boxMap: map[int32][]BoxItem{1: {{GetItemID: 9, Random: 1, RandomInt: 1}}}}
+	if got := sure.RollBox(1); got == nil || got.GetItemID != 9 {
+		t.Fatalf("必中的寶箱給了 %+v", got)
+	}
 
 	making := load(t, LoadItemMakingTable, "item_making_list.yaml")
 	eachKey(t, "making", making.byAction, making.Count(), func(k string) bool { return making.Get(k) != nil })

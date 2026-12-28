@@ -29,41 +29,18 @@ func NewClanMatchingRepo(db *DB) *ClanMatchingRepo {
 
 // LoadAll 載入仍存在的血盟的登錄與申請。
 func (r *ClanMatchingRepo) LoadAll(ctx context.Context) ([]ClanListing, []ClanApply, error) {
-	rows, err := r.db.Pool.Query(ctx,
+	listings, err := collect(ctx, r.db.Pool, func(l *ClanListing) []any { return []any{&l.ClanName, &l.Text, &l.Type} },
 		`SELECT l.clanname, l.text, l.type FROM clan_matching_list l
 		 JOIN clans c ON c.clan_name = l.clanname ORDER BY l.clanname`)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer rows.Close()
-	var listings []ClanListing
-	for rows.Next() {
-		var l ClanListing
-		if err := rows.Scan(&l.ClanName, &l.Text, &l.Type); err != nil {
-			return nil, nil, err
-		}
-		listings = append(listings, l)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, nil, err
-	}
-
-	rows, err = r.db.Pool.Query(ctx,
+	applies, err := collect(ctx, r.db.Pool, func(a *ClanApply) []any {
+		return []any{&a.PCName, &a.PCObjID, &a.ClanName, &a.ClanID}
+	},
 		`SELECT a.pc_name, a.pc_objid, c.clan_name, a.clan_id FROM clan_matching_apclist a
 		 JOIN clans c ON c.clan_id = a.clan_id ORDER BY a.id`)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-	var applies []ClanApply
-	for rows.Next() {
-		var a ClanApply
-		if err := rows.Scan(&a.PCName, &a.PCObjID, &a.ClanName, &a.ClanID); err != nil {
-			return nil, nil, err
-		}
-		applies = append(applies, a)
-	}
-	return listings, applies, rows.Err()
+	return listings, applies, err
 }
 
 // SaveListing 新增或修改血盟登錄。

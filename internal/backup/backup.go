@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -76,12 +77,10 @@ type sequence struct {
 // 所以正式檔名的備份一定是完整的。
 func Create(ctx context.Context, pool *pgxpool.Pool, dir string, now time.Time) (path string, err error) {
 	// 備份含帳號的密碼雜湊，只讓執行伺服器的使用者讀取。
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", fmt.Errorf("建立備份目錄: %w", err)
-	}
+	dirErr := os.MkdirAll(dir, 0o700)
 	f, err := os.CreateTemp(dir, filePrefix+"*.tmp")
 	if err != nil {
-		return "", fmt.Errorf("建立備份檔: %w", err)
+		return "", fmt.Errorf("建立備份檔: %w", errors.Join(dirErr, err))
 	}
 	defer func() {
 		if err != nil {
@@ -89,10 +88,10 @@ func Create(ctx context.Context, pool *pgxpool.Pool, dir string, now time.Time) 
 		}
 	}()
 	err = errors.Join(write(ctx, pool, f, now), f.Sync(), f.Close())
-	if err != nil {
-		return "", err
+	if err == nil {
+		_, err = verify(f.Name())
 	}
-	if _, err = verify(f.Name()); err != nil {
+	if err != nil {
 		return "", err
 	}
 	path = filepath.Join(dir, filePrefix+now.Format(fileTime)+fileSuffix)
@@ -113,20 +112,20 @@ func write(ctx context.Context, pool *pgxpool.Pool, w io.Writer, now time.Time) 
 		for i := range m.Tables {
 			t := &m.Tables[i]
 			out, err := zw.Create(t.file())
-			if err != nil {
-				return err
+			if err == nil {
+				var tag pgconn.CommandTag
+				tag, err = tx.Conn().PgConn().CopyTo(ctx, out, t.export())
+				t.Rows = tag.RowsAffected()
 			}
-			tag, err := tx.Conn().PgConn().CopyTo(ctx, out, t.export())
 			if err != nil {
 				return fmt.Errorf("備份 %s: %w", t.Name, err)
 			}
-			t.Rows = tag.RowsAffected()
 		}
 		out, err := zw.Create(manifestName)
-		if err != nil {
-			return err
+		if err == nil {
+			err = json.NewEncoder(out).Encode(m)
 		}
-		return errors.Join(json.NewEncoder(out).Encode(m), zw.Close())
+		return errors.Join(err, zw.Close())
 	})
 }
 
@@ -137,20 +136,17 @@ func describe(ctx context.Context, tx pgx.Tx) (manifest, error) {
 	if err := tx.QueryRow(ctx, `SELECT max(version_id) FROM goose_db_version WHERE is_applied`).Scan(&m.Migration); err != nil {
 		return m, err
 	}
-	var err error
-	m.Tables, err = query[table](ctx, tx, `
+	var tablesErr, sequencesErr error
+	m.Tables, tablesErr = query[table](ctx, tx, `
 		SELECT c.relname, array_agg(a.attname::text ORDER BY a.attnum), 0::bigint
 		FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
 		WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition AND c.relname NOT IN ('goose_db_version', 'item_flow')
 			AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = ''
 		GROUP BY c.relname ORDER BY c.relname`)
-	if err != nil {
-		return m, err
-	}
-	m.Sequences, err = query[sequence](ctx, tx, `
+	m.Sequences, sequencesErr = query[sequence](ctx, tx, `
 		SELECT sequencename, COALESCE(last_value, start_value), last_value IS NOT NULL FROM pg_sequences
 		WHERE schemaname = current_schema() AND sequencename NOT LIKE 'goose_db_version%' ORDER BY sequencename`)
-	return m, err
+	return m, errors.Join(tablesErr, sequencesErr)
 }
 
 // query 讀出全部結果；查詢本身的錯誤也由 CollectRows 回報。

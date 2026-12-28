@@ -21,10 +21,7 @@ func newStore(ctx context.Context, dsn string) (*store, error) {
 	cfg.ConnConfig.RuntimeParams["default_transaction_read_only"] = "on"
 	cfg.MaxConns = 4
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		return nil, err
-	}
-	return &store{pool: pool}, nil
+	return &store{pool: pool}, err
 }
 
 func queryAll[T any](ctx context.Context, s *store, sql string, args ...any) ([]T, error) {

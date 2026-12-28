@@ -50,12 +50,9 @@ func (r *PetRepo) LoadByItemObjID(ctx context.Context, itemObjID int32) (*PetRow
 
 // LoadByItemObjIDs 一次讀取多個項圈的寵物，沒有寵物的項圈會略過。
 func (r *PetRepo) LoadByItemObjIDs(ctx context.Context, itemObjIDs []int32) ([]PetRow, error) {
-	rows, err := r.db.Pool.Query(ctx,
+	rows, _ := r.db.Pool.Query(ctx, // 錯誤由 CollectRows 回報
 		`SELECT item_obj_id, obj_id, npc_id, name, level, hp, hpmax, mp, mpmax, exp, lawful, food
 		 FROM character_pets WHERE item_obj_id = ANY($1) ORDER BY item_obj_id`, itemObjIDs)
-	if err != nil {
-		return nil, err
-	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[PetRow])
 }
 

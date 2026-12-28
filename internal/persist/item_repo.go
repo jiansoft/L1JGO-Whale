@@ -45,7 +45,16 @@ func NewItemRepo(db *DB) *ItemRepo {
 
 // LoadByCharID returns all items belonging to a character.
 func (r *ItemRepo) LoadByCharID(ctx context.Context, charID int32) ([]ItemRow, error) {
-	rows, err := r.db.Pool.Query(ctx,
+	return collect(ctx, r.db.Pool, func(it *ItemRow) []any {
+		return []any{
+			&it.ID, &it.CharID, &it.ItemID, &it.Count,
+			&it.EnchantLvl, &it.Bless, &it.Equipped, &it.Identified, &it.EquipSlot,
+			&it.ObjID, &it.Durability,
+			&it.AttrEnchantKind, &it.AttrEnchantLevel,
+			&it.InnKeyID, &it.InnNpcID, &it.InnHall, &it.InnDueTime,
+			&it.ChargeCount, &it.LastUsedAt, &it.AccBonus, &it.RemainTime,
+		}
+	},
 		`SELECT id, char_id, item_id, count, enchant_lvl, bless, equipped, identified, equip_slot, obj_id,
 		        COALESCE(durability, 0),
 		        COALESCE(attr_enchant_kind, 0), COALESCE(attr_enchant_level, 0),
@@ -53,29 +62,7 @@ func (r *ItemRepo) LoadByCharID(ctx context.Context, charID int32) ([]ItemRow, e
 		        COALESCE(inn_hall, FALSE), COALESCE(EXTRACT(EPOCH FROM inn_due_time)::BIGINT, 0),
 		        COALESCE(charge_count, 0), COALESCE(EXTRACT(EPOCH FROM last_used_at)::BIGINT, 0),
 		        COALESCE(acc_bonus, '{}'), remain_time
-		 FROM character_items WHERE char_id = $1 ORDER BY id`, charID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []ItemRow
-	for rows.Next() {
-		var it ItemRow
-		if err := rows.Scan(
-			&it.ID, &it.CharID, &it.ItemID, &it.Count,
-			&it.EnchantLvl, &it.Bless, &it.Equipped, &it.Identified, &it.EquipSlot,
-			&it.ObjID, &it.Durability,
-			&it.AttrEnchantKind, &it.AttrEnchantLevel,
-			&it.InnKeyID, &it.InnNpcID, &it.InnHall, &it.InnDueTime,
-			&it.ChargeCount, &it.LastUsedAt, &it.AccBonus, &it.RemainTime,
-		); err != nil {
-			return nil, err
-		}
-		result = append(result, it)
-	}
-	return result, rows.Err()
+		 FROM character_items WHERE char_id = $1 ORDER BY id`, charID)
 }
 
 // NewItem 是要直接寫入角色背包的新道具。

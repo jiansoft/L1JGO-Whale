@@ -50,25 +50,8 @@ func NewBuffRepo(db *DB) *BuffRepo {
 
 // LoadByCharID returns all persisted buffs for a character.
 func (r *BuffRepo) LoadByCharID(ctx context.Context, charID int32) ([]BuffRow, error) {
-	rows, err := r.db.Pool.Query(ctx,
-		`SELECT char_id, skill_id, remaining_time, poly_id,
-		        delta_ac, delta_str, delta_dex, delta_con, delta_wis, delta_intel, delta_cha,
-		        delta_max_hp, delta_max_mp, delta_hit_mod, delta_dmg_mod,
-		        delta_sp, delta_mr, delta_hpr, delta_mpr,
-		        delta_bow_hit, delta_bow_dmg,
-		        delta_fire_res, delta_water_res, delta_wind_res, delta_earth_res,
-		        delta_dodge, set_move_speed, set_brave_speed
-		 FROM character_buffs WHERE char_id = $1`, charID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []BuffRow
-	for rows.Next() {
-		var b BuffRow
-		if err := rows.Scan(
+	return collect(ctx, r.db.Pool, func(b *BuffRow) []any {
+		return []any{
 			&b.CharID, &b.SkillID, &b.RemainingTime, &b.PolyID,
 			&b.DeltaAC, &b.DeltaStr, &b.DeltaDex, &b.DeltaCon, &b.DeltaWis, &b.DeltaIntel, &b.DeltaCha,
 			&b.DeltaMaxHP, &b.DeltaMaxMP, &b.DeltaHitMod, &b.DeltaDmgMod,
@@ -76,12 +59,16 @@ func (r *BuffRepo) LoadByCharID(ctx context.Context, charID int32) ([]BuffRow, e
 			&b.DeltaBowHit, &b.DeltaBowDmg,
 			&b.DeltaFireRes, &b.DeltaWaterRes, &b.DeltaWindRes, &b.DeltaEarthRes,
 			&b.DeltaDodge, &b.SetMoveSpeed, &b.SetBraveSpeed,
-		); err != nil {
-			return nil, err
 		}
-		result = append(result, b)
-	}
-	return result, rows.Err()
+	},
+		`SELECT char_id, skill_id, remaining_time, poly_id,
+		        delta_ac, delta_str, delta_dex, delta_con, delta_wis, delta_intel, delta_cha,
+		        delta_max_hp, delta_max_mp, delta_hit_mod, delta_dmg_mod,
+		        delta_sp, delta_mr, delta_hpr, delta_mpr,
+		        delta_bow_hit, delta_bow_dmg,
+		        delta_fire_res, delta_water_res, delta_wind_res, delta_earth_res,
+		        delta_dodge, set_move_speed, set_brave_speed
+		 FROM character_buffs WHERE char_id = $1`, charID)
 }
 
 // SaveBuffs persists all active buffs for a character (replaces existing).

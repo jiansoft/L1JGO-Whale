@@ -31,6 +31,13 @@ func Run(ctx context.Context, logger *slog.Logger, args []string) error {
 	if err != nil {
 		return err
 	}
+	var writer *pgWriter
+	if cfg.AdminPassword != "" {
+		if writer, err = newPGWriter(ctx, cfg.DSN); err != nil {
+			return fmt.Errorf("建立寫入連線池: %w", err)
+		}
+		defer writer.pool.Close()
+	}
 	st, err := newStore(ctx, cfg.DSN)
 	if err != nil {
 		return fmt.Errorf("建立資料庫連線池: %w", err)
@@ -50,24 +57,14 @@ func Run(ctx context.Context, logger *slog.Logger, args []string) error {
 		return fmt.Errorf("載入怪物圖片: %w", err)
 	}
 
-	if cfg.AdminPassword != "" {
-		writer, err := newPGWriter(ctx, cfg.DSN)
-		if err != nil {
-			return fmt.Errorf("建立寫入連線池: %w", err)
-		}
-		defer writer.pool.Close()
+	if writer != nil {
 		a.writer = writer
 		logger.Info("已啟用管理功能（新增倉庫道具、修改角色）")
 
 		// Buff 加成是 Go 內建的表（與遊戲伺服器相同），不需要腳本
 		a.buffEffect = combat.BuffEffectFor
 
-		// 升級的 HP/MP 增加量與遊戲伺服器共用同一份公式
-		a.levelUp = func(c character, con, wis int16, baseHP, baseMP int64) (int, int) {
-			bonus := charcalc.InitialStatsFrom(c.InitialStats).Bonus(int(c.ClassType))
-			r := bonus.LevelUpWithin(int(c.ClassType), int(con), int(wis), int(baseHP), int(baseMP))
-			return r.HP, r.MP
-		}
+		a.levelUp = levelUpGain
 	}
 
 	logger.Info("Web UI 啟動", "url", "http://"+cfg.Addr, "items", len(data.items))
@@ -79,6 +76,13 @@ func Run(ctx context.Context, logger *slog.Logger, args []string) error {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	})
+}
+
+// levelUpGain 是升一級的 HP/MP 增加量，與遊戲伺服器共用同一份公式。
+func levelUpGain(c character, con, wis int16, baseHP, baseMP int64) (hp, mp int) {
+	bonus := charcalc.InitialStatsFrom(c.InitialStats).Bonus(int(c.ClassType))
+	r := bonus.LevelUpWithin(int(c.ClassType), int(con), int(wis), int(baseHP), int(baseMP))
+	return r.HP, r.MP
 }
 
 // serve 執行到 ctx 取消為止，並等進行中的請求處理完才返回。

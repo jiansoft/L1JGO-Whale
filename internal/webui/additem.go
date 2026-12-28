@@ -98,10 +98,7 @@ func newPGWriter(ctx context.Context, dsn string) (*pgWriter, error) {
 	}
 	cfg.MaxConns = 2
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		return nil, err
-	}
-	return &pgWriter{pool: pool}, nil
+	return &pgWriter{pool: pool}, err
 }
 
 // add 把一批道具放進同一個帳號的倉庫；整批在同一個交易內，任何一項失敗就全部不寫入。
@@ -185,7 +182,7 @@ func (w *pgWriter) removeBag(ctx context.Context, charID int32, ids []int32) (in
 			return err
 		}
 		// 同一句 SQL 刪除並寫入道具流向紀錄，查詢時才知道道具是從網頁刪掉的
-		rows, err := tx.Query(ctx, `WITH gone AS (
+		rows, _ := tx.Query(ctx, `WITH gone AS (
 				DELETE FROM character_items WHERE char_id = $1 AND NOT equipped AND id = ANY($2)
 				RETURNING obj_id, item_id, count, enchant_lvl
 			), logged AS (
@@ -194,10 +191,7 @@ func (w *pgWriter) removeBag(ctx context.Context, charID int32, ids []int32) (in
 				SELECT NOW(), c.id, c.name, g.obj_id, g.item_id, '', -g.count::bigint, 0, g.enchant_lvl, g.enchant_lvl, '管理網頁刪除'
 				FROM gone g JOIN characters c ON c.id = $1
 			)
-			SELECT obj_id FROM gone`, charID, ids)
-		if err != nil {
-			return err
-		}
+			SELECT obj_id FROM gone`, charID, ids) // 錯誤由 CollectRows 回報
 		objIDs, err := pgx.CollectRows(rows, pgx.RowTo[int32])
 		if err != nil {
 			return err

@@ -27,23 +27,11 @@ func NewCastleRepo(db *DB) *CastleRepo {
 
 // LoadAll 載入所有城堡動態狀態。
 func (r *CastleRepo) LoadAll(ctx context.Context) ([]CastleState, error) {
-	rows, err := r.db.Pool.Query(ctx,
+	return collect(ctx, r.db.Pool, func(c *CastleState) []any {
+		return []any{&c.CastleID, &c.CastleName, &c.TaxRate, &c.PublicMoney, &c.WarTime}
+	},
 		`SELECT castle_id, castle_name, tax_rate, public_money, war_time
 		 FROM castles ORDER BY castle_id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []CastleState
-	for rows.Next() {
-		var c CastleState
-		if err := rows.Scan(&c.CastleID, &c.CastleName, &c.TaxRate, &c.PublicMoney, &c.WarTime); err != nil {
-			return nil, err
-		}
-		result = append(result, c)
-	}
-	return result, rows.Err()
 }
 
 // UpdateTaxRate 更新城堡稅率。

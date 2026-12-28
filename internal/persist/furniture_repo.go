@@ -31,10 +31,7 @@ func (r *FurnitureRepo) LoadAll(ctx context.Context) ([]Furniture, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Pool.Query(ctx, `SELECT item_obj_id, npc_id, x, y, map_id FROM furniture ORDER BY item_obj_id`)
-	if err != nil {
-		return nil, err
-	}
+	rows, _ := r.db.Pool.Query(ctx, `SELECT item_obj_id, npc_id, x, y, map_id FROM furniture ORDER BY item_obj_id`) // 錯誤由 CollectRows 回報
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Furniture])
 }
 

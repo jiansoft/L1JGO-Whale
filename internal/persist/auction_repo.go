@@ -35,26 +35,16 @@ func NewAuctionRepo(db *DB) *AuctionRepo {
 
 // LoadAll 載入所有拍賣記錄。
 func (r *AuctionRepo) LoadAll(ctx context.Context) ([]AuctionEntry, error) {
-	rows, err := r.db.Pool.Query(ctx,
+	return collect(ctx, r.db.Pool, func(e *AuctionEntry) []any {
+		return []any{
+			&e.HouseID, &e.HouseName, &e.HouseArea,
+			&e.Deadline, &e.Price, &e.Location,
+			&e.OldOwner, &e.OldOwnerID, &e.Bidder, &e.BidderID,
+		}
+	},
 		`SELECT house_id, house_name, house_area, deadline, price, location,
 		        old_owner, old_owner_id, bidder, bidder_id
 		 FROM auction_board ORDER BY house_id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []AuctionEntry
-	for rows.Next() {
-		var e AuctionEntry
-		if err := rows.Scan(&e.HouseID, &e.HouseName, &e.HouseArea,
-			&e.Deadline, &e.Price, &e.Location,
-			&e.OldOwner, &e.OldOwnerID, &e.Bidder, &e.BidderID); err != nil {
-			return nil, err
-		}
-		result = append(result, e)
-	}
-	return result, rows.Err()
 }
 
 // UpdateBid 更新出價資料。

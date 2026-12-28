@@ -62,22 +62,13 @@ func (r *HouseRepo) Foreclose(ctx context.Context, e *AuctionEntry, taxDeadline 
 const houseColumns = `house_id, house_name, house_area, location, keeper_id, is_purchase_basement, tax_deadline`
 
 func (r *HouseRepo) query(ctx context.Context, sql string, args ...any) ([]HouseState, error) {
-	rows, err := r.db.Pool.Query(ctx, sql, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []HouseState
-	for rows.Next() {
-		var h HouseState
-		if err := rows.Scan(&h.HouseID, &h.HouseName, &h.HouseArea, &h.Location,
-			&h.KeeperID, &h.IsPurchaseBasement, &h.TaxDeadline); err != nil {
-			return nil, err
+	return collect(ctx, r.db.Pool, func(h *HouseState) []any {
+		return []any{
+			&h.HouseID, &h.HouseName, &h.HouseArea, &h.Location,
+			&h.KeeperID, &h.IsPurchaseBasement, &h.TaxDeadline,
 		}
-		result = append(result, h)
-	}
-	return result, rows.Err()
+	},
+		sql, args...)
 }
 
 // UpdateBasement 更新地下盟屋購買狀態。

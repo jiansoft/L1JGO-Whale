@@ -12,23 +12,8 @@ func NewExcludeRepo(db *DB) *ExcludeRepo {
 
 // LoadByCharID returns all excluded names for a character.
 func (r *ExcludeRepo) LoadByCharID(ctx context.Context, charID int32) ([]string, error) {
-	rows, err := r.db.Pool.Query(ctx,
-		`SELECT exclude_name FROM character_excludes WHERE char_id = $1`, charID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []string
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return nil, err
-		}
-		result = append(result, name)
-	}
-	return result, rows.Err()
+	return collect(ctx, r.db.Pool, func(name *string) []any { return []any{name} },
+		`SELECT exclude_name FROM character_excludes WHERE char_id = $1`, charID)
 }
 
 // Add inserts an exclude entry.

@@ -17,23 +17,13 @@ func NewQuestRepo(db *DB) *QuestRepo {
 // LoadAll 載入角色所有任務進度（quest_id → step）。
 // 包含進行中和已完成的任務。
 func (r *QuestRepo) LoadAll(ctx context.Context, charID int32) (map[int32]int32, error) {
-	rows, err := r.db.Pool.Query(ctx,
-		`SELECT quest_id, step FROM character_quests WHERE char_id = $1`, charID,
-	)
-	if err != nil {
-		return nil, err
+	steps, err := collect(ctx, r.db.Pool, func(s *[2]int32) []any { return []any{&s[0], &s[1]} },
+		`SELECT quest_id, step FROM character_quests WHERE char_id = $1`, charID)
+	result := make(map[int32]int32, len(steps))
+	for _, s := range steps {
+		result[s[0]] = s[1]
 	}
-	defer rows.Close()
-
-	result := make(map[int32]int32)
-	for rows.Next() {
-		var qid, step int32
-		if err := rows.Scan(&qid, &step); err != nil {
-			return nil, err
-		}
-		result[qid] = step
-	}
-	return result, rows.Err()
+	return result, err
 }
 
 // SetStep 設定任務進度（INSERT 或 UPDATE）。

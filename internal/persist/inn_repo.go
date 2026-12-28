@@ -26,25 +26,15 @@ func NewInnRepo(db *DB) *InnRepo {
 
 // LoadAll 載入所有旅館房間記錄。
 func (r *InnRepo) LoadAll(ctx context.Context) ([]*InnRoom, error) {
-	rows, err := r.db.Pool.Query(ctx,
-		`SELECT npc_id, room_number, key_id, lodger_id, hall, due_time FROM inn_rooms`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []*InnRoom
-	for rows.Next() {
+	return collect(ctx, r.db.Pool, func(row **InnRoom) []any {
 		room := &InnRoom{}
-		if err := rows.Scan(
+		*row = room
+		return []any{
 			&room.NpcID, &room.RoomNumber, &room.KeyID,
 			&room.LodgerID, &room.Hall, &room.DueTime,
-		); err != nil {
-			return nil, err
 		}
-		result = append(result, room)
-	}
-	return result, rows.Err()
+	},
+		`SELECT npc_id, room_number, key_id, lodger_id, hall, due_time FROM inn_rooms`)
 }
 
 // UpdateRoom 更新單一房間記錄。
