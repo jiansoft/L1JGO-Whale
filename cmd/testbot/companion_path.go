@@ -201,7 +201,7 @@ func (b *companion) route(goal point, reach int32, taken map[point]bool, extra t
 	if old := b.path; old.at == b.at && old.goal == goal && len(old.steps) > 0 && walked(b.at, old.steps).distance(goal) <= reach { // 本來就在繞遠路，只是前面站了人：等他走開，不要又走回牆邊
 		return old.steps
 	}
-	if now.Before(b.nextChart) || !b.crew.lands.joined(b.crew.maps, b.mapID, b.at, goal) {
+	if now.Before(b.nextChart) || !b.crew.borders(stretch{place{b.mapID, b.at}, goal}) {
 		return steps
 	}
 	b.nextChart = now.Add(chartEvery)
@@ -261,13 +261,18 @@ func avoiding(threats []point) toll {
 // opening 回傳「從某一格往某個方向走不走得過去」。踩到傳送點就會被送走，所以除非目的地就是它，否則繞開；
 // 傳送點常常在地圖資料裡標成不能走，但伺服器先看傳送點才看地形，所以踩得上去。
 func (b *companion) opening(goal point, taken map[point]bool) func(point, byte) bool {
+	return b.openingOn(b.mapID, goal, taken)
+}
+
+// openingOn 和 opening 相同，但可以是別的地圖。
+func (b *companion) openingOn(mapID int16, goal point, taken map[point]bool) func(point, byte) bool {
 	var portals map[point]bool
 	var seams map[point][]*bulwark
 	var cracks map[point]bool
 	if b.crew.book != nil {
-		portals, seams = b.crew.book.portals[b.mapID], b.crew.book.seams[b.mapID]
+		portals, seams = b.crew.book.portals[mapID], b.crew.book.seams[mapID]
 		if b.sieging {
-			cracks = b.crew.book.cracks[b.mapID]
+			cracks = b.crew.book.cracks[mapID]
 		}
 	}
 	return func(from point, h byte) bool {
@@ -283,7 +288,7 @@ func (b *companion) opening(goal point, taken map[point]bool) func(point, byte) 
 				return false
 			}
 		}
-		return !taken[to] && b.crew.maps.IsPassableIgnoreOccupant(b.mapID, from.x, from.y, int(h))
+		return !taken[to] && b.crew.maps.IsPassableIgnoreOccupant(mapID, from.x, from.y, int(h))
 	}
 }
 

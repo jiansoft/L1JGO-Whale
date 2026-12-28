@@ -57,10 +57,10 @@ func TestStrongPickCampByGear(t *testing.T) {
 	}
 }
 
-// 從大洞穴搬去奇岩：選好出口就走到底，走到一半另一個出口比較近也不折返。
+// 從大洞穴搬去奇岩：選好出口就走到底，走到一半另一個出口比較近也不折返。平常離開只走東邊，攻城的人兩個出口都能走。
 func TestKeepsToOneExit(t *testing.T) {
 	b := fighter(t, 60, 1500)
-	b.veteran, b.mode, b.camp = true, modeFree, 24
+	b.veteran, b.mode, b.camp, b.sieging = true, modeFree, 24, true
 	b.onTerrain(t)
 	b.give(t, 2, adenaID, 500_000, " (500000)")
 	b.mapID, b.at = cavernMap, point{32571, 32676}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"strings"
+	"time"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/world"
@@ -68,8 +69,15 @@ func (b *companion) keeps(it bagItem, scrollID int32) bool {
 			most = w.price * polishPrice
 		}
 	}
+	wares := h.wares
+	if len(b.offered) > 0 { // 只和去得了的店比：在等一把永遠買不到的武器時，手上的會一直不強化
+		wares = b.offered
+	}
 	slot := slotOf(it.info)
-	for _, w := range h.wares {
+	for _, w := range wares {
+		if time.Now().Before(b.shunned[w.info.ItemID]) { // 剛剛去買不到
+			continue
+		}
 		if w.info.Category == data.CategoryEtcItem || w.info == it.info || w.price > most || slotOf(w.info) != slot || !usable(w.info, b.class, soon) {
 			continue
 		}

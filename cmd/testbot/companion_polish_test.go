@@ -84,6 +84,34 @@ func TestDoesNotPolishMakeshiftWeapon(t *testing.T) {
 	}
 }
 
+// 更好的弓只有去不了的店在賣時，手上的照樣強化；去得了的店有賣就等著換，去過買不到的也不等。
+func TestPolishesWhenBetterIsOutOfReach(t *testing.T) {
+	const hunterBow, lastabadBow = 169, 176
+	b := growingCompanion(t, classElf, 49)
+	b.mode, b.crew.cfg.goal, b.str, b.dex, b.maxHP, b.hp = modeFree, 60, 12, 18, 600, 600
+	now := time.Now()
+	b.give(t, 900, hunterBow, 1, " ($9)")
+	b.give(t, 902, arrowID, 500, " (500)")
+	b.give(t, 901, weaponScrollID, 1, "")
+	sells := func(item int32) []ware { return []ware{{info: b.crew.book.items.Get(item), price: 5000}} }
+	enchants := func() bool {
+		b.nextEnchant, b.gains = time.Time{}, nil
+		return b.enchant(now) != nil
+	}
+	b.offered = sells(lastabadBow)
+	if enchants() {
+		t.Error("去得了的店有賣更好的弓，先不要強化")
+	}
+	b.shunned = map[int32]time.Time{lastabadBow: time.Now().Add(time.Hour)}
+	if !enchants() {
+		t.Error("去過買不到，先強化手上的")
+	}
+	b.shunned, b.offered = nil, sells(healPotionID)
+	if !enchants() {
+		t.Error("去得了的店都沒有更好的弓，手上的就是最好的")
+	}
+}
+
 // 跟著主人的，主人給什麼卷軸就用什麼。
 func TestFollowerUsesGivenScroll(t *testing.T) {
 	b := growingCompanion(t, classKnight, 10)

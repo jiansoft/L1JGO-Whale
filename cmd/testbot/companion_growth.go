@@ -96,6 +96,9 @@ func (b *companion) suitable(g gate) bool {
 	if g.toMap == cavernMap && b.level < strongFrom {
 		return false
 	}
+	if g.mapID == cavernMap && g.toMap == fortressMap && b.cavebound() {
+		return false // 西邊的洞口沿路有六十幾隻會主動打人的怪物，東邊只有十幾隻
+	}
 	if g.toMap == cavernMap && g.mapID == rally.mapID && b.squadding() && !slices.Contains(deepWilds, camps[b.camp].mapID) {
 		return false // 基地在大陸的不要進去找困在裡面的隊長，那裡沒有水，會一起倒下
 	}

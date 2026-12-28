@@ -50,15 +50,22 @@ func braves(e *itemcalc.PotionEffect, class int) bool {
 
 // boost 喝加速與勇敢類的藥水：自己練功時一直保持著，陪主人時遇到硬仗才喝。
 func (b *companion) boost(now time.Time) *packet.Writer {
-	enemy, ok := b.actors[b.target]
-	if !ok || now.Before(b.nextBoost) || b.crew.book == nil {
+	if now.Before(b.nextBoost) || b.crew.book == nil {
 		return nil
 	}
-	training := b.growing() && b.grown() // 13 級以前新手導師會免費加速
-	if seconds, hurt := b.outcome(enemy); !training && (seconds < 8 || (hurt+b.pressure(now))*seconds < float64(b.maxHP)*0.3) {
-		return nil
+	if b.trip.why == whyLeave { // 跑出大洞穴要快，還沒遇到怪就先喝，加速和勇敢一起喝
+		b.nextBoost = now.Add(2 * time.Second)
+	} else {
+		enemy, ok := b.actors[b.target]
+		if !ok {
+			return nil
+		}
+		training := b.growing() && b.grown() // 13 級以前新手導師會免費加速
+		if seconds, hurt := b.outcome(enemy); !training && (seconds < 8 || (hurt+b.pressure(now))*seconds < float64(b.maxHP)*0.3) {
+			return nil
+		}
+		b.nextBoost = now.Add(20 * time.Second)
 	}
-	b.nextBoost = now.Add(20 * time.Second)
 	best, shortest := int32(0), 0
 	for _, it := range b.bag {
 		e := tonic(it)

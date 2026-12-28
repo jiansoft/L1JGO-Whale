@@ -93,6 +93,9 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	if pkt := b.takeCare(now); pkt != nil {
 		return pkt, thinkEvery
 	}
+	if pkt, wait, ok := b.evacuate(now); ok {
+		return pkt, wait
+	}
 	if !b.storming() {
 		if pkt, wait, ok := b.shun(now); ok {
 			return pkt, wait

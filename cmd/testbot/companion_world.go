@@ -152,6 +152,8 @@ type companion struct {
 	nextWarn   time.Time
 	fleeUntil  time.Time
 	nextFlee   time.Time
+	gashes     []gash // 最近幾次掉的血
+	ran        lap    // 離開大洞穴時跑到哪裡了
 	nextVanish time.Time
 	restUntil  time.Time // 坐下休息到什麼時候，零值代表沒有在休息
 	nextRest   time.Time
@@ -423,7 +425,8 @@ func (b *companion) observe(raw []byte) {
 			b.brave = brave
 		}
 	case packet.S_OPCODE_HIT_POINT:
-		b.hp, b.maxHP = r.ReadD(), r.ReadD()
+		hp, maxHP := r.ReadD(), r.ReadD()
+		b.feel(hp, maxHP, time.Now())
 	case packet.S_OPCODE_MANA_POINT:
 		b.mp, b.maxMP = r.ReadD(), r.ReadD()
 	case packet.S_OPCODE_STATUS:

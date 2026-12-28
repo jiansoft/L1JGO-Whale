@@ -18,8 +18,11 @@ import (
 // 所以倒下過就幾天內不再去，留在大陸練；撐得住的人繼續待著。存成檔案，重新上線才不會又去倒一次。
 // ============================================================
 
-// scarFor 是在大洞穴一帶倒下以後，多久不再去。
-const scarFor = 3 * 24 * time.Hour
+const (
+	scarFor   = 3 * 24 * time.Hour // 在大洞穴一帶倒下以後，多久不再去
+	scarCrowd = 3                  // 一小時內有幾個人倒下，還沒去的人就都先不要去
+	everyone  = "*"                // 記大家都不要去時用的名字
+)
 
 // deepWilds 是大洞穴一帶的地圖：大洞穴與它的通道、歐姆地監、狄亞得要塞與地監。
 var deepWilds = []int16{cavernMap, 401, oumMap, fortressMap, 330}
@@ -57,6 +60,15 @@ func (s *scars) add(name string, now time.Time) {
 	}
 	maps.DeleteFunc(s.until, func(_ string, until time.Time) bool { return now.After(until) })
 	s.until[name] = now.Add(scarFor)
+	fresh := 0
+	for who, until := range s.until {
+		if who != everyone && until.Sub(now) > scarFor-time.Hour {
+			fresh++
+		}
+	}
+	if fresh >= scarCrowd {
+		s.until[everyone] = now.Add(scarFor)
+	}
 	if s.path == "" {
 		return
 	}
@@ -85,10 +97,11 @@ func (b *companion) scarred(now time.Time) {
 	b.nextGauge = time.Time{}
 }
 
-// offLimits 是吃過虧以後不再去的基地。
+// offLimits 是吃過虧以後不再去的基地。大家都說危險時還沒去的人不要去，已經在裡面而且撐得住的不用急著出來：出來的路也很危險。
 func (b *companion) offLimits(now time.Time) []place {
 	var bad []place
-	if b.crew.scars.has(b.charName, now) {
+	inside := slices.Contains(deepWilds, b.mapID)
+	if b.crew.scars.has(b.charName, now) || !inside && b.crew.scars.has(everyone, now) {
 		for _, k := range camps {
 			if slices.Contains(deepWilds, k.mapID) {
 				bad = append(bad, k.place)
