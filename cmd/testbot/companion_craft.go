@@ -253,7 +253,7 @@ func (b *companion) propose(a artisan, goods map[int32]int32, now time.Time) *ba
 				continue
 			}
 			boxes += n
-		} else if n = min(n, 1); n == 0 || b.owns(product) || b.sheds(bagItem{info: product}) && !b.leaves(bagItem{info: product}) {
+		} else if n = min(n, 1); n == 0 || b.owns(product) || b.sheds(bagItem{info: product}) && !b.treats(t, product, spent) {
 			continue
 		} else {
 			gear = true
@@ -292,6 +292,17 @@ func (b *companion) seekTrade(now time.Time) *bargain {
 		}
 	}
 	return nil
+}
+
+// treats 判斷要不要請工匠把自己用不到的 product 做給盟友：有人想要，付了工錢以後自己還很有錢。
+func (b *companion) treats(t *trade, product *data.ItemInfo, spent map[int32]int32) bool {
+	gold := b.count(adenaID) - spent[adenaID]
+	for _, l := range t.needs {
+		if l.item == adenaID {
+			gold -= l.count
+		}
+	}
+	return gold >= richKeep && b.bespoken(bagItem{info: product})
 }
 
 // ---------- 去換 ----------

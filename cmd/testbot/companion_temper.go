@@ -98,22 +98,24 @@ func (b *companion) scrollsShort(scrollID int32) int32 {
 	return max(int32(b.temper(scrollID).left())-b.count(scrollID), 0)
 }
 
-// temperings 是向旅人諮詢員買哪幾張卷軸要按的按鈕：先買武器的，錢留夠買水的。
+// temperings 是向旅人諮詢員買哪幾張卷軸要按的按鈕：武器的都買齊了才買防具的，錢留夠買水的。
 func (b *companion) temperings() (actions []string) {
 	purse := b.savings() - temperKeep
-	for _, scrollID := range []int32{ivoryWeaponScrollID, ivoryArmorScrollID} {
-		s := ivoryScrolls[scrollID]
-		if purse < s.price {
-			continue
+	if purse < ivoryScrolls[ivoryArmorScrollID].price { // 最便宜的也買不起
+		return nil
+	}
+	scrollID := int32(ivoryWeaponScrollID)
+	n := b.scrollsShort(scrollID)
+	if n == 0 {
+		scrollID = ivoryArmorScrollID
+		if n = b.scrollsShort(scrollID); n > 0 && b.waitsFor(b.temper(scrollID).each, ivoryScrolls[scrollID].price) {
+			return nil
 		}
-		n := b.scrollsShort(scrollID)
-		if n == 0 || scrollID == ivoryArmorScrollID && b.waitsFor(b.temper(scrollID).each, s.price) {
-			continue
-		}
-		for ; n > 0 && purse >= s.price && len(actions) < temperMost; n-- {
-			actions = append(actions, s.action)
-			purse -= s.price
-		}
+	}
+	s := ivoryScrolls[scrollID]
+	for ; n > 0 && purse >= s.price && len(actions) < temperMost; n-- {
+		actions = append(actions, s.action)
+		purse -= s.price
 	}
 	return actions
 }

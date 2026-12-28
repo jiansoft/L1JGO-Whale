@@ -42,7 +42,7 @@ type parcel struct {
 
 // pooled 判斷這一疊是不是要放進血盟倉庫：做東西用得到、可以給別人，自己平常又不會用到的材料，或是有盟友要的裝備。
 func (b *companion) pooled(it bagItem) bool {
-	return it.info != nil && b.crew.book.stuff[it.info.ItemID] && !it.gift && !b.reagent(it.info.ItemID) || b.leaves(it)
+	return it.info != nil && b.crew.book.stuff[it.info.ItemID] && !it.gift && !b.reagent(it.info.ItemID) || b.bespoken(it)
 }
 
 // carrying 是身上一共有幾個 goods 裡的東西，穿著的不算。
@@ -78,7 +78,7 @@ func (b *companion) stash(now time.Time) (pkt *packet.Writer, wait time.Duration
 			b.crew.war.raging.Load() || !b.crew.book.vaultNear(place{b.mapID, b.at}, townNear) {
 			return nil, 0, false
 		}
-		if (now.Before(b.nextStash) || b.pile() < stashLeast) && !slices.ContainsFunc(b.bag, b.leaves) { // 盟友要的不用等
+		if (now.Before(b.nextStash) || b.pile() < stashLeast) && !slices.ContainsFunc(b.bag, b.bespoken) { // 盟友要的不用等
 			return nil, 0, false
 		}
 		b.parcel = &parcel{}
@@ -106,7 +106,7 @@ func (b *companion) consign(npc int32, kinds int, goods, ids map[int32]int32) *p
 	} else {
 		p.put, p.gifts = nil, nil
 		order := func(x, y bagItem) int { // 先放盟友要的，再放最多的
-			return cmp.Or(compareBool(b.leaves(y), b.leaves(x)), cmp.Compare(y.count, x.count))
+			return cmp.Or(compareBool(b.bespoken(y), b.bespoken(x)), cmp.Compare(y.count, x.count))
 		}
 		for _, it := range slices.SortedFunc(slices.Values(b.bag), order) {
 			if len(list) == stashKinds {
@@ -115,8 +115,8 @@ func (b *companion) consign(npc int32, kinds int, goods, ids map[int32]int32) *p
 			if !b.pooled(it) || goods[it.info.ItemID] == 0 && kinds >= poolKinds {
 				continue
 			}
-			if b.leaves(it) {
-				if goods[it.info.ItemID] > 0 { // 別人剛放了一件一樣的
+			if people := b.askers(it); people > 0 {
+				if goods[it.info.ItemID] >= people { // 別人剛放了一樣的
 					continue
 				}
 				p.gifts = append(p.gifts, it.info.Name)

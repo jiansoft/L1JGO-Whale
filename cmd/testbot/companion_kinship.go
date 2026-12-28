@@ -71,14 +71,23 @@ func (b *companion) spares() []int32 {
 	return ids
 }
 
-// bespoken 判斷這一件自己用不到的東西是不是有盟友想要，要留著給他；背太重時就不留了。
-func (b *companion) bespoken(it bagItem) bool {
+// askers 是有幾個盟友想要這一件自己用不到的東西；背太重時就不留了。
+func (b *companion) askers(it bagItem) (people int32) {
 	if b.crew.book == nil || !b.squadding() || b.load >= loadNoRegen-loadSlack || it.info == nil || !it.info.Tradeable || !b.sheds(it) {
-		return false
+		return 0
 	}
-	return slices.ContainsFunc(b.crew.clansmen(b.clan), func(p *poster) bool {
-		return p.name != b.charName && slices.Contains(p.asks, it.info.ItemID)
-	})
+	for _, p := range b.crew.clansmen(b.clan) {
+		if p.name != b.charName && slices.Contains(p.asks, it.info.ItemID) {
+			people++
+		}
+	}
+	return people
+}
+
+// bespoken 判斷這一件是不是要留給盟友，回村裡時放進血盟倉庫；裡面已經夠了就不用。
+func (b *companion) bespoken(it bagItem) bool {
+	people := b.askers(it)
+	return people > 0 && people > b.crew.fund.stocked(b.clan, it.info.ItemID)
 }
 
 // offering 判斷是不是還在等盟友說要不要這一件；剛撿到的先留一下，再決定要不要丟。
@@ -165,11 +174,6 @@ func (w wishes) ranked() []int32 {
 	return ids
 }
 
-// leaves 判斷這一件是不是要放進血盟倉庫留給盟友；裡面已經有一件時先不放。
-func (b *companion) leaves(it bagItem) bool {
-	return b.bespoken(it) && b.crew.fund.stocked(b.clan, it.info.ItemID) == 0
-}
-
 // claim 在村裡時去血盟倉庫領盟友留下、自己用得到的東西；ok 是 false 代表不用。
 func (b *companion) claim(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
 	if b.pact != nil || b.parcel != nil && len(b.parcel.take) == 0 {
@@ -248,6 +252,9 @@ func (b *companion) lacks() int32 {
 		cost = temperKeep + int64(min(n, temperMost))*ivoryScrolls[ivoryWeaponScrollID].price
 	} else if b.desire.item != 0 && !enchants(b.desire.item) {
 		cost = withTax(b.desire.price)
+	}
+	if cost == 0 {
+		return 0
 	}
 	return int32(max(cost-b.savings(), 0))
 }
