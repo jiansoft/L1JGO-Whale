@@ -15971,7 +15971,7 @@ armors:
     min_level: 0
     max_level: 0
   - item_id: 20461
-    name: 魔尊的耳环
+    name: 魔尊的耳環
     type: earring
     material: bone
     weight: 1000
@@ -16008,7 +16008,7 @@ armors:
     min_level: 0
     max_level: 0
   - item_id: 20462
-    name: 魔尊的项链
+    name: 魔尊的項鍊
     type: amulet
     material: gemstone
     weight: 1000
@@ -16082,7 +16082,7 @@ armors:
     min_level: 0
     max_level: 0
   - item_id: 20464
-    name: 魔尊的腰带
+    name: 魔尊的腰帶
     type: belt
     material: leather
     weight: 1000

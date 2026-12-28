@@ -201,3 +201,40 @@ func TestBareHandedRecovers(t *testing.T) {
 		t.Errorf("有武器時應該等 %v，卻是 %v", shunFor, left)
 	}
 }
+
+// 直接給的手套和一般的同名、同圖示，認成一般的那一種；+10 的一樣要丟，自己強化的留著。
+func TestEliteDiscardsLookalikeGloves(t *testing.T) {
+	b := growingCompanion(t, classWizard, 60)
+	b.mentor = true
+	items := b.crew.book.items
+	for _, id := range []int32{220170, 220185} {
+		given := items.Get(id)
+		seen := b.crew.book.identify("+10 "+given.Name+" ($117)", uint16(given.InvGfx), 1)
+		if seen == nil {
+			t.Fatalf("認不出%s", given.Name)
+		}
+		if !b.banned(bagItem{info: seen, enchant: 10, equipped: true}) {
+			t.Errorf("直接給的 +10 %s要丟掉", given.Name)
+		}
+		if b.banned(bagItem{info: items.Get(id - 200000), enchant: 6}) {
+			t.Errorf("自己強化的 +6 %s不用丟", given.Name)
+		}
+	}
+}
+
+// 直接給的裝備，照客戶端收到的名稱都要認得出來，不然會一直穿著。
+func TestRecognizesEveryGivenArmor(t *testing.T) {
+	b := growingCompanion(t, classElf, 60)
+	for id := range givenArmor {
+		info := b.crew.book.items.Get(id)
+		if info == nil {
+			t.Errorf("沒有編號 %d 的道具", id)
+			continue
+		}
+		w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
+		w.WriteS(info.Name)
+		if got := packet.NewReader(w.RawBytes()).ReadS(); got != info.Name || b.crew.book.identify(got, uint16(info.InvGfx), byte(info.Bless)) == nil {
+			t.Errorf("%d 的名稱 %s 送到客戶端變成 %s", id, info.Name, got)
+		}
+	}
+}

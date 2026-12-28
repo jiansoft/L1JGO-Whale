@@ -30,7 +30,7 @@ func TestArmorAlignsWithJava(t *testing.T) {
 		{20117, "巴風特盔甲", 4, 0, true},
 		{20031, "火焰之影頭盔", 0, 0, false},
 		{21103, "龍鱗臂甲", 0, 0, true},
-		{20461, "魔尊的耳环", -1, 0, true}, // 同編號在 l1j-tw 是木製的夾克，不照抄
+		{20461, "魔尊的耳環", -1, 0, true}, // 同編號在 l1j-tw 是木製的夾克，不照抄
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

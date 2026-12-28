@@ -18,7 +18,7 @@ import (
 const (
 	doomBladeID  = 60
 	renounceNext = 3 * time.Second // 換武器或丟掉之後，隔多久再看有沒有成功
-	grantGrade   = 10              // 直接給兩個騎士團的武器都是 +10
+	grantGrade   = 10              // 直接給兩個騎士團的武器與手套都是 +10
 )
 
 // forbidden 判斷是不是不准拿的武器。
@@ -38,7 +38,8 @@ func (b *companion) banned(it bagItem) bool {
 	if forbidden(it.info) || !b.elite() || it.gift || it.info == nil {
 		return forbidden(it.info)
 	}
-	return givenArmor[it.info.ItemID] || it.info.Category == data.CategoryWeapon && it.enchant >= grantGrade
+	// 賽尼斯手套與反王手套各有兩種，名稱和圖示都一樣，分不出是哪一種，所以防具也看強化值
+	return givenArmor[it.info.ItemID] || it.info.Category != data.CategoryEtcItem && it.enchant >= grantGrade
 }
 
 // strip 是脫下來的先後，大的先：先換武器，再由外往內脫斗篷、盔甲、內衣，不然脫不下來。
