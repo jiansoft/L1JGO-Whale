@@ -80,3 +80,22 @@ func TestNpcAttacksOnPlayers(t *testing.T) {
 		t.Fatalf("守衛擊殺：死亡=%v PK=%d 通緝=%v", p.Dead, p.PKCount, p.LastPK)
 	}
 }
+
+// 近身或射箭把玩家打倒之後，怪物都要放掉這個目標。
+func TestNpcLetsGoOfTheFallen(t *testing.T) {
+	w := newFullWorld(t)
+	for i, strike := range []func(*world.NpcInfo, *world.PlayerInfo){w.npcAI.npcMeleeAttack, w.npcAI.npcRangedAttack} {
+		p := w.player(t, int32(i+1), string(rune('甲'+i)))
+		w.inField(t, p)
+		n := w.npc(t, 45005, p.X+1, p.Y)
+		n.Impl, n.AtkDmg, n.Level, n.STR, n.AggroTarget = "L1Monster", 200, 60, 30, p.SessionID
+		p.HP = 1
+		for tries := 0; !p.Dead && tries < 500; tries++ { // 有時候打不中
+			strike(n, p)
+			w.drain()
+		}
+		if !p.Dead || p.HP != 0 || n.AggroTarget != 0 {
+			t.Errorf("第 %d 種攻擊：倒下 %v、血 %d、還盯著 %d", i+1, p.Dead, p.HP, n.AggroTarget)
+		}
+	}
+}

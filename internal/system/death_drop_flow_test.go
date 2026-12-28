@@ -69,6 +69,17 @@ func TestPKDropKeepsItemState(t *testing.T) {
 	if total(victim, world.AdenaItemID) != 100 {
 		t.Fatal("金幣不掉落")
 	}
+
+	victim.Inv = world.NewInventory()
+	const bound = 20031 // 火焰之影頭盔
+	if w.deps.Items.Get(bound).Tradeable {
+		t.Fatal("要挑不能交易的道具")
+	}
+	give(t, w.deps, victim, bound, 1)
+	death.dropOneItem(victim, reasonPKDrop)
+	if total(victim, bound) != 1 {
+		t.Fatal("不能交易的道具不掉落")
+	}
 }
 
 // TestSharedKillExpDoesNotOverflow 經驗值乘上傷害量超過 int32 時仍要照比例分配。
