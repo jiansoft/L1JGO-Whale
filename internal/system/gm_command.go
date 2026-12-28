@@ -196,9 +196,6 @@ func (s *GMCommandSystem) BreakWeapon(player *world.PlayerInfo, amount int8) (st
 // GiveGold 給予金幣。
 func (s *GMCommandSystem) GiveGold(sess *net.Session, player *world.PlayerInfo, amount int32) {
 	adenaInfo := s.deps.Items.Get(world.AdenaItemID)
-	if adenaInfo == nil {
-		return
-	}
 	if s.deps.ItemCreate != nil {
 		s.deps.ItemCreate.GiveItem(sess, player, world.AdenaItemID, amount)
 		return

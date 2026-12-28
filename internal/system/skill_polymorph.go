@@ -43,9 +43,6 @@ func (s *SkillSystem) executeShapeChangePlayer(sess *net.Session, caster, target
 		handler.SendServerMessage(target.Session, 966)
 		return
 	}
-	if s.deps.Polymorph == nil {
-		return
-	}
 	handler.SendServerMessageArgs(target.Session, 241, caster.Name)
 	s.deps.Polymorph.DoPoly(target, randomShapeChangePolyID(), shapeChangeDuration(skill), data.PolyCauseMagic)
 }

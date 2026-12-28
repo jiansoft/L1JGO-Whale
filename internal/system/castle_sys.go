@@ -414,9 +414,6 @@ func (s *CastleSystem) distributeWarGifts(castleID int32, ci *handler.CastleInfo
 	if entry == nil || len(entry.Items) == 0 {
 		return
 	}
-	if s.deps.ItemCreate == nil {
-		return
-	}
 
 	// 遍歷守城公會在線成員
 	s.deps.World.AllPlayers(func(p *world.PlayerInfo) {

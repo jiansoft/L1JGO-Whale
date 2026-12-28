@@ -154,9 +154,6 @@ func (s *CompanionAISystem) tickPets() {
 	// Remove orphaned pets (master offline) — save to DB
 	for _, id := range toRemove {
 		pet := ws.RemovePet(id)
-		if pet == nil {
-			continue
-		}
 		// Save to DB before removing
 		s.savePetToDB(pet)
 		nearby := companionViewersAt(ws, pet.X, pet.Y, pet.MapID, pet.ShowID)

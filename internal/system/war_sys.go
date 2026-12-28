@@ -412,9 +412,6 @@ func (s *WarSystem) GetActiveWars() []*handler.ActiveWar {
 
 // CheckCastleWar 登入時通知攻城戰狀態（Java: ServerWarExecutor.checkCastleWar）。
 func (s *WarSystem) CheckCastleWar(sess *net.Session) {
-	if s.deps.Castle == nil {
-		return
-	}
 	for i := int32(1); i <= 8; i++ {
 		if s.deps.Castle.IsWarNow(i) {
 			// MSG_WAR_GOING = 2（Java: S_PacketBoxWar(MSG_WAR_GOING, castleId)）

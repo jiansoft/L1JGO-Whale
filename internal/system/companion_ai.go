@@ -304,9 +304,6 @@ func (s *CompanionAISystem) tickDolls() {
 	// Remove expired dolls (bonuses must be removed by the calling handler)
 	for _, id := range toRemove {
 		doll := ws.RemoveDoll(id)
-		if doll == nil {
-			continue
-		}
 		// Revert bonuses on the master
 		master := ws.GetByCharID(doll.OwnerCharID)
 		if master != nil {
@@ -434,9 +431,6 @@ func (s *CompanionAISystem) tickFollowers() {
 
 	remove := func(id int32, respawnTicks int) {
 		f := ws.RemoveFollower(id)
-		if f == nil {
-			return
-		}
 		nearby := companionViewersAt(ws, f.X, f.Y, f.MapID, f.ShowID)
 		for _, viewer := range nearby {
 			sendCompanionRemove(viewer.Session, f.ID)
@@ -502,9 +496,6 @@ func (s *CompanionAISystem) companionMoveToward(objID int32, curX, curY int32, m
 
 	maps := s.deps.MapData
 	ws := s.world
-	if maps == nil {
-		return
-	}
 
 	for _, c := range candidates {
 		if c.x == curX && c.y == curY {

@@ -44,10 +44,7 @@ func (s *NpcServiceSystem) execHeal(sess *net.Session, player *world.PlayerInfo,
 		healRange := h.HealMax - h.HealMin + 1
 		healAmt := int32(rand.Intn(healRange) + h.HealMin)
 		if player.HP < player.MaxHP {
-			player.HP += healAmt
-			if player.HP > player.MaxHP {
-				player.HP = player.MaxHP
-			}
+			player.HP = min(player.HP+healAmt, player.MaxHP)
 		}
 		player.Dirty = true
 		handler.SendHpUpdate(sess, player)
@@ -136,13 +133,8 @@ func (s *NpcServiceSystem) NpcPoly(sess *net.Session, player *world.PlayerInfo, 
 func (s *NpcServiceSystem) NpcTeleportWithCost(sess *net.Session, player *world.PlayerInfo, dest *data.TeleportDest, objID int32) {
 	// 扣費
 	if dest.Price > 0 {
-		currentGold := player.Inv.GetAdena()
-		if currentGold < dest.Price {
-			handler.SendServerMessage(sess, 189) // "金幣不足"
-			return
-		}
 		if !s.consumeAdena(sess, player, dest.Price) {
-			handler.SendServerMessage(sess, 189)
+			handler.SendServerMessage(sess, 189) // "金幣不足"
 			return
 		}
 	}
@@ -180,7 +172,11 @@ func (s *NpcServiceSystem) NpcUpgrade(sess *net.Session, player *world.PlayerInf
 
 	// 3. 計算加成材料機率
 	bonusChance := 0
-	plusItems := make([]*world.InvItem, 0)
+	type plus struct {
+		item  *world.InvItem
+		count int32
+	}
+	var plusItems []plus
 	for i, plusID := range upg.PlusItemIDs {
 		if i >= len(upg.PlusCounts) || i >= len(upg.PlusAddChance) {
 			break
@@ -188,7 +184,7 @@ func (s *NpcServiceSystem) NpcUpgrade(sess *net.Session, player *world.PlayerInf
 		pi := findUnequippedByID(player.Inv, plusID)
 		if pi != nil && pi.Count >= upg.PlusCounts[i] {
 			bonusChance += upg.PlusAddChance[i]
-			plusItems = append(plusItems, pi)
+			plusItems = append(plusItems, plus{pi, upg.PlusCounts[i]})
 		}
 	}
 
@@ -197,41 +193,19 @@ func (s *NpcServiceSystem) NpcUpgrade(sess *net.Session, player *world.PlayerInf
 	}
 
 	// 4. 消耗主物品
-	removed := player.Inv.RemoveItem(mainItem.ObjectID, upg.MainItemCount)
-	if removed {
-		handler.SendRemoveInventoryItem(sess, mainItem.ObjectID)
-	} else {
-		handler.SendItemCountUpdate(sess, mainItem)
-	}
+	consumeStack(sess, player, mainItem, upg.MainItemCount)
 
 	// 5. 消耗需求材料
 	for i, needID := range upg.NeedItemIDs {
 		if i >= len(upg.NeedCounts) {
 			break
 		}
-		needItem := findUnequippedByID(player.Inv, needID)
-		if needItem == nil {
-			continue
-		}
-		r := player.Inv.RemoveItem(needItem.ObjectID, upg.NeedCounts[i])
-		if r {
-			handler.SendRemoveInventoryItem(sess, needItem.ObjectID)
-		} else {
-			handler.SendItemCountUpdate(sess, needItem)
-		}
+		consumeStack(sess, player, findUnequippedByID(player.Inv, needID), upg.NeedCounts[i])
 	}
 
 	// 6. 消耗加成材料
-	for i, pi := range plusItems {
-		if i >= len(upg.PlusCounts) {
-			break
-		}
-		r := player.Inv.RemoveItem(pi.ObjectID, upg.PlusCounts[i])
-		if r {
-			handler.SendRemoveInventoryItem(sess, pi.ObjectID)
-		} else {
-			handler.SendItemCountUpdate(sess, pi)
-		}
+	for _, pi := range plusItems {
+		consumeStack(sess, player, pi.item, pi.count)
 	}
 
 	player.Dirty = true
@@ -345,10 +319,6 @@ func (s *NpcServiceSystem) ConsumeItem(sess *net.Session, player *world.PlayerIn
 // plusItemObjID 為客戶端拖入 plus 槽的火神之淚（80030）/ 火神之槌（80027）objID；
 // plusItemCount 為拖入數量，全部消耗並按 plus_*_bonus × count 累加到成功率。
 func (s *NpcServiceSystem) FireSmithCraft(sess *net.Session, player *world.PlayerInfo, recipe *data.FireSmithRecipe, plusItemObjID int32, plusItemCount int32) {
-	if recipe == nil || player == nil || player.Inv == nil {
-		return
-	}
-
 	// 材料數量檢查
 	crystal := player.Inv.FindByItemID(data.FireSmithCrystalItemID)
 	if recipe.CrystalCount > 0 {
@@ -481,12 +451,7 @@ func (s *NpcServiceSystem) Refine(sess *net.Session, player *world.PlayerInfo, i
 		return false
 	}
 	for _, in := range inputs {
-		item := player.Inv.FindByObjectID(in.ObjectID)
-		if player.Inv.RemoveItem(in.ObjectID, in.Count) {
-			handler.SendRemoveInventoryItem(sess, in.ObjectID)
-		} else {
-			handler.SendItemCountUpdate(sess, item)
-		}
+		consumeStack(sess, player, player.Inv.FindByObjectID(in.ObjectID), in.Count)
 	}
 	s.giveNpcServiceItem(sess, player, crystalItemID, crystalCount)
 	handler.SendWeightUpdate(sess, player)

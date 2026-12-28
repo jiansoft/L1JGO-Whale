@@ -77,12 +77,9 @@ func (s *TrapSystem) TriggerTraps(sess *net.Session, player *world.PlayerInfo, t
 // DetectTraps 解除畫面內、距離 reach 格以內的陷阱。
 // Java: WorldTrap.onDetection() → L1Trap.onDetection() → disableTrap()。
 func (s *TrapSystem) DetectTraps(sess *net.Session, player *world.PlayerInfo, reach int32) {
-	if s == nil || s.deps == nil || s.deps.TrapMgr == nil || player == nil {
-		return
-	}
 	traps := s.deps.TrapMgr.GetTrapsInScreen(player.X, player.Y, player.MapID)
 	for _, trap := range traps {
-		if trap == nil || !trap.Alive || chebyshevDist(player.X, player.Y, trap.X, trap.Y) > reach {
+		if chebyshevDist(player.X, player.Y, trap.X, trap.Y) > reach {
 			continue
 		}
 		if trap.Template != nil && trap.Template.Detectionable && trap.Template.GfxID > 0 {
@@ -165,9 +162,6 @@ func (s *TrapSystem) trapHeal(sess *net.Session, player *world.PlayerInfo, trap 
 // trapMonster 處理 type 3 召喚怪物陷阱。
 // Java: L1Trap.onType3 以觸發玩家 randomLocation(5,false) 召怪，再 setLink(trodFrom)。
 func (s *TrapSystem) trapMonster(player *world.PlayerInfo, trap *world.TrapInstance) {
-	if s.deps == nil || s.deps.World == nil || s.deps.Npcs == nil || player == nil || trap == nil || trap.Template == nil {
-		return
-	}
 	tpl := trap.Template
 	if tpl.MonsterNpcID <= 0 {
 		return
@@ -202,22 +196,15 @@ func (s *TrapSystem) trapMonster(player *world.PlayerInfo, trap *world.TrapInsta
 }
 
 func (s *TrapSystem) trapMonsterLocation(player *world.PlayerInfo) (int32, int32) {
-	if player == nil {
-		return 0, 0
-	}
-	if s.deps == nil || s.deps.World == nil || s.deps.MapData == nil {
+	if s.deps.MapData == nil {
 		return player.X, player.Y
 	}
 	for try := 0; try < 40; try++ {
 		x := player.X + int32(rand.Intn(11)) - 5
 		y := player.Y + int32(rand.Intn(11)) - 5
-		if !s.deps.MapData.IsPassablePoint(player.MapID, x, y) {
-			continue
+		if s.deps.MapData.IsPassablePoint(player.MapID, x, y) && !s.deps.World.IsOccupied(x, y, player.MapID, 0) {
+			return x, y
 		}
-		if s.deps.World.IsOccupied(x, y, player.MapID, 0) {
-			continue
-		}
-		return x, y
 	}
 	return player.X, player.Y
 }
@@ -229,11 +216,9 @@ func (s *TrapSystem) trapPoison(_ *net.Session, player *world.PlayerInfo, trap *
 	s.sendTrapEffectIfAny(player.Session, player, trap)
 	switch tpl.PoisonType {
 	case 1: // 傷害毒
-		amount := int16(tpl.PoisonDamage)
-		if amount <= 0 {
-			return
+		if amount := int16(tpl.PoisonDamage); amount > 0 {
+			applyDamagePoisonToPlayerWithInterval(player, player.SessionID, amount, tpl.PoisonTime, s.deps)
 		}
-		applyDamagePoisonToPlayerWithInterval(player, player.SessionID, amount, tpl.PoisonTime, s.deps)
 	case 2: // 沉默中毒
 		if canApplyPoisonToPlayer(player) {
 			applySilencePoisonToPlayer(player, s.deps)

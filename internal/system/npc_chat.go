@@ -79,9 +79,6 @@ func StopNpcChat(npc *world.NpcInfo) {
 }
 
 func (s *NpcChatSystem) Update(_ time.Duration) {
-	if s.deps.NpcChats == nil {
-		return
-	}
 	talks := func(npc *world.NpcInfo) bool { return npc.ChatActive || !npc.Dead && !npc.ChatAppearStarted }
 	for _, npc := range s.busy.pick(s.world.NpcList(), talks) {
 		// 自動啟動出現聊天 — 活著且尚未啟動聊天計時器的 NPC

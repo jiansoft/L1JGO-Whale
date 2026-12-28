@@ -107,11 +107,6 @@ func (s *ItemUseSystem) useCreateMonsterWand(sess *net.Session, player *world.Pl
 	// 隨機選擇怪物
 	npcID := wandMonsterIDs[rand.Intn(len(wandMonsterIDs))]
 	tmpl := s.deps.Npcs.Get(npcID)
-	if tmpl == nil {
-		s.deps.Log.Warn("創造怪物魔杖：未知 NPC", zap.Int32("npc_id", npcID))
-		handler.SendServerMessage(sess, 79)
-		return
-	}
 
 	// 在玩家位置附近生成怪物
 	spawnX := player.X + int32(rand.Intn(3)) - 1
@@ -311,9 +306,6 @@ func (s *ItemUseSystem) polyPlayerByWand(sess *net.Session, player, target *worl
 		handler.SendShowPolyList(target.Session, target.CharID)
 		return
 	}
-	if s.deps.Polymorph == nil {
-		return
-	}
 	if !self {
 		handler.SendServerMessageArgs(target.Session, 241, player.Name) // %0 把你變身。
 	}
@@ -327,8 +319,5 @@ func wandPolyHits(player *world.PlayerInfo, level int16, mr int) bool {
 
 // wandPolySeconds 是變身多久，和變形術一樣。
 func (s *ItemUseSystem) wandPolySeconds() int {
-	if s.deps.Skills == nil {
-		return shapeChangeDuration(nil)
-	}
 	return shapeChangeDuration(s.deps.Skills.Get(handler.SkillShapeChange))
 }

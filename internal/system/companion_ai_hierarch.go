@@ -74,9 +74,6 @@ func (s *CompanionAISystem) tickHierarchs() {
 	// 移除過期/失效的祭司
 	for _, id := range toRemove {
 		h := ws.RemoveHierarch(id)
-		if h == nil {
-			continue
-		}
 		master := ws.GetByCharID(h.OwnerCharID)
 		if master != nil {
 			sendCompanionSoundEffect(master.Session, h.ID, 5936) // 解散音效

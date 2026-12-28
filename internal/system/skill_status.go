@@ -272,9 +272,6 @@ func (s *SkillSystem) shockStunLineOfSightBlocked(player *world.PlayerInfo, x, y
 }
 
 func (s *SkillSystem) shockStunInvalidTargetBeforeConsume(player *world.PlayerInfo, skill *data.SkillInfo, targetID int32) bool {
-	if s == nil || s.deps == nil || s.deps.World == nil || player == nil || skill == nil {
-		return false
-	}
 	if targetID == 0 || targetID == player.CharID {
 		return false
 	}

@@ -10,9 +10,6 @@ func applyDollRandomDamageAddLikeJava(player *world.PlayerInfo, damage int32, ro
 	if player == nil || damage <= 0 || player.DollDmgAdd <= 0 || player.DollDmgAddChance <= 0 {
 		return damage
 	}
-	if roll < 0 {
-		roll = 0
-	}
 	if roll+1 > player.DollDmgAddChance {
 		return damage
 	}
@@ -26,9 +23,6 @@ func applyDollRandomDamageReduction(player *world.PlayerInfo, damage int32) int3
 func applyDollRandomDamageReductionLikeJava(player *world.PlayerInfo, damage int32, roll int) int32 {
 	if player == nil || damage <= 0 || player.DollDmgReduceRandom <= 0 || player.DollDmgReduceRandomChance <= 0 {
 		return damage
-	}
-	if roll < 0 {
-		roll = 0
 	}
 	if roll+1 > player.DollDmgReduceRandomChance {
 		return damage

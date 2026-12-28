@@ -76,9 +76,6 @@ func calcPlayerBaseIntLikeJava(player *world.PlayerInfo) int {
 	}
 	base := int(player.Intel) - player.EquipBonuses.AddInt
 	for _, buff := range player.ActiveBuffs {
-		if buff == nil {
-			continue
-		}
 		base -= int(buff.DeltaIntel)
 	}
 	if base < 0 {
@@ -251,9 +248,6 @@ func (s *SkillSystem) RemoveBuffAndRevert(target *world.PlayerInfo, skillID int3
 
 func (s *SkillSystem) sendYiweiPostCastStatusRefresh(targets ...*world.PlayerInfo) {
 	for _, target := range targets {
-		if target == nil || target.Session == nil {
-			continue
-		}
 		handler.SendMagicStatus(target.Session, byte(calcPlayerSPLikeJava(target)), uint16(target.MR))
 		handler.SendPlayerStatus(target.Session, target)
 		handler.SendUpdateER(target.Session, int16(playerER(target)))

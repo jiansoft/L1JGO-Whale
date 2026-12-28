@@ -9,9 +9,6 @@ import (
 
 // wearsTimed 判斷身上有沒有時限裝備，只讀不改。
 func wearsTimed(p *world.PlayerInfo, deps *handler.Deps) bool {
-	if deps.Items == nil {
-		return false
-	}
 	for slot := world.EquipSlot(1); slot < world.SlotMax; slot++ {
 		if item := p.Equip.Get(slot); item != nil {
 			if info := deps.Items.Get(item.ItemID); info != nil && info.MaxUseTime > 0 {

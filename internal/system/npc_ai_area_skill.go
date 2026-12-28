@@ -75,9 +75,6 @@ func (s *NpcAISystem) executeNpcAreaWeaponBreakLikeJava(npc *world.NpcInfo, actI
 	}
 	nearby := s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 	for _, p := range nearby {
-		if p == nil || p.Session == nil {
-			continue
-		}
 		weapon := p.Equip.Weapon()
 		if weapon == nil {
 			continue
@@ -102,9 +99,6 @@ func (s *NpcAISystem) executeNpcAreaWeaponBreakLikeJava(npc *world.NpcInfo, actI
 }
 
 func (s *NpcAISystem) broadcastNpcAreaTargetSkillEffectLikeJava(target *world.PlayerInfo, gfxID int32) {
-	if s == nil || s.world == nil || target == nil {
-		return
-	}
 	viewers := s.world.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
 	handler.BroadcastToPlayers(viewers, handler.BuildSkillEffect(target.CharID, gfxID))
 }
@@ -334,9 +328,6 @@ func (s *NpcAISystem) executeNpcAreaCurseParalyzeLikeJava(npc *world.NpcInfo, ac
 }
 
 func (s *NpcAISystem) broadcastNpcAreaTargetPoisonLikeJava(target *world.PlayerInfo, poisonType byte) {
-	if s == nil || s.world == nil || target == nil {
-		return
-	}
 	viewers := s.world.GetNearbyPlayersInShow(target.X, target.Y, target.MapID, 0, target.ShowID)
 	handler.BroadcastToPlayers(viewers, handler.BuildPoison(target.CharID, poisonType))
 }

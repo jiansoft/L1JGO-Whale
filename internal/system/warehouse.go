@@ -324,9 +324,6 @@ func warehouseCacheFromPersistItem(it persist.WarehouseItem, itemInfo *data.Item
 }
 
 func copyWarehouseCacheState(dst *world.InvItem, wc *world.WarehouseCache) {
-	if dst == nil || wc == nil {
-		return
-	}
 	dst.EnchantLvl = int8(wc.EnchantLvl)
 	dst.Bless = byte(wc.Bless)
 	dst.Identified = wc.Identified
@@ -390,10 +387,7 @@ nextOrder:
 			continue
 		}
 
-		qty := o.qty
-		if qty > invItem.Count {
-			qty = invItem.Count
-		}
+		qty := min(o.qty, invItem.Count)
 
 		itemInfo := s.deps.Items.Get(invItem.ItemID)
 		// 不可交易的道具只能放角色專屬倉庫，其他倉庫都能轉給別的角色；血盟倉庫也不收封印的（l1j-tw C_Result）
@@ -520,10 +514,6 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		orders = append(orders, withdrawOrder{objectID: objID, qty: qty})
 	}
 
-	if len(orders) == 0 {
-		return
-	}
-
 	// 每領一種道具收一次手續費（l1j-tw C_Result），和道具在同一個交易內寫入，失敗就還原。
 	const mithrilItemID = 40494
 	feeItemID, fee := int32(world.AdenaItemID), int32(s.deps.Config.Gameplay.WarehousePersonalFee)
@@ -548,10 +538,7 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 			continue
 		}
 
-		qty := o.qty
-		if qty > wc.Count {
-			qty = wc.Count
-		}
+		qty := min(o.qty, wc.Count)
 
 		if !player.Inv.HasRoom(wc.ItemID, wc.Stackable) {
 			handler.SendServerMessage(sess, 263)

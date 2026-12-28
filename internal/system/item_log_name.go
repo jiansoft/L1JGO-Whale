@@ -7,9 +7,6 @@ import (
 )
 
 func syncEquippedFlagFromSlots(player *world.PlayerInfo, item *world.InvItem) {
-	if player == nil || item == nil {
-		return
-	}
 	for slot := world.EquipSlot(1); slot < world.SlotMax; slot++ {
 		if player.Equip.Get(slot) == item {
 			item.Equipped = true
@@ -19,9 +16,6 @@ func syncEquippedFlagFromSlots(player *world.PlayerInfo, item *world.InvItem) {
 }
 
 func itemLogName(item *world.InvItem) string {
-	if item == nil {
-		return ""
-	}
 	name := item.Name
 	if item.EnchantLvl > 0 {
 		name = fmt.Sprintf("+%d %s", item.EnchantLvl, name)

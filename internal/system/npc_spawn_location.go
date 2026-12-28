@@ -86,9 +86,6 @@ func FindNpcSpawnPoint(rule NpcSpawnRule, ws *world.State, maps npcSpawnMap, exc
 
 // NpcSpawnRuleFromNpc 以 NPC 保存的原始 spawnlist 規則建立重生選點規則。
 func NpcSpawnRuleFromNpc(npc *world.NpcInfo) NpcSpawnRule {
-	if npc == nil {
-		return NpcSpawnRule{}
-	}
 	x, y := npc.SpawnBaseX, npc.SpawnBaseY
 	if x == 0 && y == 0 {
 		x, y = npc.SpawnX, npc.SpawnY

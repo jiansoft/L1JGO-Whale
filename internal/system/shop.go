@@ -242,9 +242,6 @@ func (s *ShopSystem) SellToNpc(sess *net.Session, r *packet.Reader, count int, p
 		}
 		orders = append(orders, sellOrder{objectID: objID, qty: qty})
 	}
-	if s.deps.ItemCreate == nil {
-		return
-	}
 
 	var totalEarned int64
 

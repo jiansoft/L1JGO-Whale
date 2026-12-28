@@ -8,9 +8,6 @@ import (
 )
 
 func (s *NpcAISystem) executeNpcKirtasBarrierLikeJava(npc *world.NpcInfo, skillID int32, nearby []*world.PlayerInfo) bool {
-	if npc == nil {
-		return false
-	}
 	actionStatus := byte(0)
 	switch skillID {
 	case mobSkillKirtasBarrier1:

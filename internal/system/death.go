@@ -287,16 +287,10 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 
 // ClearPlayerTomb implements handler.DeathManager — 清除死亡時生成的墓碑。
 func (s *DeathSystem) ClearPlayerTomb(player *world.PlayerInfo) {
-	if s == nil || s.deps == nil {
-		return
-	}
 	clearPlayerTomb(s.deps.World, player)
 }
 
 func (s *DeathSystem) spawnPlayerTomb(player *world.PlayerInfo) {
-	if s == nil || s.deps == nil || s.deps.World == nil || player == nil {
-		return
-	}
 	if player.TombEffectID != 0 {
 		clearPlayerTomb(s.deps.World, player)
 	}

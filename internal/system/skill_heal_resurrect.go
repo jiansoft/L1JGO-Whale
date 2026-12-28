@@ -197,9 +197,6 @@ func (s *SkillSystem) resurrectNpcWithHP(npc *world.NpcInfo, hp int32) bool {
 }
 
 func (s *SkillSystem) isNpcCantResurrect(npc *world.NpcInfo) bool {
-	if npc == nil {
-		return true
-	}
 	if npc.CantResurrect {
 		return true
 	}

@@ -28,9 +28,6 @@ func (s *ItemUseSystem) EnchantItem(sess *net.Session, r *packet.Reader, player 
 	}
 
 	targetInfo := s.deps.Items.Get(target.ItemID)
-	if targetInfo == nil {
-		return
-	}
 
 	// 封印物品不可衝裝 (Java: getBless() >= 128)
 	if target.Bless >= 128 {
@@ -192,9 +189,6 @@ func (s *ItemUseSystem) IdentifyItem(sess *net.Session, r *packet.Reader, player
 	}
 
 	targetInfo := s.deps.Items.Get(target.ItemID)
-	if targetInfo == nil {
-		return
-	}
 
 	// 設定鑑定旗標
 	target.Identified = true
