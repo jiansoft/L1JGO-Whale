@@ -24,6 +24,8 @@ const (
 	convoyWait = 75 * time.Second // 過了傳送點，最多等落後的人多久
 	delveSteps = 500              // 從村裡走回地下大約要走幾步
 	delveTry   = 20 * time.Minute // 這麼久都湊不齊，就先去別的基地
+	delveCall  = 4 * time.Minute  // 東西都備齊的隊伍，回村裡集合最多花多久；比 rallyFor 久，從遠處走回來才來得及
+	delveAgain = time.Minute      // 沒湊成的話，隔多久再集合一次
 	fieldReach = 290              // 練功的地方和村莊在同一張地圖時，離入口幾格內都算
 )
 
@@ -106,6 +108,17 @@ func (b *companion) complete(packed map[string]post) bool {
 		water += p.water
 	}
 	return b.homeScroll() != 0 && b.count(adenaID) >= camps[b.camp].toll() && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= int32(len(packed)+1)*cmp.Or(camps[b.camp].water, delveWater)
+}
+
+// stocked 判斷大家的錢、卷軸和水夠不夠出發；水可以回村裡再買。還不夠的先在附近打怪存錢。
+func (b *companion) stocked(band map[string]post) bool {
+	toll := camps[b.camp].toll()
+	water, ready := b.potions()+b.refill(), b.townScroll() != 0 && b.count(adenaID) >= toll
+	for _, p := range band {
+		water += p.water + p.refill
+		ready = ready && p.stock[adenaID] >= toll
+	}
+	return ready && water >= int32(len(band)+1)*cmp.Or(camps[b.camp].water, delveWater)
 }
 
 // balanced 判斷人數、職業與等級夠不夠去地下：要有人走在前面，也要有人補血。

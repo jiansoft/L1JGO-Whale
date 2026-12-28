@@ -627,3 +627,37 @@ func TestFullTeamsStayApart(t *testing.T) {
 		}
 	}
 }
+
+// 東西都備齊的隊伍要有時間從遠處走回村裡集合；錢不夠的照舊，先打怪存錢。
+func TestReadyTeamsGatherWithoutDelay(t *testing.T) {
+	for name, tt := range map[string]struct {
+		change func(team []*companion)
+		want   time.Duration
+	}{
+		"都備齊":   {func([]*companion) {}, delveCall},
+		"隊員付不起": {func(team []*companion) { team[2].lose(903); team[2].give(t, 903, adenaID, 5, "") }, rallyFor},
+		"隊長付不起": {func(team []*companion) { team[0].lose(903); team[0].give(t, 903, adenaID, 5, "") }, rallyFor},
+		"沒水也沒錢買": {func(team []*companion) {
+			for _, b := range team {
+				b.lose(901)
+				b.lose(903)
+				b.give(t, 903, adenaID, delveFare, "")
+			}
+		}, rallyFor},
+	} {
+		t.Run(name, func(t *testing.T) {
+			team, now := delvers(t, classElf, classElf, classKnight)
+			tt.change(team)
+			for _, b := range team {
+				b.at.x -= 100
+				b.takeStock()
+			}
+			reports(team, now)
+			captain := team[0]
+			captain.regroup(now)
+			if got := captain.rallyBy.Sub(now); got != tt.want {
+				t.Errorf("集合時間 %v，應該是 %v", got, tt.want)
+			}
+		})
+	}
+}
