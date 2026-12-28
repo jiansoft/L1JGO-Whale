@@ -48,12 +48,13 @@ func copyGameFiles(t *testing.T) string {
 
 // 任何一個圖鑑資料檔壞掉或不見，載入都要回錯誤，不可帶著殘缺的資料啟動。
 func TestLoadGameDataFailsOnBrokenFiles(t *testing.T) {
+	t.Parallel()
 	base := copyGameFiles(t)
 	if _, err := loadGameData(base); err != nil {
 		t.Fatalf("完整資料應能載入：%v", err)
 	}
 	files := []string{
-		"npc_list.yaml", "drop_list.yaml", "boss_spawn.yaml", "shop_list.yaml",
+		"npc_list.yaml", "drop_list.yaml", "spawn_list.yaml", "boss_spawn.yaml", "shop_list.yaml",
 		"spellbook_level_req.yaml", "skill_icon_override.yaml", "skill_list.yaml", "map_list.yaml",
 		"quests.yaml", "weapon_list.yaml", "armor_list.yaml", "etcitem_list.yaml",
 	}

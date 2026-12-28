@@ -6,7 +6,7 @@
 # cmd/* 是啟動程式，不計入；沒有測試檔的套件也不計。
 set -euo pipefail
 
-behind="handler system webui"
+behind="handler system"
 
 threshold="${1:-95}"
 profile="$(mktemp)"

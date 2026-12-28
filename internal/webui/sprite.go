@@ -175,7 +175,6 @@ type canvas struct {
 	ox, oy int // 圖上座標 (0,0) 在格子裡的位置
 	px     []color.NRGBA
 	set    []bool
-	n      int // 已畫的像素數
 }
 
 func newCanvas(minX, minY, maxX, maxY int) *canvas {
@@ -187,9 +186,6 @@ func newCanvas(minX, minY, maxX, maxY int) *canvas {
 func (c *canvas) draw(blk sprBlock, dx, dy int) {
 	for _, p := range blk.pixels {
 		i := (p.y+dy+c.oy)*c.w + p.x + dx + c.ox
-		if !c.set[i] {
-			c.n++
-		}
 		c.px[i], c.set[i] = p.c, true
 	}
 }
@@ -234,10 +230,7 @@ func renderSpr(b []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	cv.dropDust(10)
-	if cv.n == 0 {
-		return nil, errBadSpr
-	}
+	cv.dropDust(10) // 最大的一塊一定會留著，不會變成空的
 	minX, minY, maxX, maxY := cv.w, cv.h, -1, -1
 	for y := range cv.h {
 		for x := range cv.w {
@@ -255,10 +248,8 @@ func renderSpr(b []byte) ([]byte, error) {
 		}
 	}
 	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	err = png.Encode(&buf, img)
+	return buf.Bytes(), err
 }
 
 // ---------- 來源 ----------
@@ -496,7 +487,6 @@ func (c *canvas) dropDust(minSize int) {
 		}
 		for _, i := range comp {
 			c.set[i] = false
-			c.n--
 		}
 	}
 }
