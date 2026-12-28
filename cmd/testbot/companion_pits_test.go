@@ -69,9 +69,9 @@ func TestPeopleSpreadOverEveryPit(t *testing.T) {
 		c.lodgings[name] = lodging{0, now.Add(-campStay)}
 		return camps[c.settle(name, now)]
 	}
-	people := map[byte]int{11: 60, 12: 60, 13: 60, 14: 600, 15: 600, 16: 600, 17: 450, 18: 450, 19: 450, 20: 130, 21: 130, 22: 100, 23: 90,
-		24: 200, 25: 200, 26: 150, 27: 120, 28: 100, 29: 80, 30: 70, 31: 60, 32: 50, 33: 40, 34: 40, 35: 30,
-		36: 30, 37: 20, 38: 20, 39: 10, 40: 10, 41: 10, 42: 10, 43: 10, 44: 10}
+	people := map[byte]int{11: 10, 12: 10, 13: 20, 14: 20, 15: 40, 16: 60, 17: 266, 18: 734, 19: 780, 20: 569, 21: 393, 22: 291, 23: 159,
+		24: 144, 25: 115, 26: 126, 27: 144, 28: 232, 29: 175, 30: 137, 31: 87, 32: 52, 33: 37, 34: 34, 35: 34,
+		36: 20, 37: 27, 38: 11, 39: 4, 40: 1, 41: 1, 42: 1, 43: 1, 44: 1}
 	for level := byte(11); level < strongFrom; level++ {
 		for i := range people[level] {
 			if k := settle(fmt.Sprintf("%d級%d", level, i), level, 20000); k.deep() && !k.takes(level) {

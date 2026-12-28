@@ -18,7 +18,7 @@ func TestStrongPickCampByGear(t *testing.T) {
 		return b
 	}
 	now := time.Now()
-	plain, rich := knight(148, 6, -22), knight(66, 8, -75)
+	plain, rich := knight(148, 6, -22), knight(66, 8, -90) // 傷害是擲骰估的，每次差一點；離門檻要夠遠，不然偶爾會剛好不到
 	if weak := plain.weakCamps(now); !slices.Contains(weak, cavern) || !slices.Contains(weak, fortress) || slices.Contains(weak, giran) {
 		t.Errorf("普通裝備打不動的地方是 %v", weak)
 	}

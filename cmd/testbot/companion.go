@@ -542,6 +542,9 @@ func (b *companion) enter(account, password, name string, sex byte) error {
 		return fmt.Errorf("角色: %w", err)
 	}
 	b.charName = b.charNames[0]
+	if len(b.classes) > 0 { // 照角色真正的職業，不是照編號猜的
+		b.class = b.classes[0]
+	}
 	w := packet.NewWriterWithOpcode(packet.C_OPCODE_ENTER_WORLD)
 	w.WriteS(b.charName)
 	return b.sendPacket(w)

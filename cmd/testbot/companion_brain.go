@@ -120,7 +120,10 @@ func (b *companion) report(now time.Time) {
 	if b.trip.why == whyHunt {
 		p.hunting = b.trip.spot
 	}
-	p.lone = b.crew.loner(b.charName, now)
+	if !b.delving { // 出征到一半不改，不然整隊會散在地下
+		b.lone = b.alone(now)
+	}
+	p.lone = b.lone
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.walled && !b.trapped && !b.auditing()
 	p.mentor, p.stuck = b.warden || b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
 	p.elite, p.weak, p.spent = b.elite(), b.weakCamps(now), b.spent(now)

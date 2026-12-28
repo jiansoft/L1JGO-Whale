@@ -71,8 +71,13 @@ func (b *companion) sortie(band map[string]post, now time.Time) {
 	}
 	b.passed = place{b.mapID, b.at}
 	switch {
-	case !home.deep() || len(band) == 0:
+	case !home.deep() || len(band) == 0 && !b.single():
 		b.delving = false
+	case len(band) == 0: // 一個人不用集合，東西備齊就走；回到村裡先補好再去
+		if b.delving = was && !b.atBase(townNear) || b.complete(nil); b.delving && !was {
+			b.trip = journey{}
+			fmt.Printf("⛏ %s「%s」自己去%s\n", now.Format(time.TimeOnly), b.charName, b.crew.pitName(b.camp))
+		}
 	case b.delving:
 		b.delving = !(b.atBase(townNear) && now.Before(b.rallyBy))
 	case b.atBase(townNear) && !now.Before(b.rallyBy):
@@ -105,11 +110,14 @@ func (b *companion) packed(band map[string]post) map[string]post {
 
 // complete 判斷準備好的人湊不湊得成一隊：人數、職業，還有大家的水。
 func (b *companion) complete(packed map[string]post) bool {
-	water := b.potions()
+	water, need := b.potions(), int32(len(packed)+1)*cmp.Or(camps[b.camp].water, delveWater)
 	for _, p := range packed {
 		water += p.water
 	}
-	return b.homeScroll() != 0 && b.count(adenaID) >= delveFare && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= int32(len(packed)+1)*cmp.Or(camps[b.camp].water, delveWater)
+	if len(packed) == 0 {
+		need = b.ration()
+	}
+	return b.homeScroll() != 0 && b.count(adenaID) >= delveFare && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= need
 }
 
 // stocked 判斷大家的錢、卷軸和水夠不夠出發；水可以回村裡再買。還不夠的先在附近打怪存錢。
@@ -128,6 +136,9 @@ func (b *companion) balanced(band map[string]post) bool {
 	people, front, mender := 1, fronts(b.class), mends(b.class)
 	if !home.deep() || !home.keeps(b.level) {
 		return false
+	}
+	if len(band) == 0 {
+		return b.single()
 	}
 	for _, p := range band {
 		if home.keeps(p.level) {
@@ -149,6 +160,14 @@ func (b *companion) convoy(people, all int, now time.Time) bool {
 		b.crossedAt = now
 	}
 	return b.delving && now.Sub(b.crossedAt) < convoyWait && people < all
+}
+
+// single 判斷是不是自己一個人去就好：輪到自己練，要去的地方一個人也應付得來。
+func (b *companion) single() bool { return b.lone && camps[b.camp].calm && b.squadding() }
+
+// parchedAlone 判斷是不是一個人出征、水快喝完了，該回村裡補。
+func (b *companion) parchedAlone() bool {
+	return b.delving && b.potions() <= delveDry && b.worthRestock(nil)
 }
 
 // thinned 判斷出征的隊伍是不是剩太少人，該一起回去了。people 是還在一起的人，包括自己。

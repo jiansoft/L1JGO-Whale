@@ -374,3 +374,20 @@ func TestQueueSlowsDownForNewAccounts(t *testing.T) {
 		}
 	})
 }
+
+// 選角畫面的角色資料：名稱、血盟、職業；等待刪除的角色職業代號多 32。
+func TestReadCharInfo(t *testing.T) {
+	for _, tt := range []struct {
+		sent byte
+		want int
+	}{{classRoyal, classRoyal}, {classWizard, classWizard}, {classIllusionist, classIllusionist}, {32 + classElf, classElf}} {
+		w := packet.NewWriterWithOpcode(packet.S_OPCODE_CHARACTER_INFO)
+		w.WriteS("甲")
+		w.WriteS("甲盟")
+		w.WriteC(tt.sent)
+		w.WriteC(1) // 性別
+		if name, class := readCharInfo((&ReceivedPacket{Raw: w.RawBytes()}).NewReader()); name != "甲" || class != tt.want {
+			t.Errorf("職業代號 %d 讀成「%s」職業 %d，要是 %d", tt.sent, name, class, tt.want)
+		}
+	}
+}

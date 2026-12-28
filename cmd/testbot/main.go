@@ -41,6 +41,7 @@ type TestClient struct {
 
 	// 進入世界後的狀態
 	charNames []string
+	classes   []int  // 各個角色的職業，順序和 charNames 一樣
 	charName  string // 當前選擇的角色名
 }
 
@@ -328,20 +329,27 @@ func (tc *TestClient) TestCharList() error {
 	charCount := nr.ReadC()
 	_ = nr.ReadC() // maxSlots
 
-	tc.charNames = nil
+	tc.charNames, tc.classes = nil, nil
 	for i := 0; i < int(charCount); i++ {
 		cp, err := tc.readPacketExpect(5*time.Second, packet.S_OPCODE_CHARACTER_INFO)
 		if err != nil {
 			return fmt.Errorf("讀取角色 #%d 失敗: %w", i+1, err)
 		}
-		cr := cp.NewReader()
-		tc.charNames = append(tc.charNames, cr.ReadS())
+		name, class := readCharInfo(cp.NewReader())
+		tc.charNames, tc.classes = append(tc.charNames, name), append(tc.classes, class)
 	}
 
 	if charCount == 0 {
 		return errNoCharacter
 	}
 	return nil
+}
+
+// readCharInfo 讀出選角畫面上一個角色的名稱與職業；等待刪除的角色，職業代號多 32。
+func readCharInfo(r *packet.Reader) (name string, class int) {
+	name = r.ReadS()
+	_ = r.ReadS() // 血盟
+	return name, int(r.ReadC()) % 32
 }
 
 // TestEnterWorld 驗證進入世界——檢查必要封包存在且欄位值合理。
