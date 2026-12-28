@@ -64,7 +64,7 @@ func (b *companion) reveal(now time.Time) *packet.Writer {
 		if !a.buried || a.monster || a.foe == nil {
 			continue
 		}
-		if b.afraid(a.foe) {
+		if b.avoids(a.foe, now) {
 			return nil
 		}
 		near = near || b.at.distance(a.at) <= revealNear

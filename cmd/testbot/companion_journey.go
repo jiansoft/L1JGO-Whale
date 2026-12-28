@@ -731,7 +731,7 @@ func (b *companion) worth(s spot, goal taste) float64 {
 			}
 		}
 		seconds, ok := b.effort(group, refill)
-		if deadly := b.deadly(h.foe); deadly || !ok || b.afraid(h.foe) {
+		if deadly := b.deadly(h.foe); deadly || !ok || b.avoids(h.foe, time.Now()) {
 			switch {
 			case deadly:
 				risk += 2 * h.count

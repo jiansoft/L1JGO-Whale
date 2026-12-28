@@ -107,6 +107,10 @@ func TestRevealsBuriedMonsters(t *testing.T) {
 	if b.reveal(now.Add(time.Second)) != nil {
 		t.Error("剛放過，不要一直放")
 	}
+	dud := setup(26, 300, 3)
+	if dud.crew.duds.mark(spartoiID, now.Add(time.Minute)); dud.reveal(now) != nil {
+		t.Error("怎麼打都沒有傷害的，不要叫出來")
+	}
 	if setup(26, 300, revealNear+3).reveal(now) != nil {
 		t.Error("太遠了，不用叫")
 	}
