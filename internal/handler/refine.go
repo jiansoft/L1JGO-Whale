@@ -65,48 +65,12 @@ func handleRefineResolve(sess *net.Session, r *packet.Reader, player *world.Play
 		return
 	}
 
-	itemInfo := deps.Items.Get(item.ItemID)
-	if itemInfo == nil || itemInfo.Category == data.CategoryEtcItem {
-		deps.Log.Warn("火神精煉/拒：物品類別不可精煉",
-			zap.Int32("itemID", item.ItemID),
-			zap.Any("category", itemInfo),
-		)
-		sendGlobalChat(sess, 9, "\\f3此物品無法精煉。")
-		return
-	}
-
-	// 計算基礎 item ID（去除祝福/詛咒偏移）
-	// Java: bless==0 → itemId-100000; bless==2 → itemId-200000
-	lookupID := item.ItemID
-	if item.Bless == 0 { // 祝福狀態
-		candidateID := item.ItemID - 100000
-		if ci := deps.Items.Get(candidateID); ci != nil && ci.Name == itemInfo.Name {
-			lookupID = candidateID
-		}
-	} else if item.Bless == 2 { // 詛咒狀態
-		candidateID := item.ItemID - 200000
-		if ci := deps.Items.Get(candidateID); ci != nil && ci.Name == itemInfo.Name {
-			lookupID = candidateID
-		}
-	}
-
-	entry := deps.FireCrystals.Get(lookupID)
-	if entry == nil {
-		deps.Log.Warn("火神精煉/拒：fire_crystal_list 無對應條目",
-			zap.Int32("itemID", item.ItemID),
-			zap.Int32("lookupID", lookupID),
-			zap.Int32("bless", int32(item.Bless)),
-		)
-		sendGlobalChat(sess, 9, "\\f3此物品無法精煉。")
-		return
-	}
-
-	crystalCount := entry.GetCrystalCount(int(item.EnchantLvl), int(itemInfo.Category), itemInfo.SafeEnchant)
+	crystalCount := refineCrystals(item, deps)
 	if crystalCount <= 0 {
-		deps.Log.Warn("火神精煉/拒：crystalCount<=0（強化等級不足）",
+		deps.Log.Warn("火神精煉/拒：這件東西不能精煉",
 			zap.Int32("itemID", item.ItemID),
+			zap.Int32("bless", int32(item.Bless)),
 			zap.Int8("enchant", item.EnchantLvl),
-			zap.Int("safeEnchant", itemInfo.SafeEnchant),
 		)
 		sendGlobalChat(sess, 9, "\\f3此物品無法精煉。")
 		return
@@ -139,6 +103,30 @@ func handleRefineResolve(sess *net.Session, r *packet.Reader, player *world.Play
 
 	sendGlobalChat(sess, 9, fmt.Sprintf("\\f2獲得 %d 個火神結晶體。", crystalCount))
 	deps.Log.Info(fmt.Sprintf("火神精煉  角色=%s  物品=%d(+%d)  結晶=%d", player.Name, item.ItemID, item.EnchantLvl, crystalCount))
+}
+
+// refineCrystals 是一件裝備精煉能得到的結晶數，不能精煉的是 0。
+// 祝福與詛咒的裝備沿用同名一般版的資料（Java: bless==0 → itemId-100000；bless==2 → itemId-200000）。
+func refineCrystals(item *world.InvItem, deps *Deps) int32 {
+	info := deps.Items.Get(item.ItemID)
+	if info == nil || info.Category == data.CategoryEtcItem {
+		return 0
+	}
+	lookupID := item.ItemID
+	switch item.Bless {
+	case 0:
+		lookupID -= 100000
+	case 2:
+		lookupID -= 200000
+	}
+	if base := deps.Items.Get(lookupID); base == nil || base.Name != info.Name {
+		lookupID = item.ItemID
+	}
+	entry := deps.FireCrystals.Get(lookupID)
+	if entry == nil {
+		return 0
+	}
+	return entry.GetCrystalCount(int(item.EnchantLvl), int(info.Category), info.SafeEnchant)
 }
 
 // handleRefineTransform 處理火神合成（C_PledgeContent type=14）— 材料合成裝備。

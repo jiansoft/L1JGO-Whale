@@ -1080,9 +1080,6 @@ func openItemBox(sess *net.Session, player *world.PlayerInfo, invItem *world.Inv
 		deps.ItemUse.ConsumeBoxItem(sess, player, invItem)
 		// 抽取物品
 		rolled := deps.ItemBoxes.RollBox(itemID)
-		if rolled == nil {
-			return true
-		}
 		deps.ItemUse.GiveBoxReward(sess, player, rolled.GetItemID, rolled.MinCount, rolled.MaxCount, rolled.Bless, rolled.Enchant, rolled.Broadcast)
 		return true
 	}

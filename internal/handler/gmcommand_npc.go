@@ -47,9 +47,6 @@ func gmKill(sess *net.Session, player *world.PlayerInfo, args []string, deps *De
 	nearby := deps.World.GetNearbyNpcsInShow(player.X, player.Y, player.MapID, player.ShowID)
 	killed := 0
 	for _, npc := range nearby {
-		if npc.Dead {
-			continue
-		}
 		dx := player.X - npc.X
 		dy := player.Y - npc.Y
 		if dx < 0 {
@@ -83,9 +80,6 @@ func gmKillAll(sess *net.Session, player *world.PlayerInfo, deps *Deps) {
 	nearby := deps.World.GetNearbyNpcsInShow(player.X, player.Y, player.MapID, player.ShowID)
 	killed := 0
 	for _, npc := range nearby {
-		if npc.Dead {
-			continue
-		}
 		npc.HP = 0
 		npc.Dead = true
 		deps.World.NpcDied(npc)
