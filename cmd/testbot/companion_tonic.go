@@ -147,11 +147,16 @@ func (b *companion) hastes() int32 {
 	return total
 }
 
-// excess 是這一疊裡可以賣掉的數量：用不到的全部賣；長效的加速藥水在湊得到魔法袋的錢時就賣，
+// excess 是這一疊裡可以賣掉的數量：用不到的全部賣，很少用到的各留幾個；長效的加速藥水在湊得到魔法袋的錢時就賣，
 // 袋子裡有更多瓶加速，不然缺錢時留兩瓶。
 func (b *companion) excess(it bagItem) int32 {
 	if b.useless(it) {
 		return max(it.count, 1)
+	}
+	if it.info != nil && !it.gift && b.growing() {
+		if keep, spare := idle[it.info.ItemID]; spare {
+			return max(it.count-keep, 0)
+		}
 	}
 	if !b.squadding() || it.info == nil || it.info.ItemID != longHasteID || it.gift || b.crew.book == nil {
 		return 0

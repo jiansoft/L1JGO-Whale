@@ -19,6 +19,8 @@ type ledger struct {
 	Pots   map[string]int32 `json:"pots"`   // 血盟 → 倉庫裡有多少金幣，上次有人打開時看到的
 	Purses map[string]int32 `json:"purses"` // 機器人 → 身上帶著多少要存進倉庫的錢
 	Doled  int64            `json:"doled"`  // 盟員從血盟倉庫領走多少
+	Stored int64            `json:"stored"` // 盟員放進血盟倉庫多少個材料
+	Traded int64            `json:"traded"` // 拿材料找工匠換了幾份東西
 }
 
 // ledgerPath 是帳存在哪裡，放在練功紀錄旁邊；每一批機器人有自己的一份。

@@ -25,8 +25,8 @@ func TestBailsOutBeforeFalling(t *testing.T) {
 		"血剛好一成":  {hp: 30, want: water},
 		"兩秒內會倒下": {hp: 90, prep: func(b *companion, now time.Time) { b.gashes = []gash{{now, 225}} }, want: scroll},
 		"還撐得過兩秒": {hp: 90, prep: func(b *companion, now time.Time) { b.gashes = []gash{{now, 220}} }, want: water},
-		"離村莊三十格": {hp: 15, prep: func(b *companion, _ time.Time) { b.at = b.nearestTown().at; b.at.y += 30 }, want: scroll},
-		"村莊的邊上":  {hp: 15, prep: func(b *companion, _ time.Time) { b.at = b.nearestTown().at; b.at.y += 24 }, want: water},
+		"剛離開村莊":  {hp: 15, prep: func(b *companion, _ time.Time) { b.at = b.townEdge(bailGap+1, true) }, want: scroll},
+		"村莊的邊上":  {hp: 15, prep: func(b *companion, _ time.Time) { b.at = b.townEdge(bailGap, false) }, want: water},
 		"剛瞬間移動過": {hp: 15, prep: func(b *companion, now time.Time) { b.nextVanish = now.Add(vanishRest) }, want: scroll},
 		"正在攻城": {hp: 15, prep: func(b *companion, now time.Time) {
 			b.clan, b.sieging, b.at = "神盟", true, b.crew.book.hold(kent).tower
@@ -69,6 +69,18 @@ func TestBailsOutBeforeFalling(t *testing.T) {
 	if used(b.bailOut(now)) != scroll || now.Before(b.nextShop) || b.store.shop != nil {
 		t.Error("回到村裡要馬上再買一張，原本要去的店就不去了")
 	}
+}
+
+// townEdge 是村莊南邊的一點：回家的卷軸每次送到的地方不太一樣，outside 時離每一個落點至少 gap 格，不然最多 gap 格。
+func (b *companion) townEdge(gap int32, outside bool) point {
+	at := b.nearestTown().at
+	for range 500 {
+		if to := b.nearestTown().at; outside && to.y > at.y || !outside && to.y < at.y {
+			at = to
+		}
+	}
+	at.y += gap
+	return at
 }
 
 // 每個人隨時要有一張回家的卷軸：付得起就先買，比水還優先；錢少的買一張，寬裕的買兩張。

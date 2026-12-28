@@ -72,6 +72,36 @@ func TestLiftsTheCurseOnWornGear(t *testing.T) {
 	}
 }
 
+// 穿著還沒鑑定的裝備時，身上有卷軸就先解除一次；同一件只試一次，換了別件再試。
+func TestLiftsAnUnknownCurseOnce(t *testing.T) {
+	const worn, scroll = 901, 910
+	b, now := trainee(t, classKnight, 20), time.Now()
+	b.give(t, worn, plainMail, 1, " ($117)")
+	b.give(t, scroll, uncurseID, 3, " (3)")
+	if b.uncurse(now) != nil {
+		t.Error("看得出來是普通的，不用解除")
+	}
+	b.observe(tint(worn, unknownBless))
+	if got := used(b.uncurse(now)); got != scroll {
+		t.Fatalf("說不定受了詛咒，先解除一次，卻用了 %d", got)
+	}
+	if now = now.Add(uncurseFor); b.uncurse(now) != nil {
+		t.Error("解除過了，不要再用一張")
+	}
+	b.lose(worn)
+	b.give(t, worn+1, plainMail, 1, " ($117)")
+	b.observe(tint(worn+1, sealedBless+unknownBless))
+	if got := used(b.uncurse(now)); got != scroll {
+		t.Errorf("換了一件，再解除一次，卻用了 %d", got)
+	}
+	b.lose(worn + 1)
+	b.give(t, worn+2, plainMail, 1, "")
+	b.observe(tint(worn+2, unknownBless))
+	if b.uncurse(now.Add(uncurseFor)) != nil {
+		t.Error("還沒穿上的不用解除")
+	}
+}
+
 // 決策的時候真的會用到，不是只有單獨呼叫才會。
 func TestLiftsTheCurseWhenIdle(t *testing.T) {
 	b := trainee(t, classKnight, 20)

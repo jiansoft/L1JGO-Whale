@@ -36,14 +36,26 @@ func (b *companion) hexed() bool {
 	return b.jinxed || slices.ContainsFunc(b.bag, func(it bagItem) bool { return it.equipped && it.bless%sealedBless == cursedBless })
 }
 
-// uncurse 用卷軸解除穿著的裝備的詛咒，接著馬上再換一次裝備。
+// dubious 判斷身上是不是穿著看不出有沒有受詛咒、也還沒解除過的裝備。
+func (b *companion) dubious() bool {
+	return slices.ContainsFunc(b.bag, func(it bagItem) bool {
+		return it.equipped && it.bless%sealedBless == unknownBless && !b.cleansed[it.id]
+	})
+}
+
+// uncurse 用卷軸解除穿著的裝備的詛咒，接著馬上再換一次裝備。看不出來的也先解除一次：受詛咒的武器打得比較輕。
 func (b *companion) uncurse(now time.Time) *packet.Writer {
 	scroll := b.find(uncurseID)
-	if scroll == 0 || now.Before(b.nextUncurse) || !b.hexed() {
+	if scroll == 0 || now.Before(b.nextUncurse) || !b.hexed() && !b.dubious() {
 		return nil
 	}
 	b.jinxed, b.nextUncurse = false, now.Add(uncurseFor)
 	clear(b.tried)
+	for _, it := range b.bag {
+		if it.equipped {
+			b.cleansed[it.id] = true
+		}
+	}
 	return useItem(scroll)
 }
 

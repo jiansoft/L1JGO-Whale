@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -74,6 +75,7 @@ type companion struct {
 	clanlife
 	steward
 	teller
+	dealer
 	wardrobe
 	siegework
 	totemist
@@ -237,6 +239,7 @@ type companion struct {
 	nextOpen     time.Time // 什麼時候可以再試著打開魔法袋
 	stops        []place   // 找主人時，這個村莊還沒去看的地方
 	nextFarShop  time.Time // 什麼時候可以再為了裝備跑遠
+	nextHaul     time.Time // 什麼時候可以再為了賣一整疊用不到的東西跑遠
 	nextQuest    time.Time // 什麼時候可以再專程去買想要的裝備
 	nextOffers   time.Time
 	offered      []ware // 去得了的店賣的東西
@@ -268,13 +271,14 @@ type companion struct {
 	huddleBy     time.Time // 隊長：整隊休息到什麼時候
 	nextHuddle   time.Time
 	nextAlms     time.Time
-	nextBail     time.Time // 什麼時候可以再用卷軸保命
-	nextScavenge time.Time // 什麼時候再看地上有沒有要撿的
-	nextRenounce time.Time // 什麼時候再看有沒有不准拿的武器
-	jinxed       bool      // 剛才想換裝備時，伺服器說穿著的受了詛咒
-	nextUncurse  time.Time // 什麼時候可以再用解除詛咒的卷軸
-	fetching     int32     // 正要去撿哪一樣
-	grabbed      int32     // 剛說要撿起來的東西
+	nextBail     time.Time      // 什麼時候可以再用卷軸保命
+	nextScavenge time.Time      // 什麼時候再看地上有沒有要撿的
+	nextRenounce time.Time      // 什麼時候再看有沒有不准拿的武器
+	jinxed       bool           // 剛才想換裝備時，伺服器說穿著的受了詛咒
+	nextUncurse  time.Time      // 什麼時候可以再用解除詛咒的卷軸
+	cleansed     map[int32]bool // 用過解除詛咒的卷軸時，身上穿著哪些
+	fetching     int32          // 正要去撿哪一樣
+	grabbed      int32          // 剛說要撿起來的東西
 	grabbedAt    time.Time
 	nextKin      time.Time           // 什麼時候再看盟友要不要自己用不到的裝備
 	kinBy        time.Time           // 追不上要給的盟友時，什麼時候放棄
@@ -330,7 +334,7 @@ func newCompanion(tc *TestClient, c *crew, class int) *companion {
 	return &companion{
 		TestClient: tc, crew: c, class: class, ownerHP: 100, food: foodFull,
 		actors: map[int32]actor{}, litter: map[int32]leftover{}, skip: map[int32]time.Time{}, distant: map[int32]time.Time{},
-		tried: map[int32]time.Time{}, lessons: map[int32]time.Time{}, buffed: map[cast]time.Time{},
+		tried: map[int32]time.Time{}, cleansed: map[int32]bool{}, lessons: map[int32]time.Time{}, buffed: map[cast]time.Time{},
 		noWay: map[place]time.Time{}, kept: map[int32]time.Time{},
 		dreaded: map[dread]bool{}, foes: map[int32]foe{}, rates: map[strikeKey]float64{}, spellRates: map[spellKey]float64{}, dealt: map[strikeKey]tally{}, taken: map[int32]tally{}, blows: map[blowKey]float64{}, fears: map[int32]fear{}, str: 10, dex: 10, ac: 10,
 		nextTrip:    time.Now().Add(20 * time.Second), // 剛上線先看看附近
@@ -524,6 +528,8 @@ func (b *companion) observe(raw []byte) {
 		}
 	case packet.S_OPCODE_RETRIEVE_LIST:
 		b.onVault(r)
+	case packet.S_OPCODE_INPUTAMOUNT:
+		b.onHowMany(r)
 	case packet.S_OPCODE_TAXRATE, packet.S_OPCODE_DRAWAL, packet.S_OPCODE_DEPOSIT:
 		b.onCastleWindow(raw[0], r)
 	case packet.S_OPCODE_POISON: // 後面兩個位元組是綠色與灰色
@@ -669,7 +675,7 @@ func (b *companion) seeObject(r *packet.Reader) {
 		}
 	case id < firstDoorID && status != actionDie:
 		// 商人、警衛的經驗值是 0，寵物、召喚獸與隨從的主人欄位有名字；奇岩盜賊之類的怪物也沒有經驗值，卻會主動打人
-		foe := b.crew.book.foe(a.name, gfx, b.mapID, a.level)
+		foe := cmp.Or(b.crew.book.foe(a.name, gfx, b.mapID, a.level), b.crew.book.mimic(a.level, exp))
 		a.monster = master == "" && (exp > 0 || foe != nil && foe.Agro && foe.Exp == 0)
 		if a.monster {
 			a.foe = foe

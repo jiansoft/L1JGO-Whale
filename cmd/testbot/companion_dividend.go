@@ -41,8 +41,10 @@ const (
 type fund struct {
 	mu sync.Mutex
 	ledger
-	path  string           // 帳存在哪裡；空的代表不存檔
-	users map[string]visit // 血盟 → 正在用倉庫的人；伺服器一次只讓一個人用
+	path   string                     // 帳存在哪裡；空的代表不存檔
+	users  map[string]visit           // 血盟 → 正在用倉庫的人；伺服器一次只讓一個人用
+	goods  map[string]map[int32]int32 // 血盟 → 倉庫裡每種道具有幾個，上次有人打開時看到的
+	agents map[string]visit           // 血盟 → 正在替大家找工匠的人
 }
 
 // teller 是一個機器人和血盟倉庫有關的狀態。
@@ -60,6 +62,9 @@ type teller struct {
 	nextVault time.Time
 
 	nextDole time.Time
+
+	parcel    *parcel // 這次要放或領的是材料，不是錢
+	nextStash time.Time
 }
 
 // ---------- 帳本 ----------
@@ -105,14 +110,14 @@ func (f *fund) pot(clan string) int32 {
 	return f.Pots[clan]
 }
 
-// report 是盟員一共從血盟倉庫領走多少；還沒有人領過時是空的。
+// report 是盟員一共從血盟倉庫領走多少錢、放了多少材料、換了幾份東西；都還沒有時是空的。
 func (f *fund) report() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.Doled == 0 {
+	if f.Doled+f.Stored+f.Traded == 0 {
 		return ""
 	}
-	return fmt.Sprintf("◎ 血盟倉庫 盟員一共領走 %d", f.Doled)
+	return fmt.Sprintf("◎ 血盟倉庫 盟員一共領走 %d 元，放進 %d 個材料，換了 %d 份東西", f.Doled, f.Stored, f.Traded)
 }
 
 // eachMember 看過每一個在線上、有血盟的人。
@@ -227,7 +232,7 @@ func (b *companion) visitVault(now time.Time) (pkt *packet.Writer, wait time.Dur
 	if b.trip.why == whyVault {
 		b.trip = journey{}
 	}
-	if moved := b.count(adenaID) - b.goldWas; b.ordered && (b.draw > 0 && moved > 0 || b.draw == 0 && moved < 0) {
+	if b.ordered && b.served() {
 		b.closeVault(now, true)
 		return nil, 0, false
 	}
@@ -253,6 +258,15 @@ func (b *companion) visitVault(now time.Time) (pkt *packet.Writer, wait time.Dur
 	return nil, 0, false
 }
 
+// served 判斷說要放或領的東西是不是已經辦好了。
+func (b *companion) served() bool {
+	if b.parcel != nil {
+		return b.delivered()
+	}
+	moved := b.count(adenaID) - b.goldWas
+	return b.draw > 0 && moved > 0 || b.draw == 0 && moved < 0
+}
+
 // closeVault 結束這次使用倉庫；done 是 false 代表沒有辦成，晚一點再來。
 func (b *companion) closeVault(now time.Time, done bool) {
 	moved := b.count(adenaID) - b.goldWas
@@ -263,6 +277,10 @@ func (b *companion) closeVault(now time.Time, done bool) {
 	switch {
 	case !done:
 		b.nextVault = now.Add(vaultRest)
+	case b.parcel != nil:
+		if len(b.parcel.take) == 0 {
+			b.stow(now)
+		}
 	case b.draw > 0:
 		f.mu.Lock()
 		f.Doled += int64(b.draw)
@@ -287,18 +305,25 @@ func (b *companion) onVault(r *packet.Reader) {
 		return
 	}
 	gold, pot, adena := int32(0), int32(0), b.crew.book.items.Get(adenaID).Name
+	goods, ids := map[int32]int32{}, map[int32]int32{}
 	for range n {
-		id := r.ReadD()
-		_, _, _ = r.ReadC(), r.ReadH(), r.ReadC()
+		id, _, gfx, bless := r.ReadD(), r.ReadC(), r.ReadH(), r.ReadC()
 		count := r.ReadD()
 		_ = r.ReadC()
-		if name := r.ReadS(); name == adena || strings.HasPrefix(name, adena+" (") {
+		name := r.ReadS()
+		if name == adena || strings.HasPrefix(name, adena+" (") {
 			gold, pot = id, count
+		} else if info := b.crew.book.identify(name, gfx, bless); info != nil {
+			goods[info.ItemID] += max(count, 1)
+			ids[info.ItemID] = id
 		}
 	}
 	b.goldWas = b.count(adenaID)
 	var w *packet.Writer
 	switch {
+	case b.parcel != nil:
+		w = b.consign(npc, n, goods, ids)
+		b.ordered = w != nil
 	case b.draw == 0 && b.levy > 0:
 		if b.levy = min(b.levy, b.goldWas); b.levy > 0 {
 			w, b.ordered = dealPacket(npc, vaultPut, b.find(adenaID), b.levy), true
@@ -315,6 +340,7 @@ func (b *companion) onVault(r *packet.Reader) {
 		w.WriteH(0)
 	}
 	b.crew.fund.see(b.clan, pot)
+	b.crew.fund.stock(b.clan, goods)
 	b.later(jitter(time.Second), w)
 }
 
@@ -323,7 +349,7 @@ func (b *companion) bank(now time.Time) (*packet.Writer, time.Duration, bool) {
 	if b.openedAt.IsZero() && b.levy > 0 {
 		b.draw = 0
 	}
-	if b.levy = min(b.levy, b.count(adenaID)); b.levy == 0 || !b.mayBank() || now.Before(b.nextVault) || b.crew.war.raging.Load() {
+	if b.levy = min(b.levy, b.count(adenaID)); b.levy == 0 || b.parcel != nil || !b.mayBank() || now.Before(b.nextVault) || b.crew.war.raging.Load() {
 		return nil, 0, false
 	}
 	if b.keep == 0 && !b.atBase(townNear) {
@@ -335,7 +361,7 @@ func (b *companion) bank(now time.Time) (*packet.Writer, time.Duration, bool) {
 // dole 讓缺錢的盟員在村裡時去血盟倉庫領一點；有城堡的血盟照每個人的需要領。ok 是 false 代表不用。
 func (b *companion) dole(now time.Time) (*packet.Writer, time.Duration, bool) {
 	rich := b.endowed()
-	if b.elite() && !rich || !b.mayBank() || b.levy > 0 || !b.squadding() || now.Before(b.nextVault) {
+	if b.elite() && !rich || !b.mayBank() || b.levy > 0 || b.parcel != nil || !b.squadding() || now.Before(b.nextVault) {
 		return nil, 0, false
 	}
 	if !b.atBase(townNear) {
