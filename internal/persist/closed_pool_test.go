@@ -82,10 +82,7 @@ func TestRepositoriesReportClosedPool(t *testing.T) {
 		"任務讀取":     func() error { _, e := NewQuestRepo(closed).LoadAll(ctx, 1); return e },
 		"賽跑讀取":     func() error { _, e := NewRaceRepo(closed).LoadAll(ctx); return e },
 		"倉庫讀取":     func() error { _, e := wh.Load(ctx, "x", 3); return e },
-		"倉庫堆疊":     func() error { return wh.AddToStack(ctx, 1, 1) },
-		"倉庫存入":     func() error { _, e := wh.Deposit(ctx, WarehouseItem{}); return e },
-		"倉庫存入並存背包": func() error { _, e := wh.DepositWithInventory(ctx, WarehouseItem{}, snap); return e },
-		"倉庫堆疊並存背包": func() error { return wh.AddToStackWithInventory(ctx, 1, 1, snap) },
+		"倉庫存取並存背包": func() error { return wh.Move(ctx, &WarehouseVisit{Snap: snap}) },
 		"倉庫角色讀取":   func() error { _, e := wh.LoadByCharName(ctx, "x", 3); return e },
 		"血盟倉庫紀錄":   func() error { _, e := wh.LoadClanWarehouseHistory(ctx, 1); return e },
 	}

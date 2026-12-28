@@ -38,8 +38,8 @@ func TestAccessoryBonusPersistsInInventoryAndWarehouse(t *testing.T) {
 	}
 
 	wh := NewWarehouseRepo(db)
-	id := must[int32](t)(wh.Deposit(ctx, WarehouseItem{AccountName: "acc", CharName: "飾品", WhType: 3, ItemID: 20250, Count: 1, AccBonus: bonus.Slice(), RemainTime: remain}))
-	plain := must[int32](t)(wh.Deposit(ctx, WarehouseItem{AccountName: "acc", CharName: "飾品", WhType: 3, ItemID: 20254, Count: 1}))
+	id := store(t, wh, WarehouseItem{AccountName: "acc", CharName: "飾品", WhType: 3, ItemID: 20250, Count: 1, AccBonus: bonus.Slice(), RemainTime: remain})
+	plain := store(t, wh, WarehouseItem{AccountName: "acc", CharName: "飾品", WhType: 3, ItemID: 20254, Count: 1})
 	items := must[[]WarehouseItem](t)(wh.Load(ctx, "acc", 3))
 	for _, it := range items {
 		switch it.ID {

@@ -62,9 +62,8 @@ func TestTransactionalWritesReportStatementFailure(t *testing.T) {
 
 	// 整筆取出倉庫道具時，刪除空列失敗要回錯誤
 	wh := NewWarehouseRepo(db)
-	id := must[int32](t)(wh.Deposit(ctx, WarehouseItem{AccountName: "tx", WhType: 3, ItemID: 40010, Count: 1}))
+	id := store(t, wh, WarehouseItem{AccountName: "tx", WhType: 3, ItemID: 40010, Count: 1})
 	fail("取出倉庫", "warehouse_items", "DELETE", func() error {
-		_, err := wh.Withdraw(ctx, id, 1)
-		return err
+		return wh.Move(ctx, &WarehouseVisit{Moves: []WarehouseMove{{RowID: id, Delta: -1}}, Snap: nobody})
 	})
 }

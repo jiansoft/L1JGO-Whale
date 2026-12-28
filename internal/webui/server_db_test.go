@@ -96,8 +96,7 @@ func seed(t *testing.T, db *persist.DB) int32 {
 	inv.AddItemWithID(600_000_002, 40308, 1234567, "", 0, 0, true, 1)
 	inv.AddItemWithID(600_000_003, 999_999, 1, "", 0, 0, false, 2) // 資料表沒有的道具
 	check(persist.NewItemRepo(db).SaveInventory(ctx, hero.ID, inv, equip))
-	_, err = persist.NewWarehouseRepo(db).Deposit(ctx, persist.WarehouseItem{AccountName: "e2eacc", CharName: hero.Name, WhType: 3, ItemID: 40308, Count: 5, Bless: 1})
-	check(err)
+	check(persist.NewWarehouseRepo(db).Present(ctx, []string{"e2eacc"}, persist.WarehouseItem{CharName: hero.Name, WhType: 3, ItemID: 40308, Count: 5, Bless: 1}, true))
 	check(persist.NewBuffRepo(db).SaveBuffs(ctx, hero.ID, []persist.BuffRow{{SkillID: 43, RemainingTime: 3700}}))
 	check(persist.NewQuestRepo(db).SetStep(ctx, hero.ID, 1, 2))
 	check(persist.NewQuestRepo(db).SetStep(ctx, hero.ID, 2, 255))

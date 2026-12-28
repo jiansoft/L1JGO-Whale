@@ -21,7 +21,7 @@ func TestPresent(t *testing.T) {
 	}
 	deposit := func(account string, whType, bless int16, count int32) {
 		t.Helper()
-		must[int32](t)(repo.Deposit(ctx, WarehouseItem{AccountName: account, WhType: whType, ItemID: 40010, Count: count, Bless: bless, Identified: true}))
+		store(t, repo, WarehouseItem{AccountName: account, WhType: whType, ItemID: 40010, Count: count, Bless: bless, Identified: true})
 	}
 	deposit("有藥水", 3, 1, 10)
 	deposit("有藥水", 3, 1, 20) // 同一種有兩疊時只加在一疊上
