@@ -330,9 +330,6 @@ func (s *PrivateShopSystem) writePrivateShopWAL(itemFrom, itemTo, goldFrom, gold
 		return true
 	}
 	entries := buildPrivateShopWALEntries(itemFrom, itemTo, goldFrom, goldTo, item, count, price)
-	if len(entries) == 0 {
-		return true
-	}
 	if err := s.deps.WALRepo.WriteWAL(context.Background(), entries); err != nil {
 		s.deps.Log.Error("個人商店 WAL 寫入失敗", zap.Error(err))
 		return false
@@ -418,9 +415,6 @@ func (s *PrivateShopSystem) TransferGold(from, to *world.PlayerInfo, amount int3
 	defer s.recordFlow(from, to, reasonShopGold)
 	// 從來源扣除
 	fromAdena := from.Inv.FindByItemID(world.AdenaItemID)
-	if fromAdena == nil {
-		return
-	}
 	fromAdena.Count -= amount
 	from.Dirty = true
 	if fromAdena.Count <= 0 {

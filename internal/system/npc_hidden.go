@@ -141,32 +141,20 @@ func healBuried(npc *world.NpcInfo) {
 }
 
 func setNpcHidden(npc *world.NpcInfo, hiddenStatus int, actionStatus byte) {
-	if npc == nil {
-		return
-	}
 	npc.HiddenStatus = hiddenStatus
 	npc.HiddenActionStatus = actionStatus
 }
 
 func clearNpcHidden(npc *world.NpcInfo) {
-	if npc == nil {
-		return
-	}
 	npc.HiddenStatus = world.NpcHiddenNone
 	npc.HiddenActionStatus = 0
 }
 
 func npcBlocksDirectPlayerAttackLikeJava(npc *world.NpcInfo) bool {
-	if npc == nil {
-		return false
-	}
 	return npc.HiddenStatus == world.NpcHiddenSink || npc.HiddenStatus == world.NpcHiddenFly
 }
 
 func npcRejectsDamageWhileHiddenLikeJava(npc *world.NpcInfo) bool {
-	if npc == nil {
-		return false
-	}
 	switch npc.HiddenStatus {
 	case world.NpcHiddenSink, world.NpcHiddenFly, world.NpcHiddenShellman:
 		return true
@@ -176,9 +164,6 @@ func npcRejectsDamageWhileHiddenLikeJava(npc *world.NpcInfo) bool {
 }
 
 func npcBlocksSkillTargetLikeJava(npc *world.NpcInfo, skillID int32) bool {
-	if npc == nil {
-		return false
-	}
 	switch npc.HiddenStatus {
 	case world.NpcHiddenSink:
 		return !skillCanRevealSinkHiddenLikeJava(skillID)
@@ -217,9 +202,6 @@ func npcShouldAppearForPlayerLikeJava(npc *world.NpcInfo, p *world.PlayerInfo) b
 }
 
 func npcAppearOnGroundLikeJava(npc *world.NpcInfo, ws *world.State, p *world.PlayerInfo) bool {
-	if npc == nil || ws == nil || p == nil {
-		return false
-	}
 	action := byte(4)
 	if npc.HiddenStatus == world.NpcHiddenKirtas {
 		action = clearNpcKirtasBarrierLikeJava(npc)
@@ -246,9 +228,6 @@ func npcAppearOnGroundLikeJava(npc *world.NpcInfo, ws *world.State, p *world.Pla
 
 func clearNpcKirtasBarrierLikeJava(npc *world.NpcInfo) byte {
 	action := byte(4)
-	if npc == nil {
-		return action
-	}
 	if npc.HasDebuff(mobSkillKirtasBarrier1) && !npc.HasDebuff(mobSkillKirtasBarrier4) {
 		npc.RemoveDebuff(mobSkillKirtasBarrier1)
 		action = 21

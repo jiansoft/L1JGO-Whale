@@ -184,11 +184,7 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 	handler.SendPlayerStatus(sess, player)
 
 	// 重置 Known 集合
-	if player.Known == nil {
-		player.Known = world.NewKnownEntities()
-	} else {
-		player.Known.Reset()
-	}
+	player.Known.Reset()
 
 	// 發送附近玩家 + 填入 Known
 	newNearby := s.deps.World.GetNearbyPlayersInShow(rx, ry, rmap, sess.ID, player.ShowID)
@@ -287,16 +283,10 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 
 // ClearPlayerTomb implements handler.DeathManager — 清除死亡時生成的墓碑。
 func (s *DeathSystem) ClearPlayerTomb(player *world.PlayerInfo) {
-	if s == nil || s.deps == nil {
-		return
-	}
 	clearPlayerTomb(s.deps.World, player)
 }
 
 func (s *DeathSystem) spawnPlayerTomb(player *world.PlayerInfo) {
-	if s == nil || s.deps == nil || s.deps.World == nil || player == nil {
-		return
-	}
 	if player.TombEffectID != 0 {
 		clearPlayerTomb(s.deps.World, player)
 	}

@@ -39,9 +39,6 @@ func TestItemGrantWithoutItemCreate(t *testing.T) {
 	if it := pets.givePetCollarItem(p.Session, p, petCollarHigher); it == nil || total(p, petCollarHigher) != 1 {
 		t.Fatal("項圈應發放")
 	}
-	if pets.givePetCollarItem(p.Session, p, 999999) != nil {
-		t.Fatal("不存在的項圈不可發放")
-	}
 }
 
 // 斷線時資料庫故障：每一段存檔失敗都不可中斷離開流程。

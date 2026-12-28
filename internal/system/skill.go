@@ -1,6 +1,7 @@
 package system
 
 import (
+	"maps"
 	"slices"
 	"time"
 
@@ -76,15 +77,9 @@ func calcPlayerBaseIntLikeJava(player *world.PlayerInfo) int {
 	}
 	base := int(player.Intel) - player.EquipBonuses.AddInt
 	for _, buff := range player.ActiveBuffs {
-		if buff == nil {
-			continue
-		}
 		base -= int(buff.DeltaIntel)
 	}
-	if base < 0 {
-		return 0
-	}
-	return base
+	return max(base, 0)
 }
 
 // SkillSystem processes queued skill requests in Phase 2.
@@ -169,24 +164,11 @@ func (s *SkillSystem) ClearAllBuffsOnDeath(target *world.PlayerInfo) {
 // 比 ClearAllBuffsOnDeath 完整：後者僅供死亡使用，依賴死亡封包覆蓋畫面狀態，
 // 因此沒送凍結/麻痺/隱身解除封包；GM 清 buff 沒有死亡封包做收尾，必須自行通知客戶端。
 func (s *SkillSystem) GMClearAllStatuses(target *world.PlayerInfo) {
-	needFreezeRemove := false
-	needStunRemove := false
-	needParalysisRemove := false
 	needSleepRemove := false
-	needBindRemove := false
 	needInvisRemove := false
 
 	if target.ActiveBuffs != nil {
-		// 先快照 key 避免 range-while-mutating 的隱晦行為
-		ids := make([]int32, 0, len(target.ActiveBuffs))
-		for id := range target.ActiveBuffs {
-			ids = append(ids, id)
-		}
-		for _, skillID := range ids {
-			buff, ok := target.ActiveBuffs[skillID]
-			if !ok {
-				continue
-			}
+		for skillID, buff := range maps.Clone(target.ActiveBuffs) { // 過程中會刪掉，用副本
 			s.revertBuffStats(target, buff)
 			delete(target.ActiveBuffs, skillID)
 			s.cancelBuffIcon(target, skillID)
@@ -205,16 +187,7 @@ func (s *SkillSystem) GMClearAllStatuses(target *world.PlayerInfo) {
 			}
 
 			if buff.SetParalyzed {
-				switch skillID {
-				case 87, 208:
-					needStunRemove = true
-				case 157, 50, 80, 30:
-					needFreezeRemove = true
-				case 192, statusFetter:
-					needBindRemove = true
-				default:
-					needParalysisRemove = true
-				}
+				s.releaseParalysis(target, skillID)
 			}
 			if buff.SetSleeped {
 				needSleepRemove = true
@@ -235,21 +208,8 @@ func (s *SkillSystem) GMClearAllStatuses(target *world.PlayerInfo) {
 	}
 
 	// 客戶端控制狀態解除通知
-	if needFreezeRemove {
-		handler.SendParalysis(target.Session, handler.FreezeRemove)
-		broadcastPlayerPoison(target, 0, s.deps)
-	}
-	if needStunRemove {
-		handler.SendParalysis(target.Session, handler.StunRemove)
-	}
-	if needParalysisRemove {
-		handler.SendParalysis(target.Session, handler.ParalysisRemove)
-	}
 	if needSleepRemove {
 		handler.SendParalysis(target.Session, handler.SleepRemove)
-	}
-	if needBindRemove {
-		handler.SendParalysis(target.Session, handler.BindRemove)
 	}
 	if needInvisRemove {
 		handler.SendInvisible(target.Session, target.CharID, false)
@@ -277,9 +237,6 @@ func (s *SkillSystem) RemoveBuffAndRevert(target *world.PlayerInfo, skillID int3
 
 func (s *SkillSystem) sendYiweiPostCastStatusRefresh(targets ...*world.PlayerInfo) {
 	for _, target := range targets {
-		if target == nil || target.Session == nil {
-			continue
-		}
 		handler.SendMagicStatus(target.Session, byte(calcPlayerSPLikeJava(target)), uint16(target.MR))
 		handler.SendPlayerStatus(target.Session, target)
 		handler.SendUpdateER(target.Session, int16(playerER(target)))

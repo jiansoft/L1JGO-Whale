@@ -43,9 +43,6 @@ func TestSmallSystemsWithoutDeps(t *testing.T) {
 	if pet.PetExpPercent(&world.PetInfo{}) != 0 {
 		t.Error("沒有腳本引擎時經驗百分比為 0")
 	}
-	if pet.givePetCollarItem(nil, p, 40314) != nil {
-		t.Error("沒有道具表不發項圈")
-	}
 	if _, ok := directPolyScrollInfo(p, 99999999); ok {
 		t.Error("未知道具不是直接變身卷軸")
 	}

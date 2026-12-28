@@ -114,11 +114,7 @@ func npcMobSkillReuseDelayTicksLikeJava(reuseDelayMillis int) int {
 		return 0
 	}
 	const tickMillis = 200
-	ticks := (reuseDelayMillis + tickMillis - 1) / tickMillis
-	if ticks < 1 {
-		return 1
-	}
-	return ticks
+	return (reuseDelayMillis + tickMillis - 1) / tickMillis
 }
 
 // mobSkillCost 是施放這個魔法要扣的魔力：怪物技能表有指定就照指定的，否則用技能本身的

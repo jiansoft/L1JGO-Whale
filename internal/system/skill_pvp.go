@@ -241,9 +241,7 @@ func (s *SkillSystem) freezePlayer(caster, target *world.PlayerInfo, skill *data
 		return
 	}
 	seconds := max(1, skill.BuffDuration)
-	if old := target.AddBuff(&world.ActiveBuff{SkillID: skill.SkillID, TicksLeft: seconds * statusTicksPerSec, SetParalyzed: true}); old != nil {
-		s.revertBuffStats(target, old)
-	}
+	target.AddBuff(&world.ActiveBuff{SkillID: skill.SkillID, TicksLeft: seconds * statusTicksPerSec, SetParalyzed: true})
 	target.Paralyzed = true
 	handler.SendParalysis(target.Session, handler.FreezeApply)
 	broadcastPlayerPoison(target, 2, s.deps)

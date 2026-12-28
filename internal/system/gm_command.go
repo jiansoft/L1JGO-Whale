@@ -181,13 +181,7 @@ func (s *GMCommandSystem) BreakWeapon(player *world.PlayerInfo, amount int8) (st
 	if weapon == nil {
 		return "", false
 	}
-	if amount < 1 {
-		amount = 1
-	}
-	if amount > 127 {
-		amount = 127
-	}
-	weapon.Durability = amount
+	weapon.Durability = max(amount, 1)
 	handler.SendItemCountUpdate(player.Session, weapon)
 	player.Dirty = true
 	return weapon.Name, true
@@ -196,9 +190,6 @@ func (s *GMCommandSystem) BreakWeapon(player *world.PlayerInfo, amount int8) (st
 // GiveGold 給予金幣。
 func (s *GMCommandSystem) GiveGold(sess *net.Session, player *world.PlayerInfo, amount int32) {
 	adenaInfo := s.deps.Items.Get(world.AdenaItemID)
-	if adenaInfo == nil {
-		return
-	}
 	if s.deps.ItemCreate != nil {
 		s.deps.ItemCreate.GiveItem(sess, player, world.AdenaItemID, amount)
 		return

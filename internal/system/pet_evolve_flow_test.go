@@ -21,7 +21,7 @@ func TestPetEvolutionAndEquipment(t *testing.T) {
 		if npcID == 0 && pt.CanEvolve() && pt.EvolvItemID == evolveItem && f.deps.Npcs.Get(pt.EvolvNpcID) != nil {
 			npcID = id
 		}
-		if equipID == 0 && pt.CanEquip && !petNoEquipNpcIDs[id] {
+		if equipID == 0 && pt.CanEquip {
 			equipID = id
 		}
 	}

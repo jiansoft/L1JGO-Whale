@@ -402,3 +402,17 @@ func TestOpenGiveAllBox(t *testing.T) {
 	}
 	c.expect(t, "放不下與職業不符都不能消耗寶箱")
 }
+
+type itemUseSpy struct {
+	ItemUseManager
+	*calls
+}
+
+func (s itemUseSpy) GiveDrops(*world.PlayerInfo, *world.NpcInfo) { s.add("掉寶") }
+
+func TestDropsGoThroughItemUse(t *testing.T) {
+	c := &calls{}
+	GiveDrops(nil, nil, &Deps{}) // 沒有接上時什麼都不做
+	GiveDrops(nil, nil, &Deps{ItemUse: itemUseSpy{calls: c}})
+	c.expect(t, "打倒怪物", "掉寶")
+}

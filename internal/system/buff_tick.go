@@ -127,13 +127,7 @@ const msgEnchantFaded = 308 // 你的 %0 失去了光芒。
 // 到期時歸零並重新計算裝備屬性。
 func tickItemMagicEnchants(p *world.PlayerInfo, ticks int, deps *handler.Deps) {
 	equippedChanged := false
-	if p.Inv == nil {
-		return
-	}
 	for _, item := range p.Inv.Items {
-		if item == nil {
-			continue
-		}
 		changed := tickItemMagicEnchant(item, ticks)
 		if changed {
 			handler.SendServerMessageArgs(p.Session, msgEnchantFaded, itemLogName(item))

@@ -504,9 +504,6 @@ func (s *PetSystem) GiveToPet(sess *net.Session, player *world.PlayerInfo, pet *
 			if !petType.CanEquip {
 				return
 			}
-			if petNoEquipNpcIDs[pet.NpcID] {
-				return
-			}
 
 			// 從玩家背包轉移到寵物（裝備不可堆疊，直接移除）
 			player.Inv.RemoveItem(invItem.ObjectID, 1)
@@ -617,14 +614,6 @@ func consumePlayerItem(sess *net.Session, player *world.PlayerInfo, invItem *wor
 	}
 }
 
-// petNoEquipNpcIDs 不能裝備物品的寵物 NPC ID（Java 硬編碼列表）。
-var petNoEquipNpcIDs = map[int32]bool{
-	45034: true, 45039: true, 45040: true, 45042: true,
-	45043: true, 45044: true, 45046: true, 45047: true,
-	45048: true, 45049: true, 45053: true, 45054: true,
-	45313: true, 46042: true, 45711: true, 46044: true,
-}
-
 // TameNpc 處理馴服野生 NPC 為寵物。
 // Java: C_GiveItem.tamePet() — HP < 1/3、CHA 職業加成、divisor 機制、馴服後立即生成。
 func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo) {
@@ -667,12 +656,7 @@ func (s *PetSystem) TameNpc(sess *net.Session, player *world.PlayerInfo, npc *wo
 	s.takeWildNpc(npc)
 	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(npc.ID))
 
-	// 在玩家背包建立項圈物品
 	collarInfo := s.givePetCollarItem(sess, player, petCollarNormal)
-	if collarInfo == nil {
-		s.deps.Log.Error("馴服寵物時建立項圈失敗", zap.String("角色", player.Name), zap.Int32("npc", npc.NpcID))
-		return
-	}
 	s.deps.Log.Debug("馴服寵物", zap.String("角色", player.Name), zap.Int32("npc", npc.NpcID), zap.Int32("項圈", collarInfo.ObjectID))
 
 	// 寵物名稱 + 類型
@@ -749,23 +733,13 @@ const (
 	petFlute        int32 = 41160 // 寵物召喚笛
 )
 
+// givePetCollarItem 把項圈放進背包。寵物已經是玩家的了，太重也照給，不然寵物會跟著不見（Java: storeItem 不看負重）。
 func (s *PetSystem) givePetCollarItem(sess *net.Session, player *world.PlayerInfo, itemID int32) *world.InvItem {
-	if s.deps.ItemCreate != nil {
-		item, ok := s.deps.ItemCreate.GiveItem(sess, player, itemID, 1)
-		if !ok {
-			return nil
-		}
-		return item
-	}
-	if s.deps.Items == nil {
-		return nil
-	}
-	collarTmpl := s.deps.Items.Get(itemID)
-	if collarTmpl == nil {
-		return nil
-	}
-	item := player.Inv.AddItem(itemID, 1, collarTmpl.Name, collarTmpl.InvGfx, collarTmpl.Weight, false, 0)
-	handler.SendAddItem(sess, item)
+	info := s.deps.Items.Get(itemID)
+	item := player.Inv.AddItem(itemID, 1, info.Name, info.InvGfx, info.Weight, false, byte(info.Bless))
+	applyItemTemplate(item, info)
+	handler.SendAddItem(sess, item, info)
+	handler.SendWeightUpdate(sess, player)
 	return item
 }
 
@@ -804,9 +778,6 @@ func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *
 
 	// 建立高級項圈
 	newCollar := s.givePetCollarItem(sess, player, petCollarHigher)
-	if newCollar == nil {
-		return
-	}
 
 	// 刪除舊 DB 記錄
 	if s.deps.PetRepo != nil {
@@ -820,18 +791,11 @@ func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *
 	handler.BroadcastToPlayers(nearby, handler.BuildRemoveObject(pet.ID))
 
 	// 脫下所有寵物裝備（進化後屬性改變）
-	if pet.WeaponObjID != 0 {
-		s.unequipPetWeapon(pet)
-	}
-	if pet.ArmorObjID != 0 {
-		s.unequipPetArmor(pet)
-	}
+	s.unequipPetWeapon(pet)
+	s.unequipPetArmor(pet)
 
 	// 變換寵物屬性 — Java: maxHP/2, maxMP/2, level=1, exp=0
-	pet.MaxHP = pet.MaxHP / 2
-	if pet.MaxHP < 1 {
-		pet.MaxHP = 1
-	}
+	pet.MaxHP = max(pet.MaxHP/2, 1)
 	pet.MaxMP = pet.MaxMP / 2
 	pet.HP = pet.MaxHP
 	pet.MP = pet.MaxMP
@@ -872,12 +836,8 @@ func (s *PetSystem) evolvePet(sess *net.Session, player *world.PlayerInfo, pet *
 // UsePetItem 處理寵物裝備穿脫（業務邏輯從 handler/pet_inventory.go 搬入）。
 func (s *PetSystem) UsePetItem(sess *net.Session, pet *world.PetInfo, listNo int) {
 	// 檢查此寵物類型是否可裝備物品
-	if petNoEquipNpcIDs[pet.NpcID] {
-		handler.SendPetInventory(sess, pet)
-		return
-	}
 	petType := s.deps.PetTypes.Get(pet.NpcID)
-	if petType != nil && !petType.CanEquip {
+	if petType == nil || !petType.CanEquip {
 		handler.SendPetInventory(sess, pet)
 		return
 	}

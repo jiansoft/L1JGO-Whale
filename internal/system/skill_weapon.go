@@ -1,6 +1,8 @@
 package system
 
 import (
+	"math"
+
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
@@ -23,18 +25,8 @@ func applyWeaponBreakDurability(weapon *world.InvItem, amount int8) bool {
 		return false
 	}
 	before := weapon.Durability
-	next := int16(weapon.Durability) + int16(amount)
-	maxDurability := int16(weapon.EnchantLvl) + 5
-	if maxDurability < 0 {
-		maxDurability = 0
-	}
-	if maxDurability > 127 {
-		maxDurability = 127
-	}
-	if next > maxDurability {
-		next = maxDurability
-	}
-	weapon.Durability = int8(next)
+	limit := min(max(int(weapon.EnchantLvl)+5, 0), math.MaxInt8)
+	weapon.Durability = int8(min(int(weapon.Durability)+int(amount), limit))
 	return weapon.Durability != before
 }
 
@@ -156,16 +148,7 @@ func (s *SkillSystem) executeBringStone(sess *net.Session, player *world.PlayerI
 		return
 	}
 
-	// 檢查是否為可升級的魔石（Java: 40320/40321/40322/40323）
-	switch invItem.ItemID {
-	case 40320, 40321, 40322, 40323:
-		// 有效的魔石
-	default:
-		handler.SendServerMessage(sess, 79)
-		return
-	}
-
-	// 計算成功率與結果物品 ID
+	// 計算成功率與結果物品 ID；不是可以升級的魔石時結果是 0
 	rate, resultID, msgArg := calcBringStoneRate(player, invItem.ItemID)
 	if resultID == 0 {
 		handler.SendServerMessage(sess, 79)
@@ -193,11 +176,6 @@ func (s *SkillSystem) executeBringStone(sess *net.Session, player *world.PlayerI
 	if world.RandInt(100)+1 <= rate {
 		// 成功：新增升級石到背包
 		resultInfo := s.deps.Items.Get(resultID)
-		if resultInfo == nil {
-			handler.SendServerMessage(sess, 280)
-			player.Dirty = true
-			return
-		}
 		if s.deps.ItemCreate != nil {
 			if _, ok := s.deps.ItemCreate.GiveItem(sess, player, resultID, 1); !ok {
 				player.Dirty = true
@@ -308,11 +286,6 @@ func (s *SkillSystem) executeBlessWeaponEnchant(sess *net.Session, player *world
 	}
 	weapon := targetPlayer.Equip.Weapon()
 	if weapon == nil {
-		handler.SendServerMessage(sess, 79)
-		return
-	}
-	itemInfo := s.deps.Items.Get(weapon.ItemID)
-	if itemInfo == nil || itemInfo.Category != data.CategoryWeapon {
 		handler.SendServerMessage(sess, 79)
 		return
 	}

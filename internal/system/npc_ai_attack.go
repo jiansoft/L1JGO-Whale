@@ -185,21 +185,13 @@ func (s *NpcAISystem) executeNpcSkill(npc *world.NpcInfo, target *world.PlayerIn
 			// 單目標魔法攻擊
 			sctx := npcSkillContextOn(target, skill)
 			res := s.deps.Scripting.CalcSkillDamage(sctx)
-			damage := int32(res.Damage)
-			if damage < 1 {
-				damage = 1
-			}
-			damage = applyNpcMagicLeverageLikeJava(damage, leverage)
+			damage := applyNpcMagicLeverageLikeJava(max(int32(res.Damage), 1), leverage)
 			damage = guardPlayer(target, damage)
 			s.clearEraseMagic(target)
 			damage = applyDragonEyeMagicDamageReductionLikeYiwei(target, damage, world.RandInt(100), nearby)
 			if playerEncased(target) {
 				damage = 0
 			}
-			if skill.SkillID == mobSkillLindviorSkySpiked {
-				broadcastNpcLindviorSkySpikedEffectLikeJava(npc, target.X, target.Y, nearby)
-			}
-
 			skillAtkData := buildNpcUseAttackSkill(npc.ID, target.CharID,
 				int16(damage), npc.Heading, gfx, 6,
 				npc.X, npc.Y, target.X, target.Y)

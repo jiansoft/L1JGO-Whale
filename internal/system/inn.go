@@ -134,12 +134,6 @@ func (s *InnSystem) RentRoom(sess *net.Session, player *world.PlayerInfo, npcObj
 	dueTime := now.Add(innRentalDurSys)
 	dueUnix := dueTime.Unix()
 
-	keyInfo := s.deps.Items.Get(innKeyItemID)
-	if keyInfo == nil {
-		s.deps.Log.Warn("旅館鑰匙物品模板不存在", zap.Int32("itemID", innKeyItemID))
-		return
-	}
-
 	keyItem, ok := s.giveInnKey(sess, player, amount, npcID, player.PendingInnHall, dueUnix)
 	if !ok {
 		return
@@ -153,8 +147,7 @@ func (s *InnSystem) RentRoom(sess *net.Session, player *world.PlayerInfo, npcObj
 		_ = s.deps.InnRepo.UpdateRoom(context.Background(), room)
 	}
 
-	adena.Count -= totalCost
-	handler.SendItemCountUpdate(sess, adena)
+	consumeStack(sess, player, adena, totalCost)
 	handler.SendWeightUpdate(sess, player)
 	player.Dirty = true
 
@@ -163,7 +156,7 @@ func (s *InnSystem) RentRoom(sess *net.Session, player *world.PlayerInfo, npcObj
 	if npc != nil {
 		npcName = npc.Name
 	}
-	keyName := keyInfo.Name
+	keyName := s.deps.Items.Get(innKeyItemID).Name
 	if amount > 1 {
 		keyName = fmt.Sprintf("%s (%d)", keyName, amount)
 	}

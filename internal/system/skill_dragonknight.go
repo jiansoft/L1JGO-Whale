@@ -25,12 +25,9 @@ func (s *SkillSystem) applyThunderGrabBind(caster, target *world.PlayerInfo) {
 	bindSeconds := world.RandInt(4) + 1
 	if old := target.GetBuff(skillThunderGrab); old != nil {
 		// `cha.getSkillEffectTimeSec(192)` 殘餘秒數（Go buff.TicksLeft 為 0.2 秒精度，÷5 換算秒）
-		remainingSec := int(old.TicksLeft / 5)
-		bindSeconds += remainingSec
+		bindSeconds += old.TicksLeft / 5
 	}
-	if bindSeconds > 4 {
-		bindSeconds = 4
-	}
+	bindSeconds = min(bindSeconds, 4)
 	buff := &world.ActiveBuff{
 		SkillID:      skillThunderGrab,
 		TicksLeft:    bindSeconds * 5,
@@ -78,9 +75,6 @@ func (s *SkillSystem) spawnThunderGrabGroundEffect(caster *world.PlayerInfo, x, 
 		OwnerClanID:  caster.ClanID,
 		TicksLeft:    bindSec * groundEffectTickSec,
 	}
-	if effect.TicksLeft <= 0 {
-		effect.TicksLeft = groundEffectTickSec
-	}
 	s.deps.World.AddGroundEffect(effect)
 	s.broadcastGroundEffect(effect)
 }
@@ -92,9 +86,6 @@ const freezingBreathEffectNpcID = int32(81168)
 // spawnIceBlock 在指定位置生成 81168 視覺地面效果，存活時間 = durSec 秒。
 // 對齊 Java `L1SpawnUtil.spawnEffect(81168, time, x, y, mapId, _user, 0)`。
 func (s *SkillSystem) spawnIceBlock(caster *world.PlayerInfo, x, y int32, mapID int16, durSec int) {
-	if s.deps == nil || s.deps.Npcs == nil || s.deps.World == nil {
-		return
-	}
 	tpl := s.deps.Npcs.Get(freezingBreathEffectNpcID)
 	if tpl == nil {
 		return
@@ -114,9 +105,6 @@ func (s *SkillSystem) spawnIceBlock(caster *world.PlayerInfo, x, y int32, mapID 
 		OwnerName:    caster.Name,
 		OwnerClanID:  caster.ClanID,
 		TicksLeft:    durSec * groundEffectTickSec,
-	}
-	if effect.TicksLeft <= 0 {
-		effect.TicksLeft = groundEffectTickSec
 	}
 	s.deps.World.AddGroundEffect(effect)
 	s.broadcastGroundEffect(effect)
@@ -286,9 +274,6 @@ func foeSlayerRandomBonus(skill *data.SkillInfo) int32 {
 		} else if skill.DamageValue > 0 {
 			maxBonus = int(skill.DamageValue)
 		}
-	}
-	if maxBonus <= 0 {
-		return 0
 	}
 	return int32(world.RandInt(maxBonus) + 1)
 }

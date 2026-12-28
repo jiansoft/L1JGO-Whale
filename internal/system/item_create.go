@@ -33,9 +33,6 @@ func (s *ItemCreateSystem) GiveItem(sess *net.Session, player *world.PlayerInfo,
 
 // GiveItemWithOptions 給玩家物品，並在送出背包封包前套用實例欄位覆寫。
 func (s *ItemCreateSystem) GiveItemWithOptions(sess *net.Session, player *world.PlayerInfo, itemID, count int32, opts ItemCreateOptions) (*world.InvItem, bool) {
-	if s == nil || s.deps == nil || s.deps.Items == nil || player == nil || player.Inv == nil {
-		return nil, false
-	}
 	if count <= 0 {
 		return nil, false
 	}
@@ -131,9 +128,6 @@ func canCarry(p *world.PlayerInfo, items ...*world.InvItem) bool {
 }
 
 func applyItemTemplate(item *world.InvItem, info *data.ItemInfo) {
-	if item == nil || info == nil {
-		return
-	}
 	item.UseType = info.UseTypeID
 	if item.ChargeCount == 0 {
 		item.ChargeCount = handler.FreshCharge(info)
@@ -141,9 +135,6 @@ func applyItemTemplate(item *world.InvItem, info *data.ItemInfo) {
 }
 
 func applyItemCreateOptions(item *world.InvItem, opts ItemCreateOptions) {
-	if item == nil {
-		return
-	}
 	if opts.EnchantLvl != 0 {
 		item.EnchantLvl = opts.EnchantLvl
 	}

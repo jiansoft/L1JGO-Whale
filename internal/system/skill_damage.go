@@ -183,17 +183,7 @@ func (s *SkillSystem) strikePlayerWithSkill(sess *net.Session, player *world.Pla
 		takePlayerMana(p, int32(res.DrainMP))
 	}
 	s.clearShockStunEraseMagic(p) // 魔法消除挨了攻擊魔法就解除
-	hitCount := res.HitCount
-	if hitCount < 1 {
-		hitCount = 1
-	}
-	totalLeechDamage := int32(0)
-	for h := 0; h < hitCount; h++ {
-		if p.Dead || p.HP <= 0 {
-			break
-		}
-		totalLeechDamage += s.applySkillDamageToPlayer(sess, player, p, skill, dmg, nearby)
-	}
+	totalLeechDamage := s.applySkillDamageToPlayer(sess, player, p, skill, dmg, nearby)
 	if (skill.SkillID == 10 || skill.SkillID == 28) && totalLeechDamage > 0 {
 		player.HP += totalLeechDamage
 		if player.HP > player.MaxHP {
@@ -319,9 +309,6 @@ func (s *SkillSystem) applyAreaSkillDamageToNpc(sess *net.Session, player *world
 	npc.RemoveDebuff(skillEraseMagic) // 魔法消除挨了攻擊魔法就解除，這一下仍以降低後的魔防計算
 	res := s.deps.Scripting.CalcSkillDamage(ctx)
 	dmg := int32(res.Damage)
-	if dmg < 0 {
-		dmg = 0
-	}
 	if npcRejectsDamageWhileHiddenLikeJava(npc) {
 		dmg = 0
 	}
@@ -533,15 +520,14 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 	}
 
 	type hitTarget struct {
-		npc      *world.NpcInfo
-		dmg      int32
-		hitCount int
-		drainMP  int32
+		npc     *world.NpcInfo
+		dmg     int32
+		drainMP int32
 	}
 
 	res := s.skillDamageOnNpc(player, npc, skill)
 
-	hits := []hitTarget{{npc: npc, dmg: int32(res.Damage), hitCount: res.HitCount, drainMP: int32(res.DrainMP)}}
+	hits := []hitTarget{{npc: npc, dmg: int32(res.Damage), drainMP: int32(res.DrainMP)}}
 
 	// 極光雷電（17）：Bresenham 直線目標（Java: getVisibleLineObjects）
 	if skill.SkillID == 17 {
@@ -553,11 +539,8 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			if npcBlocksSkillTargetLikeJava(other, skill.SkillID) {
 				continue
 			}
-			if !s.canSkillReachTarget(player, skill, other.MapID, other.X, other.Y) {
-				continue
-			}
 			r := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, other, skill))
-			hits = append(hits, hitTarget{npc: other, dmg: int32(r.Damage), hitCount: r.HitCount, drainMP: int32(r.DrainMP)})
+			hits = append(hits, hitTarget{npc: other, dmg: int32(r.Damage), drainMP: int32(r.DrainMP)})
 		}
 	} else if skill.Area > 0 {
 		allNpcs := ws.GetNearbyNpcsInShow(npc.X, npc.Y, npc.MapID, player.ShowID)
@@ -575,7 +558,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 				continue
 			}
 			r := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, other, skill))
-			hits = append(hits, hitTarget{npc: other, dmg: int32(r.Damage), hitCount: r.HitCount, drainMP: int32(r.DrainMP)})
+			hits = append(hits, hitTarget{npc: other, dmg: int32(r.Damage), drainMP: int32(r.DrainMP)})
 		}
 	}
 
@@ -617,10 +600,6 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 
 	for i, t := range hits {
 		t.npc.RemoveDebuff(skillEraseMagic) // 魔法消除挨了攻擊魔法就解除，傷害已經算好了
-		hitsToApply := t.hitCount
-		if hitsToApply < 1 {
-			hitsToApply = 1
-		}
 
 		// 副本武器需求檢查（火龍窟「必須裝備真死亡騎士烈炎之劍」）：
 		// AoE / 多 hit 技能對每個副本怪目標檢查一次，不符則該目標所有 hit 傷害歸 0。
@@ -635,76 +614,71 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			}
 		}
 
-		for h := 0; h < hitsToApply; h++ {
-			dmg := t.dmg
-			if blockDmg || npcRejectsDamageWhileHiddenLikeJava(t.npc) {
-				dmg = 0
-			}
-			dmg = playerDamageToNpc(player, t.npc, dmg)
-			if dmg > 0 && !isPhysicalSkill {
-				dmg = s.applyNpcKirtasMirrorMagicDamageLikeJava(player, t.npc, dmg, nearby)
-			}
+		dmg := t.dmg
+		if blockDmg || npcRejectsDamageWhileHiddenLikeJava(t.npc) {
+			dmg = 0
+		}
+		dmg = playerDamageToNpc(player, t.npc, dmg)
+		if dmg > 0 && !isPhysicalSkill {
+			dmg = s.applyNpcKirtasMirrorMagicDamageLikeJava(player, t.npc, dmg, nearby)
+		}
 
-			if directedAreaSkill {
-				// S_RangeSkill 已一次帶出方向範圍攻擊的施法與命中特效。
-			} else if isPhysicalSkill {
-				atkData := handler.BuildAttackPacket(player.CharID, t.npc.ID, dmg, player.Heading)
-				handler.BroadcastToPlayers(nearby, atkData)
-				if skill.CastGfx > 0 {
-					effData := handler.BuildSkillEffect(t.npc.ID, skill.CastGfx)
-					handler.BroadcastToPlayers(nearby, effData)
-				}
+		if directedAreaSkill {
+			// S_RangeSkill 已一次帶出方向範圍攻擊的施法與命中特效。
+		} else if isPhysicalSkill {
+			atkData := handler.BuildAttackPacket(player.CharID, t.npc.ID, dmg, player.Heading)
+			handler.BroadcastToPlayers(nearby, atkData)
+			if skill.CastGfx > 0 {
+				effData := handler.BuildSkillEffect(t.npc.ID, skill.CastGfx)
+				handler.BroadcastToPlayers(nearby, effData)
+			}
+		} else {
+			if i == 0 {
+				// 主目標：完整攻擊技能封包（含施法動畫）
+				handler.BroadcastToPlayers(nearby, handler.BuildUseAttackSkill(player.CharID, t.npc.ID,
+					int16(dmg), player.Heading, gfxID, useType,
+					int32(player.X), int32(player.Y), int32(t.npc.X), int32(t.npc.Y)))
 			} else {
-				if i == 0 {
-					// 主目標：完整攻擊技能封包（含施法動畫）
-					handler.BroadcastToPlayers(nearby, handler.BuildUseAttackSkill(player.CharID, t.npc.ID,
-						int16(dmg), player.Heading, gfxID, useType,
-						int32(player.X), int32(player.Y), int32(t.npc.X), int32(t.npc.Y)))
-				} else {
-					// AoE 次要目標：只顯示命中特效，不重播施法動畫
-					if gfxID > 0 {
-						handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(t.npc.ID, gfxID))
-					}
+				// AoE 次要目標：只顯示命中特效，不重播施法動畫
+				if gfxID > 0 {
+					handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(t.npc.ID, gfxID))
 				}
 			}
+		}
 
-			// 浮動傷害數字（技能攻擊，魔防抵抗時顯示 MISS）
-			if player.AttackView {
-				handler.SendDamageNumbers(sess, t.npc.ID, dmg)
-			}
-			if npcNeverHurt(t.npc) {
-				continue // 血量本來就是 0，往下走會被當成打倒
-			}
+		// 浮動傷害數字（技能攻擊，魔防抵抗時顯示 MISS）
+		if player.AttackView {
+			handler.SendDamageNumbers(sess, t.npc.ID, dmg)
+		}
+		if npcNeverHurt(t.npc) {
+			continue // 血量本來就是 0，往下走會被當成打倒
+		}
 
-			t.npc.HP -= dmg
-			if t.npc.HP < 0 {
-				t.npc.HP = 0
-			}
+		t.npc.HP -= dmg
+		if t.npc.HP < 0 {
+			t.npc.HP = 0
+		}
 
-			// 受傷時解除睡眠
-			if t.npc.Sleeped {
-				BreakNpcSleep(t.npc, ws)
-			}
+		// 受傷時解除睡眠
+		if t.npc.Sleeped {
+			BreakNpcSleep(t.npc, ws)
+		}
 
-			if h == 0 {
-				t.npc.MP = max(0, t.npc.MP-t.drainMP)
-			}
+		t.npc.MP = max(0, t.npc.MP-t.drainMP)
 
-			// 技能傷害累加仇恨
-			AddPlayerHateLikeJava(ws, t.npc, player, dmg)
-			TryNpcHideOnDamageLikeJava(t.npc, ws)
+		// 技能傷害累加仇恨
+		AddPlayerHateLikeJava(ws, t.npc, player, dmg)
+		TryNpcHideOnDamageLikeJava(t.npc, ws)
 
-			hpRatio := int16(0)
-			if t.npc.MaxHP > 0 {
-				hpRatio = int16((t.npc.HP * 100) / t.npc.MaxHP)
-			}
-			hpData := handler.BuildHpMeter(t.npc.ID, hpRatio)
-			handler.BroadcastToPlayers(nearby, hpData)
+		hpRatio := int16(0)
+		if t.npc.MaxHP > 0 {
+			hpRatio = int16((t.npc.HP * 100) / t.npc.MaxHP)
+		}
+		hpData := handler.BuildHpMeter(t.npc.ID, hpRatio)
+		handler.BroadcastToPlayers(nearby, hpData)
 
-			if t.npc.HP <= 0 {
-				handleNpcDeath(t.npc, player, nearby, s.deps)
-				break
-			}
+		if t.npc.HP <= 0 {
+			handleNpcDeath(t.npc, player, nearby, s.deps)
 		}
 	}
 
@@ -731,17 +705,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 				continue
 			}
 			if s.rollNpcStatus(player, t.npc, skill) {
-				dur := skill.BuffDuration
-				if dur <= 0 {
-					switch skill.SkillID {
-					case 50:
-						dur = 16
-					case 30:
-						dur = 10
-					case 80:
-						dur = 16
-					}
-				}
+				dur := cmp.Or(skill.BuffDuration, 10) // 岩牢的資料沒有寫時間
 				t.npc.Paralyzed = true
 				t.npc.AddDebuff(skill.SkillID, (dur+1)*5)
 				handler.BroadcastToPlayers(nearby, handler.BuildPoison(t.npc.ID, 2))
@@ -760,13 +724,7 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 				continue
 			}
 			if s.rollNpcStatus(player, t.npc, skill) {
-				bindSec := world.RandInt(4) + 1
-				if rem, ok := t.npc.ActiveDebuffs[192]; ok && rem > 0 {
-					bindSec += rem / 5
-				}
-				if bindSec > 4 {
-					bindSec = 4
-				}
+				bindSec := min(world.RandInt(4)+1+t.npc.ActiveDebuffs[192]/5, 4)
 				t.npc.Paralyzed = true
 				t.npc.AddDebuff(192, bindSec*5)
 				nearby := s.deps.World.GetNearbyPlayersInShow(t.npc.X, t.npc.Y, t.npc.MapID, 0, t.npc.ShowID)
@@ -839,11 +797,6 @@ func (s *SkillSystem) executeTurnUndead(sess *net.Session, player *world.PlayerI
 	// 成功：傷害 = 目標當前 HP（即死）
 	dmg := npc.HP
 	npc.HP = 0
-
-	// 受傷時解除睡眠
-	if npc.Sleeped {
-		BreakNpcSleep(npc, ws)
-	}
 
 	// 即死傷害累加仇恨
 	AddPlayerHateLikeJava(ws, npc, player, dmg)

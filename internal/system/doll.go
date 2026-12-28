@@ -40,14 +40,6 @@ func (s *DollSystem) UseDoll(sess *net.Session, player *world.PlayerInfo, invIte
 		return
 	}
 
-	// Java：同類型娃娃不可重複召喚
-	for _, d := range existing {
-		if d.DollTypeID == invItem.ItemID {
-			handler.SendServerMessage(sess, 319)
-			return
-		}
-	}
-
 	// 隱身中不可召喚
 	if player.Invisible {
 		return

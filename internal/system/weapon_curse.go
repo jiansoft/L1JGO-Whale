@@ -130,9 +130,6 @@ func destroyItem(deps *handler.Deps, player *world.PlayerInfo, item *world.InvIt
 			deps.Equip.UnequipSlot(player.Session, player, slot)
 		}
 	}
-	if player.Equip.Weapon() == item {
-		player.Equip.Set(world.SlotWeapon, nil)
-	}
 	player.Inv.RemoveItem(item.ObjectID, item.Count)
 	deps.ItemFlow.Record(player, reason, detail)
 	handler.SendRemoveInventoryItem(player.Session, item.ObjectID)

@@ -34,9 +34,6 @@ func (s *CharResetSystem) Start(sess *net.Session, player *world.PlayerInfo) {
 	}
 
 	classData := s.deps.Scripting.GetCharCreateData(int(player.ClassType))
-	if classData == nil {
-		return
-	}
 
 	// 計算目標等級（Java: maxLevel 計算）。只看基礎值，裝備與 buff 加成不能換成等級。
 	base := handler.BaseStats(player)
@@ -91,9 +88,6 @@ func (s *CharResetSystem) ResetStage1(sess *net.Session, player *world.PlayerInf
 	newStr, newInt, newWis, newDex, newCon, newCha int16) {
 
 	classData := s.deps.Scripting.GetCharCreateData(int(player.ClassType))
-	if classData == nil {
-		return
-	}
 
 	// 驗證：每個屬性不得低於職業基礎值
 	if newStr < int16(classData.BaseSTR) || newInt < int16(classData.BaseINT) ||
@@ -195,9 +189,7 @@ func (s *CharResetSystem) ResetStage2(sess *net.Session, player *world.PlayerInf
 		if remaining < 10 {
 			return
 		}
-		if !s.resetLevelUp(player, 10) {
-			return
-		}
+		s.resetLevelUp(player, 10)
 		handler.SendCharResetLevel(sess, player)
 
 	case 0x08: // 完成
@@ -270,9 +262,6 @@ func (s *CharResetSystem) resetLevelUp(player *world.PlayerInfo, levels int) boo
 // 上限是職業初始總點數加上 50 級以後每級一點。
 func (s *CharResetSystem) hasFreePoint(player *world.PlayerInfo) bool {
 	c := s.deps.Scripting.GetCharCreateData(int(player.ClassType))
-	if c == nil {
-		return false
-	}
 	initial := c.BaseSTR + c.BaseINT + c.BaseWIS + c.BaseDEX + c.BaseCON + c.BaseCHA + c.BonusAmount
 	return statTotal(player.ResetStats) < initial+max(0, int(player.ResetMaxLevel)-50)
 }
@@ -353,14 +342,7 @@ func (s *CharResetSystem) finishCharReset(sess *net.Session, player *world.Playe
 	player.MP = player.MaxMP
 
 	// 消耗回憶蠟燭
-	if candle := player.Inv.FindByItemID(resetItemCandle); candle != nil {
-		removed := player.Inv.RemoveItem(candle.ObjectID, 1)
-		if removed {
-			handler.SendRemoveInventoryItem(sess, candle.ObjectID)
-		} else {
-			handler.SendItemCountUpdate(sess, candle)
-		}
-	}
+	consumeStack(sess, player, player.Inv.FindByItemID(resetItemCandle), 1)
 
 	player.SetInitial(player.ResetInitial)
 	handler.SyncBaseACMR(player)

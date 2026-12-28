@@ -11,9 +11,6 @@ import (
 // Java 參考：L1MobSkillUse — type == 1 時傷害 = 怪物的攻擊傷害 * leverage / 10，
 // 播放 actID 動作動畫（非魔法 GFX），走物理命中判定。
 func (s *NpcAISystem) executeNpcPhysicalSkill(npc *world.NpcInfo, target *world.PlayerInfo, actID, gfxID, leverage, skillRange, areaWidth, areaHeight int) bool {
-	if npc == nil || target == nil {
-		return false
-	}
 	if skillRange > 0 && chebyshev32(npc.X, npc.Y, target.X, target.Y) > int32(skillRange) {
 		return false
 	}

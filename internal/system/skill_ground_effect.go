@@ -64,9 +64,6 @@ func (s *SkillSystem) executeGroundTargetSkill(sess *net.Session, player *world.
 
 func (s *SkillSystem) hasNearbySameCube(player *world.PlayerInfo, skillID int32) bool {
 	cubeType := cubeEffectType(skillID)
-	if cubeType == 0 {
-		return false
-	}
 	for _, effect := range s.deps.World.GetNearbyGroundEffectsInShow(player.X, player.Y, player.MapID, player.ShowID) {
 		if effect.Type != cubeType {
 			continue
@@ -86,10 +83,8 @@ func cubeEffectType(skillID int32) world.GroundEffectType {
 		return world.GroundEffectCubeQuake
 	case skillCubeShock:
 		return world.GroundEffectCubeShock
-	case skillCubeBalance:
+	default: // 立方：和諧
 		return world.GroundEffectCubeBalance
-	default:
-		return 0
 	}
 }
 
@@ -163,9 +158,6 @@ func (s *SkillSystem) spawnGroundEffectWithSkillID(player *world.PlayerInfo, ski
 }
 
 func (s *SkillSystem) spawnGroundEffectFromNpc(caster *world.NpcInfo, skill *data.SkillInfo, npcID int32, typ world.GroundEffectType, x, y int32) {
-	if s == nil || s.deps == nil || skill == nil {
-		return
-	}
 	spawnNpcGroundEffectLikeJava(s.deps.World, s.deps.Npcs, caster, skill.SkillID, npcID, typ, x, y, skill.BuffDuration*groundEffectTickSec)
 }
 
@@ -182,9 +174,6 @@ func spawnNpcGroundEffectLikeJava(ws *world.State, npcs *data.NpcTable, caster *
 	if tpl == nil {
 		return nil, false
 	}
-	if ticksLeft <= 0 {
-		ticksLeft = groundEffectTickSec
-	}
 	effect := &world.GroundEffect{
 		ID:          world.NextGroundEffectID(),
 		SkillID:     skillID,
@@ -197,7 +186,7 @@ func spawnNpcGroundEffectLikeJava(ws *world.State, npcs *data.NpcTable, caster *
 		ShowID:      caster.ShowID,
 		OwnerCharID: caster.ID,
 		OwnerName:   caster.Name,
-		TicksLeft:   ticksLeft,
+		TicksLeft:   max(ticksLeft, groundEffectTickSec),
 	}
 	ws.AddGroundEffect(effect)
 	broadcastGroundEffectInShow(ws, effect, caster.ShowID)
@@ -205,17 +194,11 @@ func spawnNpcGroundEffectLikeJava(ws *world.State, npcs *data.NpcTable, caster *
 }
 
 func broadcastGroundEffectInShow(ws *world.State, effect *world.GroundEffect, showID int32) {
-	if ws == nil || effect == nil {
-		return
-	}
 	nearby := ws.GetNearbyPlayersInShow(effect.X, effect.Y, effect.MapID, 0, showID)
 	broadcastGroundEffectToPlayers(nearby, effect)
 }
 
 func broadcastGroundEffectToPlayers(nearby []*world.PlayerInfo, effect *world.GroundEffect) {
-	if effect == nil {
-		return
-	}
 	for _, viewer := range nearby {
 		handler.SendGroundEffectPack(viewer.Session, effect)
 		if viewer.Known != nil {

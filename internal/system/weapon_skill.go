@@ -299,10 +299,7 @@ func weaponMagicReduction(caster *world.PlayerInfo, mr, resist int, dmg float64)
 	} else {
 		mrCoeff = 0.6 - 0.01*mrFloor
 	}
-	if mrCoeff < 0 {
-		mrCoeff = 0
-	}
-	dmg *= mrCoeff
+	dmg *= max(mrCoeff, 0)
 
 	return dmg * (1 - combat.ResistRate(resist))
 }

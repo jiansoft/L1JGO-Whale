@@ -90,13 +90,7 @@ func braveAuraDamageWithRoll(attacker *world.PlayerInfo, damage int32, roll int)
 }
 
 func (s *SkillSystem) updateBraveAvatarAura() {
-	if s == nil || s.deps == nil || s.deps.World == nil {
-		return
-	}
 	s.deps.World.AllPlayers(func(player *world.PlayerInfo) {
-		if player == nil {
-			return
-		}
 		if s.shouldHaveBraveAvatar(player) {
 			s.applyBraveAvatar(player)
 			return
@@ -180,16 +174,11 @@ func (s *SkillSystem) sendTrueTargetToClan(caster, target *world.PlayerInfo, tex
 		handler.SendTrueTarget(caster.Session, target.CharID, caster.CharID, text)
 		return
 	}
-	sent := false
 	s.deps.World.AllPlayers(func(player *world.PlayerInfo) {
-		if player != nil && player.ClanID == caster.ClanID {
+		if player.ClanID == caster.ClanID {
 			handler.SendTrueTarget(player.Session, target.CharID, caster.CharID, text)
-			sent = true
 		}
 	})
-	if !sent {
-		handler.SendTrueTarget(caster.Session, target.CharID, caster.CharID, text)
-	}
 }
 
 func (s *SkillSystem) clanSkillViewers(player *world.PlayerInfo) []*world.PlayerInfo {
@@ -245,9 +234,6 @@ func (s *SkillSystem) executeClanTargetSkill(sess *net.Session, player *world.Pl
 }
 
 func (s *SkillSystem) resolveClanSkillTarget(targetID int32, targetName string) *world.PlayerInfo {
-	if s == nil || s.deps == nil || s.deps.World == nil {
-		return nil
-	}
 	if targetID != 0 {
 		if target := s.deps.World.GetByCharID(targetID); target != nil {
 			return target

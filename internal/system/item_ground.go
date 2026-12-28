@@ -337,9 +337,6 @@ func (s *ItemGroundSystem) PickupItem(sess *net.Session, player *world.PlayerInf
 // 若未來需要自訂 itemInfo，可傳 optional 參數：handler.SendAddItem(sess, item, info)。
 
 func cloneInventoryItemForGround(item *world.InvItem, count int32) *world.InvItem {
-	if item == nil {
-		return nil
-	}
 	clone := *item
 	clone.Count = count
 	clone.Equipped = false
@@ -347,9 +344,6 @@ func cloneInventoryItemForGround(item *world.InvItem, count int32) *world.InvIte
 }
 
 func copyInventoryItemState(dst, src *world.InvItem) {
-	if dst == nil || src == nil {
-		return
-	}
 	objectID := dst.ObjectID
 	count := dst.Count
 	*dst = *src

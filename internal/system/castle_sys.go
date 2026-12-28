@@ -414,9 +414,6 @@ func (s *CastleSystem) distributeWarGifts(castleID int32, ci *handler.CastleInfo
 	if entry == nil || len(entry.Items) == 0 {
 		return
 	}
-	if s.deps.ItemCreate == nil {
-		return
-	}
 
 	// 遍歷守城公會在線成員
 	s.deps.World.AllPlayers(func(p *world.PlayerInfo) {
@@ -450,10 +447,6 @@ func (s *CastleSystem) teleportNonClanPlayers(castleID int32, ci *handler.Castle
 		return
 	}
 	castleCfg := s.deps.Castles.Get(castleID)
-	if castleCfg == nil {
-		return
-	}
-
 	s.deps.World.AllPlayers(func(player *world.PlayerInfo) {
 		if player.Dead || player.IsGM() || !s.deps.Castles.CheckInWarAreaOrInner(castleID, player.X, player.Y, player.MapID) {
 			return
@@ -498,9 +491,6 @@ func (s *CastleSystem) repairCastleGates(castleID int32) {
 	}
 	// 遍歷城堡所在地圖的門
 	castleCfg := s.deps.Castles.Get(castleID)
-	if castleCfg == nil {
-		return
-	}
 	doors := s.deps.World.GetDoorsByMap(castleCfg.WarArea.Map)
 	for _, door := range doors {
 		if s.deps.Castles.CheckInWarArea(castleID, door.X, door.Y, door.MapID) {

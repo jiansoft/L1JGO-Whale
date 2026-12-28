@@ -1,6 +1,7 @@
 package system
 
 import (
+	"cmp"
 	"fmt"
 	"math/rand"
 	"time"
@@ -111,18 +112,11 @@ func (s *ItemUseSystem) UseConsumable(sess *net.Session, player *world.PlayerInf
 			// Java ref: Potion.UseHeallingPotion — 總是消耗、總是播放音效/訊息。
 			// 高斯隨機 ±20%: healHp *= (gaussian/5 + 1)
 			if pot.Amount > 0 {
-				healAmt := int32(float64(pot.Amount) * (rand.NormFloat64()/5.0 + 1.0))
-				if healAmt < 1 {
-					healAmt = 1
-				}
+				healAmt := max(int32(float64(pot.Amount)*(rand.NormFloat64()/5.0+1.0)), 1)
 				// Java UserAddHp：173/4012 讓回復量減半，4011 讓治療轉為傷害。
 				healAmt = applyPlayerPotionHealingModifiersLikeJava(player, healAmt)
 				applyPlayerHealDeltaLikeJava(s.deps, player, healAmt)
-				gfx := int32(pot.GfxID)
-				if gfx == 0 {
-					gfx = 189 // 預設小藍光
-				}
-				s.BroadcastEffect(sess, player, gfx)
+				s.BroadcastEffect(sess, player, int32(cmp.Or(pot.GfxID, 189))) // 預設小藍光
 				if healAmt > 0 {
 					handler.SendServerMessage(sess, 77) // "你覺得舒服多了"
 				}
@@ -210,11 +204,7 @@ func (s *ItemUseSystem) UseConsumable(sess *net.Session, player *world.PlayerInf
 			// Java C_ItemUSe：pc.curePoison()。毒由 PoisonType 計時管理；原本誤移除技能 35（高級治癒術）。
 			CurePoison(player, s.deps)
 			consumed = true
-			gfx := int32(pot.GfxID)
-			if gfx == 0 {
-				gfx = 192
-			}
-			s.BroadcastEffect(sess, player, gfx)
+			s.BroadcastEffect(sess, player, int32(cmp.Or(pot.GfxID, 192)))
 		}
 	} else if invItem.ItemID == revivalPotionID {
 		consumed = s.useRevivalPotion(sess, player)
@@ -288,15 +278,7 @@ func (s *ItemUseSystem) useDragonEye(sess *net.Session, player *world.PlayerInfo
 		}
 	}
 
-	skill := data.SkillInfo{SkillID: eff.skillID, BuffDuration: dragonEyeBuffDurationSec}
-	if s.deps != nil && s.deps.Skills != nil {
-		if base := s.deps.Skills.Get(eff.skillID); base != nil {
-			skill = *base
-			if skill.BuffDuration <= 0 {
-				skill.BuffDuration = dragonEyeBuffDurationSec
-			}
-		}
-	}
+	skill := data.SkillInfo{SkillID: eff.skillID, BuffDuration: dragonEyeBuffDurationSec} // 技能表沒有龍之魔眼
 
 	skillSys := &SkillSystem{deps: s.deps}
 	skillSys.applyBuffEffect(player, &skill)
@@ -307,9 +289,6 @@ func (s *ItemUseSystem) useDragonEye(sess *net.Session, player *world.PlayerInfo
 }
 
 func sendItemDelayEffectMessage(sess *net.Session, itemName string, waitSec int64) {
-	if sess == nil {
-		return
-	}
 	if itemName == "" {
 		itemName = "item"
 	}
@@ -363,9 +342,7 @@ func (s *ItemUseSystem) UseResurrectionScroll(sess *net.Session, player *world.P
 		}
 		s.consumeUsedItem(sess, player, scroll)
 		skill := &data.SkillInfo{SkillID: 61}
-		if skillSys.resurrectPetWithHP(sess, player, skill, pet, pet.MaxHP/4) {
-			return true
-		}
+		skillSys.resurrectPetWithHP(sess, player, skill, pet, pet.MaxHP/4)
 		return true
 	}
 	if npc := s.deps.World.GetNpc(targetObjID); npc != nil {
@@ -478,9 +455,6 @@ func (s *ItemUseSystem) UseWhetstone(sess *net.Session, player *world.PlayerInfo
 	targetInfo := s.deps.Items.Get(target.ItemID)
 	if targetInfo != nil && targetInfo.Category != data.CategoryEtcItem && target.Durability > 0 {
 		target.Durability--
-		if target.Durability < 0 {
-			target.Durability = 0
-		}
 		syncEquippedFlagFromSlots(player, target)
 		handler.SendItemStatusUpdate(sess, target, targetInfo)
 		if target.Durability == 0 {
@@ -498,9 +472,6 @@ func (s *ItemUseSystem) UseWhetstone(sess *net.Session, player *world.PlayerInfo
 }
 
 func (s *ItemUseSystem) consumeUsedItem(sess *net.Session, player *world.PlayerInfo, item *world.InvItem) {
-	if player == nil || player.Inv == nil || item == nil {
-		return
-	}
 	removed := player.Inv.RemoveItem(item.ObjectID, 1)
 	if removed {
 		handler.SendRemoveInventoryItem(sess, item.ObjectID)

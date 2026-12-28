@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
@@ -28,9 +29,6 @@ func (s *ItemUseSystem) EnchantItem(sess *net.Session, r *packet.Reader, player 
 	}
 
 	targetInfo := s.deps.Items.Get(target.ItemID)
-	if targetInfo == nil {
-		return
-	}
 
 	// 封印物品不可衝裝 (Java: getBless() >= 128)
 	if target.Bless >= 128 {
@@ -192,9 +190,6 @@ func (s *ItemUseSystem) IdentifyItem(sess *net.Session, r *packet.Reader, player
 	}
 
 	targetInfo := s.deps.Items.Get(target.ItemID)
-	if targetInfo == nil {
-		return
-	}
 
 	// 設定鑑定旗標
 	target.Identified = true
@@ -235,11 +230,7 @@ var spellBookPrefixes = []string{
 func extractSkillName(itemName string) string {
 	for _, prefix := range spellBookPrefixes {
 		if len(itemName) > len(prefix) && itemName[:len(prefix)] == prefix {
-			inner := itemName[len(prefix):]
-			if len(inner) > 0 && inner[len(inner)-1] == ')' {
-				return inner[:len(inner)-1]
-			}
-			return inner
+			return strings.TrimSuffix(itemName[len(prefix):], ")")
 		}
 	}
 	return ""
@@ -291,12 +282,7 @@ func (s *ItemUseSystem) UseSpellBook(sess *net.Session, player *world.PlayerInfo
 	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(player.CharID, 224))
 
 	// 消耗技能書
-	removed := player.Inv.RemoveItem(invItem.ObjectID, 1)
-	if removed {
-		handler.SendRemoveInventoryItem(sess, invItem.ObjectID)
-	} else {
-		handler.SendItemCountUpdate(sess, invItem)
-	}
+	consumeStack(sess, player, invItem, 1)
 	handler.SendWeightUpdate(sess, player)
 
 	s.deps.Log.Info(fmt.Sprintf("玩家從技能書學習技能  角色=%s  技能=%s  技能ID=%d  書籍=%s", player.Name, skill.Name, skill.SkillID, itemInfo.Name))

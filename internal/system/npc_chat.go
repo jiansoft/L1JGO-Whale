@@ -51,11 +51,6 @@ func StartNpcChat(npc *world.NpcInfo, timing int, chatTable *data.NpcChatTable) 
 		npc.ChatFirstAttack = true
 	}
 
-	ids := chat.ChatIDs()
-	if len(ids) == 0 {
-		return
-	}
-
 	npc.ChatActive = true
 	npc.ChatTiming = timing
 	npc.ChatStep = 0
@@ -79,9 +74,6 @@ func StopNpcChat(npc *world.NpcInfo) {
 }
 
 func (s *NpcChatSystem) Update(_ time.Duration) {
-	if s.deps.NpcChats == nil {
-		return
-	}
 	talks := func(npc *world.NpcInfo) bool { return npc.ChatActive || !npc.Dead && !npc.ChatAppearStarted }
 	for _, npc := range s.busy.pick(s.world.NpcList(), talks) {
 		// 自動啟動出現聊天 — 活著且尚未啟動聊天計時器的 NPC
@@ -105,10 +97,6 @@ func (s *NpcChatSystem) tickNpcChat(npc *world.NpcInfo) {
 	}
 
 	ids := chat.ChatIDs()
-	if len(ids) == 0 {
-		npc.ChatActive = false
-		return
-	}
 
 	// 首次延遲倒數
 	if npc.ChatDelayTicks > 0 {

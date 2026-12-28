@@ -79,9 +79,6 @@ func (s *NpcAISystem) executeNpcPolyLikeJava(npc *world.NpcInfo, polyID int32, a
 			usePoly = true
 			continue
 		}
-		if s.deps == nil || s.deps.Polymorph == nil || s.deps.Polys == nil {
-			continue
-		}
 		poly := s.deps.Polys.GetByID(polyID)
 		if poly == nil || !poly.IsMatchCause(data.PolyCauseNPC) {
 			continue
@@ -178,9 +175,6 @@ func (s *NpcAISystem) executeNpcSummon(npc *world.NpcInfo, summonID int32, summo
 		return false
 	}
 
-	if s.deps == nil || s.deps.Npcs == nil {
-		return false
-	}
 	tmpl := s.deps.Npcs.Get(summonID)
 	if tmpl == nil {
 		return false

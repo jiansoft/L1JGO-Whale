@@ -21,9 +21,6 @@ func (s *SummonSystem) broadcastSummonCastVisual(player *world.PlayerInfo, skill
 	if s == nil || s.deps == nil || s.deps.World == nil || player == nil || skill == nil {
 		return
 	}
-	if effectObjectID == 0 {
-		effectObjectID = player.CharID
-	}
 	viewers := companionViewersAt(s.deps.World, player.X, player.Y, player.MapID, player.ShowID)
 	if skill.ActionID > 0 {
 		handler.BroadcastToPlayers(viewers, handler.BuildActionGfx(player.CharID, byte(skill.ActionID)))
@@ -223,10 +220,6 @@ func (s *SummonSystem) ExecuteSummonMonster(sess *net.Session, player *world.Pla
 
 	// 計算可召喚數量
 	count := availCHA / petCost
-	if count <= 0 {
-		handler.SendServerMessage(sess, msgTooManyPets)
-		return
-	}
 
 	// 特殊召喚上限 1 隻
 	if specialSummonNpcIDs[npcID] && count > 1 {
@@ -292,9 +285,6 @@ func (s *SummonSystem) ExecuteElementalSummon(sess *net.Session, player *world.P
 	}
 
 	petCost := int(player.Cha) + 7
-	if petCost <= 0 {
-		petCost = 7
-	}
 	s.deps.Skill.ConsumeSkillResources(sess, player, skill)
 	s.broadcastSummonCastVisual(player, skill, player.CharID)
 
