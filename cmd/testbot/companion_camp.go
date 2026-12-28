@@ -400,7 +400,7 @@ func (c *crew) settle(name string, now time.Time) int {
 			taken[l.camp]--
 		}
 	}
-	if had && camps[home.camp].deep() && camps[home.camp].keeps(lowest) && camps[home.camp].keeps(highest) && !c.dawdled(name, home, now) {
+	if had && camps[home.camp].deep() && camps[home.camp].keeps(lowest) && camps[home.camp].keeps(highest) && !c.crammed(name, home.camp, all.lodged) && !c.dawdled(name, home, now) {
 		return home.camp
 	}
 	takes := func(i int) bool {

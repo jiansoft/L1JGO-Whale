@@ -30,14 +30,14 @@ type graves struct {
 	lost   map[int]int         // 基地 → 連續幾隊沒有走到
 }
 
-// bury 記下要去第 i 個基地的人倒下了一次；倒下太多次就先不去，回傳是不是剛決定的。
-func (g *graves) bury(i int, now time.Time) bool {
+// bury 記下要去第 i 個基地的人倒下了一次；倒下的次數和位子 seats 一樣多就先不去，回傳是不是剛決定的。
+func (g *graves) bury(i, seats int, now time.Time) bool {
 	if g.fallen == nil {
 		g.fallen = map[int][]time.Time{}
 	}
 	recent := slices.DeleteFunc(g.fallen[i], func(at time.Time) bool { return now.Sub(at) >= graveFor })
 	g.fallen[i] = append(recent, now)
-	if len(g.fallen[i]) < camps[i].room || g.shuns(i, now) {
+	if len(g.fallen[i]) < seats || g.shuns(i, now) {
 		return false
 	}
 	delete(g.fallen, i) // 下次去的時候重新算
@@ -71,12 +71,11 @@ func (g *graves) shuns(i int, now time.Time) bool { return now.Before(g.until[i]
 
 // buried 在倒下時把隊伍交給還在原地的人；出征途中倒下的，還要讓大家知道那裡有多危險。
 func (b *companion) buried(now time.Time) {
-	home := camps[b.camp]
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()
 	b.crew.bequeath(b.charName, now)
-	if b.delving && home.deep() && b.crew.graves.bury(b.camp, now) {
-		fmt.Printf("☠ %s 去%s的隊伍一小時倒下 %d 次，先不去了\n", now.Format(time.TimeOnly), b.crew.pitName(b.camp), home.room)
+	if seats := b.crew.seats.at(b.camp); b.delving && camps[b.camp].deep() && b.crew.graves.bury(b.camp, seats, now) {
+		fmt.Printf("☠ %s 去%s的隊伍一小時倒下 %d 次，先不去了\n", now.Format(time.TimeOnly), b.crew.pitName(b.camp), seats)
 	}
 }
 

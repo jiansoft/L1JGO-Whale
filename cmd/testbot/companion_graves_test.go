@@ -21,7 +21,7 @@ func TestDeadlyPitsAreShunned(t *testing.T) {
 		at, told := now, 0
 		for range camps[pit].room {
 			at = at.Add(tt.apart)
-			if g.bury(pit, at) {
+			if g.bury(pit, camps[pit].room, at) {
 				told++
 			}
 		}
@@ -32,7 +32,7 @@ func TestDeadlyPitsAreShunned(t *testing.T) {
 			t.Errorf("%s：別的地監照去，過一陣子也要再試", name)
 		}
 		for range camps[pit].room { // 還在路上的人陸續倒下，不用再說一次
-			if tt.shuns && g.bury(pit, at) {
+			if tt.shuns && g.bury(pit, camps[pit].room, at) {
 				t.Errorf("%s：已經不去了還重複說", name)
 			}
 		}

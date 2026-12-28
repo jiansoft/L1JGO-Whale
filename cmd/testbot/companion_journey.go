@@ -567,6 +567,7 @@ type spot struct {
 	place // 左上角
 	herds []herd
 	open  float64 // 有幾成的格子能走
+	floor []point // 每隔 floorGap 格看一格，裡面能走的那些
 }
 
 // winding 是在這一區走路要比直線多走幾倍：地監到處是牆，得一直繞。
@@ -586,24 +587,25 @@ func (h *handbook) fit(maps *data.MapDataTable) {
 // 所以牆壁和海占掉的份量要分給其他區；walkable 是 nil 時當成都能走。
 func spotsOf(grounds []ground, walkable func(mapID int16, x, y int32) bool) (spots []spot, index map[place]int) {
 	index = map[place]int{}
-	roomy := map[place]float64{} // 每一區有幾成的格子能走
-	room := func(at place) float64 {
-		if walkable == nil {
-			return 1
-		}
-		share, ok := roomy[at]
+	known := map[place]spot{} // 看過地形的區
+	survey := func(at place) spot {
+		s, ok := known[at]
 		if !ok {
-			for x := at.at.x; x < at.at.x+blockSize; x++ {
-				for y := at.at.y; y < at.at.y+blockSize; y++ {
-					if walkable(at.mapID, x, y) {
-						share++
+			s.place = at
+			for x := range int32(blockSize) {
+				for y := range int32(blockSize) {
+					if cell := (point{at.at.x + x, at.at.y + y}); walkable == nil || walkable(at.mapID, cell.x, cell.y) {
+						s.open++
+						if x%floorGap == floorGap/2 && y%floorGap == floorGap/2 {
+							s.floor = append(s.floor, cell)
+						}
 					}
 				}
 			}
-			share /= blockSize * blockSize
-			roomy[at] = share
+			s.open /= blockSize * blockSize
+			known[at] = s
 		}
-		return share
+		return s
 	}
 	type piece struct {
 		at    place
@@ -617,7 +619,7 @@ func spotsOf(grounds []ground, walkable func(mapID int16, x, y int32) bool) (spo
 			for y := low.y / blockSize * blockSize; y <= high.y; y += blockSize {
 				overlap := (min(high.x, x+blockSize-1) - max(low.x, x) + 1) * (min(high.y, y+blockSize-1) - max(low.y, y) + 1)
 				at := place{g.mapID, point{x, y}}
-				cells := float64(overlap) * room(at)
+				cells := float64(overlap) * survey(at).open
 				pieces = append(pieces, piece{at, cells})
 				total += cells
 			}
@@ -630,7 +632,7 @@ func spotsOf(grounds []ground, walkable func(mapID int16, x, y int32) bool) (spo
 			if !ok {
 				i = len(spots)
 				index[p.at] = i
-				spots = append(spots, spot{place: p.at, open: room(p.at)})
+				spots = append(spots, survey(p.at))
 			}
 			spots[i].add(g.foe, float64(g.count)*p.cells/total)
 		}

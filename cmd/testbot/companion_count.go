@@ -80,6 +80,7 @@ func (c *crew) count(now time.Time) *headcount {
 	h.ground, h.cave = c.lineUp(ground), c.lineUp(cave)
 	c.measureCave(h, now)
 	c.measureIsle(h, now)
+	c.measurePits(h, now)
 	c.lastCount = h
 	return h
 }
