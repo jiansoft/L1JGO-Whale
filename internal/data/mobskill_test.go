@@ -54,6 +54,22 @@ func TestMobSkillYamlMatchesYiweiColumnOrderForMagicMobs(t *testing.T) {
 	}
 }
 
+// 奇岩地監一樓的安普與安普長老照 l1j-tw：安普不會丟石頭；安普長老在 6 格內放落石術，傷害用技能 16（10～30 點），一次 25 點魔力。
+// 以前兩種都用平均 65 點、不耗魔力的石頭，12 級的小怪就能打倒三十幾級的隊伍。
+func TestGiranOrcsThrowStonesLikeL1jTw(t *testing.T) {
+	table, err := LoadMobSkillTable(filepath.Join("..", "..", "data", "yaml", "mob_skill_list.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := table.Get(45125); got != nil {
+		t.Errorf("奇岩安普在 l1j-tw 沒有技能，現在有 %+v", got)
+	}
+	want := MobSkill{Type: 2, MpConsume: 25, TriggerRandom: 100, TriggerRange: -6, SkillID: 16, GfxID: 1161, ActID: 18}
+	if got := table.Get(45168); len(got) != 1 || got[0] != want {
+		t.Errorf("奇岩安普長老的落石術是 %+v，應該是 %+v", got, want)
+	}
+}
+
 func TestMobSkillReferencedSkillTemplatesExistLikeYiwei(t *testing.T) {
 	mobSkills, err := LoadMobSkillTable(filepath.Join("..", "..", "data", "yaml", "mob_skill_list.yaml"))
 	if err != nil {
