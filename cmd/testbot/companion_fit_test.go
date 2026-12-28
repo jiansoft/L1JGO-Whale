@@ -223,8 +223,8 @@ func TestHandsDownGear(t *testing.T) {
 			b.march(now)
 		}
 	}
-	if buddy.coveted != greatShield {
-		t.Fatalf("拿單手武器的隊友應該想要大盾牌，卻想要 %d", buddy.coveted)
+	if !slices.Contains(buddy.coveted, greatShield) {
+		t.Fatalf("拿單手武器的隊友應該想要大盾牌，卻想要 %v", buddy.coveted)
 	}
 	if id, n := knight.present(buddy.charName, knight.crew.roll()[buddy.charName]); id != 2 || n != 1 {
 		t.Errorf("應該把大盾牌讓給他，卻給了 %d 共 %d 個", id, n)

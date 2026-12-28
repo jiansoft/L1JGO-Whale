@@ -27,6 +27,7 @@ type board struct {
 	when    time.Time
 	posts   map[string]*poster
 	cells   map[boardKey][]*poster // 照位置分區
+	clans   map[string][]*poster   // 照血盟分
 	squads  map[string]member      // 隊員 → 隊長
 	bands   map[string][]string    // 隊長 → 隊員
 	census  map[int]census         // 每一區最近有幾隻怪物
@@ -111,12 +112,13 @@ func (c *crew) sketch(now time.Time) *board {
 	c.mu.Unlock()
 
 	bd.posts, bd.cells, bd.bands = make(map[string]*poster, len(all)), map[boardKey][]*poster{}, map[string][]string{}
-	bd.busy, bd.buyers = map[int]int{}, map[int]purchase{}
+	bd.busy, bd.buyers, bd.clans = map[int]int{}, map[int]purchase{}, map[string][]*poster{}
 	for i := range all {
 		p := &all[i]
 		bd.posts[p.name] = p
 		k := boardKey{p.mapID, p.at.x / boardCell, p.at.y / boardCell}
 		bd.cells[k] = append(bd.cells[k], p)
+		bd.clans[p.clan] = append(bd.clans[p.clan], p)
 		if p.bound(now) {
 			bd.busy[p.hunting]++
 		}

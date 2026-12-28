@@ -465,11 +465,18 @@ func (b *companion) entitled(now time.Time) (actions []string) {
 			short = true
 		}
 	}
+	scrolls := b.temperings()
+	if armor := b.temper(ivoryArmorScrollID); armor.info != nil && armor.id == 0 { // 要強化的防具還沒有，先領一套新的
+		short = short || slices.Contains(scrolls, ivoryScrolls[ivoryArmorScrollID].action) || b.count(ivoryArmorScrollID) > 0
+	}
 	if short && !now.Before(b.nextGift) {
 		actions = append(actions, "2")
 	}
 	if b.affordsBag(now) {
 		actions = append(actions, "6")
+	}
+	if !now.Before(b.nextGift) {
+		actions = append(actions, scrolls...)
 	}
 	return actions
 }
@@ -506,6 +513,9 @@ func (b *companion) welfare(limit float64, now time.Time) (pkt *packet.Writer, w
 		return npcAction(id, actions[0]), time.Duration(len(actions)) * 1500 * time.Millisecond, true
 	}
 	if b.trip.why != whyGift {
+		if len(actions) == len(b.temperings()) { // 只是要買卷軸，不要跑太遠
+			limit = min(limit, temperNear)
+		}
 		reached := b.outings(limit, now)
 		best, from, bestCost := stand{}, -1, limit
 		for _, s := range b.crew.book.helpers[guideNPC] {

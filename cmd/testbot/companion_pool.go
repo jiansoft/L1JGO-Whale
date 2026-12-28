@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"fmt"
 	"maps"
 	"math/rand/v2"
 	"slices"
@@ -31,18 +32,30 @@ const (
 // lot 是一種道具與數量。
 type lot struct{ item, count int32 }
 
-// parcel 是這次要放進或領出血盟倉庫的材料。
+// parcel 是這次要放進或領出血盟倉庫的東西。
 type parcel struct {
-	take []lot // 要領的；空的代表把身上的材料放進去
-	had  int32 // 說之前身上有幾個
+	take  []lot    // 要領的；空的代表把身上的放進去
+	had   int32    // 說要領之前，這些東西身上有幾個
+	put   []lot    // 說要放的：背包裡的編號與數量
+	gifts []string // 其中留給盟友的裝備與技能書
 }
 
-// pooled 判斷這一疊是不是要放進血盟倉庫的材料：做東西用得到、可以給別人，自己平常又不會用到。
+// pooled 判斷這一疊是不是要放進血盟倉庫：做東西用得到、可以給別人，自己平常又不會用到的材料，或是有盟友要的裝備。
 func (b *companion) pooled(it bagItem) bool {
-	return it.info != nil && b.crew.book.stuff[it.info.ItemID] && !it.gift && !b.reagent(it.info.ItemID)
+	return it.info != nil && b.crew.book.stuff[it.info.ItemID] && !it.gift && !b.reagent(it.info.ItemID) || b.leaves(it)
 }
 
-// pile 是身上一共有幾個要放進血盟倉庫的材料。
+// carrying 是身上一共有幾個 goods 裡的東西，穿著的不算。
+func (b *companion) carrying(goods []lot) (total int32) {
+	for _, it := range b.bag {
+		if it.info != nil && !it.equipped && slices.ContainsFunc(goods, func(l lot) bool { return l.item == it.info.ItemID }) {
+			total += max(it.count, 1)
+		}
+	}
+	return total
+}
+
+// pile 是身上一共有幾個要放進血盟倉庫的東西。
 func (b *companion) pile() (total int32) {
 	for _, it := range b.bag {
 		if b.pooled(it) {
@@ -52,17 +65,20 @@ func (b *companion) pile() (total int32) {
 	return total
 }
 
-// stash 在村裡時把身上的材料放進血盟倉庫；ok 是 false 代表不用。
+// stash 在村裡時把身上的材料，和盟友要的裝備放進血盟倉庫；ok 是 false 代表不用。
 func (b *companion) stash(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if b.pact != nil {
+	if b.pact != nil || b.parcel != nil && len(b.parcel.take) > 0 {
 		return nil, 0, false
 	}
 	if b.nextStash.IsZero() { // 剛上線時錯開，不要大家同時去放
 		b.nextStash = now.Add(rand.N(stashEvery))
 	}
 	if b.parcel == nil {
-		if now.Before(b.nextStash) || now.Before(b.nextVault) || !b.squadding() || !b.mayBank() || b.levy > 0 || b.draw > 0 ||
-			b.crew.war.raging.Load() || !b.crew.book.vaultNear(place{b.mapID, b.at}, townNear) || b.pile() < stashLeast {
+		if now.Before(b.nextVault) || !b.squadding() || !b.mayBank() || b.levy > 0 || b.draw > 0 ||
+			b.crew.war.raging.Load() || !b.crew.book.vaultNear(place{b.mapID, b.at}, townNear) {
+			return nil, 0, false
+		}
+		if (now.Before(b.nextStash) || b.pile() < stashLeast) && !slices.ContainsFunc(b.bag, b.leaves) { // 盟友要的不用等
 			return nil, 0, false
 		}
 		b.parcel = &parcel{}
@@ -80,7 +96,7 @@ func (b *companion) consign(npc int32, kinds int, goods, ids map[int32]int32) *p
 	p, kind := b.parcel, byte(vaultPut)
 	var list []lot // 物件編號與數量
 	if len(p.take) > 0 {
-		kind, p.had = vaultTake, b.spare(p.take[0].item)
+		kind, p.had = vaultTake, b.carrying(p.take)
 		for _, l := range p.take {
 			if n := min(l.count, goods[l.item]); n > 0 {
 				list = append(list, lot{ids[l.item], n})
@@ -88,13 +104,22 @@ func (b *companion) consign(npc int32, kinds int, goods, ids map[int32]int32) *p
 			}
 		}
 	} else {
-		p.had = b.pile()
-		for _, it := range slices.SortedFunc(slices.Values(b.bag), func(x, y bagItem) int { return cmp.Compare(y.count, x.count) }) { // 先放最多的
+		p.put, p.gifts = nil, nil
+		order := func(x, y bagItem) int { // 先放盟友要的，再放最多的
+			return cmp.Or(compareBool(b.leaves(y), b.leaves(x)), cmp.Compare(y.count, x.count))
+		}
+		for _, it := range slices.SortedFunc(slices.Values(b.bag), order) {
 			if len(list) == stashKinds {
 				break
 			}
 			if !b.pooled(it) || goods[it.info.ItemID] == 0 && kinds >= poolKinds {
 				continue
+			}
+			if b.leaves(it) {
+				if goods[it.info.ItemID] > 0 { // 別人剛放了一件一樣的
+					continue
+				}
+				p.gifts = append(p.gifts, it.info.Name)
 			}
 			if goods[it.info.ItemID] == 0 {
 				kinds++
@@ -102,6 +127,7 @@ func (b *companion) consign(npc int32, kinds int, goods, ids map[int32]int32) *p
 			list = append(list, lot{it.id, max(it.count, 1)})
 			goods[it.info.ItemID] += max(it.count, 1)
 		}
+		p.put = list
 	}
 	if len(list) == 0 {
 		return nil
@@ -117,21 +143,28 @@ func (b *companion) consign(npc int32, kinds int, goods, ids map[int32]int32) *p
 	return w
 }
 
-// delivered 判斷說要放或領的材料是不是已經辦好了。
+// delivered 判斷說要放或領的東西是不是已經辦好了。
 func (b *companion) delivered() bool {
 	if p := b.parcel; len(p.take) > 0 {
-		return b.spare(p.take[0].item) > p.had
+		return b.carrying(p.take) > p.had
 	}
-	return b.pile() < b.parcel.had
+	return slices.ContainsFunc(b.parcel.put, func(l lot) bool { return b.stack(l.item) < l.count })
 }
 
 // stow 記下放好了；還有剩的晚一點再來。
 func (b *companion) stow(now time.Time) {
-	left := b.pile()
-	if b.nextStash = now.Add(jitter(stashEvery)); left >= stashLeast {
+	if b.nextStash = now.Add(jitter(stashEvery)); b.pile() >= stashLeast {
 		b.nextStash = now.Add(jitter(stashAgain))
 	}
-	b.crew.fund.tote(int64(b.parcel.had-left), 0)
+	p, stored := b.parcel, int32(0)
+	for _, l := range p.put {
+		stored += l.count - b.stack(l.item)
+	}
+	for _, name := range p.gifts {
+		fmt.Printf("◆ %s「%s」把%s放進血盟倉庫留給盟友\n", now.Format(time.TimeOnly), b.charName, name)
+	}
+	b.crew.fund.tote(int64(stored)-int64(len(p.gifts)), 0)
+	b.crew.fund.hand(int64(len(p.gifts)), 0)
 }
 
 // ---------- 大家都知道的庫存 ----------
@@ -151,6 +184,28 @@ func (f *fund) shelf(clan string) map[int32]int32 {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return maps.Clone(f.goods[clan])
+}
+
+// stocked 是上次有人打開血盟倉庫時，裡面有幾個這種道具。
+func (f *fund) stocked(clan string, item int32) int32 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.goods[clan][item]
+}
+
+// give 記下有錢的盟員存進去多少錢。
+func (f *fund) give(gold int64) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Given += gold
+}
+
+// hand 記下留了幾件東西給盟友、領走了幾件。
+func (f *fund) hand(left, claimed int64) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Left += left
+	f.Claimed += claimed
 }
 
 // tote 記下放進去幾個材料、換了幾份東西。

@@ -21,6 +21,10 @@ type ledger struct {
 	Doled  int64            `json:"doled"`  // 盟員從血盟倉庫領走多少
 	Stored int64            `json:"stored"` // 盟員放進血盟倉庫多少個材料
 	Traded int64            `json:"traded"` // 拿材料找工匠換了幾份東西
+
+	Given   int64 `json:"given"`   // 有錢的盟員存進血盟倉庫多少
+	Left    int64 `json:"left"`    // 留了幾件裝備與技能書給盟友
+	Claimed int64 `json:"claimed"` // 盟友領走幾件
 }
 
 // ledgerPath 是帳存在哪裡，放在練功紀錄旁邊；每一批機器人有自己的一份。

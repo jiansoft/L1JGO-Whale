@@ -306,6 +306,7 @@ type companion struct {
 	nextForage   time.Time
 	nextMuster   time.Time
 	waitTill     time.Time // 隊長等落後的隊員等到什麼時候
+	waiting      bool      // 正停下來等
 	prizedAt     time.Time
 	kept         map[int32]time.Time // 丟過的道具，這個時間之前不再丟
 	deaths       int                 // 上線後倒下幾次

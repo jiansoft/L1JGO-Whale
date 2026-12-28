@@ -334,7 +334,7 @@ func (b *companion) useless(it bagItem) bool {
 		case "material", "gem":
 			return !b.reagent(it.info.ItemID)
 		case "spellbook":
-			return !b.wantsBook(it)
+			return !b.wantsBook(it) && !b.bespoken(it)
 		}
 		switch it.info.ItemID {
 		case weaponScrollID, armorScrollID:
@@ -344,7 +344,7 @@ func (b *companion) useless(it bagItem) bool {
 		}
 		return it.info.ItemID == quiverID && b.class != classElf
 	}
-	if b.gain(it.info, it.enchant) > 0 {
+	if b.gain(it.info, it.enchant) > 0 || b.tempering(it) || b.bespoken(it) {
 		return false
 	}
 	return it.info.Category != data.CategoryWeapon || !b.sidearm(it) && !b.studying()
@@ -438,7 +438,7 @@ func (b *companion) unburden(now time.Time) *packet.Writer {
 	worst, most := -1, 0.0
 	for i, it := range b.bag {
 		it.count = b.surplus(it)
-		if now.Before(b.kept[it.id]) || it.count == 0 || weightOf(it) < 2 {
+		if now.Before(b.kept[it.id]) || it.count == 0 || weightOf(it) < 2 || b.offering(b.bag[i], now) {
 			continue
 		}
 		price := b.crew.book.price[it.info.ItemID] * max(it.count, 1)
@@ -534,7 +534,7 @@ func (b *companion) pastime(now time.Time) string {
 		return "歸隊"
 	case b.captain != "" && b.trip.why == "":
 		return "跟隨"
-	case now.Before(b.waitTill):
+	case b.waiting:
 		return "等人"
 	case b.trip.why == whyHunt && b.trip.far:
 		return "趕路"
