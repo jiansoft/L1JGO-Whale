@@ -86,6 +86,9 @@ type companion struct {
 	weak      []place              // 裝備還不夠好、打不動的基地
 	nextGauge time.Time            // 什麼時候再看自己打得動哪裡
 	exit      exit                 // 去別張地圖的基地時，選好的那條路
+	penance   penance              // 付錢找回倒下時扣掉的經驗，見 companion_reclaim.go
+	stayed    time.Time            // 上次說自己在大洞穴等盟友叫是什麼時候，見 companion_hail.go
+	nextHail  time.Time            // 王族：什麼時候再看有沒有盟友等著被叫
 	guided    bool                 // 現在的隊長是帶隊的人
 	nextFetch time.Time            // 什麼時候再看有沒有人在村裡等
 	fetched   time.Time            // 上次回村接人的時間
@@ -592,6 +595,9 @@ func (b *companion) gainExp(exp int64) {
 	if exp > b.exp {
 		b.confirmShot(time.Now())
 		b.earnedAt = time.Now()
+		if time.Since(b.penance.paidAt) < reclaimSoon { // 付錢找回來的不算練功的速度
+			b.expFrom += exp - b.exp
+		}
 	}
 	b.exp = exp
 }

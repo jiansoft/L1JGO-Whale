@@ -66,10 +66,10 @@ func (b *companion) realm() realm { return b.crew.war.realm(b.clan) }
 // mustering 判斷是不是該提早進城準備守城了。
 func (b *companion) mustering(now time.Time) bool { return b.realm().nears(now, guardEarly) }
 
-// bracing 判斷是不是要多帶水：自己的城快開戰了，或正在打。
+// bracing 判斷是不是要多帶水：自己的城快開戰了，或正在打；城主要走很危險的路去問攻城時間也是。
 func (b *companion) bracing(now time.Time) bool {
 	r := b.realm()
-	return r.castle != 0 && r.on || r.nears(now, stockEarly)
+	return r.castle != 0 && r.on || r.nears(now, stockEarly) || b.keep != 0 && r.castle == b.keep && !r.next.After(now) && b.faraway()
 }
 
 // endowed 判斷自己的血盟有沒有城堡的稅金可以花。
@@ -164,60 +164,34 @@ var (
 	guardPages = map[string]int32{"ktguard7": 1, "orcguard7": 2, "wdguard7": 3, "grguard7": 4, "heguard7": 5, "dcguard7": 6, "adguard7": 7, "dfguard3": 8}
 )
 
-// inquiry 是城主問攻城時間的狀態。
-type inquiry struct {
-	nextInquiry time.Time
-	inquiredAt  time.Time
+// wonders 判斷城主是不是該去問攻城時間了。沒有水時不出門：狄亞得的守衛要穿過整座地下洞穴才走得到。
+func (b *companion) wonders(now time.Time) bool {
+	r := b.realm()
+	if b.keep == 0 || r.castle != b.keep || r.next.After(now) || b.levy > 0 || b.crew.war.raging.Load() {
+		return false
+	}
+	least := int32(potionsLow)
+	if b.trip.why != whyInquire && b.faraway() { // 路上很危險，帶夠水才出發
+		least = min(siegeLow, b.potions()+b.canCarry()) - 1
+	}
+	return b.potions() > least
+}
+
+// faraway 判斷自己城堡的守衛是不是站在很危險的地方。
+func (b *companion) faraway() bool {
+	return b.keep != 0 && slices.ContainsFunc(keepGuards[b.keep], func(npc int32) bool {
+		return slices.ContainsFunc(b.crew.book.helpers[npc], func(s stand) bool { return slices.Contains(deepWilds, s.mapID) })
+	})
 }
 
 // inquire 讓城主走去自己城堡的守衛旁邊，問下次什麼時候攻城；ok 是 false 代表不用問，或去不了。
 func (b *companion) inquire(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if r := b.realm(); b.keep == 0 || r.castle != b.keep || r.next.After(now) || b.levy > 0 || now.Before(b.nextInquiry) || b.crew.war.raging.Load() ||
-		slices.Contains(deepWilds, b.mapID) && b.potions() <= potionsLow { // 在危險的地方沒水了，先去買水再辦事
-		b.inquiredAt = time.Time{}
+	if !b.wonders(now) || now.Before(b.inquiry.next) {
+		b.inquiry.at = time.Time{}
+		b.dropTrip(whyInquire)
 		return nil, 0, false
 	}
-	if !b.inquiredAt.IsZero() {
-		if now.Sub(b.inquiredAt) < choreWait {
-			return nil, thinkEvery, true
-		}
-		fmt.Printf("⚠ %s 問守衛攻城時間，沒有回答\n", b.charName)
-		b.inquiredAt, b.nextInquiry = time.Time{}, now.Add(inquireRest)
-		return nil, 0, false
-	}
-	for _, npc := range keepGuards[b.keep] {
-		s, found := b.standNear(npc, now)
-		if !found || b.at.distance(b.whereis(s.nameID, s.at)) > dealRange {
-			continue
-		}
-		if id := b.npcNear(s.nameID); id != 0 {
-			b.trip, b.inquiredAt = journey{}, now
-			b.later(1500*time.Millisecond, npcAction(id, "askwartime"))
-			return talkTo(id), 2 * time.Second, true
-		}
-		b.noWay[s.place] = now.Add(noWayFor)
-	}
-	if b.trip.why != whyInquire {
-		reached := b.explore(farthest, int64(b.count(adenaID))/fareShare, now)
-		best, from, least := stand{}, -1, float64(farthest)
-		for _, npc := range keepGuards[b.keep] {
-			for _, s := range b.crew.book.helpers[npc] {
-				if i, cost := nearest(reached, s.place); i >= 0 && cost < least && now.After(b.noWay[s.place]) {
-					best, from, least = s, i, cost
-				}
-			}
-		}
-		if from < 0 {
-			b.nextInquiry = now.Add(inquireRest)
-			return nil, 0, false
-		}
-		b.trip = b.tripFrom(reached, from, least, best.place, dealRange-1, whyInquire, now)
-		b.trip.who, b.trip.apart = best.nameID, true
-	}
-	if pkt, wait, ok = b.travel(now); !ok {
-		b.nextInquiry = now.Add(inquireRest)
-	}
-	return pkt, wait, ok
+	return b.petition(&b.inquiry, keepGuards[b.keep], "askwartime", whyInquire, inquireRest, now)
 }
 
 // onWarTime 記下守衛說的攻城時間：最後五個是年、月、日、時、分。
@@ -238,6 +212,7 @@ func (b *companion) onWarTime(castle int32, words []string, now time.Time) {
 	if old, _ := b.crew.war.change(castle, func(s *battle) { s.next = next }); old.next.Equal(next) {
 		return
 	}
+	b.crew.passOn() // 下次重新上線就不用再走一趟
 	if hold := b.crew.book.hold(castle); hold != nil {
 		fmt.Printf("♜ %s 問到%s城下次攻城是 %s\n", b.charName, hold.name, next.Format("1/2 15:04"))
 	}

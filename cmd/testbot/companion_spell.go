@@ -426,7 +426,7 @@ func (b *companion) reagent(itemID int32) bool {
 
 // buff 替 target 補上已經過期的輔助魔法。
 func (b *companion) buff(now time.Time, target int32, at point) *packet.Writer {
-	if b.crew.book == nil || b.target != 0 || b.mp*2 < b.maxMP {
+	if b.crew.book == nil || b.target != 0 || b.mp*2 < b.maxMP || b.hoarding(now) {
 		return nil
 	}
 	for _, group := range buffGroups {
@@ -491,7 +491,7 @@ type blessed struct {
 
 // inspire 讓王族趁隊友都在身邊時放光環；有一半以上的人沒有了才放，只有自己一個人時省下魔力。
 func (b *companion) inspire(now time.Time) *packet.Writer {
-	if b.class != classRoyal || b.crew.book == nil || !b.squadding() {
+	if b.class != classRoyal || b.crew.book == nil || !b.squadding() || b.hoarding(now) {
 		return nil
 	}
 	team := []string{b.charName}

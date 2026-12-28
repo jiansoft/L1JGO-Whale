@@ -465,12 +465,13 @@ func (b *companion) onWar(kind byte, castle int32, now time.Time) {
 	}
 }
 
-// tiding 是「誰是哪座城的城主」。皇冠只有在盟主附近才看得到，分開執行的兩批機器人要靠檔案互相轉告，
+// tiding 是「誰是哪座城的城主」與下次攻城的時間。皇冠只有在盟主附近才看得到，分開執行的兩批機器人要靠檔案互相轉告，
 // 就像玩家用別的聊天軟體報消息一樣；檔案放在練功紀錄旁邊，每一批寫自己的一份、讀全部。
 type tiding struct {
 	Castle int32     `json:"castle"`
 	Owner  string    `json:"owner"`
 	At     time.Time `json:"at"`
+	Next   time.Time `json:"next,omitzero"`
 }
 
 const hearEvery = 5 * time.Second
@@ -479,7 +480,7 @@ func (c *crew) tidingsPath(who string) string {
 	return filepath.Join(filepath.Dir(c.cfg.notes), "wars-"+who+".json")
 }
 
-// passOn 把自己知道的城主寫給別的執行程序看；沒有變就不寫。
+// passOn 把自己知道的城主與攻城時間寫給別的執行程序看，自己重新上線時也會讀；沒有變就不寫。
 func (c *crew) passOn() {
 	if c.cfg.notes == "" {
 		return
@@ -490,10 +491,10 @@ func (c *crew) passOn() {
 	var news []tiding
 	for _, id := range slices.Sorted(maps2.Keys(w.battles)) {
 		if s := w.battles[id]; !s.ownerAt.IsZero() && s.owner != someoneElse {
-			news = append(news, tiding{id, s.owner, s.ownerAt})
+			news = append(news, tiding{id, s.owner, s.ownerAt, s.next})
 		}
 	}
-	if slices.EqualFunc(news, w.told, func(p, q tiding) bool { return p.Castle == q.Castle && p.Owner == q.Owner }) {
+	if slices.EqualFunc(news, w.told, func(p, q tiding) bool { return p.Castle == q.Castle && p.Owner == q.Owner && p.Next.Equal(q.Next) }) {
 		return
 	}
 	raw, err := json.Marshal(news)
@@ -507,7 +508,7 @@ func (c *crew) passOn() {
 	w.told = news
 }
 
-// listen 讀別的執行程序轉告的城主，比自己知道的新才採用。
+// listen 讀別的執行程序轉告的城主與攻城時間，比自己知道的新才採用。
 func (c *crew) listen(now time.Time) {
 	if c.cfg.notes == "" {
 		return
@@ -531,6 +532,9 @@ func (c *crew) listen(now time.Time) {
 		for _, n := range news {
 			if s := w.battle(n.Castle); n.At.After(s.ownerAt) || s.owner == someoneElse && n.At.After(s.ownerAt.Add(-freshOwner)) {
 				w.change(n.Castle, func(s *battle) { s.owner, s.ownerAt = n.Owner, n.At })
+			}
+			if n.Next.After(now) && !w.battle(n.Castle).next.After(now) {
+				w.change(n.Castle, func(s *battle) { s.next = n.Next })
 			}
 		}
 	}
@@ -859,14 +863,14 @@ type siegework struct {
 	sieging  bool
 	crested  bool // 盟主：這次上線設過盟徽了
 	nextPlan time.Time
-	benched  time.Time // 這個時間之前不參加（找不到路）
-	troopAt  time.Time // 什麼時候再確認自己有沒有被點到
-	lord     string    // 自己的盟主
-	rank     int       // 自己是第幾個去打仗的，-1 代表沒有被點到
-	inquiry
-	rooted time.Time          // 站不到自己的位置時，這個時間之前先不動
-	doors  map[int32]*bulwark // 看得到的城門
-	fallen map[point]bool     // 已經倒下的子塔
+	benched  time.Time          // 這個時間之前不參加（找不到路）
+	troopAt  time.Time          // 什麼時候再確認自己有沒有被點到
+	lord     string             // 自己的盟主
+	rank     int                // 自己是第幾個去打仗的，-1 代表沒有被點到
+	inquiry  plea               // 城主：去問攻城時間
+	rooted   time.Time          // 站不到自己的位置時，這個時間之前先不動
+	doors    map[int32]*bulwark // 看得到的城門
+	fallen   map[point]bool     // 已經倒下的子塔
 
 	walled     bool // 沒有在攻城，卻被關在城牆裡
 	nextWall   time.Time

@@ -558,7 +558,7 @@ func (b *companion) errands(now time.Time) (*packet.Writer, time.Duration, bool)
 	if pkt := b.donate(now); pkt != nil {
 		return pkt, thinkEvery, true
 	}
-	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.bank, b.dole, b.sponsor, b.inquire, b.lyra} { // 先存先領，再去買東西
+	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.hail, b.bank, b.dole, b.sponsor, b.inquire, b.reclaim, b.lyra} { // 先存先領，再去買東西
 		if pkt, wait, ok := task(now); ok {
 			return pkt, wait, true
 		}
