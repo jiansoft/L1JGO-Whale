@@ -257,9 +257,6 @@ func (s *PvPSystem) inSafetyZone(p *world.PlayerInfo) bool {
 }
 
 func (s *PvPSystem) TriggerPinkName(attacker, victim *world.PlayerInfo) {
-	if attacker == nil || victim == nil {
-		return
-	}
 	s.triggerPinkName(attacker, victim)
 }
 

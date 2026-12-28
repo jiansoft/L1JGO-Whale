@@ -21,10 +21,6 @@ func NewQuestSystem(deps *handler.Deps) *QuestSystem {
 // ExecuteQuestAction 執行任務 NPC 動作：驗證條件 → 消耗道具 → 給予獎勵 → 推進步驟。
 // Java: C_NPCAction 中的任務分支邏輯。
 func (s *QuestSystem) ExecuteQuestAction(sess *net.Session, player *world.PlayerInfo, objID int32, npcID int32, action string) bool {
-	if s.deps.QuestData == nil {
-		return false
-	}
-
 	dialog, act := s.deps.QuestData.GetNpcAction(npcID, action)
 	if act == nil {
 		return false
@@ -134,9 +130,6 @@ func (s *QuestSystem) ExecuteQuestAction(sess *net.Session, player *world.Player
 // removeQuestItem 從背包扣除指定物品。
 func (s *QuestSystem) removeQuestItem(sess *net.Session, player *world.PlayerInfo, itemID, count int32) {
 	item := player.Inv.FindByItemID(itemID)
-	if item == nil {
-		return
-	}
 	removed := player.Inv.RemoveItem(item.ObjectID, count)
 	if removed {
 		handler.SendRemoveInventoryItem(sess, item.ObjectID)
@@ -148,9 +141,6 @@ func (s *QuestSystem) removeQuestItem(sess *net.Session, player *world.PlayerInf
 
 // giveQuestItem 透過共用 ItemCreate 給予任務物品。
 func (s *QuestSystem) giveQuestItem(sess *net.Session, player *world.PlayerInfo, itemID, count int32) {
-	if s.deps.ItemCreate == nil {
-		return
-	}
 	if _, ok := s.deps.ItemCreate.GiveItem(sess, player, itemID, count); !ok {
 		s.deps.Log.Warn("任務給予物品失敗", zap.Int32("itemID", itemID), zap.Int32("count", count))
 		return

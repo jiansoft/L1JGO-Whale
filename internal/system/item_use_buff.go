@@ -21,10 +21,7 @@ func (s *ItemUseSystem) ApplyHaste(sess *net.Session, player *world.PlayerInfo, 
 		TicksLeft:    durationSec * 5,
 		SetMoveSpeed: 1,
 	}
-	old := player.AddBuff(buff)
-	if old != nil {
-		s.deps.Skill.RevertBuffStats(player, old)
-	}
+	player.AddBuff(buff)
 
 	player.MoveSpeed = 1
 	player.HasteTicks = buff.TicksLeft
@@ -72,10 +69,7 @@ func (s *ItemUseSystem) applyBrave(sess *net.Session, player *world.PlayerInfo, 
 		TicksLeft:     durationSec * 5,
 		SetBraveSpeed: braveType,
 	}
-	old := player.AddBuff(buff)
-	if old != nil {
-		s.deps.Skill.RevertBuffStats(player, old)
-	}
+	player.AddBuff(buff)
 
 	player.BraveSpeed = braveType
 	player.BraveTicks = buff.TicksLeft
@@ -102,10 +96,7 @@ func (s *ItemUseSystem) applyWisdom(sess *net.Session, player *world.PlayerInfo,
 		TicksLeft: durationSec * 5,
 		DeltaSP:   sp,
 	}
-	old := player.AddBuff(buff)
-	if old != nil {
-		s.deps.Skill.RevertBuffStats(player, old)
-	}
+	player.AddBuff(buff)
 
 	player.SP += sp
 	player.WisdomSP = sp

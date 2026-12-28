@@ -1,6 +1,8 @@
 package system
 
 import (
+	"cmp"
+
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/world"
@@ -32,19 +34,13 @@ func (s *SkillSystem) applyConfusionSilence(target *world.PlayerInfo, skill *dat
 		target.Silenced = true
 		return
 	}
-	dur := skill.BuffDuration
-	if dur <= 0 {
-		dur = 8
-	}
+	dur := cmp.Or(skill.BuffDuration, 8)
 	buff := &world.ActiveBuff{
 		SkillID:     skillSilence,
 		TicksLeft:   dur * 5,
 		SetSilenced: true,
 	}
-	old := target.AddBuff(buff)
-	if old != nil {
-		s.revertBuffStats(target, old)
-	}
+	target.AddBuff(buff)
 	target.Silenced = true
 }
 
@@ -75,10 +71,7 @@ func (s *SkillSystem) applyBoneBreakParalysis(target *world.PlayerInfo) {
 		TicksLeft:    durTicks,
 		SetParalyzed: true,
 	}
-	old := target.AddBuff(buff)
-	if old != nil {
-		s.revertBuffStats(target, old)
-	}
+	target.AddBuff(buff)
 	target.Paralyzed = true
 	// Java `BONE_BREAK.start():29` 對 PC 送 `S_Paralysis(5, true)` —— TYPE_STUN (5) 對應
 	// wire byte 0x16（StunApply），並非 ParalysisApply(0x02)。S_Paralysis.java:79-85 切換顯示

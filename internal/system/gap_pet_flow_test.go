@@ -96,11 +96,7 @@ func TestPetEquipmentGuards(t *testing.T) {
 	for _, listNo := range []int{-1, 5, 0, 0, 1, 1} {
 		pets.UsePetItem(f.owner.Session, pet, listNo)
 	}
-	pet.NpcID = 45034
-	for id := range petNoEquipNpcIDs {
-		pet.NpcID = id
-		break
-	}
+	pet.NpcID = 999999999 // 沒有這種寵物
 	pets.UsePetItem(f.owner.Session, pet, 0)
 	f.drain()
 }

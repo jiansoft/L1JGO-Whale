@@ -111,10 +111,7 @@ func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
 	p.RegenHPAcc += p.RegenPoints()
 
 	// Regen interval from Lua (level + class based)
-	threshold := s.lua.GetHPRegenInterval(int(p.Level), int(p.ClassType))
-	if threshold < 1 {
-		threshold = 1
-	}
+	threshold := max(s.lua.GetHPRegenInterval(int(p.Level), int(p.ClassType)), 1)
 	if p.RegenHPAcc < threshold*world.RegenIdle {
 		return
 	}
@@ -141,10 +138,7 @@ func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
 		return
 	}
 
-	newHP := p.HP + int32(amount)
-	if newHP < 1 {
-		newHP = 1 // 回復減少的裝備不會讓人死亡
-	}
+	newHP := max(p.HP+int32(amount), 1) // 回復減少的裝備不會讓人死亡
 	// 環境扣血：每項扣完都檢查，歸零就死亡（GM 停在 1）
 	for _, d := range drains {
 		newHP -= d
@@ -163,9 +157,7 @@ func (s *RegenSystem) tickHPRegen(p *world.PlayerInfo) {
 		}
 		return
 	}
-	if newHP > p.MaxHP {
-		newHP = p.MaxHP
-	}
+	newHP = min(newHP, p.MaxHP)
 	if newHP == p.HP {
 		return
 	}
@@ -201,13 +193,7 @@ func (s *RegenSystem) tickMPRegen(p *world.PlayerInfo) {
 		return
 	}
 
-	newMP := p.MP + int32(amount)
-	if newMP < 0 {
-		newMP = 0
-	}
-	if newMP > p.MaxMP {
-		newMP = p.MaxMP
-	}
+	newMP := min(max(p.MP+int32(amount), 0), p.MaxMP)
 	if newMP == p.MP {
 		return
 	}

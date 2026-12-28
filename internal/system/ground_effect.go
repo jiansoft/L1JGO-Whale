@@ -303,9 +303,6 @@ func (s *GroundEffectSystem) damagePlayerByCube(effect *world.GroundEffect, targ
 		return
 	}
 	damage = applyImmuneToHarmDamage(target, damage)
-	if damage <= 0 {
-		return
-	}
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(target.CharID, 2))
 	if target.Sleeped {
 		breakPlayerSleepBySkill(target)
@@ -330,13 +327,7 @@ func (s *GroundEffectSystem) finishNpcCubeDamage(effect *world.GroundEffect, npc
 	}
 	handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
 	if npc.HP <= 0 {
-		if s.deps != nil && s.deps.Combat != nil {
-			owner := s.world.GetByCharID(effect.OwnerCharID)
-			s.deps.Combat.HandleNpcDeath(npc, owner, nearby)
-		} else {
-			npc.Dead = true
-			s.world.NpcDied(npc)
-		}
+		s.deps.Combat.HandleNpcDeath(npc, s.world.GetByCharID(effect.OwnerCharID), nearby)
 	}
 }
 
@@ -430,13 +421,7 @@ func (s *GroundEffectSystem) applyFireWallDamage(effect *world.GroundEffect) {
 		}
 		handler.BroadcastToPlayers(nearby, handler.BuildHpMeter(npc.ID, hpRatio))
 		if npc.HP <= 0 {
-			if s.deps != nil && s.deps.Combat != nil {
-				owner := s.world.GetByCharID(effect.OwnerCharID)
-				s.deps.Combat.HandleNpcDeath(npc, owner, nearby)
-			} else {
-				npc.Dead = true
-				s.world.NpcDied(npc)
-			}
+			s.deps.Combat.HandleNpcDeath(npc, s.world.GetByCharID(effect.OwnerCharID), nearby)
 		}
 	}
 }

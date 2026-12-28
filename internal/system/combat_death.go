@@ -247,13 +247,7 @@ func repairLegacyExp(player *world.PlayerInfo, deps *handler.Deps) {
 // syncLevelWithExp 對齊 Java L1PcInstance.onChangeExp：由累積經驗反查等級（上限 99），
 // gap > 0 升級、gap < 0 降級，回傳等級差。只改數值，不送封包。
 func syncLevelWithExp(player *world.PlayerInfo, deps *handler.Deps) int16 {
-	newLevel := int16(deps.Scripting.LevelFromExp(int(player.Exp)))
-	if newLevel > playerMaxLevel {
-		newLevel = playerMaxLevel
-	}
-	if newLevel < 1 {
-		newLevel = 1
-	}
+	newLevel := min(max(int16(deps.Scripting.LevelFromExp(int(player.Exp))), 1), playerMaxLevel)
 	gap := newLevel - player.Level
 
 	base := handler.BaseStats(player) // 裝備與輔助魔法加的體質、精神不影響升級

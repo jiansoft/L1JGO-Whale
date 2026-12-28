@@ -168,10 +168,6 @@ func (s *PartySystem) ShowPartyInfo(sess *net.Session, player *world.PlayerInfo)
 	}
 
 	party := s.deps.World.Parties.GetParty(player.CharID)
-	if party == nil {
-		return
-	}
-
 	sendPartyHtmlDialog(sess, player.CharID, party, s.deps)
 }
 
@@ -229,9 +225,6 @@ func (s *PartySystem) BanishMember(sess *net.Session, player *world.PlayerInfo, 
 	}
 
 	party := s.deps.World.Parties.GetParty(player.CharID)
-	if party == nil {
-		return
-	}
 
 	// 依名稱尋找目標（不分大小寫，匹配 Java）
 	var target *world.PlayerInfo
@@ -352,9 +345,7 @@ func (s *PartySystem) InviteResponse(player *world.PlayerInfo, inviterID int32, 
 			handler.SendServerMessage(inviter.Session, 417) // 隊伍已滿
 			return
 		}
-		if !s.deps.World.Parties.AddMember(party.LeaderID, player.CharID) {
-			return
-		}
+		s.deps.World.Parties.AddMember(party.LeaderID, player.CharID)
 		player.PartyID = party.LeaderID
 		player.PartyLeader = false
 
@@ -471,9 +462,6 @@ func (s *PartySystem) ChatKick(sess *net.Session, player *world.PlayerInfo, targ
 		return
 	}
 	chatParty := s.deps.World.ChatParties.GetParty(player.CharID)
-	if chatParty == nil {
-		return
-	}
 	found := false
 	for _, id := range chatParty.Members {
 		if id == target.CharID {
@@ -495,9 +483,6 @@ func (s *PartySystem) ShowChatPartyInfo(sess *net.Session, player *world.PlayerI
 		return
 	}
 	chatParty := s.deps.World.ChatParties.GetParty(player.CharID)
-	if chatParty == nil {
-		return
-	}
 	sendChatPartyHtmlDialog(sess, player.CharID, chatParty, s.deps)
 }
 
@@ -619,9 +604,6 @@ func (s *PartySystem) RefreshPositions(player *world.PlayerInfo) {
 // Java L1Party.deleteMiniHp: 雙向清除 + 自身。
 func (s *PartySystem) sendHpMeterClear(leaver *world.PlayerInfo, remainingIDs []int32) {
 	for _, memberID := range remainingIDs {
-		if memberID == leaver.CharID {
-			continue
-		}
 		member := s.deps.World.GetByCharID(memberID)
 		if member != nil {
 			handler.SendHpMeter(member.Session, leaver.CharID, 0xFF)
@@ -636,19 +618,7 @@ func isInRange(a, b *world.PlayerInfo, maxDist int32) bool {
 	if a.MapID != b.MapID {
 		return false
 	}
-	dx := a.X - b.X
-	if dx < 0 {
-		dx = -dx
-	}
-	dy := a.Y - b.Y
-	if dy < 0 {
-		dy = -dy
-	}
-	dist := dx
-	if dy > dist {
-		dist = dy
-	}
-	return dist <= maxDist
+	return chebyshevDist(a.X, a.Y, b.X, b.Y) <= maxDist
 }
 
 // ==================== 封包建構 ====================
@@ -662,11 +632,7 @@ func sendPacketBoxFullPartyList(sess *net.Session, party *world.PartyInfo, deps 
 	w := packet.NewWriterWithOpcode(packet.S_OPCODE_EVENT)
 	w.WriteC(0x68) // sub-type 104: UPDATE_OLD_PART_MEMBER
 
-	nonLeaderCount := len(party.Members) - 1
-	if nonLeaderCount < 0 {
-		nonLeaderCount = 0
-	}
-	w.WriteC(byte(nonLeaderCount))
+	w.WriteC(byte(len(party.Members) - 1)) // 隊長以外的人數
 
 	// 隊長先
 	leader := deps.World.GetByCharID(party.LeaderID)

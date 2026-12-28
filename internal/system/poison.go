@@ -308,9 +308,6 @@ func applyDamagePoisonToNpc(npc *world.NpcInfo, attackerSID uint64, amount int32
 }
 
 func nearbyNpcPoisonX8Viewers(ws *world.State, npc *world.NpcInfo) []*world.PlayerInfo {
-	if ws == nil || npc == nil {
-		return nil
-	}
 	return ws.GetNearbyPlayersInShowRange(npc.X, npc.Y, npc.MapID, 0, npc.ShowID, 8)
 }
 

@@ -31,9 +31,6 @@ func (s *NpcRespawnSystem) Update(_ time.Duration) {
 		handler.BroadcastDoorClose(door, s.deps)
 	}
 	for _, npc := range s.busy.pick(s.world.NpcList(), needsRespawnTick) {
-		if s.world.GetNpc(npc.ID) != npc {
-			continue // 隊長重生時移走的隊員
-		}
 		if !npc.Dead {
 			npc.TickRegen()
 			healBuried(npc)
@@ -92,7 +89,6 @@ func (s *NpcRespawnSystem) respawnNpc(npc *world.NpcInfo) {
 	if s.deps != nil && s.deps.Npcs != nil {
 		tmpl := s.deps.Npcs.Get(cmp.Or(npc.BornNpcID, npc.NpcID))
 		switch {
-		case tmpl == nil:
 		case tmpl.NpcID != npc.NpcID || npc.Mimicking || npc.GfxID != tmpl.GfxID: // 變身過的怪物、模仿玩家的變形怪要變回來
 			npc.ApplyTemplate(tmpl, s.deps.SprTable)
 		case tmpl.RandomLevel > 0:
@@ -161,9 +157,6 @@ func (s *NpcRespawnSystem) respawnMobGroup(leader *world.NpcInfo, group *data.Mo
 	leader.GroupInfo = groupInfo
 
 	for _, minion := range group.Minions {
-		if minion.NpcID == 0 || minion.Count == 0 {
-			continue
-		}
 		mTmpl := s.deps.Npcs.Get(minion.NpcID)
 		if mTmpl == nil {
 			continue

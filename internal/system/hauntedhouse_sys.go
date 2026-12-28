@@ -279,9 +279,6 @@ func (s *HauntedHouseSystem) removeMember(charID int32) {
 func (s *HauntedHouseSystem) GiveReward(sess *net.Session, player *world.PlayerInfo) {
 	const rewardItemID int32 = 41308 // 勇者的南瓜袋子
 
-	if s.deps.ItemCreate == nil {
-		return
-	}
 	invItem, ok := s.deps.ItemCreate.GiveItem(sess, player, rewardItemID, 1)
 	if !ok {
 		return

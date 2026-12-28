@@ -73,13 +73,7 @@ func (s *SkillSystem) calcAdvanceSpiritDeltas(target *world.PlayerInfo) (int32, 
 			baseMaxMP -= int32(doll.BonusMP)
 		}
 	}
-	if baseMaxHP < 0 {
-		baseMaxHP = 0
-	}
-	if baseMaxMP < 0 {
-		baseMaxMP = 0
-	}
-	return baseMaxHP / 5, baseMaxMP / 5
+	return max(baseMaxHP, 0) / 5, max(baseMaxMP, 0) / 5
 }
 
 // ========================================================================
@@ -277,17 +271,11 @@ func (s *SkillSystem) applyBuffEffect(target *world.PlayerInfo, skill *data.Skil
 		if eff.Paralyzed {
 			buff.SetParalyzed = true
 			target.Paralyzed = true
-			switch skill.SkillID {
-			case 87, 208:
+			if skill.SkillID == 87 { // 衝擊之暈
 				handler.SendParalysis(target.Session, handler.StunApply)
-			case 157, 50, 80, 30:
+			} else { // 冰矛圍籬、大地屏障：把人凍住，附近的人看到灰色（Java: S_Poison type=2）
 				handler.SendParalysis(target.Session, handler.FreezeApply)
-				// 凍結類：廣播灰色色調給附近所有玩家（Java: S_Poison type=2）
 				broadcastPlayerPoison(target, 2, s.deps)
-			case 192:
-				handler.SendParalysis(target.Session, handler.BindApply)
-			default:
-				handler.SendParalysis(target.Session, handler.ParalysisApply)
 			}
 		}
 		if eff.Sleeped {
@@ -418,9 +406,6 @@ func (s *SkillSystem) CancelInvisibility(player *world.PlayerInfo) {
 func (s *SkillSystem) sendPlayerReappearToVisible(player *world.PlayerInfo) {
 	nearby := s.deps.World.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, player.SessionID, player.ShowID)
 	for _, viewer := range nearby {
-		if viewer.CharID == player.CharID {
-			continue
-		}
 		handler.ShowPlayer(viewer, player, s.deps.World)
 	}
 }
@@ -554,6 +539,19 @@ func (s *SkillSystem) removeBuffAndRevert(target *world.PlayerInfo, skillID int3
 				handler.SendServerMessage(target.Session, uint16(sk.SysMsgStop))
 			}
 		}
+	}
+}
+
+// releaseParalysis 告訴客戶端可以動了；每一種不能動的狀態都有自己的解除封包。
+func (s *SkillSystem) releaseParalysis(target *world.PlayerInfo, skillID int32) {
+	switch skillID {
+	case 87, skillBoneBreak: // 暈眩
+		handler.SendParalysis(target.Session, handler.StunRemove)
+	case skillThunderGrab, statusFetter, cubeStatusQuakeEnemy: // 束縛
+		handler.SendParalysis(target.Session, handler.BindRemove)
+	default: // 冰凍與大地屏障，連同身上的灰色一起消掉
+		handler.SendParalysis(target.Session, handler.FreezeRemove)
+		broadcastPlayerPoison(target, 0, s.deps)
 	}
 }
 
@@ -743,11 +741,7 @@ func (s *SkillSystem) cancelAllBuffs(target *world.PlayerInfo) {
 	}
 
 	// 追蹤需要發送的客戶端通知（迴圈結束後統一發送）
-	needFreezeRemove := false
-	needStunRemove := false
-	needParalysisRemove := false
 	needSleepRemove := false
-	needBindRemove := false
 	needInvisRemove := false
 	speedClearSent := false
 
@@ -776,18 +770,7 @@ func (s *SkillSystem) cancelAllBuffs(target *world.PlayerInfo) {
 
 		// 追蹤麻痺/凍結/暈眩類型
 		if buff.SetParalyzed {
-			switch skillID {
-			case 87, 208:
-				// 87 SHOCK_STUN、208 BONE_BREAK 都是「衝擊之暈」類型
-				// （Java `S_Paralysis(5, false)` → wire 0x17 StunRemove）。
-				needStunRemove = true
-			case 157, 50, 80, 30:
-				needFreezeRemove = true
-			case 192, statusFetter:
-				needBindRemove = true
-			default:
-				needParalysisRemove = true
-			}
+			s.releaseParalysis(target, skillID)
 		}
 		if buff.SetSleeped {
 			needSleepRemove = true
@@ -800,23 +783,9 @@ func (s *SkillSystem) cancelAllBuffs(target *world.PlayerInfo) {
 		s.clearHasteItemMoveSpeedForCancellation(target, speedClearSent)
 	}
 
-	// 凍結解除通知（控制鎖 + 灰色色調）
-	if needFreezeRemove {
-		handler.SendParalysis(target.Session, handler.FreezeRemove)
-		broadcastPlayerPoison(target, 0, s.deps)
-	}
-	if needStunRemove {
-		handler.SendParalysis(target.Session, handler.StunRemove)
-	}
-	if needParalysisRemove {
-		handler.SendParalysis(target.Session, handler.ParalysisRemove)
-	}
 	// 睡眠解除通知
 	if needSleepRemove {
 		handler.SendParalysis(target.Session, handler.SleepRemove)
-	}
-	if needBindRemove {
-		handler.SendParalysis(target.Session, handler.BindRemove)
 	}
 	// 隱身解除通知 + 周圍玩家重新顯示
 	if needInvisRemove {

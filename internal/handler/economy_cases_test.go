@@ -297,7 +297,8 @@ func TestHousekeeperEdges(t *testing.T) {
 	if area := houseArea(&data.HouseLocation{X1: 10, X2: 1, Y1: 1, Y2: 5}); area != 0 {
 		t.Errorf("座標顛倒的面積 = %d", area)
 	}
-	for keeper, houseID := range map[int32]int32{50626: 524289, 50527: 262145} {
+	for _, home := range [][2]int32{{50626, 524289}, {50527, 262145}} { // 後面接著用第二間，順序不能變
+		keeper, houseID := home[0], home[1]
 		clan.HasHouse = houseID
 		deps.Houses = houseTable(t, houseID, keeper)
 		handleHouseUpgrade(sess, leader, 1, keeper, deps)

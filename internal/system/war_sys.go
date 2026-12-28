@@ -309,26 +309,16 @@ func (s *WarSystem) CeaseWar(sess *net.Session, player *world.PlayerInfo, target
 		return
 	}
 
-	for i, w := range s.wars {
+	for _, w := range s.wars {
 		clanInWar := w.AttackClans[clan.ClanName] || strings.EqualFold(w.DefenceClan, clan.ClanName)
 		targetInWar := w.AttackClans[targetClanName] || strings.EqualFold(w.DefenceClan, targetClanName)
 
 		if clanInWar && targetInWar {
-			// 攻城戰不可休戰
 			if w.WarType == 1 {
-				handler.SendServerMessage(sess, 182)
-				return
-			}
-			if w.WarType == 2 {
+				handler.SendServerMessage(sess, 182) // 攻城戰不可休戰
+			} else {
 				s.askEnemyLeader(sess, player, clan, targetClanName, msgSimWarCease) // 模擬戰休戰要對方同意
-				return
 			}
-
-			// 廣播休戰訊息（Java: S_War type=3 → msgID 227）
-			handler.BroadcastWarPacket(s.deps.World, 3, clan.ClanName, targetClanName)
-
-			// 移除戰爭
-			s.wars = append(s.wars[:i], s.wars[i+1:]...)
 			return
 		}
 	}
@@ -412,9 +402,6 @@ func (s *WarSystem) GetActiveWars() []*handler.ActiveWar {
 
 // CheckCastleWar 登入時通知攻城戰狀態（Java: ServerWarExecutor.checkCastleWar）。
 func (s *WarSystem) CheckCastleWar(sess *net.Session) {
-	if s.deps.Castle == nil {
-		return
-	}
 	for i := int32(1); i <= 8; i++ {
 		if s.deps.Castle.IsWarNow(i) {
 			// MSG_WAR_GOING = 2（Java: S_PacketBoxWar(MSG_WAR_GOING, castleId)）

@@ -15,9 +15,6 @@ const (
 )
 
 func (s *ItemUseSystem) UseBlankMagicScroll(sess *net.Session, player *world.PlayerInfo, scroll *world.InvItem, selectedSkillIndex int) bool {
-	if s == nil || s.deps == nil || s.deps.Items == nil || s.deps.Skills == nil || player == nil || player.Inv == nil || scroll == nil {
-		return false
-	}
 	if player.ClassType != blankMagicScrollWizardClass {
 		handler.SendServerMessage(sess, 264)
 		return false
@@ -30,12 +27,7 @@ func (s *ItemUseSystem) UseBlankMagicScroll(sess *net.Session, player *world.Pla
 
 	skillID := int32(selectedSkillIndex + 1)
 	skill := s.deps.Skills.Get(skillID)
-	outputItemID := int32(40859 + selectedSkillIndex)
-	outputInfo := s.deps.Items.Get(outputItemID)
-	if skill == nil || outputInfo == nil {
-		handler.SendServerMessage(sess, 591)
-		return false
-	}
+	outputInfo := s.deps.Items.Get(int32(40859 + selectedSkillIndex))
 
 	if skill.HpConsume > 0 && player.HP <= int32(skill.HpConsume) {
 		handler.SendServerMessage(sess, skillMsgNotEnoughHP)
@@ -81,18 +73,11 @@ func (s *ItemUseSystem) UseBlankMagicScroll(sess *net.Session, player *world.Pla
 }
 
 func (s *ItemUseSystem) UseMagicScroll(sess *net.Session, player *world.PlayerInfo, scroll *world.InvItem, scrollInfo *data.ItemInfo, targetObjID int32, targetX, targetY int16) bool {
-	if s == nil || s.deps == nil || s.deps.Items == nil || s.deps.Skills == nil || s.deps.Scripting == nil ||
-		player == nil || player.Inv == nil || scroll == nil || scrollInfo == nil {
-		return false
-	}
 	skillID, ok := magicScrollSkillID(scroll.ItemID)
 	if !ok {
 		return false
 	}
 	skill := s.deps.Skills.Get(skillID)
-	if skill == nil {
-		return false
-	}
 
 	now := time.Now()
 	if now.Before(player.SkillDelayUntil) {
@@ -162,9 +147,6 @@ func (s *ItemUseSystem) validateMagicScrollTarget(sess *net.Session, player *wor
 }
 
 func (s *ItemUseSystem) magicScrollTargetInRange(player *world.PlayerInfo, skill *data.SkillInfo, targetObjID int32) bool {
-	if s.deps.World == nil {
-		return false
-	}
 	x, y, mapID, ok := s.magicScrollTargetPosition(targetObjID)
 	if !ok || mapID != player.MapID {
 		return false

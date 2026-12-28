@@ -148,9 +148,6 @@ func (s *RankingSystem) recalcHero() {
 	classCount := [8]int{}
 	for _, p := range players {
 		ct := int(p.ClassType)
-		if ct < 0 || ct >= 8 {
-			continue
-		}
 		if classCount[ct] < RankingClassMax {
 			s.heroClass[ct][classCount[ct]] = handler.RankingEntry{Name: p.Name, Value: int64(p.Level)}
 			newHeroes[p.Name] = true
@@ -234,9 +231,6 @@ func (s *RankingSystem) recalcWealth() {
 	var list []wealthEntry
 
 	s.ws.AllPlayers(func(p *world.PlayerInfo) {
-		if p.Inv == nil {
-			return
-		}
 		gold := p.Inv.GetAdena()
 		if gold > 0 {
 			list = append(list, wealthEntry{Name: p.Name, Gold: gold})

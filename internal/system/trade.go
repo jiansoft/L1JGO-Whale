@@ -132,13 +132,6 @@ func (s *TradeSystem) AddItem(sess *net.Session, player *world.PlayerInfo, objec
 		count = invItem.Count
 	}
 
-	// 檢查是否已加入
-	for _, ti := range player.TradeItems {
-		if ti.ObjectID == objectID {
-			return
-		}
-	}
-
 	// 限制交易物品數量
 	if len(player.TradeItems) >= 16 {
 		return

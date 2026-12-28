@@ -684,7 +684,7 @@ func TestPetArmorImprovesAC(t *testing.T) {
 	f := newPetFlow(t)
 	var npcID int32
 	for id := int32(45000); id < 47000 && npcID == 0; id++ {
-		if pt := f.deps.PetTypes.Get(id); pt != nil && pt.CanEquip && !petNoEquipNpcIDs[id] && f.deps.Npcs.Get(id) != nil {
+		if pt := f.deps.PetTypes.Get(id); pt != nil && pt.CanEquip && f.deps.Npcs.Get(id) != nil {
 			npcID = id
 		}
 	}

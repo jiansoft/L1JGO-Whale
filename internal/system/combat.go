@@ -70,9 +70,6 @@ func (s *CombatSystem) canPhysicalAttackReachTarget(player *world.PlayerInfo, ma
 	if player == nil || player.MapID != mapID {
 		return false
 	}
-	if s == nil || s.deps == nil || s.deps.MapData == nil {
-		return true
-	}
 	return s.deps.MapData.HasLineOfSight(player.MapID, player.X, player.Y, x, y)
 }
 
@@ -289,9 +286,6 @@ func (s *CombatSystem) processMeleeAttack(sessID uint64, targetID int32) *handle
 // 供需要在當前 tick 內連發多次完整 onAction 流程的技能（如三重矢 132）呼叫。
 // Java 對照：`cha.onAction(srcpc)` 走 L1AttackPc 弓箭流程一次。
 func (s *CombatSystem) ExecuteRangedAttackOnNpc(player *world.PlayerInfo, npcID int32) {
-	if player == nil {
-		return
-	}
 	s.processRangedAttackForPlayer(player, npcID)
 }
 
@@ -303,9 +297,6 @@ func (s *CombatSystem) kirtasReflects(player *world.PlayerInfo, npc *world.NpcIn
 	handler.BroadcastToPlayers(nearby, handler.BuildSkillEffect(npc.ID, 10710))
 	cbDmg := int32(((npc.CurrentSTR() + int(npc.Level)) << 1) * 3 / 2)
 	cbDmg = applyImmuneToHarmDamage(player, cbDmg)
-	if cbDmg <= 0 {
-		return true
-	}
 
 	handler.BroadcastToPlayers(nearby, handler.BuildActionGfx(player.CharID, 2))
 	hurtPlayerBy(s.deps, player, cbDmg, hitter{npc: npc})
@@ -626,9 +617,6 @@ func damageEquippedWeaponDurability(player *world.PlayerInfo, deps *handler.Deps
 		return
 	}
 	itemInfo := deps.Items.Get(wpn.ItemID)
-	if itemInfo == nil || itemInfo.Category != data.CategoryWeapon {
-		return
-	}
 	if !itemInfo.CanBeDamaged {
 		return
 	}
@@ -649,11 +637,7 @@ func damageEquippedWeaponDurability(player *world.PlayerInfo, deps *handler.Deps
 		return
 	}
 
-	wpn.Durability++
-	maxDur := int8(result.MaxDurability)
-	if wpn.Durability > maxDur {
-		wpn.Durability = maxDur
-	}
+	wpn.Durability = min(wpn.Durability+1, int8(result.MaxDurability))
 
 	syncEquippedFlagFromSlots(player, wpn)
 	handler.SendServerMessageArgs(player.Session, 268, itemLogName(wpn))

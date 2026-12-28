@@ -101,6 +101,7 @@ func TestLiveDialogRefresh(t *testing.T) {
 	if p.LiveDialog != nil {
 		t.Fatal("過期應停止")
 	}
+	ld.Update(time.Second) // 沒有開著對話的人不動作
 	NewLiveDialogSystem(nil).Update(time.Second)
 }
 

@@ -91,13 +91,7 @@ func (s *QuestWorldSystem) Update(_ time.Duration) {
 		}
 
 		// on_timer round 檢查
-		if s.dungeons == nil {
-			continue
-		}
 		def := s.dungeons.Get(inst.QuestID)
-		if def == nil {
-			continue
-		}
 		for i := range def.Rounds {
 			r := &def.Rounds[i]
 			if r.Trigger != data.RoundTriggerOnTimer {
@@ -242,13 +236,9 @@ func (s *QuestWorldSystem) Enter(player *world.PlayerInfo, dungeonID int32) *wor
 	// on_enter 觸發類 round 立即出生
 	for i := range def.Rounds {
 		r := &def.Rounds[i]
-		if r.Trigger != data.RoundTriggerOnEnter {
-			continue
+		if r.Trigger == data.RoundTriggerOnEnter && inst.MarkRoundSpawned(r.ID) {
+			s.spawnRound(inst, r)
 		}
-		if !inst.MarkRoundSpawned(r.ID) {
-			continue
-		}
-		s.spawnRound(inst, r)
 	}
 
 	// 觸發 on_enter scene 劇本
@@ -425,10 +415,7 @@ func (s *QuestWorldSystem) consumeEntryItems(player *world.PlayerInfo, def *data
 		if !req.Consume || req.Count <= 0 {
 			continue
 		}
-		item := player.Inv.FindByItemID(req.ItemID)
-		if item == nil {
-			continue // 理論上不會發生（validateEntry 已檢查）
-		}
+		item := player.Inv.FindByItemID(req.ItemID) // validateEntry 已經確認帶著
 		objID := item.ObjectID
 		removed := player.Inv.RemoveItem(objID, req.Count)
 		if player.Session != nil {
@@ -464,18 +451,9 @@ func (s *QuestWorldSystem) cleanupExitItems(player *world.PlayerInfo, def *data.
 					s.deps.Equip.UnequipSlot(player.Session, player, slot)
 				}
 			}
-			objID := it.ObjectID
-			removed := player.Inv.RemoveItem(objID, it.Count)
+			player.Inv.RemoveItem(it.ObjectID, it.Count)
 			if player.Session != nil {
-				if removed {
-					handler.SendRemoveInventoryItem(player.Session, objID)
-				} else {
-					handler.SendItemCountUpdate(player.Session, it)
-				}
-			}
-			if !removed {
-				// 防呆：理論上 RemoveItem(count = it.Count) 必定全清，這裡跳出避免無窮迴圈
-				break
+				handler.SendRemoveInventoryItem(player.Session, it.ObjectID)
 			}
 		}
 	}
@@ -542,13 +520,7 @@ func (s *QuestWorldSystem) OnNpcDeath(npc *world.NpcInfo) {
 	if inst.NpcCount() > 0 {
 		return
 	}
-	if s.dungeons == nil {
-		return
-	}
 	def := s.dungeons.Get(inst.QuestID)
-	if def == nil {
-		return
-	}
 
 	// 只觸發「第一個」尚未出生的 on_round_clear round（依 YAML 順序）。
 	// 避免多個 on_round_clear round 在單次全清時被一次全部觸發；
@@ -557,9 +529,6 @@ func (s *QuestWorldSystem) OnNpcDeath(npc *world.NpcInfo) {
 	for i := range def.Rounds {
 		r := &def.Rounds[i]
 		if r.Trigger != data.RoundTriggerOnRoundClear {
-			continue
-		}
-		if inst.IsRoundSpawned(r.ID) {
 			continue
 		}
 		if !inst.MarkRoundSpawned(r.ID) {

@@ -220,9 +220,6 @@ func (s *DragonSlayerSystem) OpenPortal(sess *net.Session, player *world.PlayerI
 		x, y = player.X, player.Y
 	}
 	portal := s.spawn(lair.portalNpc, x, y, player.MapID, player.Heading)
-	if portal == nil {
-		return
-	}
 	s.deps.NpcSvc.ConsumeItem(sess, player, key.ObjectID, 1)
 	// 龍門的進度馬上會存檔，鑰匙也要，否則當機後門還在、鑰匙卻回到背包
 	if err := saveInventoriesNow(s.deps, player); err != nil {

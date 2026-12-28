@@ -167,27 +167,27 @@ func (s *InputSystem) Phase() coresys.Phase { return coresys.PhaseInput }
 
 func (s *InputSystem) Update(_ time.Duration) {
 	// Accept new sessions
+accept:
 	for {
 		select {
 		case sess := <-s.netServer.NewSessions():
 			sess.LastActive = time.Now()
 			s.store.Add(sess)
 		default:
-			goto doneNew
+			break accept
 		}
 	}
-doneNew:
 
 	// Process dead sessions
+bury:
 	for {
 		select {
 		case id := <-s.netServer.DeadSessions():
 			s.store.Remove(id)
 		default:
-			goto doneDead
+			break bury
 		}
 	}
-doneDead:
 
 	if s.logins != nil {
 		s.logins.Poll()
@@ -547,19 +547,11 @@ func buildRemoveObjectPacket(charID int32) []byte {
 }
 
 func broadcastDisconnectRemoveObject(player *world.PlayerInfo, ws *world.State, excludeSession uint64) {
-	if player == nil || ws == nil {
-		return
-	}
 	nearby := ws.GetNearbyPlayersInShow(player.X, player.Y, player.MapID, excludeSession, player.ShowID)
 	removePacket := buildRemoveObjectPacket(player.CharID)
 	for _, other := range nearby {
 		other.Session.Send(removePacket)
 	}
-}
-
-// SessionCount returns the current number of active sessions.
-func (s *InputSystem) SessionCount() int {
-	return len(s.store.Raw())
 }
 
 // --- Disconnect cleanup packet helpers ---

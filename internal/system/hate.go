@@ -53,9 +53,6 @@ func AddPlayerHateLikeJava(ws *world.State, npc *world.NpcInfo, player *world.Pl
 }
 
 func linkNpcFamilyHateLikeJava(ws *world.State, npc *world.NpcInfo, player *world.PlayerInfo) {
-	if ws == nil || npc == nil || player == nil || player.SessionID == 0 {
-		return
-	}
 	for _, member := range ws.GetNearbyNpcsInShow(player.X, player.Y, player.MapID, npc.ShowID) {
 		if member == nil || member == npc || member.Dead {
 			continue
@@ -98,9 +95,6 @@ func linkMobGroupHateLikeJava(npc *world.NpcInfo, sessionID uint64) {
 }
 
 func setNpcLinkTargetLikeJava(npc *world.NpcInfo, sessionID uint64) {
-	if npc == nil || sessionID == 0 {
-		return
-	}
 	npc.HateList = map[uint64]int32{sessionID: 0}
 	npc.AggroTarget = sessionID
 }

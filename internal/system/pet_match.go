@@ -5,6 +5,7 @@ package system
 // Go: tick-based，在 CompanionAISystem 中每 tick 呼叫 TickPetMatches()。
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
@@ -201,9 +202,6 @@ func (s *PetMatchSystem) getSlotStatus(idx int) int {
 
 // withdrawPet 從 DB 載入寵物並生成到世界中（Java: withdrawPet）。
 func (s *PetMatchSystem) withdrawPet(sess *net.Session, player *world.PlayerInfo, amuletObjID int32) *world.PetInfo {
-	if s.deps.PetRepo == nil {
-		return nil
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	petRow, err := s.deps.PetRepo.LoadByItemObjID(ctx, amuletObjID)
@@ -216,20 +214,8 @@ func (s *PetMatchSystem) withdrawPet(sess *net.Session, player *world.PlayerInfo
 		return nil
 	}
 
-	maxHP := petRow.MaxHP
-	if maxHP <= 0 {
-		maxHP = petRow.HP
-	}
-	if maxHP <= 0 {
-		maxHP = tmpl.HP
-	}
-	maxMP := petRow.MaxMP
-	if maxMP <= 0 {
-		maxMP = petRow.MP
-	}
-	if maxMP <= 0 {
-		maxMP = tmpl.MP
-	}
+	maxHP := cmp.Or(petRow.MaxHP, petRow.HP, tmpl.HP)
+	maxMP := cmp.Or(petRow.MaxMP, petRow.MP, tmpl.MP)
 
 	// 滿血召喚（Java 行為）
 	pet := &world.PetInfo{
@@ -383,9 +369,6 @@ func (s *PetMatchSystem) giveMedal(pc *world.PlayerInfo, slotIdx int, isWin bool
 		count = 3 // 勝者 3 個
 	}
 
-	if s.deps.ItemCreate == nil {
-		return
-	}
 	invItem, ok := s.deps.ItemCreate.GiveItem(pc.Session, pc, petMatchMedalID, count)
 	if !ok {
 		return

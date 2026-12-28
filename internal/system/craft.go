@@ -184,10 +184,7 @@ func (s *CraftSystem) ExecuteCraft(sess *net.Session, player *world.PlayerInfo, 
 	for _, mat := range recipe.Materials {
 		remaining := mat.Amount * amount
 		for remaining > 0 {
-			slot := findUnequippedByIDEnchant(player.Inv, mat.ItemID, mat.EnchantLvl)
-			if slot == nil {
-				break
-			}
+			slot := findUnequippedByIDEnchant(player.Inv, mat.ItemID, mat.EnchantLvl) // 數量前面檢查過了
 			take := remaining
 			if take > slot.Count {
 				take = slot.Count
@@ -205,16 +202,10 @@ func (s *CraftSystem) ExecuteCraft(sess *net.Session, player *world.PlayerInfo, 
 	// 消耗 HP/MP
 	if recipe.HPConsume > 0 {
 		player.HP -= int32(recipe.HPConsume)
-		if player.HP < 1 {
-			player.HP = 1
-		}
 		handler.SendHpUpdate(sess, player)
 	}
 	if recipe.MPConsume > 0 {
 		player.MP -= int32(recipe.MPConsume)
-		if player.MP < 0 {
-			player.MP = 0
-		}
 		handler.SendMpUpdate(sess, player)
 	}
 
@@ -260,10 +251,6 @@ func (s *CraftSystem) ExecuteCraft(sess *net.Session, player *world.PlayerInfo, 
 func (s *CraftSystem) produceItems(sess *net.Session, player *world.PlayerInfo, npc *world.NpcInfo, recipe *data.CraftRecipe, amount int32, npcName string) {
 	// 成品
 	for _, out := range recipe.Items {
-		outInfo := s.deps.Items.Get(out.ItemID)
-		if outInfo == nil {
-			continue
-		}
 		totalCount := out.Amount * amount
 		opts := ItemCreateOptions{}
 		if out.EnchantLvl > 0 {
@@ -325,10 +312,6 @@ func (s *CraftSystem) produceResidueItems(sess *net.Session, player *world.Playe
 	if recipe.ResidueItemID <= 0 || recipe.ResidueItemCount <= 0 {
 		return
 	}
-	resInfo := s.deps.Items.Get(recipe.ResidueItemID)
-	if resInfo == nil {
-		return
-	}
 	totalRes := recipe.ResidueItemCount * failCount
 	s.giveCraftItem(sess, player, recipe.ResidueItemID, totalRes, ItemCreateOptions{})
 }
@@ -340,9 +323,6 @@ type craftItemCreatorWithOptions interface {
 }
 
 func (s *CraftSystem) giveCraftItem(sess *net.Session, player *world.PlayerInfo, itemID, count int32, opts ItemCreateOptions) (*world.InvItem, bool) {
-	if s.deps.ItemCreate == nil {
-		return nil, false
-	}
 	if creator, ok := s.deps.ItemCreate.(craftItemCreatorWithOptions); ok {
 		return creator.GiveItemWithOptions(sess, player, itemID, count, opts)
 	}

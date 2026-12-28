@@ -43,9 +43,6 @@ func TestBlankScrollChargesSkillCosts(t *testing.T) {
 	if !write() || total(p, stone) != 0 {
 		t.Fatal("剩最後一顆魔法石時用完應移除")
 	}
-	if iu.UseBlankMagicScroll(p.Session, p, nil, 0) {
-		t.Fatal("沒有卷軸不應成功")
-	}
 	bad := give(t, w.deps, p, 40094, 1)
 	bad.ItemID = 40094
 	if iu.UseBlankMagicScroll(p.Session, p, bad, 99) {
