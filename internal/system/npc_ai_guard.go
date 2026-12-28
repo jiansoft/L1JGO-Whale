@@ -110,9 +110,13 @@ func (s *NpcAISystem) tickGuardAI(npc *world.NpcInfo) {
 			return
 		}
 		if npc.MoveTimer <= 0 {
+			x, y := npc.X, npc.Y
 			npcMoveToward(s.world, npc, npc.SpawnX, npc.SpawnY, s.deps.MapData)
-			moveTicks := calcNpcMoveTicks(npc)
-			npc.MoveTimer = moveTicks
+			if npc.X == x && npc.Y == y { // 被牆擋住走不回去（Java: noTarget 找不到方向就傳送回去）
+				s.guardTeleportHome(npc)
+				return
+			}
+			npc.MoveTimer = calcNpcMoveTicks(npc)
 		}
 	}
 }
