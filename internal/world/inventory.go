@@ -255,12 +255,7 @@ func (inv *Inventory) Weight242(maxWeight int32) byte {
 	if total >= maxWeight {
 		return 242
 	}
-	w := float64(total) * 242.0 / float64(maxWeight)
-	v := int(math.Round(w))
-	if v > 242 {
-		v = 242
-	}
-	return byte(v)
+	return byte(math.Round(float64(total) * 242.0 / float64(maxWeight)))
 }
 
 // IsOverWeight returns true if adding the given raw template weight would exceed capacity.

@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # 逐套件檢查測試涵蓋率，任何套件低於門檻就以非 0 結束。
-#   用法：tools/check_coverage.sh [門檻百分比，預設 95]
+#   用法：tools/check_coverage.sh [還沒補滿的套件至少要到百分之幾，預設 95]
 # 需要 L1JGO_TEST_DSN（PostgreSQL），否則資料庫測試會被略過，涵蓋率會偏低。
+# 每個套件都要 100%；還沒補滿的列在 behind，補滿一個就拿掉一個。
 # cmd/* 是啟動程式，不計入；沒有測試檔的套件也不計。
 set -euo pipefail
+
+behind="backup handler persist system webui"
 
 threshold="${1:-95}"
 profile="$(mktemp)"
@@ -15,7 +18,8 @@ fi
 
 go test ./internal/... -count=1 -coverprofile="$profile"
 
-awk -v min="$threshold" '
+awk -v min="$threshold" -v behind="$behind" '
+BEGIN { n = split(behind, names, " "); for (i = 1; i <= n; i++) late[names[i]] = 1 }
 NR == 1 { next }
 {
   split($1, loc, ":")
@@ -28,10 +32,12 @@ END {
   bad = 0
   for (pkg in total) {
     pct = covered[pkg] * 100 / total[pkg]
+    name = pkg
+    sub(/^.*\/internal\//, "", name)
     mark = "ok  "
-    if (pct < min) { mark = "FAIL"; bad = 1 }
+    if (pct < min || !(name in late) && covered[pkg] < total[pkg]) { mark = "FAIL"; bad = 1 }
     printf "%s %-60s %6.2f%%  (%d/%d)\n", mark, pkg, pct, covered[pkg], total[pkg]
   }
-  if (bad) { printf "有套件低於 %s%%\n", min; exit 1 }
+  if (bad) { printf "有套件低於 %s%%，或應該 100%% 的套件沒有補滿\n", min; exit 1 }
 }' "$profile" | sort
 exit "${PIPESTATUS[0]}"

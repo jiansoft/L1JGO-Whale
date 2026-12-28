@@ -328,3 +328,25 @@ func BenchmarkRecordUnchanged(b *testing.B) {
 		r.Record(p, "x", "")
 	}
 }
+
+// 比對背包有沒有變；沒有開流水帳時一律沒變。
+func TestChangedTellsWhetherToRecord(t *testing.T) {
+	sword := &world.InvItem{ObjectID: 1, ItemID: 1, Name: "劍", Count: 1}
+	p := hero(sword)
+	r := New(&fakeStore{}, zap.NewNop(), 0)
+	defer r.Close()
+	if !r.Changed(p) {
+		t.Error("還沒記過起點，要記錄")
+	}
+	r.Baseline(p)
+	if r.Changed(p) {
+		t.Error("背包沒有變")
+	}
+	if sword.Count = 2; !r.Changed(p) {
+		t.Error("數量變了要記錄")
+	}
+	var off *Recorder
+	if off.Changed(p) || r.Changed(nil) || r.Changed(&world.PlayerInfo{}) {
+		t.Error("沒有開或沒有背包時不用記錄")
+	}
+}
