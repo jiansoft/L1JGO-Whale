@@ -304,6 +304,9 @@ func (c *crew) settle(name string, now time.Time) int {
 	if me.mentor {
 		return c.assign(name, now)
 	}
+	if home, had := c.lodgings[name]; had && known && me.delving && camps[home.camp].deep() { // 出征到一半不換基地，不然整隊會散在路上或地下；回到村裡再說
+		return home.camp
+	}
 	if here := campNear(me); known && me.broke && !c.mentored(name) && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
 		home, had := c.lodgings[name]
 		if had && camps[home.camp].place == camps[here].place { // 就在這個村莊集合，不用搬

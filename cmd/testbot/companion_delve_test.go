@@ -661,3 +661,42 @@ func TestReadyTeamsGatherWithoutDelay(t *testing.T) {
 		})
 	}
 }
+
+// 隊長在路上或地下升級，不能丟下整隊改去別的基地；回到村裡才換。
+func TestTeamKeepsItsCampWhileOut(t *testing.T) {
+	const cave = 28 // 騎士洞穴一樓，有等級上限
+	delvers := func(t *testing.T) ([]*companion, time.Time) {
+		team, now := delvers(t, classElf, classElf, classKnight)
+		for _, b := range team {
+			b.camp, b.level = cave, camps[cave].to
+			b.crew.lodgings[b.charName] = lodging{cave, now}
+		}
+		return team, now
+	}
+	for name, change := range map[string]func(b *companion){
+		"等級太高": func(b *companion) { b.level = camps[b.camp].to + 1 },
+		"錢用完了": func(b *companion) { b.lose(903) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			team, now := delvers(t)
+			captain := team[0]
+			change(captain)
+			captain.takeStock()
+			captain.delving = true
+			reports(team, now)
+			if got := captain.crew.settle(captain.charName, now); got != cave {
+				t.Errorf("出征到一半改去第 %d 個基地", got)
+			}
+			if n := len(captain.band()); n != 3 {
+				t.Errorf("只剩 %d 個隊員", n)
+			}
+		})
+	}
+	team, now := delvers(t)
+	captain := team[0]
+	captain.level++
+	reports(team, now)
+	if got := captain.crew.settle(captain.charName, now); got == cave {
+		t.Error("在村裡就該換基地")
+	}
+}
