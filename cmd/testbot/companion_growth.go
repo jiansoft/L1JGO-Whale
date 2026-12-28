@@ -248,10 +248,13 @@ func (b *companion) mend(damage, fight, loot float64) float64 {
 const (
 	pawnBelow  = 60_000 // 自己練功時，錢比這個少就把強化卷軸賣掉換水與裝備
 	jewel      = 10_000 // 值這麼多錢的東西，值得特地跑一趟去賣
+	haul       = 3_000  // 一個人練功時，用不到的一整疊值這麼多錢也跑一趟
 	fewWater   = 5      // 背不動這麼多瓶水時就不特地去買
 	waterWorth = 12     // 每一份重量的治癒藥水大約值多少錢
 
 	blindPotionID = 40025  // 黑色藥水，喝了看不見
+	wisePotionID  = 40016  // 慎重藥水
+	morphScrollID = 40088  // 變形卷軸
 	steadyDrop    = 50_000 // 掉落機率（百萬分之幾）高於這個才算穩定的收入
 )
 
@@ -266,17 +269,26 @@ func (b *companion) pawns() bool {
 	return b.growing() && b.count(adenaID) < pawnBelow
 }
 
-// treasure 是身上值得特地去賣的東西，沒有時是 0。
-func (b *companion) treasure() int32 {
+// treasure 是身上最值得特地去賣的東西，沒有時是 0。
+func (b *companion) treasure(now time.Time) int32 {
 	if !b.growing() || !b.grown() {
 		return 0
 	}
+	best, most := int32(0), int32(0)
 	for _, it := range b.bag {
-		if b.useless(it) && b.crew.book.price[it.info.ItemID] >= jewel {
-			return it.info.ItemID
+		n := b.excess(it)
+		if n == 0 {
+			continue
+		}
+		price := b.crew.book.price[it.info.ItemID]
+		if price < jewel && (price*n < haul || b.teamed() || now.Before(b.nextHaul)) {
+			continue
+		}
+		if price*n > most {
+			best, most = it.info.ItemID, price*n
 		}
 	}
-	return 0
+	return best
 }
 
 // buys 判斷商店收不收購這種東西。
@@ -365,6 +377,10 @@ func (b *companion) sidearm(it bagItem) bool {
 
 // hoard 是新手給的消耗品留幾個就夠；一次給很多，力氣小的職業光背這些就不會自然回血，也背不動水。
 var hoard = map[int32]int32{ivoryHasteID: 8, ivoryHomeID: 8, ivoryTeleportID: 8}
+
+// idle 是打怪常常撿到、自己卻用不到的消耗品，商店收的價錢不低：各留幾個就好，其他的賣掉換水與裝備。
+// 復活卷軸只用來救主人；解除咀咒的卷軸只有穿到受詛咒的裝備時才用。
+var idle = map[int32]int32{morphScrollID: 0, wisePotionID: 0, reviveScrollID: 1, uncurseID: 2}
 
 // surplus 是這一疊裡多出來、可以丟掉的數量。
 func (b *companion) surplus(it bagItem) int32 {
@@ -460,8 +476,8 @@ func (b *companion) laden() bool {
 	}
 	total := int64(0)
 	for _, it := range b.bag {
-		if b.useless(it) {
-			total += int64(b.crew.book.price[it.info.ItemID]) * int64(max(it.count, 1))
+		if n := b.excess(it); n > 0 {
+			total += int64(b.crew.book.price[it.info.ItemID]) * int64(n)
 		}
 	}
 	return total >= worthSelling

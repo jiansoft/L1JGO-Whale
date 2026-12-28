@@ -191,6 +191,9 @@ func (b *companion) takeCare(now time.Time) *packet.Writer {
 	if pkt := b.unpack(now); pkt != nil { // 打到一半水喝完了也要馬上開
 		return pkt
 	}
+	if pkt := b.unbox(now); pkt != nil {
+		return pkt
+	}
 	if pkt := b.renounce(now); pkt != nil {
 		return pkt
 	}
@@ -205,6 +208,9 @@ func (b *companion) takeCare(now time.Time) *packet.Writer {
 		return pkt
 	}
 	if pkt := b.style(now); pkt != nil {
+		return pkt
+	}
+	if pkt := b.declutter(now); pkt != nil {
 		return pkt
 	}
 	if pkt := b.unburden(now); pkt != nil {
@@ -567,7 +573,7 @@ func (b *companion) errands(now time.Time) (*packet.Writer, time.Duration, bool)
 	if pkt, wait, ok := b.reunite(now); ok {
 		return pkt, wait, true
 	}
-	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.hail, b.bank, b.dole, b.sponsor, b.inquire, b.reclaim, b.lyra} { // 先存先領，再去買東西
+	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.hail, b.bank, b.dole, b.sponsor, b.inquire, b.reclaim, b.lyra, b.barter, b.stash} { // 先存先領，再去買東西
 		if pkt, wait, ok := task(now); ok {
 			return pkt, wait, true
 		}

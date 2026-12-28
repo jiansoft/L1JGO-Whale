@@ -275,7 +275,7 @@ func TestSellsScrollsWhilePoor(t *testing.T) {
 	b.give(t, 704, homeScrollID, 1, "")
 	b.give(t, 702, adenaID, 500, "")
 	b.give(t, 703, healPotionID, 20, " (20)")
-	if b.treasure() != weaponScrollID {
+	if b.treasure(time.Now()) != weaponScrollID {
 		t.Fatal("窮的時候，武器卷軸應該拿去賣")
 	}
 	now := time.Now()
@@ -291,8 +291,93 @@ func TestSellsScrollsWhilePoor(t *testing.T) {
 		t.Errorf("身上有卷軸要賣，也要先買水：%v %v", ok, m.place)
 	}
 	b.give(t, 702, adenaID, pawnBelow, "")
-	if b.count(adenaID) >= pawnBelow && b.treasure() != 0 {
+	if b.count(adenaID) >= pawnBelow && b.treasure(now) != 0 {
 		t.Error("有錢了，卷軸留著自己用")
+	}
+}
+
+// 變形、復活、解除咀咒的卷軸自己用不到，商店收的價錢卻不低：各留幾個，其他的賣掉。
+func TestSellsIdleScrolls(t *testing.T) {
+	b, now := trainee(t, classKnight, 20), time.Now()
+	for id, keep := range idle {
+		b.give(t, 960, id, 7, " (7)")
+		if got := b.excess(b.bag[len(b.bag)-1]); got != 7-keep {
+			t.Errorf("%d 要留 %d 個，卻賣 %d 個", id, keep, got)
+		}
+		b.bag[len(b.bag)-1].count = keep
+		if got := b.excess(b.bag[len(b.bag)-1]); got != 0 {
+			t.Errorf("%d 只剩 %d 個，卻還要賣 %d 個", id, keep, got)
+		}
+		if b.crew.book.price[id] < 50 {
+			t.Errorf("沒有商店收購 %d", id)
+		}
+		b.lose(960)
+	}
+	b.give(t, 960, morphScrollID, 7, " (7)")
+	b.bag[len(b.bag)-1].gift = true
+	if b.excess(b.bag[len(b.bag)-1]) != 0 {
+		t.Error("主人給的不能賣")
+	}
+	b.bag[len(b.bag)-1].gift, b.mode = false, modeFollow
+	if b.excess(b.bag[len(b.bag)-1]) != 0 {
+		t.Error("跟著主人時留著，他可能會要")
+	}
+	b.mode, b.load = modeFree, loadNoRegen
+	if !b.laden() {
+		t.Error("太重了，賣掉卷軸又有錢拿，該去賣")
+	}
+	b.lose(960)
+	b.give(t, 960, reviveScrollID, 1, "")
+	if b.laden() || b.treasure(now) != 0 {
+		t.Error("只有一張要留著的，不用特地去賣")
+	}
+}
+
+// 用不到的一整疊值不少錢時，一個人練功的走遠一點也去賣；有隊伍的等回村再說。去不了就晚一點再看。
+func TestTravelsToSellAHaul(t *testing.T) {
+	const shopNearby = 10 // 平常只在這附近逛
+	start := func(t *testing.T, scrolls int32) (*companion, time.Time) {
+		b, now := trainee(t, classKnight, 20), time.Now()
+		b.onTerrain(t)
+		b.nextFarShop, b.str, b.con = now.Add(time.Hour), 18, 18
+		b.give(t, 950, adenaID, 2000, " (2000)")
+		b.give(t, 951, healPotionID, 20, " (20)")
+		b.give(t, 952, homeScrollID, 2, " (2)")
+		b.give(t, 960, morphScrollID, scrolls, " (9)")
+		return b, now
+	}
+	price := (func() int32 { b, _ := start(t, 1); return b.crew.book.price[morphScrollID] })()
+	enough := (haul + price - 1) / price
+	b, now := start(t, enough)
+	b.give(t, 961, uncurseID, 4, " (4)")
+	m, trip, ok := b.planShopping(shopNearby, now)
+	if !ok || !buys(m.shop, morphScrollID) || !trip.apart || b.nextHaul.Sub(now) != retryEvery {
+		t.Fatalf("要去收變形卷軸的店，卻是 %v：%v", m.place, ok)
+	}
+	if b.treasure(now.Add(retryEvery-time.Second)) != 0 || b.treasure(now.Add(retryEvery)) != morphScrollID {
+		t.Error("賣不掉的話，過一陣子才再去")
+	}
+	if b, now = start(t, enough-1); b.treasure(now) != 0 {
+		t.Error("值不了多少錢，不要特地去")
+	}
+	if b, now = start(t, enough); b.teamed() || b.treasure(now) != morphScrollID {
+		t.Error("一個人練功時該去")
+	}
+	if b.captain = "隊長"; b.treasure(now) != 0 {
+		t.Error("有隊伍的不要離開")
+	}
+	b, now = start(t, enough)
+	b.give(t, 961, weaponScrollID, 1, "")
+	if b.treasure(now) != weaponScrollID {
+		t.Error("先去賣最值錢的")
+	}
+	b, now = start(t, enough)
+	b.lose(950) // 沒有錢搭傳送師，附近又沒有店收
+	for _, m := range b.crew.book.merchants {
+		b.noWay[m.place] = now.Add(time.Hour)
+	}
+	if _, _, ok := b.planShopping(shopNearby, now); ok || b.nextHaul.Sub(now) != retryEvery {
+		t.Error("去不了，晚一點再看")
 	}
 }
 

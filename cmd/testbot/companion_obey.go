@@ -271,6 +271,7 @@ func (b *companion) obey(req request, personal bool, now time.Time) string {
 func (b *companion) dropPlans() {
 	b.target, b.chasing, b.trip, b.store, b.errand, b.queue = 0, false, journey{}, merchant{}, errand{}, nil
 	b.leading, b.stayThere, b.awaiting = false, false, false
+	b.callOff()
 	b.restUntil, b.supplyBy, b.clearTill, b.pickTill, b.hurryTill, b.holdTill = time.Time{}, time.Time{}, time.Time{}, time.Time{}, time.Time{}, time.Time{}
 }
 

@@ -475,8 +475,8 @@ func TestUsesBlessedScrollItself(t *testing.T) {
 		t.Fatal("詛咒的強化卷軸不能用")
 	}
 	b.give(t, 902, 140087, 1, "")
-	if !b.pawns() || b.treasure() != 0 {
-		t.Errorf("沒有人收購，不用特地去賣：窮 %v，要賣 %d", b.pawns(), b.treasure())
+	if !b.pawns() || b.treasure(time.Now()) != 0 {
+		t.Errorf("沒有人收購，不用特地去賣：窮 %v，要賣 %d", b.pawns(), b.treasure(time.Now()))
 	}
 	pkt := b.enchant(now.Add(time.Minute))
 	if pkt == nil {

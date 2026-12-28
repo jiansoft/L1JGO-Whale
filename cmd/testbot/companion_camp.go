@@ -117,8 +117,10 @@ const sailLevel = 11
 const isleTop = 16
 
 // isleMax 是這個職業最高幾級可以待在說話之島。賣水的商人旁邊的頭目克特會主動打王族與黑暗妖精，11 級以後倒下會扣經驗，不要留。
+// 法師與幻術師沒有水就打不動，沒錢買水又走不了：正式伺服器上那 46 個法師的經驗越練越少，同樣等級在大陸的幾乎不會倒下。
 func isleMax(class int) byte {
-	if class == classRoyal || class == classDarkElf {
+	switch class {
+	case classRoyal, classDarkElf, classWizard, classIllusionist:
 		return sailLevel - 1
 	}
 	return isleTop
@@ -237,7 +239,7 @@ const (
 	slack       = 1.1              // 上限比平均多留一點，整隊才塞得進去
 	worthMoving = 1.3              // 都滿了的時候，要擠這麼多倍才搬
 	movingGold  = 500              // 搬去別的基地，身上至少要有多少錢：付得起傳送費，到了還買得起幾瓶水
-	sailGold    = 200              // 離開說話之島只要 50 元
+	sailGold    = 100              // 離開說話之島只要 50 元，剩下的買一瓶水
 	sailAgain   = 5 * time.Minute  // 搭不到船時，先在島上練多久再試
 )
 

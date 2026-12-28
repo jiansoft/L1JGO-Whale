@@ -111,6 +111,11 @@ type handbook struct {
 	coins     map[int32]float64             // 怪物編號 → 穩定掉落（不算稀有的）平均值多少錢
 	loot      map[int32]float64             // 怪物編號 → 平均掉多少錢（道具用商店收購價計算）
 	foes      map[foeKey]*data.NpcTemplate
+	mimics    []*data.NpcTemplate // 會變成玩家樣子的怪物
+	stuff     map[int32]bool      // 有人收的材料，見 companion_pool.go
+	relics    map[int32]relic     // 不能交易的任務道具
+	boxes     map[int32]bool      // 工匠給的袋子
+	artisans  []artisan           // 見 companion_craft.go
 }
 
 // foeKey 是畫面上看得出怪物種類的特徵。同名同外型的怪物在不同地圖可能習性不同，
@@ -133,9 +138,24 @@ func (h *handbook) foe(name string, gfx uint16, mapID int16, level byte) *data.N
 	return cmp.Or(h.foes[foeKey{name, gfx, mapID, level}], h.foes[foeKey{name, gfx, mapID, 0}], h.foes[foeKey{name, gfx, anyMap, level}])
 }
 
+// mimic 找出變成玩家樣子的怪物是哪一種：名稱與外型都換掉了，只有等級與經驗值還看得出來。
+func (h *handbook) mimic(level byte, exp int32) *data.NpcTemplate {
+	if h == nil {
+		return nil
+	}
+	i := slices.IndexFunc(h.mimics, func(t *data.NpcTemplate) bool { return t.Level == int16(level) && t.Exp == exp })
+	if i < 0 {
+		return nil
+	}
+	return h.mimics[i]
+}
+
 // addFoe 登記一種怪物；特徵相同時留下會主動攻擊的，寧可小心一點。
 func (h *handbook) addFoe(npc *data.NpcTemplate, mapID int16) {
 	name, gfx, level := npc.NameID, uint16(npc.GfxID), byte(min(npc.Level, 255))
+	if npc.Doppel && !slices.Contains(h.mimics, npc) {
+		h.mimics = append(h.mimics, npc)
+	}
 	for _, key := range []foeKey{{name, gfx, mapID, level}, {name, gfx, mapID, 0}, {name, gfx, anyMap, level}} {
 		if old := h.foes[key]; old == nil || npc.Agro && !old.Agro {
 			h.foes[key] = npc
@@ -287,7 +307,7 @@ func loadHandbook() (*handbook, error) {
 		if npc.Impl == "L1Dwarf" {
 			book.helpers[vaultKeeper] = append(book.helpers[vaultKeeper], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
 		}
-		if slices.Contains(helperNPCs, s.NpcID) || s.NpcID == lyraNPC || slices.Contains(confessors, s.NpcID) || castleStaff(s.NpcID) || doormen[s.NpcID] {
+		if slices.Contains(helperNPCs, s.NpcID) || s.NpcID == lyraNPC || slices.Contains(confessors, s.NpcID) || castleStaff(s.NpcID) || doormen[s.NpcID] || isArtisan(s.NpcID) {
 			book.helpers[s.NpcID] = append(book.helpers[s.NpcID], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
 		}
 		if npc.Impl == "L1Monster" && npc.Level > 0 {
@@ -355,7 +375,7 @@ func loadHandbook() (*handbook, error) {
 	}
 	book.stockWares()
 	book.index()
-	return book, nil
+	return book, book.learnTrades()
 }
 
 // appraise 算出每種怪物平均掉多少錢。
@@ -818,7 +838,7 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	gold := b.count(adenaID)
 	thirsty := b.potions() < b.thirstyBelow() && b.canCarry() >= fewWater && gold >= 200 && !b.islanded()
 	parched := thirsty && (!b.teamed() || b.captain != "" && b.potions() == 0) // 有隊伍時等隊長帶大家一起回村買水，喝完了就自己去
-	treasure := b.treasure()
+	treasure := b.treasure(now)
 	if thirsty || b.hp*10 < b.maxHP*8 { // 別的村莊外面怪物很強，先買水、把血補回來再去
 		treasure = 0
 	}
@@ -861,6 +881,9 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	}
 	if quest && limit != stroll && (from < 0 || !sells(best.shop, b.desire.item) && !urgent) {
 		b.giveUp(b.desire.item, now) // 現在去不了
+	}
+	if treasure != 0 && (from < 0 || bestCost > stroll) {
+		b.nextHaul = now.Add(retryEvery) // 去不了或賣不掉時，不要一直跑
 	}
 	if from < 0 {
 		return merchant{}, journey{}, false
