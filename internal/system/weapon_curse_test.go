@@ -131,6 +131,13 @@ func TestArchmageStaffSpreadsDisease(t *testing.T) {
 	})
 	resetPlayer(d.target, 1)
 	d.target.Wis, d.target.Level = 1, 1
+	fixStatusRoll(t, maxStatusChance) // 對方抵抗得了
+	for range 100 {
+		if weaponCurseOnPlayer(d.deps, d.caster, d.target, nearby); d.target.HasBuff(skillDisease) {
+			t.Fatal("抵抗成功，不該染上疾病")
+		}
+	}
+	fixStatusRoll(t, 0)
 	until(t, "玩家染上疾病", func() bool {
 		weaponCurseOnPlayer(d.deps, d.caster, d.target, nearby)
 		d.drain()

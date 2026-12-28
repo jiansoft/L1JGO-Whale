@@ -291,6 +291,7 @@ type crew struct {
 	lastCount *headcount            // 全體的統計，見 count
 	cave      gauge                 // 隱藏之谷地監要開幾個位子
 	isle      gauge                 // 說話之島要讓幾個人留下來
+	seats     seating               // 出征的地方各開幾個位子
 	turnover  atomic.Int64          // 名單改過幾次
 	calls     callbook              // 說過的話叫了誰
 }

@@ -330,7 +330,8 @@ func TestDelveNeedsAFullTeam(t *testing.T) {
 	}{
 		"人和職業都齊":   {classes: []int{classElf, classDragonKnight, classDarkElf}, want: true},
 		"人太少":      {classes: []int{classElf, classDragonKnight}},
-		"沒有人會補血":   {classes: []int{classDarkElf, classDragonKnight, classDarkElf, classKnight}},
+		"沒有人會補血":   {classes: []int{classDarkElf, classDragonKnight, classDarkElf, classKnight}, want: true},
+		"沒有人能走在前面": {classes: []int{classElf, classWizard, classIllusionist}, spoil: func(team []*companion) { team[0].class = classElf }},
 		"有人等級不夠":   {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[3].level = 18 }},
 		"有人還沒來":    {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[2].at.x += townNear + 10 }},
 		"沒有回村的卷軸":  {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[1].lose(902) }},
@@ -551,14 +552,25 @@ func TestStrongerOnesGatherForDelving(t *testing.T) {
 	}
 }
 
-// 最後一個位子留給會補血的人；隊伍已經到了地下，倒下回村的人跟別的隊伍走。
+// 還沒有人能走在前面時，最後一個位子留給能的人；隊伍已經到了地下，倒下回村的人跟別的隊伍走。
 func TestDelveSeats(t *testing.T) {
-	team, now := delvers(t, classDragonKnight, classDarkElf, classKnight)
+	team, now := delvers(t, classIllusionist, classWizard, classElf)
 	c, captain := team[0].crew, team[0].charName
 	c.mu.Lock()
-	if c.seated(captain, post{class: classKnight}) || !c.seated(captain, post{class: classElf}) {
-		t.Error("還沒有人會補血，最後一個位子要留給妖精或法師")
+	if !c.seated(captain, post{class: classKnight}) || !c.seated(captain, post{class: classElf}) {
+		t.Error("騎士走在前面，誰來都可以")
 	}
+	c.mu.Unlock()
+	team[0].class = classElf
+	team[0].report(now)
+	c.mu.Lock()
+	if c.seated(captain, post{class: classWizard}) || !c.seated(captain, post{class: classDarkElf}) {
+		t.Error("還沒有人能走在前面，最後一個位子要留著")
+	}
+	if c.part(team[3].charName); !c.seated(captain, post{class: classWizard}) {
+		t.Error("還有兩個位子，誰來都可以")
+	}
+	c.follow(team[3].charName, captain, now)
 	c.mu.Unlock()
 	team[0].delving = true
 	team[0].report(now)
@@ -1022,7 +1034,7 @@ func TestTeamKeepsItsCampWhileOut(t *testing.T) {
 	}
 }
 
-// 滿了卻沒有人能走在前面或補血的隊伍永遠出發不了：重複的人讓出位子，換缺的人進來。
+// 滿了卻沒有人能走在前面的隊伍永遠出發不了：一個人讓出位子，換能的人進來。沒有補師也能出發。
 func TestFullTeamsMakeRoomForMissingRoles(t *testing.T) {
 	for name, tt := range map[string]struct {
 		captain int
@@ -1032,7 +1044,8 @@ func TestFullTeamsMakeRoomForMissingRoles(t *testing.T) {
 		refuses int  // 不收這種人
 	}{
 		"沒人走前面":   {classIllusionist, []int{classElf, classIllusionist, classIllusionist, classIllusionist}, true, classDarkElf, classIllusionist},
-		"沒人補血":    {classKnight, []int{classKnight, classDarkElf, classIllusionist, classIllusionist}, true, classWizard, classKnight},
+		"沒人補血":    {classKnight, []int{classKnight, classDarkElf, classIllusionist, classIllusionist}, false, 0, 0},
+		"還沒滿":     {classIllusionist, []int{classElf, classIllusionist, classIllusionist}, false, 0, 0},
 		"黑暗妖精走前面": {classIllusionist, []int{classElf, classDarkElf, classIllusionist, classIllusionist}, false, 0, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
