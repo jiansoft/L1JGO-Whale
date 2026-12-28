@@ -150,7 +150,7 @@ func TestFortifyFindsWayIn(t *testing.T) {
 		t.Fatalf("應該有 8 座城，實際 %d", len(book.holds))
 	}
 	for id, want := range map[int32][]point{
-		kent: {{33112, 32771}}, giran: {{33631, 32734}, {33631, 32702}}, heine: {{33525, 33344}}, dwarf: {{32780, 32859}}, aden: nil,
+		kent: {{33112, 32771}}, giran: {{33580, 32678}, {33609, 32677}}, heine: {{33525, 33344}}, dwarf: {{32780, 32859}}, aden: nil,
 	} {
 		h := book.hold(id)
 		var gates []point
@@ -684,7 +684,7 @@ func TestWalledInGetsOut(t *testing.T) {
 	// 沒有卷軸，也沒有守門人可以找：從裡面把擋在路上的城門打破
 	keep = b.crew.book.hold(4) // 奇巖城
 	b.bag = slices.DeleteFunc(b.bag, func(it bagItem) bool { return it.info != nil && it.info.ItemID == ivoryHomeID })
-	b.at, b.nextWall, b.doors = point{33629, 32702}, time.Time{}, map[int32]*bulwark{}
+	b.at, b.nextWall, b.doors = point{33629, 32696}, time.Time{}, map[int32]*bulwark{}
 	for at, w := range b.crew.book.bulwarks {
 		if keep.holds(at.mapID, w.at) {
 			b.doors[int32(600+len(b.doors))] = w

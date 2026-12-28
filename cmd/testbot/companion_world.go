@@ -235,6 +235,7 @@ type companion struct {
 	nextOffers   time.Time
 	offered      []ware // 去得了的店賣的東西
 	dealsLeft    int
+	bids         []bid                 // 這一趟開口買過的東西
 	tried        map[int32]time.Time   // 試穿過的道具，這個時間之前不再試
 	lessons      map[int32]time.Time   // 買過的魔法，這個時間之前不再買
 	buffed       map[cast]time.Time    // 輔助魔法什麼時候要補

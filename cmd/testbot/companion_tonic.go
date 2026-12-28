@@ -18,7 +18,7 @@ const (
 	keepHaste   = 2     // 長效的加速藥水自己留幾瓶，多的缺錢時賣掉換水
 	blueStatus  = 1002  // 藍色藥水的狀態
 	lowMana     = 60    // 魔力低於幾 % 才喝藍色藥水
-	bravesMost  = 10    // 勇敢類的藥水最多帶幾瓶
+	bravesMost  = 10    // 加速類、勇敢類的藥水最多各帶幾瓶
 	bookSoon    = 4     // 再幾級就學得會的書，值得先給他
 )
 

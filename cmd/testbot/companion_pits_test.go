@@ -35,8 +35,8 @@ func TestEveryPitIsReachable(t *testing.T) {
 			}
 			at, fare, steps = leg.to, fare+leg.price, steps+len(way)
 		}
-		if fare > k.toll() {
-			t.Errorf("第 %d 個基地（圖 %d）要付 %d 元，只要求帶 %d", i, k.field.mapID, fare, k.toll())
+		if fare > delveFare {
+			t.Errorf("第 %d 個基地（圖 %d）要付 %d 元，只要求帶 %d", i, k.field.mapID, fare, delveFare)
 		}
 		if steps > 1100 {
 			t.Errorf("第 %d 個基地（圖 %d）要走 %d 步，太遠了", i, k.field.mapID, steps)
@@ -44,22 +44,22 @@ func TestEveryPitIsReachable(t *testing.T) {
 	}
 }
 
-// 入口在山壁裡的門走不進去，不要排進路線。
+// 四面都是牆的門走不進去，不要排進路線：3.81C 客戶端把拉斯塔巴德城的好幾個門封起來了。
 func TestSkipsSealedGates(t *testing.T) {
 	team, _ := delvers(t, classElf, classDragonKnight, classDarkElf)
 	b := team[0]
 	for _, tt := range []struct {
-		at   point
+		from place
 		to   int16
 		want bool
-	}{{point{32970, 33511}, 25, true}, {point{32927, 33515}, 26, false}, {point{32880, 33511}, 27, false}} {
-		if got := b.suitable(gate{mapID: 4, at: tt.at, toMap: tt.to}); got != tt.want {
-			t.Errorf("從 %v 進圖 %d 應該是 %v", tt.at, tt.to, tt.want)
+	}{{place{4, point{32970, 33511}}, 25, true}, {place{4, point{32927, 33515}}, 26, true}, {place{4, point{32880, 33511}}, 27, true}, {place{453, point{32766, 32830}}, 454, false}} {
+		if got := b.suitable(gate{mapID: tt.from.mapID, at: tt.from.at, toMap: tt.to}); got != tt.want {
+			t.Errorf("從 %v 進圖 %d 應該是 %v", tt.from, tt.to, tt.want)
 		}
 	}
 }
 
-// 照正式伺服器的等級分布安排：每個出征的地方都有人，也都不超過位子；付不起傳送費的不排去要付錢的地方。
+// 照正式伺服器的等級分布安排：每個出征的地方都有人，也都不超過位子。
 func TestPeopleSpreadOverEveryPit(t *testing.T) {
 	now := time.Now()
 	c := &crew{members: map[string]*companion{}, posts: map[string]post{}, lodgings: map[string]lodging{}}
@@ -68,11 +68,6 @@ func TestPeopleSpreadOverEveryPit(t *testing.T) {
 		c.posts[name] = post{mapID: rally.mapID, at: rally.at, level: level, hp: 100, squad: true, when: now, class: classKnight, stock: map[int32]int32{adenaID: gold}}
 		c.lodgings[name] = lodging{0, now.Add(-campStay)}
 		return camps[c.settle(name, now)]
-	}
-	for i := range 40 {
-		if k := settle(fmt.Sprint("窮人", i), 24, 1000); k.fare > 0 {
-			t.Fatalf("只有一千元，卻排去要付 %d 元的地方", k.fare)
-		}
 	}
 	people := map[byte]int{11: 60, 12: 60, 13: 60, 14: 600, 15: 600, 16: 600, 17: 450, 18: 450, 19: 450, 20: 130, 21: 130, 22: 100, 23: 90,
 		24: 200, 25: 200, 26: 150, 27: 120, 28: 100, 29: 80, 30: 70, 31: 60, 32: 50, 33: 40, 34: 40, 35: 30}

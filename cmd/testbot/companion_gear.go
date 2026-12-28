@@ -328,7 +328,7 @@ func loadHandbook() (*handbook, error) {
 	for _, d := range travel.Teleports {
 		town := (d.MapID == 0 || d.MapID == 4) && !strings.Contains(d.Action, "elvenforest") && book.village(d.MapID, point{d.X, d.Y}, villageRange)
 		town = town || camps[islandCamp].within(d.MapID, point{d.X, d.Y}, villageRange) // 藥水商人在村外
-		if !town && d.MapID != valleyCave && d.MapID != silveriaMap && d.MapID != silentMap && d.MapID != cavernMap && !slices.Contains(guided, d.MapID) {
+		if !town && d.MapID != valleyCave && d.MapID != silveriaMap && d.MapID != silentMap && d.MapID != cavernMap {
 			continue // 只去說話之島與大陸上有補給的村莊、新手村的地監、幻術師與黑暗妖精的村莊、大洞穴；妖精森林只讓妖精住
 		}
 		for _, g := range stands[d.NpcID] {
@@ -666,30 +666,45 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 	if w := b.sellSpare(shop, npc); w != nil {
 		return w
 	}
+	refused := func(itemID int32) bool { return npc != 0 && slices.Contains(b.bids, b.bidOn(itemID)) }
+	order := func(i int, n int32) *packet.Writer {
+		if npc != 0 {
+			b.bids = append(b.bids, b.bidOn(shop.SellingItems[i].ItemID))
+		}
+		return buy(npc, i, n)
+	}
 	best, bestGain := -1, 0
 	for i, item := range shop.SellingItems {
 		info := b.crew.book.items.Get(item.ItemID)
-		if g := b.merit(info); g > bestGain && b.sensible(info, item.SellingPrice) {
+		if g := b.merit(info); g > bestGain && b.sensible(info, item.SellingPrice) && !refused(item.ItemID) {
 			best, bestGain = i, g
 		}
 	}
 	if bestGain >= worthAll {
-		return buy(npc, best, 1)
+		return order(best, 1)
 	}
 	for i, item := range shop.SellingItems {
+		if refused(item.ItemID) {
+			continue // 一直重試會用完這一趟的次數，輪不到後面的東西
+		}
 		pack := max(item.PackCount, 1) // 箭是一次賣好幾支
 		for n := (b.wanted(item.ItemID, shop) + pack - 1) / pack; n > 0; n /= 2 {
 			cost := int64(item.SellingPrice) * int64(n)
 			if b.afford(cost, 3) || (vital(item.ItemID) && (b.saving() || b.founding())) && cost*13/10 <= int64(b.count(adenaID)) {
-				return buy(npc, i, n)
+				return order(i, n)
 			}
 		}
 	}
 	if best >= 0 {
-		return buy(npc, best, 1)
+		return order(best, 1)
 	}
 	return nil
 }
+
+// bid 是向商人買的東西，和開口時身上有幾個。同一趟再想買時數量還是一樣，就是伺服器不賣：背不動、背包滿了或錢不夠付稅。
+type bid struct{ itemID, had int32 }
+
+func (b *companion) bidOn(itemID int32) bid { return bid{itemID, b.count(itemID)} }
 
 // wanted 是還缺幾個補給品。
 func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
@@ -721,14 +736,14 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return missing(1, 1)
 	case itemID == clanScrollID && b.level >= siegeLevel && b.bracing(time.Now()): // 趕回去守城
 		return missing(1, 2)
+	case itemID == homeScrollID && gold >= 3000: // 血快沒了、水喝完了都靠它回村；一張一百多元，比倒下一次便宜得多
+		return missing(2, 4)
 	case itemID == homeScrollID && b.squadding() && gold >= 300 && b.count(ivoryHomeID) == 0:
 		return missing(1, 2) // 走散了要靠它回村，而且只要一個人沒有，整隊就得用走的
-	case itemID == homeScrollID && gold >= 3000:
-		return missing(1, 2)
 	case itemID == teleportScrollID && gold >= 3000 && b.level >= leaveLevel && !b.squadding():
 		return missing(2, 5)
 	case itemID == hastePotionID && b.squadding() && b.potions() >= potionsLow && gold >= 1200:
-		return missing(1, 2+gold/2500) // 走路和攻擊都快三成，換到的比花掉的多
+		return missing(1, min(2+gold/2500, bravesMost)) // 走路和攻擊都快三成，換到的比花掉的多；一瓶和一瓶水一樣重，有錢也不要多帶
 	case itemID == hastePotionID && gold >= 12000:
 		return missing(1, 3)
 	case (itemID == bravePotionID || itemID == lifeFruitID) && b.desire.item != 0 && sells(shop, b.desire.item): // 先買存了很久的錢要買的東西
@@ -862,7 +877,7 @@ func (b *companion) shopping(now time.Time, reach int32) (pkt *packet.Writer, wa
 		if !found {
 			return nil, 0, false
 		}
-		b.store, b.trip, b.dealsLeft = m, trip, 12
+		b.store, b.trip, b.dealsLeft, b.bids = m, trip, 12, nil
 	}
 	arrived := b.mapID == b.store.mapID && b.at.distance(b.whereis(b.store.nameID, b.store.at)) <= dealRange
 	switch {

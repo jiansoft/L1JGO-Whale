@@ -40,9 +40,6 @@ func (c camp) covers(mapID int16, at point) bool {
 	return c.deep() && mapID == c.field.mapID
 }
 
-// toll 是去那裡一趟，身上至少要有多少錢。
-func (c camp) toll() int32 { return cmp.Or(c.fare, delveFare) }
-
 // hunts 判斷 at 是不是自己這一隊現在該練功的地方。
 func (b *companion) hunts(mapID int16, at point, reach int32) bool {
 	if b.delving {
@@ -97,7 +94,7 @@ func (b *companion) sortie(band map[string]post, now time.Time) {
 func (b *companion) packed(band map[string]post) map[string]post {
 	here := map[string]post{}
 	for who, p := range band {
-		if p.mapID == b.mapID && b.at.distance(p.at) <= townNear && camps[b.camp].keeps(p.level) && camps[b.camp].suits(p) && p.scroll && p.stock[adenaID] >= camps[b.camp].toll() && p.hp >= 50 {
+		if p.mapID == b.mapID && b.at.distance(p.at) <= townNear && camps[b.camp].keeps(p.level) && camps[b.camp].suits(p) && p.scroll && p.stock[adenaID] >= delveFare && p.hp >= 50 {
 			here[who] = p
 		}
 	}
@@ -110,16 +107,15 @@ func (b *companion) complete(packed map[string]post) bool {
 	for _, p := range packed {
 		water += p.water
 	}
-	return b.homeScroll() != 0 && b.count(adenaID) >= camps[b.camp].toll() && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= int32(len(packed)+1)*cmp.Or(camps[b.camp].water, delveWater)
+	return b.homeScroll() != 0 && b.count(adenaID) >= delveFare && b.hp*10 >= b.maxHP*7 && b.balanced(packed) && water >= int32(len(packed)+1)*cmp.Or(camps[b.camp].water, delveWater)
 }
 
 // stocked 判斷大家的錢、卷軸和水夠不夠出發；水可以回村裡再買。還不夠的先在附近打怪存錢。
 func (b *companion) stocked(band map[string]post) bool {
-	toll := camps[b.camp].toll()
-	water, ready := b.potions()+b.refill(), b.townScroll() != 0 && b.count(adenaID) >= toll
+	water, ready := b.potions()+b.refill(), b.townScroll() != 0 && b.count(adenaID) >= delveFare
 	for _, p := range band {
 		water += p.water + p.refill
-		ready = ready && p.stock[adenaID] >= toll
+		ready = ready && p.stock[adenaID] >= delveFare
 	}
 	return ready && water >= int32(len(band)+1)*cmp.Or(camps[b.camp].water, delveWater)
 }
@@ -218,10 +214,7 @@ var pitOrder = func() []int {
 	return pits
 }()
 
-const (
-	pitClimb = 4 // 已經有地下的基地時，要難幾級以上的地方才換
-	tollPart = 4 // 傳送費最多佔身上幾分之一的錢，留著買水
-)
+const pitClimb = 4 // 已經有地下的基地時，要難幾級以上的地方才換
 
 // pit 替等級夠的人挑一個地下的基地，先去最空的，到處都有人；一樣空時去越深的。不用換或沒有位子時是 -1。
 // 他多半帶著等級低的人，或跟著他們，整隊去不了，所以自己離隊去和差不多強的人集合。呼叫端要持有 mu。
@@ -250,7 +243,7 @@ func (c *crew) pit(name string, me post, now time.Time) int {
 	best := -1
 	for _, i := range pitOrder {
 		k := camps[i]
-		if k.from < lowest || !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) || lodged[i] >= k.room || c.graves.shuns(i, now) || k.penniless(me) || k.fare > 0 && me.stock[adenaID] < k.fare*tollPart {
+		if k.from < lowest || !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) || lodged[i] >= k.room || c.graves.shuns(i, now) || k.penniless(me) {
 			continue
 		}
 		if best < 0 || full(i) < full(best) {
@@ -314,7 +307,7 @@ func (c *crew) surplus(name, captain string) bool {
 
 // penniless 判斷 p 付不付得起去那裡的傳送費；整隊會因為一個人沒錢而走不了。還沒點過東西的先當作付得起。
 func (c camp) penniless(p post) bool {
-	return c.deep() && p.stock != nil && p.stock[adenaID] < c.toll()
+	return c.deep() && p.stock != nil && p.stock[adenaID] < delveFare
 }
 
 // seated 判斷 me 能不能加入 captain 要帶去地下的隊伍：已經出發的不等人，付不起傳送費的不收，最後的位子留給還缺的人。呼叫端要持有 mu。

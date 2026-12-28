@@ -11,7 +11,7 @@ import (
 // 旁邊站著 NPC 時，伺服器不讓人走過去，要繞開；正式伺服器上有兩隻一直往 NPC 身上走，出不來。
 func TestLeavesTheWallAroundNPC(t *testing.T) {
 	now := time.Now()
-	for at, npc := range map[point]point{{33105, 33378}: {33106, 33377}, {33080, 33369}: {33080, 33368}} {
+	for at, npc := range map[point]point{{33122, 33384}: {33123, 33385}, {33050, 33387}: {33050, 33386}} {
 		b := fighter(t, 8, 120)
 		b.onTerrain(t)
 		b.mode, b.mapID, b.at = modeFree, 4, at
@@ -34,10 +34,9 @@ func TestLeavesTheWallAroundNPC(t *testing.T) {
 func TestLeavesTheWall(t *testing.T) {
 	now := time.Now()
 	for _, at := range []place{
-		{400, point{32560, 32714}}, {4, point{33178, 33183}}, {4, point{33137, 33369}}, {4, point{33091, 33393}}, {4, point{32601, 32767}},
-		{4, point{32746, 32463}}, {4, point{32632, 32800}}, {4, point{32750, 32416}}, {4, point{32745, 32464}}, {4, point{33105, 33378}},
-		{4, point{32643, 32543}}, {4, point{32606, 33172}}, {4, point{32748, 32457}}, {4, point{32751, 32416}}, {4, point{32629, 32758}},
-		{4, point{33080, 33369}}, {4, point{32745, 32662}}, {4, point{33077, 33370}}, {4, point{32749, 32416}}, {4, point{32748, 32429}}, {4, point{32740, 32418}},
+		{400, point{32560, 32714}}, {4, point{33178, 33183}}, {4, point{32601, 32767}}, {4, point{32632, 32800}}, {4, point{32745, 32464}},
+		{4, point{32643, 32543}}, {4, point{32748, 32457}}, {4, point{32629, 32758}}, {4, point{32745, 32662}}, {4, point{33077, 33370}},
+		{4, point{32748, 32429}}, {4, point{32740, 32418}}, {4, point{33047, 33398}}, {4, point{33050, 33387}}, {4, point{33122, 33384}}, {4, point{33123, 33383}},
 	} {
 		b := fighter(t, 10, 200)
 		b.onTerrain(t)

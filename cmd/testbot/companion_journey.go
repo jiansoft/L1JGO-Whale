@@ -83,9 +83,6 @@ const firstInnMap = 16384 // 這個編號以上是旅館房間，要有鑰匙
 
 func openMap(mapID int16) bool { return mapID < firstInnMap && !slices.Contains(noEntry, mapID) }
 
-// guided 是要請傳送師送才到得了的地監：騎士洞穴二到四樓。
-var guided = []int16{26, 27, 28}
-
 // sealed 是四周都不能站的門：入口在山壁或城堡裡，外面的人走不進去。
 func (c *crew) sealed(g gate) bool {
 	if c.maps == nil || c.book == nil || !g.stepped() {
@@ -341,7 +338,7 @@ func (b *companion) tripTo(to place, reach int32, why string, now time.Time) (jo
 		purse /= fareShare
 	}
 	if b.delving && b.captain == "" { // 帶隊去地下時走大家都付得起的路
-		purse = min(purse, int64(camps[b.camp].toll()))
+		purse = min(purse, delveFare)
 	}
 	if now.Before(b.noWay[to]) {
 		return journey{}, false

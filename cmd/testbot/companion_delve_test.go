@@ -751,7 +751,7 @@ func TestPennilessLeaveTheDelve(t *testing.T) {
 	team, now := delvers(t, classElf, classElf, classKnight)
 	c, captain, poor := team[0].crew, team[0], team[2]
 	poor.lose(903)
-	poor.give(t, 903, adenaID, int32(camps[poor.camp].toll())-1, "")
+	poor.give(t, 903, adenaID, delveFare-1, "")
 	for _, b := range team {
 		b.takeStock()
 	}
