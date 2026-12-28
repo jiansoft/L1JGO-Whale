@@ -757,52 +757,6 @@ mob_skills:
           summon_min: 0
           summon_max: 0
           poly_id: 0
-    - mob_id: 45033
-      skills:
-        - act_no: 1
-          name: 安普-act01
-          type: 1
-          mp_consume: 0
-          trigger_random: 25
-          trigger_hp: 0
-          trigger_companion_hp: 0
-          trigger_range: -14
-          trigger_count: 0
-          change_target: 0
-          range: 1
-          area_width: 0
-          area_height: 0
-          leverage: 0
-          skill_id: 0
-          skill_area: 0
-          gfx_id: 0
-          act_id: 1
-          summon_id: 0
-          summon_min: 0
-          summon_max: 0
-          poly_id: 0
-        - act_no: 0
-          name: 安普-投石術
-          type: 2
-          mp_consume: 0
-          trigger_random: 25
-          trigger_hp: 0
-          trigger_companion_hp: 0
-          trigger_range: -14
-          trigger_count: 0
-          change_target: 0
-          range: 0
-          area_width: 0
-          area_height: 0
-          leverage: 0
-          skill_id: 12001
-          skill_area: 0
-          gfx_id: 0
-          act_id: 0
-          summon_id: 0
-          summon_min: 0
-          summon_max: 0
-          poly_id: 0
     - mob_id: 45034
       skills:
         - act_no: 0
@@ -1013,46 +967,24 @@ mob_skills:
           poly_id: 0
     - mob_id: 45039
       skills:
-        - act_no: 1
-          name: 貓-act01
-          type: 1
-          mp_consume: 0
-          trigger_random: 25
-          trigger_hp: 0
-          trigger_companion_hp: 0
-          trigger_range: -14
-          trigger_count: 0
-          change_target: 0
-          range: 1
-          area_width: 0
-          area_height: 0
-          leverage: 0
-          skill_id: 0
-          skill_area: 0
-          gfx_id: 0
-          act_id: 1
-          summon_id: 0
-          summon_min: 0
-          summon_max: 0
-          poly_id: 0
         - act_no: 0
           name: 貓-寒冷戰慄
           type: 2
-          mp_consume: 0
-          trigger_random: 25
+          mp_consume: 7
+          trigger_random: 100
           trigger_hp: 0
           trigger_companion_hp: 0
-          trigger_range: -14
+          trigger_range: -3
           trigger_count: 0
           change_target: 0
           range: 0
           area_width: 0
           area_height: 0
           leverage: 0
-          skill_id: 11003
+          skill_id: 10
           skill_area: 0
           gfx_id: 0
-          act_id: 0
+          act_id: 30
           summon_id: 0
           summon_min: 0
           summon_max: 0
@@ -1269,46 +1201,24 @@ mob_skills:
           poly_id: 0
     - mob_id: 45046
       skills:
-        - act_no: 1
-          name: 小獵犬-act01
-          type: 1
-          mp_consume: 0
-          trigger_random: 25
-          trigger_hp: 0
-          trigger_companion_hp: 0
-          trigger_range: -14
-          trigger_count: 0
-          change_target: 0
-          range: 1
-          area_width: 0
-          area_height: 0
-          leverage: 0
-          skill_id: 0
-          skill_area: 0
-          gfx_id: 0
-          act_id: 1
-          summon_id: 0
-          summon_min: 0
-          summon_max: 0
-          poly_id: 0
         - act_no: 0
           name: 小獵犬-地獄之牙
           type: 2
-          mp_consume: 0
-          trigger_random: 25
+          mp_consume: 6
+          trigger_random: 100
           trigger_hp: 0
           trigger_companion_hp: 0
-          trigger_range: -14
+          trigger_range: -6
           trigger_count: 0
           change_target: 0
           range: 0
           area_width: 0
           area_height: 0
           leverage: 0
-          skill_id: 11007
+          skill_id: 16
           skill_area: 0
           gfx_id: 0
-          act_id: 0
+          act_id: 30
           summon_id: 0
           summon_min: 0
           summon_max: 0
@@ -1318,89 +1228,45 @@ mob_skills:
         - act_no: 0
           name: 聖伯納犬-風刃
           type: 2
-          mp_consume: 0
-          trigger_random: 25
+          mp_consume: 7
+          trigger_random: 100
           trigger_hp: 0
           trigger_companion_hp: 0
-          trigger_range: -14
+          trigger_range: -6
           trigger_count: 0
           change_target: 0
           range: 0
           area_width: 0
           area_height: 0
           leverage: 0
-          skill_id: 11009
+          skill_id: 7
           skill_area: 0
           gfx_id: 0
-          act_id: 0
-          summon_id: 0
-          summon_min: 0
-          summon_max: 0
-          poly_id: 0
-        - act_no: 1
-          name: 聖伯納犬-act01
-          type: 1
-          mp_consume: 0
-          trigger_random: 25
-          trigger_hp: 0
-          trigger_companion_hp: 0
-          trigger_range: -14
-          trigger_count: 0
-          change_target: 0
-          range: 1
-          area_width: 0
-          area_height: 0
-          leverage: 0
-          skill_id: 0
-          skill_area: 0
-          gfx_id: 0
-          act_id: 1
+          act_id: 30
           summon_id: 0
           summon_min: 0
           summon_max: 0
           poly_id: 0
     - mob_id: 45048
       skills:
-        - act_no: 1
-          name: 狐狸-act01
-          type: 1
-          mp_consume: 0
-          trigger_random: 25
-          trigger_hp: 0
-          trigger_companion_hp: 0
-          trigger_range: -14
-          trigger_count: 0
-          change_target: 0
-          range: 1
-          area_width: 0
-          area_height: 0
-          leverage: 0
-          skill_id: 0
-          skill_area: 0
-          gfx_id: 0
-          act_id: 1
-          summon_id: 0
-          summon_min: 0
-          summon_max: 0
-          poly_id: 0
         - act_no: 0
           name: 狐狸-火箭
           type: 2
-          mp_consume: 0
-          trigger_random: 25
+          mp_consume: 6
+          trigger_random: 100
           trigger_hp: 0
           trigger_companion_hp: 0
-          trigger_range: -14
+          trigger_range: -6
           trigger_count: 0
           change_target: 0
           range: 0
           area_width: 0
           area_height: 0
           leverage: 0
-          skill_id: 11005
+          skill_id: 15
           skill_area: 0
           gfx_id: 0
-          act_id: 0
+          act_id: 30
           summon_id: 0
           summon_min: 0
           summon_max: 0
@@ -1410,43 +1276,21 @@ mob_skills:
         - act_no: 0
           name: 暴走兔-冰錐
           type: 2
-          mp_consume: 0
-          trigger_random: 25
+          mp_consume: 8
+          trigger_random: 100
           trigger_hp: 0
           trigger_companion_hp: 0
-          trigger_range: -14
+          trigger_range: -6
           trigger_count: 0
           change_target: 0
           range: 0
           area_width: 0
           area_height: 0
           leverage: 0
-          skill_id: 11001
+          skill_id: 38
           skill_area: 0
           gfx_id: 0
-          act_id: 0
-          summon_id: 0
-          summon_min: 0
-          summon_max: 0
-          poly_id: 0
-        - act_no: 1
-          name: 暴走兔-act01
-          type: 1
-          mp_consume: 0
-          trigger_random: 25
-          trigger_hp: 0
-          trigger_companion_hp: 0
-          trigger_range: -14
-          trigger_count: 0
-          change_target: 0
-          range: 1
-          area_width: 0
-          area_height: 0
-          leverage: 0
-          skill_id: 0
-          skill_area: 0
-          gfx_id: 0
-          act_id: 1
+          act_id: 30
           summon_id: 0
           summon_min: 0
           summon_max: 0
@@ -1900,21 +1744,21 @@ mob_skills:
         - act_no: 0
           name: 安普長老-落石術
           type: 2
-          mp_consume: 0
-          trigger_random: 25
+          mp_consume: 25
+          trigger_random: 100
           trigger_hp: 0
           trigger_companion_hp: 0
-          trigger_range: -14
+          trigger_range: -6
           trigger_count: 0
           change_target: 0
           range: 0
           area_width: 0
           area_height: 0
           leverage: 0
-          skill_id: 12002
+          skill_id: 16
           skill_area: 0
-          gfx_id: 0
-          act_id: 0
+          gfx_id: 1161
+          act_id: 18
           summon_id: 0
           summon_min: 0
           summon_max: 0
@@ -3185,20 +3029,20 @@ mob_skills:
           name: 妖魔長老-燃燒的火球
           type: 2
           mp_consume: 0
-          trigger_random: 25
+          trigger_random: 100
           trigger_hp: 0
           trigger_companion_hp: 0
-          trigger_range: -14
+          trigger_range: -6
           trigger_count: 0
           change_target: 0
           range: 0
           area_width: 0
           area_height: 0
           leverage: 0
-          skill_id: 12006
+          skill_id: 25
           skill_area: 0
           gfx_id: 0
-          act_id: 0
+          act_id: 18
           summon_id: 0
           summon_min: 0
           summon_max: 0
@@ -3255,20 +3099,20 @@ mob_skills:
           name: 妖魔法師-燃燒的火球
           type: 2
           mp_consume: 0
-          trigger_random: 25
+          trigger_random: 100
           trigger_hp: 0
           trigger_companion_hp: 0
-          trigger_range: -14
+          trigger_range: -6
           trigger_count: 0
           change_target: 0
           range: 0
           area_width: 0
           area_height: 0
           leverage: 0
-          skill_id: 12006
+          skill_id: 25
           skill_area: 0
           gfx_id: 0
-          act_id: 0
+          act_id: 18
           summon_id: 0
           summon_min: 0
           summon_max: 0
@@ -38537,21 +38381,21 @@ mob_skills:
         - act_no: 0
           name: 袋鼠-火焰拳
           type: 2
-          mp_consume: 0
-          trigger_random: 25
+          mp_consume: 5
+          trigger_random: 50
           trigger_hp: 0
           trigger_companion_hp: 0
-          trigger_range: -14
+          trigger_range: -1
           trigger_count: 0
           change_target: 0
-          range: 0
+          range: 1
           area_width: 0
           area_height: 0
           leverage: 0
-          skill_id: 11018
+          skill_id: 15
           skill_area: 0
-          gfx_id: 0
-          act_id: 0
+          gfx_id: 6327
+          act_id: 18
           summon_id: 0
           summon_min: 0
           summon_max: 0

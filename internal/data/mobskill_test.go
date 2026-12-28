@@ -11,18 +11,18 @@ func TestMobSkillYamlMatchesYiweiColumnOrderForMagicMobs(t *testing.T) {
 		t.Fatalf("載入 mob_skill_list.yaml 失敗: %v", err)
 	}
 
-	cat := table.Get(45039)
-	if len(cat) != 2 {
-		t.Fatalf("45039 應有 2 筆 yiwei mob skill，got=%d", len(cat))
+	fox := table.Get(45694) // 高等狐狸
+	if len(fox) != 2 {
+		t.Fatalf("45694 應有 2 筆 yiwei mob skill，got=%d", len(fox))
 	}
-	if cat[0].Type != 1 || cat[0].TriggerRandom != 25 || cat[0].TriggerRange != -14 ||
-		cat[0].ChangeTarget != 0 || cat[0].Range != 1 || cat[0].AreaWidth != 0 ||
-		cat[0].AreaHeight != 0 || cat[0].ActID != 1 {
-		t.Fatalf("45039 act01 欄位順序不符 yiwei: %+v", cat[0])
+	if fox[0].Type != 1 || fox[0].TriggerRandom != 25 || fox[0].TriggerRange != -14 ||
+		fox[0].ChangeTarget != 0 || fox[0].Range != 1 || fox[0].AreaWidth != 0 ||
+		fox[0].AreaHeight != 0 || fox[0].ActID != 1 {
+		t.Fatalf("45694 act01 欄位順序不符 yiwei: %+v", fox[0])
 	}
-	if cat[1].Type != 2 || cat[1].TriggerRandom != 25 || cat[1].TriggerRange != -14 ||
-		cat[1].SkillID != 11003 || cat[1].Leverage != 0 {
-		t.Fatalf("45039 魔法技能應讀入 yiwei SkillId=11003 且 leverage=0: %+v", cat[1])
+	if fox[1].Type != 2 || fox[1].TriggerRandom != 25 || fox[1].TriggerRange != -14 ||
+		fox[1].SkillID != 11006 || fox[1].Leverage != 0 {
+		t.Fatalf("45694 魔法技能應讀入 yiwei SkillId=11006 且 leverage=0: %+v", fox[1])
 	}
 
 	harpy := table.Get(45264)
@@ -67,6 +67,32 @@ func TestGiranOrcsThrowStonesLikeL1jTw(t *testing.T) {
 	want := MobSkill{Type: 2, MpConsume: 25, TriggerRandom: 100, TriggerRange: -6, SkillID: 16, GfxID: 1161, ActID: 18}
 	if got := table.Get(45168); len(got) != 1 || got[0] != want {
 		t.Errorf("奇岩安普長老的落石術是 %+v，應該是 %+v", got, want)
+	}
+}
+
+// 12 級以下的小怪照 l1j-tw 放魔法。以前每次出手有四分之一的機會放平均 65～85 點、不耗魔力的魔法，兩百多點血的新手一下就去掉三成。
+func TestSmallMobsCastLikeL1jTw(t *testing.T) {
+	table, err := LoadMobSkillTable(filepath.Join("..", "..", "data", "yaml", "mob_skill_list.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := table.Get(45033); got != nil {
+		t.Errorf("安普在 l1j-tw 沒有技能，現在有 %+v", got)
+	}
+	for id, want := range map[int32]MobSkill{
+		45039: {Type: 2, MpConsume: 7, TriggerRandom: 100, TriggerRange: -3, SkillID: 10, ActID: 30},                       // 貓
+		45046: {Type: 2, MpConsume: 6, TriggerRandom: 100, TriggerRange: -6, SkillID: 16, ActID: 30},                       // 小獵犬
+		45047: {Type: 2, MpConsume: 7, TriggerRandom: 100, TriggerRange: -6, SkillID: 7, ActID: 30},                        // 聖伯納犬
+		45048: {Type: 2, MpConsume: 6, TriggerRandom: 100, TriggerRange: -6, SkillID: 15, ActID: 30},                       // 狐狸
+		45049: {Type: 2, MpConsume: 8, TriggerRandom: 100, TriggerRange: -6, SkillID: 38, ActID: 30},                       // 暴走兔
+		45064: {Type: 2, MpConsume: 25, TriggerRandom: 100, TriggerRange: -6, SkillID: 16, GfxID: 1161, ActID: 18},         // 安普長老
+		45119: {Type: 2, TriggerRandom: 100, TriggerRange: -6, SkillID: 25, ActID: 18},                                     // 妖魔長老
+		45121: {Type: 2, TriggerRandom: 100, TriggerRange: -6, SkillID: 25, ActID: 18},                                     // 妖魔法師
+		46042: {Type: 2, MpConsume: 5, TriggerRandom: 50, TriggerRange: -1, Range: 1, SkillID: 15, GfxID: 6327, ActID: 18}, // 袋鼠
+	} {
+		if got := table.Get(id); len(got) != 1 || got[0] != want {
+			t.Errorf("%d 的魔法是 %+v，應該是 %+v", id, got, want)
+		}
 	}
 }
 
