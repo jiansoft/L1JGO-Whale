@@ -150,6 +150,8 @@ func (b *companion) thirstyBelow() int32 {
 		return siegeLow
 	case b.remote():
 		return cavernLow
+	case b.single() && !b.delving:
+		return b.ration()
 	case b.squadding() && !b.delving && camps[b.camp].water > 0: // 要走很久才到，出發前先買夠
 		return camps[b.camp].water
 	case b.growing() && b.level >= leaveLevel:
@@ -163,7 +165,7 @@ func (b *companion) stockUpTo() int32 {
 		if b.realm().castle != 0 { // 守城要很多水
 			return siegeFull
 		}
-		if b.remote() {
+		if b.remote() || b.single() {
 			return cavernFull
 		}
 		return stockFull

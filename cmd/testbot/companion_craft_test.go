@@ -481,12 +481,35 @@ func TestCastersLeaveTheIsland(t *testing.T) {
 	}
 	b, now := trainee(t, classWizard, 14), time.Now()
 	b.mapID, b.at, b.camp = camps[islandCamp].mapID, camps[islandCamp].at, islandCamp
-	b.give(t, 950, adenaID, 99, " (99)")
+	b.holdsOnly(t, 950, adenaID, 49)
 	if !b.islanded() || !b.broke(now) {
 		t.Error("該離開了，還差一塊錢")
 	}
-	b.give(t, 950, adenaID, 1, " (100)")
+	b.holdsOnly(t, 950, adenaID, 50)
 	if b.broke(now) {
 		t.Error("付得起船資了")
+	}
+}
+
+// 該離開說話之島的人一毛錢都不花，身上用不到的東西照樣賣掉；到了大陸再買。
+func TestIslandedPeopleSaveTheirFare(t *testing.T) {
+	b := trainee(t, classWizard, 14)
+	b.observe(fed(40)) // 肚子餓，肉一塊才一元
+	i := slices.IndexFunc(b.crew.book.merchants, func(m merchant) bool { return sells(m.shop, meatID) && buys(m.shop, homeScrollID) })
+	if i < 0 {
+		t.Fatal("前提是有賣肉、也收東西的商人")
+	}
+	shop := b.crew.book.merchants[i].shop
+	b.holdsOnly(t, 950, adenaID, 49)
+	if b.deal(shop, 0) == nil {
+		t.Fatal("前提是在大陸上會買肉")
+	}
+	b.mapID, b.at, b.camp = camps[islandCamp].mapID, camps[islandCamp].at, islandCamp
+	if pkt := b.deal(shop, 0); pkt != nil {
+		t.Errorf("在島上要存船資，卻花錢買東西：%v", pkt.RawBytes())
+	}
+	b.give(t, 951, morphScrollID, 5, " (5)")
+	if j := slices.IndexFunc(b.crew.book.merchants, func(m merchant) bool { return buys(m.shop, morphScrollID) }); j < 0 || b.deal(b.crew.book.merchants[j].shop, 0) == nil {
+		t.Error("用不到的東西照樣賣掉")
 	}
 }

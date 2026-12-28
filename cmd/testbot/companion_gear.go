@@ -689,6 +689,9 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 	if w := b.sellSpare(shop, npc); w != nil {
 		return w
 	}
+	if b.islanded() { // 該離開說話之島了，錢全部留著付船資；以前一有零錢就買肉，永遠湊不到五十元
+		return nil
+	}
 	refused := func(itemID int32) bool { return npc != 0 && slices.Contains(b.bids, b.bidOn(itemID)) }
 	order := func(i int, n int32) *packet.Writer {
 		if npc != 0 {

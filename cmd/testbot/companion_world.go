@@ -262,6 +262,13 @@ type companion struct {
 	rallyBy      time.Time // 隊長：在村裡集合到什麼時候
 	delving      bool      // 正和隊伍去地下練功，見 companion_delve.go
 	arrived      bool      // 隊長：這一趟已經走到了
+	lone         bool      // 這一陣子自己練功，見 companion_lone.go
+	loneExp      int64     // 上次看的時候有多少經驗
+	loneAt       time.Time // 自己練功時，上次有經驗是什麼時候
+	sociable     time.Time // 到什麼時候都編隊：自己練太久沒有經驗
+	coping       bool      // 一個人在 copedIn 打不打得動
+	copedIn      place
+	nextCope     time.Time // 什麼時候重算
 	crossedAt    time.Time // 出征時上次全隊都在一起、過傳送點或出發的時間
 	passed       place     // 出征時上次想事情的位置，用來看出剛被傳送
 	ralliedAt    time.Time // 隊長：什麼時候到村裡的

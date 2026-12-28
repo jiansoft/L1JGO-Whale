@@ -130,9 +130,24 @@ func (c *crew) scatter(name string, now time.Time) {
 		return
 	}
 	delete(c.treks, name)
+	if c.peopled(i) {
+		delete(c.graves.lost, i)
+		return
+	}
 	if c.graves.lose(i, now) {
 		fmt.Printf("⛏ %s 去%s的隊伍連續 %d 隊走不到，先不去了\n", now.Format(time.TimeOnly), c.pitName(i), strayMost)
 	}
+}
+
+// peopled 判斷現在有沒有人在第 i 個基地練功的地方。走到的隊伍會在裡面待很久，只有走不到的會一直重算；
+// 不看這個的話，兩百多個人正練得好好的地方，連續四隊走不到就沒有人再去了。呼叫端要持有 mu。
+func (c *crew) peopled(i int) bool {
+	for who, p := range c.posts {
+		if p.delving && p.camp == i && c.lives(who) && camps[i].covers(p.mapID, p.at) {
+			return true
+		}
+	}
+	return false
 }
 
 // relay 在換隊長時，把還沒走到的那趟算在新隊長頭上。呼叫端要持有 mu。

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
@@ -53,6 +54,47 @@ func TestUnreachablePitsAreSkipped(t *testing.T) {
 	}
 	if later := now.Add(strayBan); g.shuns(pit, later) || !g.lose(pit, later) || !g.shuns(pit, later) {
 		t.Error("過一陣子要再試；一隊走不到，就知道還是不行")
+	}
+}
+
+// 裡面正有人練功的地方，剛出發的隊伍走不到也照樣派人去；沒有人在裡面才算走不到。
+func TestPitsWithPeopleInsideStayOpen(t *testing.T) {
+	const pit = 17
+	inside := func(p *post) { p.mapID, p.at = camps[pit].field.mapID, camps[pit].field.at }
+	for name, tt := range map[string]struct {
+		change func(p *post)
+		gone   bool // 已經下線
+		opens  bool
+	}{
+		"有人在裡面":      {inside, false, true},
+		"還在路上":       {func(*post) {}, false, false},
+		"路過的人不算":     {func(p *post) { inside(p); p.delving = false }, false, false},
+		"別的基地的人不算":   {func(p *post) { inside(p); p.camp = pit + 1 }, false, false},
+		"已經下線的人不算":   {inside, true, false},
+		"在裡面的是另一張地圖": {func(p *post) { inside(p); p.mapID++ }, false, false},
+	} {
+		team, now := delvers(t, classElf)
+		c, who := team[0].crew, team[1].charName
+		c.mu.Lock()
+		p := c.posts[who]
+		p.camp, p.delving = pit, true
+		tt.change(&p)
+		c.posts[who] = p
+		if tt.gone {
+			delete(c.members, who)
+		}
+		c.mu.Unlock()
+		for i := range strayMost + 1 {
+			name := fmt.Sprintf("隊長%d", i)
+			c.embark(name, pit)
+			c.scatter(name, now)
+		}
+		if c.graves.shuns(pit, now) == tt.opens {
+			t.Errorf("%s：先不去=%v", name, !tt.opens)
+		}
+		if tt.opens && c.graves.lost[pit] != 0 {
+			t.Errorf("%s：有人在裡面就重新算，卻記了 %d 次", name, c.graves.lost[pit])
+		}
 	}
 }
 
