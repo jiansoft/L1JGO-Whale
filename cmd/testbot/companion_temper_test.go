@@ -71,7 +71,7 @@ func TestTempersIvoryWeapon(t *testing.T) {
 		"已經是 +6":   func(b *companion) { b.bag[len(b.bag)-1].enchant = 6 },
 		"有更好的武器":   func(b *companion) { b.wields(t, 159) }, // 大馬士革 鋼爪
 		"等級太低":     func(b *companion) { b.level = 12 },
-		"旅人諮詢員不幫忙": func(b *companion) { b.level = 46 },
+		"旅人諮詢員不幫忙": func(b *companion) { b.level, b.crew.cfg.goal = 46, 60 },
 		"諸神":       func(b *companion) { b.mentor = true },
 		"跟著主人的人":   func(b *companion) { b.mode = modeFollow },
 		"主人給的":     func(b *companion) { b.bag[len(b.bag)-1].gift = true },
@@ -109,7 +109,11 @@ func TestTempersFreeArmor(t *testing.T) {
 	if it := b.bag[len(b.bag)-1]; !b.tempering(it) || b.useless(it) {
 		t.Error("正要強化的手套不能丟掉")
 	}
-	b.bag[len(b.bag)-1].enchant = 4
+	b.bag[len(b.bag)-1].gift = true
+	if p := b.temper(ivoryArmorScrollID); p.id == 714 {
+		t.Error("主人給的手套不要動")
+	}
+	b.bag[len(b.bag)-1].gift, b.bag[len(b.bag)-1].enchant = false, 4
 	if p := b.temper(ivoryArmorScrollID); p.info != nil && p.info.ItemID == ivoryGloves {
 		t.Error("手套也好了")
 	}

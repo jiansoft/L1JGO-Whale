@@ -166,6 +166,43 @@ func TestCaptainGathersAndRestsTheSquad(t *testing.T) {
 	}
 }
 
+// 隊員落後時隊長停下來等，狀態寫「等人」；等久了先走，就不要再寫等人。
+func TestShowsWaitingOnlyWhileStandingStill(t *testing.T) {
+	captain, archer := squadOf(t)
+	now := time.Now()
+	captain.nextGift, captain.nextBag, captain.nextShop, captain.food = now.Add(time.Hour), now.Add(time.Hour), now.Add(time.Hour), 225
+	captain.noReturn = now.Add(time.Hour)                        // 不回村集合
+	captain.at = point{33400, 32600}                             // 離村莊很遠
+	archer.at = point{captain.at.x + squadLag + 5, captain.at.y} // 落後
+	for range 2 {
+		captain.report(now)
+		archer.report(now)
+		archer.march(now)
+	}
+	if !captain.scattered() {
+		t.Fatal("前提是隊員落後")
+	}
+	captain.waitTill = now.Add(-2 * squadWait)
+	if captain.roam(now); captain.pastime(now) != "等人" {
+		t.Fatalf("應該停下來等人，卻是%s", captain.pastime(now))
+	}
+	now = now.Add(squadWait + time.Second)
+	captain.report(now)
+	archer.report(now)
+	if captain.roam(now); !captain.scattered() || captain.pastime(now) == "等人" {
+		t.Error("等了十五秒，先往前走一段")
+	}
+	captain.onTerrain(t)
+	captain.at, captain.waiting = rally.at, true
+	trip, ok := captain.tripTo(place{4, point{33120, 33366}}, 3, whyOrder, now) // 村裡的另一頭
+	if captain.trip = trip; !ok {
+		t.Fatal("走得到村裡的另一頭")
+	}
+	if captain.roam(now); captain.pastime(now) != "辦事" {
+		t.Errorf("去辦主人交代的事，卻是%s", captain.pastime(now))
+	}
+}
+
 func TestCaptainAvoidsPaidTeleports(t *testing.T) {
 	captain, archer := squadOf(t)
 	now := time.Now()

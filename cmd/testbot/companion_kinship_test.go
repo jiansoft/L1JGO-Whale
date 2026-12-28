@@ -195,9 +195,13 @@ func TestCountsOnTheVaultForWater(t *testing.T) {
 		}
 	}
 	b, now = broke(t)
-	b.holds(t, 1_500)
+	b.holds(t, 10_000)
+	b.desire = ambition{item: bigAxe, price: 10_000}
 	if b.report(now); b.grant != 0 {
-		t.Errorf("錢還夠買水，不用領，卻以為有 %d 元", b.grant)
+		t.Errorf("領來買裝備的錢不能算成買水的，卻以為有 %d 元", b.grant)
+	}
+	if gold, _ := b.allowance(); gold == 0 {
+		t.Error("前提是領得到買裝備的錢")
 	}
 }
 
@@ -212,6 +216,7 @@ func TestCovetsWhatClanmatesSpare(t *testing.T) {
 		far.give(t, 700+int32(i), id, 1, "")
 	}
 	far.wields(t, bigAxe)
+	far.mapID = 307 // 不在同一張地圖
 	tell(now, far)
 	if spares := far.spares(); !slices.Contains(spares, 40269) || !slices.Contains(spares, 148) {
 		t.Fatalf("自己用不到的只有 %v", spares)
@@ -274,7 +279,7 @@ func TestCovetsOnlyWhatIsWorthTheTrip(t *testing.T) {
 	if wants := b.covet(now); slices.Contains(wants, small) {
 		t.Errorf("%s只好千分之 %d，不用特地送", b.crew.book.items.Get(small).Name, b.gain(b.crew.book.items.Get(small), 0))
 	}
-	far.at, far.mapID = b.at, b.mapID
+	far.at, far.mapID = point{b.at.x + 3, b.at.y}, b.mapID
 	tell(now, far)
 	if b.nextCovet = (time.Time{}); !slices.Contains(b.covet(now), small) {
 		t.Error("就在旁邊，順手拿過來就好")
@@ -291,7 +296,13 @@ func TestCovetsOnlyWhatIsWorthTheTrip(t *testing.T) {
 	b.nextCovet = time.Time{}
 	wants, parts := b.covet(now), map[world.EquipSlot]bool{}
 	for _, id := range wants {
-		parts[slotOf(b.crew.book.items.Get(id))] = true
+		info := b.crew.book.items.Get(id)
+		parts[slotOf(info)] = true
+		for other := range all {
+			if o := b.crew.book.items.Get(other); slotOf(o) == slotOf(info) && b.merit(o) > b.merit(info) {
+				t.Errorf("%s比%s好", o.Name, info.Name)
+			}
+		}
 	}
 	if len(wants) != 4 || len(parts) != 4 || b.merit(b.crew.book.items.Get(wants[0])) < b.merit(b.crew.book.items.Get(wants[3])) {
 		t.Errorf("四個部位各一樣，好的在前面，卻是 %v", wants)
@@ -352,6 +363,24 @@ func TestKeepsWhatClanmatesWant(t *testing.T) {
 	b.crew.fund.stock(wolfName, map[int32]int32{bigAxe: 1})
 	if n := b.askers(axe(b)); n != 2 || !b.bespoken(axe(b)) {
 		t.Errorf("有 %d 個人想要", n)
+	}
+}
+
+// 自己還用得到的，盟友想要也不給。
+func TestDoesNotGiveAwayOwnGear(t *testing.T) {
+	b, now := banker(t, classDragonKnight, 20)
+	b.wields(t, ivoryAxe)
+	b.give(t, 702, bigAxe, 1, "")
+	mate := b.clansman(t, "乙", classDragonKnight, 20)
+	mate.coveted, mate.nextCovet = []int32{bigAxe}, now.Add(time.Hour)
+	tell(now, b, mate)
+	if it := b.bag[len(b.bag)-1]; b.askers(it) != 0 || b.pooled(it) {
+		t.Error("巨斧比手上的象牙塔斧頭好")
+	}
+	b.lose(900)
+	b.give(t, 901, bigAxe, 1, " ($9)")
+	if it := b.bag[slices.IndexFunc(b.bag, func(it bagItem) bool { return it.id == 702 })]; b.askers(it) != 1 {
+		t.Error("手上已經有一把，多的可以給")
 	}
 }
 

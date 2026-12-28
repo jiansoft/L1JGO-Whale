@@ -122,9 +122,6 @@ func (b *companion) temperings() (actions []string) {
 
 // waitsFor 判斷正在存錢買的東西是不是比一張 price 元、強千分之 each 的卷軸更划算，錢要先留著。
 func (b *companion) waitsFor(each int, price int64) bool {
-	if b.desire.item == 0 || enchants(b.desire.item) {
-		return false
-	}
 	merit := b.merit(b.crew.book.items.Get(b.desire.item))
 	return int64(merit)*gearFirst*price > int64(each)*withTax(b.desire.price)
 }
