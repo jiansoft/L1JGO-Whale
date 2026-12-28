@@ -61,9 +61,7 @@ func (r *WarehouseRepo) Load(ctx context.Context, accountName string, whType int
 
 // querier 是 *pgxpool.Pool 與 pgx.Tx 共同的查詢介面，讓同一段 SQL 可在交易內外使用。
 type querier interface {
-	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
 // InventorySnapshot 是要和倉庫異動在同一個交易內寫入的完整背包（異動後的狀態）。
@@ -75,59 +73,87 @@ type InventorySnapshot struct {
 	Equip  *world.Equipment
 }
 
-// Deposit inserts a new item into the warehouse.
-func (r *WarehouseRepo) Deposit(ctx context.Context, item WarehouseItem) (int32, error) {
-	return depositWarehouse(ctx, r.db.Pool, item)
+// WarehouseMove 是一次存取裡的一項異動。
+type WarehouseMove struct {
+	RowID int32         // 倉庫裡的哪一列；0 代表把 Item 新增成一列，寫入後換成新的編號
+	Delta int32         // 這一列增加幾個，負的是領出；領到 0 就刪除那一列
+	Item  WarehouseItem // 要新增的內容
 }
 
-// AddToStack increases the count of a stackable warehouse item.
-func (r *WarehouseRepo) AddToStack(ctx context.Context, whItemID int32, addCount int32) error {
-	return addWarehouseStack(ctx, r.db.Pool, whItemID, addCount)
+// WarehouseNote 是要記進血盟倉庫歷史的一樣道具。
+type WarehouseNote struct {
+	ItemName string
+	Count    int32
 }
 
-// Withdraw removes a warehouse item or decrements count for stackable.
-// Returns true if fully removed. 庫存少於 count 時回傳錯誤且不扣除：
-// 呼叫端的快取可能已過期（例如血盟倉庫被其他成員領過）。
-//
-// 扣數量與刪除空列在同一個交易內，刪除失敗時不會留下數量 0 的資料列。
-func (r *WarehouseRepo) Withdraw(ctx context.Context, whItemID int32, count int32) (removed bool, err error) {
-	err = r.inTx(ctx, func(tx pgx.Tx) error {
-		removed, err = withdrawWarehouse(ctx, tx, whItemID, count)
+// WarehouseVisit 是玩家一次存入或領出的全部內容。
+type WarehouseVisit struct {
+	Moves    []WarehouseMove
+	Snap     InventorySnapshot // 存取之後的背包
+	ClanID   int32             // 血盟倉庫才要記歷史，其他是 0
+	CharName string
+	Type     int // 0=存入, 1=領出
+	Notes    []WarehouseNote
+}
+
+// Move 在同一個交易裡完成一次存取：倉庫的每一項異動、血盟倉庫的歷史和存取之後的整份背包，全部成功或全部不寫入。
+// 全部語句一次送出，不管有幾樣道具都只等資料庫一次；以前一樣道具存檔兩次，放十種要讓主迴圈停二十毫秒。
+// 要領的不夠、要疊的那一列不見了都會回傳錯誤：呼叫端的清單可能已經過期（例如別的成員領走了）。
+func (r *WarehouseRepo) Move(ctx context.Context, v *WarehouseVisit) error {
+	batch := &pgx.Batch{}
+	for i := range v.Moves {
+		v.Moves[i].queue(batch)
+	}
+	if v.ClanID != 0 { // Java: L1DwarfForClanInventory.writeHistory()
+		names, counts := make([]string, len(v.Notes)), make([]int32, len(v.Notes))
+		for i, n := range v.Notes {
+			names[i], counts[i] = n.ItemName, n.Count
+		}
+		batch.Queue(
+			`INSERT INTO clan_warehouse_history (clan_id, char_name, type, item_name, item_count)
+			 SELECT $1, $2, $3, name, count FROM unnest($4::text[], $5::int[]) WITH ORDINALITY AS note(name, count, n) ORDER BY n`,
+			v.ClanID, v.CharName, v.Type, names, counts)
+	}
+	queueInventory(batch, v.Snap.CharID, v.Snap.Inv, v.Snap.Equip)
+
+	tx, err := r.db.Pool.Begin(ctx)
+	if err != nil {
 		return err
-	})
-	return removed, err
+	}
+	defer tx.Rollback(context.Background())
+	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
-// DepositWithInventory 新增倉庫資料列，並在同一個交易內寫入存入後的背包。
-func (r *WarehouseRepo) DepositWithInventory(ctx context.Context, item WarehouseItem, snap InventorySnapshot) (id int32, err error) {
-	err = r.inTx(ctx, func(tx pgx.Tx) error {
-		if id, err = depositWarehouse(ctx, tx, item); err != nil {
-			return err
-		}
-		return saveInventoryTx(ctx, tx, snap.CharID, snap.Inv, snap.Equip)
-	})
-	return id, err
-}
-
-// AddToStackWithInventory 增加倉庫堆疊數量，並在同一個交易內寫入存入後的背包。
-func (r *WarehouseRepo) AddToStackWithInventory(ctx context.Context, whItemID, addCount int32, snap InventorySnapshot) error {
-	return r.inTx(ctx, func(tx pgx.Tx) error {
-		if err := addWarehouseStack(ctx, tx, whItemID, addCount); err != nil {
-			return err
-		}
-		return saveInventoryTx(ctx, tx, snap.CharID, snap.Inv, snap.Equip)
-	})
-}
-
-// WithdrawWithInventory 從倉庫取出，並在同一個交易內寫入取出後的背包。
-func (r *WarehouseRepo) WithdrawWithInventory(ctx context.Context, whItemID, count int32, snap InventorySnapshot) (removed bool, err error) {
-	err = r.inTx(ctx, func(tx pgx.Tx) error {
-		if removed, err = withdrawWarehouse(ctx, tx, whItemID, count); err != nil {
-			return err
-		}
-		return saveInventoryTx(ctx, tx, snap.CharID, snap.Inv, snap.Equip)
-	})
-	return removed, err
+func (m *WarehouseMove) queue(batch *pgx.Batch) {
+	if m.RowID == 0 {
+		it := &m.Item
+		batch.Queue(
+			`INSERT INTO warehouse_items (
+				account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified,
+				item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
+				inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, acc_bonus, remain_time
+			)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING id`,
+			it.AccountName, it.CharName, it.WhType, it.ItemID, it.Count,
+			it.EnchantLvl, it.Bless, it.Identified,
+			it.ItemObjID, it.ChargeCount, it.Durability, it.AttrEnchantKind, it.AttrEnchantLevel,
+			it.InnKeyID, it.InnNpcID, it.InnHall, it.InnDueTime, it.LastUsedAt, nonNilBonus(it.AccBonus), it.RemainTime,
+		).QueryRow(func(row pgx.Row) error { return row.Scan(&m.RowID) })
+		return
+	}
+	batch.Queue(`UPDATE warehouse_items SET count = count + $1 WHERE id = $2 AND count + $1 >= 0`, m.Delta, m.RowID).
+		Exec(func(tag pgconn.CommandTag) error {
+			if tag.RowsAffected() != 1 {
+				return fmt.Errorf("倉庫道具 %d 加 %d 個：數量不足或已經不在了", m.RowID, m.Delta)
+			}
+			return nil
+		})
+	if m.Delta < 0 {
+		batch.Queue(`DELETE FROM warehouse_items WHERE id = $1 AND count = 0`, m.RowID)
+	}
 }
 
 // maxWarehouseStack 是一疊道具的上限（Java L1Inventory.MAX_AMOUNT）。
@@ -158,64 +184,6 @@ func (r *WarehouseRepo) Present(ctx context.Context, accounts []string, item War
 	return err
 }
 
-func (r *WarehouseRepo) inTx(ctx context.Context, fn func(pgx.Tx) error) error {
-	tx, err := r.db.Pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(context.Background())
-	if err := fn(tx); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-func depositWarehouse(ctx context.Context, q querier, item WarehouseItem) (int32, error) {
-	var id int32
-	err := q.QueryRow(ctx,
-		`INSERT INTO warehouse_items (
-			account_name, char_name, wh_type, item_id, count, enchant_lvl, bless, identified,
-			item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
-			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, acc_bonus, remain_time
-		)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING id`,
-		item.AccountName, item.CharName, item.WhType, item.ItemID, item.Count,
-		item.EnchantLvl, item.Bless, item.Identified,
-		item.ItemObjID, item.ChargeCount, item.Durability, item.AttrEnchantKind, item.AttrEnchantLevel,
-		item.InnKeyID, item.InnNpcID, item.InnHall, item.InnDueTime, item.LastUsedAt, nonNilBonus(item.AccBonus), item.RemainTime,
-	).Scan(&id)
-	return id, err
-}
-
-func addWarehouseStack(ctx context.Context, q querier, whItemID, addCount int32) error {
-	tag, err := q.Exec(ctx,
-		`UPDATE warehouse_items SET count = count + $1 WHERE id = $2`,
-		addCount, whItemID,
-	)
-	if err == nil && tag.RowsAffected() != 1 {
-		err = fmt.Errorf("倉庫道具 %d 不存在", whItemID)
-	}
-	return err
-}
-
-func withdrawWarehouse(ctx context.Context, q querier, whItemID, count int32) (bool, error) {
-	var remaining int32
-	err := q.QueryRow(ctx,
-		`UPDATE warehouse_items SET count = count - $1 WHERE id = $2 AND count >= $1 RETURNING count`,
-		count, whItemID,
-	).Scan(&remaining)
-	if err != nil {
-		return false, fmt.Errorf("倉庫道具 %d 取出 %d 個（庫存不足或已不存在）: %w", whItemID, count, err)
-	}
-	if remaining > 0 {
-		return false, nil
-	}
-	if _, err := q.Exec(ctx, `DELETE FROM warehouse_items WHERE id = $1`, whItemID); err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
 // LoadByCharName 載入角色專屬倉庫（wh_type=6），以 char_name 為主鍵。
 // Java 角色倉庫以 character ID 為鍵，每個角色獨立。
 func (r *WarehouseRepo) LoadByCharName(ctx context.Context, charName string, whType int16) ([]WarehouseItem, error) {
@@ -231,18 +199,6 @@ func (r *WarehouseRepo) LoadByCharName(ctx context.Context, charName string, whT
 			item_obj_id, charge_count, durability, attr_enchant_kind, attr_enchant_level,
 			inn_key_id, inn_npc_id, inn_hall, inn_due_time, last_used_at, COALESCE(acc_bonus, '{}'), remain_time
 		 FROM warehouse_items WHERE char_name = $1 AND wh_type = $2`, charName, whType)
-}
-
-// InsertClanWarehouseHistory 寫入血盟倉庫操作歷史。
-// Java: L1DwarfForClanInventory.writeHistory()
-// histType: 0=存入, 1=領出
-func (r *WarehouseRepo) InsertClanWarehouseHistory(ctx context.Context, clanID int32, charName string, histType int, itemName string, itemCount int32) error {
-	_, err := r.db.Pool.Exec(ctx,
-		`INSERT INTO clan_warehouse_history (clan_id, char_name, type, item_name, item_count)
-		 VALUES ($1, $2, $3, $4, $5)`,
-		clanID, charName, histType, itemName, itemCount,
-	)
-	return err
 }
 
 // ClanWarehouseHistoryEntry 是血盟倉庫歷史記錄。

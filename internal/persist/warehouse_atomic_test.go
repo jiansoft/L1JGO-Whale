@@ -1,6 +1,9 @@
 package persist
 
 import (
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/l1jgo/server/internal/world"
@@ -8,6 +11,17 @@ import (
 
 	"github.com/l1jgo/server/internal/config"
 )
+
+// nobody 是沒有主人的空背包，只看倉庫時用。
+var nobody = InventorySnapshot{Inv: world.NewInventory()}
+
+// store 放一樣道具進倉庫，回傳那一列的編號。
+func store(t *testing.T, wh *WarehouseRepo, item WarehouseItem) int32 {
+	t.Helper()
+	v := &WarehouseVisit{Moves: []WarehouseMove{{Item: item}}, Snap: nobody}
+	ok(t, wh.Move(t.Context(), v))
+	return v.Moves[0].RowID
+}
 
 // 倉庫與城堡寶庫異動和整份背包同一個交易提交；任一步失敗全部回滾。
 func TestTransfersWithInventory(t *testing.T) {
@@ -31,46 +45,82 @@ func TestTransfersWithInventory(t *testing.T) {
 		return n
 	}
 
-	id := must[int32](t)(wh.DepositWithInventory(ctx, WarehouseItem{AccountName: "wh", WhType: 3, ItemID: 40010, Count: 3}, snap))
-	if saved() != 7 {
-		t.Fatalf("存入後背包=%d", saved())
+	const clan = 77
+	potion, gem := WarehouseItem{AccountName: "wh", WhType: 5, ItemID: 40010, Count: 3}, WarehouseItem{AccountName: "wh", WhType: 5, ItemID: 40044, Count: 8}
+	// move 走一趟血盟倉庫，每一項都記進歷史
+	move := func(snap InventorySnapshot, histType int, moves ...WarehouseMove) error {
+		v := &WarehouseVisit{Moves: moves, Snap: snap, ClanID: clan, CharName: "倉管", Type: histType}
+		for _, m := range moves {
+			v.Notes = append(v.Notes, WarehouseNote{ItemName: fmt.Sprint("第", m.RowID, "列"), Count: max(m.Delta, -m.Delta, m.Item.Count)})
+		}
+		return wh.Move(ctx, v)
 	}
-	inv.Items[0].Count = 5
-	ok(t, wh.AddToStackWithInventory(ctx, id, 2, snap))
-	if saved() != 5 {
-		t.Fatalf("堆疊後背包=%d", saved())
+	shelf := func() string { // 倉庫裡每一列的「道具×數量」
+		t.Helper()
+		var out []string
+		for _, it := range must[[]WarehouseItem](t)(wh.Load(ctx, "wh", 5)) {
+			out = append(out, fmt.Sprint(it.ItemID, "×", it.Count))
+		}
+		slices.Sort(out)
+		return strings.Join(out, " ")
 	}
-	if err := wh.AddToStackWithInventory(ctx, id+999, 1, snap); err == nil {
-		t.Fatal("堆疊到不存在的資料列要失敗")
-	}
-	inv.Items[0].Count = 6
-	if removed := must[bool](t)(wh.WithdrawWithInventory(ctx, id, 1, snap)); removed {
-		t.Fatal("還有剩餘不應整列刪除")
-	}
-	if removed := must[bool](t)(wh.WithdrawWithInventory(ctx, id, 4, snap)); !removed || saved() != 6 {
-		t.Fatalf("全部領出要刪除資料列 removed=%v 背包=%d", removed, saved())
-	}
-	if _, err := wh.WithdrawWithInventory(ctx, id, 1, snap); err == nil {
-		t.Fatal("已領完的資料列不可再領")
+	history := func() string { // 由新到舊
+		t.Helper()
+		var out []string
+		for _, e := range must[[]ClanWarehouseHistoryEntry](t)(wh.LoadClanWarehouseHistory(ctx, clan)) {
+			out = append(out, fmt.Sprint(e.CharName, e.Type, e.ItemName, e.ItemCount))
+		}
+		return strings.Join(out, " ")
 	}
 
-	// 背包寫入失敗（角色不存在，外鍵錯誤）：倉庫資料列一起回滾。
-	bad := InventorySnapshot{CharID: hero.ID + 999, Inv: inv, Equip: &world.Equipment{}}
-	if _, err := wh.DepositWithInventory(ctx, WarehouseItem{AccountName: "wh", WhType: 3, ItemID: 40010, Count: 1}, bad); err == nil {
-		t.Fatal("背包寫入失敗要回錯誤")
+	// 一次放兩種：各自成為一列，編號寫回來
+	put := []WarehouseMove{{Item: potion}, {Item: gem}}
+	ok(t, move(snap, 0, put...))
+	if put[0].RowID == 0 || put[1].RowID <= put[0].RowID || shelf() != "40010×3 40044×8" || saved() != 7 {
+		t.Fatalf("放兩種：%+v 倉庫 %s 背包 %d", put, shelf(), saved())
 	}
-	if rows := must[[]WarehouseItem](t)(wh.Load(ctx, "wh", 3)); len(rows) != 0 {
-		t.Fatalf("失敗後倉庫不可留下資料列：%d", len(rows))
+	id, gems := put[0].RowID, put[1].RowID
+	if got := history(); got != "倉管0第0列8 倉管0第0列3" {
+		t.Fatalf("歷史要照放的順序：%s", got)
 	}
-	id = must[int32](t)(wh.Deposit(ctx, WarehouseItem{AccountName: "wh", WhType: 3, ItemID: 40010, Count: 2}))
-	if err := wh.AddToStackWithInventory(ctx, id, 1, bad); err == nil {
-		t.Fatal("堆疊時背包寫入失敗要回錯誤")
+
+	// 一次裡同時有疊上去的、領一部分的、同一列領兩次的
+	inv.Items[0].Count = 5
+	ok(t, move(snap, 1, WarehouseMove{RowID: id, Delta: 2}, WarehouseMove{RowID: gems, Delta: -1}, WarehouseMove{RowID: gems, Delta: -4}))
+	if shelf() != "40010×5 40044×3" || saved() != 5 {
+		t.Fatalf("疊上去並領一部分：倉庫 %s 背包 %d", shelf(), saved())
 	}
-	if _, err := wh.WithdrawWithInventory(ctx, id, 2, bad); err == nil {
-		t.Fatal("領出時背包寫入失敗要回錯誤")
+	if got := history(); !strings.HasPrefix(got, fmt.Sprintf("倉管1第%d列4 倉管1第%d列1 倉管1第%d列2 ", gems, gems, id)) {
+		t.Fatalf("歷史：%s", got)
 	}
-	if rows := must[[]WarehouseItem](t)(wh.Load(ctx, "wh", 3)); len(rows) != 1 || rows[0].Count != 2 {
-		t.Fatalf("失敗後倉庫要回滾：%+v", rows)
+
+	// 有一項不行就全部不算：倉庫、歷史和背包都不變
+	bad := InventorySnapshot{CharID: hero.ID + 999, Inv: inv, Equip: &world.Equipment{}} // 角色不存在，背包寫不進去
+	before := history()
+	inv.Items[0].Count = 6
+	for name, try := range map[string]func() error{
+		"疊到不存在的一列": func() error {
+			return move(snap, 0, WarehouseMove{Item: gem}, WarehouseMove{RowID: gems + 999, Delta: 1})
+		},
+		"領的比有的多": func() error {
+			return move(snap, 1, WarehouseMove{RowID: id, Delta: -1}, WarehouseMove{RowID: gems, Delta: -4})
+		},
+		"背包寫不進去": func() error {
+			return move(bad, 0, WarehouseMove{Item: gem}, WarehouseMove{RowID: id, Delta: 1}, WarehouseMove{RowID: gems, Delta: -3})
+		},
+	} {
+		if err := try(); err == nil {
+			t.Errorf("%s：要回錯誤", name)
+		}
+		if shelf() != "40010×5 40044×3" || saved() != 5 || history() != before {
+			t.Errorf("%s：全部都不能變，倉庫 %s 背包 %d 歷史 %s", name, shelf(), saved(), history())
+		}
+	}
+
+	// 領完就刪掉那一列；個人倉庫（沒有血盟編號）不記歷史
+	ok(t, wh.Move(ctx, &WarehouseVisit{Moves: []WarehouseMove{{RowID: gems, Delta: -3}}, Snap: snap, CharName: "倉管", Type: 1, Notes: []WarehouseNote{{ItemName: "寶石", Count: 3}}}))
+	if shelf() != "40010×5" || saved() != 6 || history() != before || count(t, db, `SELECT COUNT(*) FROM clan_warehouse_history`) != 5 {
+		t.Fatalf("領完：倉庫 %s 背包 %d 歷史 %s", shelf(), saved(), history())
 	}
 
 	castles := NewCastleRepo(db)
@@ -92,7 +142,7 @@ func TestTransfersWithInventory(t *testing.T) {
 		t.Fatal("連線失敗")
 	}
 	closed.Close()
-	if _, err := NewWarehouseRepo(closed).Withdraw(ctx, id, 1); err == nil {
+	if err := NewWarehouseRepo(closed).Move(ctx, &WarehouseVisit{Snap: snap}); err == nil {
 		t.Fatal("關閉的連線要回錯誤")
 	}
 	if err := NewCastleRepo(closed).UpdatePublicMoneyWithInventory(ctx, 1, 1, snap); err == nil {

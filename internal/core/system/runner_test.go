@@ -60,12 +60,12 @@ func TestRunnerReportsSlowTickWithSlowestSystem(t *testing.T) {
 func TestRunnerReportsSlowPhase(t *testing.T) {
 	runner := NewRunner()
 	runner.Register(sleeper{PhaseInput, 20 * time.Millisecond})
-	runner.Register(sleeper{PhaseUpdate, 40 * time.Millisecond})
+	runner.Register(sleeper{PhaseUpdate, time.Second}) // 不會輪到它；電腦忙的時候多睡一點也分得出來
 	var got []SlowTick
 	runner.OnSlowTick(10*time.Millisecond, func(s SlowTick) { got = append(got, s) })
 	runner.TickPhase(PhaseInput, 0)
 	runner.TickPhase(PhaseCleanup, 0) // 沒有這個階段的 System
-	if len(got) != 1 || got[0].SlowestPhase != PhaseInput || got[0].Total >= 40*time.Millisecond {
+	if len(got) != 1 || got[0].SlowestPhase != PhaseInput || got[0].Total >= time.Second {
 		t.Fatalf("應只回報輸入階段一次，got=%+v", got)
 	}
 }

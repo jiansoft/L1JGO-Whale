@@ -440,23 +440,27 @@ func testHousing(t *testing.T, ctx context.Context, db *DB, hero *CharacterRow) 
 func testWarehouse(t *testing.T, ctx context.Context, db *DB) {
 	t.Helper()
 	wh := NewWarehouseRepo(db)
-	id := must[int32](t)(wh.Deposit(ctx, WarehouseItem{AccountName: "tester", CharName: "勇者", WhType: 3, ItemID: 40308, Count: 10, Bless: 1}))
-	ok(t, wh.AddToStack(ctx, id, 5))
+	id := store(t, wh, WarehouseItem{AccountName: "tester", CharName: "勇者", WhType: 3, ItemID: 40308, Count: 10, Bless: 1})
+	add := func(n int32) error {
+		return wh.Move(ctx, &WarehouseVisit{Moves: []WarehouseMove{{RowID: id, Delta: n}}, Snap: nobody})
+	}
+	ok(t, add(5))
 	if list := must[[]WarehouseItem](t)(wh.Load(ctx, "tester", 3)); len(list) != 1 || list[0].Count != 15 {
 		t.Fatalf("倉庫=%+v", list)
 	}
 	if len(must[[]WarehouseItem](t)(wh.LoadByCharName(ctx, "勇者", 3))) != 1 {
 		t.Fatal("依角色查詢錯誤")
 	}
-	if must[bool](t)(wh.Withdraw(ctx, id, 5)) || !must[bool](t)(wh.Withdraw(ctx, id, 10)) {
-		t.Fatal("領取到 0 才刪除")
+	ok(t, add(-5))
+	if list := must[[]WarehouseItem](t)(wh.Load(ctx, "tester", 3)); len(list) != 1 || list[0].Count != 10 {
+		t.Fatalf("領走一部分後倉庫=%+v", list)
 	}
-	if _, err := wh.Withdraw(ctx, id, 1); err == nil {
+	ok(t, add(-10))
+	if list := must[[]WarehouseItem](t)(wh.Load(ctx, "tester", 3)); len(list) != 0 {
+		t.Fatalf("領完要刪除：%+v", list)
+	}
+	if err := add(-1); err == nil {
 		t.Fatal("已刪除的道具不可再領")
-	}
-	ok(t, wh.InsertClanWarehouseHistory(ctx, 1, "勇者", 0, "金幣", 5))
-	if h := must[[]ClanWarehouseHistoryEntry](t)(wh.LoadClanWarehouseHistory(ctx, 1)); len(h) != 1 || h[0].ItemCount != 5 {
-		t.Fatalf("血盟倉庫紀錄=%+v", h)
 	}
 }
 
@@ -596,8 +600,8 @@ func TestRepositoriesReportErrors(t *testing.T) {
 		drop(race.LoadAll(ctx)), race.Start(ctx, 1), drop(houses.LoadAll(ctx)), houses.UpdateName(ctx, 1, ""),
 		drop(castles.LoadAll(ctx)), castles.UpdateWarTime(ctx, 1, now), drop(auctions.LoadAll(ctx)), auctions.DeleteAuction(ctx, 1),
 		drop(inn.LoadAll(ctx)), inn.EnsureRooms(ctx, 1),
-		drop(wh.Load(ctx, "x", 3)), drop(wh.LoadByCharName(ctx, "x", 3)), drop(wh.Deposit(ctx, WarehouseItem{})),
-		drop(wh.Withdraw(ctx, 1, 1)), drop(wh.LoadClanWarehouseHistory(ctx, 1)),
+		drop(wh.Load(ctx, "x", 3)), drop(wh.LoadByCharName(ctx, "x", 3)), wh.Move(ctx, &WarehouseVisit{Snap: nobody}),
+		drop(wh.LoadClanWarehouseHistory(ctx, 1)),
 		wal.WriteWAL(ctx, nil), drop(wal.RecoverWAL(ctx)), wal.MarkProcessed(ctx), RunMigrations(ctx, db.Pool),
 	} {
 		if err == nil {

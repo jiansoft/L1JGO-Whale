@@ -227,9 +227,9 @@ func TestClanDissolveClearsWarehouse(t *testing.T) {
 func TestClanCreateClearsLeftoverWarehouse(t *testing.T) {
 	f := newClanFlow(t)
 	ctx := context.Background()
-	if _, err := f.deps.WarehouseRepo.Deposit(ctx, persist.WarehouseItem{
-		AccountName: "王國", CharName: "前盟主", WhType: handler.WhTypeClan, ItemID: itemPotion, Count: 5,
-	}); err != nil {
+	if err := f.deps.WarehouseRepo.Present(ctx, []string{"王國"}, persist.WarehouseItem{
+		CharName: "前盟主", WhType: handler.WhTypeClan, ItemID: itemPotion, Count: 5,
+	}, true); err != nil {
 		t.Fatal(err)
 	}
 	leader, sl := f.member(t, "王子", 0)

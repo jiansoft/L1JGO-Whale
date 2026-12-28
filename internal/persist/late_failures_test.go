@@ -79,7 +79,8 @@ func TestLateFailuresUndoEverything(t *testing.T) {
 	}
 
 	restoreBox := failOn(t, db, "warehouse_items", "INSERT", "")
-	if _, err := NewWarehouseRepo(db).DepositWithInventory(ctx, WarehouseItem{AccountName: "late", WhType: 3, ItemID: 1, Count: 1}, snap); err == nil {
+	put := &WarehouseVisit{Moves: []WarehouseMove{{Item: WarehouseItem{AccountName: "late", WhType: 3, ItemID: 1, Count: 1}}}, Snap: snap}
+	if err := NewWarehouseRepo(db).Move(ctx, put); err == nil {
 		t.Error("存不進倉庫要回錯誤")
 	}
 	restoreBox()

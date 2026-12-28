@@ -191,6 +191,10 @@ func TestWarehouseRejectsInvalidRequests(t *testing.T) {
 	if total(p, itemPotion) != 4 {
 		t.Fatalf("負數量應視為 1，背包=%d", total(p, itemPotion))
 	}
+	s.HandleWarehouseOp(sess, dwords(cached(p, itemPotion).TempObjID-1, 1), opWithdraw, 1, p) // 倉庫裡沒有這樣東西
+	if total(p, itemPotion) != 4 {
+		t.Fatalf("清單上沒有的不可領出，背包=%d", total(p, itemPotion))
+	}
 	s.HandleWarehouseOp(sess, dwords(cached(p, itemPotion).TempObjID, -9), opWithdraw, 1, p)
 	if total(p, itemPotion) != 5 {
 		t.Fatalf("負數量領出應視為 1，背包=%d", total(p, itemPotion))
@@ -345,7 +349,9 @@ func TestWarehouseStaleCacheCannotDuplicate(t *testing.T) {
 	s.HandleWarehouseOp(sess, dwords(potion.ObjectID, 100), opDeposit, 1, p)
 	wc := cached(p, itemPotion)
 	// 資料庫端已被別處領走 90 個（例如網頁管理或另一條路徑）
-	if _, err := deps.WarehouseRepo.Withdraw(context.Background(), wc.DbID, 90); err != nil {
+	if err := deps.WarehouseRepo.Move(t.Context(), &persist.WarehouseVisit{
+		Moves: []persist.WarehouseMove{{RowID: wc.DbID, Delta: -90}}, Snap: persist.InventorySnapshot{Inv: world.NewInventory()},
+	}); err != nil {
 		t.Fatal(err)
 	}
 	s.HandleWarehouseOp(sess, dwords(wc.TempObjID, 100), opWithdraw, 1, p)

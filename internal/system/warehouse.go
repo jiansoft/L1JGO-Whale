@@ -349,36 +349,103 @@ func (s *WarehouseSystem) warehouseLimit(whType int16) int {
 	return s.deps.Config.Gameplay.WarehousePersonalLimit
 }
 
-// handleWarehouseDeposit 將物品從玩家背包移至倉庫。
-func (s *WarehouseSystem) handleWarehouseDeposit(sess *net.Session, r *packet.Reader, count int, player *world.PlayerInfo, whType int16) {
+// warehouseOrder 是客戶端要搬的一樣道具。
+type warehouseOrder struct{ objectID, qty int32 }
+
+func readWarehouseOrders(r *packet.Reader, count int) []warehouseOrder {
 	if count <= 0 || count > 100 {
+		return nil
+	}
+	orders := make([]warehouseOrder, count)
+	for i := range orders {
+		orders[i] = warehouseOrder{objectID: r.ReadD(), qty: max(r.ReadD(), 1)}
+	}
+	return orders
+}
+
+// warehouseVisit 是正在進行的一次存取：先在記憶體裡把整批搬好，最後用一個交易寫進資料庫，寫不進去就全部還原。
+type warehouseVisit struct {
+	persist.WarehouseVisit
+	rows    []*world.WarehouseCache // 每一項異動是倉庫裡的哪一格
+	undo    []func()
+	changed []*world.InvItem // 背包裡有變動的道具，寫進去之後才告訴客戶端
+	added   []*world.InvItem // 其中原本沒有的
+}
+
+func newWarehouseVisit(player *world.PlayerInfo, whType int16, histType int) *warehouseVisit {
+	v := &warehouseVisit{}
+	v.CharName, v.Type = player.Name, histType
+	if whType == handler.WhTypeClan {
+		v.ClanID = player.ClanID
+	}
+	// 清單會增減，還原時整份換回去
+	listed := slices.Clone(player.WarehouseItems)
+	v.undo = append(v.undo, func() { player.WarehouseItems = listed })
+	return v
+}
+
+// touch 記下背包裡的這樣道具有變動。
+func (v *warehouseVisit) touch(it *world.InvItem) {
+	if !slices.Contains(v.changed, it) {
+		v.changed = append(v.changed, it)
+	}
+}
+
+// shift 讓倉庫的這一格增加 delta 個，負的是領出。
+func (v *warehouseVisit) shift(wc *world.WarehouseCache, delta int32) {
+	wc.Count += delta
+	v.undo = append(v.undo, func() { wc.Count -= delta })
+	if i := slices.Index(v.rows, wc); i >= 0 && wc.DbID == 0 { // 這次才新增的一格，還沒寫進資料庫
+		v.Moves[i].Item.Count += delta
 		return
 	}
+	v.rows, v.Moves = append(v.rows, wc), append(v.Moves, persist.WarehouseMove{RowID: wc.DbID, Delta: delta})
+}
 
-	type depositOrder struct {
-		objectID int32
-		qty      int32
+// note 記下搬了什麼，血盟倉庫的歷史會用到。
+func (v *warehouseVisit) note(name string, qty int32) {
+	v.Notes = append(v.Notes, persist.WarehouseNote{ItemName: name, Count: qty})
+}
+
+// finishVisit 把這次的異動寫進資料庫並告訴客戶端；寫不進去就照相反的順序全部還原，當作沒有存取過。
+func (s *WarehouseSystem) finishVisit(sess *net.Session, player *world.PlayerInfo, v *warehouseVisit) {
+	if len(v.Moves) == 0 {
+		return
 	}
-	orders := make([]depositOrder, 0, count)
-	for i := 0; i < count; i++ {
-		objID := r.ReadD()
-		qty := r.ReadD()
-		if qty <= 0 {
-			qty = 1
+	v.Snap = inventorySnapshot(s.deps.World, player)
+	if err := s.deps.WarehouseRepo.Move(context.Background(), &v.WarehouseVisit); err != nil {
+		for _, undo := range slices.Backward(v.undo) {
+			undo()
 		}
-		orders = append(orders, depositOrder{objectID: objID, qty: qty})
+		s.deps.Log.Error("倉庫存取失敗", zap.String("player", player.Name), zap.Int("items", len(v.Moves)), zap.Error(err))
+		return
 	}
+	for i, wc := range v.rows {
+		wc.DbID = v.Moves[i].RowID
+	}
+	for _, it := range v.changed {
+		held, added := slices.Contains(player.Inv.Items, it), slices.Contains(v.added, it)
+		switch {
+		case held && added:
+			handler.SendAddItem(sess, it)
+		case held:
+			handler.SendItemCountUpdate(sess, it)
+		case !added:
+			handler.SendRemoveInventoryItem(sess, it.ObjectID)
+		}
+	}
+}
 
+// handleWarehouseDeposit 將物品從玩家背包移至倉庫。
+func (s *WarehouseSystem) handleWarehouseDeposit(sess *net.Session, r *packet.Reader, count int, player *world.PlayerInfo, whType int16) {
 	// 決定 DB 存入的 account_name 鍵
 	dbAccountName := sess.AccountName
 	if whType == handler.WhTypeClan {
 		dbAccountName = player.ClanName
 	}
 
-	ctx := context.Background()
-
-nextOrder:
-	for _, o := range orders {
+	v := newWarehouseVisit(player, whType, 0)
+	for _, o := range readWarehouseOrders(r, count) {
 		invItem := player.Inv.FindByObjectID(o.objectID)
 		if invItem == nil || invItem.Equipped {
 			continue
@@ -396,95 +463,41 @@ nextOrder:
 			handler.SendServerMessageArgs(sess, 210, invItem.Name) // %0無法丟棄或轉讓給他人。
 			continue
 		}
-		stackable := false
-		var useType byte
-		itemName := invItem.Name
+		stackable, itemName := false, invItem.Name
 		if itemInfo != nil {
-			stackable = itemInfo.Stackable || invItem.ItemID == world.AdenaItemID
-			useType = itemInfo.UseTypeID
-			itemName = itemInfo.Name
+			stackable, itemName = itemInfo.Stackable || invItem.ItemID == world.AdenaItemID, itemInfo.Name
 		}
 
+		// 倉庫中已有同種可堆疊物品時併成一疊
+		pile := -1
 		if stackable {
-			i := slices.IndexFunc(player.WarehouseItems, func(wc *world.WarehouseCache) bool { return wc.ItemID == invItem.ItemID })
-			if i >= 0 && int64(player.WarehouseItems[i].Count)+int64(qty) > int64(world.MaxStackCount) {
+			pile = slices.IndexFunc(player.WarehouseItems, func(wc *world.WarehouseCache) bool { return wc.ItemID == invItem.ItemID })
+		}
+		if pile >= 0 {
+			wc := player.WarehouseItems[pile]
+			if int64(wc.Count)+int64(qty) > int64(world.MaxStackCount) {
 				sendStackLimit(sess)
 				continue
 			}
-		}
-
-		// 檢查倉庫中是否已有同種可堆疊物品
-		if stackable {
-			if i := slices.IndexFunc(player.WarehouseItems, func(wc *world.WarehouseCache) bool { return wc.ItemID == invItem.ItemID }); i >= 0 {
-				wc := player.WarehouseItems[i]
-				// 先扣記憶體背包，交易內寫入的就是存入後的背包；失敗時還原。
-				removed, undo := takeFromInventory(player.Inv, invItem, qty)
-				if err := s.deps.WarehouseRepo.AddToStackWithInventory(ctx, wc.DbID, qty, inventorySnapshot(s.deps.World, player)); err != nil {
-					undo()
-					s.deps.Log.Error("倉庫堆疊新增失敗", zap.Error(err))
-					// 不可退回新增一列，否則同一道具分成兩疊
-					continue nextOrder
-				}
-				wc.Count += qty
-				if removed {
-					handler.SendRemoveInventoryItem(sess, o.objectID)
-				} else {
-					handler.SendItemCountUpdate(sess, invItem)
-				}
-				if whType == handler.WhTypeClan {
-					_ = s.deps.WarehouseRepo.InsertClanWarehouseHistory(
-						ctx, player.ClanID, player.Name, 0, itemName, qty)
-				}
-				continue
-			}
-		}
-
-		// 沒有同種道具可以疊時才會多佔一格（Java: L1Inventory.checkAddItemToWarehouse）
-		if limit := s.warehouseLimit(whType); limit > 0 && len(player.WarehouseItems) >= limit {
-			handler.SendServerMessage(sess, 75) // 沒有多餘的空間可以儲存。
-			break
-		}
-
-		// 新增倉庫物品
-		whItem := warehouseItemFromInvItem(dbAccountName, player.Name, whType, invItem, qty)
-
-		removed, undo := takeFromInventory(player.Inv, invItem, qty)
-		dbID, err := s.deps.WarehouseRepo.DepositWithInventory(ctx, whItem, inventorySnapshot(s.deps.World, player))
-		if err != nil {
-			undo()
-			s.deps.Log.Error("倉庫存入失敗", zap.Error(err))
-			continue
-		}
-
-		if removed {
-			handler.SendRemoveInventoryItem(sess, o.objectID)
+			v.shift(wc, qty)
 		} else {
-			handler.SendItemCountUpdate(sess, invItem)
+			// 沒有同種道具可以疊時才會多佔一格（Java: L1Inventory.checkAddItemToWarehouse）
+			if limit := s.warehouseLimit(whType); limit > 0 && len(player.WarehouseItems) >= limit {
+				handler.SendServerMessage(sess, 75) // 沒有多餘的空間可以儲存。
+				break
+			}
+			whItem := warehouseItemFromInvItem(dbAccountName, player.Name, whType, invItem, qty)
+			wc := warehouseCacheFromPersistItem(whItem, itemInfo)
+			wc.Name, wc.InvGfx, wc.Weight = itemName, invItem.InvGfx, invItem.Weight
+			player.WarehouseItems = append(player.WarehouseItems, wc)
+			v.rows, v.Moves = append(v.rows, wc), append(v.Moves, persist.WarehouseMove{Item: whItem})
 		}
-
-		// 新增到本地快取
-		invGfx := invItem.InvGfx
-		weight := invItem.Weight
-		if itemInfo != nil {
-			invGfx = itemInfo.InvGfx
-			weight = itemInfo.Weight
-		}
-
-		whItem.ID = dbID
-		wc := warehouseCacheFromPersistItem(whItem, itemInfo)
-		wc.Stackable = stackable
-		wc.Name = itemName
-		wc.InvGfx = invGfx
-		wc.Weight = weight
-		wc.UseType = useType
-		player.WarehouseItems = append(player.WarehouseItems, wc)
-
-		if whType == handler.WhTypeClan {
-			_ = s.deps.WarehouseRepo.InsertClanWarehouseHistory(
-				ctx, player.ClanID, player.Name, 0, itemName, qty)
-		}
+		_, undo := takeFromInventory(player.Inv, invItem, qty)
+		v.undo = append(v.undo, undo)
+		v.touch(invItem)
+		v.note(itemName, qty)
 	}
-
+	s.finishVisit(sess, player, v)
 	handler.SendWeightUpdate(sess, player)
 
 	s.deps.Log.Debug("warehouse deposit",
@@ -496,24 +509,6 @@ nextOrder:
 
 // handleWarehouseWithdraw 將物品從倉庫移至玩家背包。
 func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.Reader, count int, player *world.PlayerInfo, whType int16) {
-	if count <= 0 || count > 100 {
-		return
-	}
-
-	type withdrawOrder struct {
-		objectID int32
-		qty      int32
-	}
-	orders := make([]withdrawOrder, 0, count)
-	for i := 0; i < count; i++ {
-		objID := r.ReadD()
-		qty := r.ReadD()
-		if qty <= 0 {
-			qty = 1
-		}
-		orders = append(orders, withdrawOrder{objectID: objID, qty: qty})
-	}
-
 	// 每領一種道具收一次手續費（l1j-tw C_Result），和道具在同一個交易內寫入，失敗就還原。
 	const mithrilItemID = 40494
 	feeItemID, fee := int32(world.AdenaItemID), int32(s.deps.Config.Gameplay.WarehousePersonalFee)
@@ -521,23 +516,13 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		feeItemID, fee = mithrilItemID, int32(s.deps.Config.Gameplay.WarehouseElfFee)
 	}
 
-	ctx := context.Background()
-	var transferred int
-
-	for _, o := range orders {
-		var wc *world.WarehouseCache
-		var wcIndex int
-		for i, w := range player.WarehouseItems {
-			if w.TempObjID == o.objectID {
-				wc = w
-				wcIndex = i
-				break
-			}
-		}
-		if wc == nil {
+	v := newWarehouseVisit(player, whType, 1)
+	for _, o := range readWarehouseOrders(r, count) {
+		i := slices.IndexFunc(player.WarehouseItems, func(wc *world.WarehouseCache) bool { return wc.TempObjID == o.objectID })
+		if i < 0 {
 			continue
 		}
-
+		wc := player.WarehouseItems[i]
 		qty := min(o.qty, wc.Count)
 
 		if !player.Inv.HasRoom(wc.ItemID, wc.Stackable) {
@@ -554,61 +539,35 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 			continue
 		}
 
-		// 先改記憶體背包（收費、放入道具），交易內寫入的就是取出後的背包；失敗時全部還原。
-		var feeItem *world.InvItem
-		var undoFee func()
-		feeRemoved := false
 		if fee > 0 {
-			feeItem = player.Inv.FindByItemID(feeItemID)
+			feeItem := player.Inv.FindByItemID(feeItemID)
 			if feeItem == nil || feeItem.Count < fee {
 				sendFeeShortage(sess, whType)
 				break
 			}
-			feeRemoved, undoFee = takeFromInventory(player.Inv, feeItem, fee)
+			_, undo := takeFromInventory(player.Inv, feeItem, fee)
+			v.undo = append(v.undo, undo)
+			v.touch(feeItem)
 		}
-		item, wasExisting, undoAdd := putIntoInventory(player.Inv, wc, qty)
-
-		fullyRemoved, err := s.deps.WarehouseRepo.WithdrawWithInventory(ctx, wc.DbID, qty, inventorySnapshot(s.deps.World, player))
-		if err != nil {
-			undoAdd()
-			if undoFee != nil {
-				undoFee()
-			}
-			s.deps.Log.Error("倉庫取出失敗", zap.Error(err))
-			continue
+		item, merged, undo := putIntoInventory(player.Inv, wc, qty)
+		v.undo = append(v.undo, undo)
+		v.touch(item)
+		if !merged {
+			v.added = append(v.added, item)
 		}
-
-		if fullyRemoved || qty >= wc.Count {
-			player.WarehouseItems = append(player.WarehouseItems[:wcIndex], player.WarehouseItems[wcIndex+1:]...)
-		} else {
-			wc.Count -= qty
+		v.shift(wc, -qty)
+		if wc.Count == 0 {
+			player.WarehouseItems = slices.Delete(player.WarehouseItems, i, i+1)
 		}
-
-		if feeRemoved {
-			handler.SendRemoveInventoryItem(sess, feeItem.ObjectID)
-		} else if feeItem != nil {
-			handler.SendItemCountUpdate(sess, feeItem)
-		}
-		if wasExisting {
-			handler.SendItemCountUpdate(sess, item)
-		} else {
-			handler.SendAddItem(sess, item)
-		}
-
-		if whType == handler.WhTypeClan {
-			_ = s.deps.WarehouseRepo.InsertClanWarehouseHistory(
-				ctx, player.ClanID, player.Name, 1, wc.Name, qty)
-		}
-
-		transferred++
+		v.note(wc.Name, qty)
 	}
-
+	s.finishVisit(sess, player, v)
 	handler.SendWeightUpdate(sess, player)
 
 	s.deps.Log.Debug("warehouse withdraw",
 		zap.String("player", player.Name),
 		zap.Int16("wh_type", whType),
-		zap.Int("transferred", transferred),
+		zap.Int("transferred", len(v.Moves)),
 	)
 }
 
