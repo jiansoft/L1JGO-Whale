@@ -23,7 +23,11 @@ type pager struct {
 }
 
 func newPager(path string, q url.Values, page, total int) pager {
-	pages := max((total+pageSize-1)/pageSize, 1)
+	return newPagerSized(path, q, page, total, pageSize)
+}
+
+func newPagerSized(path string, q url.Values, page, total, size int) pager {
+	pages := max((total+size-1)/size, 1)
 	page = min(max(page, 1), pages)
 	link := func(p int) string {
 		v := url.Values{}

@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -84,6 +85,36 @@ var castleNames = map[int32]string{
 	5: "海音城", 6: "侏儒城", 7: "亞丁城", 8: "狄亞得要塞",
 }
 
+var clanRankNames = map[int16]string{
+	2:  "聯盟一般",
+	3:  "聯盟副君主",
+	4:  "聯盟君主",
+	5:  "聯盟見習",
+	6:  "聯盟守護騎士",
+	7:  "一般成員",
+	8:  "見習成員",
+	9:  "守護騎士",
+	10: "君主",
+}
+
+func clanRankName(rank int16) string {
+	if name, ok := clanRankNames[rank]; ok {
+		return name
+	}
+	return fmt.Sprintf("階級 %d", rank)
+}
+
+func clanRankClass(rank int16) string {
+	switch rank {
+	case 10, 4:
+		return "gold"
+	case 3, 9, 6:
+		return "sky"
+	default:
+		return ""
+	}
+}
+
 func className(c int16) string {
 	if c >= 0 && int(c) < len(classNames) {
 		return classNames[c]
@@ -106,10 +137,12 @@ func castleName(id int32) string {
 }
 
 var funcs = template.FuncMap{
-	"className":  className,
-	"classCode":  classCode,
-	"castleName": castleName,
-	"num":        formatNumber,
+	"className":     className,
+	"classCode":     classCode,
+	"castleName":    castleName,
+	"clanRankName":  clanRankName,
+	"clanRankClass": clanRankClass,
+	"num":           formatNumber,
 	"add64":      func(a, b int64) int64 { return a + b },
 	"lawfulClass": func(v int32) string {
 		switch {
@@ -157,7 +190,7 @@ func newApp(logger *slog.Logger, cfg config, serverName string, st *store, gd *g
 	if st != nil {
 		a.owner = st.character
 	}
-	for _, page := range []string{"overview", "characters", "character", "itemflow", "clans", "items", "item", "monsters", "monster", "skills", "ipbans"} {
+	for _, page := range []string{"overview", "characters", "character", "itemflow", "clans", "clan", "items", "item", "monsters", "monster", "skills", "ipbans"} {
 		t, err := template.New("layout.html").Funcs(funcs).
 			ParseFS(templateFS, "templates/layout.html", "templates/"+page+".html")
 		if err != nil {
@@ -176,6 +209,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /characters/{id}/itemflow", a.handle(a.characterItemFlow))
 	mux.HandleFunc("POST /characters/{id}/itemflow/restore", a.restoreItem)
 	mux.HandleFunc("GET /clans", a.handle(a.clanList))
+	mux.HandleFunc("GET /clans/{id}", a.handle(a.clanDetail))
 	mux.HandleFunc("GET /items", a.handle(a.itemList))
 	mux.HandleFunc("GET /items/{id}", a.handle(a.itemDetail))
 	mux.HandleFunc("GET /monsters", a.handle(a.monsterList))
@@ -337,7 +371,7 @@ func (a *app) overview(ctx context.Context, _ *http.Request) (string, view, erro
 	if err != nil {
 		return "", view{}, err
 	}
-	top, err := a.store.characters(ctx, "", 10)
+	top, err := a.store.characters(ctx, "", "", "", 10, 0)
 	if err != nil {
 		return "", view{}, err
 	}
@@ -353,23 +387,91 @@ func (a *app) overview(ctx context.Context, _ *http.Request) (string, view, erro
 	}}, nil
 }
 
-const listLimit = 200
+const charPageSize = 30
+
+type sortHeader struct {
+	Label  string
+	Href   string
+	Right  bool
+	Active bool
+	Dir    string // "asc"、"desc" 或 ""
+}
+
+func buildSortHeaders(basePath string, cols []charSortSpec, q, activeSort, activeDir string) []sortHeader {
+	out := make([]sortHeader, 0, len(cols))
+	for _, col := range cols {
+		active := col.Key == activeSort
+		nextDir := col.DefaultDir
+		curDir := ""
+		if active {
+			curDir = activeDir
+			if activeDir == "asc" {
+				nextDir = "desc"
+			} else {
+				nextDir = "asc"
+			}
+		}
+		v := url.Values{}
+		if q != "" {
+			v.Set("q", q)
+		}
+		v.Set("sort", col.Key)
+		v.Set("dir", nextDir)
+		out = append(out, sortHeader{
+			Label:  col.Label,
+			Href:   basePath + "?" + v.Encode(),
+			Right:  col.Right,
+			Active: active,
+			Dir:    curDir,
+		})
+	}
+	return out
+}
+
+func buildCharSortHeaders(q, activeSort, activeDir string) []sortHeader {
+	return buildSortHeaders("/characters", charSortCols, q, activeSort, activeDir)
+}
 
 type charactersPage struct {
-	Q         string
-	Rows      []charView
-	Truncated bool
-	Limit     int
+	Q           string
+	Sort        string
+	Dir         string
+	SortHeaders []sortHeader
+	Rows        []charView
+	Total       int
+	Pager       pager
 }
 
 func (a *app) characterList(ctx context.Context, r *http.Request) (string, view, error) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	rows, err := a.store.characters(ctx, q, listLimit)
+	query := r.URL.Query()
+	q := strings.TrimSpace(query.Get("q"))
+	sortKey, sortDir, _ := normalizeCharSort(
+		strings.ToLower(strings.TrimSpace(query.Get("sort"))),
+		strings.ToLower(strings.TrimSpace(query.Get("dir"))),
+	)
+	page, _ := strconv.Atoi(query.Get("page"))
+	total, err := a.store.characterCount(ctx, q)
+	if err != nil {
+		return "", view{}, err
+	}
+	pagerQuery := url.Values{}
+	if q != "" {
+		pagerQuery.Set("q", q)
+	}
+	if sortKey != "" {
+		pagerQuery.Set("sort", sortKey)
+		pagerQuery.Set("dir", sortDir)
+	}
+	pg := newPagerSized("/characters", pagerQuery, page, total, charPageSize)
+	offset := (pg.Page - 1) * charPageSize
+	rows, err := a.store.characters(ctx, q, sortKey, sortDir, charPageSize, offset)
 	if err != nil {
 		return "", view{}, err
 	}
 	return "characters", view{Title: "角色", Nav: "characters", Data: charactersPage{
-		Q: q, Rows: a.charViews(rows), Truncated: len(rows) == listLimit, Limit: listLimit,
+		Q: q, Sort: sortKey, Dir: sortDir,
+		SortHeaders: buildCharSortHeaders(q, sortKey, sortDir),
+		Rows:        a.charViews(rows), Total: total, Pager: pg,
 	}}, nil
 }
 
@@ -435,6 +537,72 @@ func (a *app) clanList(ctx context.Context, _ *http.Request) (string, view, erro
 		return "", view{}, err
 	}
 	return "clans", view{Title: "血盟", Nav: "clans", Data: clans}, nil
+}
+
+type clanMemberView struct {
+	clanMemberRow
+	MapName string
+}
+
+type clanDetailPage struct {
+	Clan        clanRow
+	Sort        string
+	Dir         string
+	SortHeaders []sortHeader
+	Members     []clanMemberView
+	Total       int
+	OnlineCount int
+	Pager       pager
+}
+
+func (a *app) clanDetail(ctx context.Context, r *http.Request) (string, view, error) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil {
+		return "", view{}, errNotFound
+	}
+	clan, err := a.store.clan(ctx, int32(id))
+	if err != nil {
+		return "", view{}, err
+	}
+	query := r.URL.Query()
+	sortKey, sortDir, _ := normalizeClanMemberSort(
+		strings.ToLower(strings.TrimSpace(query.Get("sort"))),
+		strings.ToLower(strings.TrimSpace(query.Get("dir"))),
+	)
+	page, _ := strconv.Atoi(query.Get("page"))
+	total, online, err := a.store.clanMemberCounts(ctx, clan.ID)
+	if err != nil {
+		return "", view{}, err
+	}
+	basePath := fmt.Sprintf("/clans/%d", clan.ID)
+	pagerQuery := url.Values{}
+	if sortKey != "" {
+		pagerQuery.Set("sort", sortKey)
+		pagerQuery.Set("dir", sortDir)
+	}
+	pg := newPagerSized(basePath, pagerQuery, page, total, charPageSize)
+	offset := (pg.Page - 1) * charPageSize
+	rows, err := a.store.clanMembers(ctx, clan.ID, sortKey, sortDir, charPageSize, offset)
+	if err != nil {
+		return "", view{}, err
+	}
+	members := make([]clanMemberView, 0, len(rows))
+	for _, m := range rows {
+		members = append(members, clanMemberView{
+			clanMemberRow: m,
+			MapName:       lookup(a.data.maps, int32(m.MapID)),
+		})
+	}
+	return "clan", view{Title: clan.Name, Nav: "clans", Data: clanDetailPage{
+		Clan:        clan,
+		Sort:        sortKey,
+		Dir:         sortDir,
+		SortHeaders: buildSortHeaders(basePath, clanMemberSortCols, "", sortKey, sortDir),
+		Members:     members,
+		Total:       total,
+		OnlineCount: online,
+		Pager:       pg,
+	}}, nil
 }
 
 func (a *app) monsterImage(w http.ResponseWriter, r *http.Request) {

@@ -86,16 +86,74 @@ type charSummary struct {
 	Online    bool
 }
 
-// characters 依帳號 online 旗標把「可能在線」的角色排前面。
+const defaultCharOrder = "a.online DESC, c.level DESC, c.exp DESC, c.id"
+
+// charSortSpec 描述角色名冊欄位的可排序設定；SQL ORDER BY 僅接受白名單欄位與 ASC/DESC。
+type charSortSpec struct {
+	Key        string
+	Label      string
+	Right      bool
+	DefaultDir string // 首次點選此欄位時的排序方向
+	orderBy    func(dir string) string
+}
+
+var charSortCols = []charSortSpec{
+	{Key: "name", Label: "角色", DefaultDir: "asc", orderBy: func(d string) string { return "c.name " + d + ", c.id" }},
+	{Key: "account", Label: "帳號", DefaultDir: "asc", orderBy: func(d string) string { return "c.account_name " + d + ", c.id" }},
+	{Key: "class", Label: "職業", DefaultDir: "asc", orderBy: func(d string) string { return "c.class_type " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "level", Label: "等級", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.level " + d + ", c.exp " + d + ", c.id" }},
+	{Key: "exp", Label: "經驗值", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.exp " + d + ", c.id" }},
+	{Key: "map", Label: "所在地圖", DefaultDir: "asc", orderBy: func(d string) string { return "c.map_id " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "clan", Label: "血盟", DefaultDir: "asc", orderBy: func(d string) string { return "c.clan_name " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "online", Label: "狀態", DefaultDir: "desc", orderBy: func(d string) string { return "a.online " + d + ", c.level DESC, c.exp DESC, c.id" }},
+}
+
+func normalizeSort(cols []charSortSpec, sortKey, dir, fallbackOrder string) (key, normDir, orderBy string) {
+	for _, col := range cols {
+		if col.Key != sortKey {
+			continue
+		}
+		switch dir {
+		case "asc":
+			return col.Key, "asc", col.orderBy("ASC")
+		case "desc":
+			return col.Key, "desc", col.orderBy("DESC")
+		default:
+			if col.DefaultDir == "asc" {
+				return col.Key, "asc", col.orderBy("ASC")
+			}
+			return col.Key, "desc", col.orderBy("DESC")
+		}
+	}
+	return "", "", fallbackOrder
+}
+
+// normalizeCharSort 將查詢參數轉成合法的排序欄位、方向與 SQL ORDER BY 片段。
+func normalizeCharSort(sortKey, dir string) (key, normDir, orderBy string) {
+	return normalizeSort(charSortCols, sortKey, dir, defaultCharOrder)
+}
+
+func (s *store) characterCount(ctx context.Context, q string) (int, error) {
+	var total int
+	err := s.pool.QueryRow(ctx, `SELECT count(*)::int
+		FROM characters c
+		WHERE c.deleted_at IS NULL
+		  AND ($1 = '' OR strpos(lower(c.name), lower($1)) > 0 OR strpos(lower(c.account_name), lower($1)) > 0)`, q).
+		Scan(&total)
+	return total, err
+}
+
+// characters 依帳號 online 旗標把「可能在線」的角色排前面；指定 sortKey/sortDir 時改依對應欄位排序。
 // 資料庫沒有角色層級的上線旗標，只能標示帳號在線。
-func (s *store) characters(ctx context.Context, q string, limit int) ([]charSummary, error) {
+func (s *store) characters(ctx context.Context, q, sortKey, sortDir string, limit, offset int) ([]charSummary, error) {
+	_, _, orderBy := normalizeCharSort(sortKey, sortDir)
 	return queryAll[charSummary](ctx, s, `SELECT c.id, c.name, c.account_name, c.class_type, c.level, c.exp,
 			c.map_id, c.clan_name, a.online
 		FROM characters c JOIN accounts a ON a.name = c.account_name
 		WHERE c.deleted_at IS NULL
 		  AND ($1 = '' OR strpos(lower(c.name), lower($1)) > 0 OR strpos(lower(c.account_name), lower($1)) > 0)
-		ORDER BY a.online DESC, c.level DESC, c.exp DESC, c.id
-		LIMIT $2`, q, limit)
+		ORDER BY `+orderBy+`
+		LIMIT $2 OFFSET $3`, q, limit, offset)
 }
 
 type character struct {
@@ -235,4 +293,78 @@ func (s *store) clans(ctx context.Context) ([]clanRow, error) {
 	return queryAll[clanRow](ctx, s, `SELECT c.clan_id, c.clan_name, c.leader_name, c.has_castle, c.has_house,
 			(SELECT count(*) FROM clan_members m WHERE m.clan_id = c.clan_id)
 		FROM clans c ORDER BY 6 DESC, c.clan_name`)
+}
+
+func (s *store) clan(ctx context.Context, id int32) (clanRow, error) {
+	rows, err := s.pool.Query(ctx, `SELECT c.clan_id, c.clan_name, c.leader_name, c.has_castle, c.has_house,
+			(SELECT count(*) FROM clan_members m WHERE m.clan_id = c.clan_id)
+		FROM clans c WHERE c.clan_id = $1`, id)
+	if err != nil {
+		return clanRow{}, err
+	}
+	return pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[clanRow])
+}
+
+type clanMemberRow struct {
+	ID        int32
+	Name      string
+	Account   string
+	ClassType int16
+	Level     int16
+	Exp       int64
+	MapID     int16
+	Rank      int16
+	Online    bool
+}
+
+const clanRankPriorityExpr = `CASE m.rank
+	WHEN 10 THEN 0
+	WHEN 4  THEN 0
+	WHEN 3  THEN 1
+	WHEN 9  THEN 2
+	WHEN 6  THEN 2
+	WHEN 7  THEN 3
+	WHEN 2  THEN 3
+	WHEN 8  THEN 4
+	WHEN 5  THEN 4
+	ELSE 5
+END`
+
+const defaultClanMemberOrder = clanRankPriorityExpr + ", a.online DESC, c.level DESC, c.exp DESC, c.id"
+
+var clanMemberSortCols = []charSortSpec{
+	{Key: "name", Label: "角色", DefaultDir: "asc", orderBy: func(d string) string { return "c.name " + d + ", c.id" }},
+	{Key: "rank", Label: "階級", DefaultDir: "asc", orderBy: func(d string) string { return clanRankPriorityExpr + " " + d + ", a.online DESC, c.level DESC, c.exp DESC, c.id" }},
+	{Key: "account", Label: "帳號", DefaultDir: "asc", orderBy: func(d string) string { return "c.account_name " + d + ", c.id" }},
+	{Key: "class", Label: "職業", DefaultDir: "asc", orderBy: func(d string) string { return "c.class_type " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "level", Label: "等級", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.level " + d + ", c.exp " + d + ", c.id" }},
+	{Key: "exp", Label: "經驗值", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.exp " + d + ", c.id" }},
+	{Key: "map", Label: "所在地圖", DefaultDir: "asc", orderBy: func(d string) string { return "c.map_id " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "online", Label: "狀態", DefaultDir: "desc", orderBy: func(d string) string { return "a.online " + d + ", c.level DESC, c.exp DESC, c.id" }},
+}
+
+func normalizeClanMemberSort(sortKey, dir string) (key, normDir, orderBy string) {
+	return normalizeSort(clanMemberSortCols, sortKey, dir, defaultClanMemberOrder)
+}
+
+func (s *store) clanMemberCounts(ctx context.Context, clanID int32) (total, online int, err error) {
+	err = s.pool.QueryRow(ctx, `SELECT count(*)::int, count(*) FILTER (WHERE a.online)::int
+		FROM clan_members m
+		JOIN characters c ON c.id = m.char_id
+		JOIN accounts a ON a.name = c.account_name
+		WHERE m.clan_id = $1 AND c.deleted_at IS NULL`, clanID).
+		Scan(&total, &online)
+	return total, online, err
+}
+
+func (s *store) clanMembers(ctx context.Context, clanID int32, sortKey, sortDir string, limit, offset int) ([]clanMemberRow, error) {
+	_, _, orderBy := normalizeClanMemberSort(sortKey, sortDir)
+	return queryAll[clanMemberRow](ctx, s, `SELECT c.id, c.name, c.account_name, c.class_type, c.level, c.exp,
+			c.map_id, m.rank, a.online
+		FROM clan_members m
+		JOIN characters c ON c.id = m.char_id
+		JOIN accounts a ON a.name = c.account_name
+		WHERE m.clan_id = $1 AND c.deleted_at IS NULL
+		ORDER BY `+orderBy+`
+		LIMIT $2 OFFSET $3`, clanID, limit, offset)
 }

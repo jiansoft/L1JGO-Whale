@@ -3,9 +3,71 @@ package webui
 import (
 	"io"
 	"log/slog"
+	"net/url"
 	"strings"
 	"testing"
 )
+
+func TestCharSortNormalizationAndHeaders(t *testing.T) {
+	if k, d, order := normalizeCharSort("", ""); k != "" || d != "" || order != defaultCharOrder {
+		t.Fatalf("empty sort = (%q, %q, %q)", k, d, order)
+	}
+	if k, d, order := normalizeCharSort("level; DROP TABLE characters", "asc"); k != "" || d != "" || order != defaultCharOrder {
+		t.Fatalf("invalid sort = (%q, %q, %q)", k, d, order)
+	}
+	if k, d, order := normalizeCharSort("level", "bad"); k != "level" || d != "desc" || !strings.Contains(order, "c.level DESC") {
+		t.Fatalf("level default dir = (%q, %q, %q)", k, d, order)
+	}
+	if k, d, order := normalizeCharSort("name", ""); k != "name" || d != "asc" || !strings.Contains(order, "c.name ASC") {
+		t.Fatalf("name default dir = (%q, %q, %q)", k, d, order)
+	}
+	if k, d, order := normalizeCharSort("exp", "asc"); k != "exp" || d != "asc" || !strings.Contains(order, "c.exp ASC") {
+		t.Fatalf("exp asc = (%q, %q, %q)", k, d, order)
+	}
+	headers := buildCharSortHeaders("勇者", "level", "desc")
+	if len(headers) != 8 {
+		t.Fatalf("got %d headers, want 8", len(headers))
+	}
+	var foundLevel, foundName bool
+	for _, h := range headers {
+		if !strings.Contains(h.Href, "q=%E5%8B%87%E8%80%85") {
+			t.Fatalf("header %q dropped q param: %s", h.Label, h.Href)
+		}
+		if h.Label == "等級" {
+			foundLevel = true
+			if !h.Active || h.Dir != "desc" || !strings.Contains(h.Href, "dir=asc") {
+				t.Fatalf("level header=%+v", h)
+			}
+		}
+		if h.Label == "角色" {
+			foundName = true
+			if h.Active || h.Dir != "" || !strings.Contains(h.Href, "dir=asc") {
+				t.Fatalf("name header=%+v", h)
+			}
+		}
+	}
+	if !foundLevel || !foundName {
+		t.Fatalf("missing expected headers: level=%v name=%v", foundLevel, foundName)
+	}
+}
+
+func TestCharPagerSized(t *testing.T) {
+	q := url.Values{"q": {"勇者"}, "sort": {"exp"}, "dir": {"asc"}}
+	pg := newPagerSized("/characters", q, 2, 65, charPageSize)
+	if pg.Page != 2 || pg.Pages != 3 {
+		t.Fatalf("pager = %+v, want page=2 pages=3", pg)
+	}
+	if !strings.Contains(pg.Prev, "dir=asc") || !strings.Contains(pg.Prev, "sort=exp") || strings.Contains(pg.Prev, "page=") {
+		t.Fatalf("unexpected Prev: %s", pg.Prev)
+	}
+	if !strings.Contains(pg.Next, "page=3") || !strings.Contains(pg.Next, "q=%E5%8B%87%E8%80%85") {
+		t.Fatalf("unexpected Next: %s", pg.Next)
+	}
+	clamped := newPagerSized("/characters", nil, 99, 31, charPageSize)
+	if clamped.Page != 2 || clamped.Pages != 2 || clamped.Next != "" || clamped.Prev != "/characters" {
+		t.Fatalf("clamped pager = %+v", clamped)
+	}
+}
 
 func TestLoopbackDetection(t *testing.T) {
 	for addr, want := range map[string]bool{
@@ -57,7 +119,10 @@ func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := a.pages["characters"].Execute(io.Discard, view{Nav: "characters", Data: charactersPage{
-		Q: "亞丁", Rows: sampleChars, Truncated: true, Limit: 200,
+		Q: "亞丁", Sort: "level", Dir: "asc",
+		SortHeaders: buildCharSortHeaders("亞丁", "level", "asc"),
+		Rows:        sampleChars, Total: 65,
+		Pager: newPagerSized("/characters", url.Values{"q": {"亞丁"}, "sort": {"level"}, "dir": {"asc"}}, 2, 65, charPageSize),
 	}}); err != nil {
 		t.Fatal(err)
 	}
@@ -65,6 +130,30 @@ func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
 		{ID: 1, Name: "王族血盟", Leader: "君主", Castle: 4, House: 262145, Members: 28},
 	}}); err != nil {
 		t.Fatal(err)
+	}
+	if err := a.pages["clan"].Execute(io.Discard, view{Nav: "clans", Data: clanDetailPage{
+		Clan:        clanRow{ID: 1, Name: "王族血盟", Leader: "君主", Castle: 4, House: 262145, Members: 65},
+		Sort:        "rank",
+		Dir:         "asc",
+		SortHeaders: buildSortHeaders("/clans/1", clanMemberSortCols, "", "rank", "asc"),
+		Members: []clanMemberView{
+			{clanMemberRow: clanMemberRow{ID: 1, Name: "君主", Account: "acc1", ClassType: 0, Level: 60, Exp: 99999, Rank: 10, Online: true}, MapName: "亞丁大陸"},
+			{clanMemberRow: clanMemberRow{ID: 2, Name: "騎士團員", Account: "acc2", ClassType: 1, Level: 55, Exp: 55555, Rank: 7, Online: false}, MapName: "說話之島"},
+		},
+		Total:       65,
+		OnlineCount: 1,
+		Pager:       newPagerSized("/clans/1", url.Values{"sort": {"rank"}, "dir": {"asc"}}, 2, 65, charPageSize),
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if clanRankName(10) != "君主" || clanRankClass(10) != "gold" || clanRankClass(9) != "sky" || clanRankClass(7) != "" {
+		t.Fatalf("unexpected clanRank helpers")
+	}
+	if k, d, order := normalizeClanMemberSort("rank", "desc"); k != "rank" || d != "desc" || !strings.Contains(order, "DESC") {
+		t.Fatalf("clan member rank desc = (%q, %q, %q)", k, d, order)
+	}
+	if k, d, order := normalizeClanMemberSort("bad", "asc"); k != "" || d != "" || order != defaultClanMemberOrder {
+		t.Fatalf("clan member invalid sort = (%q, %q, %q)", k, d, order)
 	}
 }
 
