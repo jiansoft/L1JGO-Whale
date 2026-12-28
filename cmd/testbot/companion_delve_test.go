@@ -700,3 +700,71 @@ func TestTeamKeepsItsCampWhileOut(t *testing.T) {
 		t.Error("在村裡就該換基地")
 	}
 }
+
+// 滿了卻沒有人能走在前面或補血的隊伍永遠出發不了：重複的人讓出位子，換缺的人進來。
+func TestFullTeamsMakeRoomForMissingRoles(t *testing.T) {
+	for name, tt := range map[string]struct {
+		captain int
+		crew    []int
+		leaves  bool // 該有一個人讓位
+		wants   int  // 讓位之後收這種人
+		refuses int  // 不收這種人
+	}{
+		"沒人走前面":   {classIllusionist, []int{classElf, classIllusionist, classIllusionist, classIllusionist}, true, classDarkElf, classIllusionist},
+		"沒人補血":    {classKnight, []int{classKnight, classDarkElf, classIllusionist, classIllusionist}, true, classWizard, classKnight},
+		"黑暗妖精走前面": {classIllusionist, []int{classElf, classDarkElf, classIllusionist, classIllusionist}, false, 0, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			team, now := delvers(t, tt.crew...)
+			team[0].class = tt.captain
+			reports(team, now)
+			c, captain := team[0].crew, team[0].charName
+			var gone []string
+			c.mu.Lock()
+			for _, b := range team[1:] {
+				if c.surplus(b.charName, captain) {
+					gone = append(gone, b.charName)
+				}
+			}
+			c.mu.Unlock()
+			if !tt.leaves {
+				if len(gone) > 0 {
+					t.Errorf("人都齊了，%v 不該離開", gone)
+				}
+				return
+			}
+			if len(gone) != 1 {
+				t.Fatalf("該有一個人讓位，卻是 %v", gone)
+			}
+			c.release(gone[0])
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			if !c.seated(captain, post{class: tt.wants}) || c.seated(captain, post{class: tt.refuses}) {
+				t.Error("空出來的位子要留給缺的人")
+			}
+		})
+	}
+}
+
+// 付不起傳送費的人會讓整隊走不了：不收，已經在隊裡的去別的地方練功存錢。
+func TestPennilessLeaveTheDelve(t *testing.T) {
+	team, now := delvers(t, classElf, classElf, classKnight)
+	c, captain, poor := team[0].crew, team[0], team[2]
+	poor.lose(903)
+	poor.give(t, 903, adenaID, int32(camps[poor.camp].toll())-1, "")
+	for _, b := range team {
+		b.takeStock()
+	}
+	reports(team, now)
+	if got := c.settle(poor.charName, now); camps[got].deep() {
+		t.Errorf("付不起的人還要去第 %d 個基地", got)
+	}
+	if got := c.settle(captain.charName, now); got != captain.camp {
+		t.Errorf("付得起的隊長改去第 %d 個基地", got)
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, follows := c.squads[poor.charName]; follows || c.seated(captain.charName, c.posts[poor.charName]) {
+		t.Error("付不起的人不該留在隊裡")
+	}
+}

@@ -143,7 +143,7 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		return "", true
 	}
 	old, had := c.squads[name]
-	if had && c.missed(name, old.captain, now) {
+	if had && (c.missed(name, old.captain, now) || c.surplus(name, old.captain)) {
 		c.part(name)
 		old, had = member{}, false
 	}

@@ -59,10 +59,10 @@ var camps = []camp{
 	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 120},
 	{place: rally, from: 14, to: 19, room: 100, field: place{4, point{33400, 33264}}, title: "海音西邊的野外", least: 5}, // 10～22 級的怪物，大多會主動打人；離銀騎士村三百多步。14～16 級在這裡每分鐘約 270 經驗，擠在村外只有 20
 	// 以下是照怪物資料盤點出來、以前從來沒人去的地監。每處只放幾隊人，到處都有人，也不會搶光。
-	{place: rally, from: 11, to: 15, room: 24, field: place{25, point{32809, 32810}}, least: 4},                         // 騎士洞穴一樓：6～13 級，從銀騎士村走一百三十步
-	{place: rally, from: 15, to: 21, room: 20, field: place{26, point{32803, 32815}}, least: 4, fare: 750},              // 騎士洞穴二樓：6～24 級，九成會主動打人；地面的入口在山壁裡走不進去，要付錢請傳送師送
-	{place: rally, from: 20, to: 27, room: 20, field: place{27, point{32807, 32813}}, least: 4, fare: 793},              // 騎士洞穴三樓：16～30 級
-	{place: rally, from: 24, to: 32, room: 20, field: place{28, point{32799, 32798}}, least: 4, fare: 1200},             // 騎士洞穴四樓：平均 23 級、每隻近六百經驗
+	{place: rally, from: 11, to: 15, room: 36, field: place{25, point{32809, 32810}}, least: 4},                         // 騎士洞穴一樓：6～13 級，從銀騎士村走一百三十步
+	{place: rally, from: 15, to: 21, room: 30, field: place{26, point{32803, 32815}}, least: 4, fare: 750},              // 騎士洞穴二樓：6～24 級，九成會主動打人；地面的入口在山壁裡走不進去，要付錢請傳送師送
+	{place: rally, from: 20, to: 27, room: 30, field: place{27, point{32807, 32813}}, least: 4, fare: 793},              // 騎士洞穴三樓：16～30 級
+	{place: rally, from: 24, to: 32, room: 30, field: place{28, point{32799, 32798}}, least: 4, fare: 1200},             // 騎士洞穴四樓：平均 23 級、每隻近六百經驗
 	{place: rally, from: 15, to: 20, room: 20, field: place{44, point{32798, 32754}}, least: 4},                         // 巨蟻洞穴：12～20 級的螞蟻，全部會主動打人
 	{place: rally, from: 16, to: 21, room: 20, field: place{46, point{32787, 32795}}, least: 4},                         // 巨蟻洞穴
 	{place: rally, from: 17, to: 22, room: 16, field: place{47, point{32796, 32745}}, least: 4},                         // 巨蟻洞穴
@@ -309,7 +309,7 @@ func (c *crew) settle(name string, now time.Time) int {
 	}
 	if here := campNear(me); known && me.broke && !c.mentored(name) && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
 		home, had := c.lodgings[name]
-		if had && camps[home.camp].place == camps[here].place { // 就在這個村莊集合，不用搬
+		if had && camps[home.camp].place == camps[here].place && !camps[home.camp].penniless(me) { // 就在這個村莊集合，不用搬
 			here = home.camp
 		}
 		if had && home.camp != here {
@@ -318,7 +318,7 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodge(name, lodging{here, now.Add(-campStay)}) // 走得了的時候馬上重新安排
 		return here
 	}
-	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
+	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me) || camps[home.camp].penniless(me)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
 		c.moveOut(name)
 		c.part(name)
 		for who := range c.bands[name] {

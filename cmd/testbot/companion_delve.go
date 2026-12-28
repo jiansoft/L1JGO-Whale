@@ -62,6 +62,9 @@ func (b *companion) lair() place {
 // mends 判斷這個職業能不能替隊友補血。
 func mends(class int) bool { return class == classElf || class == classWizard }
 
+// fronts 判斷這個職業能不能在地下走在前面：能當隊長的，或拿雙刀、鋼爪近戰的黑暗妖精。
+func fronts(class int) bool { return leads(class) || class == classDarkElf }
+
 // sortie 決定隊長現在要不要帶隊出征：在村裡湊齊了就出發，回到村裡或換了基地就重新來過。
 func (b *companion) sortie(band map[string]post, now time.Time) {
 	home := camps[b.camp]
@@ -124,14 +127,14 @@ func (b *companion) stocked(band map[string]post) bool {
 // balanced 判斷人數、職業與等級夠不夠去地下：要有人走在前面，也要有人補血。
 func (b *companion) balanced(band map[string]post) bool {
 	home := camps[b.camp]
-	people, front, mender := 1, leads(b.class), mends(b.class)
+	people, front, mender := 1, fronts(b.class), mends(b.class)
 	if !home.deep() || !home.keeps(b.level) {
 		return false
 	}
 	for _, p := range band {
 		if home.keeps(p.level) {
 			people++
-			front = front || leads(p.class)
+			front = front || fronts(p.class)
 			mender = mender || mends(p.class)
 		}
 	}
@@ -247,7 +250,7 @@ func (c *crew) pit(name string, me post, now time.Time) int {
 	best := -1
 	for _, i := range pitOrder {
 		k := camps[i]
-		if k.from < lowest || !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) || lodged[i] >= k.room || k.fare > 0 && me.stock[adenaID] < k.fare*tollPart {
+		if k.from < lowest || !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) || lodged[i] >= k.room || k.penniless(me) || k.fare > 0 && me.stock[adenaID] < k.fare*tollPart {
 			continue
 		}
 		if best < 0 || full(i) < full(best) {
@@ -276,21 +279,51 @@ func (c *crew) release(who string) {
 	c.part(who)
 }
 
-// seated 判斷 me 能不能加入 captain 要帶去地下的隊伍：已經出發的不等人，最後一個位子留給會補血的人。呼叫端要持有 mu。
-func (c *crew) seated(captain string, me post) bool {
-	lead := c.posts[captain]
-	if lead.delving || !camps[lead.camp].suits(me) {
-		return false
-	}
-	if !camps[lead.camp].deep() || mends(me.class) || mends(lead.class) || len(c.bands[captain]) < squadMost-1 {
-		return true
-	}
+// lacking 是 captain 這一隊加上 extra 之後，還缺幾種人才能去地下：走在前面的與會補血的。呼叫端要持有 mu。
+func (c *crew) lacking(captain, without string, extra ...int) (n int) {
+	classes := append(extra, c.posts[captain].class)
 	for who := range c.bands[captain] {
-		if mends(c.posts[who].class) {
-			return true
+		if who != without {
+			classes = append(classes, c.posts[who].class)
 		}
 	}
-	return false
+	if !slices.ContainsFunc(classes, fronts) {
+		n++
+	}
+	if !slices.ContainsFunc(classes, mends) {
+		n++
+	}
+	return n
+}
+
+// surplus 判斷要去地下的隊伍滿了卻還缺人，該由 name 讓出位子。呼叫端要持有 mu。
+func (c *crew) surplus(name, captain string) bool {
+	lead := c.posts[captain]
+	short := c.lacking(captain, "")
+	if lead.mentor || lead.delving || !camps[lead.camp].deep() || short == 0 || short <= squadMost-len(c.bands[captain]) {
+		return false
+	}
+	leaver := ""
+	for who := range c.bands[captain] {
+		if c.lacking(captain, who) == short { // 他走了不會更缺
+			leaver = max(leaver, who)
+		}
+	}
+	return leaver == name
+}
+
+// penniless 判斷 p 付不付得起去那裡的傳送費；整隊會因為一個人沒錢而走不了。還沒點過東西的先當作付得起。
+func (c camp) penniless(p post) bool {
+	return c.deep() && p.stock != nil && p.stock[adenaID] < c.toll()
+}
+
+// seated 判斷 me 能不能加入 captain 要帶去地下的隊伍：已經出發的不等人，付不起傳送費的不收，最後的位子留給還缺的人。呼叫端要持有 mu。
+func (c *crew) seated(captain string, me post) bool {
+	lead := c.posts[captain]
+	if lead.delving || !camps[lead.camp].suits(me) || camps[lead.camp].penniless(me) {
+		return false
+	}
+	return !camps[lead.camp].deep() || c.lacking(captain, "", me.class) <= max(squadMost-1-len(c.bands[captain]), 0)
 }
 
 // delveNote 是近況裡的說明；不是在出征時是空的。
