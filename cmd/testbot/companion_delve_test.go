@@ -76,7 +76,12 @@ func TestCaptainHandsOverTheDelve(t *testing.T) {
 		"水多的優先":    {classes: []int{classElf, classKnight, classKnight}, spoil: func(team []*companion) { team[3].give(t, 905, healPotionID, 9, "") }, heir: "員3"},
 		"沒有人能走在前面": {classes: []int{classElf, classWizard, classIllusionist}},
 		"剩不到三個人":   {classes: []int{classElf, classDragonKnight}},
-		"有人不在這一層":  {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[1].mapID = rally.mapID }},
+		"沒有人有水": {classes: []int{classElf, classDarkElf, classDragonKnight, classWizard}, spoil: func(team []*companion) {
+			for _, b := range team {
+				b.lose(901)
+			}
+		}},
+		"有人不在這一層": {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[1].mapID = rally.mapID }},
 	} {
 		for _, way := range []string{"用卷軸離開", "倒下"} {
 			t.Run(name+"/"+way, func(t *testing.T) {
@@ -370,6 +375,29 @@ func TestDelveEndsWhenVillageIsOutOfReach(t *testing.T) {
 	}
 }
 
+// 在地下人太少、沒有卷軸又找不到路回村：隔一陣子再試，不要每次想事情都重算整條路、又說一次要回村。
+func TestStrandedCaptainTriesAgainLater(t *testing.T) {
+	team, now := delvers(t, classElf)
+	descend(team, now)
+	for _, b := range team {
+		b.lose(902)
+	}
+	now = now.Add(2 * convoyWait)
+	captain, tried := team[0], 0
+	captain.passed = place{captain.mapID, captain.at}
+	captain.noWay = map[place]time.Time{captain.base(): now.Add(time.Hour)}
+	for end := now.Add(3 * delveAgain); now.Before(end); now = now.Add(time.Second) {
+		reports(team, now)
+		last := captain.nextRally
+		if captain.regroup(now); captain.nextRally != last {
+			tried++
+		}
+	}
+	if tried != 3 || !captain.delving {
+		t.Errorf("三分鐘裡試了 %d 次，還在出征：%v", tried, captain.delving)
+	}
+}
+
 // 等級夠的人離開等級低的隊伍，去地下的基地集合：先去經驗最多的，再來是最空的；滿了的不去，練強了回到村裡才換。
 func TestStrongerOnesGatherForDelving(t *testing.T) {
 	now := time.Now()
@@ -400,10 +428,14 @@ func TestStrongerOnesGatherForDelving(t *testing.T) {
 		arrive(fmt.Sprintf("高手%d", i), 32, best, now)
 	}
 	c.lastCount = nil // 上面直接改了住處，重新統計
-	first := arrive("甲", 32, 0, long)
-	second := arrive("乙", 32, 0, long)
-	if !camps[first].deep() || depth(first) == 309 || first == second {
-		t.Errorf("三樓滿了，要分散到別的地方，卻是第 %d、%d 個基地", first, second)
+	spread := map[int]int{}
+	for i := range 2 * (squadMost + 1) { // 分散到別的地方，但要先湊滿一隊再開下一個
+		spread[arrive(fmt.Sprintf("晚到%d", i), 32, 0, long)]++
+	}
+	for i, n := range spread {
+		if !camps[i].deep() || depth(i) == 309 || n != squadMost+1 {
+			t.Errorf("三樓滿了，要一隊一隊分散到別的地方，卻是 %v", spread)
+		}
 	}
 
 	// 在地下升級了，回到村裡才換到更難的地方；差不多難的不換
@@ -483,14 +515,21 @@ func TestDelversRunNoErrandsUntilTheyReturn(t *testing.T) {
 // 龍之谷和村莊在同一張地圖：在威頓湊齊了才走過去，到了只在谷裡打，落單的人用卷軸回村。
 func TestDragonValleyExpedition(t *testing.T) {
 	valley := slices.IndexFunc(camps, func(k camp) bool { return k.title == "龍之谷" })
-	if valley < 0 || !camps[valley].takes(24) || camps[valley].takes(23) {
-		t.Fatal("龍之谷收 24 級以上的")
+	if valley < 0 || !camps[valley].takes(28) || camps[valley].takes(27) {
+		t.Fatal("龍之谷收 28 級以上的")
 	}
 	home := camps[valley]
 	if !home.covers(4, home.field.at) || home.covers(4, home.at) || home.covers(307, home.field.at) || camps[0].covers(4, camps[0].at) {
 		t.Error("只有谷裡才算出征的地方，村莊與別的地圖都不算")
 	}
+	grow := func(team []*companion, now time.Time) {
+		for _, b := range team {
+			b.level = 28
+		}
+		reports(team, now)
+	}
 	few, now := delvers(t, classElf, classDragonKnight, classDarkElf)
+	grow(few, now)
 	if few[0].camp = valley; few[0].balanced(few[0].band()) {
 		t.Error("四個人太少，打不過一群骷髏")
 	}
@@ -498,6 +537,7 @@ func TestDragonValleyExpedition(t *testing.T) {
 		t.Error("有高手帶，四個人就能去")
 	}
 	team, now := delvers(t, classElf, classDragonKnight, classDarkElf, classKnight, classWizard, classKnight)
+	grow(team, now)
 	captain := team[0]
 	for i, b := range team {
 		b.maxHP, b.hp = 480, 480
@@ -586,14 +626,14 @@ func TestGludinDungeon(t *testing.T) {
 		}
 		return camps[c.settle(name, now)].field.mapID
 	}
-	for _, level := range []byte{11, 13, 15, 17, 19, 21, 24, 28} {
+	for _, level := range []byte{14, 17, 19, 21, 24, 28} {
 		field := settle(fmt.Sprint(level, "級"), level)
 		if i := slices.IndexFunc(camps, func(k camp) bool { return k.field.mapID == field && k.takes(level) }); field == 0 || i < 0 {
 			t.Errorf("%d 級去了圖 %d，不適合他", level, field)
 		}
 	}
-	if got := settle("11級", 17); got == 7 {
-		t.Error("17 級還留在一樓，太強了")
+	if got := settle("14級", 21); got == 7 {
+		t.Error("21 級還留在一樓，太強了")
 	}
 
 	team, now := delvers(t, classElf, classDragonKnight, classDarkElf, classKnight, classWizard)
@@ -660,7 +700,7 @@ func TestLongDelveNeedsMoreWater(t *testing.T) {
 			team, now := delvers(t, classElf, classDragonKnight, classDarkElf, classKnight)
 			captain := team[0]
 			for i, b := range team {
-				b.camp, b.at = pit, point{camps[pit].at.x + int32(i), camps[pit].at.y}
+				b.level, b.camp, b.at = camps[pit].from, pit, point{camps[pit].at.x + int32(i), camps[pit].at.y}
 				b.crew.lodgings[b.charName] = lodging{pit, now}
 				b.lose(901)
 				b.give(t, 901, healPotionID, water, fmt.Sprintf(" (%d)", water))

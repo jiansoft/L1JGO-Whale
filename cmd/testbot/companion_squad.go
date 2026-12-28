@@ -245,6 +245,7 @@ func (c *crew) yield(name string, now time.Time) string {
 		c.follow(who, heir, now)
 	}
 	c.follow(name, heir, now)
+	c.relay(name, heir)
 	return heir
 }
 
@@ -799,7 +800,7 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 		gathered = coming == len(band)
 	}
 
-	if b.rallyBy.IsZero() && (!gathered || restock || pooling || muster) && (thin || now.After(b.nextRally)) {
+	if b.rallyBy.IsZero() && now.After(b.noReturn) && (!gathered || restock || pooling || muster) && (thin || now.After(b.nextRally)) {
 		b.rallyBy, b.nextRally, b.ralliedAt = now.Add(rallyFor), now.Add(rallyEvery), time.Time{}
 		switch {
 		case muster && b.stocked(band): // 隨時可以出發，不要集合到一半又散去打怪
@@ -841,9 +842,10 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 					return pkt, wait, true
 				}
 			}
-			b.rallyBy = time.Time{} // 走不過去，就在這裡繼續
+			b.rallyBy, b.noReturn = time.Time{}, now.Add(delveAgain) // 走不過去，就在這裡繼續，過一會兒再找路
 			if b.mapID == b.base().mapID && !camps[b.camp].covers(b.mapID, b.at) {
 				b.delving = false // 已經離開地下了，不算出征，不然每次都覺得人太少，一直想回去
+				b.logTrek(true, now)
 			}
 		}
 	} else {

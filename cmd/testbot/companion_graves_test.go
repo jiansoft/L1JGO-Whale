@@ -38,6 +38,111 @@ func TestDeadlyPitsAreShunned(t *testing.T) {
 	}
 }
 
+// 連續好幾隊都走不到的地方先不去；過很久再試，還是走不到的話一隊就夠了。
+func TestUnreachablePitsAreSkipped(t *testing.T) {
+	const pit = 41
+	now := time.Now()
+	var g graves
+	for i := range strayMost {
+		if told := g.lose(pit, now); told != (i == strayMost-1) || g.shuns(pit, now) != told {
+			t.Fatalf("%d 隊走不到：先不去=%v，說了=%v", i+1, g.shuns(pit, now), told)
+		}
+	}
+	if g.lose(pit, now) || g.shuns(pit+1, now) {
+		t.Error("已經不去了還重複說，或連別的地方也不去")
+	}
+	if later := now.Add(strayBan); g.shuns(pit, later) || !g.lose(pit, later) || !g.shuns(pit, later) {
+		t.Error("過一陣子要再試；一隊走不到，就知道還是不行")
+	}
+}
+
+// 隊伍走到了沒有，不管中間換了誰當隊長都要算對；一個人先回村的不算。
+func TestTeamsTellWhetherTheyArrived(t *testing.T) {
+	const before = 2 // 之前已經有兩隊走不到
+	inside := func(now time.Time, b *companion) {
+		b.mapID, b.at = camps[b.camp].field.mapID, camps[b.camp].field.at
+		b.sortie(b.band(), now)
+	}
+	home := func(now time.Time, b *companion) {
+		b.mapID, b.at, b.rallyBy = rally.mapID, rally.at, now.Add(time.Minute)
+		b.sortie(b.band(), now)
+	}
+	for name, tt := range map[string]struct {
+		walk func(team []*companion, now time.Time)
+		want int
+	}{
+		"走到了":        {func(team []*companion, now time.Time) { inside(now, team[0]) }, 0},
+		"路上就散了":      {func(team []*companion, now time.Time) { home(now, team[0]) }, before + 1},
+		"走到以後才回村":    {func(team []*companion, now time.Time) { inside(now, team[0]); home(now, team[0]) }, 0},
+		"還在路上":       {func(team []*companion, now time.Time) { team[0].sortie(team[0].band(), now) }, before},
+		"隊員自己先回村":    {func(team []*companion, now time.Time) { team[0].crew.release(team[1].charName); home(now, team[1]) }, before},
+		"隊長先走，沒走到":   {func(team []*companion, now time.Time) { team[0].vanish(); home(now, team[0]); home(now, team[2]) }, before + 1},
+		"隊長先走，還是走到了": {func(team []*companion, now time.Time) { team[0].vanish(); home(now, team[0]); inside(now, team[2]) }, 0},
+		"讓別人走前面": {func(team []*companion, now time.Time) {
+			team[0].lose(901)
+			reports(team, now)
+			team[0].march(now)
+			inside(now, team[2])
+		}, 0},
+		"第二趟也走到了": {func(team []*companion, now time.Time) {
+			captain := team[0]
+			inside(now, captain)
+			home(now, captain)
+			for _, b := range team {
+				b.mapID, b.at, b.rallyBy = rally.mapID, rally.at, time.Time{}
+			}
+			reports(team, now)
+			captain.sortie(captain.band(), now)
+			inside(now, captain)
+			home(now, captain)
+		}, 0},
+		"走不回村裡": {func(team []*companion, now time.Time) {
+			captain, late := team[0], now.Add(2*convoyWait)
+			for _, b := range team {
+				b.lose(902)
+			}
+			captain.crew.release(team[2].charName)
+			captain.crew.release(team[3].charName)
+			captain.passed, captain.noWay = place{captain.mapID, captain.at}, map[place]time.Time{captain.base(): late.Add(time.Hour)}
+			reports(team, late)
+			captain.regroup(late)
+		}, before + 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
+			c, pit := team[0].crew, team[0].camp
+			c.graves.lost = map[int]int{pit: before}
+			if team[0].sortie(team[0].band(), now); !team[0].delving {
+				t.Fatal("應該出發了")
+			}
+			for _, b := range team {
+				b.at.x, b.delving = b.at.x-200, true
+			}
+			reports(team, now)
+			tt.walk(team, now)
+			if got := c.graves.lost[pit]; got != tt.want {
+				t.Errorf("連續 %d 隊走不到，應該是 %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// 連續走不到的地方，下一隊就不去了。
+func TestTeamsStopTryingUnreachablePits(t *testing.T) {
+	team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
+	captain := team[0]
+	for i := range strayMost {
+		if captain.crew.graves.shuns(captain.camp, now) {
+			t.Fatalf("才 %d 隊走不到就不去了", i)
+		}
+		captain.crew.embark(captain.charName, captain.camp)
+		captain.crew.scatter(captain.charName, now)
+	}
+	if got := captain.crew.settle(captain.charName, now); got == captain.camp {
+		t.Error("連續走不到，還要再去")
+	}
+}
+
 // 太危險的地監不再排人；已經住在那裡的回到村裡就換地方，出征到一半的先不動。
 func TestTeamsMoveOutOfDeadlyPits(t *testing.T) {
 	team, now := delvers(t, classElf, classElf, classKnight)

@@ -247,6 +247,7 @@ type crew struct {
 	weaned   map[string]bool            // 新手區太擠，提早離開的人
 	sorties  map[string]time.Time       // 最近一次在地下練功是什麼時候，見 companion_delve.go
 	idled    map[string]time.Time       // 湊不齊隊伍的人，什麼時候以後才再排他去地下
+	treks    map[string]int             // 出發了還沒走到的隊長 → 要去的基地
 	lands    lands                      // 哪些地方走得到
 	trails   trails                     // 哪些路段真的走得到，見 companion_trail.go
 	exodus   exodus                     // 等著一起離開大洞穴的人，見 companion_cavebound.go

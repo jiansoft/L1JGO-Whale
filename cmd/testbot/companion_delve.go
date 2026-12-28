@@ -64,7 +64,7 @@ func fronts(class int) bool { return leads(class) || class == classDarkElf }
 
 // sortie 決定隊長現在要不要帶隊出征：在村裡湊齊了就出發，回到村裡或換了基地就重新來過。
 func (b *companion) sortie(band map[string]post, now time.Time) {
-	home := camps[b.camp]
+	home, was := camps[b.camp], b.delving
 	if !b.passed.within(b.mapID, b.at, squadStray/2) { // 一踏進去就要等，不能先看到旁邊沒有人就掉頭
 		b.crossedAt = now
 	}
@@ -86,8 +86,9 @@ func (b *companion) sortie(band map[string]post, now time.Time) {
 			}
 		}
 		b.delving, b.trip, b.crossedAt = true, journey{}, now
-		fmt.Printf("⛏ %s「%s」帶 %d 人去%s\n", now.Format(time.TimeOnly), b.charName, len(band), cmp.Or(home.title, b.crew.book.mapNames[home.field.mapID]))
+		fmt.Printf("⛏ %s「%s」帶 %d 人去%s\n", now.Format(time.TimeOnly), b.charName, len(band), b.crew.pitName(b.camp))
 	}
+	b.logTrek(was, now)
 }
 
 // packed 是準備好可以出發的隊員：在旁邊、等級夠、有回村的卷軸、付得起傳送費、不是殘血。
@@ -168,7 +169,7 @@ func (b *companion) keepPace(captain post) { b.delving = captain.delving && capt
 
 // bequeath 讓出征中要一個人離開的隊長（用卷軸脫身，或倒下了）把隊伍交給還在裡面的人，剩下的人繼續練功。
 // 以前隊長先回到村裡，發現旁邊沒有人就叫大家都回去；裡面的四個人其實都好好的，白走了十幾分鐘的路。
-// 剩不到幾個人，或沒有人能走在前面時不交，大家照舊跟著回村裡。呼叫端要持有 mu。
+// 剩不到幾個人，或沒有人有水又能走在前面時不交，大家照舊跟著回村裡。呼叫端要持有 mu。
 func (c *crew) bequeath(name string, now time.Time) {
 	me := c.posts[name]
 	if !me.delving {
@@ -182,7 +183,7 @@ func (c *crew) bequeath(name string, now time.Time) {
 		}
 		stay++
 		fit := p.front(delveDry)
-		if p.hp < 50 || !fronts(p.class) {
+		if p.hp < 50 || p.water < delveDry || !fronts(p.class) {
 			continue
 		}
 		if fit > best || heir != "" && fit == best && cmp.Or(cmp.Compare(p.water, most), cmp.Compare(heir, who)) > 0 {
@@ -196,7 +197,8 @@ func (c *crew) bequeath(name string, now time.Time) {
 	for who := range c.bands[name] {
 		c.follow(who, heir, now)
 	}
-	fmt.Printf("⛏ %s「%s」先離開，剩下 %d 個人由「%s」帶著繼續\n", now.Format(time.TimeOnly), name, stay, heir)
+	c.relay(name, heir)
+	fmt.Printf("⛏ %s「%s」先離開，剩下 %d 個人由「%s」帶著繼續（血 %d%%、水 %d）\n", now.Format(time.TimeOnly), name, stay, heir, me.hp, me.water)
 }
 
 // ---------- 分配 ----------
@@ -268,7 +270,10 @@ func (c *crew) pit(name string, me post, now time.Time) int {
 	}
 	lodged := c.count(now).lodged
 	full := func(i int) float64 {
-		if camps[i].prime {
+		switch n := lodged[i]; {
+		case camps[i].prime:
+			return -2
+		case n > 0 && n <= squadMost: // 先湊滿一隊再開新的地方，不然強的人散在各處，每個地方都湊不齊
 			return -1
 		}
 		return float64(lodged[i]) / float64(camps[i].room)

@@ -45,40 +45,47 @@ var camps = []camp{
 	{place: place{4, point{33062, 32780}}, from: 8, to: sailLevel - 1, room: 30},                                                        // 肯特的新手：低等的怪物 16～19 級的也在打，新手多了兩邊都練不快
 	{place: place{4, point{32745, 32445}}, from: tutorBelow + 4, room: 50},                                                              // 燃柳村：村外都是會叫同伴的妖魔，17 級以下的隊伍走不出村子，8～10 級每分鐘只有 2～22 經驗
 	{place: rally, from: 20, room: 120, field: place{307, point{32761, 32822}}},                                                         // 拉斯塔巴德地下洞穴一樓：19～25 級的歐姆，不會主動打人；從風木村旁邊走進去。這三層的怪物倒下二十秒就重生
-	{place: place{4, point{33722, 32494}}, from: 24, room: 80, field: place{4, point{33480, 32480}}, title: "龍之谷", least: 6, tutors: 4}, // 龍之谷：兩百多隻 27 級的骷髏，會主動打人；離每個村莊都有四百多步，在威頓湊齊一隊才走過去。骷髏會互相幫忙，四個人只能打外圍；高手帶的話是最好的地方
+	{place: place{4, point{33722, 32494}}, from: 28, room: 40, field: place{4, point{33480, 32480}}, title: "龍之谷", least: 5, tutors: 4}, // 龍之谷：兩百多隻 27 級的骷髏，會主動打人；離每個村莊都有四百多步，在威頓湊齊一隊才走過去。以前寫六個人才去，一隊最多卻只有五個，七十幾個人一直在村外等；高手帶的話是最好的地方
 	{place: rally, from: 24, room: 260, field: place{308, point{32751, 32823}}},                                                         // 二樓：26～33 級，也不會主動打人，每分鐘約 29 萬經驗；一百四十人時只用掉四分之一
 	{place: rally, from: 30, room: 200, field: place{309, point{32757, 32836}}, tutors: 4, prime: true},                                 // 三樓：28～45 級，兩成會主動打人，每分鐘約 65 萬經驗
-	{place: place{4, point{32610, 32762}}, from: 11, to: 15, room: 24, field: place{7, point{32811, 32724}}},                            // 古魯丁地監一樓：6～16 級的骷髏，八成會主動打人；從古魯丁村走進去，離村莊一百七十步。裡面的經驗只有同等級在地面的一半，所以每一樓只放幾隊人
-	{place: place{4, point{32610, 32762}}, from: 13, to: 17, room: 24, field: place{8, point{32751, 32798}}},                            // 二樓：6～22 級
-	{place: place{4, point{32610, 32762}}, from: 16, to: 20, room: 30, field: place{9, point{32801, 32755}}, least: 5},                  // 三樓：6～22 級，平均 14 級
-	{place: place{4, point{32610, 32762}}, from: 24, to: 28, room: 30, field: place{10, point{32763, 32774}}, least: 5, water: 40},      // 四樓：6～24 級，平均 16 級；18～23 級的隊伍走到三樓就散了，所以派強一點的去，經驗比地下洞穴少
-	{place: place{4, point{32610, 32762}}, from: 24, to: 28, room: 30, field: place{11, point{32728, 32724}}, least: 5, water: 40},      // 五樓：和四樓差不多
+	{place: place{4, point{32610, 32762}}, from: 14, to: 19, room: 24, field: place{7, point{32811, 32724}}},                            // 古魯丁地監一樓：6～16 級的骷髏，八成會主動打人；從古魯丁村走進去，離村莊一百七十步。裡面的經驗和同等級在地面差不多，所以每一樓只放幾隊人
+	{place: place{4, point{32610, 32762}}, from: 19, to: 24, room: 24, field: place{8, point{32751, 32798}}},                            // 二樓：6～22 級
+	{place: place{4, point{32610, 32762}}, from: 24, to: 29, room: 20, field: place{9, point{32801, 32755}}, least: 5},                  // 三樓：6～22 級，平均 14 級
+	{place: place{4, point{32610, 32762}}, from: 28, to: 33, room: 15, field: place{10, point{32763, 32774}}, least: 5, water: 40},      // 四樓：6～24 級，平均 16 級；一路上會被三、四隻圍住，24～28 級的隊伍走到二、三樓就散了
+	{place: place{4, point{32610, 32762}}, from: 28, to: 33, room: 15, field: place{11, point{32728, 32724}}, least: 5, water: 40},      // 五樓：和四樓差不多
 	{place: place{4, point{33430, 32818}}, from: strongFrom, room: 80},                                                                  // 奇岩、歐瑞、威頓的強者，位子照實測的經驗分：奇岩再多人就會搶走一般人的怪物。裝備還不夠好的，在大洞穴走得到的地方只有這裡的十分之一打得動
 	{place: place{4, point{34055, 32285}}, from: strongFrom, room: 90},
 	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 120},
 	{place: rally, from: 14, to: 19, room: 100, field: place{4, point{33400, 33264}}, title: "海音西邊的野外", least: 5}, // 10～22 級的怪物，大多會主動打人；離銀騎士村三百多步。14～16 級在這裡每分鐘約 270 經驗，擠在村外只有 20
 	// 以下是照怪物資料盤點出來、以前從來沒人去的地監。每處只放幾隊人，到處都有人，也不會搶光。
+	// 等級照「兩隻會主動打人的怪一起上，走在前面的人多半撐得住」來訂：只看怪物的等級，隊伍走到一半就散了。
 	// 奇岩地監不在裡面：盜賊倒下後會變成 45～52 級的浮士德惡靈，派十幾到三十幾級的去只會一直倒下。
-	{place: rally, from: 11, to: 15, room: 36, field: place{25, point{32809, 32810}}, least: 4},                         // 騎士洞穴一樓：6～13 級，從銀騎士村走一百三十步
-	{place: rally, from: 15, to: 21, room: 30, field: place{26, point{32803, 32815}}, least: 4},                         // 騎士洞穴二樓：6～24 級，九成會主動打人；從一樓的側門出去，沿著山路走到入口
-	{place: rally, from: 20, to: 27, room: 30, field: place{27, point{32807, 32813}}, least: 4},                         // 騎士洞穴三樓：16～30 級；也是從二樓的側門走山路
-	{place: rally, from: 24, to: 32, room: 30, field: place{28, point{32799, 32798}}, least: 4},                         // 騎士洞穴四樓：平均 23 級、每隻近六百經驗
-	{place: rally, from: 15, to: 20, room: 20, field: place{44, point{32798, 32754}}, least: 4},                         // 巨蟻洞穴：12～20 級的螞蟻，全部會主動打人
-	{place: rally, from: 16, to: 21, room: 20, field: place{46, point{32787, 32795}}, least: 4},                         // 巨蟻洞穴
-	{place: rally, from: 17, to: 22, room: 16, field: place{47, point{32796, 32745}}, least: 4},                         // 巨蟻洞穴
-	{place: rally, from: 16, to: 21, room: 20, field: place{48, point{32794, 32740}}, least: 4},                         // 巨蟻洞穴
-	{place: rally, from: 28, to: 36, room: 20, field: place{49, point{32745, 32783}}, least: 4},                         // 巨蟻洞穴最深處：20～40 級
-	{place: rally, from: 24, to: 31, room: 20, field: place{51, point{32793, 32847}}, least: 4},                         // 巨蟻洞穴：12～40 級
-	{place: place{4, point{32745, 32445}}, from: 13, to: 17, room: 20, field: place{19, point{32805, 32724}}, least: 4}, // 妖精森林地監一樓：12～18 級
-	{place: place{4, point{32745, 32445}}, from: 14, to: 18, room: 20, field: place{20, point{32766, 32796}}, least: 4}, // 妖精森林地監二樓
-	{place: place{4, point{32745, 32445}}, from: 18, to: 23, room: 20, field: place{21, point{32731, 32736}}, least: 4}, // 妖精森林地監三樓：5～24 級
-	{place: place{4, point{33613, 33249}}, from: 20, to: 25, room: 20, field: place{59, point{32708, 32789}}, least: 4}, // 伊娃王國地監一樓：12～32 級；再往下的伊娃王國在水裡，會一直扣血，不去
-	{place: place{4, point{33613, 33249}}, from: 23, to: 28, room: 25, field: place{60, point{32745, 32858}}, least: 4}, // 伊娃王國地監二樓
-	{place: place{4, point{33613, 33249}}, from: 25, to: 31, room: 20, field: place{61, point{32727, 32807}}, least: 4}, // 伊娃王國地監三樓：16～33 級
-	{place: place{4, point{33722, 32494}}, from: 23, to: 28, room: 25, field: place{30, point{32810, 32810}}, least: 4}, // 龍之谷地監一樓：16～29 級
-	{place: place{4, point{33722, 32494}}, from: 26, to: 32, room: 20, field: place{31, point{32788, 32782}}, least: 4}, // 龍之谷地監二樓：27～30 級
-	{place: place{4, point{32745, 32445}}, from: 27, to: 33, room: 20, field: place{32, point{32657, 32872}}, least: 4}, // 龍之谷地監三樓：從燃柳村那邊的入口才走得到
-	{place: place{4, point{32745, 32445}}, from: 28, to: 35, room: 20, field: place{33, point{32670, 32868}}, least: 4}, // 龍之谷地監四樓：27～37 級
+	{place: rally, from: 14, to: 19, room: 36, field: place{25, point{32809, 32810}}, least: 4},                         // 騎士洞穴一樓：6～13 級，從銀騎士村走一百三十步
+	{place: rally, from: 22, to: 28, room: 30, field: place{26, point{32803, 32815}}, least: 4},                         // 騎士洞穴二樓：6～24 級，九成會主動打人；從一樓的側門出去，沿著山路走到入口
+	{place: rally, from: 31, to: 37, room: 20, field: place{27, point{32807, 32813}}, least: 4},                         // 騎士洞穴三樓：16～30 級；也是從二樓的側門走山路
+	{place: rally, from: 34, to: 42, room: 20, field: place{28, point{32799, 32798}}, least: 4},                         // 騎士洞穴四樓：平均 23 級、每隻近六百經驗；食人妖精王和地獄犬會一起上
+	{place: rally, from: 28, to: 33, room: 10, field: place{44, point{32798, 32754}}, least: 4},                         // 巨蟻洞穴：12～20 級的螞蟻，全部會主動打人；裡面不難，難的是入口外面沙漠的毒蠍
+	{place: rally, from: 28, to: 33, room: 10, field: place{46, point{32787, 32795}}, least: 4},                         // 巨蟻洞穴
+	{place: rally, from: 28, to: 33, room: 10, field: place{47, point{32796, 32745}}, least: 4},                         // 巨蟻洞穴
+	{place: rally, from: 28, to: 33, room: 10, field: place{48, point{32794, 32740}}, least: 4},                         // 巨蟻洞穴
+	{place: rally, from: 36, to: 44, room: 10, field: place{49, point{32745, 32783}}, least: 4},                         // 巨蟻洞穴最深處：20～40 級
+	{place: rally, from: 34, to: 42, room: 10, field: place{51, point{32793, 32847}}, least: 4},                         // 巨蟻洞穴：12～40 級
+	{place: place{4, point{32745, 32445}}, from: 30, to: 35, room: 10, field: place{19, point{32805, 32724}}, least: 4}, // 妖精森林地監一樓：12～18 級；污濁蘑菇一次打掉四十幾點血
+	{place: place{4, point{32745, 32445}}, from: 30, to: 35, room: 10, field: place{20, point{32766, 32796}}, least: 4}, // 妖精森林地監二樓
+	{place: place{4, point{32745, 32445}}, from: 34, to: 40, room: 10, field: place{21, point{32731, 32736}}, least: 4}, // 妖精森林地監三樓：5～24 級
+	{place: place{4, point{33613, 33249}}, from: 26, to: 31, room: 20, field: place{59, point{32708, 32789}}, least: 4}, // 伊娃王國地監一樓：12～32 級；再往下的伊娃王國在水裡，會一直扣血，不去
+	{place: place{4, point{33613, 33249}}, from: 31, to: 36, room: 15, field: place{60, point{32745, 32858}}, least: 4}, // 伊娃王國地監二樓
+	{place: place{4, point{33613, 33249}}, from: 33, to: 38, room: 15, field: place{61, point{32727, 32807}}, least: 4}, // 伊娃王國地監三樓：16～33 級
+	{place: place{4, point{33722, 32494}}, from: 34, to: 40, room: 15, field: place{30, point{32810, 32810}}, least: 4}, // 龍之谷地監一樓：16～29 級
+	{place: place{4, point{33722, 32494}}, from: 36, to: 44, room: 10, field: place{31, point{32788, 32782}}, least: 4}, // 龍之谷地監二樓：27～30 級
+	{place: place{4, point{32745, 32445}}, from: 38, to: 44, room: 10, field: place{32, point{32657, 32872}}, least: 4}, // 龍之谷地監三樓：從燃柳村那邊的入口才走得到
+	{place: place{4, point{32745, 32445}}, from: 40, to: 44, room: 10, field: place{33, point{32670, 32868}}, least: 4}, // 龍之谷地監四樓：27～37 級
+	// 以下是大陸上怪物很多、卻幾乎沒有人的野外。玩家看得到的地方怪物不會重生，大家擠在村莊旁邊時，隊長有一半以上的時間找不到怪。
+	{place: place{4, point{33613, 33249}}, from: 34, to: 44, room: 20, field: place{4, point{33810, 33330}}, title: "亞丁西邊的野外", least: 5}, // 33 級的變形怪一百多隻；從海音傳送到亞丁，再走一百七十步
+	{place: place{4, point{33613, 33249}}, from: 34, to: 44, room: 20, field: place{4, point{33810, 32970}}, title: "奇岩東邊的野外", least: 5}, // 28～40 級的歐吉、格利芬、獨眼巨人；從海音走兩百八十步
+	{place: place{4, point{33613, 33249}}, from: 34, to: 44, room: 20, field: place{4, point{34170, 33030}}, title: "巨人出沒的野外", least: 5}, // 30～33 級的巨人；從亞丁往東北走四百八十步
+	{place: place{4, point{34055, 32285}}, from: 34, to: 44, room: 20, field: place{4, point{34277, 32359}}, title: "歐瑞東邊的雪原", least: 5}, // 26～35 級的冰人、雪怪、鋼鐵高崙
+	{place: place{4, point{32633, 33201}}, from: 28, to: 34, room: 20, field: place{4, point{32790, 33400}}, title: "風木南邊的沙漠", least: 5}, // 15～26 級的蜥蜴人、巨大兵蟻、毒蠍
 }
 
 // 很強的人練功的地方。裝備夠好時去大洞穴，留在大陸只會搶走別人的怪物；打不動那裡的怪物時才留在大陸，見 weakCamps。
