@@ -446,6 +446,7 @@ func TestPagesReportEachMissingPart(t *testing.T) {
 		table, column string
 	}{
 		{a.overview, "characters", "class_type"}, {a.overview, "characters", "level"}, {a.overview, "characters", "exp"},
+		{a.characterList, "characters", "exp"},
 		{a.characterDetail, "character_pets", "hpmax"}, {a.characterItemFlow, "item_flow", "reason"},
 	} {
 		if _, err := open(tt.page, "金"); err != nil {
@@ -454,6 +455,27 @@ func TestPagesReportEachMissingPart(t *testing.T) {
 		rename(tt.table, tt.column, "gone")
 		if _, err := open(tt.page, "金"); err == nil {
 			t.Errorf("少了 %s.%s，頁面要回錯誤而不是顯示一半", tt.table, tt.column)
+		}
+		rename(tt.table, "gone", tt.column)
+	}
+	var clanID int32
+	check(t, db.Pool.QueryRow(ctx, `SELECT clan_id FROM clans WHERE clan_name = '端到端血盟'`).Scan(&clanID))
+	openClan := func() error {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.SetPathValue("id", formatNumberPlain(clanID))
+		_, _, err := a.clanDetail(ctx, r)
+		return err
+	}
+	for _, tt := range []struct{ table, column string }{
+		{"accounts", "online"},
+		{"clan_members", "rank"},
+	} {
+		if err := openClan(); err != nil {
+			t.Fatalf("clanDetail %s.%s 還在時就失敗：%v", tt.table, tt.column, err)
+		}
+		rename(tt.table, tt.column, "gone")
+		if err := openClan(); err == nil {
+			t.Errorf("clanDetail 少了 %s.%s，頁面要回錯誤而不是顯示一半", tt.table, tt.column)
 		}
 		rename(tt.table, "gone", tt.column)
 	}

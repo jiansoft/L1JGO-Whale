@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>血盟盟約</h1>
-    <div class="page-sub">伺服器內已創立的血盟、盟主、城池與小屋歸屬</div>
+    <div class="page-sub">伺服器內已創立的血盟、盟主、城池與小屋歸屬，點選血盟名稱或人數可查看成員明細</div>
   </div>
   <span class="pill gold">共 {{len .Data}} 個血盟</span>
 </div>
@@ -15,9 +15,9 @@
     <tbody>
       {{range .Data}}
       <tr>
-        <td><b>{{.Name}}</b></td>
+        <td><a href="/clans/{{.ID}}"><b>{{.Name}}</b></a></td>
         <td>{{.Leader}}</td>
-        <td class="r"><span class="pill">{{num .Members}} 人</span></td>
+        <td class="r"><a class="pill" href="/clans/{{.ID}}">{{num .Members}} 人</a></td>
         <td class="r">{{if .Castle}}<span class="pill gold">◆ {{castleName .Castle}}</span>{{else}}<span class="mut">—</span>{{end}}</td>
         <td class="r">{{if .House}}<span class="pill sky">小屋 #{{.House}}</span>{{else}}<span class="mut">—</span>{{end}}</td>
       </tr>

@@ -45,17 +45,21 @@ func TestPoolsReportBadDSNAndClosedPool(t *testing.T) {
 	}
 	st.pool.Close()
 	reads := map[string]func() error{
-		"統計":   func() error { _, e := st.stats(ctx); return e },
-		"職業統計": func() error { _, e := st.classCounts(ctx); return e },
-		"等級統計": func() error { _, e := st.levelCounts(ctx); return e },
-		"角色列表": func() error { _, e := st.characters(ctx, "", 10); return e },
-		"角色":   func() error { _, e := st.character(ctx, 1); return e },
-		"背包":   func() error { _, e := st.inventory(ctx, 1); return e },
-		"倉庫":   func() error { _, e := st.warehouse(ctx, "x"); return e },
-		"狀態":   func() error { _, e := st.buffs(ctx, 1); return e },
-		"任務":   func() error { _, e := st.quests(ctx, 1); return e },
-		"寵物":   func() error { _, e := st.pets(ctx, 1); return e },
-		"血盟":   func() error { _, e := st.clans(ctx); return e },
+		"統計":    func() error { _, e := st.stats(ctx); return e },
+		"職業統計":  func() error { _, e := st.classCounts(ctx); return e },
+		"等級統計":  func() error { _, e := st.levelCounts(ctx); return e },
+		"角色總數":  func() error { _, e := st.characterCount(ctx, ""); return e },
+		"角色列表":  func() error { _, e := st.characters(ctx, "", "", "", 10, 0); return e },
+		"角色":    func() error { _, e := st.character(ctx, 1); return e },
+		"背包":    func() error { _, e := st.inventory(ctx, 1); return e },
+		"倉庫":    func() error { _, e := st.warehouse(ctx, "x"); return e },
+		"狀態":    func() error { _, e := st.buffs(ctx, 1); return e },
+		"任務":    func() error { _, e := st.quests(ctx, 1); return e },
+		"寵物":    func() error { _, e := st.pets(ctx, 1); return e },
+		"血盟":    func() error { _, e := st.clans(ctx); return e },
+		"單一血盟":  func() error { _, e := st.clan(ctx, 1); return e },
+		"血盟成員數": func() error { _, _, e := st.clanMemberCounts(ctx, 1); return e },
+		"血盟成員":  func() error { _, e := st.clanMembers(ctx, 1, "", "", 10, 0); return e },
 	}
 	for name, read := range reads {
 		if err := read(); err == nil {

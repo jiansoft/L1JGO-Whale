@@ -230,6 +230,28 @@ th{
   background:rgba(9,11,16,.45);border-bottom:1px solid var(--bronze);
 }
 td.r,th.r{text-align:right}
+th a.sort-link{display:inline-flex;align-items:center;gap:4px;color:inherit;text-decoration:none}
+th a.sort-link:hover,th a.sort-link.on{color:var(--gold-hi)}
+th a.sort-link .sort-ico{font-size:10px;opacity:.45;line-height:1}
+th a.sort-link.on .sort-ico{opacity:1}
+/* 固定角色與血盟成員表格欄寬，避免切換分頁時欄位忽大忽小 */
+table.chars,table.clan-members{table-layout:fixed}
+table.chars th,table.chars td,table.clan-members th,table.clan-members td{overflow:hidden;text-overflow:ellipsis}
+table.chars th:nth-child(1),table.clan-members th:nth-child(1){width:15%}
+table.chars th:nth-child(2){width:14%}
+table.chars th:nth-child(3){width:10%}
+table.chars th:nth-child(4){width:8%}
+table.chars th:nth-child(5){width:13%}
+table.chars th:nth-child(6){width:18%}
+table.chars th:nth-child(7){width:13%}
+table.chars th:nth-child(8){width:9%}
+table.clan-members th:nth-child(2){width:12%}
+table.clan-members th:nth-child(3){width:14%}
+table.clan-members th:nth-child(4){width:10%}
+table.clan-members th:nth-child(5){width:8%}
+table.clan-members th:nth-child(6){width:13%}
+table.clan-members th:nth-child(7){width:19%}
+table.clan-members th:nth-child(8){width:9%}
 tr:last-child td{border-bottom:0}
 tbody tr{transition:background .12s ease}
 tbody tr:hover td{background:rgba(207,167,88,.045)}
@@ -255,6 +277,13 @@ table.bans td:nth-child(2){white-space:normal;width:100%}
 .bar.mp i{background:linear-gradient(90deg,var(--mp-1),var(--mp-2))}
 .bar.exp i{background:linear-gradient(90deg,var(--exp-1),var(--exp-2))}
 .bar.food i{background:linear-gradient(90deg,var(--food-1),var(--food-2))}
+.bar.weight i{background:linear-gradient(90deg,#3d7a5a,#6ee7b7)}
+.bar.weight.warn i{background:linear-gradient(90deg,#b47a1f,#f5d284)}
+.bar.weight.over i{background:linear-gradient(90deg,#991b1b,#f87171)}
+.resist-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:12px;padding-top:12px;border-top:1px solid rgba(207,167,88,.16)}
+.resist-title{font-size:12px;color:var(--mut);margin-bottom:6px;letter-spacing:.04em}
+.resist-items{display:flex;flex-wrap:wrap;gap:6px}
+.resist-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:12.5px;background:var(--slot);border:1px solid var(--line)}
 .bar.mini{height:6px;min-width:78px;margin-top:3px}
 
 .meter{
@@ -433,7 +462,17 @@ details.card:not([open])>summary h2::after{content:"▸"}
 .head-item h1{margin:0}
 .desc-text{margin:0 0 12px;line-height:1.7;color:var(--fg-hi);white-space:pre-wrap}
 .skill-desc{margin-top:5px;font-size:12.5px;line-height:1.65;color:var(--fg)}
-.pager{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:14px}
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:16px}
+.pager a,.pager span{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:36px;height:34px;padding:0 10px;border-radius:12px;
+  font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;
+  border:1px solid var(--line);background:#10141d;color:var(--fg-hi);
+  text-decoration:none;transition:border-color .12s ease,background .12s ease,color .12s ease;
+}
+.pager a:hover{border-color:var(--gold-dim);background:rgba(207,167,88,.12);color:var(--gold-hi)}
+.pager .pg-on{color:#1a1308;background:linear-gradient(180deg,var(--gold-hi),var(--gold));border-color:var(--gold);font-weight:800;box-shadow:0 2px 8px rgba(207,167,88,.25)}
+.pager .pg-off{opacity:.35;pointer-events:none}
 .btn-ghost.off{opacity:.4;pointer-events:none}
 .toolbar input[type="number"],.toolbar select{
   font:inherit;color:var(--fg-hi);background:var(--slot);border:1px solid var(--bronze);border-radius:7px;
@@ -606,6 +645,10 @@ html:has(dialog[open]){overflow:hidden}
   <thead>
     <tr><th>角色</th><th>帳號</th><th>職業</th><th class="r">等級</th><th class="r">經驗值</th><th>所在地圖</th><th>血盟</th><th>狀態</th></tr>
   </thead>
+  {{template "chartable_body" .}}
+</table>
+{{end}}
+{{define "chartable_body"}}
   <tbody>
   {{range .}}
   <tr>
@@ -620,12 +663,15 @@ html:has(dialog[open]){overflow:hidden}
   </tr>
   {{else}}<tr><td colspan="8" class="mut">目前沒有符合條件的角色紀錄</td></tr>{{end}}
   </tbody>
-</table>
 {{end}}
 {{define "pager"}}{{if gt .Pages 1}}
 <nav class="pager" aria-label="分頁">
-  {{if .Prev}}<a class="btn-ghost" href="{{.Prev}}">← 上一頁</a>{{else}}<span class="btn-ghost off">← 上一頁</span>{{end}}
-  <span class="mut">第 {{.Page}} / {{.Pages}} 頁</span>
-  {{if .Next}}<a class="btn-ghost" href="{{.Next}}">下一頁 →</a>{{else}}<span class="btn-ghost off">下一頁 →</span>{{end}}
+  {{if .First}}<a href="{{.First}}" aria-label="第一頁">«</a>{{else}}<span class="pg-off" aria-hidden="true">«</span>{{end}}
+  {{if .Prev}}<a href="{{.Prev}}" aria-label="上一頁">‹</a>{{else}}<span class="pg-off" aria-hidden="true">‹</span>{{end}}
+  {{range .Items}}
+    {{if .Active}}<span class="pg-on" aria-current="page">{{.Num}}</span>{{else}}<a href="{{.Href}}">{{.Num}}</a>{{end}}
+  {{end}}
+  {{if .Next}}<a href="{{.Next}}" aria-label="下一頁">›</a>{{else}}<span class="pg-off" aria-hidden="true">›</span>{{end}}
+  {{if .Last}}<a href="{{.Last}}" aria-label="最後一頁">»</a>{{else}}<span class="pg-off" aria-hidden="true">»</span>{{end}}
 </nav>
 {{end}}{{end}}

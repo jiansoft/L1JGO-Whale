@@ -2,20 +2,30 @@
 <div class="page-head">
   <div>
     <h1>角色名冊</h1>
-    <div class="page-sub">在線帳號優先排列，其次依等級與經驗值排序</div>
+    <div class="page-sub">預設依在線帳號、等級與經驗值排列，點選欄位標題可切換升冪／降冪排序</div>
   </div>
-  <span class="pill gold">顯示 {{len .Rows}} 名角色{{if .Truncated}}（上限 {{.Limit}}）{{end}}</span>
+  <span class="pill gold">共 {{num .Total}} 名角色{{if gt .Pager.Pages 1}} · 第 {{.Pager.Page}} / {{.Pager.Pages}} 頁{{end}}</span>
 </div>
 
 <form class="toolbar" action="/characters" method="get">
   <input type="search" name="q" value="{{.Q}}" placeholder="輸入角色名稱或帳號搜尋…">
+  {{if .Sort}}<input type="hidden" name="sort" value="{{.Sort}}">{{end}}
+  {{if .Dir}}<input type="hidden" name="dir" value="{{.Dir}}">{{end}}
   <button type="submit">搜尋角色</button>
-  {{if .Q}}<a class="btn-ghost" href="/characters">清除條件</a>{{end}}
+  {{if .Q}}<a class="btn-ghost" href="/characters{{if .Sort}}?sort={{.Sort}}&dir={{.Dir}}{{end}}">清除條件</a>{{end}}
 </form>
 
-{{if .Truncated}}<p class="note" style="margin:0 0 12px">目前僅列出前 {{.Limit}} 筆結果，請透過關鍵字縮小搜尋範圍。</p>{{end}}
-
 <section class="card">
-  {{template "chartable" .Rows}}
+  <table class="chars">
+    <thead>
+      <tr>
+      {{range .SortHeaders}}
+        <th{{if .Right}} class="r"{{end}}{{if .Active}} aria-sort="{{if eq .Dir "asc"}}ascending{{else}}descending{{end}}"{{end}}><a class="sort-link{{if .Active}} on{{end}}" href="{{.Href}}">{{.Label}}<span class="sort-ico" aria-hidden="true">{{if eq .Dir "asc"}}▲{{else if eq .Dir "desc"}}▼{{else}}⇅{{end}}</span></a></th>
+      {{end}}
+      </tr>
+    </thead>
+    {{template "chartable_body" .Rows}}
+  </table>
+  {{template "pager" .Pager}}
 </section>
 {{end}}{{end}}
