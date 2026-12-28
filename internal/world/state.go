@@ -950,6 +950,14 @@ func (s *State) PlayerCount() int {
 	return len(s.bySession)
 }
 
+// Watched 回報有沒有玩家在畫面上看得到這個座標；怪物要等沒有人看著才會在這裡出現（Java: L1World.getVisiblePlayer）。
+func (s *State) Watched(x, y int32, mapID int16) bool {
+	cells, _ := s.aoi.around(x, y, mapID)
+	return slices.ContainsFunc(cells, func(c *cell[*PlayerInfo]) bool {
+		return c != nil && slices.ContainsFunc(c.items, func(p *PlayerInfo) bool { return onScreen(x, y, p.X, p.Y) })
+	})
+}
+
 // NobodyAround 回報這個座標周圍 3×3 格都沒有玩家，畫面內一定沒有人；回傳 false 時不一定有人。
 func (s *State) NobodyAround(x, y int32, mapID int16) bool {
 	_, n := s.aoi.around(x, y, mapID)

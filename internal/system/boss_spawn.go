@@ -149,7 +149,7 @@ func (s *BossSpawnSystem) spawn(slot *bossSlot, now time.Time) {
 	}
 	for range sp.Count {
 		x, y, ok := s.findPoint(rule)
-		if !ok || (!sp.RespawnScreen && len(s.world.GetNearbyPlayersInShow(x, y, mapID, 0, 0)) > 0) {
+		if !ok || (!sp.RespawnScreen && s.world.Watched(x, y, mapID)) {
 			break
 		}
 		npc := world.NewNpc(tmpl, x, y, mapID, sp.Heading, s.deps.SprTable)

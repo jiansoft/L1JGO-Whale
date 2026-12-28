@@ -30,6 +30,17 @@ func inView(x1, y1, x2, y2 int32) bool {
 	return chebyshevDistance32(x1, y1, x2, y2) <= ViewRange
 }
 
+// onScreen 回報站在 (px, py) 的人，畫面上是不是真的看得到 (x, y)。客戶端的畫面是斜的，要看橫差加直差，
+// 只有 inView 的四成大；剛好 19 格時只有畫面的左右兩邊看得到（Java: Point.isInScreen）。
+func onScreen(x, y, px, py int32) bool {
+	dx, dy := px-x, py-y
+	if far := max(dx, -dx) + max(dy, -dy); far != 19 {
+		return far < 19
+	}
+	corner := max(dx+18, -dx-18) + max(dy+18, -dy-18)
+	return 19 <= corner && corner <= 52
+}
+
 // AOIGrid 把地圖切成格子，記錄每一格裡有哪些東西，找附近時只要看周圍幾格。
 // 只在遊戲迴圈使用，沒有上鎖；沒有人在改的時候，可以分給幾個核心一起找。
 type AOIGrid[T comparable] struct {

@@ -56,7 +56,7 @@ func (s *ElementalStoneSystem) Update(_ time.Duration) {
 	s.place()
 }
 
-// place 放一顆精靈石；位置不能走或附近有玩家時略過，下次再試。
+// place 放一顆精靈石；位置不能走或有玩家看著時略過，下次再試。
 func (s *ElementalStoneSystem) place() {
 	info := s.deps.Items.Get(stoneItemID)
 	if info == nil {
@@ -67,7 +67,7 @@ func (s *ElementalStoneSystem) place() {
 	if s.deps.MapData != nil && !s.deps.MapData.IsPassablePoint(stoneMapID, x, y) {
 		return
 	}
-	if len(s.world.GetNearbyPlayers(x, y, stoneMapID, 0)) > 0 {
+	if s.world.Watched(x, y, stoneMapID) {
 		return
 	}
 	stone := &world.GroundItem{
