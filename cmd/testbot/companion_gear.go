@@ -798,6 +798,8 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return arrowsMost // 十支才一元，也很輕；射完了又得跑一趟
 	case itemID == arrowID && b.class == classElf && b.arrows() < 100:
 		return 300
+	case itemID == silverArrowID && gold >= 2000 && b.ownsBow():
+		return missing(silverLow, silverMost)
 	case itemID == curePotionID && gold >= 8000 && b.level >= farShopLevel && b.bestCure() == nil:
 		return missing(1, 3)
 	}
