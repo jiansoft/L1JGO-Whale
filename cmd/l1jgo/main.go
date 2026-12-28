@@ -200,6 +200,15 @@ func run() (runErr error) {
 	}
 	spawnList = append(spawnList, supplement...)
 
+	shopTable, err := data.LoadShopTable("data/yaml/shop_list.yaml")
+	if err != nil {
+		return fmt.Errorf("load shop table: %w", err)
+	}
+	if !cfg.Gameplay.TestShops {
+		spawnList = data.CloseTestShops(spawnList, shopTable)
+	}
+	printStat("商店", shopTable.Count())
+
 	lightSpawnList, err := data.LoadLightSpawnList("data/yaml/light_spawn_list.yaml")
 	if err != nil {
 		return fmt.Errorf("load light spawn list: %w", err)
@@ -267,12 +276,6 @@ func run() (runErr error) {
 	if err != nil {
 		return fmt.Errorf("load gm item sets: %w", err)
 	}
-
-	shopTable, err := data.LoadShopTable("data/yaml/shop_list.yaml")
-	if err != nil {
-		return fmt.Errorf("load shop table: %w", err)
-	}
-	printStat("商店", shopTable.Count())
 
 	dropTable, err := data.LoadDropTable("data/yaml/drop_list.yaml")
 	if err != nil {
@@ -700,6 +703,7 @@ func run() (runErr error) {
 	// 8. Create event bus, session store, and systems
 	eventBus := event.NewBus()
 	sessStore := gonet.NewSessionStore()
+	sessStore.Gather = worldState.DeliverEchoes
 	runner := coresys.NewRunner()
 	// Phase 0: Input — 註冊到 Runner，並由 inputPoll 以 2ms 頻率高頻驅動
 	// （透過 Runner.TickPhase 在系統 tick 之間只跑 Phase 0，消除 0~200ms 的輸入延遲）
@@ -964,6 +968,7 @@ func run() (runErr error) {
 		},
 		save:    persistSys.SaveAllPlayers,
 		online:  worldState.PlayerCount,
+		kills:   worldState.TakeKills,
 		packets: inputSys.TakeCosts,
 	}.run()
 	log.Info("伺服器已停止")

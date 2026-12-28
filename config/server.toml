@@ -71,6 +71,7 @@ board_page_size = 8                # 佈告欄每頁顯示數
 mail_send_cost = 50                # 寄信費用（金幣）
 mail_max_per_box = 40              # 每類信箱上限
 clan_alliance = true               # 允許血盟君主聯合血盟（Java ClanAlliance）
+test_shops = true                  # 銀騎士村莊的「古代」商人，所有東西都賣 1 金幣，測試用；正式上線請改成 false
 warehouse_personal_fee = 30        # 個人倉庫提領費（金幣）
 warehouse_elf_fee = 2              # 精靈倉庫提領費（秘銀數量）
 warehouse_personal_limit = 150     # 個人、精靈與角色專屬倉庫最多放幾種道具（0=不限制）

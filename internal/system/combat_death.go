@@ -99,7 +99,10 @@ func handleNpcDeath(npc *world.NpcInfo, killer *world.PlayerInfo, nearby []*worl
 		npc.ScheduleRespawn()
 	}
 
-	deps.Log.Info(fmt.Sprintf("NPC 被擊殺  擊殺者=%s  NPC=%s  經驗=%d", killer.Name, npc.Name, expGain))
+	deps.World.Kills++
+	if npc.Boss { // 一般怪物一天上百萬隻，只記總數，見 TakeKills
+		deps.Log.Info(fmt.Sprintf("NPC 被擊殺  擊殺者=%s  NPC=%s  經驗=%d", killer.Name, npc.Name, expGain))
+	}
 
 	killResult := &handler.NpcKillResult{
 		KillerSessionID: killer.SessionID,

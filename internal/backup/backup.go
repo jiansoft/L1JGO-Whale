@@ -131,6 +131,7 @@ func write(ctx context.Context, pool *pgxpool.Pool, w io.Writer, now time.Time) 
 }
 
 // describe 列出要備份的表與序號，分開存放的表只列整張、不列每一塊；goose 的版本表由還原時的 migration 自己建立，不備份。
+// 道具流向紀錄（item_flow）也不備份：人多時一天上千萬筆，比其他資料加起來大幾十倍，還原後從空的開始記。
 func describe(ctx context.Context, tx pgx.Tx) (manifest, error) {
 	var m manifest
 	if err := tx.QueryRow(ctx, `SELECT max(version_id) FROM goose_db_version WHERE is_applied`).Scan(&m.Migration); err != nil {
@@ -140,7 +141,7 @@ func describe(ctx context.Context, tx pgx.Tx) (manifest, error) {
 	m.Tables, err = query[table](ctx, tx, `
 		SELECT c.relname, array_agg(a.attname::text ORDER BY a.attnum), 0::bigint
 		FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
-		WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition AND c.relname <> 'goose_db_version'
+		WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relispartition AND c.relname NOT IN ('goose_db_version', 'item_flow')
 			AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = ''
 		GROUP BY c.relname ORDER BY c.relname`)
 	if err != nil {

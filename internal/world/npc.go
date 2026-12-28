@@ -232,6 +232,8 @@ type NpcInfo struct {
 	// Transient 標記是否為「副本內暫態 NPC」（不進入持久化、副本結束時直接銷毀）。
 	// 主世界生成的 NPC 預設 false。
 	Transient bool
+
+	Boss bool // 依週期出現的王
 }
 
 // MobGroupInfo 怪物群體運行時狀態。

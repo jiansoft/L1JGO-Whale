@@ -155,6 +155,7 @@ func (s *BossSpawnSystem) spawn(slot *bossSlot, now time.Time) {
 		npc := world.NewNpc(tmpl, x, y, mapID, sp.Heading, s.deps.SprTable)
 		ApplyNpcSpawnRule(npc, rule)
 		ApplyNpcInitialHideLikeJava(npc)
+		npc.Boss = true
 		npc.MobGroupID = sp.GroupID
 		npc.RoamLimit, npc.StandStill = sp.RoamLimit, sp.StandStill
 		s.add(npc)

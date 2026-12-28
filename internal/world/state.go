@@ -10,6 +10,7 @@ import (
 	"github.com/l1jgo/server/internal/charcalc"
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/net"
+	"github.com/l1jgo/server/internal/parallel"
 )
 
 // StatBlock 是一組能力值與 HP/MP 上限。
@@ -387,6 +388,9 @@ type PlayerInfo struct {
 
 	// SavedInventory 是最後一次自動存檔時的背包摘要，不同就代表需要再存。
 	SavedInventory uint64
+
+	heard uint64 // 拿到第幾個動作了，見 State.Echo
+	slot  int    // 在 State.roster 的第幾個
 }
 
 // BuddyEntry represents a single buddy in the player's friend list.
@@ -688,12 +692,15 @@ func (g *EntityGrid) OccupantAt(mapID int16, x, y int32) int32 {
 // State tracks all players and NPCs currently in-world.
 // Single-goroutine access only (game loop).
 type State struct {
+	Kills int // 打倒的怪物數，TakeKills 時歸零
+
 	WorldChatOff bool // GM 關閉全體聊天（世界與交易頻道）
 
 	bySession map[uint64]*PlayerInfo // SessionID → PlayerInfo
 	byCharID  map[int32]*PlayerInfo  // CharID → PlayerInfo
 	byName    map[string]*PlayerInfo // CharName → PlayerInfo
 	aoi       *AOIGrid[*PlayerInfo]
+	roster    []*PlayerInfo   // 所有玩家；分給幾個核心一起做時用
 	npcAoi    *AOIGrid[int32] // NPC、召喚獸、娃娃、祭司、隨從與寵物
 	effectAoi *AOIGrid[int32]
 	groundAoi *AOIGrid[*GroundItem]
@@ -725,7 +732,13 @@ type State struct {
 	Weather byte // current weather type (0=clear, 1-3=snow, 17-19=rain)
 
 	// 可重用 AOI 查詢 buffer（遊戲迴圈單線程，無需鎖）
-	aoiBuf       []*PlayerInfo
+	aoiBuf []*PlayerInfo
+	late   []net.Late
+	lates  [parallel.MaxWorkers][]net.Late // DeliverEchoes 每個 worker 各一份
+
+	echoed uint64               // 記到第幾個動作，見 Echo
+	noisy  []*cell[*PlayerInfo] // 有動作還沒分給大家的格子
+
 	npcAoiBuf    []int32
 	effectAoiBuf []int32
 }
@@ -775,13 +788,16 @@ func NewState() *State {
 // AddPlayer registers a player in the world.
 func (s *State) AddPlayer(p *PlayerInfo) {
 	if old := s.bySession[p.SessionID]; old != nil && old != p {
+		s.dismiss(old)
 		s.aoi.Remove(old)
 	}
+	s.dismiss(p) // 已經在世界裡的重新登記
 	s.bySession[p.SessionID] = p
 	s.byCharID[p.CharID] = p
 	s.byName[p.Name] = p
 	s.aoi.Put(p, p.X, p.Y, p.MapID)
 	s.entity.Occupy(p.MapID, p.X, p.Y, p.CharID)
+	s.enroll(p)
 }
 
 // RemovePlayer removes a player from the world.
@@ -790,6 +806,7 @@ func (s *State) RemovePlayer(sessionID uint64) *PlayerInfo {
 	if !ok {
 		return nil
 	}
+	s.dismiss(p)
 	s.aoi.Remove(p)
 	s.entity.Vacate(p.MapID, p.X, p.Y, p.CharID)
 	delete(s.bySession, sessionID)
@@ -824,6 +841,7 @@ func (s *State) UpdatePosition(sessionID uint64, newX, newY int32, newMapID int1
 	if p == nil {
 		return
 	}
+	s.catchUp(p)
 	oldX, oldY, oldMap := p.X, p.Y, p.MapID
 	p.X = newX
 	p.Y = newY
@@ -936,6 +954,13 @@ func (s *State) PlayerCount() int {
 func (s *State) NobodyAround(x, y int32, mapID int16) bool {
 	_, n := s.aoi.around(x, y, mapID)
 	return n == 0
+}
+
+// TakeKills 回傳上次呼叫到現在打倒了幾隻怪物。
+func (s *State) TakeKills() int {
+	n := s.Kills
+	s.Kills = 0
+	return n
 }
 
 // AllPlayers iterates all in-world players.

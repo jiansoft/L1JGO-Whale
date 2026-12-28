@@ -31,11 +31,15 @@ var bufioReaderPool = sync.Pool{
 // 網路收發各自在獨立的 readLoop / writeLoop goroutine 執行，遊戲狀態與輸出暫存（outBuf）僅由遊戲主迴圈存取。
 type Session struct {
 	// 主迴圈送封包時每次都要碰的放在一起，和 readLoop、writeLoop 會寫的欄位隔開，不然幾個核心會一直互相搶同一條快取線。
-	outBuf [][]byte    // 主迴圈當前 tick 暫存的待發封包（僅主迴圈存取，無須加鎖）
-	closed atomic.Bool // 幾乎只讀
-	queued bool        // 已經在 store 的待送名單裡（存取方式同 outBuf）
-	store  *SessionStore
-	_      [64]byte
+	outBuf   [][]byte    // 主迴圈當前 tick 暫存的待發封包（僅主迴圈存取，無須加鎖）
+	closed   atomic.Bool // 幾乎只讀
+	queued   bool        // 已經在 store 的待送名單裡（存取方式同 outBuf）
+	store    *SessionStore
+	clock    *uint64 // 見 Follow
+	markedAt uint64  // 最後一個 mark 的 at
+	marks    []mark
+	catchUp  func()
+	_        [64]byte
 
 	ID   uint64
 	conn net.Conn
@@ -153,6 +157,10 @@ func (s *Session) Send(data []byte) {
 		s.log.Error("封包過長，已捨棄", zap.Uint8("opcode", data[0]), zap.Int("size", len(data)))
 		return
 	}
+	if s.clock != nil && *s.clock != s.markedAt {
+		s.markedAt = *s.clock
+		s.marks = append(s.marks, mark{s.markedAt, len(s.outBuf)})
+	}
 	s.outBuf = append(s.outBuf, data)
 	if !s.queued {
 		s.queue()
@@ -174,6 +182,10 @@ const maxBacklog = 8
 // FlushOutput 將 outBuf 中暫存的封包非阻塞推入 OutQueue 交由 writeLoop 加密傳送；放不下的照順序留到下一次。
 // 累積超過 maxBacklog 才算客戶端接收過慢，主動斷線以保護伺服器記憶體。完全停住的連線由寫入期限處理。
 func (s *Session) FlushOutput() {
+	if s.catchUp != nil {
+		s.catchUp()
+	}
+	s.marks, s.markedAt = s.marks[:0], 0 // 留到下一次的比之後的都早
 	if len(s.outBuf) == 0 {
 		return
 	}
@@ -201,6 +213,9 @@ flush:
 	// 清空切片元素參照並保留底層陣列供下一 tick 重用，避免舊封包被底層陣列持續引用無法 GC。
 	clear(s.outBuf[left:])
 	s.outBuf = s.outBuf[:left]
+	if left > 0 && !s.queued {
+		s.queue()
+	}
 }
 
 // Close 冪等地立即關閉連線、更新狀態並通知讀寫 goroutine 結束；尚未送出的封包會被丟棄。

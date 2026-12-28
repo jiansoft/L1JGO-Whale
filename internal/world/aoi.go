@@ -41,6 +41,7 @@ type AOIGrid[T comparable] struct {
 type cell[T comparable] struct {
 	items  []T
 	near   int         // 周圍 3×3 格共有幾個；大部分怪物附近都沒有人，看一眼就知道
+	echoes []echo      // 還沒分給大家的動作，只有玩家的格子會用到，見 Echo
 	around [9]*cell[T] // 周圍 3×3 格，中間是自己；還沒建立的是 nil，裡面一定沒有東西
 }
 

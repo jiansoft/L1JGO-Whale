@@ -133,6 +133,9 @@ type GameplayConfig struct {
 	// 血盟
 	ClanAlliance bool `toml:"clan_alliance"` // 允許血盟君主之間聯合血盟（Java Config.CLAN_ALLIANCE，預設開）
 
+	// TestShops 決定銀騎士村莊要不要有什麼都賣 1 金幣的「古代」商人；正式開放給玩家時要關掉
+	TestShops bool `toml:"test_shops"`
+
 	// Warehouse
 	WarehousePersonalFee int `toml:"warehouse_personal_fee"` // adena per withdrawal
 	WarehouseElfFee      int `toml:"warehouse_elf_fee"`      // mithril count per withdrawal
@@ -311,6 +314,7 @@ func defaults() *Config {
 			MailSendCost:            50,
 			MailMaxPerBox:           40,
 			ClanAlliance:            true,
+			TestShops:               true,
 			WarehousePersonalFee:    30,
 			WarehouseElfFee:         2,
 			WarehousePersonalLimit:  150,

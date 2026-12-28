@@ -184,7 +184,7 @@ func HandleMove(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 
 	// 廣播移動封包；玩家進出視野由 VisibilitySystem（Phase 3, 每 400ms）獨立處理。
-	broadcastFrom(ws, player, BuildMoveObject(player.CharID, curX, curY, heading))
+	ws.Echo(player, BuildMoveObject(player.CharID, curX, curY, heading))
 }
 
 // rejectMove 碰撞拒絕：回彈玩家位置 + 重發所有附近實體。
@@ -324,7 +324,7 @@ func HandleChangeDirection(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 	deps.World.ChangePlayerHeading(player, heading)
 
-	broadcastFrom(deps.World, player, BuildChangeHeading(player.CharID, heading))
+	deps.World.Echo(player, BuildChangeHeading(player.CharID, heading))
 }
 
 // decodeMoveHeading 把 C_MOVE 的 heading 位元組轉成 0～7：明文直接使用，
