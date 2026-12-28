@@ -70,8 +70,9 @@ func TestPeopleSpreadOverEveryPit(t *testing.T) {
 		return camps[c.settle(name, now)]
 	}
 	people := map[byte]int{11: 60, 12: 60, 13: 60, 14: 600, 15: 600, 16: 600, 17: 450, 18: 450, 19: 450, 20: 130, 21: 130, 22: 100, 23: 90,
-		24: 200, 25: 200, 26: 150, 27: 120, 28: 100, 29: 80, 30: 70, 31: 60, 32: 50, 33: 40, 34: 40, 35: 30}
-	for level := byte(11); level <= 35; level++ {
+		24: 200, 25: 200, 26: 150, 27: 120, 28: 100, 29: 80, 30: 70, 31: 60, 32: 50, 33: 40, 34: 40, 35: 30,
+		36: 30, 37: 20, 38: 20, 39: 10, 40: 10, 41: 10, 42: 10, 43: 10, 44: 10}
+	for level := byte(11); level < strongFrom; level++ {
 		for i := range people[level] {
 			if k := settle(fmt.Sprintf("%d級%d", level, i), level, 20000); k.deep() && !k.takes(level) {
 				t.Fatalf("%d 級的去了收 %d～%d 級的地方", level, k.from, k.to)
