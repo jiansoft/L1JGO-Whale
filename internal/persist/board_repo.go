@@ -35,21 +35,10 @@ func (r *BoardRepo) ListPage(ctx context.Context, beforeID int32, limit int) ([]
 		args = []interface{}{beforeID, limit}
 	}
 
-	rows, err := r.db.Pool.Query(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []BoardPost
-	for rows.Next() {
-		var p BoardPost
-		if err := rows.Scan(&p.ID, &p.Name, &p.Date, &p.Title); err != nil {
-			return nil, err
-		}
-		result = append(result, p)
-	}
-	return result, rows.Err()
+	return collect(ctx, r.db.Pool, func(p *BoardPost) []any {
+		return []any{&p.ID, &p.Name, &p.Date, &p.Title}
+	},
+		query, args...)
 }
 
 // GetByID returns a single post with full content, or nil if not found.

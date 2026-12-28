@@ -32,10 +32,7 @@ func NewTownRepo(db *DB) *TownRepo {
 
 // LoadAll 載入所有村莊。
 func (r *TownRepo) LoadAll(ctx context.Context) ([]TownRow, error) {
-	rows, err := r.db.Pool.Query(ctx, `SELECT town_id, leader_id, leader_name, tax_rate FROM towns ORDER BY town_id`)
-	if err != nil {
-		return nil, err
-	}
+	rows, _ := r.db.Pool.Query(ctx, `SELECT town_id, leader_id, leader_name, tax_rate FROM towns ORDER BY town_id`) // 錯誤由 CollectRows 回報
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[TownRow])
 }
 
@@ -97,10 +94,7 @@ func (r *TownRepo) SettleMonth(ctx context.Context, online []TownResident) (map[
 			return nil, err
 		}
 	}
-	rows, err := tx.Query(ctx, `SELECT id, town_pay FROM characters WHERE id = ANY($1)`, ids)
-	if err != nil {
-		return nil, err
-	}
+	rows, _ := tx.Query(ctx, `SELECT id, town_pay FROM characters WHERE id = ANY($1)`, ids) // 錯誤由 ForEachRow 回報
 	pays := make(map[int32]int32, len(online))
 	var id, pay int32
 	if _, err := pgx.ForEachRow(rows, []any{&id, &pay}, func() error {

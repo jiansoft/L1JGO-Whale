@@ -40,52 +40,26 @@ func NewClanRepo(db *DB) *ClanRepo {
 // LoadAll loads all clans and their members. Called at server startup.
 func (r *ClanRepo) LoadAll(ctx context.Context) ([]ClanRow, []ClanMemberRow, error) {
 	// Load clans
-	clanRows, err := r.db.Pool.Query(ctx,
+	clans, err := collect(ctx, r.db.Pool, func(c *ClanRow) []any {
+		return []any{
+			&c.ClanID, &c.ClanName, &c.LeaderID, &c.LeaderName, &c.FoundDate,
+			&c.HasCastle, &c.HasHouse, &c.Announcement, &c.EmblemID, &c.EmblemStatus,
+		}
+	},
 		`SELECT clan_id, clan_name, leader_id, leader_name, found_date,
 		        has_castle, has_house, announcement, emblem_id, emblem_status
 		 FROM clans ORDER BY clan_id`)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer clanRows.Close()
-
-	var clans []ClanRow
-	for clanRows.Next() {
-		var c ClanRow
-		if err := clanRows.Scan(
-			&c.ClanID, &c.ClanName, &c.LeaderID, &c.LeaderName, &c.FoundDate,
-			&c.HasCastle, &c.HasHouse, &c.Announcement, &c.EmblemID, &c.EmblemStatus,
-		); err != nil {
-			return nil, nil, err
-		}
-		clans = append(clans, c)
-	}
-	if err := clanRows.Err(); err != nil {
-		return nil, nil, err
-	}
 
 	// Load members
-	memberRows, err := r.db.Pool.Query(ctx,
+	members, err := collect(ctx, r.db.Pool, func(m *ClanMemberRow) []any {
+		return []any{&m.ClanID, &m.CharID, &m.CharName, &m.Rank, &m.Notes}
+	},
 		`SELECT clan_id, char_id, char_name, rank, notes
 		 FROM clan_members ORDER BY clan_id, char_id`)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer memberRows.Close()
-
-	var members []ClanMemberRow
-	for memberRows.Next() {
-		var m ClanMemberRow
-		if err := memberRows.Scan(&m.ClanID, &m.CharID, &m.CharName, &m.Rank, &m.Notes); err != nil {
-			return nil, nil, err
-		}
-		members = append(members, m)
-	}
-	if err := memberRows.Err(); err != nil {
-		return nil, nil, err
-	}
-
-	return clans, members, nil
+	return clans, members, err
 }
 
 // CreateClan creates a new clan in a single transaction.

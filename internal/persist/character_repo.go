@@ -70,7 +70,18 @@ func NewCharacterRepo(db *DB) *CharacterRepo {
 
 // LoadByAccount 載入帳號的所有角色，包含等待刪除的（DeletedAt 有值）。
 func (r *CharacterRepo) LoadByAccount(ctx context.Context, accountName string) ([]CharacterRow, error) {
-	rows, err := r.db.Pool.Query(ctx,
+	return collect(ctx, r.db.Pool, func(c *CharacterRow) []any {
+		return []any{
+			&c.ID, &c.AccountName, &c.Name, &c.ClassType, &c.Sex, &c.ClassID,
+			&c.Str, &c.Dex, &c.Con, &c.Wis, &c.Cha, &c.Intel,
+			&c.Level, &c.Exp, &c.HP, &c.MP, &c.MaxHP, &c.MaxMP, &c.AC,
+			&c.X, &c.Y, &c.MapID, &c.Heading,
+			&c.Lawful, &c.Title, &c.ClanID, &c.ClanName, &c.ClanRank,
+			&c.PKCount, &c.Karma, &c.BonusStats, &c.ElixirStats, &c.PartnerID,
+			&c.Food, &c.HighLevel, &c.AccessLevel, &c.Birthday, &c.DeletedAt, &c.ExpRes, &c.ElfAttr,
+			&c.HellTime, &c.HomeTownID, &c.Contribution, &c.TownPay, &c.InitialStats, &c.LastPK, &c.LastElfPK,
+		}
+	},
 		`SELECT id, account_name, name, class_type, sex, class_id,
 		        str, dex, con, wis, cha, intel,
 		        level, exp, hp, mp, max_hp, max_mp, ac,
@@ -81,31 +92,7 @@ func (r *CharacterRepo) LoadByAccount(ctx context.Context, accountName string) (
 		        hell_time, home_town_id, contribution, town_pay, initial_stats, last_pk, last_elf_pk
 		 FROM characters
 		 WHERE account_name = $1
-		 ORDER BY id`, accountName,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []CharacterRow
-	for rows.Next() {
-		var c CharacterRow
-		if err := rows.Scan(
-			&c.ID, &c.AccountName, &c.Name, &c.ClassType, &c.Sex, &c.ClassID,
-			&c.Str, &c.Dex, &c.Con, &c.Wis, &c.Cha, &c.Intel,
-			&c.Level, &c.Exp, &c.HP, &c.MP, &c.MaxHP, &c.MaxMP, &c.AC,
-			&c.X, &c.Y, &c.MapID, &c.Heading,
-			&c.Lawful, &c.Title, &c.ClanID, &c.ClanName, &c.ClanRank,
-			&c.PKCount, &c.Karma, &c.BonusStats, &c.ElixirStats, &c.PartnerID,
-			&c.Food, &c.HighLevel, &c.AccessLevel, &c.Birthday, &c.DeletedAt, &c.ExpRes, &c.ElfAttr,
-			&c.HellTime, &c.HomeTownID, &c.Contribution, &c.TownPay, &c.InitialStats, &c.LastPK, &c.LastElfPK,
-		); err != nil {
-			return nil, err
-		}
-		result = append(result, c)
-	}
-	return result, rows.Err()
+		 ORDER BY id`, accountName)
 }
 
 func (r *CharacterRepo) Create(ctx context.Context, c *CharacterRow) error {

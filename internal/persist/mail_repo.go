@@ -28,25 +28,15 @@ func NewMailRepo(db *DB) *MailRepo {
 
 // LoadByInbox returns all mails for a given inbox owner and mail type.
 func (r *MailRepo) LoadByInbox(ctx context.Context, inboxID int32, mailType int16) ([]MailRow, error) {
-	rows, err := r.db.Pool.Query(ctx,
+	return collect(ctx, r.db.Pool, func(m *MailRow) []any {
+		return []any{
+			&m.ID, &m.Type, &m.Sender, &m.Receiver, &m.Date,
+			&m.ReadStatus, &m.InboxID, &m.Subject, &m.Content,
+		}
+	},
 		`SELECT id, type, sender, receiver, date, read_status, inbox_id, subject, content
 		 FROM mail WHERE inbox_id = $1 AND type = $2 ORDER BY id DESC`,
 		inboxID, mailType)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []MailRow
-	for rows.Next() {
-		var m MailRow
-		if err := rows.Scan(&m.ID, &m.Type, &m.Sender, &m.Receiver, &m.Date,
-			&m.ReadStatus, &m.InboxID, &m.Subject, &m.Content); err != nil {
-			return nil, err
-		}
-		result = append(result, m)
-	}
-	return result, rows.Err()
 }
 
 // GetByID returns a single mail by ID, or nil if not found.

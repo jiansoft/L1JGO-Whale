@@ -23,6 +23,7 @@ func TestRepositoriesReportClosedPool(t *testing.T) {
 	chars, clans, wh := NewCharacterRepo(closed), NewClanRepo(closed), NewWarehouseRepo(closed)
 	calls := map[string]func() error{
 		"帳號讀取":     func() error { _, e := NewAccountRepo(closed).Load(ctx, "x"); return e },
+		"帳號角色欄位":   func() error { _, e := NewAccountRepo(closed).AddCharacterSlot(ctx, "x", 1); return e },
 		"拍賣讀取":     func() error { _, e := NewAuctionRepo(closed).LoadAll(ctx); return e },
 		"好友讀取":     func() error { _, e := NewBuddyRepo(closed).LoadByCharID(ctx, 1); return e },
 		"狀態讀取":     func() error { _, e := NewBuffRepo(closed).LoadByCharID(ctx, 1); return e },

@@ -32,11 +32,7 @@ func LatestMigration() (int64, error) {
 // MigrateTo 把資料庫升級到指定版本；已經更新的版本不會降級。
 func MigrateTo(ctx context.Context, pool *pgxpool.Pool, version int64) error {
 	goose.SetLogger(goose.NopLogger())
-	goose.SetBaseFS(migrations)
-	if err := goose.SetDialect("postgres"); err != nil {
-		return fmt.Errorf("set dialect: %w", err)
-	}
-
+	goose.SetBaseFS(migrations) // 資料庫種類不用設定，goose 預設就是 PostgreSQL
 	db := stdlib.OpenDBFromPool(pool)
 	defer db.Close()
 

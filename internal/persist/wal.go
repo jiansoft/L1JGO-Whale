@@ -101,44 +101,33 @@ func (r *WALRepo) MarkProcessedThrough(ctx context.Context, upTo int64) error {
 //
 // After replay, entries are marked processed.
 func (r *WALRepo) RecoverWAL(ctx context.Context) (int, error) {
-	rows, err := r.db.Pool.Query(ctx,
-		`SELECT id, tx_type, from_char, to_char, item_id, count, enchant_lvl, gold_amount
-		 FROM economic_wal WHERE processed = FALSE ORDER BY id`)
-	if err != nil {
-		return 0, fmt.Errorf("wal recover query: %w", err)
-	}
-	defer rows.Close()
-
-	var entries []struct {
+	type row struct {
 		id    int64
 		entry WALEntry
 	}
-	for rows.Next() {
-		var e struct {
-			id    int64
-			entry WALEntry
-		}
-		if err := rows.Scan(&e.id, &e.entry.TxType, &e.entry.FromChar, &e.entry.ToChar,
-			&e.entry.ItemID, &e.entry.Count, &e.entry.EnchantLvl, &e.entry.GoldAmount); err != nil {
-			return 0, fmt.Errorf("wal recover scan: %w", err)
-		}
-		entries = append(entries, e)
-	}
-	if err := rows.Err(); err != nil {
-		return 0, fmt.Errorf("wal recover rows: %w", err)
-	}
-
-	if len(entries) == 0 {
-		return 0, nil
-	}
-
-	// Replay each entry in a transaction
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("wal recover begin: %w", err)
 	}
 	defer tx.Rollback(ctx)
 
+	entries, err := collect(ctx, tx, func(e *row) []any {
+		return []any{
+			&e.id, &e.entry.TxType, &e.entry.FromChar, &e.entry.ToChar,
+			&e.entry.ItemID, &e.entry.Count, &e.entry.EnchantLvl, &e.entry.GoldAmount,
+		}
+	},
+		`SELECT id, tx_type, from_char, to_char, item_id, count, enchant_lvl, gold_amount
+		 FROM economic_wal WHERE processed = FALSE ORDER BY id`)
+	if err != nil {
+		return 0, fmt.Errorf("wal recover query: %w", err)
+	}
+
+	if len(entries) == 0 {
+		return 0, nil
+	}
+
+	// 整批在同一個交易裡重做
 	for _, e := range entries {
 		wal := e.entry
 

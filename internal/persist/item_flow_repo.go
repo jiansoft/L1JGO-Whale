@@ -76,10 +76,7 @@ func (r *ItemFlowRepo) Insert(ctx context.Context, rows []ItemFlowRow) error {
 
 // Purge 丟掉整天都在 before 之前的紀錄，回傳丟掉幾天。
 func (r *ItemFlowRepo) Purge(ctx context.Context, before time.Time) (int64, error) {
-	rows, err := r.db.Pool.Query(ctx, `SELECT inhrelid::regclass::text FROM pg_inherits WHERE inhparent = 'item_flow'::regclass`)
-	if err != nil {
-		return 0, err
-	}
+	rows, _ := r.db.Pool.Query(ctx, `SELECT inhrelid::regclass::text FROM pg_inherits WHERE inhparent = 'item_flow'::regclass`)
 	parts, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return 0, err

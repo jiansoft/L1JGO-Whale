@@ -19,23 +19,11 @@ func NewAllianceRepo(db *DB) *AllianceRepo {
 
 // LoadAll loads all alliances from character_alliance. Called at server startup.
 func (r *AllianceRepo) LoadAll(ctx context.Context) ([]AllianceRow, error) {
-	rows, err := r.db.Pool.Query(ctx,
+	return collect(ctx, r.db.Pool, func(a *AllianceRow) []any {
+		return []any{&a.OrderID, &a.ClanIDs[0], &a.ClanIDs[1], &a.ClanIDs[2], &a.ClanIDs[3]}
+	},
 		`SELECT order_id, alliance_id1, alliance_id2, alliance_id3, alliance_id4
 		 FROM character_alliance ORDER BY order_id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []AllianceRow
-	for rows.Next() {
-		var a AllianceRow
-		if err := rows.Scan(&a.OrderID, &a.ClanIDs[0], &a.ClanIDs[1], &a.ClanIDs[2], &a.ClanIDs[3]); err != nil {
-			return nil, err
-		}
-		result = append(result, a)
-	}
-	return result, rows.Err()
 }
 
 // Create inserts a new alliance row and returns the DB-assigned order_id.

@@ -23,11 +23,8 @@ var ErrInUse = errors.New("還有程式連著資料庫，請先關閉遊戲伺�
 // 中途失敗時也維持原狀。
 func Restore(ctx context.Context, dsn, path string, now time.Time) (previous string, err error) {
 	m, err := verify(path)
-	if err != nil {
-		return "", err
-	}
-	latest, err := persist.LatestMigration()
-	if err != nil {
+	latest, latestErr := persist.LatestMigration()
+	if err := errors.Join(err, latestErr); err != nil {
 		return "", err
 	}
 	if m.Migration > latest {
@@ -74,13 +71,21 @@ func Restore(ctx context.Context, dsn, path string, now time.Time) (previous str
 		return "", rename(ctx, admin, fresh, name)
 	}
 	previous = name + "_before_" + stamp
-	if err := rename(ctx, admin, name, previous); err != nil {
+	if err := swap(ctx, admin, name, fresh, previous); err != nil {
 		return "", err
 	}
-	if err := rename(ctx, admin, fresh, name); err != nil {
-		return "", errors.Join(err, rename(context.WithoutCancel(ctx), admin, previous, name))
-	}
 	return previous, nil
+}
+
+// swap 讓 fresh 取代 name，原本的改名成 previous；換到一半失敗時把原本的名稱改回來。
+func swap(ctx context.Context, admin *pgx.Conn, name, fresh, previous string) error {
+	if err := rename(ctx, admin, name, previous); err != nil {
+		return err
+	}
+	if err := rename(ctx, admin, fresh, name); err != nil {
+		return errors.Join(err, rename(context.WithoutCancel(ctx), admin, previous, name))
+	}
+	return nil
 }
 
 func quote(name string) string { return pgx.Identifier{name}.Sanitize() }
@@ -131,16 +136,14 @@ func fill(ctx context.Context, cfg *pgxpool.Config, path string, m manifest) err
 		return err
 	}
 	defer pool.Close()
-	if err := persist.MigrateTo(ctx, pool, m.Migration); err != nil {
-		return fmt.Errorf("建立資料表: %w", err)
+	err = persist.MigrateTo(ctx, pool, m.Migration)
+	if err == nil {
+		err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return load(ctx, tx, path, m) })
 	}
-	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return load(ctx, tx, path, m) }); err != nil {
-		return err
+	if err == nil {
+		err = persist.RunMigrations(ctx, pool)
 	}
-	if err := persist.RunMigrations(ctx, pool); err != nil {
-		return fmt.Errorf("升級資料表: %w", err)
-	}
-	return nil
+	return err
 }
 
 func load(ctx context.Context, tx pgx.Tx, path string, m manifest) error {
