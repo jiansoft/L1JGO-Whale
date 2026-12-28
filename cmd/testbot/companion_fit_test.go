@@ -52,6 +52,7 @@ func TestDarkElfSavesForAffordableClaw(t *testing.T) {
 	b.desire = ambition{claw, cheap}
 	b.give(t, 951, healPotionID, 40, " (40)")
 	b.give(t, 950, adenaID, 57000, " (58000)")
+	b.give(t, 952, homeScrollID, 1, "")
 	if m, trip, ok := b.planShopping(shopRange, now); !ok || m.mapID != silentMap || len(trip.legs) == 0 {
 		t.Errorf("錢夠了，應該去沉默洞穴買，實際去 %v", m.place)
 	}
@@ -282,6 +283,7 @@ func TestQuestDoesNotWaitForErrands(t *testing.T) {
 	b.give(t, 4, healPotionID, 60, " (60)")
 	b.nextFarShop = now.Add(farShopEvery)
 	b.desire = ambition{bigAxe, 12000}
+	b.give(t, 5, homeScrollID, 1, "") // 沒有卷軸時會先就近買一張
 	m, _, ok := b.planShopping(shopRange, now)
 	if !ok || !sells(m.shop, bigAxe) {
 		t.Fatalf("應該去買巨斧：%v %v", ok, m.place)

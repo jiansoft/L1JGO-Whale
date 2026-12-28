@@ -73,6 +73,7 @@ type post struct {
 	pocket int32           // 湊錢給別人時，自己要留多少
 	broke  bool            // 沒錢搬去別的基地
 	hastes int32           // 有幾瓶加速藥水
+	lone   bool            // 這一陣子自己練功
 	fast   bool            // 正在加速
 
 	mode    mode
@@ -119,6 +120,7 @@ func (b *companion) report(now time.Time) {
 	if b.trip.why == whyHunt {
 		p.hunting = b.trip.spot
 	}
+	p.lone = b.crew.loner(b.charName, now)
 	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.walled && !b.trapped && !b.auditing()
 	p.mentor, p.stuck = b.warden || b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
 	p.elite, p.weak, p.spent = b.elite(), b.weakCamps(now), b.spent(now)
@@ -772,13 +774,9 @@ func (b *companion) flee(now time.Time) (pkt *packet.Writer, wait time.Duration,
 		b.fleeUntil = now.Add(fleeFor / 2) // 還被追著打，繼續跑
 	}
 	b.target = 0
-	leave := b.hp*2 < b.maxHP || chasers > 3
-	if b.delving && b.level < strongFrom { // 再湊一隊走進來要半個多鐘頭，比倒下一次損失還多；血還夠時邊退邊喝水，等隊友幫忙
-		leave = b.hp*10 < b.maxHP*3
-	}
-	if (b.mode == modeFree || b.offDuty) && (leave || b.doomed(now) || b.deserted(now)) && now.After(b.nextVanish) {
+	if (b.mode == modeFree || b.offDuty) && (b.desperate(chasers, now) || b.deserted(now)) && now.After(b.nextVanish) {
 		if pkt := b.vanish(); pkt != nil {
-			b.fleeUntil, b.nextVanish = time.Time{}, now.Add(10*time.Second)
+			b.fleeUntil, b.nextVanish = time.Time{}, now.Add(vanishRest)
 			return pkt, 2 * time.Second, true
 		}
 	}
@@ -804,6 +802,7 @@ func (b *companion) vanish() *packet.Writer {
 	}
 	home := cmp.Or(b.find(homeScrollID), b.find(ivoryHomeID))
 	if home != 0 && b.squadding() {
+		b.store, b.nextShop = merchant{}, time.Time{} // 回到村裡馬上再買一張
 		b.crew.mu.Lock()
 		b.crew.bequeath(b.charName, time.Now())
 		b.crew.mu.Unlock()

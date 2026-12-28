@@ -90,6 +90,9 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		b.confirmAt = now.Add(3 * time.Second)
 		return packet.NewWriterWithOpcode(packet.C_OPCODE_ACCEPT_XCHG), thinkEvery
 	}
+	if pkt := b.bailOut(now); pkt != nil {
+		return pkt, 2 * time.Second
+	}
 	if pkt := b.takeCare(now); pkt != nil {
 		return pkt, thinkEvery
 	}
@@ -191,10 +194,16 @@ func (b *companion) takeCare(now time.Time) *packet.Writer {
 	if pkt := b.renounce(now); pkt != nil {
 		return pkt
 	}
+	if pkt := b.eat(now); pkt != nil {
+		return pkt
+	}
 	if now.Before(b.nextGrowth) || b.target != 0 && !b.outOfArrows() {
 		return nil
 	}
 	b.nextGrowth = now.Add(time.Second)
+	if pkt := b.uncurse(now); pkt != nil {
+		return pkt
+	}
 	if pkt := b.style(now); pkt != nil {
 		return pkt
 	}
@@ -222,7 +231,7 @@ func (b *companion) support(now time.Time) *packet.Writer {
 	if id, a, ok := b.ownerSight(); ok && b.at.distance(a.at) <= spellRange {
 		ownerID, ownerAt = id, a.at
 	}
-	if heal := b.bestHeal(); heal != nil {
+	if heal := b.bestHeal(); heal != nil && (b.potions() <= fewWater || !b.hoarding(now)) { // 要叫盟友過來時，有水就喝水
 		if b.hp*10 < b.maxHP*6 {
 			return castSpell(heal.SkillID, b.id, b.at)
 		}
@@ -544,8 +553,11 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	return b.idle(now)
 }
 
-// errands 去村裡辦事：領東西、存錢、補給、買賣、入盟。出征時一個人離開會讓整隊散掉，等大家一起回村再辦。
+// errands 去村裡辦事：領東西、存錢、補給、買賣、入盟。出征時一個人離開會讓整隊散掉，等大家一起回村再辦；分東西給旁邊的人不用離開，隨時可以。
 func (b *companion) errands(now time.Time) (*packet.Writer, time.Duration, bool) {
+	if pkt := b.donate(now); pkt != nil {
+		return pkt, thinkEvery, true
+	}
 	if b.afield() {
 		return nil, 0, false
 	}
@@ -554,9 +566,6 @@ func (b *companion) errands(now time.Time) (*packet.Writer, time.Duration, bool)
 	}
 	if pkt, wait, ok := b.reunite(now); ok {
 		return pkt, wait, true
-	}
-	if pkt := b.donate(now); pkt != nil {
-		return pkt, thinkEvery, true
 	}
 	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.hail, b.bank, b.dole, b.sponsor, b.inquire, b.reclaim, b.lyra} { // 先存先領，再去買東西
 		if pkt, wait, ok := task(now); ok {

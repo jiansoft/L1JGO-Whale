@@ -40,6 +40,9 @@ func (b *companion) cavebound() bool {
 
 // evacuate 讓困在大洞穴的人出來；ok 是 false 代表不用，或找不到路。
 func (b *companion) evacuate(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.camp == 0 && b.nextEnlist.IsZero() && b.mapID == cavernMap && b.squadding() { // 剛上線還沒安排基地，不知道自己該離開：血養滿才輪得到，會晚很多才請人來叫
+		b.nextEnlist, b.camp = now.Add(enlistEvery), b.crew.settle(b.charName, now)
+	}
 	if !b.cavebound() {
 		return nil, 0, false
 	}
@@ -250,9 +253,17 @@ func (b *companion) feel(hp, maxHP int32, now time.Time) {
 
 // doomed 判斷照剛剛掉血的速度，是不是再幾秒就要倒下。用怪物資料估計的傷害常常偏低：
 // 放魔法的、從四面八方圍過來的都算不準，實際掉的血最可靠。
+// 旁邊的隊友會一起打，撐得到怪物都倒下就不用走；倒下一次損失很大的人照舊早點走。
 func (b *companion) doomed(now time.Time) bool {
-	lost := b.bled(now)
-	return lost > 0 && float64(lost)*b.caution() >= float64(b.hp)
+	if b.bled(now) == 0 {
+		return false
+	}
+	left := bleedFor.Seconds() * b.caution()
+	if group := b.attackers(now); len(group) > 0 && b.level < strongFrom {
+		seconds, _, _ := b.brawl(group)
+		left = min(left, seconds/(1+b.backup(group[0].foe)))
+	}
+	return b.fading(left, now)
 }
 
 // bled 是最近幾秒掉了多少血。

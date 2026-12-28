@@ -269,6 +269,8 @@ func (b *companion) hearNotice(code uint16, detail string) {
 		b.crew.mu.Unlock()
 	case clanNameTaken:
 		b.nameTries++
+	case cursedNotice, cursedShield, cursedWeapon:
+		b.jinxed = true
 	case alreadyInParty:
 		if b.crew.claimFor("in party", 1, now, time.Minute) {
 			b.say(0, "你已經在隊伍裡了 換你邀我們")

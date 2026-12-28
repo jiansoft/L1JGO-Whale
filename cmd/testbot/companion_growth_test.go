@@ -272,6 +272,7 @@ func TestSellsScrollsWhilePoor(t *testing.T) {
 	b.onTerrain(t)
 	b.mode, b.mapID, b.at, b.crew.cfg.goal = modeFree, 4, rally.at, 30
 	b.give(t, 701, weaponScrollID, 1, "")
+	b.give(t, 704, homeScrollID, 1, "")
 	b.give(t, 702, adenaID, 500, "")
 	b.give(t, 703, healPotionID, 20, " (20)")
 	if b.treasure() != weaponScrollID {
@@ -370,23 +371,23 @@ func TestDropsWhatNobodyBuys(t *testing.T) {
 	}
 }
 
-// 剛打開整袋藥水時可能差一點就太重，重到不能攻擊時丟掉幾瓶。
-func TestShedsWaterWhenTooHeavyToFight(t *testing.T) {
+// 打開整袋藥水之後超過負重的一半，馬上丟掉多的。
+func TestShedsWaterWhenTooHeavy(t *testing.T) {
 	b, _ := squadOf(t)
 	now := time.Now()
 	b.bag = nil
 	b.give(t, 900, ivoryWaterID, 100, " (100)")
-	b.load = loadNoHit - 1
+	b.load = loadNoRegen - 1
 	if b.unburden(now) != nil {
-		t.Error("還能攻擊，水不要丟")
+		t.Error("還會自己回血，水不要丟")
 	}
-	b.load = loadNoHit
+	b.load = loadNoRegen + 20
 	pkt := b.unburden(now.Add(2 * time.Second))
 	if pkt == nil {
-		t.Fatal("重到不能攻擊，應該丟掉幾瓶水")
+		t.Fatal("超過一半了，應該丟掉多的水")
 	}
-	if r := packet.NewReader(pkt.RawBytes()); r.ReadD() != 900 || r.ReadD() != 4 {
-		t.Error("應該只丟四瓶")
+	if r := packet.NewReader(pkt.RawBytes()); r.ReadD() != 900 || r.ReadD() != b.surplus(b.bag[0]) {
+		t.Error("應該一次丟到能回血")
 	}
 }
 
@@ -518,8 +519,8 @@ func TestDropsExtraConsumablesWhenHeavy(t *testing.T) {
 	b.give(t, 902, adenaID, pawnBelow, "") // 夠有錢，強化卷軸留著自己用
 	for _, one := range []struct{ item, have, drop int32 }{
 		{healPotionID, 106, 106}, // 有夠多強力治癒藥水了
-		{strongPotionID, 106, 0},
-		{40088, 63, 53}, // 變形卷軸
+		{strongPotionID, 106, 4}, // 丟到能自己回血就好
+		{40088, 63, 53},          // 變形卷軸
 		{weaponScrollID, 12, 0},
 		{40007, 1, 1}, // 烏木魔杖不會用
 	} {
@@ -537,26 +538,25 @@ func TestDropsExtraConsumablesWhenHeavy(t *testing.T) {
 	}
 }
 
-func TestDropsWaterToRegainMana(t *testing.T) {
-	b := growingCompanion(t, classElf, 25)
-	b.crew.cfg.goal, b.mp, b.maxMP, b.load = 45, 10, 100, loadNoRegen
-	b.give(t, 900, ivoryWaterID, 90, " (90)")
-	b.str, b.con, b.load = 11, 12, loadNoRegen+10
-	n := b.surplus(b.bag[0])
-	if left := int32(b.load) - b.loadOf(n*b.bag[0].info.Weight/1000); left >= loadNoRegen || left < loadNoRegen-2*loadSlack {
-		t.Errorf("太重又沒魔力，應該一次丟到能回魔，卻只丟 %d 瓶，負重剩 %d", n, left)
-	}
-	b.mp = 80
-	if n := b.surplus(b.bag[0]); n != 0 {
-		t.Errorf("魔力還多，不必丟 %d 瓶水", n)
-	}
-	b.mp, b.load = 10, loadNoRegen-1
-	if n := b.surplus(b.bag[0]); n != 0 {
-		t.Errorf("已經會回魔了，不必丟 %d 瓶水", n)
-	}
-	b.load, b.bag[0].count = loadNoRegen, 62
-	if n := b.surplus(b.bag[0]); n != 2 {
-		t.Errorf("至少留 %d 瓶水，卻要丟 %d 瓶", stockFull, n)
+// 負重超過一半就完全不會自然回血回魔，水再多也抵不過：每個職業都一次丟到剛好能回，但是要留幾瓶。
+func TestDropsWaterToRegen(t *testing.T) {
+	for _, class := range []int{classElf, classKnight} {
+		b := growingCompanion(t, class, 25)
+		b.crew.cfg.goal = 45
+		b.give(t, 900, ivoryWaterID, 90, " (90)")
+		b.str, b.con, b.load = 11, 12, loadNoRegen+10
+		n := b.surplus(b.bag[0])
+		if left := int32(b.load) - b.loadOf(n*b.bag[0].info.Weight/1000); left >= loadNoRegen || left < loadNoRegen-2*loadSlack {
+			t.Errorf("太重了，應該一次丟到能回血，卻只丟 %d 瓶，負重剩 %d", n, left)
+		}
+		b.load = loadNoRegen - 1
+		if n := b.surplus(b.bag[0]); n != 0 {
+			t.Errorf("已經會回血了，不必丟 %d 瓶水", n)
+		}
+		b.load, b.bag[0].count = loadNoHit, potionsFull+2
+		if n := b.surplus(b.bag[0]); n != 2 {
+			t.Errorf("至少留 %d 瓶水，卻要丟 %d 瓶", potionsFull, n)
+		}
 	}
 }
 
@@ -570,6 +570,7 @@ func TestElfGoesToBuyArrows(t *testing.T) {
 	b.give(t, 901, 189, 1, "")
 	b.give(t, 902, healPotionID, 100, " (100)")
 	b.give(t, 903, adenaID, 50000, "")
+	b.give(t, 905, homeScrollID, 2, " (2)")
 	m, _, ok := b.planShopping(shopRange, now)
 	if !ok || !sells(m.shop, arrowID) {
 		t.Fatalf("沒有箭了應該去買，卻是 %v %v", ok, m.place)

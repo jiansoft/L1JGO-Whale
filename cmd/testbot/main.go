@@ -760,6 +760,7 @@ func main() {
 	wardenPrefix := flag.String("warden-prefix", "warden", "護衛的帳號開頭")
 	titles := flag.String("titles", "", "陪玩機器人的稱號，用逗號分開，順序和 -names 一樣；40 級以上才會設，最多 16 個字")
 	goal := flag.Int("level", 0, "陪玩機器人先各自練到幾級，再去找主人；0 代表不用")
+	lone := flag.Int("lone", 50, "在村莊附近練功的陪玩機器人，每一百個有幾個不編隊、自己練，每小時重抽；去地監與野外深處時還是整隊去")
 	status := flag.Duration("status", 0, "每隔多久印出所有陪玩機器人的近況；0 代表不印")
 	notes := flag.String("notes", "", "陪玩機器人記錄各地練功效率的檔案，下次執行會接著用；空的代表不存檔")
 	join := flag.Duration("join", joinEvery, "每隔多久讓下一個陪玩機器人上線")
@@ -768,7 +769,7 @@ func main() {
 
 	if *play > 0 {
 		cfg := newCompanionConfig(*addr, *owner, *password, *names, *play, *duration)
-		cfg.goal, cfg.status, cfg.notes, cfg.join, cfg.settle, cfg.titles = *goal, *status, *notes, *join, *settle, strings.Split(*titles, ",")
+		cfg.goal, cfg.status, cfg.notes, cfg.join, cfg.settle, cfg.titles, cfg.lone = *goal, *status, *notes, *join, *settle, strings.Split(*titles, ","), *lone
 		cfg.skip, cfg.mentors, cfg.mentorPrefix = *skip, *mentors, *mentorPrefix
 		cfg.wardens, cfg.wardenPrefix, cfg.escort = *wardens, *wardenPrefix, *escort
 		if err := cfg.validate(flagGiven("addr")); err != nil {

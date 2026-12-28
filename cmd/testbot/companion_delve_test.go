@@ -130,6 +130,75 @@ func TestCaptainHandsOverTheDelve(t *testing.T) {
 	}
 }
 
+// 在村莊附近練功時也一樣：隊長一個人先離開，其他人留在原地繼續打。以前隊長血剩一半用卷軸回村，血和水都夠的隊員也全部跟著回去。
+func TestCaptainHandsOverTheHunt(t *testing.T) {
+	for name, tt := range map[string]struct {
+		classes []int
+		spoil   func(team []*companion, now time.Time)
+		heir    string
+	}{
+		"交給能走在前面的": {classes: []int{classElf, classDarkElf, classDragonKnight, classWizard}, heir: "員3"},
+		"剩兩個人也行":   {classes: []int{classElf, classDragonKnight}, heir: "員2"},
+		"只剩一個人":    {classes: []int{classDragonKnight}},
+		"沒有人能走在前面": {classes: []int{classElf, classWizard}},
+		"本來就要回村裡":  {classes: []int{classElf, classDragonKnight}, spoil: func(team []*companion, now time.Time) { team[0].rallyBy = now.Add(rallyFor) }},
+		"已經在村裡": {classes: []int{classElf, classDragonKnight}, spoil: func(team []*companion, _ time.Time) {
+			for _, b := range team {
+				b.at = rally.at
+			}
+		}},
+	} {
+		for _, way := range []string{"用卷軸離開", "倒下"} {
+			t.Run(name+"/"+way, func(t *testing.T) {
+				team, now := delvers(t, tt.classes...)
+				for i, b := range team {
+					b.camp, b.at = 0, point{rally.at.x + 150 + int32(i), rally.at.y}
+					b.crew.lodgings[b.charName] = lodging{0, now}
+				}
+				if tt.spoil != nil {
+					tt.spoil(team, now)
+				}
+				reports(team, now)
+				captain := team[0]
+				if way == "倒下" {
+					captain.learnDeath(now)
+				} else if pkt := captain.vanish(); pkt == nil || packet.NewReader(pkt.RawBytes()).Opcode() != packet.C_OPCODE_USE_ITEM {
+					t.Fatal("應該用回家的卷軸")
+				}
+				captain.at = rally.at
+				captain.report(now)
+				for _, b := range team[1:] {
+					want := tt.heir
+					if tt.heir == "" {
+						want = captain.charName // 照舊跟著他回村裡
+					} else if b.charName == tt.heir {
+						want = ""
+					}
+					if got, _ := captain.crew.enlist(b.charName, now); got != want {
+						t.Errorf("%s 跟著 %q，應該是 %q", b.charName, got, want)
+					}
+				}
+				if tt.heir == "" {
+					return
+				}
+				heir := captain.crew.members[tt.heir]
+				for range 10 { // 留下的人繼續練功，不會馬上回去
+					now = now.Add(time.Second)
+					reports(team, now)
+					for _, b := range team[1:] {
+						if pkt, _, _ := b.march(now); pkt != nil && packet.NewReader(pkt.RawBytes()).Opcode() == packet.C_OPCODE_USE_ITEM {
+							t.Fatalf("%s 用卷軸回村裡", b.charName)
+						}
+					}
+				}
+				if !heir.rallyBy.IsZero() || len(heir.band()) != len(team)-2 {
+					t.Errorf("接手的人：要回村 %v，帶 %d 個人", !heir.rallyBy.IsZero(), len(heir.band()))
+				}
+			})
+		}
+	}
+}
+
 // 接手的人要馬上知道自己是隊長，也看得到有誰跟著；不能照舊隊長的狀況做決定，或看到交接之前的快照就以為只剩自己一個人。
 func TestHeirTakesOverAtOnce(t *testing.T) {
 	for name, tt := range map[string]struct {
@@ -197,25 +266,37 @@ func TestHeirTakesOverAtOnce(t *testing.T) {
 	}
 }
 
-// 在地下血還有三成以上時邊退邊喝水，不要一低於一半就用卷軸：再湊一隊走進來要半個多鐘頭。高等的人倒下一次損失很大，照舊早點走。
+// 血還有三成以上就邊退邊喝水，不要一低於一半就用卷軸：再走過來要好幾分鐘，用完又不一定有錢再買。高等的人倒下一次損失很大，照舊早點走。
 func TestDelversLeaveLate(t *testing.T) {
 	for name, tt := range map[string]struct {
 		hp, bled int32
 		level    byte
 		surface  bool
+		alone    bool
 		want     bool
 	}{
-		"血剩四成五":      {hp: 180, level: 26},
-		"血剩兩成五":      {hp: 100, level: 26, want: true},
-		"血掉得很快":      {hp: 180, bled: 150, level: 26, want: true},
-		"不是在出征":      {hp: 180, level: 26, surface: true, want: true},
-		"倒下一次損失很大的人": {hp: 180, level: 50, want: true},
+		"血剩四成五":       {hp: 180, level: 26},
+		"血剩兩成五":       {hp: 100, level: 26, want: true},
+		"三秒內會倒下":      {hp: 180, bled: 300, level: 26, want: true},
+		"還撐得過三秒":      {hp: 180, bled: 290, level: 26},
+		"不是在出征":       {hp: 180, level: 26, surface: true},
+		"不是在出征，兩成五":   {hp: 100, level: 26, surface: true, want: true},
+		"不是在出征，沒有隊友":  {hp: 180, level: 26, surface: true, alone: true},
+		"出征，沒有隊友":     {hp: 180, level: 26, alone: true},
+		"倒下一次損失很大的人":  {hp: 180, level: 50, want: true},
+		"血還多，但是五隻怪圍著": {hp: 300, level: 50, want: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
 			descend(team, now)
 			b := team[0]
 			b.crew.cfg.goal, b.level, b.hp, b.delving = 60, tt.level, tt.hp, !tt.surface
+			if tt.alone {
+				for _, mate := range team[1:] {
+					mate.at.x += 2 * squadSoon
+				}
+				reports(team, now)
+			}
 			strong := &data.NpcTemplate{NpcID: 1, Level: 60, HP: 9000, STR: 60, AtkSpeed: 800}
 			for i := range int32(5) {
 				b.actors[500+i] = actor{monster: true, foe: strong, at: b.at.step(byte(i)), hp: 100}
@@ -499,15 +580,33 @@ func TestDelveSeats(t *testing.T) {
 }
 
 // 出征在外不去買賣或辦事：隊長一走，後面的人就散了，剛到的整隊又得回村。
+// 走散之後一個人用卷軸回到別的村莊時，不補給就趕回去，沒走幾步又會倒下，所以先在那裡買好。
 func TestDelversRunNoErrandsUntilTheyReturn(t *testing.T) {
 	team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
-	captain := team[0]
-	captain.mapID, captain.at = 4, point{32640, 33203} // 去地下的路上，離集合的村莊很遠
-	captain.lose(901)                                  // 沒有水，一定會想去買
-	for _, delving := range []bool{true, false} {
-		captain.delving, captain.nextShop, captain.nextHome, captain.nextGift = delving, time.Time{}, time.Time{}, now.Add(time.Hour)
-		if _, _, busy := captain.errands(now); busy == delving {
-			t.Errorf("出征：%v，去辦事：%v", delving, busy)
+	captain, mate := team[0], team[1]
+	windwood := point{32640, 33203} // 去地下的路上會經過的村莊，離集合的村莊很遠
+	captain.lose(901)               // 沒有水，一定會想去買
+	for _, one := range []struct {
+		why           string
+		at            point
+		delving, busy bool
+		beside        bool // 隊友也在旁邊
+	}{
+		{"整隊經過村莊", windwood, true, false, true},
+		{"一個人回到村莊", windwood, true, true, false},
+		{"一個人在村莊外面，離商店不遠", point{32664, 33155}, true, false, false},
+		{"沒有出征", windwood, false, true, true},
+	} {
+		captain.mapID, captain.at, captain.delving = 4, one.at, one.delving
+		mate.mapID, mate.at = 4, one.at.step(2)
+		if !one.beside {
+			mate.at = point{33080, 33390}
+		}
+		reports(team, now)
+		captain.nextShop, captain.nextHome, captain.nextGift = time.Time{}, time.Time{}, now.Add(time.Hour)
+		captain.dropPlans()
+		if _, _, busy := captain.errands(now); busy != one.busy {
+			t.Errorf("%s，去辦事：%v", one.why, busy)
 		}
 	}
 }

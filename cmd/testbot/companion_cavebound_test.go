@@ -325,6 +325,41 @@ func TestDoomedByBleeding(t *testing.T) {
 	}
 }
 
+// 血掉得很快，但旁邊的隊友一起打，撐得到怪物都倒下就不用走；一個人，或倒下一次損失很大的人照舊。
+func TestHoldsOutUntilTheMonstersFall(t *testing.T) {
+	for name, tt := range map[string]struct {
+		level byte
+		alone bool
+		lost  int32
+		want  bool
+	}{
+		"隊友一起打": {level: 26, lost: 150},
+		"掉得太快":  {level: 26, lost: 390, want: true},
+		"一個人":   {level: 26, lost: 150, alone: true, want: true},
+		"高等的人":  {level: 50, lost: 150, want: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
+			b := team[0]
+			b.crew.cfg.goal, b.level, b.hp = 60, tt.level, 180
+			for _, mate := range team[1:] {
+				if mate.level = tt.level; tt.alone {
+					mate.at.x += 2 * squadSoon
+				}
+			}
+			reports(team, now)
+			ogre := &data.NpcTemplate{NpcID: 1, Level: 20, HP: 400, STR: 20, AtkSpeed: 1500}
+			ogre.HP = int32(12 * b.damageRate(ogre)) // 一個人要打十二秒
+			b.actors[500] = actor{monster: true, foe: ogre, at: b.at.step(2), hp: 100}
+			b.foes[500] = foe{seen: now, mine: true}
+			b.gashes = []gash{{now, tt.lost}}
+			if got := b.doomed(now); got != tt.want {
+				t.Errorf("快倒了：%v，應該是 %v（幫手 %.1f）", got, tt.want, b.squadHelp(squadSoon))
+			}
+		})
+	}
+}
+
 // 估計打得贏，血卻掉得很快時要逃；怪物馬上就倒了則不用。
 func TestFleesWhenBleedingFast(t *testing.T) {
 	now := time.Now()

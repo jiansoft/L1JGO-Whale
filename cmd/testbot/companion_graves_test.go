@@ -148,6 +148,12 @@ func TestTeamsMoveOutOfDeadlyPits(t *testing.T) {
 	team, now := delvers(t, classElf, classElf, classKnight)
 	captain := team[0]
 	c, pit := captain.crew, captain.camp
+	for range camps[pit].room {
+		captain.learnDeath(now)
+	}
+	if c.graves.shuns(pit, now) {
+		t.Fatal("還沒出發，在別的地方倒下的不算")
+	}
 	for _, b := range team {
 		b.delving = true
 	}
