@@ -4698,7 +4698,7 @@ maps:
       name: 沉默洞穴
       start_x: 32576
       end_x: 32959
-      start_y: 32704
+      start_y: 32768
       end_y: 33023
       monster_amount: 1
       drop_rate: 1

@@ -50929,7 +50929,7 @@ spawns:
     - npc_id: 70872
       map_id: 62
       x: 32741
-      "y": 31814
+      "y": 32814
       count: 1
       randomx: 0
       randomy: 0
@@ -69204,7 +69204,7 @@ spawns:
       avoid_pc: false
       spread: point
     - npc_id: 50019
-      map_id: 97
+      map_id: 4
       x: 33678
       "y": 33223
       count: 1
@@ -113405,7 +113405,7 @@ spawns:
       avoid_pc: false
       spread: point
     - npc_id: 60036
-      map_id: 401
+      map_id: 400
       x: 32575
       "y": 32664
       count: 1
