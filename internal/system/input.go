@@ -58,6 +58,7 @@ type InputSystem struct {
 
 	spent           [256]time.Duration // 處理各種封包花的時間，TakeCosts 時歸零
 	sending, saving time.Duration      // 送封包、替離線的人收拾與存檔花的時間
+	entering        time.Duration      // 完成背景驗證好的登入、讓讀好資料的角色進入世界花的時間
 }
 
 func NewInputSystem(
@@ -121,13 +122,13 @@ func (s *InputSystem) dispatch(sess *net.Session, data []byte) error {
 
 // TakeCosts 回傳上次呼叫到現在各種封包花的時間，花最多的在前面，並重新開始算。
 func (s *InputSystem) TakeCosts() []coresys.Cost {
-	costs := []coresys.Cost{{Name: "送封包", Spent: s.sending}, {Name: "離線存檔", Spent: s.saving}}
+	costs := []coresys.Cost{{Name: "送封包", Spent: s.sending}, {Name: "離線存檔", Spent: s.saving}, {Name: "進入世界", Spent: s.entering}}
 	for opcode, spent := range s.spent {
 		if spent > 0 {
 			costs = append(costs, coresys.Cost{Name: packetName(byte(opcode)), Spent: spent})
 		}
 	}
-	s.spent, s.sending, s.saving = [256]time.Duration{}, 0, 0
+	s.spent, s.sending, s.saving, s.entering = [256]time.Duration{}, 0, 0, 0
 	coresys.SortCosts(costs)
 	return costs
 }
@@ -190,7 +191,9 @@ bury:
 	}
 
 	if s.logins != nil {
+		start := time.Now()
 		s.logins.Poll()
+		s.entering += time.Since(start)
 	}
 
 	// 只看有封包或已經斷線的連線，每條最多處理 maxPerTick 個封包
@@ -214,7 +217,7 @@ bury:
 		}
 
 		processed := false
-		for i := 0; i < s.maxPerTick; i++ {
+		for i := 0; i < s.maxPerTick && !sess.Held; i++ {
 			select {
 			case data := <-sess.InQueue:
 				processed = true

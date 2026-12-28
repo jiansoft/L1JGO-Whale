@@ -204,7 +204,7 @@ func TestInputSystemCosts(t *testing.T) {
 	}
 	t.Cleanup(srv.Shutdown)
 	reg := packet.NewRegistry(log)
-	for opcode, spent := range map[byte]time.Duration{packet.C_OPCODE_MOVE: 30, packet.C_OPCODE_CHANGE_DIRECTION: 15, packet.C_OPCODE_ATTACK: 1} {
+	for opcode, spent := range map[byte]time.Duration{packet.C_OPCODE_MOVE: 200, packet.C_OPCODE_CHANGE_DIRECTION: 50, packet.C_OPCODE_ATTACK: 1} {
 		reg.Register(opcode, []packet.SessionState{packet.StateHandshake}, func(sess any, _ *packet.Reader) {
 			time.Sleep(spent * time.Millisecond)
 			sess.(*l1net.Session).Send([]byte{1})
@@ -233,6 +233,45 @@ func TestInputSystemCosts(t *testing.T) {
 		if c.Spent != 0 {
 			t.Errorf("回報過要重新開始算：%+v", c)
 		}
+	}
+}
+
+// 正在背景讀角色資料的連線，後面的封包留在佇列裡，讀好之後照順序處理。
+func TestInputWaitsWhileCharacterLoads(t *testing.T) {
+	log := zap.NewNop()
+	srv, err := l1net.NewServer("127.0.0.1:0", 16, 64, 0, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(srv.Shutdown)
+	var got []byte
+	reg := packet.NewRegistry(log)
+	for _, opcode := range []byte{packet.C_OPCODE_ENTER_WORLD, packet.C_OPCODE_MOVE, packet.C_OPCODE_ATTACK} {
+		reg.Register(opcode, []packet.SessionState{packet.StateHandshake}, func(sess any, _ *packet.Reader) {
+			got = append(got, opcode)
+			sess.(*l1net.Session).Held = opcode == packet.C_OPCODE_ENTER_WORLD
+		})
+	}
+	store := l1net.NewSessionStore()
+	in := NewInputSystem(srv, reg, store, 8, nil, nil, nil, nil, world.NewState(), nil, nil, log)
+	conn, other := net.Pipe()
+	t.Cleanup(func() { conn.Close(); other.Close() })
+	sess := l1net.NewSession(conn, 1, 8, 8, 0, log)
+	store.Add(sess)
+	want := []byte{packet.C_OPCODE_ENTER_WORLD, packet.C_OPCODE_MOVE, packet.C_OPCODE_ATTACK}
+	for _, opcode := range want {
+		sess.Receive([]byte{opcode})
+	}
+	for range 3 {
+		in.Update(0)
+	}
+	if !slices.Equal(got, want[:1]) {
+		t.Fatalf("讀好之前處理了 %v", got)
+	}
+	sess.Held = false
+	in.Update(0)
+	if !slices.Equal(got, want) {
+		t.Errorf("讀好之後要照順序處理：%v", got)
 	}
 }
 

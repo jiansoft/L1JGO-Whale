@@ -107,7 +107,11 @@ func finishLogin(deps *Deps, res loginResult) {
 	sess.SetState(packet.StateAuthenticated)
 
 	// Send character list
-	sendCharacterList(sess, deps)
+	if res.chars != nil {
+		showCharacters(sess, deps, res.account, res.chars)
+	} else {
+		sendCharacterList(sess, deps)
+	}
 
 	deps.Log.Info(fmt.Sprintf("登入成功  帳號=%s  ip=%s", accountName, sess.IP))
 }

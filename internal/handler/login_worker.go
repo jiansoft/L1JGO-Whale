@@ -3,16 +3,18 @@ package handler
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/l1jgo/server/internal/guard"
 	"github.com/l1jgo/server/internal/net"
 	"github.com/l1jgo/server/internal/persist"
+	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
 )
 
 const (
-	loginWorkers    = 4 // 同時驗證密碼的上限；bcrypt 很吃 CPU，不能讓登入潮佔滿所有核心
+	loginWorkers    = 4 // 同時讀角色資料的上限也是這個數； 同時驗證密碼的上限；bcrypt 很吃 CPU，不能讓登入潮佔滿所有核心
 	loginDBTimeout  = 5 * time.Second
 	loginRateWindow = time.Minute
 )
@@ -46,6 +48,7 @@ type loginResult struct {
 	created bool // 這次登入自動建立的帳號
 	skipped bool // 輪到時已經斷線，沒有比對密碼
 	reason  byte
+	chars   []persist.CharacterRow // 先讀好的角色清單；nil 代表要由主迴圈自己讀
 }
 
 // LoginWorker 在背景驗證帳號密碼。
@@ -58,6 +61,9 @@ type LoginWorker struct {
 	done    chan loginResult
 	pending map[uint64]struct{} // 驗證中的連線
 	limiter *loginLimiter       // nil = 不限制
+
+	readers chan struct{} // 讀角色資料的名額，不和很慢的密碼比對搶
+	entries chan entry    // 讀好資料、等著進入世界的角色
 }
 
 // NewLoginWorker 建立登入驗證器；perMinute 是同一 IP 每分鐘可失敗的次數，不大於 0 代表不限制。
@@ -67,6 +73,8 @@ func NewLoginWorker(deps *Deps, perMinute int) *LoginWorker {
 		slots:   make(chan struct{}, loginWorkers),
 		done:    make(chan loginResult, 64),
 		pending: make(map[uint64]struct{}),
+		readers: make(chan struct{}, loginWorkers),
+		entries: make(chan entry, loginWorkers),
 	}
 	if perMinute > 0 {
 		w.limiter = &loginLimiter{max: perMinute, byIP: make(map[string]*loginWindow)}
@@ -134,10 +142,12 @@ func (w *LoginWorker) verify(req loginRequest) {
 	w.done <- res
 }
 
-// Poll 完成已驗證好的登入。由 InputSystem 每次輪詢時呼叫。
+// Poll 完成已驗證好的登入，並讓讀好資料的角色進入世界。由 InputSystem 每次輪詢時呼叫。
 func (w *LoginWorker) Poll() {
 	for {
 		select {
+		case e := <-w.entries:
+			w.arrive(e)
 		case res := <-w.done:
 			delete(w.pending, res.req.sess.ID)
 			finishLogin(w.deps, res)
@@ -183,10 +193,63 @@ func verifyLogin(deps *Deps, req loginRequest) loginResult {
 		return res
 	}
 
-	if deps.AccountRepo.ValidatePassword(account.PasswordHash, req.password) {
-		res.account = account
+	if !deps.AccountRepo.ValidatePassword(account.PasswordHash, req.password) {
+		return res
+	}
+	res.account = account
+	if !account.Online { // 還在線上的，角色要等下線存檔後才是最新的
+		if chars, err := deps.CharRepo.LoadByAccount(ctx, req.account); err == nil && !slices.ContainsFunc(chars, expired) {
+			res.chars = chars
+		}
 	}
 	return res
+}
+
+// expired 判斷角色是不是等到期限、該刪除了；刪除會動到血盟名單，要由主迴圈處理。
+func expired(c persist.CharacterRow) bool {
+	return c.DeletedAt != nil && !c.DeletedAt.After(time.Now())
+}
+
+// entry 是一次進入世界的要求，加上在背景讀好的角色資料。
+type entry struct {
+	sess    *net.Session
+	account string
+	name    string
+	edits   uint64 // 開始讀的時候，角色資料被直接改過幾次
+
+	ch     *persist.CharacterRow
+	player *world.PlayerInfo // nil 代表資料讀不到或不能進入
+	buffs  []persist.BuffRow
+	config []byte // 快捷鍵與視窗位置
+}
+
+// enter 在背景讀角色資料；讀好之前，這條連線送來的封包先不處理。
+func (w *LoginWorker) enter(e entry) {
+	e.sess.Held = true
+	e.edits = w.deps.CharRepo.OfflineEdits()
+	go func() {
+		w.readers <- struct{}{}
+		loaded := e // 發生異常時沒有角色資料，會中斷這條連線
+		guard.Run(w.deps.Log, "讀取角色資料", func() { loaded = loadEntry(w.deps, e) })
+		<-w.readers
+		w.entries <- loaded
+	}()
+}
+
+// arrive 讓讀好資料的角色進入世界。
+func (w *LoginWorker) arrive(e entry) {
+	switch {
+	case e.sess.IsClosed():
+		if e.player != nil && w.deps.World.GetByCharID(e.player.CharID) == nil {
+			markCharacterOnline(w.deps, e.player, false)
+		}
+	case e.player != nil && e.edits != w.deps.CharRepo.OfflineEdits(): // 例如剛才被踢出血盟，讀到的可能是舊的
+		w.enter(entry{sess: e.sess, account: e.account, name: e.name})
+	default:
+		e.sess.Held = false
+		guard.Run(w.deps.Log, "進入世界", func() { finishEntry(w.deps, e) })
+		e.sess.FlushOutput()
+	}
 }
 
 // loginWindow 是單一 IP 目前時段的登入狀況。

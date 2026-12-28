@@ -71,6 +71,7 @@ var settleSteps = []string{
 
 // SettleMonth 每月結算：選出村長，把固定稅依貢獻分給居民。online 是線上玩家的最新資料，回傳他們分到的福利金。
 func (r *TownRepo) SettleMonth(ctx context.Context, online []TownResident) (map[int32]int32, error) {
+	defer r.db.edited()
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
 		return nil, err

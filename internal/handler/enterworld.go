@@ -16,90 +16,55 @@ import (
 )
 
 // HandleEnterWorld processes C_ENTER_WORLD (opcode 137).
-// Packet order matches Java: LoginGame → InvList → OwnCharStatus → MapID → OwnCharPack → SPMR → Weather
+// 角色資料要查十幾次資料庫，在背景讀完才由主迴圈放進世界，不讓其他玩家一起等。
 func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
-	charName := r.ReadS()
+	e := entry{sess: sess, account: sess.AccountName, name: r.ReadS()}
+	if deps.Logins == nil { // 沒有背景工作時直接在這裡完成
+		finishEntry(deps, loadEntry(deps, e))
+		return
+	}
+	deps.Logins.enter(e)
+}
 
+// loadEntry 讀取進入世界要的全部資料，不能進入時 player 是 nil。
+// 可能在背景執行，只能使用資料庫、Log 與啟動後不變的設定和資料表。
+func loadEntry(deps *Deps, e entry) entry {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	// Load and validate character
-	ch, err := deps.CharRepo.LoadByName(ctx, charName)
+	ch, err := deps.CharRepo.LoadByName(ctx, e.name)
 	if err != nil || ch == nil {
-		deps.Log.Warn("進入世界: 找不到角色", zap.String("name", charName))
-		sess.Close()
-		return
+		deps.Log.Warn("進入世界: 找不到角色", zap.String("name", e.name))
+		return e
 	}
-	if ch.AccountName != sess.AccountName {
+	if ch.AccountName != e.account {
 		deps.Log.Warn("進入世界: 帳號不符",
-			zap.String("char", charName),
-			zap.String("account", sess.AccountName),
+			zap.String("char", e.name),
+			zap.String("account", e.account),
 		)
-		sess.Close()
-		return
+		return e
 	}
 
 	// 比歷史最高等級低太多時拒絕登入（Java C_LoginToServer 步驟 5：LevelDownRange）
 	if LevelDownExceeded(ch.HighLevel, ch.Level, deps) {
 		deps.Log.Info("登入拒絕：超出降級容忍範圍",
-			zap.String("char", charName), zap.Int16("high_level", ch.HighLevel), zap.Int16("level", ch.Level))
-		sess.Close()
-		return
-	}
-
-	sess.CharName = charName
-	sess.SetState(packet.StateInWorld)
-
-	// 死亡狀態自動復活：客戶端死亡時可能自動關閉，導致角色卡在死亡位置 HP=0。
-	// 重新登入時若 HP <= 0，自動傳送到附近村莊並補滿基礎 HP/MP/飽食度。
-	// Java C_Restart 復活行為等效（pc.setCurrentHp(pc.getLevel()), set_food(40)）。
-	// 在特定地圖（船、試煉之塔、副本等）登出，登入時移到指定位置（Java: getback_restart）
-	if loc, ok := deps.LoginRelocations.Get(ch.MapID); ok && ch.HP > 0 {
-		ch.X, ch.Y, ch.MapID = loc.X, loc.Y, loc.MapID
-	}
-
-	revivedOnLogin := ch.HP <= 0
-	if revivedOnLogin {
-		oldX, oldY, oldMap := ch.X, ch.Y, ch.MapID
-		loc := deps.Scripting.Getback(int(ch.MapID), int(ch.X), int(ch.Y), ch.ClassType == 2)
-		ch.X, ch.Y, ch.MapID = int32(loc.X), int32(loc.Y), int16(loc.Map)
-		ch.HP = int32(ch.Level)
-		if ch.HP < 1 {
-			ch.HP = 1
-		}
-		ch.MP = int32(ch.Level / 2)
-		ch.Food = 40
-		deps.Log.Info("死亡狀態登入自動復活",
-			zap.String("name", ch.Name),
-			zap.Int32("oldX", oldX), zap.Int32("oldY", oldY), zap.Int16("oldMap", oldMap),
-			zap.Int32("newX", ch.X), zap.Int32("newY", ch.Y), zap.Int16("newMap", ch.MapID),
-		)
+			zap.String("char", e.name), zap.Int16("high_level", ch.HighLevel), zap.Int16("level", ch.Level))
+		return e
 	}
 
 	// 帳號的倉庫密碼與權限。GM 權限可設在帳號或角色上，取較高者。
 	var warehousePassword int32
 	if deps.AccountRepo != nil {
-		if acct, err := deps.AccountRepo.Load(ctx, sess.AccountName); err == nil && acct != nil {
+		if acct, err := deps.AccountRepo.Load(ctx, e.account); err == nil && acct != nil {
 			warehousePassword = acct.WarehousePassword
 			ch.AccessLevel = max(ch.AccessLevel, acct.AccessLevel)
 		}
 	}
 
-	if deps.Castle != nil && ch.AccessLevel < gmAccessLevel { // 攻城時不能在別人的城堡裡上線
-		if x, y, mapID, ok := deps.Castle.LoginExit(ch.ClanID, ch.X, ch.Y, ch.MapID); ok {
-			ch.X, ch.Y, ch.MapID = x, y, mapID
-		}
-	}
-	if ch.HellTime > 0 { // 刑期未滿的回到地獄
-		ch.X, ch.Y, ch.MapID = HellX, HellY, HellMapID
-	}
-
-	deps.Log.Info(fmt.Sprintf("角色進入世界  帳號=%s  角色=%s", sess.AccountName, charName))
-
-	// Register player in world state
 	player := &world.PlayerInfo{
-		SessionID:    sess.ID,
-		Session:      sess,
+		SessionID:    e.sess.ID,
+		Session:      e.sess,
 		MapTimeUsed:  map[int]int{},
 		CharID:       ch.ID,
 		Name:         ch.Name,
@@ -148,39 +113,89 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 		Inv:          world.NewInventory(),
 	}
 	player.SetInitial(charcalc.InitialStatsFrom(ch.InitialStats))
-	if player.Food >= 225 { // 已經吃飽的，從登入開始累積生存吶喊（Java: setCryOfSurvivalTime）
-		player.FoodFullTime = time.Now().Unix()
-	}
 	player.WarehousePassword = warehousePassword
 
 	// 任一項角色資料讀取失敗就中斷登入：帶著空白資料進遊戲，下次存檔會整批覆蓋原本的內容。
-	// 必須在 AddPlayer 之前，斷線時才不會把這份不完整的資料存回去。
-	buffRows, err := loadCharacterData(player, deps)
+	buffs, err := loadCharacterData(player, deps)
 	if err != nil {
 		deps.Log.Error("進入世界: 載入角色資料失敗", zap.String("name", player.Name), zap.Error(err))
+		return e
+	}
+	loadBuddiesFromDB(player, deps)
+	loadExcludesFromDB(player, deps)
+	e.config = loadCharConfig(player, deps)
+	markCharacterOnline(deps, player, true)
+	e.ch, e.player, e.buffs = ch, player, buffs
+	return e
+}
+
+// markCharacterOnline 記錄角色是不是在遊戲裡。只是給後台看的，失敗不擋登入。
+func markCharacterOnline(deps *Deps, player *world.PlayerInfo, online bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), loginDBTimeout)
+	defer cancel()
+	if err := deps.CharRepo.SetOnline(ctx, player.CharID, online); err != nil {
+		deps.Log.Error("記錄角色上線失敗", zap.String("name", player.Name), zap.Error(err))
+	}
+}
+
+// finishEntry 把讀好資料的角色放進世界。只能由主迴圈呼叫。
+// Packet order matches Java: LoginGame → InvList → OwnCharStatus → MapID → OwnCharPack → SPMR → Weather
+func finishEntry(deps *Deps, e entry) {
+	sess, ch, player := e.sess, e.ch, e.player
+	if player == nil {
 		sess.Close()
 		return
+	}
+	sess.CharName = ch.Name
+	sess.SetState(packet.StateInWorld)
+
+	// 死亡狀態自動復活：客戶端死亡時可能自動關閉，導致角色卡在死亡位置 HP=0。
+	// 重新登入時若 HP <= 0，自動傳送到附近村莊並補滿基礎 HP/MP/飽食度。
+	// Java C_Restart 復活行為等效（pc.setCurrentHp(pc.getLevel()), set_food(40)）。
+	// 在特定地圖（船、試煉之塔、副本等）登出，登入時移到指定位置（Java: getback_restart）
+	if loc, ok := deps.LoginRelocations.Get(ch.MapID); ok && ch.HP > 0 {
+		ch.X, ch.Y, ch.MapID = loc.X, loc.Y, loc.MapID
+	}
+
+	if ch.HP <= 0 {
+		oldX, oldY, oldMap := ch.X, ch.Y, ch.MapID
+		loc := deps.Scripting.Getback(int(ch.MapID), int(ch.X), int(ch.Y), ch.ClassType == 2)
+		ch.X, ch.Y, ch.MapID = int32(loc.X), int32(loc.Y), int16(loc.Map)
+		ch.HP = int32(ch.Level)
+		if ch.HP < 1 {
+			ch.HP = 1
+		}
+		ch.MP = int32(ch.Level / 2)
+		ch.Food = 40
+		deps.Log.Info("死亡狀態登入自動復活",
+			zap.String("name", ch.Name),
+			zap.Int32("oldX", oldX), zap.Int32("oldY", oldY), zap.Int16("oldMap", oldMap),
+			zap.Int32("newX", ch.X), zap.Int32("newY", ch.Y), zap.Int16("newMap", ch.MapID),
+		)
+	}
+
+	if deps.Castle != nil && ch.AccessLevel < gmAccessLevel { // 攻城時不能在別人的城堡裡上線
+		if x, y, mapID, ok := deps.Castle.LoginExit(ch.ClanID, ch.X, ch.Y, ch.MapID); ok {
+			ch.X, ch.Y, ch.MapID = x, y, mapID
+		}
+	}
+	if ch.HellTime > 0 { // 刑期未滿的回到地獄
+		ch.X, ch.Y, ch.MapID = HellX, HellY, HellMapID
+	}
+
+	deps.Log.Info(fmt.Sprintf("角色進入世界  帳號=%s  角色=%s", sess.AccountName, ch.Name))
+
+	// 上面可能換了位置、補了血
+	player.X, player.Y, player.MapID = ch.X, ch.Y, ch.MapID
+	player.HP, player.MP, player.Food = ch.HP, ch.MP, ch.Food
+	if player.Food >= 225 { // 已經吃飽的，從登入開始累積生存吶喊（Java: setCryOfSurvivalTime）
+		player.FoodFullTime = time.Now().Unix()
 	}
 
 	player.ShowID = SceneOn(player, player.MapID, deps) // 在旅館房間裡登入
 	deps.World.AddPlayer(player)
 	deps.ItemFlow.Baseline(player)
-	onlineCtx, cancelOnline := context.WithTimeout(context.Background(), loginDBTimeout)
-	if err := deps.CharRepo.SetOnline(onlineCtx, player.CharID, true); err != nil { // 只是給後台看的紀錄，失敗不擋登入
-		deps.Log.Error("記錄角色上線失敗", zap.String("name", player.Name), zap.Error(err))
-	}
-	cancelOnline()
-
-	// 死亡復活時標記 dirty，確保新位置與 HP 立刻被 batch save 持久化（避免再次崩潰仍卡舊位置）
-	if revivedOnLogin {
-		player.Dirty = true
-	}
-
-	// Load buddy list from DB
-	loadBuddiesFromDB(player, deps)
-
-	// Load exclude/block list from DB
-	loadExcludesFromDB(player, deps)
+	player.Dirty = true // 位置與體力可能和資料庫不同，下一輪自動存檔要寫回去
 
 	// 初始化裝備屬性（偵測套裝 + 設定基礎 AC + 計算裝備加成）
 	if deps.Equip != nil {
@@ -188,7 +203,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	}
 
 	// Restore persisted buffs (including polymorph state)
-	loadAndRestoreBuffs(player, deps, buffRows)
+	loadAndRestoreBuffs(player, deps, e.buffs)
 
 	// --- 發送初始化封包（順序參考 Java C_LoginToServer）---
 
@@ -242,7 +257,9 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	SendAllBookmarks(sess, player.Bookmarks)
 
 	// 11. 角色設定（F5-F12 快捷鍵、UI 位置）
-	loadAndSendCharConfig(sess, ch.ID, deps)
+	if len(e.config) > 0 {
+		sendCharConfig(sess, e.config)
+	}
 
 	// 11b. S_CharResetInfo (opcode 64, sub-type 0x04) — 角色屬性配點資訊
 	SendInitialGrowth(sess, player)
@@ -734,13 +751,6 @@ func loadAndRestoreBuffs(player *world.PlayerInfo, deps *Deps, rows []persist.Bu
 		}
 	}
 
-	// Delete persisted buffs after loading (they live in memory now)
-	ctx2, cancel2 := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel2()
-	if err := deps.BuffRepo.DeleteByCharID(ctx2, player.CharID); err != nil {
-		deps.Log.Error("清除已載入buff失敗", zap.String("name", player.Name), zap.Error(err))
-	}
-
 	deps.Log.Info(fmt.Sprintf("恢復buff  角色=%s  數量=%d", player.Name, len(rows)))
 }
 
@@ -790,19 +800,16 @@ func sendRestoredBuffIcons(player *world.PlayerInfo, deps *Deps) {
 	}
 }
 
-// loadAndSendCharConfig loads the saved character config from DB and sends it to the client.
-func loadAndSendCharConfig(sess *net.Session, charID int32, deps *Deps) {
+// loadCharConfig 讀取快捷鍵與視窗位置；讀不到時客戶端用預設值。
+func loadCharConfig(player *world.PlayerInfo, deps *Deps) []byte {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	data, err := deps.CharRepo.LoadCharConfig(ctx, charID)
+	data, err := deps.CharRepo.LoadCharConfig(ctx, player.CharID)
 	if err != nil {
-		deps.Log.Error("載入角色設定失敗", zap.Int32("charID", charID), zap.Error(err))
-		return
+		deps.Log.Error("載入角色設定失敗", zap.Int32("charID", player.CharID), zap.Error(err))
 	}
-	if len(data) > 0 {
-		sendCharConfig(sess, data)
-	}
+	return data
 }
 
 // SendInitialGrowth 告訴客戶端創角時各項能力比職業預設值多多少，能力視窗的加成說明就是看這個

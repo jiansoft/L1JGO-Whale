@@ -102,6 +102,7 @@ const refundOfflineGoldSQL = `WITH stack AS (
 // RefundOfflineGold 把金幣放回離線角色的背包。
 // characters 沒有金幣欄位，金幣是 character_items 裡的一疊道具。
 func (r *AuctionRepo) RefundOfflineGold(ctx context.Context, charID int32, amount int64) error {
+	defer r.db.edited()
 	_, err := r.db.Pool.Exec(ctx, refundOfflineGoldSQL, charID, amount, world.AdenaItemID, world.MaxStackCount)
 	return err
 }
@@ -120,6 +121,7 @@ type BidRefund struct {
 // PlaceBidWithInventory 在同一個交易內：更新出價（限未截止、且目前出價者仍是 prevBidderID）、
 // 寫入出價者扣款後的背包，並退款給前一位出價者。任一步失敗整筆回滾，不會少退或多扣。
 func (r *AuctionRepo) PlaceBidWithInventory(ctx context.Context, houseID int32, price int64, bidder string, bidderID, prevBidderID int32, snap InventorySnapshot, refund *BidRefund) error {
+	defer r.db.edited()
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
 		return err

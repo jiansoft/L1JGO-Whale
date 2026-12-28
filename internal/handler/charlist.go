@@ -39,6 +39,11 @@ func sendCharacterList(sess *net.Session, deps *Deps) {
 		return
 	}
 
+	showCharacters(sess, deps, account, chars)
+}
+
+// showCharacters 送出選角畫面的角色清單。
+func showCharacters(sess *net.Session, deps *Deps, account *persist.AccountRow, chars []persist.CharacterRow) {
 	maxSlots := deps.Config.Character.DefaultSlots + int(account.CharacterSlot)
 
 	// S_CharAmount (opcode 178)
