@@ -101,6 +101,11 @@ func TestLookupsWithNothingToFind(t *testing.T) {
 func TestOptionalTextFiles(t *testing.T) {
 	t.Parallel()
 	missing := filepath.Join(t.TempDir(), "沒有")
+	desc := filepath.Join(t.TempDir(), "desc.tbl") // 說明檔是客戶端內容，不在專案裡，不能靠它在不在
+	writeFile(t, desc, []byte("5 發光的劍\n不是說明\n"))
+	if m, err := loadItemDesc(desc); err != nil || len(m) != 1 || m[5] != "發光的劍" {
+		t.Errorf("說明 = %v, err = %v", m, err)
+	}
 	if m, err := loadItemDesc(missing); err != nil || m == nil {
 		t.Errorf("道具說明是選用的：%v", err)
 	}
