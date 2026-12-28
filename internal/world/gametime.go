@@ -40,16 +40,9 @@ func SetGameTimeOffset(targetHour int) {
 	rawSec := int((t1 * 6) / 1000)
 	rawSec -= rawSec % 3
 
-	gt := time.Unix(int64(rawSec), 0).UTC()
-	curHour := gt.Hour()
-
-	// 計算需要偏移多少秒（遊戲秒）才能讓小時變成 targetHour
-	diff := targetHour - curHour
-	if diff < 0 {
-		diff += 24
-	}
-	offsetSec := diff * 3600 // 遊戲內每小時 = 3600 遊戲秒
-	gameTimeOffsetSec.Store(int64(offsetSec))
+	// 往後撥幾個小時才會到 targetHour；遊戲內每小時 = 3600 遊戲秒
+	diff := (targetHour - GameTime{seconds: rawSec}.Hour() + 24) % 24
+	gameTimeOffsetSec.Store(int64(diff * 3600))
 }
 
 // Seconds returns the raw game-time value for S_GameTime packet.
