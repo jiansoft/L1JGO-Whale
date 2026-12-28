@@ -169,9 +169,6 @@ func parseGMItemArgs(args []string) (itemArg string, count int32, enchant int8, 
 	if itemEnd <= 0 {
 		return "", 0, 0, false, "缺少物品名稱或 ID"
 	}
-	if count <= 0 {
-		return "", 0, 0, false, "無效的物品數量"
-	}
 	return strings.Join(args[:itemEnd], " "), count, enchant, enchantSpecified, ""
 }
 

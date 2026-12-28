@@ -133,10 +133,6 @@ func gmLawful(sess *net.Session, player *world.PlayerInfo, args []string, deps *
 
 	target := player
 	if len(args) == 2 && !strings.EqualFold(args[1], "me") {
-		if deps.World == nil {
-			gmMsg(sess, "\\f3世界狀態尚未初始化，無法指定角色")
-			return
-		}
 		target = deps.World.GetByName(args[1])
 		if target == nil {
 			gmMsgf(sess, "\\f3找不到線上角色: %s", args[1])

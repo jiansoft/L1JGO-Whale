@@ -419,41 +419,7 @@ func sendFireSmithSellList(sess *net.Session, player *world.PlayerInfo, npc *wor
 			continue
 		}
 
-		itemInfo := deps.Items.Get(invItem.ItemID)
-		if itemInfo == nil {
-			continue
-		}
-		// 只處理武器和防具（Java: type2 != 0）
-		if itemInfo.Category == data.CategoryEtcItem {
-			continue
-		}
-
-		// 計算基礎 item ID（去除祝福/詛咒偏移）
-		// Java: bless==0 → itemId-100000; bless==2 → itemId-200000
-		lookupID := invItem.ItemID
-		if invItem.Bless == 0 { // 祝福狀態
-			candidateID := invItem.ItemID - 100000
-			if candidateInfo := deps.Items.Get(candidateID); candidateInfo != nil {
-				if candidateInfo.Name == itemInfo.Name {
-					lookupID = candidateID
-				}
-			}
-		} else if invItem.Bless == 2 { // 詛咒狀態
-			candidateID := invItem.ItemID - 200000
-			if candidateInfo := deps.Items.Get(candidateID); candidateInfo != nil {
-				if candidateInfo.Name == itemInfo.Name {
-					lookupID = candidateID
-				}
-			}
-		}
-
-		entry := deps.FireCrystals.Get(lookupID)
-		if entry == nil {
-			continue
-		}
-
-		crystalCount := entry.GetCrystalCount(int(invItem.EnchantLvl), int(itemInfo.Category), itemInfo.SafeEnchant)
-		if crystalCount > 0 {
+		if crystalCount := refineCrystals(invItem, deps); crystalCount > 0 {
 			items = append(items, assessedItem{objectID: invItem.ObjectID, crystalCount: crystalCount})
 		}
 	}

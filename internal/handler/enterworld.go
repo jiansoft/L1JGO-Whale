@@ -68,9 +68,6 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 			ch.HP = 1
 		}
 		ch.MP = int32(ch.Level / 2)
-		if ch.MP < 0 {
-			ch.MP = 0
-		}
 		ch.Food = 40
 		deps.Log.Info("死亡狀態登入自動復活",
 			zap.String("name", ch.Name),
@@ -103,6 +100,7 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	player := &world.PlayerInfo{
 		SessionID:    sess.ID,
 		Session:      sess,
+		MapTimeUsed:  map[int]int{},
 		CharID:       ch.ID,
 		Name:         ch.Name,
 		X:            ch.X,
@@ -275,11 +273,6 @@ func HandleEnterWorld(sess *net.Session, r *packet.Reader, deps *Deps) {
 	// 初始化 Known 集合（VisibilitySystem 用於 AOI diff）
 	player.Known = world.NewKnownEntities()
 
-	// 初始化限時地圖計時器
-	if player.MapTimeUsed == nil {
-		player.MapTimeUsed = make(map[int]int)
-	}
-
 	// 檢查是否在限時地圖中（斷線重連場景）
 	OnEnterTimedMap(sess, player, player.MapID, deps)
 
@@ -438,9 +431,6 @@ func loadCharacterData(player *world.PlayerInfo, deps *Deps) ([]persist.BuffRow,
 		if err := load(player, deps); err != nil {
 			return nil, err
 		}
-	}
-	if deps.BuffRepo == nil {
-		return nil, nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

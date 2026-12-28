@@ -70,12 +70,8 @@ func HandleCreateChar(sess *net.Session, r *packet.Reader, deps *Deps) {
 		return
 	}
 
-	// 取得職業建立資料
+	// 取得職業建立資料（職業已經檢查過，一定有）
 	classData := deps.Scripting.GetCharCreateData(int(classType))
-	if classData == nil {
-		sendCharCreateStatus(sess, charCreateWrongAmount)
-		return
-	}
 
 	// Validate stats: each must be >= base and <= base + bonus
 	bonus := int16(classData.BonusAmount)

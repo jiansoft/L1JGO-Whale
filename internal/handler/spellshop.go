@@ -106,9 +106,6 @@ func HandleBuyableSpell(sess *net.Session, r *packet.Reader, deps *Deps) {
 // Spell tier data is defined in Go (internal/skillcalc).
 func getAvailableSpells(player *world.PlayerInfo, deps *Deps) []*data.SkillInfo {
 	tiers := deps.Scripting.GetSpellTiers(int(player.ClassType))
-	if len(tiers) == 0 {
-		return nil
-	}
 
 	// Build set of already-known spells
 	knownSet := make(map[int32]bool, len(player.KnownSpells))

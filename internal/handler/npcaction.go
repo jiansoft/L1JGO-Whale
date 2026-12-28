@@ -450,13 +450,12 @@ func handleShopBuy(sess *net.Session, npcID, objID int32, deps *Deps) {
 		w.WriteS(name)          // item name
 
 		// Status bytes: show item stats (damage, AC, class restrictions) like Java
+		var status []byte
 		if itemInfo != nil {
-			status := buildShopStatusBytes(itemInfo)
-			w.WriteC(byte(len(status)))
-			w.WriteBytes(status)
-		} else {
-			w.WriteC(0)
+			status = buildShopStatusBytes(itemInfo)
 		}
+		w.WriteC(byte(len(status)))
+		w.WriteBytes(status)
 	}
 
 	w.WriteH(0x0007) // currency type: 7 = adena

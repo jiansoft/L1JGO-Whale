@@ -128,12 +128,8 @@ func sendAddItem(sess *net.Session, item *world.InvItem, optInfo ...*data.ItemIn
 	// Status bytes: include item stats for identified items
 	if item.Identified && itemInfo != nil {
 		statusBytes := buildStatusBytes(item, itemInfo)
-		if len(statusBytes) > 0 {
-			w.WriteC(byte(len(statusBytes)))
-			w.WriteBytes(statusBytes)
-		} else {
-			w.WriteC(0)
-		}
+		w.WriteC(byte(len(statusBytes)))
+		w.WriteBytes(statusBytes)
 	} else {
 		w.WriteC(0)
 	}
@@ -223,12 +219,8 @@ func sendInvList(sess *net.Session, inv *world.Inventory, items *data.ItemTable)
 		// 狀態欄位：僅已鑑定物品
 		if item.Identified && itemInfo != nil {
 			statusBytes := buildStatusBytes(item, itemInfo)
-			if len(statusBytes) > 0 {
-				w.WriteC(byte(len(statusBytes)))
-				w.WriteBytes(statusBytes)
-			} else {
-				w.WriteC(0)
-			}
+			w.WriteC(byte(len(statusBytes)))
+			w.WriteBytes(statusBytes)
 		} else {
 			w.WriteC(0)
 		}
@@ -310,31 +302,7 @@ func handleFireSmithSell(sess *net.Session, r *packet.Reader, count int, player 
 			continue
 		}
 
-		itemInfo := deps.Items.Get(invItem.ItemID)
-		if itemInfo == nil || itemInfo.Category == data.CategoryEtcItem {
-			continue
-		}
-
-		// 計算基礎 item ID（去除祝福/詛咒偏移）
-		lookupID := invItem.ItemID
-		if invItem.Bless == 0 {
-			candidateID := invItem.ItemID - 100000
-			if ci := deps.Items.Get(candidateID); ci != nil && ci.Name == itemInfo.Name {
-				lookupID = candidateID
-			}
-		} else if invItem.Bless == 2 {
-			candidateID := invItem.ItemID - 200000
-			if ci := deps.Items.Get(candidateID); ci != nil && ci.Name == itemInfo.Name {
-				lookupID = candidateID
-			}
-		}
-
-		entry := deps.FireCrystals.Get(lookupID)
-		if entry == nil {
-			continue
-		}
-
-		crystalCount := entry.GetCrystalCount(int(invItem.EnchantLvl), int(itemInfo.Category), itemInfo.SafeEnchant)
+		crystalCount := refineCrystals(invItem, deps)
 		if crystalCount <= 0 {
 			continue
 		}
