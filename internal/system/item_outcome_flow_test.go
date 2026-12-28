@@ -3,8 +3,10 @@ package system
 // 衝裝各種結果、自動分配掉落與萬能藥上限。
 
 import (
+	"slices"
 	"testing"
 
+	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/world"
 )
 
@@ -136,4 +138,27 @@ func TestElixirLimits(t *testing.T) {
 			t.Fatalf("萬能藥 %d 超過使用次數上限", itemID)
 		}
 	}
+}
+
+// +9 以上失敗時，大約六次有一次只發白光：武器留著，卷軸照樣用掉，也要告訴玩家。
+func TestEnchantMayOnlyGlow(t *testing.T) {
+	w := newFullWorld(t)
+	p := w.player(t, 1, "甲")
+	for range 500 {
+		p.Inv = world.NewInventory()
+		sword := give(t, w.deps, p, testTwoHandSword, 1)
+		sword.EnchantLvl = 9
+		scroll := give(t, w.deps, p, scrollWeapon, 2)
+		w.drain()
+		w.deps.ItemUse.(*ItemUseSystem).EnchantItem(p.Session, dwords(sword.ObjectID), p, scroll, w.deps.Items.Get(scrollWeapon))
+		packets := drainSkillTestPackets(p.Session)
+		if p.Inv.FindByObjectID(sword.ObjectID) == nil || sword.EnchantLvl != 9 {
+			continue
+		}
+		if scroll.Count != 1 || !slices.ContainsFunc(packets, func(pkt []byte) bool { return pkt[0] == packet.S_OPCODE_MESSAGE_CODE && pkt[1] == 160 }) {
+			t.Fatalf("剩 %d 張卷軸，收到 %v", scroll.Count, packets)
+		}
+		return
+	}
+	t.Fatal("500 次都沒有只發白光")
 }
