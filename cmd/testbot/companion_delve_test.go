@@ -672,11 +672,11 @@ func TestDragonValleyExpedition(t *testing.T) {
 	}
 }
 
-// 海音西邊的野外：14～19 級的在銀騎士村湊齊一隊才走過去，練到 20 級就換地方；怪物會主動打人，不能一個人去。
+// 海音西邊的野外：14～21 級的在銀騎士村湊齊一隊才走過去，練到 22 級就換地方。
 func TestWildsWestOfHeine(t *testing.T) {
 	wilds := slices.IndexFunc(camps, func(k camp) bool { return k.title == "海音西邊的野外" })
-	if wilds < 0 || !camps[wilds].takes(14) || !camps[wilds].takes(19) || camps[wilds].takes(13) || camps[wilds].takes(20) {
-		t.Fatal("收 14～19 級的")
+	if wilds < 0 || !camps[wilds].takes(14) || !camps[wilds].takes(21) || camps[wilds].takes(13) || camps[wilds].takes(22) {
+		t.Fatal("收 14～21 級的")
 	}
 	home := camps[wilds]
 	if !home.deep() || home.place != rally || !home.covers(4, home.field.at) || home.covers(4, rally.at) {

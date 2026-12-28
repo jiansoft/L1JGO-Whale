@@ -193,10 +193,10 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 func levelGap(p, q post) byte { return max(p.level, q.level) - min(p.level, q.level) }
 
 // solo 判斷是不是自己打就好：很強的人在怪物密集的地方，等隊友的時間比打怪還久；
-// 其他人輪到自己練的時候也是，但是去地下或很遠的野外時整隊去，除非那裡的怪物不會主動打人。
+// 其他人輪到自己練的時候也是，但是去地下或很遠的野外時整隊去，除非是大陸上開闊的野外。
 func (p post) solo() bool {
 	home := camps[p.camp]
-	return p.life >= eliteLife && home.from >= strongFrom || p.lone && (!home.deep() || home.calm)
+	return p.life >= eliteLife && home.from >= strongFrom || p.lone && (!home.deep() || home.open())
 }
 
 // squadRoom 是當隊長時最多帶幾個人。

@@ -23,7 +23,6 @@ type camp struct {
 	water  int32  // 平均每人要帶幾瓶水才出發，有錢的多帶一倍；0 代表照 delveWater
 	prime  bool   // 實測經驗最多的地方，有位子就先去
 	harsh  bool   // 怪物打得很痛，血少的法師來不及喝水就倒下了
-	calm   bool   // 怪物不會主動打人，或弱得多：輪到自己練的人一個人也能去
 	tutors int    // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
 }
 
@@ -45,9 +44,9 @@ var camps = []camp{
 	{place: rally, from: leaveLevel, to: sailLevel - 1, room: 90},                                                                       // 銀騎士村的新手
 	{place: place{4, point{33062, 32780}}, from: 8, to: sailLevel - 1, room: 30},                                                        // 肯特的新手：低等的怪物 16～19 級的也在打，新手多了兩邊都練不快
 	{place: place{4, point{32745, 32445}}, from: tutorBelow + 4, room: 50},                                                              // 燃柳村：村外都是會叫同伴的妖魔，17 級以下的隊伍走不出村子，8～10 級每分鐘只有 2～22 經驗
-	{place: rally, from: 20, room: 240, field: place{307, point{32761, 32822}}, calm: true},                                             // 拉斯塔巴德地下洞穴一樓：19～25 級的歐姆，不會主動打人；從風木村旁邊走進去。這三層的怪物倒下二十秒就重生
+	{place: rally, from: 20, room: 100, field: place{307, point{32761, 32822}}},                                                         // 拉斯塔巴德地下洞穴一樓：19～25 級的歐姆，不會主動打人；從風木村旁邊走進去。這三層的怪物倒下二十秒就重生，但是要沒有人看得到；走得到的只有一萬兩千格，十七個散開的人就看完了。放到 240 人時，每人每分鐘從四百多掉到不到一百
 	{place: place{4, point{33722, 32494}}, from: 28, room: 40, field: place{4, point{33480, 32480}}, title: "龍之谷", least: 5, tutors: 4}, // 龍之谷：兩百多隻 27 級的骷髏，會主動打人；離每個村莊都有四百多步，在威頓湊齊一隊才走過去。以前寫六個人才去，一隊最多卻只有五個，七十幾個人一直在村外等；高手帶的話是最好的地方
-	{place: rally, from: 24, room: 450, field: place{308, point{32751, 32823}}, calm: true, water: 30},                                  // 二樓：26～33 級，也不會主動打人，每分鐘約 33 萬經驗；兩百六十人時只用掉一半
+	{place: rally, from: 24, room: 220, field: place{308, point{32751, 32823}}, water: 30},                                              // 二樓：26～33 級，也不會主動打人；裡面有兩百人左右時總共拿到的經驗就不再增加，再多人只會互相擋住重生
 	{place: rally, from: 30, room: 200, field: place{309, point{32757, 32836}}, tutors: 4, prime: true, water: 40},                      // 三樓：28～45 級，兩成會主動打人，每分鐘約 65 萬經驗
 	{place: place{4, point{32610, 32762}}, from: 14, to: 19, room: 24, field: place{7, point{32811, 32724}}},                            // 古魯丁地監一樓：6～16 級的骷髏，八成會主動打人；從古魯丁村走進去，離村莊一百七十步。裡面的經驗和同等級在地面差不多，所以每一樓只放幾隊人
 	{place: place{4, point{32610, 32762}}, from: 19, to: 24, room: 24, field: place{8, point{32751, 32798}}},                            // 二樓：6～22 級
@@ -57,7 +56,7 @@ var camps = []camp{
 	{place: place{4, point{33430, 32818}}, from: strongFrom, room: 80},                                                                  // 奇岩、歐瑞、威頓的強者，位子照實測的經驗分：奇岩再多人就會搶走一般人的怪物。裝備還不夠好的，在大洞穴走得到的地方只有這裡的十分之一打得動
 	{place: place{4, point{34055, 32285}}, from: strongFrom, room: 90},
 	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 120},
-	{place: rally, from: 14, to: 19, room: 160, field: place{4, point{33400, 33264}}, title: "海音西邊的野外", least: 5}, // 10～22 級的怪物，大多會主動打人；離銀騎士村三百多步。14～16 級在這裡每分鐘約 270 經驗，擠在村外只有 20
+	{place: rally, from: 14, to: 21, room: 220, field: place{4, point{33400, 33264}}, title: "海音西邊的野外", least: 5}, // 10～22 級的怪物，大多會主動打人；離銀騎士村三百多步。14～16 級在這裡每分鐘約 270 經驗，擠在村外只有 20
 	// 以下是照怪物資料盤點出來、以前從來沒人去的地監。每處只放幾隊人，到處都有人，也不會搶光。
 	// 等級照「兩隻會主動打人的怪一起上，走在前面的人多半撐得住」來訂：只看怪物的等級，隊伍走到一半就散了。
 	// 奇岩地監不在裡面：盜賊倒下後會變成 45～52 級的浮士德惡靈，派十幾到三十幾級的去只會一直倒下。
@@ -89,13 +88,17 @@ var camps = []camp{
 	{place: place{4, point{32633, 33201}}, from: 26, to: 34, room: 30, field: place{4, point{32840, 33360}}, title: "風木南邊的沙漠", least: 5}, // 15～26 級的蜥蜴人、巨大兵蟻、毒蠍
 	// 以下是照每一格的怪物、機器人自己覺得打不打得贏、以及那裡現在有沒有人，算出來沒人用的經驗最多的地方。
 	// 18 級的一個人在大陸上打得動又沒人用的，每分鐘只有五萬經驗，五人一隊有三十四萬，所以整隊走遠一點。
-	{place: place{4, point{32610, 32762}}, from: 15, to: 18, room: 60, field: place{4, point{32660, 32980}}, title: "古魯丁往風木的野外", least: 4, calm: true}, // 5～14 級，三百多隻裡只有四十幾隻會主動打人
-	{place: place{4, point{32610, 32762}}, from: 17, to: 20, room: 40, field: place{4, point{32780, 32660}}, title: "古魯丁東邊的野外", least: 4},              // 6～22 級的殭屍、骷髏、史巴托、食人妖精
-	{place: place{4, point{33430, 32818}}, from: 17, to: 20, room: 90, field: place{4, point{33780, 32820}}, title: "奇岩東北的野外", least: 5},               // 5～18 級的夏洛伯、楊果里恩、安普；從奇岩走三百五十步，路上危險比從威頓過去的少
-	{place: place{4, point{33613, 33249}}, from: 17, to: 21, room: 80, field: place{4, point{34040, 33020}}, title: "亞丁東北的野外", least: 5},               // 5～22 級的狼人、夏洛伯、蜥蜴人、蛇女；從海音傳送到亞丁再走三百多步
-	{place: place{4, point{34055, 32285}}, from: 22, to: 27, room: 80, field: place{4, point{34100, 32580}}, title: "歐瑞南邊的野外", least: 4},               // 21～25 級的艾爾摩士兵、法師、將軍，兩百多隻
-	{place: place{4, point{33722, 32494}}, from: 27, to: 33, room: 50, field: place{4, point{33580, 32320}}, title: "龍之谷往火龍窟的路上", least: 5},            // 25～30 級的火炎蛋、龍蠅、火焰弓箭手
-	{place: place{4, point{33722, 32494}}, from: 30, to: 44, room: 80, field: place{4, point{33660, 32260}}, title: "火龍窟外面", least: 5},                 // 29～39 級的烈炎獸、阿西塔基奧、熔岩高崙；沒人用的經驗是大陸上最多的，每分鐘七萬
+	// 實測在裡面的人每分鐘 190～300 經驗，同樣等級在村莊附近只有 25～110。
+	{place: place{4, point{32610, 32762}}, from: 15, to: 19, room: 100, field: place{4, point{32660, 32980}}, title: "古魯丁往風木的野外", least: 4}, // 5～14 級，三百多隻裡只有四十幾隻會主動打人
+	{place: place{4, point{32610, 32762}}, from: 17, to: 20, room: 80, field: place{4, point{32780, 32660}}, title: "古魯丁東邊的野外", least: 4},   // 6～22 級的殭屍、骷髏、史巴托、食人妖精
+	{place: place{4, point{33430, 32818}}, from: 17, to: 20, room: 160, field: place{4, point{33780, 32820}}, title: "奇岩東北的野外", least: 5},   // 5～18 級的夏洛伯、楊果里恩、安普；從奇岩走三百五十步，路上危險比從威頓過去的少
+	{place: place{4, point{33613, 33249}}, from: 17, to: 21, room: 120, field: place{4, point{34040, 33020}}, title: "亞丁東北的野外", least: 5},   // 5～22 級的狼人、夏洛伯、蜥蜴人、蛇女；從海音傳送到亞丁再走三百多步
+	{place: place{4, point{34055, 32285}}, from: 20, to: 27, room: 200, field: place{4, point{34100, 32580}}, title: "歐瑞南邊的野外", least: 4},   // 21～25 級的艾爾摩士兵、法師、將軍，兩百多隻
+	{place: place{4, point{33722, 32494}}, from: 27, to: 33, room: 70, field: place{4, point{33580, 32320}}, title: "龍之谷往火龍窟的路上", least: 5}, // 25～30 級的火炎蛋、龍蠅、火焰弓箭手
+	{place: place{4, point{33722, 32494}}, from: 30, to: 44, room: 80, field: place{4, point{33660, 32260}}, title: "火龍窟外面", least: 5},      // 29～39 級的烈炎獸、阿西塔基奧、熔岩高崙；沒人用的經驗是大陸上最多的，每分鐘七萬
+	{place: place{4, point{33062, 32780}}, from: 17, to: 21, room: 60, field: place{4, point{33140, 32940}}, title: "肯特南邊的野外", least: 4},    // 5～28 級的石頭高崙、夏洛伯、蜥蜴人
+	{place: place{4, point{33062, 32780}}, from: 16, to: 20, room: 50, field: place{4, point{33140, 32620}}, title: "肯特東北的野外", least: 4},    // 5～15 級的侏儒、狼人、石頭高崙、歐熊
+	{place: place{4, point{32633, 33201}}, from: 17, to: 22, room: 50, field: place{4, point{32760, 33440}}, title: "風木南邊的野外", least: 4},    // 7～26 級的蜥蜴人、漂浮之眼、石頭高崙
 }
 
 // 很強的人練功的地方。裝備夠好時去大洞穴，留在大陸只會搶走別人的怪物；打不動那裡的怪物時才留在大陸，見 weakCamps。
