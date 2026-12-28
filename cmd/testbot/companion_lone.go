@@ -33,6 +33,12 @@ func (c *crew) loner(name string, now time.Time) bool {
 	return int(h.Sum32()%100) < c.cfg.lone
 }
 
+// hermit 判斷這一陣子是不是輪到 b 自己練。法師打幾隻魔力就用光了，剩下的時間都在等：
+// 正式伺服器上 45 級以下的法師自己練，經驗只有跟隊伍時的四分之一到一半，所以都去編隊；其他職業差不多。
+func (b *companion) hermit(now time.Time) bool {
+	return (b.class != classWizard || b.level >= strongFrom) && b.crew.loner(b.charName, now)
+}
+
 // alone 判斷這一陣子是不是自己練功：輪到自己，而且一個人打得到怪。
 // 正式伺服器上自己練的人經驗只有編隊的三分之一到一半，四分之三的時間在到處找怪，有人半小時都沒有收穫；
 // 所以太久沒有經驗就去找隊伍，下次輪到再試。
@@ -44,7 +50,7 @@ func (b *companion) alone(now time.Time) bool {
 	if now.Sub(b.loneAt) >= lonePatience {
 		b.sociable = now.Add(loneFor)
 	}
-	return b.crew.loner(b.charName, now) && !now.Before(b.sociable) && (!camps[b.camp].open() || b.copes(now))
+	return b.hermit(now) && !now.Before(b.sociable) && (!camps[b.camp].open() || b.copes(now))
 }
 
 // copes 判斷一個人在出征的地方打不打得動，照自己的職業、武器和血量算。

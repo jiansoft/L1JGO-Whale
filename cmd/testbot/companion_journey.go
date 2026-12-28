@@ -376,25 +376,40 @@ func (b *companion) tripFrom(reached []arrival, i int, cost float64, to place, r
 	return trip
 }
 
+// exitSlack 是選好路以後，離第一道門最多可以變遠幾格；繞著牆走不會超過，變得更遠就是倒下、用了卷軸或改搭別的傳送師。
+const exitSlack = 150
+
 // exit 是要去另一張地圖的基地或找隊長時，選好的那條路。
 type exit struct {
 	from  int16 // 人在這張地圖時選的
+	gap   int32 // 選的時候離第一道門幾格
 	to    place
 	legs  []gate
 	until time.Time
 }
 
+// kept 判斷 b 要去 to 時，之前選好的路還能不能照著走。離第一道門變得太遠就重新選：
+// 出了地下洞穴、中途改搭別的傳送師的人，以前會照舊的路，從歐瑞一路走回風木去找傳送師。
+func (e exit) kept(b *companion, to place, now time.Time) bool {
+	if e.from != b.mapID || !now.Before(e.until) || !e.to.within(to.mapID, to.at, squadReach) {
+		return false
+	}
+	first := place{e.from, e.legs[0].at}
+	return b.at.distance(first.at) <= e.gap+exitSlack && now.After(b.noWay[first]) &&
+		b.walkable(stretch{place{b.mapID, b.at}, first.at}, e.legs[0].within(), now)
+}
+
 // tripHome 安排去基地或隊長那裡的路。要換地圖時，路上打完怪重新出發也走原本選的出口：路程是照直線估的，
 // 繞著牆走到一半，另一個出口看起來會比較近，每次都重選就一直在兩個出口中間來回。
 func (b *companion) tripHome(to place, reach int32, why string, now time.Time) (journey, bool) {
-	if e := b.exit; e.from == b.mapID && e.to.within(to.mapID, to.at, squadReach) && now.Before(e.until) && now.After(b.noWay[place{e.from, e.legs[0].at}]) && b.walkable(stretch{place{b.mapID, b.at}, e.legs[0].at}, e.legs[0].within(), now) {
+	if e := b.exit; e.kept(b, to, now) {
 		steps := b.at.distance(e.legs[0].at) * 4 // 會繞路
 		b.jumped, b.marked = false, time.Time{}
 		return journey{place: to, reach: reach, why: why, spot: -1, far: true, legs: e.legs, by: now.Add(time.Duration(steps)*b.stepEvery() + time.Minute)}, true
 	}
 	trip, ok := b.tripTo(to, reach, why, now)
 	if ok && len(trip.legs) > 0 && to.mapID != b.mapID && trip.legs[0].mapID == b.mapID {
-		b.exit = exit{b.mapID, to, trip.legs, now.Add(exitFor)}
+		b.exit = exit{b.mapID, b.at.distance(trip.legs[0].at), to, trip.legs, now.Add(exitFor)}
 	}
 	return trip, ok
 }
@@ -409,7 +424,7 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	}
 	if len(b.trip.legs) > 0 && b.jumped && b.mapID == b.trip.legs[0].toMap && b.at.distance(b.trip.legs[0].to) <= 5 {
 		if e := &b.exit; len(e.legs) > 1 && e.legs[0] == b.trip.legs[0] { // 傳送過去以後從這裡接著走，不要又回去找傳送師
-			e.from, e.legs = b.mapID, e.legs[1:]
+			e.from, e.gap, e.legs = b.mapID, b.at.distance(e.legs[1].at), e.legs[1:]
 		}
 		b.trip.legs, b.jumped = b.trip.legs[1:], false
 		b.trip.left, b.trip.wasted = 0, 0

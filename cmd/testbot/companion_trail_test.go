@@ -48,6 +48,51 @@ func TestTakesTheTeleporterPastTheRidge(t *testing.T) {
 	}
 }
 
+// 出了地下洞穴、中途改搭別的傳送師以後，不能照舊的路走回頭：有人從歐瑞一路走回風木去找傳送師。
+func TestForgetsStaleExit(t *testing.T) {
+	b := fighter(t, 24, 500)
+	b.onTerrain(t)
+	b.mode, b.camp, b.delving = modeFree, titled(t, "歐瑞南邊的野外"), true
+	b.give(t, 2, adenaID, 5000, " (5000)")
+	now, oren, heine := time.Now(), point{34024, 32294}, point{33613, 33249}
+	b.mapID, b.at = 307, point{32764, 32864}
+	b.trip, _ = b.tripHome(b.lair(), squadBand, whyHunt, now)
+	if len(b.trip.legs) < 3 {
+		t.Fatalf("要走出洞口再搭好幾次傳送師：%+v", b.trip.legs)
+	}
+	b.mapID, b.at, b.jumped = 4, b.trip.legs[0].to, true
+	b.travel(now)
+	if len(b.exit.legs) == 0 || b.exit.from != 4 {
+		t.Fatalf("出了洞口，還記得接下來要搭哪些傳送師：%+v", b.exit)
+	}
+	b.trip, b.at = journey{}, oren
+	if trip, ok := b.tripHome(b.lair(), squadBand, whyHunt, now); !ok || len(trip.legs) != 0 {
+		t.Errorf("已經在歐瑞了，用走的就到，卻要去搭 %+v", trip.legs)
+	}
+
+	den := camps[15].field // 倒下後在別的村莊復活，也要重新選
+	b.at, b.exit = point{34100, 32580}, exit{}
+	b.trip, _ = b.tripHome(den, squadBand, whyHunt, now)
+	if b.trip.legs[0].at.distance(oren) > squadReach {
+		t.Fatalf("在歐瑞找附近的傳送師：%+v", b.trip.legs)
+	}
+	b.at = heine
+	if trip, _ := b.tripHome(den, squadBand, whyHunt, now); trip.legs[0].at.distance(heine) > townNear {
+		t.Errorf("在海音復活，要找海音的傳送師，卻是 %v", trip.legs[0].at)
+	}
+
+	b.at, b.exit = point{34100, 32580}, exit{} // 出發的地方離傳送師很遠，搭過去以後要改記離下一個傳送師多遠
+	b.trip, _ = b.tripHome(den, squadBand, whyHunt, now)
+	b.at, b.jumped = b.trip.legs[0].to, true
+	b.travel(now)
+	if len(b.exit.legs) == 0 || b.exit.gap != b.at.distance(b.exit.legs[0].at) || b.exit.gap > townNear {
+		t.Errorf("就在下一個傳送師旁邊：%+v", b.exit)
+	}
+	if b.at = (point{33430, 32818}); b.exit.kept(b, den, now) {
+		t.Error("已經在三百格外的奇岩了，要重新選路")
+	}
+}
+
 // 洞口那一格不能站，要繞一大圈也看得出走得到：奇岩地監的入口直線一百格，要走 185 步。
 func TestFindsTheMouthOfDungeon(t *testing.T) {
 	b := fighter(t, 27, 460)
