@@ -304,12 +304,13 @@ func (c *crew) settle(name string, now time.Time) int {
 	if me.mentor {
 		return c.assign(name, now)
 	}
+	barred := func(i int) bool { return camps[i].penniless(me) || c.graves.shuns(i, now) } // 去不了，或太危險
 	if home, had := c.lodgings[name]; had && known && me.delving && camps[home.camp].deep() { // 出征到一半不換基地，不然整隊會散在路上或地下；回到村裡再說
 		return home.camp
 	}
 	if here := campNear(me); known && me.broke && !c.mentored(name) && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
 		home, had := c.lodgings[name]
-		if had && camps[home.camp].place == camps[here].place && !camps[home.camp].penniless(me) { // 就在這個村莊集合，不用搬
+		if had && camps[home.camp].place == camps[here].place && !barred(home.camp) { // 就在這個村莊集合，不用搬
 			here = home.camp
 		}
 		if had && home.camp != here {
@@ -318,7 +319,7 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodge(name, lodging{here, now.Add(-campStay)}) // 走得了的時候馬上重新安排
 		return here
 	}
-	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me) || camps[home.camp].penniless(me)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
+	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me) || barred(home.camp)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
 		c.moveOut(name)
 		c.part(name)
 		for who := range c.bands[name] {

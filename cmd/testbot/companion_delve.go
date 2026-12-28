@@ -250,7 +250,7 @@ func (c *crew) pit(name string, me post, now time.Time) int {
 	best := -1
 	for _, i := range pitOrder {
 		k := camps[i]
-		if k.from < lowest || !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) || lodged[i] >= k.room || k.penniless(me) || k.fare > 0 && me.stock[adenaID] < k.fare*tollPart {
+		if k.from < lowest || !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) || lodged[i] >= k.room || c.graves.shuns(i, now) || k.penniless(me) || k.fare > 0 && me.stock[adenaID] < k.fare*tollPart {
 			continue
 		}
 		if best < 0 || full(i) < full(best) {

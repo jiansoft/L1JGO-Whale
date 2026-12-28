@@ -225,6 +225,7 @@ type crew struct {
 	war      warroom        // 攻城的戰況與各血盟的目標
 	fund     fund           // 血盟倉庫的帳本
 	scars    scars          // 誰在大洞穴倒下過
+	graves   graves         // 哪些地監太危險，見 companion_graves.go
 	seals    map[place]bool // 走不進去的門，見 sealed
 	sealOnce sync.Once
 

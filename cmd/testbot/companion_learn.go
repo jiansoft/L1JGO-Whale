@@ -107,6 +107,7 @@ func (c *crew) warnOf(d danger) {
 func (b *companion) learnDeath(now time.Time) {
 	b.deaths++
 	b.scarred(now)
+	b.buried(now)
 	if e := b.exit; e.from == b.mapID && now.Before(e.until) { // 往出口的路上倒下了，回頭改走另一個出口
 		b.noWay[place{e.from, e.legs[0].at}] = now.Add(noWayFor)
 	}
