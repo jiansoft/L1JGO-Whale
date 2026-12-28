@@ -92,6 +92,26 @@ type quiet struct{ stdnet.Conn }
 func (quiet) RemoteAddr() stdnet.Addr { return nil }
 
 // 重新登記同一個人、換人用同一條連線時，名單裡每個人剛好一次；不在名單上的不用拿掉。
+// 輪到的人當場離開世界：每個人還是都要看到一次，不能漏掉或重複。
+func TestAllPlayersWhileTheyLeave(t *testing.T) {
+	s := NewState()
+	for id := range uint64(10) {
+		s.AddPlayer(&PlayerInfo{SessionID: id + 1, CharID: int32(id + 1), Name: fmt.Sprint(id), MapID: 4})
+	}
+	seen := map[uint64]int{}
+	s.AllPlayers(func(p *PlayerInfo) {
+		seen[p.SessionID]++
+		if p.SessionID%3 == 0 { // 自己離開
+			s.RemovePlayer(p.SessionID)
+		}
+	})
+	for id := uint64(1); id <= 10; id++ {
+		if seen[id] != 1 {
+			t.Errorf("第 %d 個人看到 %d 次", id, seen[id])
+		}
+	}
+}
+
 func TestRosterHoldsEveryoneOnce(t *testing.T) {
 	s := NewState()
 	a, b, c := &PlayerInfo{SessionID: 1, CharID: 1}, &PlayerInfo{SessionID: 2, CharID: 2}, &PlayerInfo{SessionID: 1, CharID: 3}

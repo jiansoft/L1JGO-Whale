@@ -3,6 +3,7 @@ package persist
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -14,7 +15,12 @@ import (
 type DB struct {
 	Pool *pgxpool.Pool
 	log  *zap.Logger
+
+	offlineEdits atomic.Uint64 // 不經過角色本人、直接改資料庫裡角色資料的次數
 }
+
+// edited 記下剛才直接改過資料庫裡的角色。那個角色可能正在登入，讀到一半的資料要重讀。
+func (db *DB) edited() { db.offlineEdits.Add(1) }
 
 func NewDB(ctx context.Context, cfg config.DatabaseConfig, log *zap.Logger) (*DB, error) {
 	poolCfg, err := pgxpool.ParseConfig(cfg.DSN)

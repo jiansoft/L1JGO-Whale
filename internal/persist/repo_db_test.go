@@ -228,7 +228,6 @@ func TestRepositories(t *testing.T) {
 	if len(must[[]BuffRow](t)(buffs.LoadByCharID(ctx, hero.ID))) != 2 {
 		t.Fatal("失敗時不可刪掉原本的 buff")
 	}
-	ok(t, buffs.DeleteByCharID(ctx, hero.ID))
 
 	buddies := NewBuddyRepo(db)
 	ok(t, buddies.Add(ctx, hero.ID, other.ID, "Friend"), buddies.Add(ctx, hero.ID, other.ID, "Friend"))

@@ -54,6 +54,7 @@ type Session struct {
 	AccountName string
 	CharName    string
 
+	Held       bool      // 正在背景讀角色資料，讀好之前送來的封包先留在佇列裡（僅主迴圈存取）
 	LastActive time.Time // 最後一次操作的時間（僅主迴圈存取），閒置斷線用
 
 	ready   atomic.Pointer[sessionList] // 有事要主迴圈處理時排進這裡；加入 SessionStore 之後才有

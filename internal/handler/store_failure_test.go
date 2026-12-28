@@ -30,7 +30,9 @@ func TestStoreFailures(t *testing.T) {
 	deps.HouseRepo, deps.Skill = persist.NewHouseRepo(db), skillSpy{calls: c}
 
 	sendCharacterList(sess, deps)
-	loadAndSendCharConfig(sess, 1, deps)
+	if loadCharConfig(p, deps) != nil {
+		t.Error("讀不到設定時要用客戶端的預設值")
+	}
 	loadBuddiesFromDB(p, deps)
 	loadExcludesFromDB(p, deps)
 	if len(sent(sess)) != 0 || len(p.Buddies) != 0 || len(p.ExcludeList) != 0 {

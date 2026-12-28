@@ -181,6 +181,9 @@ func (r *CharacterRepo) SavePosition(ctx context.Context, name string, x, y int3
 	return err
 }
 
+// OfflineEdits 是到目前為止直接改過資料庫裡角色資料的次數；讀角色資料的前後不一樣，讀到的就可能是舊的。
+func (r *CharacterRepo) OfflineEdits() uint64 { return r.db.offlineEdits.Load() }
+
 // SetOnline 記錄角色是不是在遊戲裡（l1j-tw CharacterTable.updateOnlineStatus）；當機殘留的由 BeginOnlineState 清除。
 func (r *CharacterRepo) SetOnline(ctx context.Context, id int32, online bool) error {
 	_, err := r.db.Pool.Exec(ctx, setOnlineSQL, id, online)
@@ -357,6 +360,7 @@ func (r *CharacterRepo) LoadMapTimes(ctx context.Context, name string) (map[int]
 // ClearPartner 解除離線角色的婚姻；只在對方仍與 partnerID 結婚時更動。
 // Java: CharacterTable.updatePartnerId
 func (r *CharacterRepo) ClearPartner(ctx context.Context, charID, partnerID int32) error {
+	defer r.db.edited()
 	_, err := r.db.Pool.Exec(ctx,
 		`UPDATE characters SET partner_id = 0 WHERE id = $1 AND partner_id = $2`,
 		charID, partnerID,
@@ -372,6 +376,7 @@ func (r *CharacterRepo) SaveMapTimes(ctx context.Context, name string, mapTimes 
 // ResetAllMapTimes 每日重置所有角色的限時地圖時間。
 // Java: ServerResetMapTimer.ResetTimingMap() 的 DB 部分。
 func (r *CharacterRepo) ResetAllMapTimes(ctx context.Context) error {
+	defer r.db.edited()
 	_, err := r.db.Pool.Exec(ctx,
 		`UPDATE characters SET map_times = '{}' WHERE deleted_at IS NULL AND map_times != '{}'`)
 	return err

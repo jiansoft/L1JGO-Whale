@@ -116,6 +116,7 @@ func (r *ClanRepo) CreateClan(ctx context.Context, leaderCharID int32, leaderNam
 
 // AddMember adds a new member to an existing clan in a single transaction.
 func (r *ClanRepo) AddMember(ctx context.Context, clanID int32, clanName string, charID int32, charName string, rank int16) error {
+	defer r.db.edited()
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -143,6 +144,7 @@ func (r *ClanRepo) AddMember(ctx context.Context, clanID int32, clanName string,
 
 // RemoveMember removes a member from a clan in a single transaction.
 func (r *ClanRepo) RemoveMember(ctx context.Context, clanID, charID int32) error {
+	defer r.db.edited()
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -168,6 +170,7 @@ func (r *ClanRepo) RemoveMember(ctx context.Context, clanID, charID int32) error
 
 // DissolveClan removes a clan and all its members in a single transaction.
 func (r *ClanRepo) DissolveClan(ctx context.Context, clanID int32) error {
+	defer r.db.edited()
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -227,6 +230,7 @@ func (r *ClanRepo) UpdateMemberNotes(ctx context.Context, clanID, charID int32, 
 
 // UpdateMemberRank updates a member's rank.
 func (r *ClanRepo) UpdateMemberRank(ctx context.Context, clanID, charID int32, rank int16) error {
+	defer r.db.edited()
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -315,6 +319,7 @@ func (r *ClanRepo) UpdateHasHouse(ctx context.Context, clanID int32, houseID int
 func (r *ClanRepo) MergeClans(ctx context.Context, oldClanID, newClanID int32, newClanName string,
 	memberRank int16, inviterCharID int32, inviterRank int16,
 ) error {
+	defer r.db.edited()
 	tx, err := r.db.Pool.Begin(ctx)
 	if err != nil {
 		return err
