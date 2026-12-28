@@ -94,7 +94,7 @@ func TestFindNpcSpawnPointRejectsOccupiedTile(t *testing.T) {
 
 func TestFindNpcSpawnPointAvoidsPlayersEvenWhenRespawnScreenLikeJava(t *testing.T) {
 	ws := world.NewState()
-	ws.AddPlayer(&world.PlayerInfo{SessionID: 1, CharID: 1001, Name: "pc", X: 100, Y: 119, MapID: 1})
+	ws.AddPlayer(&world.PlayerInfo{SessionID: 1, CharID: 1001, Name: "pc", X: 100, Y: 118, MapID: 1})
 	maps := fakeSpawnMap{passable: map[[2]int32]bool{
 		{100, 100}: true,
 		{100, 97}:  true,

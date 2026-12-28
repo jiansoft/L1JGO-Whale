@@ -94,6 +94,17 @@ func TestBossSpawnWaitsWhenPlayerNearby(t *testing.T) {
 	}
 }
 
+// 玩家在斜角的畫面外時，Boss 照常出現。
+func TestBossSpawnsOffScreen(t *testing.T) {
+	ws := world.NewState()
+	ws.AddPlayer(&world.PlayerInfo{SessionID: 1, CharID: 1, Name: "p", X: 112, Y: 112, MapID: 4, Session: newSkillTestSession(t, 1)})
+	s, _ := newTestBossSystem(t, ws, false)
+	s.Update(0)
+	if got := len(ws.NpcList()); got != 1 {
+		t.Fatalf("玩家看不到這裡，應該出現，npcs = %d", got)
+	}
+}
+
 // Boss 活過自己那一輪才死亡時，直接用目前這一輪（Java: L1BossSpawn.executeSpawnTask）。
 func TestBossSlotSurvivedPastItsRound(t *testing.T) {
 	s, now := newTestBossSystem(t, world.NewState(), true)

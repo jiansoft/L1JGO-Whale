@@ -155,7 +155,7 @@ func findRespawnPoint(npc *world.NpcInfo, ws *world.State, maps npcSpawnMap) (in
 	for range 50 {
 		x, y := randomSpawnCandidate(around, nil)
 		if isValidNpcSpawnPoint(rule.MapID, x, y, ws, maps, npc.ID, false) {
-			return x, y, !rule.AvoidPC || len(ws.GetNearbyPlayersAt(x, y, rule.MapID)) == 0
+			return x, y, !rule.AvoidPC || !ws.Watched(x, y, rule.MapID)
 		}
 	}
 	return FindNpcSpawnPoint(rule, ws, maps, npc.ID, nil)
@@ -244,7 +244,7 @@ func isValidNpcSpawnPoint(mapID int16, x, y int32, ws *world.State, maps npcSpaw
 		if ws.IsOccupied(x, y, mapID, excludeID) {
 			return false
 		}
-		if avoidPC && len(ws.GetNearbyPlayersAt(x, y, mapID)) > 0 {
+		if avoidPC && ws.Watched(x, y, mapID) {
 			return false
 		}
 	}
@@ -261,7 +261,7 @@ func isUsableNpcFallbackPoint(mapID int16, x, y int32, ws *world.State, excludeI
 	if ws.IsOccupied(x, y, mapID, excludeID) {
 		return false
 	}
-	if avoidPC && len(ws.GetNearbyPlayersAt(x, y, mapID)) > 0 {
+	if avoidPC && ws.Watched(x, y, mapID) {
 		return false
 	}
 	return true

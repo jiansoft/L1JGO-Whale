@@ -3,6 +3,10 @@ package system
 // 寵物、祭司、裝備、道具與副本對白的細節。
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/l1jgo/server/internal/data"
@@ -426,6 +430,39 @@ func TestElementalStoneAvoidsCrowd(t *testing.T) {
 	blocked := NewElementalStoneSystem(world.NewState(), &deps)
 	if blocked.place(); len(blocked.stones) != 0 {
 		t.Error("不能走的地方不放")
+	}
+}
+
+// 精靈石只看玩家的畫面：斜角的畫面外照樣放。
+func TestElementalStoneOffScreen(t *testing.T) {
+	const x, y, size = 33000, 32300, 9
+	w := newFullWorld(t)
+	place := func(off int32) int { // 只有一小塊能走，玩家站在它的左上方斜角 off 格外
+		dir := t.TempDir()
+		tiles := strings.Repeat(strings.Repeat("3,", size-1)+"3\n", size)
+		if err := os.WriteFile(filepath.Join(dir, "4.txt"), []byte(tiles), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		deps := *w.deps
+		var err error
+		if deps.MapData, err = data.LoadMapData(yamlFile(t, fmt.Sprintf("maps:\n  - { map_id: 4, name: patch, start_x: %d, end_x: %d, start_y: %d, end_y: %d }\n", x, x+size-1, y, y+size-1)), dir); err != nil {
+			t.Fatal(err)
+		}
+		ws := world.NewState()
+		ws.AddPlayer(&world.PlayerInfo{SessionID: 1, CharID: 1, Name: "路人", X: x - off, Y: y - off, MapID: stoneMapID})
+		s := NewElementalStoneSystem(ws, &deps)
+		for range 30000 { // 一小塊占整片的千分之一
+			if s.place(); len(s.stones) > 0 {
+				break
+			}
+		}
+		return len(s.stones)
+	}
+	if place(12) != 1 {
+		t.Error("在畫面外，應該放得下")
+	}
+	if place(0) != 0 {
+		t.Error("在畫面上，不該放")
 	}
 }
 

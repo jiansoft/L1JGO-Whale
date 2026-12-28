@@ -66,6 +66,28 @@ func TestRespawnWaitsUntilUnseen(t *testing.T) {
 	}
 }
 
+// 看不看得到，以客戶端斜的畫面為準：同樣是前後左右十幾格，斜角那邊在畫面外，不用等人走開。
+func TestRespawnsJustOffScreen(t *testing.T) {
+	npc := &world.NpcInfo{ID: 200_000_001}
+	ApplyNpcSpawnRule(npc, NpcSpawnRule{MapID: 4, X: 500, Y: 500, Count: 1, AvoidPC: true})
+	for _, tt := range []struct {
+		off  int32 // 玩家往斜的方向離幾格
+		want bool
+	}{{9, false}, {12, true}} {
+		ws := world.NewState()
+		ws.AddPlayer(&world.PlayerInfo{SessionID: 1, CharID: 1001, Name: "甲", X: 500 + tt.off, Y: 500 + tt.off, MapID: 4})
+		if _, _, ok := findRespawnPoint(npc, ws, openField{}); ok != tt.want {
+			t.Errorf("玩家在斜角 %d 格外：可以重生 %v，應該是 %v", tt.off, ok, tt.want)
+		}
+		if got := isValidNpcSpawnPoint(4, 500, 500, ws, openField{}, 0, true); got != tt.want {
+			t.Errorf("玩家在斜角 %d 格外：可以放怪物 %v，應該是 %v", tt.off, got, tt.want)
+		}
+		if got := isUsableNpcFallbackPoint(4, 500, 500, ws, 0, true); got != tt.want {
+			t.Errorf("玩家在斜角 %d 格外：原地可以放怪物 %v，應該是 %v", tt.off, got, tt.want)
+		}
+	}
+}
+
 // 傲慢之塔那類怪物在同地圖的玩家附近重生；沒有玩家時照一般規則。
 func TestRespawnsNearPlayer(t *testing.T) {
 	ws := world.NewState()
