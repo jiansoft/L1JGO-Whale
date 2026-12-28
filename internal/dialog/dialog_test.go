@@ -1,6 +1,7 @@
 package dialog
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -296,5 +297,33 @@ func TestRepoDialogs(t *testing.T) {
 	}
 	if len(regs) == 0 {
 		t.Log("data/dialogs 目前沒有任何對話")
+	}
+}
+
+// 收走道具沒寫數量時收 1 個。
+func TestTakeItemDefaultsToOne(t *testing.T) {
+	a := &recorder{}
+	ExecuteAction(&ActionDef{Effects: []Effect{{TakeItem: &ItemRef{ID: 7}}}}, nil, &world.PlayerInfo{}, a)
+	if got := strings.Join(a.calls, ","); got != "take:7x1" {
+		t.Errorf("收走 %q", got)
+	}
+}
+
+func TestLoadReportsUnreadableFolders(t *testing.T) {
+	if _, err := LoadAll("\x00"); err == nil {
+		t.Error("讀不到資料夾要回報")
+	}
+	for name, build := range map[string]func(dir string) error{
+		"1_[":  func(string) error { return nil },                                              // 名稱不能當搜尋條件
+		"2_頁面": func(dir string) error { return os.Mkdir(filepath.Join(dir, "a.htm"), 0o755) }, // 對話檔其實是資料夾
+	} {
+		base := t.TempDir()
+		dir := filepath.Join(base, name)
+		if err := errors.Join(os.Mkdir(dir, 0o755), os.WriteFile(filepath.Join(dir, "_routes.yaml"), []byte("default_speaker_color: ff0000"), 0o644), build(dir)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := LoadAll(base); err == nil {
+			t.Errorf("%s：應該回報錯誤", name)
+		}
 	}
 }

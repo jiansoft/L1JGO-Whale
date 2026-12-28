@@ -142,21 +142,14 @@ func decodeClientString(raw []byte) string {
 
 	// Big5/GBK 雙位元組轉 UTF-8 最多膨脹為 1.5~2 倍，預留 3 倍容量足以涵蓋約 64 個中文字
 	if maxOut := len(raw) * 3; maxOut <= len(p.buf) {
-		nDst, _, err := p.dec.Transform(p.buf[:maxOut], raw, true)
-		if err != nil {
-			codec.decPool.Put(p)
-			return string(raw)
-		}
+		nDst, _, _ := p.dec.Transform(p.buf[:maxOut], raw, true) // 看不懂的字會換成替代字元，空間也一定夠，不會出錯
 		out := string(p.buf[:nDst])
 		codec.decPool.Put(p)
 		return out
 	}
 
 	// 超長對話或公告文字走動態緩衝區路徑
-	decoded, err := p.dec.Bytes(raw)
+	decoded, _ := p.dec.Bytes(raw)
 	codec.decPool.Put(p)
-	if err != nil {
-		return string(raw)
-	}
 	return string(decoded)
 }
