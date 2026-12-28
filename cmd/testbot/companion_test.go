@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"slices"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -18,11 +19,16 @@ const (
 	mobID   = firstNpcID + 1
 )
 
+// testVoid 是沒有任何地形的地圖資料，大部分的測試用不到地形。這個目錄裡沒有地圖檔，讀出來是空的，所有測試共用一份。
+var testVoid = sync.OnceValues(func() (*data.MapDataTable, error) {
+	return data.LoadMapData("../../data/yaml/map_list.yaml", ".")
+})
+
 // testCompanion 是站在 (100,100)、已經進入世界的機器人；地圖 0 是一片空地。
 func testCompanion(t *testing.T, name string, team *crew) *companion {
 	t.Helper()
 	if team == nil {
-		maps, err := data.LoadMapData("../../data/yaml/map_list.yaml", t.TempDir())
+		maps, err := testVoid()
 		if err != nil {
 			t.Fatal(err)
 		}

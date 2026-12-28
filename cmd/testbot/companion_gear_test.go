@@ -24,6 +24,15 @@ var testTerrain = sync.OnceValues(func() (*data.MapDataTable, error) {
 	return data.LoadMapData("../../data/yaml/map_list.yaml", "../../map")
 })
 
+// testMainland 是大陸的陸地與窄路。兩百多萬格算一次要好幾秒，地形又不會變，所有測試共用一份。
+var testMainland = sync.OnceValues(func() (*land, *lane) {
+	maps, err := testTerrain()
+	if err != nil {
+		return nil, nil
+	}
+	return new(lands).of(maps, rally.mapID), new(lanes).of(maps, rally.mapID)
+})
+
 func (b *companion) onTerrain(t *testing.T) {
 	t.Helper()
 	maps, err := testTerrain()
@@ -31,6 +40,9 @@ func (b *companion) onTerrain(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.crew.maps = maps
+	ground, narrows := testMainland()
+	b.crew.lands.maps.Store(rally.mapID, ground)
+	b.crew.lanes.maps.Store(rally.mapID, narrows)
 }
 
 // growingCompanion 是帶著遊戲資料、站在新手村商人佛朗旁邊的機器人。

@@ -29,6 +29,15 @@ jobs:
       L1JGO_TEST_DSN: postgres://postgres:ci-only@localhost:5432/l1jgo_test?sslmode=disable
     steps:
       - uses: actions/checkout@v7
+      # RC 版不在 GitHub 的清單裡，setup-go 要到 go.dev 查網址，偶爾會查不到就整份失敗。
+      # 先直接下載檔案放到它會找的地方，失敗時自動重試。正式版發布後拿掉這一步。
+      - name: 下載 Go 1.28rc1
+        run: |
+          dir="$RUNNER_TOOL_CACHE/go/1.28.0-rc.1"
+          curl -fsSL --retry 8 --retry-delay 5 --retry-all-errors -o /tmp/go.tar.gz https://go.dev/dl/go1.28rc1.linux-amd64.tar.gz
+          mkdir -p "$dir/x64"
+          tar -xzf /tmp/go.tar.gz --strip-components=1 -C "$dir/x64"
+          touch "$dir/x64.complete"
       - uses: actions/setup-go@v7
         with:
           # go.mod 是 RC 版（1.28rc1）；用 go-version-file 會被當成尚未發布的 1.28。正式版發布後改回 go-version-file: go.mod。
@@ -46,7 +55,7 @@ jobs:
       - name: 逐套件涵蓋率（100%，還沒補滿的至少 95%）
         run: bash tools/check_coverage.sh
 
-  # 併發檢查最花時間，用 matrix 把 handler、system、testbot 與其他套件拆開平行跑；testbot 的測試最多，再分成五份。
+  # 併發檢查最花時間，用 matrix 把 handler、system、testbot 與其他套件拆開平行跑；testbot 的測試最多，再分成五份，每份同時跑三堆。
   race:
     runs-on: ubuntu-latest
     strategy:
@@ -69,6 +78,15 @@ jobs:
       L1JGO_TEST_DSN: postgres://postgres:ci-only@localhost:5432/l1jgo_test?sslmode=disable
     steps:
       - uses: actions/checkout@v7
+      # RC 版不在 GitHub 的清單裡，setup-go 要到 go.dev 查網址，偶爾會查不到就整份失敗。
+      # 先直接下載檔案放到它會找的地方，失敗時自動重試。正式版發布後拿掉這一步。
+      - name: 下載 Go 1.28rc1
+        run: |
+          dir="$RUNNER_TOOL_CACHE/go/1.28.0-rc.1"
+          curl -fsSL --retry 8 --retry-delay 5 --retry-all-errors -o /tmp/go.tar.gz https://go.dev/dl/go1.28rc1.linux-amd64.tar.gz
+          mkdir -p "$dir/x64"
+          tar -xzf /tmp/go.tar.gz --strip-components=1 -C "$dir/x64"
+          touch "$dir/x64.complete"
       - uses: actions/setup-go@v7
         with:
           # go.mod 是 RC 版（1.28rc1）；用 go-version-file 會被當成尚未發布的 1.28。正式版發布後改回 go-version-file: go.mod。
@@ -84,16 +102,26 @@ jobs:
               go test -race -count=1 -timeout 20m ./internal/system
               ;;
             testbot-*)
-              # 照名單輪流分，每一項都會剛好在其中一份跑到
+              # 照名單輪流分成十五堆，每一項都會剛好跑到一次；這一份同時跑其中三堆
               set -eo pipefail
               part="${{ matrix.group }}"; part="${part#testbot-}"
               go test -race -c -o /tmp/testbot.test ./cmd/testbot
               cd cmd/testbot
               /tmp/testbot.test -test.list '^(Test|Example|Fuzz)' > /tmp/tests.txt
-              mine=$(awk -v p="$part" 'NR % 5 == p' /tmp/tests.txt | paste -sd'|')
-              [ -n "$mine" ]
-              echo "共 $(wc -l < /tmp/tests.txt) 項，這一份 $(awk -v p="$part" 'NR % 5 == p' /tmp/tests.txt | wc -l) 項"
-              /tmp/testbot.test -test.count=1 -test.timeout 20m -test.run "^($mine)$"
+              piles="$part $((part + 5)) $((part + 10))"
+              for n in $piles; do
+                awk -v n="$n" 'NR % 15 == n' /tmp/tests.txt > "/tmp/pile$n.txt"
+                [ -s "/tmp/pile$n.txt" ]
+                (code=0; /tmp/testbot.test -test.count=1 -test.timeout 20m -test.run "^($(paste -sd'|' "/tmp/pile$n.txt"))$" > "/tmp/pile$n.log" 2>&1 || code=$?; echo "$code" > "/tmp/pile$n.code") &
+              done
+              wait
+              failed=0
+              for n in $piles; do
+                echo "第 $n 堆 $(wc -l < "/tmp/pile$n.txt") 項（共 $(wc -l < /tmp/tests.txt) 項）"
+                cat "/tmp/pile$n.log"
+                [ "$(cat "/tmp/pile$n.code")" = 0 ] || failed=1
+              done
+              exit $failed
               ;;
             other)
               pkgs=$(go list ./... | grep -vE '/(internal/(handler|system)|cmd/testbot)$')
