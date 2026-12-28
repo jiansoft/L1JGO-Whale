@@ -245,6 +245,7 @@ type journey struct {
 	spot  int       // 去練功時是 handbook.spots 的位置，其他是 -1
 	far   bool      // 要走很遠，路上不找怪打
 	apart bool      // 自己去就好，不要整隊跟著
+	sure  bool      // 要找的 NPC 就在附近，確認過真的走得到
 	foe   string    // 帶主人去打什麼
 	label string    // 主人說的名稱，例如倉庫；空的就用地名
 	by    time.Time // 到時候還沒到就放棄

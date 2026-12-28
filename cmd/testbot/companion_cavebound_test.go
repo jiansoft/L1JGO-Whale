@@ -275,7 +275,7 @@ func TestWhoLeavesCavern(t *testing.T) {
 		"正在攻城":       func() { b.sieging = true },
 		"已經在大陸":      func() { b.mapID = rally.mapID },
 		"還沒安排基地":     func() { b.camp = 0 },
-		"等級不夠，被帶進來的": func() { b.level = 40 },
+		"等級不夠，被帶進來的": func() { b.level, b.veteran = 40, false },
 	} {
 		b = cavern(t)
 		change()

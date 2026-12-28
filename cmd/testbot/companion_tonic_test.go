@@ -212,6 +212,14 @@ func TestRoyalInspiresTheTeam(t *testing.T) {
 	if skill, _ := casting(royal.inspire(now.Add(time.Minute))); skill != 114 {
 		t.Errorf("衝擊士氣還有效，應該補激勵士氣，卻放了 %d", skill)
 	}
+	later := now.Add(30 * time.Minute)
+	royal.clan = "甲盟"
+	royal.teach(callClanID)
+	royal.crew.hails.attend(royal.clan, later)
+	royal.crew.hails.wait("困在大洞穴的人", royal.clan, later)
+	if royal.inspire(later) != nil {
+		t.Error("有盟友等著被叫，魔力要留著")
+	}
 	knight.at = point{royal.at.x + 60, royal.at.y}
 	refresh(true)
 	if royal.inspire(now.Add(time.Hour)) != nil {

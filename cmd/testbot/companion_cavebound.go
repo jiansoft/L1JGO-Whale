@@ -14,7 +14,7 @@ import (
 // ============================================================
 // 困在大洞穴的人：那裡沒有商店，水喝完就只能等著倒下，倒下又回到洞裡的村莊，再走出去再倒下一次。
 // 所以該離開時先在村莊把血養滿，湊滿幾個人、喝了加速藥水再一起去東邊的洞口。身邊有同伴就合力清掉附近的怪物，
-// 只剩一個人時不停下來打；再幾秒就要倒在路上時，用卷軸回村莊重來。
+// 只剩一個人時不停下來打；再幾秒就要倒在路上時，用卷軸回村莊重來。沒有水的人先等同血盟的王族叫他出去，見 companion_hail.go。
 // ============================================================
 
 const (
@@ -30,9 +30,11 @@ const (
 )
 
 // cavebound 判斷是不是該離開大洞穴了：基地在大陸，或是水快喝完了。攻城時另外安排。
+// 高手在這裡倒下太多次會掉到四十五級以下，更需要出來；其他等級不夠的是別人帶進來的，跟著他走。
 func (b *companion) cavebound() bool {
 	home := camps[b.camp]
-	return b.level >= strongFrom && b.squadding() && !b.sieging && home.from >= strongFrom && b.crew.book != nil && b.crew.maps != nil &&
+	grown := b.level >= strongFrom && home.from >= strongFrom || b.level < strongFrom && b.elite()
+	return grown && b.squadding() && !b.sieging && b.crew.book != nil && b.crew.maps != nil &&
 		(b.mapID == cavernMap || b.mapID == cavernPass) && (!slices.Contains(deepWilds, home.mapID) || b.potions() <= leaveWater)
 }
 
@@ -45,6 +47,10 @@ func (b *companion) evacuate(now time.Time) (pkt *packet.Writer, wait time.Durat
 	b.target = 0
 	if b.trip.why != whyLeave {
 		calm, village := len(b.attackers(now)) == 0, b.mapID == cavernMap && b.crew.maps.IsSafetyZone(b.mapID, b.at.x, b.at.y)
+		if village && calm && b.potions() <= fewWater && b.awaitCall(now) { // 等盟友來叫，不要自己跑
+			pkt, wait = b.idle(now)
+			return pkt, wait, true
+		}
 		if village && calm && b.hp*10 < b.maxHP*healedPart && b.regen() > 0 { // 先把血養滿
 			pkt, wait = b.idle(now)
 			return pkt, wait, true

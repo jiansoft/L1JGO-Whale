@@ -287,7 +287,7 @@ func loadHandbook() (*handbook, error) {
 		if npc.Impl == "L1Dwarf" {
 			book.helpers[vaultKeeper] = append(book.helpers[vaultKeeper], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
 		}
-		if slices.Contains(helperNPCs, s.NpcID) || s.NpcID == lyraNPC || castleStaff(s.NpcID) || doormen[s.NpcID] {
+		if slices.Contains(helperNPCs, s.NpcID) || s.NpcID == lyraNPC || slices.Contains(confessors, s.NpcID) || castleStaff(s.NpcID) || doormen[s.NpcID] {
 			book.helpers[s.NpcID] = append(book.helpers[s.NpcID], stand{npc.NameID, place{s.MapID, point{s.X, s.Y}}})
 		}
 		if npc.Impl == "L1Monster" && npc.Level > 0 {

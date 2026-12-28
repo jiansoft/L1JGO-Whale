@@ -713,7 +713,8 @@ const (
 	askAutoParty  = 954
 )
 
-// answer 回答詢問視窗：主人的組隊與交易、隊友的組隊與入盟、任何人的復活都答應，其他一律拒絕。
+// answer 回答詢問視窗：主人的組隊與交易、隊友的組隊與入盟、任何人的復活都答應；困住時盟主的呼喚、
+// 付得起的找回經驗也答應，其他一律拒絕。
 func (b *companion) answer(question uint16, from string) {
 	fromOwner := from == b.crew.cfg.owner
 	yes := false
@@ -724,6 +725,10 @@ func (b *companion) answer(question uint16, from string) {
 		yes = fromOwner || b.hosting && b.crew.member(from) != nil // 隊友拿錢來給自己創盟
 	case askJoinClan:
 		yes = fromOwner || b.crew.member(from) != nil
+	case askCallClan: // 視窗裡沒有說是誰叫的；困住了，或跟著主人時才去
+		yes = time.Since(b.stayed) < hailAlive || b.mode == modeFollow
+	case askReclaim:
+		yes = b.atone(from, time.Now())
 	case askChatParty:
 		yes = fromOwner
 	case askParty, askAutoParty:

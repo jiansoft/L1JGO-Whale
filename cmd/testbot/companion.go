@@ -251,6 +251,7 @@ type crew struct {
 	lands    lands                      // 哪些地方走得到
 	trails   trails                     // 哪些路段真的走得到，見 companion_trail.go
 	exodus   exodus                     // 等著一起離開大洞穴的人，見 companion_cavebound.go
+	hails    hails                      // 等著被盟友叫出大洞穴的人，見 companion_hail.go
 	roads    roads                      // 哪裡到哪裡好走
 	lanes    lanes                      // 哪些地方是窄路
 	clans    map[string]string          // 角色名稱 → 血盟

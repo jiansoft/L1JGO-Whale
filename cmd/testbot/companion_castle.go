@@ -395,7 +395,7 @@ func (b *companion) onCastleWindow(opcode byte, r *packet.Reader) {
 	}
 }
 
-// onCastleNotice 處理侍從長回答的系統訊息。
+// onCastleNotice 處理侍從長與贖罪的神女回答的系統訊息。
 func (b *companion) onCastleNotice(code uint16, args []string) {
 	switch {
 	case code == msgTreasury && b.asking("inex"):
@@ -403,6 +403,8 @@ func (b *companion) onCastleNotice(code uint16, args []string) {
 		fmt.Printf("♜ %s 查金庫：%v\n", b.charName, args)
 	case code == msgGateFixed && b.asking("castlegate"):
 		b.replied = true
+	case code == msgNoReclaim: // 沒有倒下過，或已經找回來了
+		b.penance.absolved, b.penance.at = true, time.Time{}
 	}
 }
 

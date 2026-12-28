@@ -44,7 +44,7 @@ func fieldOf(p place) place {
 func (b *companion) noteHarvest(now time.Time) {
 	gained, spent := float64(b.exp-b.harvestExp), now.Sub(b.harvestAt)
 	b.harvestExp, b.harvestAt = b.exp, now
-	if !b.growing() || b.level < leaveLevel || spent > fieldGap || b.at == (point{}) || b.guided { // 有人帶時練得快，自己來就不是了
+	if !b.growing() || b.level < leaveLevel || spent > fieldGap || b.at == (point{}) || b.guided || now.Sub(b.penance.paidAt) < reclaimSoon { // 有人帶時練得快，自己來就不是了；付錢找回來的也不算
 		return
 	}
 	need := expcalc.ForLevel(int(b.level)+1) - expcalc.ForLevel(int(b.level))
@@ -156,8 +156,9 @@ func featsPath(path string) string {
 	return strings.TrimSuffix(path, ext) + "-mentors" + ext
 }
 
-// recallAll 讀回所有的練功紀錄；沒有人帶隊時不讀他們的。
+// recallAll 讀回上次問到的攻城時間與所有的練功紀錄；沒有人帶隊時不讀他們的。
 func (c *crew) recallAll(path string) error {
+	c.listen(time.Now())
 	if err := c.recall(path, false); err != nil || c.cfg.mentors == 0 {
 		return err
 	}

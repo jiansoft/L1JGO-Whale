@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"slices"
 	"strconv"
 	"testing"
@@ -243,7 +244,7 @@ func TestLordAsksWhenWarStarts(t *testing.T) {
 
 	lord.crew.war.crown(kent, "甲盟", now.Add(-time.Hour)) // 打完了，要問下一次
 	lord.inquire(now)
-	if _, _, ok := lord.inquire(now.Add(choreWait + time.Second)); ok || !now.Before(lord.nextInquiry) {
+	if _, _, ok := lord.inquire(now.Add(choreWait + time.Second)); ok || !now.Before(lord.inquiry.next) {
 		t.Error("沒有回答，晚一點再來")
 	}
 }
@@ -334,5 +335,190 @@ func TestLordBuysWaterBeforeAsking(t *testing.T) {
 	lord.give(t, 931, healPotionID, 40, " (40)")
 	if _, _, ok := lord.inquire(now); !ok {
 		t.Error("有水就可以去問")
+	}
+}
+
+// atWindwood 是站在風木城北門外的城主，城門都關著，看得到每一個守衛與守門人。
+func atWindwood(t *testing.T) (b *companion, gates map[int32]*bulwark, guards map[int32]point, now time.Time) {
+	t.Helper()
+	const windwood = 3
+	b, now = lordOf(t)
+	b.onTerrain(t)
+	if err := testForts(); err != nil {
+		t.Fatal(err)
+	}
+	b.crew.war.crown(kent, "", time.Time{})
+	b.crew.war.crown(windwood, b.clan, time.Time{})
+	b.keep, b.mapID, b.at = windwood, 4, point{32701, 33406}
+	b.give(t, 812, adenaID, 5000, " (5000)")
+	b.give(t, 813, healPotionID, 20, " (20)")
+	hold := b.crew.book.hold(windwood)
+	gates, guards = map[int32]*bulwark{}, map[int32]point{}
+	id := int32(600)
+	for at, w := range b.crew.book.bulwarks {
+		if !hold.holds(at.mapID, w.at) {
+			continue
+		}
+		w.open.Store(false)
+		t.Cleanup(func() { w.open.Store(false) })
+		for _, s := range b.crew.book.helpers[w.keeper] {
+			b.actors[id], gates[id] = actor{at: s.at, name: s.nameID}, w
+			id++
+		}
+	}
+	for _, s := range b.crew.book.helpers[keepGuards[windwood][0]] {
+		b.actors[id], guards[id] = actor{at: s.at, name: s.nameID}, s.at
+		id++
+	}
+	return b, gates, guards, now
+}
+
+// askGuard 讓城主一直走到問了守衛為止，回傳請人開了幾道門、穿過關著的門幾次、問的是哪一個守衛。
+func (b *companion) askGuard(t *testing.T, gates map[int32]*bulwark, now time.Time) (opened, walls int, guard int32) {
+	t.Helper()
+	for range 600 {
+		now = now.Add(time.Second)
+		from := b.at
+		pkt, _, ok := b.inquire(now)
+		if !ok {
+			t.Fatalf("在 %v 就放棄了，開了 %d 道門", b.at, opened)
+		}
+		for _, w := range gates {
+			if !w.open.Load() && w.parts(from, b.at) {
+				walls++
+			}
+		}
+		if !b.inquiry.at.IsZero() {
+			r := b.queued(t)
+			if guard = r.ReadD(); r.ReadS() != "askwartime" {
+				t.Error("要問守衛攻城時間")
+			}
+			return opened, walls, guard
+		}
+		if pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_HACTION {
+			continue
+		}
+		r := packet.NewReader(pkt.RawBytes())
+		if who := r.ReadD(); r.ReadS() == "openigate" && gates[who] != nil {
+			gates[who].open.Store(true)
+			opened++
+		}
+	}
+	t.Fatalf("一直沒有走到守衛旁邊，停在 %v，開了 %d 道門", b.at, opened)
+	return opened, walls, guard
+}
+
+// 直線最近的守衛站在關著的城門裡面，外面又沒有守門人時，改去找走得到的，不要在門口一直等。
+func TestLordAsksAGuardHeCanReach(t *testing.T) {
+	b, gates, guards, now := atWindwood(t)
+	opened, walls, guard := b.askGuard(t, gates, now)
+	if at := guards[guard]; opened != 0 || walls != 0 || at.y != 33441 {
+		t.Errorf("南門外就有守衛，走過去問就好；卻問了 %v 的，開了 %d 道門，穿過關著的門 %d 次", at, opened, walls)
+	}
+}
+
+// 走得到的守衛都不在時，請南門外的守門人開門，再走進去問；他不肯開就算了。
+func TestLordPassesTheGateToAsk(t *testing.T) {
+	b, gates, guards, now := atWindwood(t)
+	for _, at := range guards {
+		if at.y == 33441 {
+			b.noWay[place{4, at}] = now.Add(time.Hour)
+		}
+	}
+	opened, walls, guard := b.askGuard(t, gates, now)
+	if at := guards[guard]; opened != 1 || walls != 0 || at.y > 33436 {
+		t.Errorf("請守門人開南門再走進去問；卻問了 %v 的，開了 %d 道門，穿過關著的門 %d 次", at, opened, walls)
+	}
+
+	b, gates, guards, now = atWindwood(t)
+	for _, at := range guards {
+		if at.y == 33441 || at.x == 32585 { // 站在南門與西門外面的
+			b.noWay[place{4, at}] = now.Add(time.Hour)
+		}
+	}
+	for _, w := range gates {
+		b.refused = append(b.refused, w)
+	}
+	if _, _, ok := b.inquire(now); ok || !b.inquiry.next.Equal(now.Add(inquireRest)) || b.trip.why != "" {
+		t.Error("守門人都不肯開門，晚一點再來，不要一直請他")
+	}
+}
+
+// 狄亞得的守衛要穿過整座地下洞穴才走得到：帶夠水才出發，路上水喝完了就先回去買，不要空手往前走。
+func TestLordTakesWaterToTheFortress(t *testing.T) {
+	now := time.Now()
+	lord := army(t, "甲盟", 26, 2)[0]
+	lord.crew.war.crown(diad, "甲盟", time.Time{})
+	lord.keep, lord.nextAudit = diad, now.Add(3*time.Hour)
+	lord.entered, lord.veteran, lord.mode, lord.level, lord.con = true, true, modeFree, 60, 18
+	lord.lose(901) // army 給的水
+	lord.give(t, 930, adenaID, 300000, "")
+	lord.give(t, 931, healPotionID, siegeLow-1, "")
+	if !lord.faraway() || !lord.bracing(now) || lord.thirstyBelow() != siegeLow || lord.stockUpTo() != siegeFull {
+		t.Error("要走很危險的路，先多買一點水")
+	}
+	if _, _, ok := lord.inquire(now); ok {
+		t.Error("水不夠先不要出發")
+	}
+	lord.give(t, 931, healPotionID, 1, "")
+	if _, _, ok := lord.inquire(now); !ok || lord.trip.why != whyInquire {
+		t.Fatal("水夠了就出發")
+	}
+	lord.lose(931)
+	lord.give(t, 931, healPotionID, potionsLow+1, "")
+	if _, _, ok := lord.inquire(now); !ok {
+		t.Error("路上喝掉一些還是繼續走")
+	}
+	lord.lose(931)
+	lord.give(t, 931, healPotionID, potionsLow, "")
+	if _, _, ok := lord.inquire(now); ok || lord.trip.why != "" {
+		t.Error("水喝完了，不要再往前走")
+	}
+
+	lord.crew.war.crown(diad, "甲盟", now.Add(24*time.Hour))
+	if lord.bracing(now) {
+		t.Error("問到了，不用多帶水")
+	}
+	lord.crew.war.crown(kent, "甲盟", time.Time{})
+	lord.crew.war.crown(diad, "乙盟", time.Time{})
+	lord.keep = kent
+	if lord.faraway() || lord.bracing(now) {
+		t.Error("肯特的守衛就在城門旁邊")
+	}
+}
+
+// 問到的攻城時間要存下來：重新上線、或分開執行的另一批機器人，時間還沒到就不用再走一趟。
+func TestRemembersWarTime(t *testing.T) {
+	now := time.Now()
+	dir := t.TempDir()
+	first, second := army(t, "甲盟", 30, 2)[0], army(t, "甲盟", 30, 2)[0]
+	for _, b := range []*companion{first, second} {
+		b.crew.cfg.notes, b.crew.cfg.prefix = filepath.Join(dir, "notes.json"), "buddy"
+	}
+	first.crew.war.crown(kent, "甲盟", time.Time{})
+	first.crew.passOn()
+	next := now.Add(30 * time.Hour).Truncate(time.Minute)
+	n := strconv.Itoa
+	first.onWarTime(kent, []string{n(next.Year()), n(int(next.Month())), n(next.Day()), n(next.Hour()), n(next.Minute())}, now)
+	if err := second.crew.recallAll(second.crew.cfg.notes); err != nil {
+		t.Fatal(err)
+	}
+	if got := second.crew.war.battle(kent); !got.next.Equal(next) || got.owner != "甲盟" {
+		t.Fatalf("重新上線要記得攻城時間與城主，卻是 %v %q", got.next, got.owner)
+	}
+	second.keep = kent
+	if second.wonders(now) {
+		t.Error("知道時間了，不用再去問")
+	}
+	later := next.Add(time.Hour)
+	second.crew.war.change(kent, func(s *battle) { s.next = later })
+	second.crew.listen(time.Now().Add(2 * hearEvery)) // 剛剛讀過，隔幾秒才會再讀
+	if got := second.crew.war.battle(kent).next; !got.Equal(later) {
+		t.Errorf("自己後來問到的不要被蓋掉，卻是 %v", got)
+	}
+	second.crew.war.change(kent, func(s *battle) { s.next = time.Time{} })
+	second.crew.listen(next.Add(time.Second))
+	if got := second.crew.war.battle(kent).next; !got.IsZero() {
+		t.Errorf("過了的時間沒有用，卻記成 %v", got)
 	}
 }
