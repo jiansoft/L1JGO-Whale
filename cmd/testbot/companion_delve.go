@@ -166,6 +166,39 @@ func (b *companion) marooned() bool {
 // keepPace 讓隊員記得現在是不是在出征；隊長換人時，接手的人才知道要去哪裡。
 func (b *companion) keepPace(captain post) { b.delving = captain.delving && captain.camp == b.camp }
 
+// bequeath 讓出征中要一個人離開的隊長（用卷軸脫身，或倒下了）把隊伍交給還在裡面的人，剩下的人繼續練功。
+// 以前隊長先回到村裡，發現旁邊沒有人就叫大家都回去；裡面的四個人其實都好好的，白走了十幾分鐘的路。
+// 剩不到幾個人，或沒有人能走在前面時不交，大家照舊跟著回村裡。呼叫端要持有 mu。
+func (c *crew) bequeath(name string, now time.Time) {
+	me := c.posts[name]
+	if !me.delving {
+		return
+	}
+	heir, best, most, stay := "", 0, int32(0), 0
+	for who := range c.bands[name] {
+		p := c.posts[who]
+		if !c.able(who, now) || p.mapID != me.mapID || p.at.distance(me.at) > squadStray {
+			continue
+		}
+		stay++
+		fit := p.front(delveDry)
+		if p.hp < 50 || !fronts(p.class) {
+			continue
+		}
+		if fit > best || heir != "" && fit == best && cmp.Or(cmp.Compare(p.water, most), cmp.Compare(heir, who)) > 0 {
+			heir, best, most = who, fit, p.water
+		}
+	}
+	if heir == "" || stay < delveStay {
+		return
+	}
+	c.part(heir)
+	for who := range c.bands[name] {
+		c.follow(who, heir, now)
+	}
+	fmt.Printf("⛏ %s「%s」先離開，剩下 %d 個人由「%s」帶著繼續\n", now.Format(time.TimeOnly), name, stay, heir)
+}
+
 // ---------- 分配 ----------
 
 // missed 判斷隊伍已經到了地下，自己卻還在村裡（倒下了，或沒跟上）：不要一個人走過去，留下來跟別的隊伍。

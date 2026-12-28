@@ -281,12 +281,14 @@ func (b *companion) band() map[string]post {
 	}
 	all := map[string]post{}
 	if bd := b.crew.glimpse(); bd != nil {
-		for _, who := range bd.bands[b.charName] {
-			if p := bd.posts[who]; p != nil {
-				all[who] = p.post
+		if _, follows := bd.squads[b.charName]; !follows { // 剛接手帶隊時，快照還以為自己跟著別人；要看最新的名冊，不然會以為只剩自己一個人
+			for _, who := range bd.bands[b.charName] {
+				if p := bd.posts[who]; p != nil {
+					all[who] = p.post
+				}
 			}
+			return all
 		}
-		return all
 	}
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()
@@ -525,10 +527,25 @@ func (b *companion) captainPost(now time.Time) (post, bool) {
 	return p, ok && now.Sub(p.when) < squadFresh
 }
 
+const enlistEvery = 2 * time.Second // 多久重新編隊一次
+
+// reassigned 判斷上次編隊之後，隊長是不是把隊伍交給別人了：他已經要回村裡，不能再照他的狀況做決定。
+func (b *companion) reassigned() bool {
+	if b.captain == "" {
+		return false
+	}
+	if bd := b.crew.glimpse(); bd != nil {
+		return bd.when.After(b.nextEnlist.Add(-enlistEvery)) && bd.squads[b.charName].captain != b.captain
+	}
+	b.crew.mu.Lock()
+	defer b.crew.mu.Unlock()
+	return b.crew.squads[b.charName].captain != b.captain
+}
+
 // march 讓隊員跟著隊長走；ok 是 false 代表沒有隊長，自己決定要做什麼。
 func (b *companion) march(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
-	if now.After(b.nextEnlist) {
-		b.nextEnlist = now.Add(2 * time.Second)
+	if now.After(b.nextEnlist) || b.reassigned() {
+		b.nextEnlist = now.Add(enlistEvery)
 		captain, changed, teamed := "", false, b.squadding()
 		if b.growing() && b.level < tutorBelow {
 			b.weaned = b.crew.wean(b.charName, now)
@@ -663,7 +680,7 @@ func (b *companion) townScroll() int32 {
 // deserted 判斷是不是大家都跟著隊長回村了，只剩自己還在這裡打。
 func (b *companion) deserted(now time.Time) bool {
 	p, ok := b.captainPost(now)
-	return ok && (p.homing || b.base().within(p.mapID, p.at, squadBand)) && !b.atBase(squadBand) && b.squadHelp(squadSoon) == 0
+	return ok && (p.homing || b.base().within(p.mapID, p.at, squadBand)) && !b.atBase(squadBand) && b.squadHelp(squadSoon) == 0 && !b.reassigned()
 }
 
 // homeward 用卷軸回集合的村莊；已經在附近或沒有卷軸時是 nil。

@@ -5,6 +5,9 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/net/packet"
 )
 
 // delvers 是一隊 26 級的人，都在銀騎士村：隊長是騎士，其他人照 classes。
@@ -50,6 +53,181 @@ func delvers(t *testing.T, classes ...int) (team []*companion, now time.Time) {
 func (b *companion) lose(id int32) {
 	b.bag = slices.DeleteFunc(b.bag, func(it bagItem) bool { return it.id == id })
 	b.takeStock()
+}
+
+// descend 讓整隊站在地下的入口旁邊，正在出征。
+func descend(team []*companion, now time.Time) {
+	for i, b := range team {
+		field := camps[b.camp].field
+		b.mapID, b.at, b.delving, b.crossedAt = field.mapID, point{field.at.x + int32(i), field.at.y}, true, now.Add(-convoyWait)
+	}
+	reports(team, now)
+}
+
+// 隊長一個人用卷軸離開，或倒下了，就把隊伍交給還在地下的人。以前他先回到村裡，發現旁邊沒有人就叫大家都回去。
+func TestCaptainHandsOverTheDelve(t *testing.T) {
+	for name, tt := range map[string]struct {
+		classes []int
+		spoil   func(team []*companion)
+		heir    string
+	}{
+		"交給能走在前面的": {classes: []int{classElf, classDarkElf, classDragonKnight, classWizard}, heir: "員3"},
+		"血太少的不行":   {classes: []int{classElf, classDarkElf, classDragonKnight, classWizard}, spoil: func(team []*companion) { team[3].hp = 100 }, heir: "員2"},
+		"水多的優先":    {classes: []int{classElf, classKnight, classKnight}, spoil: func(team []*companion) { team[3].give(t, 905, healPotionID, 9, "") }, heir: "員3"},
+		"沒有人能走在前面": {classes: []int{classElf, classWizard, classIllusionist}},
+		"剩不到三個人":   {classes: []int{classElf, classDragonKnight}},
+		"有人不在這一層":  {classes: []int{classElf, classDragonKnight, classDarkElf}, spoil: func(team []*companion) { team[1].mapID = rally.mapID }},
+	} {
+		for _, way := range []string{"用卷軸離開", "倒下"} {
+			t.Run(name+"/"+way, func(t *testing.T) {
+				team, now := delvers(t, tt.classes...)
+				descend(team, now)
+				if tt.spoil != nil {
+					tt.spoil(team)
+					reports(team, now)
+				}
+				captain := team[0]
+				if way == "倒下" {
+					captain.learnDeath(now)
+				} else if pkt := captain.vanish(); pkt == nil || packet.NewReader(pkt.RawBytes()).Opcode() != packet.C_OPCODE_USE_ITEM {
+					t.Fatal("應該用回家的卷軸")
+				}
+				captain.mapID, captain.at = rally.mapID, rally.at
+				captain.report(now)
+				for _, b := range team[1:] {
+					want := tt.heir
+					if tt.heir == "" {
+						want = captain.charName // 照舊跟著他回村裡
+					} else if b.charName == tt.heir {
+						want = ""
+					}
+					if got, _ := captain.crew.enlist(b.charName, now); b.mapID == camps[b.camp].field.mapID && got != want {
+						t.Errorf("%s 跟著 %q，應該是 %q", b.charName, got, want)
+					}
+				}
+				if tt.heir == "" {
+					return
+				}
+				if n := len(captain.band()); n != 0 {
+					t.Errorf("離開的隊長還帶著 %d 個人", n)
+				}
+				heir := captain.crew.members[tt.heir]
+				for range 10 { // 接手的人繼續練功，不會馬上叫大家回去
+					now = now.Add(time.Second)
+					reports(team, now)
+					heir.march(now)
+				}
+				if !heir.delving || !heir.rallyBy.IsZero() || len(heir.band()) != len(team)-2 {
+					t.Errorf("接手的人：出征 %v，要回村 %v，帶 %d 個人", heir.delving, !heir.rallyBy.IsZero(), len(heir.band()))
+				}
+			})
+		}
+	}
+}
+
+// 接手的人要馬上知道自己是隊長，也看得到有誰跟著；不能照舊隊長的狀況做決定，或看到交接之前的快照就以為只剩自己一個人。
+func TestHeirTakesOverAtOnce(t *testing.T) {
+	for name, tt := range map[string]struct {
+		crowd, stale bool // 人多時看快照；stale 是交接之前畫的
+		after        time.Duration
+	}{
+		"人少時":             {after: time.Second},
+		"快照是新的":           {crowd: true, after: time.Second},
+		"快照是舊的，還沒重新編隊":    {crowd: true, stale: true, after: time.Second},
+		"快照是舊的，剛好重新編隊":    {crowd: true, stale: true, after: 3 * time.Second},
+		"人少時，剛好重新編隊":      {after: 3 * time.Second},
+		"快照是新的，剛好重新編隊的時候": {crowd: true, after: 3 * time.Second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			team, now := delvers(t, classElf, classDarkElf, classDragonKnight, classWizard)
+			descend(team, now)
+			captain, heir, c := team[0], team[3], team[0].crew
+			team[1].at.x += 2 * squadSoon
+			reports(team, now)
+			for _, b := range team { // 大家都記得誰是隊長
+				b.march(now)
+			}
+			if heir.captain != captain.charName {
+				t.Fatalf("前提不對：跟著 %q", heir.captain)
+			}
+			draw := func() {
+				for i := range boardFrom {
+					who := fmt.Sprint("路人", i)
+					c.members[who], c.posts[who] = &companion{TestClient: &TestClient{charName: who}, crew: c}, post{mapID: rally.mapID, at: rally.at, when: now}
+				}
+				bd := c.sketch(time.Now())
+				bd.when = time.Now().Add(time.Hour) // 測試時不要重畫
+				c.board.Store(bd)
+			}
+			if tt.crowd && tt.stale {
+				draw()
+			}
+			captain.learnDeath(now)
+			captain.mapID, captain.at, captain.hp = rally.mapID, rally.at, 400
+			later := now.Add(tt.after)
+			captain.nextEnlist = time.Time{}
+			captain.march(later) // 他回到村裡，不算在出征了
+			if captain.delving && !tt.stale {
+				t.Fatal("前提不對：舊隊長還在出征")
+			}
+			reports(team, later)
+			if tt.crowd && !tt.stale {
+				draw()
+			}
+			if lone := team[1]; lone.squadHelp(squadSoon) > 0 || lone.deserted(later) {
+				t.Errorf("離大家遠一點的人：幫手 %.1f，覺得被丟下 %v", lone.squadHelp(squadSoon), lone.deserted(later))
+			}
+			for _, b := range []*companion{heir, team[1], team[2], team[4]} {
+				if pkt, _, _ := b.march(later); pkt != nil && packet.NewReader(pkt.RawBytes()).Opcode() == packet.C_OPCODE_USE_ITEM {
+					t.Errorf("%s 用卷軸回村裡", b.charName)
+				}
+				if !b.delving || !b.rallyBy.IsZero() || b.deserted(later) {
+					t.Errorf("%s：出征 %v，要回村 %v，覺得被丟下 %v", b.charName, b.delving, !b.rallyBy.IsZero(), b.deserted(later))
+				}
+			}
+			if early := tt.stale && tt.after < enlistEvery; !early && (heir.captain != "" || len(heir.band()) != 3) {
+				t.Errorf("接手的人跟著 %q，帶 %d 個人", heir.captain, len(heir.band()))
+			}
+		})
+	}
+}
+
+// 在地下血還有三成以上時邊退邊喝水，不要一低於一半就用卷軸：再湊一隊走進來要半個多鐘頭。高等的人倒下一次損失很大，照舊早點走。
+func TestDelversLeaveLate(t *testing.T) {
+	for name, tt := range map[string]struct {
+		hp, bled int32
+		level    byte
+		surface  bool
+		want     bool
+	}{
+		"血剩四成五":      {hp: 180, level: 26},
+		"血剩兩成五":      {hp: 100, level: 26, want: true},
+		"血掉得很快":      {hp: 180, bled: 150, level: 26, want: true},
+		"不是在出征":      {hp: 180, level: 26, surface: true, want: true},
+		"倒下一次損失很大的人": {hp: 180, level: 50, want: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
+			descend(team, now)
+			b := team[0]
+			b.crew.cfg.goal, b.level, b.hp, b.delving = 60, tt.level, tt.hp, !tt.surface
+			strong := &data.NpcTemplate{NpcID: 1, Level: 60, HP: 9000, STR: 60, AtkSpeed: 800}
+			for i := range int32(5) {
+				b.actors[500+i] = actor{monster: true, foe: strong, at: b.at.step(byte(i)), hp: 100}
+				b.foes[500+i] = foe{seen: now, mine: true}
+			}
+			if !b.losing(now) || b.doomed(now) {
+				t.Fatalf("前提不對：打不贏 %v，馬上要倒下 %v", b.losing(now), b.doomed(now))
+			}
+			if tt.bled > 0 {
+				b.gashes = []gash{{now, tt.bled}}
+			}
+			pkt, _, _ := b.flee(now)
+			if left := pkt != nil && packet.NewReader(pkt.RawBytes()).Opcode() == packet.C_OPCODE_USE_ITEM; left != tt.want {
+				t.Errorf("用卷軸離開：%v，應該是 %v", left, tt.want)
+			}
+		})
+	}
 }
 
 func reports(team []*companion, now time.Time) {
