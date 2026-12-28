@@ -40,6 +40,9 @@ func (b *companion) donate(now time.Time) *packet.Writer {
 		return nil
 	}
 	b.nextAlms = now.Add(almsEvery)
+	if pkt := b.shareScroll(now); pkt != nil {
+		return pkt
+	}
 	near := b.squad(almsReach)
 	for _, name := range slices.SortedFunc(maps.Keys(near), func(p, q string) int { // 隊長擋在前面，先給他，再給最缺水的
 		return cmp.Or(compareBool(q == b.captain, p == b.captain), cmp.Compare(near[p].water, near[q].water), cmp.Compare(p, q))

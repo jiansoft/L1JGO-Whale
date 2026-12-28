@@ -416,9 +416,8 @@ const (
 
 	giftArrows    = 300  // 妖精的箭少於幾支就去領
 	potionBagGold = 2000 // 諮詢員賣兩個魔法袋的價錢：共兩百瓶水和十二瓶加速，一瓶不到店裡的四分之一
-	potionCase    = 825  // 打開之後多出來的重量
 	caseBottles   = 100  // 打開一個有幾瓶水
-	mostLoad      = 202  // 靠武器的職業打開後最多這麼重：超過 197 不能攻擊時丟掉幾瓶。不會自然回血，但有一百瓶水可以喝
+	caseKeeps     = 330  // 其中四十瓶的重量：打開之後超過負重一半的要丟掉，至少留得下這麼多才划算
 	savingWater   = 8    // 存錢買魔法袋時，先在店裡買幾瓶應急就好
 	giftEvery     = 10 * time.Minute
 	bagEvery      = 2 * time.Minute // 買不成時隔多久再試
@@ -429,7 +428,7 @@ func (b *companion) wantsBag() bool {
 	if b.crew.book == nil || b.level < leaveLevel || b.level >= guideBelow || b.count(potionBagID)+b.count(potionCaseID) > 0 {
 		return false
 	}
-	return b.roomFor(max(potionCase-b.waterWeight(), 0)) // 打開時水差不多喝完了
+	return b.roomFor(caseKeeps - b.waterWeight()) // 打開時水差不多喝完了
 }
 
 // saving 判斷是不是在存錢買魔法袋。
@@ -475,13 +474,9 @@ func (b *companion) entitled(now time.Time) (actions []string) {
 	return actions
 }
 
-// roomFor 判斷再背這麼重還行不行：太重時不會自然回血回魔，靠魔法的職業更要留意。
+// roomFor 判斷再背這麼重會不會超過一半：超過就不會自然回血回魔。
 func (b *companion) roomFor(weight int32) bool {
-	most := int32(mostLoad)
-	if b.casts() {
-		most = heavyLoad
-	}
-	return int32(b.load)+b.loadOf(weight) <= most
+	return int32(b.load)+b.loadOf(weight) <= loadNoRegen-loadSlack
 }
 
 // loadOf 把道具的重量換成伺服器顯示的負重（0～242）。
@@ -536,7 +531,7 @@ func latest(a, b time.Time) time.Time {
 	return b
 }
 
-// unpack 打開裝補給品的袋子：妖精要箭，水不多時開藥水；沒有要開的時候是 nil。
+// unpack 打開裝補給品的袋子：妖精要箭，水不多時開藥水；裡面附兩張回家的卷軸，自己練功的人沒有卷軸時也開。沒有要開的時候是 nil。
 // 魔法袋打開是一張卷軸，要再開一次才有藥水。
 func (b *companion) unpack(now time.Time) *packet.Writer {
 	if now.Before(b.nextUnpack) {
@@ -546,7 +541,7 @@ func (b *companion) unpack(now time.Time) *packet.Writer {
 	if quiver := b.find(quiverID); quiver != 0 && b.class == classElf && b.arrows() < 100 {
 		return useItem(quiver)
 	}
-	if b.potions() >= potionsLow*2 || !b.roomFor(potionCase) {
+	if b.potions() >= potionsLow*2 && (b.townScroll() != 0 || !b.squadding()) || !b.roomFor(caseKeeps) {
 		return nil
 	}
 	if box := b.find(potionCaseID); box != 0 {

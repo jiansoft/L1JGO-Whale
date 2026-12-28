@@ -63,7 +63,17 @@ func TestCalledOutOfTheCavern(t *testing.T) {
 	if idle := now.Add(hailAlive + time.Second); royal.hoarding(idle) || royal.buff(idle, royal.id, royal.at) == nil {
 		t.Error("沒有人在等了，照常放輔助魔法")
 	}
-	royal.mp = 30
+	royal.teach(1)
+	royal.hp = royal.maxHP / 2
+	royal.give(t, 930, healPotionID, 20, "")
+	if skill, _ := casting(royal.support(now)); skill == 1 {
+		t.Error("有水就喝水，不要用魔力補血")
+	}
+	royal.lose(930)
+	if skill, _ := casting(royal.support(now)); skill != 1 {
+		t.Errorf("沒有水了還是要補血，卻放了 %d", skill)
+	}
+	royal.hp, royal.mp = royal.maxHP, 30
 
 	now = now.Add(hailEvery * 2)
 	heading := royal.heading
@@ -90,6 +100,29 @@ func TestCalledOutOfTheCavern(t *testing.T) {
 	}
 	if _, _, ok := royal.hail(now.Add(time.Second)); ok {
 		t.Error("隔幾秒才看一次有沒有人在等")
+	}
+}
+
+// 剛上線就在大洞穴裡、血又很少時，也要先知道自己該離開，馬上請人來叫，不要等血養滿。
+func TestAsksForACallAtOnce(t *testing.T) {
+	now := time.Now()
+	b := cavern(t)
+	b.clan, b.camp, b.hp = "甲盟", 0, b.maxHP/10
+	prince(t, b).hail(now)
+	b.crew.members[b.charName] = b
+	b.report(now)
+	if _, _, ok := b.evacuate(now); !ok || !b.stayed.Equal(now) || camps[b.camp].from < strongFrom {
+		t.Errorf("要等人來叫：%v，基地 %d", b.stayed.Equal(now), b.camp)
+	}
+	b.camp = 0
+	b.evacuate(now)
+	if b.camp != 0 {
+		t.Error("安排過了就照平常的時間重新安排")
+	}
+	b.nextEnlist, b.mapID, b.at = time.Time{}, rally.mapID, rally.at
+	b.evacuate(now)
+	if b.camp != 0 {
+		t.Error("不在大洞穴裡，照平常的時間安排就好")
 	}
 }
 

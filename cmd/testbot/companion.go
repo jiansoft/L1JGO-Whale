@@ -63,6 +63,7 @@ type companionConfig struct {
 	skip     int           // 前面幾個不上線，已經有另一個程式讓他們在線上
 	duration time.Duration // 0 = 一直到按下 Ctrl+C
 	goal     int           // 先各自練到這一級再去找主人；0 = 不用
+	lone     int           // 在村莊附近練功的人，每一百個有幾個不編隊、自己練
 	status   time.Duration // 每隔多久印出所有人的近況；0 = 不印
 	notes    string        // 記錄各地練功效率的檔案；空的 = 不存
 	join     time.Duration // 每隔多久讓下一個上線
@@ -93,6 +94,8 @@ func (c companionConfig) validate(addrGiven bool) error {
 		return errors.New("-duration 不能小於 0")
 	case c.goal < 0 || c.status < 0:
 		return errors.New("-level 與 -status 不能小於 0")
+	case c.lone < 0 || c.lone > 100:
+		return errors.New("-lone 要在 0 到 100 之間")
 	}
 	return cmp.Or(c.validateMentors(), c.validateWardens())
 }

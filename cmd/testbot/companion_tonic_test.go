@@ -293,6 +293,7 @@ func TestIllusionistLearnsOgre(t *testing.T) {
 	book.wares = slices.DeleteFunc(slices.Clone(b.crew.book.wares), func(w ware) bool { return w.info.ItemID != ogreCrystalID })
 	b.nextOffers = time.Time{}
 	b.aspire(now)
+	b.give(t, 903, homeScrollID, 1, "")
 	m, trip, ok := b.planShopping(shopRange, now)
 	if !ok || !sells(m.shop, ogreCrystalID) || !trip.apart {
 		t.Fatalf("應該自己去買記憶水晶：%v %v %v", ok, m.place, trip.apart)

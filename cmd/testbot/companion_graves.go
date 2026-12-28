@@ -69,16 +69,13 @@ func (g *graves) ban(i int, until time.Time) {
 // shuns 判斷第 i 個基地現在是不是太危險，大家都不去。
 func (g *graves) shuns(i int, now time.Time) bool { return now.Before(g.until[i]) }
 
-// buried 在出征途中倒下時，讓大家知道那裡有多危險。
+// buried 在倒下時把隊伍交給還在原地的人；出征途中倒下的，還要讓大家知道那裡有多危險。
 func (b *companion) buried(now time.Time) {
 	home := camps[b.camp]
-	if !b.delving || !home.deep() {
-		return
-	}
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()
 	b.crew.bequeath(b.charName, now)
-	if b.crew.graves.bury(b.camp, now) {
+	if b.delving && home.deep() && b.crew.graves.bury(b.camp, now) {
 		fmt.Printf("☠ %s 去%s的隊伍一小時倒下 %d 次，先不去了\n", now.Format(time.TimeOnly), b.crew.pitName(b.camp), home.room)
 	}
 }

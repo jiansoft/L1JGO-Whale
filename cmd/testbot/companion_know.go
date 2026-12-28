@@ -740,6 +740,8 @@ func (b *companion) aboutMe(q question, now time.Time) string {
 		return fmt.Sprintf("身上有 %d", b.count(adenaID))
 	case q.has("多少血", "血多少", "剩多少血", "血量"):
 		return fmt.Sprintf("血 %d/%d", b.hp, b.maxHP)
+	case q.has("飽食", "肚子餓嗎", "吃飽了嗎"):
+		return fmt.Sprintf("飽食度 %d%%", b.food*100/foodFull)
 	case q.has("多少魔", "魔力", "有魔嗎"):
 		return fmt.Sprintf("魔 %d/%d", b.mp, b.maxMP)
 	}

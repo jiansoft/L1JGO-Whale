@@ -540,14 +540,13 @@ func TestSkillAndSpriteTables(t *testing.T) {
 	if spr.Count() == 0 {
 		t.Fatal("動作表是空的")
 	}
-	for id := range spr.data {
+	for id := range spr.data { // 每一種外型都看過：只抽一種的話，抽到動作很齊全的就測不到找不到動作時的處理
 		for act := range 100 {
 			spr.GetSprSpeed(id, act)
 		}
 		spr.GetDirSpellSpeed(id)
 		spr.GetNodirSpellSpeed(id)
 		spr.GetSpecialSpeed(id, ActThink)
-		break
 	}
 	if spr.GetAttackSpeed(-1, 1)+spr.GetMoveSpeed(-1, 0)+spr.GetDirSpellSpeed(-1)+spr.GetNodirSpellSpeed(-1)+spr.GetSpecialSpeed(-1, ActThink) != 0 {
 		t.Fatal("不存在的圖形應回傳 0")

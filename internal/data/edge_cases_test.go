@@ -152,12 +152,17 @@ spr_actions:
   - {spr_id: 1, act_id: 4, framecount: 10, framerate: 24}
   - {spr_id: 1, act_id: 5, framecount: 20, framerate: 24}
   - {spr_id: 1, act_id: 66, framecount: 5, framerate: 24}
+  - {spr_id: 2, act_id: 0, framecount: 15, framerate: 24}
+  - {spr_id: 2, act_id: 1, framecount: 25, framerate: 24}
 `))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := []int{spr.GetAttackSpeed(1, 1), spr.GetAttackSpeed(1, 5), spr.GetMoveSpeed(1, ActWalk), spr.GetMoveSpeed(1, 4), spr.GetSpecialSpeed(1, ActThink), spr.GetSpecialSpeed(1, ActAggress)}; !slices.Equal(got, []int{0, 800, 0, 400, 200, 1200}) {
 		t.Errorf("動作時間：%v", got)
+	}
+	if move, attack := spr.GetMoveSpeed(2, ActSwordWalk), spr.GetAttackSpeed(2, ActSwordAttack); move != 600 || attack != 1000 {
+		t.Errorf("沒有拿劍的動作時，用空手的時間：走路 %d、攻擊 %d", move, attack)
 	}
 }
 

@@ -601,6 +601,9 @@ func (b *companion) wear(now time.Time) *packet.Writer {
 			return useItem(b.bag[i].id)
 		}
 	}
+	if pkt := b.appraise(best, now); pkt != nil {
+		return pkt
+	}
 	b.tried[b.bag[best].id] = now.Add(retryEvery)
 	return useItem(b.bag[best].id)
 }
@@ -658,7 +661,7 @@ func (b *companion) afford(price int64, keep int64) bool {
 
 // vital 是沒有就不能練功的東西，存錢時也要買。
 func vital(itemID int32) bool {
-	return itemID == healPotionID || itemID == arrowID || itemID == homeScrollID || itemID == clanScrollID
+	return itemID == healPotionID || itemID == arrowID || itemID == homeScrollID || itemID == clanScrollID || itemID == meatID
 }
 
 // deal 決定在這家店要做的下一筆買賣，沒有時回傳 nil。
@@ -682,6 +685,13 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 	}
 	if bestGain >= worthAll {
 		return order(best, 1)
+	}
+	if i := slices.IndexFunc(shop.SellingItems, func(it *data.ShopItem) bool { return it.ItemID == homeScrollID }); i >= 0 && b.bare() && !refused(homeScrollID) {
+		for n := b.wanted(homeScrollID, shop); n > 0; n /= 2 { // 保命的先買，水可以少買幾瓶
+			if int64(shop.SellingItems[i].SellingPrice)*int64(n)*13/10 <= int64(b.count(adenaID)) {
+				return order(i, n)
+			}
+		}
 	}
 	for i, item := range shop.SellingItems {
 		if refused(item.ItemID) {
@@ -721,6 +731,8 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return max(e.count-b.count(itemID), 0) // 主人託買的
 	}
 	switch {
+	case itemID == meatID && b.hungry():
+		return b.appetite(b.crew.book.items.Get(meatID))
 	case itemID == healPotionID && thirsty && b.saving():
 		if name, _, _ := b.crew.nextBuyer(b.camp, time.Now()); name == b.charName {
 			return 0 // 隊友正在湊錢給自己，馬上就有一整袋
@@ -736,10 +748,17 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return missing(1, 1)
 	case itemID == clanScrollID && b.level >= siegeLevel && b.bracing(time.Now()): // 趕回去守城
 		return missing(1, 2)
-	case itemID == homeScrollID && gold >= 3000: // 血快沒了、水喝完了都靠它回村；一張一百多元，比倒下一次便宜得多
+	case itemID == homeScrollID && gold >= scrollRich: // 血快沒了、水喝完了都靠它回村；一張一百多元，比倒下一次便宜得多
 		return missing(2, 4)
-	case itemID == homeScrollID && b.squadding() && gold >= 300 && b.count(ivoryHomeID) == 0:
-		return missing(1, 2) // 走散了要靠它回村，而且只要一個人沒有，整隊就得用走的
+	case itemID == homeScrollID && b.squadding() && gold >= scrollGold && b.count(ivoryHomeID) == 0: // 走散了也要靠它回村，而且只要一個人沒有，整隊就得用走的
+		if gold < scrollPair {
+			return missing(1, 1)
+		}
+		return missing(1, 2)
+	case itemID == uncurseID && b.hexed():
+		return missing(1, 1)
+	case itemID == appraiseID && b.squadding() && gold >= appraiseGold && b.count(identifyID) == 0:
+		return missing(1, 2)
 	case itemID == teleportScrollID && gold >= 3000 && b.level >= leaveLevel && !b.squadding():
 		return missing(2, 5)
 	case itemID == hastePotionID && b.squadding() && b.potions() >= potionsLow && gold >= 1200:
@@ -811,18 +830,26 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	if b.mode == modeFree && b.level >= leaveLevel && (parched || laden || browse || quest || treasure != 0 || unarmed || stranded) {
 		limit = shopFar
 	}
+	bare := b.bare()
+	onFoot := bare && limit < scrollWalk
+	if onFoot {
+		limit = scrollWalk
+	}
 	best, bestCost, from, urgent := merchant{}, limit, -1, false
-	reached := b.outings(limit, now)
+	var reached []arrival
 	switch { // 自己去，不帶著隊伍
-	case limit == stroll:
-	case treasure != 0: // 賣掉就有一大筆錢，傳送費花得起
+	case onFoot: // 只差一張卷軸，走過去就好，不要花傳送費去別的村莊
+		reached = b.explore(limit, 0, now)
+	case limit != stroll && treasure != 0: // 賣掉就有一大筆錢，傳送費花得起
 		reached = b.explore(limit, int64(gold)/2, now)
-	case quest:
+	case limit != stroll && quest:
 		reached = b.survey(limit, now)
+	default:
+		reached = b.outings(limit, now)
 	}
 	for _, m := range b.crew.book.merchants {
 		i, cost := nearest(reached, m.place)
-		pays := treasure != 0 && buys(m.shop, treasure) || quest && sells(m.shop, b.desire.item) || unarmed && sells(m.shop, arrowID) || stranded && sells(m.shop, clanScrollID)
+		pays := treasure != 0 && buys(m.shop, treasure) || quest && sells(m.shop, b.desire.item) || unarmed && sells(m.shop, arrowID) || stranded && sells(m.shop, clanScrollID) || bare && sells(m.shop, homeScrollID) && (!thirsty || sells(m.shop, healPotionID))
 		first := pays && !thirsty // 快沒水時先買水，不然先去賣值錢的東西
 		if i < 0 || cost >= limit || urgent && !first || urgent == first && cost >= bestCost || now.Before(b.noWay[m.place]) || thirsty && !pays && !sells(m.shop, healPotionID) || b.deal(m.shop, 0) == nil {
 			continue
@@ -838,7 +865,7 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	if from < 0 {
 		return merchant{}, journey{}, false
 	}
-	if bestCost > float64(reach)*detourRate && treasure == 0 { // 剛賣掉值錢的東西時，馬上可以再去買裝備
+	if bestCost > stroll && treasure == 0 && !onFoot { // 剛賣掉值錢的東西時，馬上可以再去買裝備；只是去買卷軸的不算
 		b.nextFarShop = now.Add(farShopEvery)
 	}
 	if quest && sells(best.shop, b.desire.item) {

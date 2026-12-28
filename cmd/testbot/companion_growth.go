@@ -246,7 +246,6 @@ func (b *companion) mend(damage, fight, loot float64) float64 {
 // ---------- 背包 ----------
 
 const (
-	identifyID = 40098  // 象牙塔鑑定卷軸
 	pawnBelow  = 60_000 // 自己練功時，錢比這個少就把強化卷軸賣掉換水與裝備
 	jewel      = 10_000 // 值這麼多錢的東西，值得特地跑一趟去賣
 	fewWater   = 5      // 背不動這麼多瓶水時就不特地去買
@@ -314,8 +313,10 @@ func (b *companion) useless(it bagItem) bool {
 		switch it.info.ItemType {
 		case "arrow":
 			return b.class != classElf
-		case "light", "food", "wand":
+		case "light", "wand":
 			return true
+		case "food":
+			return !b.hungry()
 		case "material", "gem":
 			return !b.reagent(it.info.ItemID)
 		case "spellbook":
@@ -324,7 +325,7 @@ func (b *companion) useless(it bagItem) bool {
 		switch it.info.ItemID {
 		case weaponScrollID, armorScrollID:
 			return b.pawns() && b.polish(it.info.ItemID) < worthPolish
-		case identifyID, blindPotionID:
+		case blindPotionID:
 			return true
 		}
 		return it.info.ItemID == quiverID && b.class != classElf
@@ -381,12 +382,9 @@ func (b *companion) surplus(it bagItem) int32 {
 			return max(it.count-hastesMost, 0)
 		case power > 0 && b.potionsAbove(power) >= b.stockUpTo(): // 有夠多補得比較快的水，小瓶的只是佔重量
 			return max(it.count, 1)
-		case power > 0 && b.mp*2 < b.maxMP && b.potions() > stockFull: // 一整袋一百瓶會重到不回魔，丟到剛好能回魔就好
-			return min(it.count, b.countIn(int(b.load)-loadNoRegen+loadSlack, it.info.Weight), b.potions()-stockFull)
+		case power > 0 && b.potions() > potionsFull: // 水再多也只補得回一部分，丟到剛好能自己回血回魔就好
+			return min(it.count, b.countIn(int(b.load)-loadNoRegen+loadSlack, it.info.Weight), b.potions()-potionsFull)
 		}
-	}
-	if it.info.ItemID == ivoryWaterID && b.load >= loadNoHit { // 剛打開整袋時差一點點太重
-		return min(it.count, 4)
 	}
 	if keep, limited := hoard[it.info.ItemID]; limited {
 		return max(it.count-keep, 0)
@@ -638,13 +636,15 @@ func (b *companion) bulletin(seen map[string]*progress, full bool, every time.Du
 		follows := ""
 		if b.captain != "" {
 			follows = " 跟" + b.captain + b.delveNote()
+		} else if b.squadding() && b.crew.loner(b.charName, now) && !camps[b.camp].deep() {
+			follows = " 自己練"
 		}
 		if info := b.crew.book.items.Get(b.desire.item); info != nil {
 			follows += " 想買" + info.Name
 		}
-		lines = append(lines, fmt.Sprintf("  %s 職%d %d級 經%d 每分+%.0f 平均%.0f 血%d/%d 魔%d/%d 水%d 金%d 重%d 袋%d 防%d 快%d%d 持%s 殺%d 亡%d 基%d 在%s(%d,%d,%d) %s%s ｜%s",
+		lines = append(lines, fmt.Sprintf("  %s 職%d %d級 經%d 每分+%.0f 平均%.0f 血%d/%d 魔%d/%d 水%d 金%d 重%d 袋%d 飽%d 防%d 快%d%d 持%s 殺%d 亡%d 基%d 在%s(%d,%d,%d) %s%s ｜%s",
 			b.charName, b.class, b.level, b.exp, float64(b.exp-p.reported)/every.Minutes(), float64(b.exp-p.from)/max(now.Sub(p.since).Minutes(), 1),
-			b.hp, b.maxHP, b.mp, b.maxMP, b.potions(), b.count(adenaID), b.load, b.count(potionBagID)+b.count(potionCaseID), b.ac, b.haste, b.brave, weapon, b.kills, b.deaths, b.camp,
+			b.hp, b.maxHP, b.mp, b.maxMP, b.potions(), b.count(adenaID), b.load, b.count(potionBagID)+b.count(potionCaseID), b.food*100/foodFull, b.ac, b.haste, b.brave, weapon, b.kills, b.deaths, b.camp,
 			b.crew.book.placeName(place{b.mapID, b.at}), b.at.x, b.at.y, b.mapID, b.doing(now), follows, p.timetable()))
 		p.reported = b.exp
 		clear(p.spent)

@@ -135,6 +135,11 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 	}
 	if p := c.posts[name]; p.mentor || p.solo() { // 自己帶隊或自己打，不跟別人
 		c.part(name)
+		if !p.mentor {
+			for who := range c.bands[name] { // 輪到自己練了，本來帶著的人去找別的隊伍
+				c.part(who)
+			}
+		}
 		return "", false
 	}
 	size := func(captain string) int { return c.following(captain, now) }
@@ -187,8 +192,11 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 // levelGap 是兩個人差幾級。
 func levelGap(p, q post) byte { return max(p.level, q.level) - min(p.level, q.level) }
 
-// solo 判斷是不是自己打就好：很強的人在怪物密集的地方，等隊友的時間比打怪還久。
-func (p post) solo() bool { return p.life >= eliteLife && camps[p.camp].from >= strongFrom }
+// solo 判斷是不是自己打就好：很強的人在怪物密集的地方，等隊友的時間比打怪還久；
+// 其他人輪到自己練的時候也是，但是去地下或很遠的野外時一定整隊去。
+func (p post) solo() bool {
+	return p.life >= eliteLife && camps[p.camp].from >= strongFrom || p.lone && !camps[p.camp].deep()
+}
 
 // squadRoom 是當隊長時最多帶幾個人。
 func (p post) squadRoom() int {

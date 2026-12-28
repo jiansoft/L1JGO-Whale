@@ -222,7 +222,10 @@ type companion struct {
 	ownerObj int32     // 主人最近一次出現時的編號
 	nextLook time.Time // 什麼時候再看主人是不是不見了
 	bag      []bagItem
-	load     byte // 負重，滿載是 242
+	load     byte  // 負重，滿載是 242
+	food     int32 // 飽食度，見 foodFull；伺服器還沒說之前當作吃飽了
+	nextBite time.Time
+	meal     meal
 	spells   spellbook
 	mode     mode
 
@@ -265,8 +268,11 @@ type companion struct {
 	huddleBy     time.Time // 隊長：整隊休息到什麼時候
 	nextHuddle   time.Time
 	nextAlms     time.Time
+	nextBail     time.Time // 什麼時候可以再用卷軸保命
 	nextScavenge time.Time // 什麼時候再看地上有沒有要撿的
 	nextRenounce time.Time // 什麼時候再看有沒有不准拿的武器
+	jinxed       bool      // 剛才想換裝備時，伺服器說穿著的受了詛咒
+	nextUncurse  time.Time // 什麼時候可以再用解除詛咒的卷軸
 	fetching     int32     // 正要去撿哪一樣
 	grabbed      int32     // 剛說要撿起來的東西
 	grabbedAt    time.Time
@@ -322,7 +328,7 @@ type companion struct {
 
 func newCompanion(tc *TestClient, c *crew, class int) *companion {
 	return &companion{
-		TestClient: tc, crew: c, class: class, ownerHP: 100,
+		TestClient: tc, crew: c, class: class, ownerHP: 100, food: foodFull,
 		actors: map[int32]actor{}, litter: map[int32]leftover{}, skip: map[int32]time.Time{}, distant: map[int32]time.Time{},
 		tried: map[int32]time.Time{}, lessons: map[int32]time.Time{}, buffed: map[cast]time.Time{},
 		noWay: map[place]time.Time{}, kept: map[int32]time.Time{},
@@ -471,6 +477,8 @@ func (b *companion) observe(raw []byte) {
 		}
 	case packet.S_OPCODE_CHANGE_ITEM_DESC:
 		b.renameItem(r.ReadD(), r.ReadS())
+	case packet.S_OPCODE_ITEMCOLOR:
+		b.recolor(r.ReadD(), r.ReadC())
 	case packet.S_OPCODE_ADD_SPELL:
 		b.learnSpells(r)
 	case packet.S_OPCODE_EXP:
@@ -479,6 +487,8 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_EVENT:
 		if kind := r.ReadC(); kind == eventWeight {
 			b.load = r.ReadC()
+		} else if kind == eventFood {
+			b.food = int32(r.ReadC())
 		} else if kind == eventMapTimer {
 			b.onMapTimer(time.Duration(r.ReadH())*time.Second, time.Now())
 		} else if kind == eventRank {
@@ -847,7 +857,7 @@ func (b *companion) readStatus(r *packet.Reader) {
 	b.hp, b.maxHP, b.mp, b.maxMP = r.ReadD(), r.ReadD(), r.ReadD(), r.ReadD()
 	b.ac = int(int8(r.ReadC()))
 	_ = r.ReadD() // 遊戲時間
-	_ = r.ReadC() // 飽食
+	b.food = int32(r.ReadC())
 	b.load = r.ReadC()
 	if b.level > 0 && level > b.level {
 		b.say(time.Second, fmt.Sprintf(pick(linesLevelUp), level))

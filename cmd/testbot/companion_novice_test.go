@@ -345,6 +345,14 @@ func TestCastersSkipPotionBag(t *testing.T) {
 	if !b.wantsBag() {
 		t.Error("靠武器的職業背得動")
 	}
+	b.load = 90
+	if b.wantsBag() {
+		t.Error("再背一箱就超過一半，不能自己回血，不要買")
+	}
+	b.give(t, 910, healPotionID, 30, " (30)")
+	if !b.wantsBag() {
+		t.Error("重的是水，打開之前就喝完了，可以先買")
+	}
 }
 
 // 魔法袋打開是一張卷軸，要再開一次才有水，中間不用等。
@@ -362,6 +370,21 @@ func TestOpensBagThenCase(t *testing.T) {
 	b.give(t, 907, potionCaseID, 1, "")
 	if pkt := b.unpack(later.Add(5 * time.Second)); pkt == nil || packet.NewReader(pkt.RawBytes()).ReadD() != 907 {
 		t.Error("拿到卷軸就該馬上打開")
+	}
+	b.lose(906)
+	b.give(t, 908, healPotionID, 50, " (50)")
+	later = later.Add(time.Minute)
+	if pkt := b.unpack(later); used(pkt) != 907 {
+		t.Error("沒有回家的卷軸，水還多也先打開，裡面有兩張")
+	}
+	b.load = loadNoRegen - loadSlack
+	if b.unpack(later.Add(10*time.Second)) != nil {
+		t.Error("已經背到快一半了，打開就不能自己回血")
+	}
+	b.load = 0
+	b.give(t, 909, homeScrollID, 1, "")
+	if pkt := b.unpack(later.Add(time.Minute)); pkt != nil {
+		t.Error("水和卷軸都有，先不用打開")
 	}
 }
 

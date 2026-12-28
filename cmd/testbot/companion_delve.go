@@ -18,6 +18,7 @@ import (
 const (
 	delveLeast = 4                // 幾個人以上才出發
 	delveStay  = 3                // 路上或裡面剩不到幾個人就一起回去
+	huntStay   = 2                // 在村莊附近練功的隊伍，隊長先離開後剩不到幾個人就不交接
 	delveWater = 12               // 平均每人有幾瓶水以上才出發；太多會讓錢少的隊伍一直走不了
 	delveFare  = 150              // 身上至少要有多少錢：去地下要付傳送費
 	delveDry   = 5                // 在裡面平均每人剩幾瓶水以下就回去；比在村莊附近早一點，因為回程只能靠卷軸
@@ -153,8 +154,10 @@ func (b *companion) convoy(people, all int, now time.Time) bool {
 // thinned 判斷出征的隊伍是不是剩太少人，該一起回去了。people 是還在一起的人，包括自己。
 func (b *companion) thinned(people int) bool { return b.delving && people < delveStay }
 
-// afield 判斷是不是出征在外，還沒回到村裡。
-func (b *companion) afield() bool { return b.delving && !b.atBase(townNear) }
+// afield 判斷是不是出征在外，還沒回到村裡。一個人用卷軸回到別的村莊的不算，先在那裡補給好再回去。
+func (b *companion) afield() bool {
+	return b.delving && !b.atBase(townNear) && !(b.inTown() && b.squadHelp(squadSoon) == 0)
+}
 
 // marooned 判斷是不是一個人留在地下：隊伍散了，先用卷軸回村裡，不要一個人走出去。
 // 地面上的出征地點有別人路過，只看自己是不是去那裡的。
@@ -167,13 +170,16 @@ func (b *companion) marooned() bool {
 // keepPace 讓隊員記得現在是不是在出征；隊長換人時，接手的人才知道要去哪裡。
 func (b *companion) keepPace(captain post) { b.delving = captain.delving && captain.camp == b.camp }
 
-// bequeath 讓出征中要一個人離開的隊長（用卷軸脫身，或倒下了）把隊伍交給還在裡面的人，剩下的人繼續練功。
-// 以前隊長先回到村裡，發現旁邊沒有人就叫大家都回去；裡面的四個人其實都好好的，白走了十幾分鐘的路。
-// 剩不到幾個人，或沒有人有水又能走在前面時不交，大家照舊跟著回村裡。呼叫端要持有 mu。
+// bequeath 讓要一個人離開的隊長（用卷軸脫身，或倒下了）把隊伍交給還在原地的人，剩下的人繼續練功。
+// 以前隊長先回到村裡，發現旁邊沒有人就叫大家都回去；留下的四個人其實都好好的，白走了好幾分鐘的路。
+// 本來就要一起回村裡、剩不到幾個人，或沒有人有水又能走在前面時不交，大家照舊跟著回去。呼叫端要持有 mu。
 func (c *crew) bequeath(name string, now time.Time) {
-	me := c.posts[name]
+	me, least := c.posts[name], delveStay
 	if !me.delving {
-		return
+		if me.homing || camps[me.camp].within(me.mapID, me.at, townNear) {
+			return
+		}
+		least = huntStay
 	}
 	heir, best, most, stay := "", 0, int32(0), 0
 	for who := range c.bands[name] {
@@ -190,7 +196,7 @@ func (c *crew) bequeath(name string, now time.Time) {
 			heir, best, most = who, fit, p.water
 		}
 	}
-	if heir == "" || stay < delveStay {
+	if heir == "" || stay < least {
 		return
 	}
 	c.part(heir)
@@ -198,7 +204,9 @@ func (c *crew) bequeath(name string, now time.Time) {
 		c.follow(who, heir, now)
 	}
 	c.relay(name, heir)
-	fmt.Printf("⛏ %s「%s」先離開，剩下 %d 個人由「%s」帶著繼續（血 %d%%、水 %d）\n", now.Format(time.TimeOnly), name, stay, heir, me.hp, me.water)
+	if me.delving {
+		fmt.Printf("⛏ %s「%s」先離開，剩下 %d 個人由「%s」帶著繼續（血 %d%%、水 %d）\n", now.Format(time.TimeOnly), name, stay, heir, me.hp, me.water)
+	}
 }
 
 // ---------- 分配 ----------

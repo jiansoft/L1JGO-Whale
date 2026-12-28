@@ -486,6 +486,7 @@ func TestCaptainSellsTreasureAlone(t *testing.T) {
 	captain.give(t, 905, adenaID, 3000, "")
 	captain.give(t, 906, healPotionID, 20, " (20)")
 	captain.give(t, 907, weaponScrollID, 1, "")
+	captain.give(t, 908, homeScrollID, 1, "")
 	m, trip, ok := captain.planShopping(shopRange, now)
 	if !ok || !buys(m.shop, weaponScrollID) {
 		t.Fatalf("應該去賣卷軸：%v %v", ok, m.place)
