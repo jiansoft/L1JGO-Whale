@@ -2,8 +2,11 @@ package webui
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
+
+	"github.com/l1jgo/server/internal/charcalc"
 )
 
 type itemView struct {
@@ -87,9 +90,16 @@ type characterPage struct {
 	ExpPercent             string
 	ExpBar, HPBar, MPBar   int
 	FoodBar                int
+	Weight, MaxWeight      int64
+	WeightBar              int
+	WeightPercent          int
+	WeightState            string // ""、"warn" 或 "over"
+	WeightNote             string // ""、"無法自然回復" 或 "超重（無法攻擊／施法）"
 	TotalMaxHP, TotalMaxMP int
 	Stats                  []statRow
-	Extra                  []statRow  // 只來自裝備/buff 的數值（資料庫沒有存基礎值）
+	Extra                  []statRow // 只來自裝備/buff 的數值（資料庫沒有存基礎值）
+	ElemResists            []statRow // 屬性抗性（裝備加成）
+	StatusResists          []statRow // 狀態抗性（裝備加成）
 	Equipped               []itemView // 依部位排序，空部位 Name 為空字串
 	EquippedCount          int
 	Doll                   [15]dollCell // 裝備視窗 3×5 格
@@ -126,8 +136,16 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 
 	var eq itemTemplate // 借用欄位當作裝備加成累計
 	var eqAC int
+	var totalWeight int64
 	for _, row := range inv {
 		t := gd.item(row.ItemID)
+		if t.Weight > 0 {
+			w := int64(row.Count) * int64(t.Weight) / 1000
+			if w < 1 {
+				w = 1
+			}
+			totalWeight += w
+		}
 		v := itemView{
 			Name: displayName(t, row.Enchant), Category: t.Category, Count: row.Count, Equipped: row.Equipped,
 			Notes:  itemNotes(row.Bless, row.Identified, row.Durability, row.Charge, row.AttrKind, row.AttrLevel),
@@ -154,6 +172,21 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 		eq.AddHP += t.AddHP
 		eq.AddMP += t.AddMP
 		eq.AddSP += t.AddSP
+		eq.AddHPR += t.AddHPR
+		eq.AddMPR += t.AddMPR
+		eq.HitModifier += t.HitModifier
+		eq.DmgModifier += t.DmgModifier
+		eq.WeightReduction += t.WeightReduction
+		eq.DefFire += t.DefFire
+		eq.DefWater += t.DefWater
+		eq.DefWind += t.DefWind
+		eq.DefEarth += t.DefEarth
+		eq.RegistStun += t.RegistStun
+		eq.RegistStone += t.RegistStone
+		eq.RegistSleep += t.RegistSleep
+		eq.RegistFreeze += t.RegistFreeze
+		eq.RegistSustain += t.RegistSustain
+		eq.RegistBlind += t.RegistBlind
 		eq.MDef += t.MDef
 		if t.Category == "armor" {
 			eqAC += t.AC
@@ -182,7 +215,11 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 	p.Doll, p.DollStrip = buildDoll(p.Equipped, done)
 
 	var bf struct{ str, dex, con, wis, intel, cha, hp, mp, ac, hit, dmg, sp, mr int }
+	var hasWeightBuff bool
 	for _, b := range buffs {
+		if b.SkillID == 14 {
+			hasWeightBuff = true
+		}
 		bf.str += int(b.Str)
 		bf.dex += int(b.Dex)
 		bf.con += int(b.Con)
@@ -216,12 +253,49 @@ func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouse
 	p.HPBar = barPercent(int(c.HP), p.TotalMaxHP)
 	p.MPBar = barPercent(int(c.MP), p.TotalMaxMP)
 	p.FoodBar = barPercent(int(c.Food), 225)
+	// 負重計算對齊 world.Inventory.TotalWeight / world.PlayerMaxWeight（不含娃娃等動態加成）
+	totalStr := int(c.Str) + eq.AddStr + bf.str
+	totalCon := int(c.Con) + eq.AddCon + bf.con
+	maxWeight := int64(150 * math.Floor(0.6*float64(totalStr)+0.4*float64(totalCon)+1))
+	initWeight := charcalc.InitialStatsFrom(c.InitialStats).Bonus(int(c.ClassType)).Weight * 4
+	maxWeight += maxWeight * int64(eq.WeightReduction+initWeight) / 100
+	if hasWeightBuff {
+		maxWeight += 180
+	}
+	p.Weight = totalWeight
+	p.MaxWeight = maxWeight
+	if maxWeight > 0 {
+		p.WeightPercent = int(totalWeight * 100 / maxWeight)
+		p.WeightBar = min(max(p.WeightPercent, 0), 100)
+	}
+	switch {
+	case p.WeightPercent >= 82:
+		p.WeightState, p.WeightNote = "over", "超重（無法攻擊／施法）"
+	case p.WeightPercent >= 50:
+		p.WeightState, p.WeightNote = "warn", "無法自然回復"
+	}
 	p.Extra = []statRow{
 		{Name: "AC", Equip: eqAC, Buff: bf.ac},
 		{Name: "魔防", Equip: eq.MDef, Buff: bf.mr},
 		{Name: "魔攻 SP", Equip: eq.AddSP, Buff: bf.sp},
-		{Name: "命中", Buff: bf.hit},
-		{Name: "傷害", Buff: bf.dmg},
+		{Name: "命中", Equip: eq.HitModifier, Buff: bf.hit},
+		{Name: "傷害", Equip: eq.DmgModifier, Buff: bf.dmg},
+		{Name: "HP 回復", Equip: eq.AddHPR},
+		{Name: "MP 回復", Equip: eq.AddMPR},
+	}
+	p.ElemResists = []statRow{
+		{Name: "火", Equip: eq.DefFire},
+		{Name: "水", Equip: eq.DefWater},
+		{Name: "風", Equip: eq.DefWind},
+		{Name: "地", Equip: eq.DefEarth},
+	}
+	p.StatusResists = []statRow{
+		{Name: "昏迷", Equip: eq.RegistStun},
+		{Name: "石化", Equip: eq.RegistStone},
+		{Name: "睡眠", Equip: eq.RegistSleep},
+		{Name: "寒冰", Equip: eq.RegistFreeze},
+		{Name: "支撐", Equip: eq.RegistSustain},
+		{Name: "暗盲", Equip: eq.RegistBlind},
 	}
 
 	groupCounts := map[string]int{}

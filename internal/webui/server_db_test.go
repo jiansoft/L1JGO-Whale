@@ -218,9 +218,18 @@ func TestRunEndToEnd(t *testing.T) {
 	hero := fmt.Sprintf("/characters/%d", heroID)
 	contains(get("/", 200), "端到端伺服器", "端到端勇者")
 	contains(get("/characters", 200), "端到端勇者", "邪惡路人")
+	contains(get("/characters?sort=level&dir=asc&page=1", 200), "端到端勇者", "邪惡路人")
 	contains(get("/characters?q="+url.QueryEscape("勇者"), 200), "端到端勇者")
 	contains(get(hero, 200), "端到端勇者", "1,234,567", "小狼")
 	contains(get("/clans", 200), "端到端血盟")
+	var clanID int32
+	if err := db.Pool.QueryRow(ctx, `SELECT clan_id FROM clans WHERE clan_name = '端到端血盟'`).Scan(&clanID); err != nil {
+		t.Fatal(err)
+	}
+	contains(get(fmt.Sprintf("/clans/%d", clanID), 200), "端到端血盟", "端到端勇者", "君主")
+	contains(get(fmt.Sprintf("/clans/%d?sort=level&dir=desc&page=1", clanID), 200), "端到端血盟", "端到端勇者")
+	get("/clans/999999", 404)
+	get("/clans/abc", 404)
 	flow := hero + "/itemflow"
 	contains(get(flow, 200), "沒有符合的紀錄")
 	if err := persist.NewItemFlowRepo(db).Insert(ctx, []persist.ItemFlowRow{

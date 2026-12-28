@@ -39,6 +39,10 @@
       <div class="vital-top"><b>飽食度</b><span>{{.C.Food}} / 225（{{.FoodBar}}%）</span></div>
       <div class="bar food"><i style="width:{{.FoodBar}}%"></i></div>
     </div>
+    <div>
+      <div class="vital-top"><b>負重</b><span>{{num .Weight}} / {{num .MaxWeight}}（{{.WeightPercent}}%）</span></div>
+      <div class="bar weight{{if .WeightState}} {{.WeightState}}{{end}}"><i style="width:{{.WeightBar}}%"></i></div>
+    </div>
   </div>
 </section>
 
@@ -62,8 +66,11 @@
     <h2>角色檔案</h2>
     <table class="kv">
       <tbody>
+        <tr><td>角色編號</td><td>#{{.C.ID}}</td></tr>
         <tr><td>所屬帳號</td><td><b>{{.C.Account}}</b></td></tr>
         <tr><td>累積經驗值</td><td>{{num .C.Exp}}{{if .ExpPercent}} <span class="mut">（本級 {{.ExpPercent}}）</span>{{end}}</td></tr>
+        <tr><td>當前負重</td><td>{{num .Weight}} / {{num .MaxWeight}} <span class="{{if eq .WeightState "over"}}bad{{else if eq .WeightState "warn"}}gold-txt{{else}}mut{{end}}">（{{.WeightPercent}}%{{if .WeightNote}} · {{.WeightNote}}{{end}}）</span></td></tr>
+        <tr><td>道具數量</td><td>背包 {{len .Bag}} 項 · 裝備 {{.EquippedCount}} 件 · 倉庫 {{len .Warehouse}} 項</td></tr>
         <tr><td>所在位置</td><td><b>{{.MapName}}</b> <span class="mut">（地圖 #{{.C.MapID}} · {{.C.X}}, {{.C.Y}}）</span></td></tr>
         <tr><td>正義值 / 陣營</td><td><b class="{{lawfulClass .C.Lawful}}">{{num .C.Lawful}}（{{lawfulLabel .C.Lawful}}）</b></td></tr>
         <tr><td>PK 次數 / 友好度</td><td>{{.C.PKCount}} / {{num .C.Karma}}</td></tr>
@@ -102,7 +109,21 @@
         {{end}}
       </tbody>
     </table>
-    <p class="note">裝備欄只計道具本身的基本加成，不含套裝、特殊衝裝效果、魔法娃娃等；AC、魔防的基礎值未存入資料庫，實際數值以遊戲內為準。</p>
+    <div class="resist-grid">
+      <div class="resist-box">
+        <div class="resist-title">屬性抗性（裝備加成）</div>
+        <div class="resist-items">
+          {{range .ElemResists}}<span class="resist-chip">{{.Name}} <b class="{{if ne .Equip 0}}gold-txt{{else}}mut{{end}}">{{signed .Equip}}</b></span>{{end}}
+        </div>
+      </div>
+      <div class="resist-box">
+        <div class="resist-title">狀態抗性（裝備加成）</div>
+        <div class="resist-items">
+          {{range .StatusResists}}<span class="resist-chip">{{.Name}} <b class="{{if ne .Equip 0}}gold-txt{{else}}mut{{end}}">{{signed .Equip}}</b></span>{{end}}
+        </div>
+      </div>
+    </div>
+    <p class="note">裝備欄只計道具本身的基本加成，不含套裝、特殊衝裝效果、魔法娃娃等；AC、魔防、負重等基礎值部分未存入資料庫或動態變動，實際數值以遊戲內為準。</p>
   </section>
 </div>
 

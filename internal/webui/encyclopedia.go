@@ -15,11 +15,19 @@ import (
 )
 
 const pageSize = 50
+const pagerWindow = 10
 
-// pager 是列表頁的分頁；Prev／Next 是已經帶好查詢條件的網址，空字串代表沒有。
+type pageItem struct {
+	Num    int
+	Href   string
+	Active bool
+}
+
+// pager 是列表頁的分頁；First／Prev／Next／Last 是已經帶好查詢條件的網址，空字串代表沒有。
 type pager struct {
-	Page, Pages int
-	Prev, Next  string
+	Page, Pages             int
+	First, Prev, Next, Last string
+	Items                   []pageItem
 }
 
 func newPager(path string, q url.Values, page, total int) pager {
@@ -44,12 +52,21 @@ func newPagerSized(path string, q url.Values, page, total, size int) pager {
 		}
 		return path
 	}
-	pg := pager{Page: page, Pages: pages}
+	start := max(1, page-pagerWindow/2+1)
+	end := min(pages, start+pagerWindow-1)
+	start = max(1, end-pagerWindow+1)
+	items := make([]pageItem, 0, end-start+1)
+	for i := start; i <= end; i++ {
+		items = append(items, pageItem{Num: i, Href: link(i), Active: i == page})
+	}
+	pg := pager{Page: page, Pages: pages, Items: items}
 	if page > 1 {
+		pg.First = link(1)
 		pg.Prev = link(page - 1)
 	}
 	if page < pages {
 		pg.Next = link(page + 1)
+		pg.Last = link(pages)
 	}
 	return pg
 }

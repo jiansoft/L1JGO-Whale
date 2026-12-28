@@ -24,6 +24,16 @@ func TestCharSortNormalizationAndHeaders(t *testing.T) {
 	if k, d, order := normalizeCharSort("exp", "asc"); k != "exp" || d != "asc" || !strings.Contains(order, "c.exp ASC") {
 		t.Fatalf("exp asc = (%q, %q, %q)", k, d, order)
 	}
+	for _, col := range charSortCols {
+		k, d, order := normalizeCharSort(col.Key, "asc")
+		if k != col.Key || d != "asc" || !strings.Contains(order, "ASC") {
+			t.Fatalf("charSort %s asc = (%q, %q, %q)", col.Key, k, d, order)
+		}
+		k, d, order = normalizeCharSort(col.Key, "desc")
+		if k != col.Key || d != "desc" || !strings.Contains(order, "DESC") {
+			t.Fatalf("charSort %s desc = (%q, %q, %q)", col.Key, k, d, order)
+		}
+	}
 	headers := buildCharSortHeaders("勇者", "level", "desc")
 	if len(headers) != 8 {
 		t.Fatalf("got %d headers, want 8", len(headers))
@@ -63,9 +73,17 @@ func TestCharPagerSized(t *testing.T) {
 	if !strings.Contains(pg.Next, "page=3") || !strings.Contains(pg.Next, "q=%E5%8B%87%E8%80%85") {
 		t.Fatalf("unexpected Next: %s", pg.Next)
 	}
-	clamped := newPagerSized("/characters", nil, 99, 31, charPageSize)
-	if clamped.Page != 2 || clamped.Pages != 2 || clamped.Next != "" || clamped.Prev != "/characters" {
+	clamped := newPagerSized("/characters", nil, 99, 26, charPageSize)
+	if clamped.Page != 2 || clamped.Pages != 2 || clamped.Next != "" || clamped.Last != "" || clamped.First != "/characters" || clamped.Prev != "/characters" {
 		t.Fatalf("clamped pager = %+v", clamped)
+	}
+	win := newPagerSized("/characters", nil, 1, 375, charPageSize)
+	if win.Pages != 15 || len(win.Items) != 10 || win.Items[0].Num != 1 || !win.Items[0].Active || win.Items[9].Num != 10 || win.Last != "/characters?page=15" {
+		t.Fatalf("window pager (page 1) = %+v", win)
+	}
+	endWin := newPagerSized("/characters", nil, 15, 375, charPageSize)
+	if len(endWin.Items) != 10 || endWin.Items[0].Num != 6 || endWin.Items[9].Num != 15 || !endWin.Items[9].Active {
+		t.Fatalf("window pager (page 15) = %+v", endWin)
 	}
 }
 
@@ -83,20 +101,36 @@ func TestLoopbackDetection(t *testing.T) {
 // 樣板欄位打錯只會在執行期才爆，這裡用假資料把角色頁跑一遍。
 func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
 	gd := &gameData{items: map[int32]itemTemplate{
-		1: {Name: "長劍", Category: "weapon", AddStr: 2},
-		2: {Name: "皮盔甲", Category: "armor", Type: "armor", AC: -2},
+		1: {Name: "長劍", Category: "weapon", AddStr: 2, Weight: 30000, HitModifier: 2, DmgModifier: 1},
+		2: {Name: "皮盔甲", Category: "armor", Type: "armor", AC: -2, Weight: 120000, WeightReduction: 10, AddHPR: 1, DefFire: 5, RegistStun: 3},
+		3: {Name: "輕物", Category: "etc", Weight: 100},
 	}}
-	page := buildCharacterPage(gd, character{Name: "<b>x</b>", Str: 16, KnownSpells: []byte("[1]")},
+	page := buildCharacterPage(gd, character{Name: "<b>x</b>", Str: 16, Con: 16, ClassType: 1, KnownSpells: []byte("[1]")},
 		[]itemRow{
 			{ItemID: 1, Count: 1, Enchant: 7, Bless: 1, Equipped: true, Identified: true, Slot: 11},
 			{ItemID: 2, Count: 1, Enchant: 3, Bless: 0, Equipped: true, Identified: true, Slot: 2},
-		}, nil, []buffRow{{SkillID: 1, Str: 5, Remaining: 3661}}, []questRow{{QuestID: 1}}, []petRow{{}})
+			{ItemID: 3, Count: 1, Identified: true},
+		}, nil, []buffRow{{SkillID: 1, Str: 5, Remaining: 3661}, {SkillID: 14, Remaining: 600}}, []questRow{{QuestID: 1}}, []petRow{{}})
 
 	if total := page.Stats[0].Total(); total != 23 {
 		t.Fatalf("力量合計=%d want=23", total)
 	}
 	if ac := page.Extra[0].Equip; ac != -5 {
 		t.Fatalf("裝備 AC=%d want=-5", ac)
+	}
+	if page.Weight != 151 || page.MaxWeight <= 0 || page.WeightPercent < 0 {
+		t.Fatalf("weight=%d/%d (%d%%)", page.Weight, page.MaxWeight, page.WeightPercent)
+	}
+	if page.Extra[3].Equip != 2 || page.Extra[4].Equip != 1 || page.Extra[5].Equip != 1 || page.ElemResists[0].Equip != 5 || page.StatusResists[0].Equip != 3 {
+		t.Fatalf("extra=%v elem=%v status=%v", page.Extra, page.ElemResists, page.StatusResists)
+	}
+	warnPage := buildCharacterPage(gd, character{Str: 10, Con: 10}, []itemRow{{ItemID: 1, Count: 30, Identified: true}}, nil, nil, nil, nil)
+	if warnPage.WeightState != "warn" {
+		t.Fatalf("warn weight state=%q (%d/%d %d%%)", warnPage.WeightState, warnPage.Weight, warnPage.MaxWeight, warnPage.WeightPercent)
+	}
+	overPage := buildCharacterPage(gd, character{Str: 10, Con: 10}, []itemRow{{ItemID: 1, Count: 60, Identified: true}}, nil, nil, nil, nil)
+	if overPage.WeightState != "over" {
+		t.Fatalf("over weight state=%q (%d/%d %d%%)", overPage.WeightState, overPage.Weight, overPage.MaxWeight, overPage.WeightPercent)
 	}
 	if page.Equipped[1].Name != "+3 皮盔甲" || page.Equipped[0].Name != "" || len(page.Equipped) != 14 || page.EquippedCount != 2 || page.Buffs[0].Remaining != "1:01:01" {
 		t.Fatalf("equipped=%v buffs=%v", page.Equipped, page.Buffs)
@@ -146,8 +180,18 @@ func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	if clanRankName(10) != "君主" || clanRankClass(10) != "gold" || clanRankClass(9) != "sky" || clanRankClass(7) != "" {
+	if clanRankName(10) != "君主" || clanRankName(99) != "階級 99" || clanRankClass(10) != "gold" || clanRankClass(9) != "sky" || clanRankClass(7) != "" {
 		t.Fatalf("unexpected clanRank helpers")
+	}
+	for _, col := range clanMemberSortCols {
+		k, d, order := normalizeClanMemberSort(col.Key, "asc")
+		if k != col.Key || d != "asc" || !strings.Contains(order, "ASC") {
+			t.Fatalf("clanMemberSort %s asc = (%q, %q, %q)", col.Key, k, d, order)
+		}
+		k, d, order = normalizeClanMemberSort(col.Key, "desc")
+		if k != col.Key || d != "desc" || !strings.Contains(order, "DESC") {
+			t.Fatalf("clanMemberSort %s desc = (%q, %q, %q)", col.Key, k, d, order)
+		}
 	}
 	if k, d, order := normalizeClanMemberSort("rank", "desc"); k != "rank" || d != "desc" || !strings.Contains(order, "DESC") {
 		t.Fatalf("clan member rank desc = (%q, %q, %q)", k, d, order)

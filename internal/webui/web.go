@@ -387,7 +387,7 @@ func (a *app) overview(ctx context.Context, _ *http.Request) (string, view, erro
 	}}, nil
 }
 
-const charPageSize = 30
+const charPageSize = 25
 
 type sortHeader struct {
 	Label  string
