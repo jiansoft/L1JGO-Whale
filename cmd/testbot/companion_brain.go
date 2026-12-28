@@ -174,7 +174,7 @@ func (b *companion) report(now time.Time) {
 
 type strikeKey struct {
 	npcID             int32
-	weapon            int32
+	weapon, arrow     int32
 	enchant, str, dex int
 	level             byte
 	ogre              bool // 放了「幻覺：歐吉」
@@ -193,8 +193,15 @@ func (b *companion) strike(t *data.NpcTemplate) (strikeKey, combat.PlayerStrike)
 		if strings.EqualFold(t.Size, "large") {
 			strike.WeaponDice = w.info.DmgLarge
 		}
+		tip := w.info // 打到怪物的是武器還是箭
 		if strike.Ranged {
 			strike.AmmoDice = 6 // 一般的箭
+			if arrow, _ := b.quiver(t); arrow.info != nil {
+				tip, key.arrow, strike.AmmoDice = arrow.info, arrow.info.ItemID, arrowDice(arrow.info, t)
+			}
+		}
+		if fearsSilver(t) && silvery(tip) {
+			strike.WeaponBonus += silverBonus
 		}
 		if !strike.Ranged && b.ogre() != nil {
 			key.ogre = true

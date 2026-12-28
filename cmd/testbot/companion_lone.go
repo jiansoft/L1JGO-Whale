@@ -8,7 +8,7 @@ import (
 
 // ============================================================
 // 自己練功：人多了以後，村莊附近到處都有人，不用每個人都編隊。一部分人這一陣子自己打，過一陣子再重抽。
-// 去地下或很遠的野外時，怪物又多又強，還是整隊去；只有怪物不會主動打人的地方（camp.calm），一個人也能去。
+// 去地下或很遠的野外時，怪物又多又強，還是整隊去；只有大陸上開闊的野外（camp.open），打得動的人可以自己去。
 // ============================================================
 
 const (
@@ -44,11 +44,11 @@ func (b *companion) alone(now time.Time) bool {
 	if now.Sub(b.loneAt) >= lonePatience {
 		b.sociable = now.Add(loneFor)
 	}
-	return b.crew.loner(b.charName, now) && !now.Before(b.sociable) && (!camps[b.camp].calm || b.copes(now))
+	return b.crew.loner(b.charName, now) && !now.Before(b.sociable) && (!camps[b.camp].open() || b.copes(now))
 }
 
 // copes 判斷一個人在出征的地方打不打得動，照自己的職業、武器和血量算。
-// 弓箭手與法師在拉斯塔巴德地下洞穴一隻都打不贏，自己去只會一直閒晃，要跟隊伍去。
+// 弓箭手與法師在很多地方一隻都打不贏，自己去只會一直閒晃，要跟隊伍去。
 func (b *companion) copes(now time.Time) bool {
 	if b.crew.book == nil || b.maxHP == 0 || len(b.bag) == 0 {
 		return false
@@ -73,5 +73,5 @@ func (b *companion) copes(now time.Time) bool {
 	return b.coping
 }
 
-// ration 是一個人出征前要帶幾瓶水：沒有隊友分擔，在拉斯塔巴德地下洞穴二樓每分鐘要喝九瓶。錢不多的人買得起幾瓶就帶幾瓶。
+// ration 是一個人出征前要帶幾瓶水：沒有隊友分擔，要多帶一點。錢不多的人買得起幾瓶就帶幾瓶。
 func (b *companion) ration() int32 { return min(loneWater, b.stockUpTo()) }

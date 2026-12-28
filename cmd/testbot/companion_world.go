@@ -165,6 +165,7 @@ type companion struct {
 	restUntil  time.Time // 坐下休息到什麼時候，零值代表沒有在休息
 	nextRest   time.Time
 	nextBoost  time.Time
+	nocked     int32   // 選了哪一種箭
 	trip       journey // 正要去的地方
 	jumped     bool    // 剛被傳送到別的地方
 	nextTrip   time.Time

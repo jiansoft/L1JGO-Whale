@@ -672,11 +672,11 @@ func TestDragonValleyExpedition(t *testing.T) {
 	}
 }
 
-// 海音西邊的野外：14～19 級的在銀騎士村湊齊一隊才走過去，練到 20 級就換地方；怪物會主動打人，不能一個人去。
+// 海音西邊的野外：14～21 級的在銀騎士村湊齊一隊才走過去，練到 22 級就換地方。
 func TestWildsWestOfHeine(t *testing.T) {
 	wilds := slices.IndexFunc(camps, func(k camp) bool { return k.title == "海音西邊的野外" })
-	if wilds < 0 || !camps[wilds].takes(14) || !camps[wilds].takes(19) || camps[wilds].takes(13) || camps[wilds].takes(20) {
-		t.Fatal("收 14～19 級的")
+	if wilds < 0 || !camps[wilds].takes(14) || !camps[wilds].takes(21) || camps[wilds].takes(13) || camps[wilds].takes(22) {
+		t.Fatal("收 14～21 級的")
 	}
 	home := camps[wilds]
 	if !home.deep() || home.place != rally || !home.covers(4, home.field.at) || home.covers(4, rally.at) {
@@ -791,11 +791,12 @@ func TestFightingIsNotStuck(t *testing.T) {
 	}
 }
 
-// 去古魯丁地監四、五樓要走十幾分鐘，每人帶不到四十瓶水就到不了：先在村裡買夠再出發。
+// 去古魯丁地監四、五樓要走十幾分鐘，每人帶不到四十瓶水就到不了；去拉斯塔巴德地下洞穴二、三樓走得到，
+// 但是帶三十瓶只能練八分鐘。先在村裡買夠再出發，有錢的一次多帶一點。
 func TestLongDelveNeedsMoreWater(t *testing.T) {
-	for _, field := range []int16{10, 11} {
+	for field, need := range map[int16]int32{10: 40, 11: 40, 308: 30, 309: 40} {
 		pit := slices.IndexFunc(camps, func(k camp) bool { return k.field.mapID == field })
-		for water, want := range map[int32]bool{30: false, 45: true} {
+		for water, want := range map[int32]bool{need - 1: false, need: true} {
 			team, now := delvers(t, classElf, classDragonKnight, classDarkElf, classKnight)
 			captain := team[0]
 			for i, b := range team {
@@ -806,13 +807,16 @@ func TestLongDelveNeedsMoreWater(t *testing.T) {
 				if thirsty := b.potions() < b.thirstyBelow(); thirsty == want {
 					t.Errorf("帶 %d 瓶，要不要先去買應該是 %v", water, !want)
 				}
+				if b.stockUpTo() != 120 {
+					t.Errorf("有兩萬元，一次買到 %d 瓶", b.stockUpTo())
+				}
 			}
 			reports(team, now)
 			if captain.regroup(now); captain.delving != want {
 				t.Errorf("去圖 %d，每人 %d 瓶水，出發應該是 %v", field, water, want)
 			}
-			if captain.delving = true; captain.thirstyBelow() >= 40 {
-				t.Error("出發以後不要一少於四十瓶就想回村買")
+			if captain.delving = true; captain.thirstyBelow() >= need {
+				t.Errorf("出發以後不要一少於 %d 瓶就想回村買", need)
 			}
 		}
 	}

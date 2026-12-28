@@ -76,8 +76,8 @@ func TestLonersLeaveTheirSquad(t *testing.T) {
 		t.Error("自己練的人不收隊員")
 	}
 	for i := range camps {
-		if lead.camp = i; lead.solo() != (!camps[i].deep() || camps[i].calm) {
-			t.Errorf("第 %d 個基地（出征 %v，怪物不會主動打人 %v）：自己練 %v", i, camps[i].deep(), camps[i].calm, lead.solo())
+		if lead.camp = i; lead.solo() != (camps[i].field.mapID == 0 || camps[i].field.mapID == 4) {
+			t.Errorf("第 %d 個基地（出征 %v）：自己練 %v；去地下一定要整隊", i, camps[i].field, lead.solo())
 		}
 	}
 	lead.camp, lead.lone = 0, false
@@ -103,34 +103,44 @@ func (b *companion) holdsOnly(t *testing.T, id, itemID, count int32) {
 	b.give(t, id, itemID, count, fmt.Sprintf(" (%d)", count))
 }
 
-// 怪物不會主動打人的地方，輪到自己練的人一個人就能去：不用等人，東西備齊就走，水快喝完了自己回來。
-func TestLonersGoToCalmPits(t *testing.T) {
-	calm := slices.IndexFunc(camps, func(c camp) bool { return c.calm })
-	wild := slices.IndexFunc(camps, func(c camp) bool { return c.deep() && !c.calm && c.place == rally && c.takes(26) })
+// titled 是叫這個名字的出征地點。
+func titled(t *testing.T, title string) int {
+	t.Helper()
+	i := slices.IndexFunc(camps, func(c camp) bool { return c.title == title })
+	if i < 0 {
+		t.Fatalf("沒有%s", title)
+	}
+	return i
+}
+
+// 大陸上開闊的野外，輪到自己練的人一個人就能去：不用等人，東西備齊就走，水快喝完了自己回來。
+func TestLonersGoToOpenFields(t *testing.T) {
+	field := titled(t, "歐瑞南邊的野外")
+	cave := slices.IndexFunc(camps, func(c camp) bool { return c.field.mapID == 308 })
 	for name, tt := range map[string]struct {
 		pit   int
 		share int
 		spoil func(b *companion)
 		goes  bool
 	}{
-		"東西都備齊":     {calm, 100, func(*companion) {}, true},
-		"沒有輪到自己練":   {calm, 0, func(*companion) {}, false},
-		"會主動打人的地方":  {wild, 100, func(*companion) {}, false},
-		"沒有回村的卷軸":   {calm, 100, func(b *companion) { b.lose(902) }, false},
-		"水不夠":       {calm, 100, func(b *companion) { b.holdsOnly(t, 901, healPotionID, 29) }, false},
-		"剛好帶夠水":     {calm, 100, func(b *companion) { b.holdsOnly(t, 901, healPotionID, 30) }, true},
-		"錢不多，水還不夠":  {calm, 100, func(b *companion) { b.holdsOnly(t, 903, adenaID, 1500); b.holdsOnly(t, 901, healPotionID, 19) }, false},
-		"錢不多，少帶一點":  {calm, 100, func(b *companion) { b.holdsOnly(t, 903, adenaID, 1500); b.holdsOnly(t, 901, healPotionID, 20) }, true},
-		"一個人打不動":    {calm, 100, func(b *companion) { b.wields(t, 172) }, false},
-		"付不起傳送費":    {calm, 100, func(b *companion) { b.holdsOnly(t, 903, adenaID, 149) }, false},
-		"受傷了":       {calm, 100, func(b *companion) { b.hp = b.maxHP * 6 / 10 }, false},
-		"等級還不夠":     {calm, 100, func(b *companion) { b.level = camps[calm].from - 2 }, false},
-		"不在村裡也直接出發": {calm, 100, func(b *companion) { b.at.x -= 120 }, true},
+		"東西都備齊":     {field, 100, func(*companion) {}, true},
+		"沒有輪到自己練":   {field, 0, func(*companion) {}, false},
+		"地下":        {cave, 100, func(*companion) {}, false},
+		"沒有回村的卷軸":   {field, 100, func(b *companion) { b.lose(902) }, false},
+		"水不夠":       {field, 100, func(b *companion) { b.holdsOnly(t, 901, healPotionID, 29) }, false},
+		"剛好帶夠水":     {field, 100, func(b *companion) { b.holdsOnly(t, 901, healPotionID, 30) }, true},
+		"錢不多，水還不夠":  {field, 100, func(b *companion) { b.holdsOnly(t, 903, adenaID, 1500); b.holdsOnly(t, 901, healPotionID, 19) }, false},
+		"錢不多，少帶一點":  {field, 100, func(b *companion) { b.holdsOnly(t, 903, adenaID, 1500); b.holdsOnly(t, 901, healPotionID, 20) }, true},
+		"一個人打不動":    {field, 100, func(b *companion) { b.wields(t, 172) }, false},
+		"付不起傳送費":    {field, 100, func(b *companion) { b.holdsOnly(t, 903, adenaID, 149) }, false},
+		"受傷了":       {field, 100, func(b *companion) { b.hp = b.maxHP * 6 / 10 }, false},
+		"等級還不夠":     {field, 100, func(b *companion) { b.level = camps[field].from - 2 }, false},
+		"不在村裡也直接出發": {field, 100, func(b *companion) { b.at.x -= 120 }, true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			team, now := delvers(t)
 			b := team[0]
-			b.camp, b.crew.cfg.lone = tt.pit, tt.share
+			b.camp, b.crew.cfg.lone, b.at = tt.pit, tt.share, camps[tt.pit].at
 			if tt.spoil(b); b.level < camps[tt.pit].from && tt.goes {
 				t.Fatal("前提是等級夠")
 			}
@@ -157,56 +167,58 @@ func (b *companion) wields(t *testing.T, itemID int32) {
 func TestLonersKnowWhatTheyCanBeat(t *testing.T) {
 	const axe, bow = 148, 172
 	team, now := delvers(t)
-	b := team[0]
-	b.crew.cfg.lone = 100
+	b, field, other := team[0], titled(t, "歐瑞南邊的野外"), titled(t, "古魯丁往風木的野外")
+	b.camp, b.crew.cfg.lone = field, 100
 	lone := func(after time.Duration) bool {
 		b.exp++ // 一直有收穫
 		b.report(now.Add(after))
 		return b.lone
 	}
 	if !lone(0) {
-		t.Fatal("拿巨斧的騎士打得動地下一樓")
+		t.Fatal("拿巨斧的騎士打得動艾爾摩士兵")
 	}
 	b.wields(t, bow)
 	if !lone(4*time.Minute) || lone(5*time.Minute) {
-		t.Error("五分鐘重算一次；拿弓一隻都打不贏，要跟隊伍去")
+		t.Error("五分鐘重算一次；拿弓只有少數幾區打得贏，要跟隊伍去")
 	}
 	b.wields(t, axe)
 	if lone(9*time.Minute) || !lone(10*time.Minute) {
 		t.Error("換回巨斧，下次重算就打得動")
 	}
 
-	calm := slices.IndexFunc(camps, func(c camp) bool { return c.calm && c.field.mapID == rally.mapID })
 	b.wields(t, bow)
-	if b.camp = calm; lone(11 * time.Minute) {
-		t.Error("換了地方要馬上重算；野外只有少數幾區打得贏，不要一個人去")
+	if b.camp = other; lone(11 * time.Minute) {
+		t.Error("換了地方要馬上重算")
 	}
 	b.wields(t, axe)
 	if !lone(16 * time.Minute) {
-		t.Error("拿巨斧在野外打得動")
+		t.Error("換了地方，拿巨斧也打得動")
 	}
 	b.camp = 0
 	if b.wields(t, bow); !lone(17 * time.Minute) {
 		t.Error("在村莊附近不用看打不打得動")
 	}
+	b.wields(t, axe)
 
-	b.camp, b.nextCope, b.crowd = calm, time.Time{}, 3
+	b.camp, b.nextCope, b.crowd = field, time.Time{}, 3
 	if b.copes(now); b.crowd != 3 {
 		t.Error("算完要把隊友的幫忙放回去")
 	}
+	known := b.bag
 	b.bag, b.nextCope = nil, time.Time{}
 	if b.copes(now) {
 		t.Error("還不知道自己有什麼武器")
 	}
-	if b.wields(t, axe); !b.copes(now) {
+	if b.bag = known; !b.copes(now) {
 		t.Error("知道有什麼武器以後要馬上算，不能照剛剛不知道的時候")
 	}
 }
 
-// 一個人去地下沒有隊友分擔，要多帶水；錢不多時買得起幾瓶就帶幾瓶。
+// 一個人出征沒有隊友分擔，要多帶水；錢不多時買得起幾瓶就帶幾瓶。
 func TestLonersCarryMoreWater(t *testing.T) {
 	team, now := delvers(t)
 	b := team[0]
+	b.camp = titled(t, "歐瑞南邊的野外")
 	for _, tt := range []struct {
 		share     int
 		gold      int32
@@ -244,8 +256,9 @@ func TestCaptainWaitsForHisTeam(t *testing.T) {
 func TestLonersComeHomeForWater(t *testing.T) {
 	team, now := delvers(t)
 	b := team[0]
+	b.camp = titled(t, "歐瑞南邊的野外")
 	c, home := b.crew, camps[b.camp]
-	c.cfg.lone = 100
+	c.cfg.lone, b.at = 100, home.at
 	b.report(now)
 	b.regroup(now)
 	b.mapID, b.at = home.field.mapID, home.field.at

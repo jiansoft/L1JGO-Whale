@@ -165,7 +165,7 @@ func (b *companion) stockUpTo() int32 {
 		if b.realm().castle != 0 { // 守城要很多水
 			return siegeFull
 		}
-		if b.remote() || b.single() {
+		if b.remote() || b.single() || b.squadding() && camps[b.camp].water > 0 { // 走十分鐘才到，水喝完又要走一趟
 			return cavernFull
 		}
 		return stockFull

@@ -244,6 +244,7 @@ func TestMentorLeadsTeamUnderground(t *testing.T) {
 	team[3].level = 24
 	for _, b := range team {
 		b.camp = third
+		b.holdsOnly(t, 901, healPotionID, camps[third].water)
 	}
 	reports(team, now)
 	for _, b := range team[1:] {

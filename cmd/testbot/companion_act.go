@@ -731,6 +731,11 @@ func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration
 			}
 			return nil, b.nextAttack.Sub(now), true
 		}
+		if shoot {
+			if pkt := b.nock(enemy.foe); pkt != nil {
+				return pkt, thinkEvery, true
+			}
+		}
 		return b.strikeAt(b.target, enemy.at, shoot), thinkEvery, true
 	}
 	if now.Before(b.targetBy) && now.Before(b.chaseBy) {
