@@ -1,61 +1,71 @@
 {{define "content"}}{{with .Data}}
-<section class="hero">
-  <div class="hero-main">
-    <div class="hero-emblem" aria-hidden="true">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5.5v6c0 5.3 3.4 9.9 8 11.5 4.6-1.6 8-6.2 8-11.5v-6L12 2Z"/><path d="M9 12h6M12 9v6"/></svg>
-    </div>
-    <div>
-      <div class="hero-title">
-        <h1>{{.Clan.Name}}</h1>
-        {{if .Clan.Castle}}<span class="pill gold">◆ {{castleName .Clan.Castle}}</span>{{end}}
-        {{if .Clan.House}}<span class="pill sky">小屋 #{{.Clan.House}}</span>{{end}}
+<section class="bento">
+  <div class="tile tile-gold col-6">
+    <div class="tile-head">
+      <span class="eyebrow">Clan Detail</span>
+      <div class="toolbar" style="gap:6px">
+        {{if .Clan.Castle}}<span class="delta gold">◆ {{castleName .Clan.Castle}}</span>{{end}}
+        {{if .Clan.House}}<span class="delta info">小屋 #{{.Clan.House}}</span>{{end}}
       </div>
-      <div class="hero-meta">
-        <span>盟主 <b>{{.Clan.Leader}}</b></span>
-        <span>·</span>
-        <span>返回 <a href="/clans">血盟盟約</a></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <span class="profile-avatar">{{firstRune .Clan.Name}}</span>
+      <div>
+        <h1 style="margin:0;font-size:22px;color:var(--text-strong)">{{.Clan.Name}}</h1>
+        <div class="muted" style="font-size:12.5px">盟主 <b style="color:var(--text-strong)">{{.Clan.Leader}}</b> · <a href="/clans">返回血盟盟約</a></div>
       </div>
     </div>
   </div>
-  <div class="hero-kpis">
-    <div class="hero-kpi">
-      <small>盟員人數</small>
-      <strong>{{num .Clan.Members}}</strong>
-    </div>
-    <div class="hero-kpi">
-      <small>目前在線帳號</small>
-      <strong class="gold">{{num .OnlineCount}}</strong>
-    </div>
+  <div class="tile col-3">
+    <div class="tile-head"><span class="eyebrow">Members</span></div>
+    <div class="big-num">{{num .Total}}</div>
+    <div class="dim" style="font-size:12px">有效成員總數</div>
+  </div>
+  <div class="tile col-3">
+    <div class="tile-head"><span class="eyebrow">Online</span></div>
+    <div class="big-num gold">{{num .OnlineCount}}</div>
+    <div class="dim" style="font-size:12px">目前在線帳號</div>
   </div>
 </section>
 
-<section class="card">
-  <h2>成員明細 <span class="cnt">共 {{num .Total}} 人{{if gt .Pager.Pages 1}} · 第 {{.Pager.Page}} / {{.Pager.Pages}} 頁{{end}}</span></h2>
-  <table class="clan-members">
-    <thead>
+<section class="grid-card">
+  <div class="grid-toolbar" style="justify-content:space-between">
+    <span class="eyebrow">成員明細 · 共 {{num .Total}} 人{{if gt .Pager.Pages 1}} · 第 {{.Pager.Page}} / {{.Pager.Pages}} 頁{{end}}</span>
+    <div class="seg-group" aria-label="表格密度">
+      <button class="seg-btn on" type="button" data-density-btn="normal">標準</button>
+      <button class="seg-btn" type="button" data-density-btn="compact">緊湊</button>
+    </div>
+  </div>
+  <div class="table-scroll">
+    <table class="clan-members">
+      <thead>
+        <tr>
+        {{range .SortHeaders}}
+          <th{{if .Right}} class="r"{{end}}{{if .Active}} aria-sort="{{if eq .Dir "asc"}}ascending{{else}}descending{{end}}"{{end}}><a class="sort-link{{if .Active}} on{{end}}" href="{{.Href}}">{{.Label}}<span class="sort-ico" aria-hidden="true">{{if eq .Dir "asc"}}▲{{else if eq .Dir "desc"}}▼{{else}}⇅{{end}}</span></a></th>
+        {{end}}
+        </tr>
+      </thead>
+      <tbody>
+      {{range .Members}}
       <tr>
-      {{range .SortHeaders}}
-        <th{{if .Right}} class="r"{{end}}{{if .Active}} aria-sort="{{if eq .Dir "asc"}}ascending{{else}}descending{{end}}"{{end}}><a class="sort-link{{if .Active}} on{{end}}" href="{{.Href}}">{{.Label}}<span class="sort-ico" aria-hidden="true">{{if eq .Dir "asc"}}▲{{else if eq .Dir "desc"}}▼{{else}}⇅{{end}}</span></a></th>
-      {{end}}
+        <td class="c-name"><a href="/characters/{{.ID}}"><b>{{.Name}}</b></a></td>
+        <td class="c-rank"><span class="pill {{clanRankClass .Rank}}">{{clanRankName .Rank}}</span></td>
+        <td class="c-acct mut">{{.Account}}</td>
+        <td class="c-cls"><span class="cbadge {{classCode .ClassType}}">{{className .ClassType}}</span></td>
+        <td class="c-lv r"><span class="lv-pill">Lv.{{.Level}}</span></td>
+        <td class="c-exp r num">{{num .Exp}}</td>
+        <td class="c-map">{{.MapName}}</td>
+        <td class="c-st">{{if .Online}}<span class="pill on"><i class="dot"></i>在線</span>{{else}}<span class="pill off">離線</span>{{end}}</td>
       </tr>
-    </thead>
-    <tbody>
-    {{range .Members}}
-    <tr>
-      <td class="c-name"><a href="/characters/{{.ID}}"><b>{{.Name}}</b></a></td>
-      <td class="c-rank"><span class="pill {{clanRankClass .Rank}}">{{clanRankName .Rank}}</span></td>
-      <td class="c-acct mut">{{.Account}}</td>
-      <td class="c-cls"><span class="cbadge {{classCode .ClassType}}">{{className .ClassType}}</span></td>
-      <td class="c-lv r"><span class="lv-pill">Lv.{{.Level}}</span></td>
-      <td class="c-exp r">{{num .Exp}}</td>
-      <td class="c-map">{{.MapName}}</td>
-      <td class="c-st">{{if .Online}}<span class="pill on"><i class="dot"></i>在線</span>{{else}}<span class="pill off">離線</span>{{end}}</td>
-    </tr>
-    {{else}}
-    <tr><td colspan="8" class="mut">目前沒有血盟成員紀錄</td></tr>
-    {{end}}
-    </tbody>
-  </table>
-  {{template "pager" .Pager}}
+      {{else}}
+      <tr><td colspan="8" class="mut">目前沒有血盟成員紀錄</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="grid-foot">
+    <span class="dim" style="font-size:12.5px">共 {{num .Total}} 名成員</span>
+    {{template "pager" .Pager}}
+  </div>
 </section>
 {{end}}{{end}}

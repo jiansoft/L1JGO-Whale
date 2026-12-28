@@ -1,92 +1,108 @@
 {{define "content"}}{{with .Data}}
-<section class="hero">
-  <div class="hero-main">
-    <div class="hero-emblem" aria-hidden="true">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l3-3v3l4-4 4 4V5l3 3v13"/><path d="M10 21v-5a2 2 0 1 1 4 0v5"/></svg>
+<div class="page-head" style="justify-content:flex-end">
+  <div class="toolbar">
+    <a class="btn-ghost" href="/clans">瀏覽血盟</a>
+    <a class="btn-ghost" href="/characters" style="background:var(--accent);border-color:var(--accent);color:#09090b;font-weight:700">進入角色名冊 →</a>
+  </div>
+</div>
+
+<section class="bento">
+  <div class="tile tile-gold col-5">
+    <div class="tile-head">
+      <span class="eyebrow">Economy · 流通總金幣</span>
+      <span class="delta gold">Adena</span>
     </div>
-    <div>
-      <div class="hero-title">
-        <h1>王國系統狀態</h1>
-        {{if .GameUp}}
-          <span class="pill on"><i class="dot"></i>遊戲伺服器運作中</span>
-        {{else}}
-          <span class="pill bad"><i class="dot"></i>遊戲伺服器無法連線</span>
+    <div class="big-num gold">{{num (add64 .Stats.Adena .Stats.WarehouseAdena)}}</div>
+    <div class="stack-bar">
+      <span style="width:{{.GoldBodyPct}}%;background:#e2b969"></span>
+      <span style="width:{{.GoldWhPct}}%;background:#38bdf8"></span>
+    </div>
+    <div class="toolbar" style="font-size:12px;justify-content:space-between">
+      <span class="muted">● 角色 <b class="num" style="color:var(--text-strong)">{{num .Stats.Adena}}</b>（{{.GoldBodyPct}}%）</span>
+      <span class="muted">● 倉庫 <b class="num" style="color:var(--text-strong)">{{num .Stats.WarehouseAdena}}</b>（{{.GoldWhPct}}%）</span>
+    </div>
+  </div>
+
+  <div class="tile col-7">
+    <div class="tile-head">
+      <span class="eyebrow">Live Pulse · 伺服器健康狀態</span>
+      {{if .GameUp}}<span class="delta ok">● 遊戲伺服器運作中</span>{{else}}<span class="delta bad">● 遊戲伺服器無法連線</span>{{end}}
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap">
+      <div><div class="big-num">{{num .Stats.OnlineAccounts}}</div><div class="muted" style="font-size:12px">目前在線帳號</div></div>
+      <div><div class="big-num" style="font-size:26px">{{.OnlineRate}}</div><div class="muted" style="font-size:12px">在線率</div></div>
+      <div><div class="big-num" style="font-size:26px">{{.Stats.DBSize}}</div><div class="muted" style="font-size:12px">資料庫容量</div></div>
+    </div>
+    <div class="dim" style="font-size:12px">{{if .GameAddr}}連線位址 <code class="mono">{{.GameAddr}}</code>{{else}}未設定遊戲伺服器位址{{end}}</div>
+  </div>
+
+  <div class="tile col-3">
+    <div class="tile-head"><span class="eyebrow">Accounts</span><span class="delta bad">停權 {{num .Stats.Banned}}</span></div>
+    <div class="big-num">{{num .Stats.Accounts}}</div>
+    <div class="dim" style="font-size:12px">註冊帳號總數</div>
+  </div>
+  <div class="tile col-3">
+    <div class="tile-head"><span class="eyebrow">Characters</span></div>
+    <div class="big-num">{{num .Stats.Characters}}</div>
+    <div class="dim" style="font-size:12px">有效創立角色</div>
+  </div>
+  <div class="tile col-3">
+    <div class="tile-head"><span class="eyebrow">Clans</span></div>
+    <div class="big-num">{{num .Stats.Clans}}</div>
+    <div class="dim" style="font-size:12px">血盟組織總數</div>
+  </div>
+  <div class="tile col-3">
+    <div class="tile-head"><span class="eyebrow">Pets / Items</span></div>
+    <div class="big-num">{{num .Stats.Pets}}</div>
+    <div class="dim" style="font-size:12px">契約寵物 · 背包道具 {{num .Stats.Items}} 筆</div>
+  </div>
+
+  <div class="tile col-6">
+    <div class="tile-head"><span class="eyebrow">Class Distribution · 職業分布</span><span class="dim" style="font-size:12px">{{num .ClassTotal}} 名</span></div>
+    {{if .ClassDonut}}
+    <div class="donut-wrap">
+      <svg class="donut-svg" viewBox="0 0 42 42" aria-label="職業分布圖">
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="var(--surface-3)" stroke-width="5.5"/>
+        {{range .ClassDonut}}
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="{{.Color}}" stroke-width="5.5" stroke-dasharray="{{.Dash}}" stroke-dashoffset="{{.Offset}}"/>
+        {{end}}
+        <text x="21" y="20" text-anchor="middle" fill="var(--text-strong)" font-size="6.2" font-weight="800">{{num .ClassTotal}}</text>
+        <text x="21" y="25" text-anchor="middle" fill="var(--dim)" font-size="2.9">TOTAL</text>
+      </svg>
+      <div class="donut-legend">
+        {{range .ClassDonut}}
+        <div class="leg-item"><span class="leg-swatch" style="background:{{.Color}}"></span>{{.Label}}<b>{{num .Count}}</b></div>
         {{end}}
       </div>
-      <div class="hero-meta">
-        {{if .GameAddr}}<span>連線位址 <b>{{.GameAddr}}</b></span><span>·</span>{{end}}
-        <span>每 30 秒自動重新整理</span>
+    </div>
+    {{else}}
+    <p class="mut" style="margin:0">尚無統計資料</p>
+    {{end}}
+  </div>
+
+  <div class="tile col-6">
+    <div class="tile-head"><span class="eyebrow">Level Distribution · 等級分布</span><span class="dim" style="font-size:12px">每 10 級一區間</span></div>
+    {{if .Levels}}
+    <div class="vchart">
+      {{range .Levels}}
+      <div class="vbar">
+        <span class="vbar-val">{{num .Count}}</span>
+        <div class="vbar-track"><div class="vbar-fill" style="height:{{.Percent}}%"></div></div>
+        <span class="vbar-lbl">{{.Label}}</span>
       </div>
+      {{end}}
     </div>
+    {{else}}
+    <p class="mut" style="margin:0">尚無統計資料</p>
+    {{end}}
   </div>
-  <div class="hero-kpis">
-    <div class="hero-kpi">
-      <small>目前在線帳號</small>
-      <strong>{{num .Stats.OnlineAccounts}}</strong>
-    </div>
-    <div class="hero-kpi">
-      <small>王國流通總金幣</small>
-      <strong class="gold">{{num (add64 .Stats.Adena .Stats.WarehouseAdena)}}</strong>
-      <small>角色 {{num .Stats.Adena}} · 倉庫 {{num .Stats.WarehouseAdena}}</small>
-    </div>
-    <div class="hero-kpi">
-      <small>資料庫容量</small>
-      <strong>{{.Stats.DBSize}}</strong>
-    </div>
-  </div>
-</section>
 
-<div class="tiles">
-  <div class="card tile">
-    <small>註冊帳號 <span class="sub">停權 {{num .Stats.Banned}}</span></small>
-    <strong>{{num .Stats.Accounts}}</strong>
-  </div>
-  <div class="card tile">
-    <small>創立角色</small>
-    <strong>{{num .Stats.Characters}}</strong>
-  </div>
-  <div class="card tile">
-    <small>血盟組織</small>
-    <strong>{{num .Stats.Clans}}</strong>
-  </div>
-  <div class="card tile">
-    <small>契約寵物</small>
-    <strong>{{num .Stats.Pets}}</strong>
-  </div>
-  <div class="card tile">
-    <small>背包道具筆數</small>
-    <strong>{{num .Stats.Items}}</strong>
-  </div>
-</div>
-
-<div class="grid">
-  <section class="card">
-    <h2>職業分布</h2>
-    {{template "bars" .Classes}}
+  <section class="grid-card col-12">
+    <div class="grid-toolbar" style="justify-content:space-between">
+      <span class="eyebrow">Active Leaderboard · 活躍與高等角色</span>
+      <a class="btn-ghost" style="padding:5px 12px;font-size:12px" href="/characters">查看完整名冊 →</a>
+    </div>
+    {{template "chartable" .Top}}
   </section>
-  <section class="card">
-    <h2>等級分布</h2>
-    {{template "bars" .Levels}}
-  </section>
-</div>
-
-<section class="card">
-  <h2>活躍與高等角色 <span class="cnt"><a href="/characters">查看完整名冊 →</a></span></h2>
-  {{template "chartable" .Top}}
 </section>
 {{end}}{{end}}
-{{define "bars"}}
-<table>
-  <tbody>
-  {{range .}}
-    <tr>
-      <td style="min-width:88px"><b>{{.Label}}</b></td>
-      <td style="width:100%"><div class="meter"><i style="width:{{.Percent}}%"></i></div></td>
-      <td class="r"><b>{{num .Count}}</b></td>
-    </tr>
-  {{else}}
-    <tr><td class="mut">尚無統計資料</td></tr>
-  {{end}}
-  </tbody>
-</table>
-{{end}}

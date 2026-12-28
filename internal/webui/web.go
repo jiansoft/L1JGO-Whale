@@ -31,6 +31,64 @@ var tooltipJS []byte
 //go:embed admin.js
 var adminJS []byte
 
+//go:embed app.css
+var appCSS []byte
+
+//go:embed app.js
+var appJS []byte
+
+func serveAsset(contentType string, data []byte) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", contentType)
+		_, _ = w.Write(data)
+	}
+}
+
+func firstRune(s string) string {
+	for _, r := range s {
+		return string(r)
+	}
+	return "?"
+}
+
+var classColors = []string{"#e2b969", "#f87171", "#4ade80", "#38bdf8", "#c084fc", "#fb923c", "#2dd4bf"}
+
+type donutSlice struct {
+	Label  string
+	Count  int64
+	Color  string
+	Dash   string
+	Offset string
+}
+
+func buildClassDonut(rows []countRow) ([]donutSlice, int64) {
+	var total int64
+	for _, r := range rows {
+		total += r.Count
+	}
+	if total == 0 {
+		return nil, 0
+	}
+	out := make([]donutSlice, 0, len(rows))
+	var offset float64 = 25
+	for _, r := range rows {
+		pct := float64(r.Count) * 100 / float64(total)
+		color := "#a1a1aa"
+		if r.Key >= 0 && int(r.Key) < len(classColors) {
+			color = classColors[r.Key]
+		}
+		out = append(out, donutSlice{
+			Label:  className(int16(r.Key)),
+			Count:  r.Count,
+			Color:  color,
+			Dash:   fmt.Sprintf("%.2f %.2f", pct, 100-pct),
+			Offset: fmt.Sprintf("%.2f", offset),
+		})
+		offset -= pct
+	}
+	return out, total
+}
+
 type app struct {
 	logger      *slog.Logger
 	cfg         config
@@ -142,6 +200,7 @@ var funcs = template.FuncMap{
 	"castleName":    castleName,
 	"clanRankName":  clanRankName,
 	"clanRankClass": clanRankClass,
+	"firstRune":     firstRune,
 	"num":           formatNumber,
 	"add64":         func(a, b int64) int64 { return a + b },
 	"lawfulClass": func(v int32) string {
@@ -226,14 +285,10 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /characters/{id}/ban", a.editBan)
 	mux.HandleFunc("GET /ipbans", a.handle(a.ipBanList))
 	mux.HandleFunc("POST /ipbans", a.editIPBan)
-	mux.HandleFunc("GET /admin.js", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		_, _ = w.Write(adminJS)
-	})
-	mux.HandleFunc("GET /tooltip.js", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		_, _ = w.Write(tooltipJS)
-	})
+	mux.HandleFunc("GET /admin.js", serveAsset("text/javascript; charset=utf-8", adminJS))
+	mux.HandleFunc("GET /tooltip.js", serveAsset("text/javascript; charset=utf-8", tooltipJS))
+	mux.HandleFunc("GET /app.css", serveAsset("text/css; charset=utf-8", appCSS))
+	mux.HandleFunc("GET /app.js", serveAsset("text/javascript; charset=utf-8", appJS))
 	return a.guard(http.NewCrossOriginProtection().Handler(mux))
 }
 
@@ -258,7 +313,7 @@ func (a *app) guard(next http.Handler) http.Handler {
 			}
 		}
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Cache-Control", "no-store")
 		next.ServeHTTP(w, r)
@@ -354,7 +409,12 @@ type overviewPage struct {
 	Stats           serverStats
 	GameUp          bool
 	GameAddr        string
+	OnlineRate      string
+	GoldBodyPct     int
+	GoldWhPct       int
 	Classes, Levels []bar
+	ClassDonut      []donutSlice
+	ClassTotal      int64
 	Top             []charView
 }
 
@@ -375,15 +435,30 @@ func (a *app) overview(ctx context.Context, _ *http.Request) (string, view, erro
 	if err != nil {
 		return "", view{}, err
 	}
+	onlineRate := "0.0%"
+	if stats.Accounts > 0 {
+		onlineRate = fmt.Sprintf("%.1f%%", float64(stats.OnlineAccounts)*100/float64(stats.Accounts))
+	}
+	totalGold := stats.Adena + stats.WarehouseAdena
+	goldBodyPct := 0
+	if totalGold > 0 {
+		goldBodyPct = int(stats.Adena * 100 / totalGold)
+	}
+	donut, classTotal := buildClassDonut(classes)
 	return "overview", view{Title: "系統狀態", Nav: "overview", Refresh: 30, Data: overviewPage{
-		Stats:    stats,
-		GameUp:   a.cfg.GameAddr != "" && a.probe.check(a.cfg.GameAddr),
-		GameAddr: a.cfg.GameAddr,
+		Stats:       stats,
+		GameUp:      a.cfg.GameAddr != "" && a.probe.check(a.cfg.GameAddr),
+		GameAddr:    a.cfg.GameAddr,
+		OnlineRate:  onlineRate,
+		GoldBodyPct: goldBodyPct,
+		GoldWhPct:   100 - goldBodyPct,
 		Classes: bars(classes, func(k int32) string {
 			return className(int16(k))
 		}),
-		Levels: bars(levels, func(k int32) string { return fmt.Sprintf("Lv %d–%d", max(k, 1), k+9) }),
-		Top:    a.charViews(top),
+		Levels:     bars(levels, func(k int32) string { return fmt.Sprintf("Lv %d–%d", max(k, 1), k+9) }),
+		ClassDonut: donut,
+		ClassTotal: classTotal,
+		Top:        a.charViews(top),
 	}}, nil
 }
 

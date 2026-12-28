@@ -3,6 +3,8 @@ package webui
 import (
 	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -87,6 +89,27 @@ func TestCharPagerSized(t *testing.T) {
 	}
 }
 
+func TestRedesignHelpersAndAssets(t *testing.T) {
+	if got := firstRune("諸神殿堂"); got != "諸" {
+		t.Fatalf("firstRune = %q, want 諸", got)
+	}
+	if got := firstRune(""); got != "?" {
+		t.Fatalf("firstRune empty = %q, want ?", got)
+	}
+	if slices, total := buildClassDonut(nil); slices != nil || total != 0 {
+		t.Fatalf("empty donut = %v, %d", slices, total)
+	}
+	slices, total := buildClassDonut([]countRow{{Key: 0, Count: 3}, {Key: 99, Count: 1}})
+	if total != 4 || len(slices) != 2 || slices[0].Color != classColors[0] || slices[1].Color != "#a1a1aa" {
+		t.Fatalf("donut = %+v, total = %d", slices, total)
+	}
+	rec := httptest.NewRecorder()
+	serveAsset("text/css; charset=utf-8", []byte("body{}")).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/app.css", nil))
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "text/css; charset=utf-8" || rec.Body.String() != "body{}" {
+		t.Fatalf("serveAsset = %d %q %q", rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
+	}
+}
+
 func TestLoopbackDetection(t *testing.T) {
 	for addr, want := range map[string]bool{
 		"127.0.0.1:8080": true, "localhost:8080": true, "[::1]:8080": true,
@@ -143,12 +166,16 @@ func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
 		t.Fatal(err)
 	}
 	sampleChars := []charView{{charSummary: charSummary{ID: 1, Name: "亞丁騎士", Account: "acc", ClassType: 1, Level: 52, Exp: 12345, ClanName: "王族血盟", Online: true}, MapName: "說話之島"}}
+	donut, total := buildClassDonut([]countRow{{Key: 1, Count: 5}})
 	if err := a.pages["overview"].Execute(io.Discard, view{Nav: "overview", Data: overviewPage{
 		GameUp: true, GameAddr: "127.0.0.1:2000",
-		Stats:   serverStats{Accounts: 10, OnlineAccounts: 2, Characters: 15, Adena: 50000, WarehouseAdena: 30000, DBSize: "12 MB"},
-		Classes: []bar{{Label: "騎士", Count: 5, Percent: 100}},
-		Levels:  []bar{{Label: "Lv 50–59", Count: 5, Percent: 100}},
-		Top:     sampleChars,
+		OnlineRate: "20.0%", GoldBodyPct: 62, GoldWhPct: 38,
+		Stats:      serverStats{Accounts: 10, OnlineAccounts: 2, Characters: 15, Adena: 50000, WarehouseAdena: 30000, DBSize: "12 MB"},
+		Classes:    []bar{{Label: "騎士", Count: 5, Percent: 100}},
+		Levels:     []bar{{Label: "Lv 50–59", Count: 5, Percent: 100}},
+		ClassDonut: donut,
+		ClassTotal: total,
+		Top:        sampleChars,
 	}}); err != nil {
 		t.Fatal(err)
 	}

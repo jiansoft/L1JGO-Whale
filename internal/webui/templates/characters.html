@@ -1,31 +1,36 @@
 {{define "content"}}{{with .Data}}
-<div class="page-head">
-  <div>
-    <h1>角色名冊</h1>
-    <div class="page-sub">預設依在線帳號、等級與經驗值排列，點選欄位標題可切換升冪／降冪排序</div>
+<section class="grid-card">
+  <div class="grid-toolbar">
+    <form class="toolbar" action="/characters" method="get" style="flex:1">
+      <input type="search" name="q" value="{{.Q}}" placeholder="輸入角色名稱或帳號搜尋…">
+      {{if .Sort}}<input type="hidden" name="sort" value="{{.Sort}}">{{end}}
+      {{if .Dir}}<input type="hidden" name="dir" value="{{.Dir}}">{{end}}
+      <button type="submit">搜尋角色</button>
+      {{if .Q}}<a class="btn-ghost" href="/characters{{if .Sort}}?sort={{.Sort}}&dir={{.Dir}}{{end}}">清除條件</a>{{end}}
+    </form>
+    <span class="delta gold">共 {{num .Total}} 名{{if gt .Pager.Pages 1}} · 第 {{.Pager.Page}} / {{.Pager.Pages}} 頁{{end}}</span>
+    <div class="seg-group" aria-label="表格密度">
+      <button class="seg-btn on" type="button" data-density-btn="normal">標準</button>
+      <button class="seg-btn" type="button" data-density-btn="compact">緊湊</button>
+    </div>
   </div>
-  <span class="pill gold">共 {{num .Total}} 名角色{{if gt .Pager.Pages 1}} · 第 {{.Pager.Page}} / {{.Pager.Pages}} 頁{{end}}</span>
-</div>
 
-<form class="toolbar" action="/characters" method="get">
-  <input type="search" name="q" value="{{.Q}}" placeholder="輸入角色名稱或帳號搜尋…">
-  {{if .Sort}}<input type="hidden" name="sort" value="{{.Sort}}">{{end}}
-  {{if .Dir}}<input type="hidden" name="dir" value="{{.Dir}}">{{end}}
-  <button type="submit">搜尋角色</button>
-  {{if .Q}}<a class="btn-ghost" href="/characters{{if .Sort}}?sort={{.Sort}}&dir={{.Dir}}{{end}}">清除條件</a>{{end}}
-</form>
+  <div class="table-scroll">
+    <table class="chars">
+      <thead>
+        <tr>
+        {{range .SortHeaders}}
+          <th{{if .Right}} class="r"{{end}}{{if .Active}} aria-sort="{{if eq .Dir "asc"}}ascending{{else}}descending{{end}}"{{end}}><a class="sort-link{{if .Active}} on{{end}}" href="{{.Href}}">{{.Label}}<span class="sort-ico" aria-hidden="true">{{if eq .Dir "asc"}}▲{{else if eq .Dir "desc"}}▼{{else}}⇅{{end}}</span></a></th>
+        {{end}}
+        </tr>
+      </thead>
+      {{template "chartable_body" .Rows}}
+    </table>
+  </div>
 
-<section class="card">
-  <table class="chars">
-    <thead>
-      <tr>
-      {{range .SortHeaders}}
-        <th{{if .Right}} class="r"{{end}}{{if .Active}} aria-sort="{{if eq .Dir "asc"}}ascending{{else}}descending{{end}}"{{end}}><a class="sort-link{{if .Active}} on{{end}}" href="{{.Href}}">{{.Label}}<span class="sort-ico" aria-hidden="true">{{if eq .Dir "asc"}}▲{{else if eq .Dir "desc"}}▼{{else}}⇅{{end}}</span></a></th>
-      {{end}}
-      </tr>
-    </thead>
-    {{template "chartable_body" .Rows}}
-  </table>
-  {{template "pager" .Pager}}
+  <div class="grid-foot">
+    <span class="dim" style="font-size:12.5px">共 {{num .Total}} 名角色</span>
+    {{template "pager" .Pager}}
+  </div>
 </section>
 {{end}}{{end}}
