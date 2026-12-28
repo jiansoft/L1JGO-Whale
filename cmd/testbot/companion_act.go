@@ -611,6 +611,7 @@ func (b *companion) seekGround(now time.Time) bool {
 	}
 	trip, ok := b.huntTrip(far, now)
 	if !ok && !far && !b.offDuty { // 這附近沒有適合自己的，非換地方不可
+		b.nextPeek = now.Add(peekEvery)
 		trip, ok = b.huntTrip(true, now)
 	} else if fit && !far && now.After(b.nextPeek) { // 附近只有很差的地方時，不要一直在這裡繞
 		b.nextPeek = now.Add(peekEvery)
