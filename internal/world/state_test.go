@@ -17,6 +17,9 @@ func TestPlayersAndOccupancy(t *testing.T) {
 	}
 	seen := 0
 	s.AllPlayers(func(*PlayerInfo) { seen++ })
+	if s.Kills = 3; s.TakeKills() != 3 || s.TakeKills() != 0 {
+		t.Error("打倒的怪物數讀過就要重新算")
+	}
 	if seen != 2 || len(s.GetNearbyPlayersAt(100, 100, 4)) != 2 || len(s.GetNearbyPlayers(100, 100, 4, 1)) != 1 {
 		t.Fatal("鄰近玩家錯誤")
 	}

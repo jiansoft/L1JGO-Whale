@@ -87,6 +87,7 @@ type gameLoop struct {
 	goodbye  func()                // 關閉前通知玩家
 	save     func()                // 替所有線上玩家存檔
 	online   func() int            // 線上人數，寫日誌用
+	kills    func() int            // 上次寫日誌到現在打倒了幾隻怪物
 	packets  func() []coresys.Cost // 各種封包花的時間，寫日誌用
 	log      *zap.Logger
 }
@@ -108,7 +109,7 @@ func (l gameLoop) run() error {
 			begin := time.Now()
 			err = protect(func() { l.runner.Tick(l.tickRate) })
 			if fields := speed.add(time.Since(begin), time.Now(), l.runner.TakeCosts, l.packets); fields != nil {
-				l.log.Info("遊戲主迴圈每圈花的時間", append(fields, zap.Int("players", l.online()))...)
+				l.log.Info("遊戲主迴圈每圈花的時間", append(fields, zap.Int("players", l.online()), zap.Int("kills", l.kills()))...)
 			}
 		case <-inputPoll.C:
 			err = protect(func() { l.runner.TickPhase(coresys.PhaseInput, 0) })

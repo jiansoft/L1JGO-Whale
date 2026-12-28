@@ -155,6 +155,8 @@ func TestBackupAndRestore(t *testing.T) {
 		t.Fatalf("只比對到 %d 張表，道具流向 %q", len(want), want["item_flow"])
 	}
 
+	want["item_flow"] = "0 " // 太大，不備份
+
 	dir := filepath.Join(t.TempDir(), "backups")
 	now := time.Now()
 	path, err := Create(ctx, pool, dir, now)

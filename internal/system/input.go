@@ -230,7 +230,7 @@ doneDead:
 		}
 		s.store.Again(sess) // 可能還有沒處理的
 	nextSession:
-		if processed { // 送封包來的人馬上看到結果
+		if processed && sess.Replied() { // 送封包來的人馬上看到結果；走路沒有結果，看到的別人動作等下一起送
 			s.flush(sess.FlushOutput)
 		}
 		// Mark player dirty if any in-world packets were processed this tick.

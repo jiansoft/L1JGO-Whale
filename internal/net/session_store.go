@@ -28,6 +28,7 @@ type SessionStore struct {
 	ready    sessionList // 收到封包或已經斷線的連線
 	woken    []*Session  // Ready 重複使用
 
+	Gather    func()    // FlushAll 之前呼叫，把還沒分給大家的封包分好；沒有時是 nil
 	FlushedAt time.Time // 上次 FlushAll 的時間
 }
 
@@ -84,6 +85,9 @@ const flushShare = 100
 // 連線很多時分給幾個核心一起做，每條連線互不相干；全部送完才回傳。
 func (ss *SessionStore) FlushAll() {
 	ss.FlushedAt = time.Now()
+	if ss.Gather != nil {
+		ss.Gather()
+	}
 	var left atomic.Bool
 	due := ss.due.list // 這段時間沒有人會 Send
 	parallel.Do(len(due), flushShare, func(_, _, from, to int) {
