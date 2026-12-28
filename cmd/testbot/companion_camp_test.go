@@ -62,7 +62,7 @@ func TestCrewSpreadsOverCamps(t *testing.T) {
 func TestLeavesPoorGroundForMuchBetter(t *testing.T) {
 	b, _ := squadOf(t)
 	b.crew.cfg.goal = 45
-	b.level, b.hp, b.maxHP, b.ac, b.haste = 24, 380, 380, -9, 1
+	b.level, b.hp, b.maxHP, b.ac, b.haste = 36, 560, 560, -9, 1
 	b.give(t, 910, 147, 1, " ($9)") // 象牙塔斧頭
 	b.give(t, 911, healPotionID, 40, " (40)")
 	b.camp, b.mapID, b.at = 4, 4, point{33480, 32520}

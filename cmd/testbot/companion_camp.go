@@ -59,6 +59,7 @@ var camps = []camp{
 	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 120},
 	{place: rally, from: 14, to: 19, room: 100, field: place{4, point{33400, 33264}}, title: "海音西邊的野外", least: 5}, // 10～22 級的怪物，大多會主動打人；離銀騎士村三百多步。14～16 級在這裡每分鐘約 270 經驗，擠在村外只有 20
 	// 以下是照怪物資料盤點出來、以前從來沒人去的地監。每處只放幾隊人，到處都有人，也不會搶光。
+	// 奇岩地監不在裡面：盜賊倒下後會變成 45～52 級的浮士德惡靈，派十幾到三十幾級的去只會一直倒下。
 	{place: rally, from: 11, to: 15, room: 36, field: place{25, point{32809, 32810}}, least: 4},                         // 騎士洞穴一樓：6～13 級，從銀騎士村走一百三十步
 	{place: rally, from: 15, to: 21, room: 30, field: place{26, point{32803, 32815}}, least: 4, fare: 750},              // 騎士洞穴二樓：6～24 級，九成會主動打人；地面的入口在山壁裡走不進去，要付錢請傳送師送
 	{place: rally, from: 20, to: 27, room: 30, field: place{27, point{32807, 32813}}, least: 4, fare: 793},              // 騎士洞穴三樓：16～30 級
@@ -72,10 +73,6 @@ var camps = []camp{
 	{place: place{4, point{32745, 32445}}, from: 13, to: 17, room: 20, field: place{19, point{32805, 32724}}, least: 4}, // 妖精森林地監一樓：12～18 級
 	{place: place{4, point{32745, 32445}}, from: 14, to: 18, room: 20, field: place{20, point{32766, 32796}}, least: 4}, // 妖精森林地監二樓
 	{place: place{4, point{32745, 32445}}, from: 18, to: 23, room: 20, field: place{21, point{32731, 32736}}, least: 4}, // 妖精森林地監三樓：5～24 級
-	{place: place{4, point{33430, 32818}}, from: 15, to: 19, room: 20, field: place{53, point{32810, 32731}}, least: 4}, // 奇岩地監一樓：5～19 級
-	{place: place{4, point{33430, 32818}}, from: 19, to: 24, room: 20, field: place{54, point{32810, 32794}}, least: 4}, // 奇岩地監二樓：15～22 級
-	{place: place{4, point{33430, 32818}}, from: 26, to: 31, room: 20, field: place{55, point{32735, 32728}}, least: 4}, // 奇岩地監三樓：23～31 級
-	{place: place{4, point{33430, 32818}}, from: 29, to: 36, room: 20, field: place{56, point{32769, 32730}}, least: 4}, // 奇岩地監四樓：27～35 級
 	{place: place{4, point{33613, 33249}}, from: 20, to: 25, room: 20, field: place{59, point{32708, 32789}}, least: 4}, // 伊娃王國地監一樓：12～32 級；再往下的伊娃王國在水裡，會一直扣血，不去
 	{place: place{4, point{33613, 33249}}, from: 23, to: 28, room: 25, field: place{60, point{32745, 32858}}, least: 4}, // 伊娃王國地監二樓
 	{place: place{4, point{33613, 33249}}, from: 25, to: 31, room: 20, field: place{61, point{32727, 32807}}, least: 4}, // 伊娃王國地監三樓：16～33 級
@@ -304,7 +301,7 @@ func (c *crew) settle(name string, now time.Time) int {
 	if me.mentor {
 		return c.assign(name, now)
 	}
-	barred := func(i int) bool { return camps[i].penniless(me) || c.graves.shuns(i, now) } // 去不了，或太危險
+	barred := func(i int) bool { return camps[i].penniless(me) || c.graves.shuns(i, now) }    // 去不了，或太危險
 	if home, had := c.lodgings[name]; had && known && me.delving && camps[home.camp].deep() { // 出征到一半不換基地，不然整隊會散在路上或地下；回到村裡再說
 		return home.camp
 	}

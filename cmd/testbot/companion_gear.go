@@ -143,7 +143,7 @@ func (h *handbook) addFoe(npc *data.NpcTemplate, mapID int16) {
 	}
 }
 
-// addPack 登記一隻怪物和牠帶的隨從。
+// addPack 登記一隻怪物和牠帶的隨從，以及倒下後會變成的怪物。
 func (h *handbook) addPack(npcs *data.NpcTable, gangs *data.MobGroupTable, npcID, groupID int32, mapID int16) {
 	ids := []int32{npcID}
 	if gang := gangs.Get(groupID); gang != nil {
@@ -152,7 +152,7 @@ func (h *handbook) addPack(npcs *data.NpcTable, gangs *data.MobGroupTable, npcID
 		}
 	}
 	for _, id := range ids {
-		if npc := npcs.Get(id); npc != nil && npc.Impl == "L1Monster" && npc.Level > 0 {
+		for npc := npcs.Get(id); npc != nil && npc.Impl == "L1Monster" && npc.Level > 0; npc = npcs.Get(npc.TransformID) {
 			h.addFoe(npc, mapID)
 		}
 	}
@@ -192,24 +192,13 @@ func loadHandbook() (*handbook, error) {
 	if err != nil {
 		return nil, fmt.Errorf("載入 NPC: %w", err)
 	}
-	var spawns struct {
-		Spawns []struct {
-			NpcID      int32 `yaml:"npc_id"`
-			MapID      int16 `yaml:"map_id"`
-			X          int32 `yaml:"x"`
-			Y          int32 `yaml:"y"`
-			Count      int32 `yaml:"count"`
-			X1         int32 `yaml:"locx1"`
-			Y1         int32 `yaml:"locy1"`
-			X2         int32 `yaml:"locx2"`
-			Y2         int32 `yaml:"locy2"`
-			RandomX    int32 `yaml:"randomx"`
-			RandomY    int32 `yaml:"randomy"`
-			MobGroupID int32 `yaml:"mob_group_id"`
-		} `yaml:"spawns"`
-	}
-	if err := loadYAML("data/yaml/spawn_list.yaml", &spawns); err != nil {
-		return nil, err
+	var spawns []data.SpawnEntry
+	for _, path := range []string{"data/yaml/spawn_list.yaml", "data/yaml/spawn_supplement.yaml"} { // 伺服器也是兩份都讀；少讀一份，裡面的怪物就估不出危險
+		more, err := data.LoadSpawnList(path)
+		if err != nil {
+			return nil, err
+		}
+		spawns = append(spawns, more...)
 	}
 	var travel struct {
 		Teleports []data.TeleportDest `yaml:"teleports"`
@@ -245,6 +234,10 @@ func loadHandbook() (*handbook, error) {
 	if err != nil {
 		return nil, fmt.Errorf("載入頭目: %w", err)
 	}
+	nightly, err := data.LoadTimeSpawns("data/yaml/time_spawn.yaml")
+	if err != nil {
+		return nil, fmt.Errorf("載入夜晚的怪物: %w", err)
+	}
 	gangs, err := data.LoadMobGroupTable("data/yaml/mobgroup_list.yaml")
 	if err != nil {
 		return nil, fmt.Errorf("載入怪物群體: %w", err)
@@ -279,7 +272,7 @@ func loadHandbook() (*handbook, error) {
 		}
 	}
 	stands := map[int32][]gate{} // 傳送師站的地方
-	for _, s := range spawns.Spawns {
+	for _, s := range spawns {
 		shop, npc := shops.Get(s.NpcID), npcs.Get(s.NpcID)
 		if npc == nil {
 			continue
@@ -299,17 +292,17 @@ func loadHandbook() (*handbook, error) {
 		}
 		if npc.Impl == "L1Monster" && npc.Level > 0 {
 			book.addFoe(npc, s.MapID)
-			at, span := point{s.X, s.Y}, point{}
-			if s.X1 > 0 && s.X2 > 0 { // 在一塊範圍內出現
-				at = point{(s.X1 + s.X2) / 2, (s.Y1 + s.Y2) / 2}
-				span = point{max(s.X2-s.X1, 0) / 2, max(s.Y2-s.Y1, 0) / 2}
+			at, span, count := point{s.X, s.Y}, point{}, int32(s.Count)
+			if s.LocX1 > 0 && s.LocX2 > 0 { // 在一塊範圍內出現
+				at = point{(s.LocX1 + s.LocX2) / 2, (s.LocY1 + s.LocY2) / 2}
+				span = point{max(s.LocX2-s.LocX1, 0) / 2, max(s.LocY2-s.LocY1, 0) / 2}
 			} else if s.RandomX > 0 || s.RandomY > 0 {
 				span = point{s.RandomX, s.RandomY}
-			} else if s.Count > 1 { // 沒寫範圍的散在附近，和伺服器的規則一樣
-				radius := min(s.Count*6, 30)
+			} else if count > 1 { // 沒寫範圍的散在附近，和伺服器的規則一樣
+				radius := min(count*6, 30)
 				span = point{radius, radius}
 			}
-			book.grounds = append(book.grounds, ground{at, span, s.MapID, max(s.Count, 1), npc})
+			book.grounds = append(book.grounds, ground{at, span, s.MapID, max(count, 1), npc})
 		}
 		// 「古代」商人是測試用的 1 金幣商店，機器人不去那裡買
 		if strings.HasPrefix(npc.Name, "古代") {
@@ -326,8 +319,11 @@ func loadHandbook() (*handbook, error) {
 			book.addPack(npcs, gangs, s.NpcID, s.GroupID, s.MapID+int16(i))
 		}
 	}
-	for _, s := range spawns.Spawns {
-		book.addPack(npcs, gangs, 0, s.MobGroupID, s.MapID)
+	for _, s := range spawns {
+		book.addPack(npcs, gangs, s.NpcID, s.MobGroupID, s.MapID)
+	}
+	for _, s := range nightly { // 晚上才出現，也只要認得
+		book.addPack(npcs, gangs, s.NpcID, 0, s.MapID)
 	}
 	for _, d := range travel.Teleports {
 		town := (d.MapID == 0 || d.MapID == 4) && !strings.Contains(d.Action, "elvenforest") && book.village(d.MapID, point{d.X, d.Y}, villageRange)

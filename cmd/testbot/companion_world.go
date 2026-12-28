@@ -647,10 +647,11 @@ func (b *companion) seeObject(r *packet.Reader) {
 			b.welcome()
 		}
 	case id < firstDoorID && status != actionDie:
-		// 商人、警衛的經驗值是 0；寵物、召喚獸與隨從的主人欄位有名字
-		a.monster = exp > 0 && master == ""
+		// 商人、警衛的經驗值是 0，寵物、召喚獸與隨從的主人欄位有名字；奇岩盜賊之類的怪物也沒有經驗值，卻會主動打人
+		foe := b.crew.book.foe(a.name, gfx, b.mapID, a.level)
+		a.monster = master == "" && (exp > 0 || foe != nil && foe.Agro && foe.Exp == 0)
 		if a.monster {
-			a.foe = b.crew.book.foe(a.name, gfx, b.mapID, a.level)
+			a.foe = foe
 			a.buried = status == statusBuried
 			a.hidden = a.buried || rank == flyingHigh // 怪物的這一欄是飛行旗標
 		}

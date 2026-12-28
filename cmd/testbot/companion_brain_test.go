@@ -363,3 +363,59 @@ func TestIgnoresMonstersBeyondLongWall(t *testing.T) {
 		t.Errorf("應該打牆這邊的，卻選了 %d", id)
 	}
 }
+
+// 沒有經驗值、卻會主動打人的也是怪物，被打了才知道要還手或逃；沒有經驗值又溫馴的當成路人。
+func TestSeesMonstersWorthNoExperience(t *testing.T) {
+	const bandit, cow = 97049, 70984 // 奇岩盜賊、牛
+	b := fighter(t, 30, 400)
+	now := time.Now()
+	b.mapID = 53
+	b.wild(t, mobID, bandit, b.at.step(2))
+	b.foes[mobID] = foe{seen: now, mine: true}
+	if a := b.actors[mobID]; !a.monster || a.foe.Exp != 0 || len(b.attackers(now)) != 1 {
+		t.Errorf("奇岩盜賊正在打人，要當成怪物：%+v", a)
+	}
+	b.mapID = rally.mapID
+	b.appear(t, mobID+1, cow, b.at.step(4), 0, 0)
+	if b.actors[mobID+1].monster {
+		t.Error("牛不是要打的怪物")
+	}
+}
+
+// 伺服器會放出來的怪物都要認得，不然估不出有多危險：重生點有兩份，還有晚上才出現的、頭目，以及倒下後變成的。
+func TestKnowsEveryMonsterOnTheServer(t *testing.T) {
+	book, err := testBook()
+	if err != nil {
+		t.Fatal(err)
+	}
+	npcs, err := data.LoadNpcTable("../../data/yaml/npc_list.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, name := range []string{"spawn_list", "spawn_supplement", "time_spawn", "boss_spawn"} {
+		var file struct {
+			Spawns []struct {
+				NpcID int32 `yaml:"npc_id"`
+				MapID int16 `yaml:"map_id"`
+			} `yaml:"spawns"`
+		}
+		if err := loadYAML("../../data/yaml/"+name+".yaml", &file); err != nil {
+			t.Fatal(err)
+		}
+		if len(file.Spawns) == 0 {
+			t.Errorf("%s 沒有讀到怪物", name)
+		}
+		for _, s := range file.Spawns {
+			for npc := npcs.Get(s.NpcID); npc != nil && npc.Impl == "L1Monster" && npc.Level > 0; npc = npcs.Get(npc.TransformID) {
+				checked++
+				if book.foe(npc.NameID, uint16(npc.GfxID), s.MapID, byte(min(npc.Level, 255))) == nil {
+					t.Fatalf("%s 的%s（%d）在 %d 號地圖，機器人不認得", name, npc.Name, npc.NpcID, s.MapID)
+				}
+			}
+		}
+	}
+	if checked < 5000 {
+		t.Errorf("只檢查了 %d 筆", checked)
+	}
+}
