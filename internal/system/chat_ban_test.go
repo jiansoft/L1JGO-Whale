@@ -114,3 +114,23 @@ func TestInputAnswersFirstThenBystanders(t *testing.T) {
 		t.Errorf("時間到了，旁邊的人收到 %d 個，應該是 1", n)
 	}
 }
+
+// 倒下後加速與勇敢都要停下來，自己和旁邊的人都要收到。
+func TestDeathEndsHasteAndBrave(t *testing.T) {
+	w := newFullWorld(t)
+	p, watcher := w.player(t, 1, "甲"), w.player(t, 2, "乙")
+	p.AddBuff(&world.ActiveBuff{SkillID: 43, TicksLeft: 100, SetMoveSpeed: 1})
+	p.AddBuff(&world.ActiveBuff{SkillID: handler.SkillStatusBrave, TicksLeft: 100, SetBraveSpeed: 1})
+	p.MoveSpeed, p.HasteTicks, p.BraveSpeed = 1, 100, 1
+	w.drain()
+	w.skill.ClearAllBuffsOnDeath(p)
+	if len(p.ActiveBuffs) != 0 || p.MoveSpeed != 0 || p.HasteTicks != 0 || p.BraveSpeed != 0 {
+		t.Errorf("還有 %d 個效果，加速 %d（%d），勇敢 %d", len(p.ActiveBuffs), p.MoveSpeed, p.HasteTicks, p.BraveSpeed)
+	}
+	packets := drainSkillTestPackets(watcher.Session)
+	for _, opcode := range []byte{packet.S_OPCODE_SPEED, packet.S_OPCODE_SKILLBRAVE} {
+		if !slices.ContainsFunc(packets, func(pkt []byte) bool { return pkt[0] == opcode }) {
+			t.Errorf("旁邊的人沒收到 %d", opcode)
+		}
+	}
+}
