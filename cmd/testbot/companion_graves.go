@@ -50,6 +50,7 @@ func (b *companion) buried(now time.Time) {
 	}
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()
+	b.crew.bequeath(b.charName, now)
 	if b.crew.graves.bury(b.camp, now) {
 		fmt.Printf("☠ %s 去%s的隊伍一小時倒下 %d 次，先不去了\n", now.Format(time.TimeOnly), cmp.Or(home.title, b.crew.book.mapNames[home.field.mapID]), home.room)
 	}
