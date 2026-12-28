@@ -247,7 +247,7 @@ type companion struct {
 	nextTonic    time.Time // 什麼時候可以再為了加速去找新手導師
 	rallyBy      time.Time // 隊長：在村裡集合到什麼時候
 	delving      bool      // 正和隊伍去地下練功，見 companion_delve.go
-	crossedAt    time.Time // 出征時上次過傳送點或出發的時間
+	crossedAt    time.Time // 出征時上次全隊都在一起、過傳送點或出發的時間
 	passed       place     // 出征時上次想事情的位置，用來看出剛被傳送
 	ralliedAt    time.Time // 隊長：什麼時候到村裡的
 	nextRally    time.Time

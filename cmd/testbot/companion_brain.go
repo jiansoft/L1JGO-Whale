@@ -90,15 +90,16 @@ type post struct {
 	spent   []int // 今天時間不夠、不能再去的限時地圖組別
 	when    time.Time
 
-	grown    bool    // 不靠隱藏之谷了，會用到基地
-	mentor   bool    // 帶別人練功的人，包括護衛
-	elite    bool    // 另外的那些很強的人，有自己的血盟
-	weak     []place // 裝備還不夠好、打不動的基地；發佈之後不再修改
-	stuck    bool    // 剛發現去別的基地只能用走的
-	mr       int     // 魔防
-	hemmed   bool    // 被旁邊的人圍住，走不出去
-	founding bool    // 王族：要在村裡等大家拿錢來創立血盟
-	desk     int     // 盟主：在第幾個基地等人加入，從 1 算起；0 代表沒有在等
+	grown    bool      // 不靠隱藏之谷了，會用到基地
+	mentor   bool      // 帶別人練功的人，包括護衛
+	elite    bool      // 另外的那些很強的人，有自己的血盟
+	weak     []place   // 裝備還不夠好、打不動的基地；發佈之後不再修改
+	crossed  time.Time // 出征時上次全隊都在一起、過傳送點或出發的時間
+	stuck    bool      // 剛發現去別的基地只能用走的
+	mr       int       // 魔防
+	hemmed   bool      // 被旁邊的人圍住，走不出去
+	founding bool      // 王族：要在村裡等大家拿錢來創立血盟
+	desk     int       // 盟主：在第幾個基地等人加入，從 1 算起；0 代表沒有在等
 }
 
 // report 更新自己的近況。呼叫端要持有 mu。
@@ -107,7 +108,7 @@ func (b *companion) report(now time.Time) {
 		mapID: b.mapID, at: b.at, hp: 100, life: b.maxHP, target: b.target, hunted: b.pressure(now) > 0, level: b.level, exp: int64(b.exp), raid: b.raiding,
 		class: b.class, heals: b.bestHeal() != nil, water: b.potions(), stock: b.stock, buffs: b.gifts(), spells: b.spells, leading: b.leading,
 		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.spares(), asks: b.covet(now), clan: b.clan, rank: b.standing,
-		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp, delving: b.delving, broke: b.broke(now),
+		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp, delving: b.delving, crossed: b.crossedAt, broke: b.broke(now),
 	}
 	if b.squadding() && b.crew.book != nil {
 		p.room, p.scroll, p.purse, p.hastes = b.canCarry(), b.homeScroll() != 0, b.purse(), b.hastes()

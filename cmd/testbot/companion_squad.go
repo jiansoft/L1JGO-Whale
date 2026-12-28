@@ -143,7 +143,7 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		return "", true
 	}
 	old, had := c.squads[name]
-	if had && c.missed(name, old.captain) {
+	if had && c.missed(name, old.captain, now) {
 		c.part(name)
 		old, had = member{}, false
 	}
@@ -171,6 +171,9 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		return mentor, true
 	}
 	if size(name) > 0 { // 已經有人跟著自己
+		if lead := c.merge(name, now); lead != "" {
+			return lead, true
+		}
 		return c.yield(name, now), false
 	}
 	best := c.captainFor(name, now)
@@ -627,11 +630,11 @@ func (b *companion) teamed() bool {
 	return b.squadding() && (b.captain != "" || len(b.band()) > 0)
 }
 
-// scattered 判斷有沒有隊員落後：隊長先等一下再去找下一隻。
+// scattered 判斷有沒有隊員落後：隊長先等一下再去找下一隻。出征的路上，正在打怪或休息的也要等，不然走到一半就散了。
 func (b *companion) scattered() bool {
 	for _, p := range b.band() {
 		d := b.at.distance(p.at)
-		if p.mapID == b.mapID && d > squadLag && d <= squadStray && p.follows && p.hp >= 50 {
+		if p.mapID == b.mapID && d > squadLag && d <= squadStray && (b.delving || p.follows && p.hp >= 50) {
 			return true
 		}
 	}

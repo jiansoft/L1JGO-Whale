@@ -129,9 +129,12 @@ func (b *companion) balanced(band map[string]post) bool {
 	return people >= least && front && mender
 }
 
-// convoy 判斷隊長是不是該等：剛過傳送點，後面的人還沒到。people 是到了的人，包括自己。
+// convoy 判斷隊長是不是該等：剛過傳送點後面的人還沒到，或是有人在路上打怪落後太遠。people 是跟著的人裡面到了的。
 func (b *companion) convoy(people, all int, now time.Time) bool {
-	return b.delving && people < all && now.Sub(b.crossedAt) < convoyWait
+	if b.delving && people >= all {
+		b.crossedAt = now
+	}
+	return b.delving && now.Sub(b.crossedAt) < convoyWait && people < all
 }
 
 // thinned 判斷出征的隊伍是不是剩太少人，該一起回去了。people 是還在一起的人，包括自己。
@@ -153,11 +156,30 @@ func (b *companion) keepPace(captain post) { b.delving = captain.delving && capt
 
 // ---------- 分配 ----------
 
-// missed 判斷隊伍已經到了地下，自己卻還在村裡（倒下了，或沒跟上）：不要一個人走過去，留下來跟別的隊伍。呼叫端要持有 mu。
-func (c *crew) missed(name, captain string) bool {
+// missed 判斷隊伍已經到了地下，自己卻還在村裡（倒下了，或沒跟上）：不要一個人走過去，留下來跟別的隊伍。
+// 有些地方找傳送師一步就到，隊長先進去時大家還在排隊，所以等一陣子才算。呼叫端要持有 mu。
+func (c *crew) missed(name, captain string, now time.Time) bool {
 	me, lead := c.posts[name], c.posts[captain]
 	home := camps[lead.camp]
-	return lead.delving && home.covers(lead.mapID, lead.at) && home.within(me.mapID, me.at, townNear)
+	return lead.delving && now.Sub(lead.crossed) >= convoyWait && home.covers(lead.mapID, lead.at) && home.within(me.mapID, me.at, townNear)
+}
+
+// merge 讓湊不齊人數的隊伍併進同一個基地人比較多的隊伍，回傳新的隊長；不用併時是空的。原本的隊員自己再去找位子。呼叫端要持有 mu。
+func (c *crew) merge(name string, now time.Time) string {
+	me := c.posts[name]
+	home := camps[me.camp]
+	if !home.deep() || me.delving || c.following(name, now)+1 >= max(delveLeast, home.least) {
+		return ""
+	}
+	lead := c.captainFor(name, now)
+	if lead == "" {
+		return ""
+	}
+	for who := range c.bands[name] {
+		c.part(who)
+	}
+	c.follow(name, lead, now)
+	return lead
 }
 
 // out 記下 name 正在出征。呼叫端要持有 mu。

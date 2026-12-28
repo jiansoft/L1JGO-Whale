@@ -524,3 +524,106 @@ func TestMazeGetsEnoughTime(t *testing.T) {
 		t.Error("同一段路只算一次，不然真的走不到時不會放棄")
 	}
 }
+
+// 傳送師一步就到的地監，隊長先進去時大家還在村裡排隊：等一陣子才算沒跟上。路上有人停下來打怪，隊長也要等。
+func TestDelversWaitForEachOther(t *testing.T) {
+	team, now := delvers(t, classElf, classDragonKnight, classDarkElf)
+	captain, field := team[0], camps[team[0].camp].field
+	if captain.regroup(now); !captain.delving {
+		t.Fatal("湊齊了卻沒有出發")
+	}
+	follows := func(at time.Time) bool {
+		reports(team, at)
+		got, _ := captain.crew.enlist(team[1].charName, at)
+		return got == captain.charName
+	}
+	captain.mapID, captain.at = field.mapID, field.at
+	if !follows(now) {
+		t.Error("隊長剛進去，隊員還要跟上去")
+	}
+	now = now.Add(convoyWait)
+	if follows(now) {
+		t.Error("等了這麼久還在村裡，應該去跟別的隊伍")
+	}
+
+	team, now = delvers(t, classElf, classDragonKnight, classDarkElf)
+	captain = team[0]
+	captain.regroup(now)
+	for i, b := range team {
+		b.mapID, b.at = 4, point{32640 + int32(i), 33203}
+	}
+	reports(team, now)
+	captain.regroup(now)
+	now = now.Add(convoyWait * 2) // 走了一陣子，大家都還在
+	reports(team, now)
+	captain.regroup(now)
+	fighter := team[3]
+	fighter.at.x = captain.at.x + squadLag + 5
+	fighter.restUntil = now.Add(time.Minute)
+	reports(team, now)
+	if !captain.scattered() {
+		t.Error("隊員停下來忙別的事，出征時隊長也要等")
+	}
+	if captain.delving = false; captain.scattered() {
+		t.Error("平常不用等正在忙的人")
+	}
+	captain.delving = true
+	fighter.at.x = captain.at.x + squadStray + 40
+	reports(team, now)
+	if _, _, waits := captain.regroup(now.Add(time.Second)); !waits {
+		t.Error("有人落後太遠，隊長要先等")
+	}
+	if _, _, waits := captain.regroup(now.Add(convoyWait + time.Second)); waits {
+		t.Error("等太久就不等了")
+	}
+}
+
+// 湊不齊的隊伍併進同一個基地人比較多的隊伍；夠了或已經出發的不併。
+func TestShortTeamsMerge(t *testing.T) {
+	team, now := delvers(t, classElf, classDragonKnight, classDarkElf, classKnight)
+	c, lead := team[0].crew, team[0].charName
+	c.mu.Lock()
+	c.part(team[4].charName)
+	c.part(team[3].charName)
+	c.follow(team[3].charName, team[4].charName, now) // 三個人一隊、兩個人一隊
+	c.mu.Unlock()
+	if got, _ := c.enlist(lead, now); got != "" {
+		t.Errorf("人比較多的隊伍不用併，卻跟了 %q", got)
+	}
+	team[4].delving = true
+	reports(team, now)
+	if got, _ := c.enlist(team[4].charName, now); got != "" {
+		t.Errorf("已經出發的隊伍不併，卻跟了 %q", got)
+	}
+	team[4].delving = false
+	reports(team, now)
+	c.lastCount = nil
+	if got, changed := c.enlist(team[4].charName, now); got != lead || !changed {
+		t.Fatalf("湊不齊的應該併過去，卻跟了 %q", got)
+	}
+	if got, _ := c.enlist(team[3].charName, now); got != lead {
+		t.Errorf("原本的隊員也要跟過去，卻跟了 %q", got)
+	}
+	if len(c.bands[lead]) != 4 {
+		t.Errorf("併好應該帶 4 個人，卻是 %d 個", len(c.bands[lead]))
+	}
+}
+
+// 兩隊都湊齊了，各自出發，不要把其中一隊拆掉。
+func TestFullTeamsStayApart(t *testing.T) {
+	team, now := delvers(t, classElf, classDragonKnight, classDarkElf, classKnight, classElf, classDragonKnight, classDarkElf)
+	c := team[0].crew
+	c.mu.Lock()
+	for _, b := range team[4:] {
+		c.part(b.charName)
+	}
+	for _, b := range team[5:] {
+		c.follow(b.charName, team[4].charName, now)
+	}
+	c.mu.Unlock()
+	for _, captain := range []int{0, 4} {
+		if got, _ := c.enlist(team[captain].charName, now); got != "" {
+			t.Errorf("員%d 的隊伍已經湊齊了，卻併到 %q", captain, got)
+		}
+	}
+}
