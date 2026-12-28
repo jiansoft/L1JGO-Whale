@@ -760,7 +760,7 @@ func (b *companion) obeyGo(req request, personal bool, now time.Time) string {
 // blocked 說明為什麼去不了 at。
 func (b *companion) blocked(at place, now time.Time) string {
 	name := b.crew.book.placeName(at)
-	if _, cost := nearest(b.crew.book.survey(place{b.mapID, b.at}, farthest, func(gate) bool { return true }), at); !math.IsInf(cost, 1) {
+	if _, cost := nearest(b.crew.survey(place{b.mapID, b.at}, farthest, func(gate) bool { return true }), at); !math.IsInf(cost, 1) {
 		return "去" + name + "的傳送費太貴了 我錢不夠"
 	}
 	return name + "我不知道怎麼走"

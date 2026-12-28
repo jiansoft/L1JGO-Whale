@@ -225,6 +225,7 @@ type crew struct {
 	war      warroom        // 攻城的戰況與各血盟的目標
 	fund     fund           // 血盟倉庫的帳本
 	scars    scars          // 誰在大洞穴倒下過
+	graves   graves         // 哪些地監太危險，見 companion_graves.go
 	seals    map[place]bool // 走不進去的門，見 sealed
 	sealOnce sync.Once
 
@@ -247,6 +248,8 @@ type crew struct {
 	sorties  map[string]time.Time       // 最近一次在地下練功是什麼時候，見 companion_delve.go
 	idled    map[string]time.Time       // 湊不齊隊伍的人，什麼時候以後才再排他去地下
 	lands    lands                      // 哪些地方走得到
+	trails   trails                     // 哪些路段真的走得到，見 companion_trail.go
+	exodus   exodus                     // 等著一起離開大洞穴的人，見 companion_cavebound.go
 	roads    roads                      // 哪裡到哪裡好走
 	lanes    lanes                      // 哪些地方是窄路
 	clans    map[string]string          // 角色名稱 → 血盟

@@ -65,9 +65,8 @@ func (c *crew) direct(mapID int16, from, to point) bool {
 	if mapID == rally.mapID {
 		tight = c.lanes.of(c.maps, mapID).tight
 	}
-	way := findPath(from, to, 2, func(at point, h byte) bool {
-		return !portals[at.step(h)] && c.maps.IsPassableIgnoreOccupant(mapID, at.x, at.y, int(h))
-	}, func(at point, h byte) int32 {
+	terrain := c.lands.of(c.maps, mapID)
+	way := findPath(from, to, 2, func(at point, h byte) bool { return terrain.open(at, h) && !portals[at.step(h)] }, func(at point, h byte) int32 {
 		if tight(at, h) {
 			return tightCost
 		}

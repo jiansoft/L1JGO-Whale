@@ -21,7 +21,6 @@ type camp struct {
 	title  string // 那裡叫什麼；空白時用地圖的名稱
 	least  int    // 沒有高手帶時，至少幾個人才去；0 代表照 delveLeast
 	water  int32  // 平均每人要帶幾瓶水才出發；0 代表照 delveWater
-	fare   int32  // 去那裡要付多少傳送費；0 代表照 delveFare
 	prime  bool   // 實測經驗最多的地方，有位子就先去
 	harsh  bool   // 怪物打得很痛，血少的法師來不及喝水就倒下了
 	tutors int    // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
@@ -38,7 +37,7 @@ var camps = []camp{
 	{place: place{4, point{33430, 32818}}, from: 22, room: 25},                                                                          // 奇岩：村外多半是 27～40 級的怪物，會主動打人；22 級以下的只能走很遠去別的地方打
 	{place: place{0, point{32593, 32922}}, from: leaveLevel, to: isleTop, room: 130},                                                    // 說話之島：新手區太擠時先來這裡。八百隻以上時，再多人來總共還是只拿得到那麼多經驗
 	{place: place{4, point{32610, 32762}}, from: leaveLevel, to: tutorBelow - 1, room: 160},                                             // 古魯丁：從島上付 50 元過來；低等的怪物最多，主動打人的最少；在商店與回家卷軸送到的地方中間
-	{place: place{4, point{32632, 33198}}, from: 8, to: tutorBelow - 1, room: 60},                                                       // 風木：會主動打人的比較多，低等的怪物比較少
+	{place: place{4, point{32633, 33201}}, from: 8, to: tutorBelow - 1, room: 60},                                                       // 風木：會主動打人的比較多，低等的怪物比較少
 	{place: place{lostIsland, point{32828, 32848}}, from: strongFrom, room: 60},                                                         // 遺忘之島：每分鐘最多重生三百多隻；島上有商店，倒下或用卷軸都還在島上
 	{place: place{cavernMap, point{32571, 32676}}, from: strongFrom, room: 150},                                                         // 大洞穴：怪物最多，重生也快，但沒有商店
 	{place: place{fortressMap, point{33050, 32894}}, from: strongFrom, room: 70, harsh: true},                                           // 狄亞得要塞：從大洞穴走進去；大家都擠在大洞穴時，到處都有人看著，怪物不會重生
@@ -59,10 +58,11 @@ var camps = []camp{
 	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 120},
 	{place: rally, from: 14, to: 19, room: 100, field: place{4, point{33400, 33264}}, title: "海音西邊的野外", least: 5}, // 10～22 級的怪物，大多會主動打人；離銀騎士村三百多步。14～16 級在這裡每分鐘約 270 經驗，擠在村外只有 20
 	// 以下是照怪物資料盤點出來、以前從來沒人去的地監。每處只放幾隊人，到處都有人，也不會搶光。
-	{place: rally, from: 11, to: 15, room: 24, field: place{25, point{32809, 32810}}, least: 4},                         // 騎士洞穴一樓：6～13 級，從銀騎士村走一百三十步
-	{place: rally, from: 15, to: 21, room: 20, field: place{26, point{32803, 32815}}, least: 4, fare: 750},              // 騎士洞穴二樓：6～24 級，九成會主動打人；地面的入口在山壁裡走不進去，要付錢請傳送師送
-	{place: rally, from: 20, to: 27, room: 20, field: place{27, point{32807, 32813}}, least: 4, fare: 793},              // 騎士洞穴三樓：16～30 級
-	{place: rally, from: 24, to: 32, room: 20, field: place{28, point{32799, 32798}}, least: 4, fare: 1200},             // 騎士洞穴四樓：平均 23 級、每隻近六百經驗
+	// 奇岩地監不在裡面：盜賊倒下後會變成 45～52 級的浮士德惡靈，派十幾到三十幾級的去只會一直倒下。
+	{place: rally, from: 11, to: 15, room: 36, field: place{25, point{32809, 32810}}, least: 4},                         // 騎士洞穴一樓：6～13 級，從銀騎士村走一百三十步
+	{place: rally, from: 15, to: 21, room: 30, field: place{26, point{32803, 32815}}, least: 4},                         // 騎士洞穴二樓：6～24 級，九成會主動打人；從一樓的側門出去，沿著山路走到入口
+	{place: rally, from: 20, to: 27, room: 30, field: place{27, point{32807, 32813}}, least: 4},                         // 騎士洞穴三樓：16～30 級；也是從二樓的側門走山路
+	{place: rally, from: 24, to: 32, room: 30, field: place{28, point{32799, 32798}}, least: 4},                         // 騎士洞穴四樓：平均 23 級、每隻近六百經驗
 	{place: rally, from: 15, to: 20, room: 20, field: place{44, point{32798, 32754}}, least: 4},                         // 巨蟻洞穴：12～20 級的螞蟻，全部會主動打人
 	{place: rally, from: 16, to: 21, room: 20, field: place{46, point{32787, 32795}}, least: 4},                         // 巨蟻洞穴
 	{place: rally, from: 17, to: 22, room: 16, field: place{47, point{32796, 32745}}, least: 4},                         // 巨蟻洞穴
@@ -72,10 +72,6 @@ var camps = []camp{
 	{place: place{4, point{32745, 32445}}, from: 13, to: 17, room: 20, field: place{19, point{32805, 32724}}, least: 4}, // 妖精森林地監一樓：12～18 級
 	{place: place{4, point{32745, 32445}}, from: 14, to: 18, room: 20, field: place{20, point{32766, 32796}}, least: 4}, // 妖精森林地監二樓
 	{place: place{4, point{32745, 32445}}, from: 18, to: 23, room: 20, field: place{21, point{32731, 32736}}, least: 4}, // 妖精森林地監三樓：5～24 級
-	{place: place{4, point{33430, 32818}}, from: 15, to: 19, room: 20, field: place{53, point{32810, 32731}}, least: 4}, // 奇岩地監一樓：5～19 級
-	{place: place{4, point{33430, 32818}}, from: 19, to: 24, room: 20, field: place{54, point{32810, 32794}}, least: 4}, // 奇岩地監二樓：15～22 級
-	{place: place{4, point{33430, 32818}}, from: 26, to: 31, room: 20, field: place{55, point{32735, 32728}}, least: 4}, // 奇岩地監三樓：23～31 級
-	{place: place{4, point{33430, 32818}}, from: 29, to: 36, room: 20, field: place{56, point{32769, 32730}}, least: 4}, // 奇岩地監四樓：27～35 級
 	{place: place{4, point{33613, 33249}}, from: 20, to: 25, room: 20, field: place{59, point{32708, 32789}}, least: 4}, // 伊娃王國地監一樓：12～32 級；再往下的伊娃王國在水裡，會一直扣血，不去
 	{place: place{4, point{33613, 33249}}, from: 23, to: 28, room: 25, field: place{60, point{32745, 32858}}, least: 4}, // 伊娃王國地監二樓
 	{place: place{4, point{33613, 33249}}, from: 25, to: 31, room: 20, field: place{61, point{32727, 32807}}, least: 4}, // 伊娃王國地監三樓：16～33 級
@@ -304,9 +300,13 @@ func (c *crew) settle(name string, now time.Time) int {
 	if me.mentor {
 		return c.assign(name, now)
 	}
+	barred := func(i int) bool { return camps[i].penniless(me) || c.graves.shuns(i, now) }    // 去不了，或太危險
+	if home, had := c.lodgings[name]; had && known && me.delving && camps[home.camp].deep() { // 出征到一半不換基地，不然整隊會散在路上或地下；回到村裡再說
+		return home.camp
+	}
 	if here := campNear(me); known && me.broke && !c.mentored(name) && me.at != (point{}) && here >= 0 { // 先在這裡練功存錢，不要勉強跟著隊長搬
 		home, had := c.lodgings[name]
-		if had && camps[home.camp].place == camps[here].place { // 就在這個村莊集合，不用搬
+		if had && camps[home.camp].place == camps[here].place && !barred(home.camp) { // 就在這個村莊集合，不用搬
 			here = home.camp
 		}
 		if had && home.camp != here {
@@ -315,7 +315,7 @@ func (c *crew) settle(name string, now time.Time) int {
 		c.lodge(name, lodging{here, now.Add(-campStay)}) // 走得了的時候馬上重新安排
 		return here
 	}
-	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
+	if home, had := c.lodgings[name]; had && known && (!camps[home.camp].keeps(me.level) || !camps[home.camp].suits(me) || barred(home.camp)) && !c.mentored(name) { // 太強了或不適合，離開原本的隊伍自己走
 		c.moveOut(name)
 		c.part(name)
 		for who := range c.bands[name] {

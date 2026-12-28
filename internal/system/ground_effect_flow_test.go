@@ -121,7 +121,7 @@ func TestGroundEffectsHitOnlyEnemies(t *testing.T) {
 func TestFireWallInSafetyZone(t *testing.T) {
 	w := newFullWorld(t)
 	owner, enemy := w.player(t, 1, "甲"), w.player(t, 2, "乙")
-	const x, y, mapID = 33564, 32749, 4 // 奇岩城範圍內的安全區
+	const x, y, mapID = 33579, 33425, 4 // 海音城範圍內的安全區
 	if !w.deps.MapData.IsSafetyZone(mapID, x, y) || w.deps.Castles.GetCastleIDByArea(x, y, mapID) == 0 {
 		t.Fatal("這裡應該是城堡範圍內的安全區")
 	}

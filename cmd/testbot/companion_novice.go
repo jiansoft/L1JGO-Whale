@@ -448,7 +448,7 @@ func (b *companion) affordsBag(now time.Time) bool {
 func (b *companion) waterWeight() int32 {
 	total := int64(0)
 	for _, it := range b.bag {
-		if it.info != nil && potionPower(it.name) > 0 {
+		if it.info != nil && it.heals > 0 {
 			total += weightOf(it)
 		}
 	}

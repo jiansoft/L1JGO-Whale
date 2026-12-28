@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -132,6 +133,48 @@ func TestBuysPotionsThenGear(t *testing.T) {
 		b.give(t, id, info.ItemID, r.ReadD(), "")
 	}
 	t.Error("一直買補給品，沒有買裝備")
+}
+
+// 錢很多的人也只帶幾瓶加速藥水。以前照金幣算，一百萬就要買四百瓶，背不動，伺服器一直不賣，
+// 排在後面的回家卷軸就永遠輪不到；水喝完了回不了村，血快沒了也走不掉。
+func TestRichStillBuysScrolls(t *testing.T) {
+	b := growingCompanion(t, classWizard, 50)
+	b.mode, b.str, b.con, b.crew.cfg.goal = modeFree, 8, 17, 60
+	b.give(t, 1, adenaID, 1700000, " (1700000)")
+	b.give(t, 2, healPotionID, 60, " (60)")
+	at := point{33455, 32820}
+	b.mapID, b.at = 4, at
+	b.seeMerchant(t, at)
+	i := slices.IndexFunc(b.crew.book.merchants, func(m merchant) bool { return m.mapID == 4 && m.at == at })
+	b.store, b.dealsLeft = b.crew.book.merchants[i], 12
+	if !b.squadding() || !sells(b.store.shop, homeScrollID) {
+		t.Fatal("前提不對：要會編隊，而且這家店有賣卷軸")
+	}
+	bought := map[int32]int32{}
+	for b.dealsLeft > 0 {
+		pkt, _, ok := b.trade()
+		if !ok {
+			break
+		}
+		r := packet.NewReader(pkt.RawBytes())
+		_, _, _ = r.ReadD(), r.ReadC(), r.ReadH()
+		item := b.store.shop.SellingItems[r.ReadD()].ItemID
+		bought[item] += r.ReadD()
+		if item == hastePotionID && bought[item] > bravesMost {
+			t.Fatalf("要買 %d 瓶加速藥水", bought[item])
+		}
+		if item != hastePotionID { // 伺服器不賣加速藥水
+			b.give(t, 100+item, item, bought[item], "")
+		}
+	}
+	if bought[homeScrollID] != 4 {
+		t.Errorf("加速藥水買不成，也要買到 4 張回家的卷軸：%v", bought)
+	}
+	b.lose(100 + homeScrollID)
+	b.give(t, 100+homeScrollID, homeScrollID, 1, "")
+	if n := b.wanted(homeScrollID, b.store.shop); n != 3 {
+		t.Errorf("剩一張就要補滿：還要買 %d 張", n)
+	}
 }
 
 // 鋼爪與雙刀的特殊效果要算進去，黑暗妖精才不會一直拿新手的單手劍。

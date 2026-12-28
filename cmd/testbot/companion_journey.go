@@ -62,6 +62,14 @@ type gate struct {
 
 func (g gate) stepped() bool { return g.action == "" }
 
+// within 是要走到幾格以內才搭得到：格子要踩上去，傳送師走到旁邊就好。
+func (g gate) within() int32 {
+	if g.stepped() {
+		return 0
+	}
+	return dealRange
+}
+
 // place 是某張地圖上的一格。
 type place struct {
 	mapID int16
@@ -74,9 +82,6 @@ var noEntry = []int16{5, 6, 83, 84, 446, 447, 15, 29, 52, 64, 300}
 const firstInnMap = 16384 // 這個編號以上是旅館房間，要有鑰匙
 
 func openMap(mapID int16) bool { return mapID < firstInnMap && !slices.Contains(noEntry, mapID) }
-
-// guided 是要請傳送師送才到得了的地監：騎士洞穴二到四樓。
-var guided = []int16{26, 27, 28}
 
 // sealed 是四周都不能站的門：入口在山壁或城堡裡，外面的人走不進去。
 func (c *crew) sealed(g gate) bool {
@@ -121,37 +126,45 @@ type arrival struct {
 }
 
 // survey 算出從 from 出發、走 limit 格以內能搭哪些門、各會到哪裡，由近到遠排列；第一個是原地。
-func (h *handbook) survey(from place, limit float64, usable func(gate) bool) []arrival {
+func (c *crew) survey(from place, limit float64, usable func(gate) bool) []arrival {
+	return c.surveyAround(from, limit, usable, nil)
+}
+
+// surveyAround 和 survey 相同，但不走 shut 裡的路段。
+// 隔著山壁或海、走不到的門不算：大洞穴的通道分成三塊，直線最近的出口常常在另外一塊。
+func (c *crew) surveyAround(from place, limit float64, usable func(gate) bool, shut map[stretch]bool) []arrival {
 	reached := []arrival{{-1, -1, from, 0}}
-	type offer struct {
-		cost float64
-		prev int
-	}
-	offers, taken := map[int]offer{}, map[int]bool{}
-	for i := 0; ; i++ {
+	least := make([]float64, len(c.book.gates)) // 搭到每一道門最少要走幾格；0 是還沒有走法
+	var offers []arrival                        // 還沒去看過的門
+	for i := 0; i < len(reached); i++ {
 		here := reached[i]
-		for _, g := range h.gatesOn[here.mapID] {
-			way := h.gates[g]
+		ground := c.lands.of(c.maps, here.mapID)
+		shores := ground.shores(here.at)
+		for _, g := range c.book.gatesOn[here.mapID] {
+			way := &c.book.gates[g]
 			cost := here.cost + float64(here.at.distance(way.at))*detourRate + gateSteps + float64(way.price)/goldSteps
-			if old, ok := offers[g]; taken[g] || cost > limit || ok && old.cost <= cost || !usable(way) {
+			if cost > limit || least[g] > 0 && least[g] <= cost || !ground.joins(shores, way.at, way.within()) ||
+				!usable(*way) || shut[stretch{here.place, way.at}] {
 				continue
 			}
-			offers[g] = offer{cost, i}
+			least[g] = cost
+			offers = append(offers, arrival{g, i, place{way.toMap, way.to}, cost})
 		}
-		next := -1
-		for g, o := range offers {
-			if next < 0 || o.cost < offers[next].cost {
-				next = g
+		for len(offers) > 0 && len(reached) == i+1 {
+			next, last := 0, len(offers)-1
+			for k := range offers {
+				if offers[k].cost < offers[next].cost {
+					next = k
+				}
 			}
+			if o := offers[next]; o.cost == least[o.gate] { // 不相等的，是後來找到更近的走法
+				reached = append(reached, o)
+			}
+			offers[next] = offers[last]
+			offers = offers[:last]
 		}
-		if next < 0 {
-			return reached
-		}
-		way := h.gates[next]
-		reached = append(reached, arrival{next, offers[next].prev, place{way.toMap, way.to}, offers[next].cost})
-		taken[next] = true
-		delete(offers, next)
 	}
+	return reached
 }
 
 // ---------- 路上的危險 ----------
@@ -288,15 +301,28 @@ func (b *companion) survey(limit float64, now time.Time) []arrival {
 
 // explore 看看每次最多花 purse 元能去哪些地方。
 func (b *companion) explore(limit float64, purse int64, now time.Time) []arrival {
-	return b.crew.book.survey(place{b.mapID, b.at}, limit, func(g gate) bool {
+	return b.exploreAround(limit, purse, now, nil)
+}
+
+// exploreAround 和 explore 相同，但不走 shut 裡的路段。
+func (b *companion) exploreAround(limit float64, purse int64, now time.Time, shut map[stretch]bool) []arrival {
+	return b.crew.surveyAround(place{b.mapID, b.at}, limit, func(g gate) bool {
 		return int64(g.price) <= purse && now.After(b.noWay[place{g.mapID, g.at}]) && b.suitable(g)
-	})
+	}, shut)
 }
 
 // nearest 找出去 to 最快的走法，回傳要從 reached 的第幾個過去、總共約幾格；去不了時是 -1。
 func nearest(reached []arrival, to place) (index int, cost float64) {
+	return nearestAround(reached, to, nil)
+}
+
+// nearestAround 和 nearest 相同，但不走 shut 裡的路段。
+func nearestAround(reached []arrival, to place, shut map[stretch]bool) (index int, cost float64) {
 	index, cost = -1, math.Inf(1)
 	for i, r := range reached {
+		if shut[stretch{r.place, to.at}] {
+			continue
+		}
 		if c := r.cost + float64(r.at.distance(to.at))*detourRate; r.mapID == to.mapID && c < cost {
 			index, cost = i, c
 		}
@@ -307,19 +333,35 @@ func nearest(reached []arrival, to place) (index int, cost float64) {
 // tripTo 安排從現在的位置去 to 的走法。
 func (b *companion) tripTo(to place, reach int32, why string, now time.Time) (journey, bool) {
 	purse := int64(b.count(adenaID))
-	sails := why == whyClan && to.mapID != b.mapID                    // 出發前已經看過錢夠不夠
+	sails := why == whyLeave || why == whyClan && to.mapID != b.mapID // 出發前已經看過錢夠不夠；困在大洞穴的，花光也要出來
 	if !sails && (!b.astray() || why != whyHunt && why != whySquad) { // 搬去基地或找隊長時，錢全部拿去付傳送費也划算
 		purse /= fareShare
 	}
 	if b.delving && b.captain == "" { // 帶隊去地下時走大家都付得起的路
-		purse = min(purse, int64(camps[b.camp].toll()))
+		purse = min(purse, delveFare)
 	}
-	reached := b.explore(farthest, purse, now)
-	i, cost := nearest(reached, to)
-	if i < 0 || now.Before(b.noWay[to]) {
+	if now.Before(b.noWay[to]) {
 		return journey{}, false
 	}
-	return b.tripFrom(reached, i, cost, to, reach, why, now), true
+	var first journey
+	shut := map[stretch]bool{}
+	for range trailChoice {
+		reached := b.exploreAround(farthest, purse, now, shut)
+		i, cost := nearestAround(reached, to, shut)
+		if i < 0 {
+			break
+		}
+		trip := b.tripFrom(reached, i, cost, to, reach, why, now)
+		s, bad := b.broken(reached, i, to.at, now)
+		if !bad {
+			return trip, true
+		}
+		if len(shut) == 0 {
+			first = trip
+		}
+		shut[s] = true
+	}
+	return first, len(shut) > 0 // 每條路都有走不到的地方：照最近的走，走近一點也許就找得到路
 }
 
 func (b *companion) tripFrom(reached []arrival, i int, cost float64, to place, reach int32, why string, now time.Time) journey {
@@ -344,7 +386,7 @@ type exit struct {
 // tripHome 安排去基地或隊長那裡的路。要換地圖時，路上打完怪重新出發也走原本選的出口：路程是照直線估的，
 // 繞著牆走到一半，另一個出口看起來會比較近，每次都重選就一直在兩個出口中間來回。
 func (b *companion) tripHome(to place, reach int32, why string, now time.Time) (journey, bool) {
-	if e := b.exit; e.from == b.mapID && e.to.within(to.mapID, to.at, squadReach) && now.Before(e.until) && now.After(b.noWay[place{e.from, e.legs[0].at}]) {
+	if e := b.exit; e.from == b.mapID && e.to.within(to.mapID, to.at, squadReach) && now.Before(e.until) && now.After(b.noWay[place{e.from, e.legs[0].at}]) && b.walkable(stretch{place{b.mapID, b.at}, e.legs[0].at}, e.legs[0].within(), now) {
 		steps := b.at.distance(e.legs[0].at) * 4 // 會繞路
 		b.jumped, b.marked = false, time.Time{}
 		return journey{place: to, reach: reach, why: why, spot: -1, far: true, legs: e.legs, by: now.Add(time.Duration(steps)*b.stepEvery() + time.Minute)}, true
@@ -365,6 +407,9 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		return nil, thinkEvery, true
 	}
 	if len(b.trip.legs) > 0 && b.jumped && b.mapID == b.trip.legs[0].toMap && b.at.distance(b.trip.legs[0].to) <= 5 {
+		if e := &b.exit; len(e.legs) > 1 && e.legs[0] == b.trip.legs[0] { // 傳送過去以後從這裡接著走，不要又回去找傳送師
+			e.from, e.legs = b.mapID, e.legs[1:]
+		}
 		b.trip.legs, b.jumped = b.trip.legs[1:], false
 		b.trip.left, b.trip.wasted = 0, 0
 	}

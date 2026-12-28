@@ -225,9 +225,8 @@ func (b *companion) doorman(gate *bulwark) (s stand, ok bool) {
 // latched 是往 goal 的路上，第一道請守門人就會開的城門；ok 是 false 代表不是被城門擋住，或沒有人可以開。
 func (b *companion) latched(goal point) (gate *bulwark, ok bool) {
 	seams, portals := b.crew.book.seams[b.mapID], b.crew.book.portals[b.mapID]
-	way := findPath(b.at, goal, 1, func(at point, heading byte) bool {
-		return !portals[at.step(heading)] && b.crew.maps.IsPassableIgnoreOccupant(b.mapID, at.x, at.y, int(heading))
-	}, noToll)
+	terrain := b.crew.lands.of(b.crew.maps, b.mapID)
+	way := findPath(b.at, goal, 1, func(at point, heading byte) bool { return terrain.open(at, heading) && !portals[at.step(heading)] }, noToll)
 	if walked(b.at, way).distance(goal) > 1 {
 		return nil, false
 	}

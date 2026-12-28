@@ -13,8 +13,8 @@ func hut(t *testing.T) (captain, archer *companion, plug []point) {
 	for _, b := range []*companion{captain, archer} {
 		b.mapID, b.camp = 4, 0
 	}
-	captain.at, archer.at = point{33098, 33395}, point{33096, 33395}
-	return captain, archer, []point{{33096, 33394}, {33096, 33396}}
+	captain.at, archer.at = point{33104, 33395}, point{33104, 33397}
+	return captain, archer, []point{{33103, 33397}, {33105, 33397}}
 }
 
 // stand 讓 at 站著一個別的玩家。

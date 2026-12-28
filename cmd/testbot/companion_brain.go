@@ -99,6 +99,8 @@ type post struct {
 	mr       int       // 魔防
 	hemmed   bool      // 被旁邊的人圍住，走不出去
 	founding bool      // 王族：要在村裡等大家拿錢來創立血盟
+	leaving  bool      // 正要離開大洞穴
+	trapped  bool      // 在走不出去的地方
 	desk     int       // 盟主：在第幾個基地等人加入，從 1 算起；0 代表沒有在等
 }
 
@@ -117,10 +119,11 @@ func (b *companion) report(now time.Time) {
 	if b.trip.why == whyHunt {
 		p.hunting = b.trip.spot
 	}
-	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.walled && !b.auditing()
+	p.squad = b.squadding() && !b.trip.apart && !b.hosting && !b.sieging && !b.walled && !b.trapped && !b.auditing()
 	p.mentor, p.stuck = b.warden || b.mentor && b.maxHP >= eliteLife, now.Before(b.grounded)
 	p.elite, p.weak, p.spent = b.elite(), b.weakCamps(now), b.spent(now)
 	p.grown, p.founding = b.squadding(), b.founding() && now.After(b.nextHost)
+	p.leaving, p.trapped = b.trip.why == whyLeave, b.trapped
 	if b.hosting && b.clan != "" {
 		p.desk = cmp.Or(b.desk, b.camp+1)
 	}
@@ -514,10 +517,13 @@ func (b *companion) softened(a actor) int32 {
 
 // caution 是估算受的傷時要多算幾倍：倒下會扣經驗的等級，自己練功時寧可少打一點。
 func (b *companion) caution() float64 {
-	if b.growing() && expcalc.DeathPenalty(int(b.level), int(b.exp)) > 0 {
-		return 1.5
+	switch {
+	case !b.growing() || expcalc.DeathPenalty(int(b.level), int(b.exp)) == 0:
+		return 1
+	case b.level >= strongFrom: // 倒下一次要練兩天才補得回來
+		return 2
 	}
-	return 1
+	return 1.5
 }
 
 // survives 判斷剩 hp 點血時和這些怪物打，打完還站著。help 是幫手的戰力，以自己為 1；
@@ -721,9 +727,12 @@ func (b *companion) losing(now time.Time) bool {
 		return false
 	}
 	seconds, damage, _ := b.brawl(group)
+	if b.doomed(now) && seconds > nearlyDone {
+		return true
+	}
 	healing := 0.0
 	for _, it := range b.bag {
-		healing = max(healing, float64(potionPower(it.name)))
+		healing = max(healing, float64(it.heals))
 	}
 	help := 1 + b.backup(group[0].foe)
 	seconds, damage = seconds/help, damage/help
@@ -742,7 +751,7 @@ func (b *companion) flee(now time.Time) (pkt *packet.Writer, wait time.Duration,
 	}
 	chasers := len(b.attackers(now))
 	if now.After(b.fleeUntil) {
-		if !b.losing(now) || now.Before(b.nextFlee) && b.hp*2 >= b.maxHP { // 剛逃過先不要又逃，血快沒了就不管
+		if !b.losing(now) || now.Before(b.nextFlee) && b.hp*2 >= b.maxHP && !b.doomed(now) { // 剛逃過先不要又逃，血快沒了就不管
 			return nil, 0, false
 		}
 		b.fleeUntil, b.nextFlee = now.Add(fleeFor), now.Add(2*fleeFor)
@@ -763,7 +772,7 @@ func (b *companion) flee(now time.Time) (pkt *packet.Writer, wait time.Duration,
 		b.fleeUntil = now.Add(fleeFor / 2) // 還被追著打，繼續跑
 	}
 	b.target = 0
-	if (b.mode == modeFree || b.offDuty) && (b.hp*2 < b.maxHP || chasers > 3 || b.deserted(now)) && now.After(b.nextVanish) {
+	if (b.mode == modeFree || b.offDuty) && (b.hp*2 < b.maxHP || chasers > 3 || b.doomed(now) || b.deserted(now)) && now.After(b.nextVanish) {
 		if pkt := b.vanish(); pkt != nil {
 			b.fleeUntil, b.nextVanish = time.Time{}, now.Add(10*time.Second)
 			return pkt, 2 * time.Second, true
@@ -880,7 +889,7 @@ func potionPower(name string) int32 {
 func (b *companion) potions() int32 {
 	total := int32(0)
 	for _, it := range b.bag {
-		if potionPower(it.name) > 0 {
+		if it.heals > 0 {
 			total += max(it.count, 1)
 		}
 	}
@@ -905,7 +914,7 @@ func (b *companion) drink(now time.Time) *packet.Writer {
 	missing := b.maxHP - b.hp
 	best, bestPower := -1, int32(0)
 	for i, it := range b.bag {
-		power := potionPower(it.name)
+		power := it.heals
 		if power == 0 {
 			continue
 		}

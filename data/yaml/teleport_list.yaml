@@ -276,8 +276,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50020
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -346,8 +346,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50020
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -1025,8 +1025,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50024
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -1095,8 +1095,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50024
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -1662,8 +1662,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50036
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -1732,8 +1732,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50036
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -2180,8 +2180,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50039
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -2250,8 +2250,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50039
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -2901,8 +2901,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50044
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -2971,8 +2971,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50044
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -3132,8 +3132,8 @@ teleports:
       price: 936
     - action: teleport phantasm-island
       npc_id: 50045
-      x: 32634
-      "y": 32843
+      x: 32635
+      "y": 32817
       map_id: 303
       heading: 5
       price: 1000
@@ -3433,8 +3433,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50046
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -3503,8 +3503,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50046
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -3839,8 +3839,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50051
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -3909,8 +3909,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50051
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -4399,8 +4399,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50054
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -4469,8 +4469,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50054
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -4924,8 +4924,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50056
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -4994,8 +4994,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50056
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -5533,8 +5533,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50066
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -5603,8 +5603,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50066
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -6072,8 +6072,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50068
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -6142,8 +6142,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50068
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -6471,8 +6471,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50072
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -6541,8 +6541,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50072
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -6947,8 +6947,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50073
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -7017,8 +7017,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50073
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780
@@ -7451,8 +7451,8 @@ teleports:
       price: 1080
     - action: teleport guide1_3_7
       npc_id: 50079
-      x: 32806
-      "y": 32814
+      x: 32804
+      "y": 32811
       map_id: 25
       heading: 5
       price: 630
@@ -7521,8 +7521,8 @@ teleports:
       price: 630
     - action: teleport guide2_3_2
       npc_id: 50079
-      x: 34223
-      "y": 32462
+      x: 34214
+      "y": 32453
       map_id: 4
       heading: 5
       price: 780

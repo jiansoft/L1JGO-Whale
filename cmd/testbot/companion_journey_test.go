@@ -291,3 +291,24 @@ func TestGivesUpWalkingInCircles(t *testing.T) {
 		t.Error("短時間內不要再去同一個地方")
 	}
 }
+
+// 選路時由近到遠看，每一道門只留最近的走法；隔著櫃台的傳送師也算走得到。
+func TestSurveysNearestFirst(t *testing.T) {
+	b, _ := squadOf(t)
+	b.give(t, 910, adenaID, 100_000, "")
+	b.mapID, b.at = 4, rally.at
+	reached := b.survey(farthest, time.Now())
+	if len(reached) < 100 {
+		t.Fatalf("只看得到 %d 個地方", len(reached))
+	}
+	seen := map[int]bool{}
+	for i, r := range reached[1:] {
+		if r.cost < reached[i].cost {
+			t.Fatalf("第 %d 個比前一個近", i+1)
+		}
+		if seen[r.gate] {
+			t.Fatalf("第 %d 道門出現兩次", r.gate)
+		}
+		seen[r.gate] = true
+	}
+}

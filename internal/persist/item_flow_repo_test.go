@@ -22,7 +22,10 @@ func TestItemFlowRepo(t *testing.T) {
 	db := testDB(t)
 	ctx := t.Context()
 	repo := NewItemFlowRepo(db)
-	now := time.Now()
+	var now time.Time // 資料庫的今天：程式這邊可能剛好跨過午夜
+	if err := db.Pool.QueryRow(ctx, `SELECT to_date(right(inhrelid::regclass::text, 8), 'YYYYMMDD') FROM pg_inherits WHERE inhparent = 'item_flow'::regclass`).Scan(&now); err != nil {
+		t.Fatal(err)
+	}
 	ok(t, repo.Insert(ctx, nil), repo.Insert(ctx, []ItemFlowRow{
 		{At: now.AddDate(0, 0, -10), CharID: 1, CharName: "甲", ObjID: 5, ItemID: 40308, ItemName: "金幣", Delta: -2_000_000_000, Reason: "丟棄"},
 		{At: now, CharID: 1, CharName: "甲", ObjID: 6, ItemID: 35, ItemName: "劍", CountAfter: 1, EnchantFrom: 6, Enchant: 7, Reason: "使用道具", Other: "x", MapID: 4, X: 1, Y: 2},

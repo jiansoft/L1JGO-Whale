@@ -143,7 +143,7 @@ func (h *handbook) addFoe(npc *data.NpcTemplate, mapID int16) {
 	}
 }
 
-// addPack 登記一隻怪物和牠帶的隨從。
+// addPack 登記一隻怪物和牠帶的隨從，以及倒下後會變成的怪物。
 func (h *handbook) addPack(npcs *data.NpcTable, gangs *data.MobGroupTable, npcID, groupID int32, mapID int16) {
 	ids := []int32{npcID}
 	if gang := gangs.Get(groupID); gang != nil {
@@ -152,7 +152,7 @@ func (h *handbook) addPack(npcs *data.NpcTable, gangs *data.MobGroupTable, npcID
 		}
 	}
 	for _, id := range ids {
-		if npc := npcs.Get(id); npc != nil && npc.Impl == "L1Monster" && npc.Level > 0 {
+		for npc := npcs.Get(id); npc != nil && npc.Impl == "L1Monster" && npc.Level > 0; npc = npcs.Get(npc.TransformID) {
 			h.addFoe(npc, mapID)
 		}
 	}
@@ -192,24 +192,13 @@ func loadHandbook() (*handbook, error) {
 	if err != nil {
 		return nil, fmt.Errorf("載入 NPC: %w", err)
 	}
-	var spawns struct {
-		Spawns []struct {
-			NpcID      int32 `yaml:"npc_id"`
-			MapID      int16 `yaml:"map_id"`
-			X          int32 `yaml:"x"`
-			Y          int32 `yaml:"y"`
-			Count      int32 `yaml:"count"`
-			X1         int32 `yaml:"locx1"`
-			Y1         int32 `yaml:"locy1"`
-			X2         int32 `yaml:"locx2"`
-			Y2         int32 `yaml:"locy2"`
-			RandomX    int32 `yaml:"randomx"`
-			RandomY    int32 `yaml:"randomy"`
-			MobGroupID int32 `yaml:"mob_group_id"`
-		} `yaml:"spawns"`
-	}
-	if err := loadYAML("data/yaml/spawn_list.yaml", &spawns); err != nil {
-		return nil, err
+	var spawns []data.SpawnEntry
+	for _, path := range []string{"data/yaml/spawn_list.yaml", "data/yaml/spawn_supplement.yaml"} { // 伺服器也是兩份都讀；少讀一份，裡面的怪物就估不出危險
+		more, err := data.LoadSpawnList(path)
+		if err != nil {
+			return nil, err
+		}
+		spawns = append(spawns, more...)
 	}
 	var travel struct {
 		Teleports []data.TeleportDest `yaml:"teleports"`
@@ -245,6 +234,10 @@ func loadHandbook() (*handbook, error) {
 	if err != nil {
 		return nil, fmt.Errorf("載入頭目: %w", err)
 	}
+	nightly, err := data.LoadTimeSpawns("data/yaml/time_spawn.yaml")
+	if err != nil {
+		return nil, fmt.Errorf("載入夜晚的怪物: %w", err)
+	}
 	gangs, err := data.LoadMobGroupTable("data/yaml/mobgroup_list.yaml")
 	if err != nil {
 		return nil, fmt.Errorf("載入怪物群體: %w", err)
@@ -279,7 +272,7 @@ func loadHandbook() (*handbook, error) {
 		}
 	}
 	stands := map[int32][]gate{} // 傳送師站的地方
-	for _, s := range spawns.Spawns {
+	for _, s := range spawns {
 		shop, npc := shops.Get(s.NpcID), npcs.Get(s.NpcID)
 		if npc == nil {
 			continue
@@ -299,17 +292,17 @@ func loadHandbook() (*handbook, error) {
 		}
 		if npc.Impl == "L1Monster" && npc.Level > 0 {
 			book.addFoe(npc, s.MapID)
-			at, span := point{s.X, s.Y}, point{}
-			if s.X1 > 0 && s.X2 > 0 { // 在一塊範圍內出現
-				at = point{(s.X1 + s.X2) / 2, (s.Y1 + s.Y2) / 2}
-				span = point{max(s.X2-s.X1, 0) / 2, max(s.Y2-s.Y1, 0) / 2}
+			at, span, count := point{s.X, s.Y}, point{}, int32(s.Count)
+			if s.LocX1 > 0 && s.LocX2 > 0 { // 在一塊範圍內出現
+				at = point{(s.LocX1 + s.LocX2) / 2, (s.LocY1 + s.LocY2) / 2}
+				span = point{max(s.LocX2-s.LocX1, 0) / 2, max(s.LocY2-s.LocY1, 0) / 2}
 			} else if s.RandomX > 0 || s.RandomY > 0 {
 				span = point{s.RandomX, s.RandomY}
-			} else if s.Count > 1 { // 沒寫範圍的散在附近，和伺服器的規則一樣
-				radius := min(s.Count*6, 30)
+			} else if count > 1 { // 沒寫範圍的散在附近，和伺服器的規則一樣
+				radius := min(count*6, 30)
 				span = point{radius, radius}
 			}
-			book.grounds = append(book.grounds, ground{at, span, s.MapID, max(s.Count, 1), npc})
+			book.grounds = append(book.grounds, ground{at, span, s.MapID, max(count, 1), npc})
 		}
 		// 「古代」商人是測試用的 1 金幣商店，機器人不去那裡買
 		if strings.HasPrefix(npc.Name, "古代") {
@@ -326,13 +319,16 @@ func loadHandbook() (*handbook, error) {
 			book.addPack(npcs, gangs, s.NpcID, s.GroupID, s.MapID+int16(i))
 		}
 	}
-	for _, s := range spawns.Spawns {
-		book.addPack(npcs, gangs, 0, s.MobGroupID, s.MapID)
+	for _, s := range spawns {
+		book.addPack(npcs, gangs, s.NpcID, s.MobGroupID, s.MapID)
+	}
+	for _, s := range nightly { // 晚上才出現，也只要認得
+		book.addPack(npcs, gangs, s.NpcID, 0, s.MapID)
 	}
 	for _, d := range travel.Teleports {
 		town := (d.MapID == 0 || d.MapID == 4) && !strings.Contains(d.Action, "elvenforest") && book.village(d.MapID, point{d.X, d.Y}, villageRange)
 		town = town || camps[islandCamp].within(d.MapID, point{d.X, d.Y}, villageRange) // 藥水商人在村外
-		if !town && d.MapID != valleyCave && d.MapID != silveriaMap && d.MapID != silentMap && d.MapID != cavernMap && !slices.Contains(guided, d.MapID) {
+		if !town && d.MapID != valleyCave && d.MapID != silveriaMap && d.MapID != silentMap && d.MapID != cavernMap {
 			continue // 只去說話之島與大陸上有補給的村莊、新手村的地監、幻術師與黑暗妖精的村莊、大洞穴；妖精森林只讓妖精住
 		}
 		for _, g := range stands[d.NpcID] {
@@ -670,30 +666,45 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 	if w := b.sellSpare(shop, npc); w != nil {
 		return w
 	}
+	refused := func(itemID int32) bool { return npc != 0 && slices.Contains(b.bids, b.bidOn(itemID)) }
+	order := func(i int, n int32) *packet.Writer {
+		if npc != 0 {
+			b.bids = append(b.bids, b.bidOn(shop.SellingItems[i].ItemID))
+		}
+		return buy(npc, i, n)
+	}
 	best, bestGain := -1, 0
 	for i, item := range shop.SellingItems {
 		info := b.crew.book.items.Get(item.ItemID)
-		if g := b.merit(info); g > bestGain && b.sensible(info, item.SellingPrice) {
+		if g := b.merit(info); g > bestGain && b.sensible(info, item.SellingPrice) && !refused(item.ItemID) {
 			best, bestGain = i, g
 		}
 	}
 	if bestGain >= worthAll {
-		return buy(npc, best, 1)
+		return order(best, 1)
 	}
 	for i, item := range shop.SellingItems {
+		if refused(item.ItemID) {
+			continue // 一直重試會用完這一趟的次數，輪不到後面的東西
+		}
 		pack := max(item.PackCount, 1) // 箭是一次賣好幾支
 		for n := (b.wanted(item.ItemID, shop) + pack - 1) / pack; n > 0; n /= 2 {
 			cost := int64(item.SellingPrice) * int64(n)
 			if b.afford(cost, 3) || (vital(item.ItemID) && (b.saving() || b.founding())) && cost*13/10 <= int64(b.count(adenaID)) {
-				return buy(npc, i, n)
+				return order(i, n)
 			}
 		}
 	}
 	if best >= 0 {
-		return buy(npc, best, 1)
+		return order(best, 1)
 	}
 	return nil
 }
+
+// bid 是向商人買的東西，和開口時身上有幾個。同一趟再想買時數量還是一樣，就是伺服器不賣：背不動、背包滿了或錢不夠付稅。
+type bid struct{ itemID, had int32 }
+
+func (b *companion) bidOn(itemID int32) bid { return bid{itemID, b.count(itemID)} }
 
 // wanted 是還缺幾個補給品。
 func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
@@ -725,14 +736,14 @@ func (b *companion) wanted(itemID int32, shop *data.Shop) int32 {
 		return missing(1, 1)
 	case itemID == clanScrollID && b.level >= siegeLevel && b.bracing(time.Now()): // 趕回去守城
 		return missing(1, 2)
+	case itemID == homeScrollID && gold >= 3000: // 血快沒了、水喝完了都靠它回村；一張一百多元，比倒下一次便宜得多
+		return missing(2, 4)
 	case itemID == homeScrollID && b.squadding() && gold >= 300 && b.count(ivoryHomeID) == 0:
 		return missing(1, 2) // 走散了要靠它回村，而且只要一個人沒有，整隊就得用走的
-	case itemID == homeScrollID && gold >= 3000:
-		return missing(1, 2)
 	case itemID == teleportScrollID && gold >= 3000 && b.level >= leaveLevel && !b.squadding():
 		return missing(2, 5)
 	case itemID == hastePotionID && b.squadding() && b.potions() >= potionsLow && gold >= 1200:
-		return missing(1, 2+gold/2500) // 走路和攻擊都快三成，換到的比花掉的多
+		return missing(1, min(2+gold/2500, bravesMost)) // 走路和攻擊都快三成，換到的比花掉的多；一瓶和一瓶水一樣重，有錢也不要多帶
 	case itemID == hastePotionID && gold >= 12000:
 		return missing(1, 3)
 	case (itemID == bravePotionID || itemID == lifeFruitID) && b.desire.item != 0 && sells(shop, b.desire.item): // 先買存了很久的錢要買的東西
@@ -866,7 +877,7 @@ func (b *companion) shopping(now time.Time, reach int32) (pkt *packet.Writer, wa
 		if !found {
 			return nil, 0, false
 		}
-		b.store, b.trip, b.dealsLeft = m, trip, 12
+		b.store, b.trip, b.dealsLeft, b.bids = m, trip, 12, nil
 	}
 	arrived := b.mapID == b.store.mapID && b.at.distance(b.whereis(b.store.nameID, b.store.at)) <= dealRange
 	switch {

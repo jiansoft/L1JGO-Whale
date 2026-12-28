@@ -102,22 +102,6 @@
   dst_map_id: 1
   dst_heading: 2
   note: 'TIC2F->TIC1F'
-- src_x: 32659
-  src_y: 32873
-  src_map_id: 2
-  dst_x: 32665
-  dst_y: 32876
-  dst_map_id: 2
-  dst_heading: 2
-  note: 'TIC2F->TIC2F'
-- src_x: 32664
-  src_y: 32876
-  src_map_id: 2
-  dst_x: 32659
-  dst_y: 32872
-  dst_map_id: 2
-  dst_heading: 0
-  note: 'TIC2F->TIC2F'
 - src_x: 32668
   src_y: 32865
   src_map_id: 2
@@ -577,7 +561,7 @@
 - src_x: 33426
   src_y: 33502
   src_map_id: 4
-  dst_x: 33735
+  dst_x: 32735
   dst_y: 32795
   dst_map_id: 83
   dst_heading: 4
@@ -4518,7 +4502,7 @@
   dst_map_id: 154
   dst_heading: 2
   note: 'TOI53F->TOI54F(B)'
-- src_x: 32645
+- src_x: 32845
   src_y: 32747
   src_map_id: 154
   dst_x: 32722
@@ -11783,7 +11767,7 @@
   dst_heading: 6
   note: 新水龍直接挑戰入口傳點1 → 棲息地商人區樓梯口到達點1
 - src_x: 33051
-  src_y: 33532
+  src_y: 32532
   src_map_id: 1011
   dst_x: 32762
   dst_y: 32852
@@ -11935,7 +11919,7 @@
   dst_heading: 6
   note: 法利昂洞穴D 洞口傳出點2 → 法利昂洞穴C 終點到達點2
 - src_x: 33051
-  src_y: 33532
+  src_y: 32532
   src_map_id: 1012
   dst_x: 32762
   dst_y: 32852
@@ -12079,7 +12063,7 @@
   dst_heading: 6
   note: 新水龍直接挑戰入口傳點2 → 棲息地商人區樓梯口到達點1
 - src_x: 33051
-  src_y: 33532
+  src_y: 32532
   src_map_id: 1013
   dst_x: 32762
   dst_y: 32852
@@ -12223,7 +12207,7 @@
   dst_heading: 6
   note: 新水龍直接挑戰入口傳點2 → 棲息地商人區樓梯口到達點1
 - src_x: 33051
-  src_y: 33532
+  src_y: 32532
   src_map_id: 1014
   dst_x: 32762
   dst_y: 32852
@@ -12375,7 +12359,7 @@
   dst_heading: 6
   note: 新水龍階段挑戰入口傳點1 → 法利昂洞穴A 洞口到達點1
 - src_x: 33051
-  src_y: 33532
+  src_y: 32532
   src_map_id: 1015
   dst_x: 32762
   dst_y: 32852
@@ -12511,7 +12495,7 @@
   dst_heading: 6
   note: 新水龍直接挑戰入口傳點2 → 棲息地商人區樓梯口到達點1
 - src_x: 33051
-  src_y: 33532
+  src_y: 32532
   src_map_id: 1016
   dst_x: 32762
   dst_y: 32852

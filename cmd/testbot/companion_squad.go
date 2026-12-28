@@ -143,7 +143,7 @@ func (c *crew) enlist(name string, now time.Time) (captain string, changed bool)
 		return "", true
 	}
 	old, had := c.squads[name]
-	if had && c.missed(name, old.captain, now) {
+	if had && (c.missed(name, old.captain, now) || c.surplus(name, old.captain)) {
 		c.part(name)
 		old, had = member{}, false
 	}
@@ -784,7 +784,10 @@ func (b *companion) regroup(now time.Time) (pkt *packet.Writer, wait time.Durati
 
 	if b.rallyBy.IsZero() && (!gathered || restock || pooling || muster) && (thin || now.After(b.nextRally)) {
 		b.rallyBy, b.nextRally, b.ralliedAt = now.Add(rallyFor), now.Add(rallyEvery), time.Time{}
-		if restock {
+		switch {
+		case muster && b.stocked(band): // 隨時可以出發，不要集合到一半又散去打怪
+			b.rallyBy, b.nextRally = now.Add(delveCall), now.Add(delveCall+delveAgain)
+		case restock:
 			b.nextRally = now.Add(2 * rallyEvery)
 		}
 		if b.delving {

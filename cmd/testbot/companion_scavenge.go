@@ -39,7 +39,7 @@ type leftover struct {
 
 // carried 把它當成已經在背包裡，才能用同樣的規則估價。
 func (l leftover) carried() bagItem {
-	return bagItem{info: l.info, name: l.name, count: max(l.count, 1), enchant: enchantOf(l.name, l.info)}
+	return bagItem{info: l.info, name: l.name, count: max(l.count, 1), enchant: enchantOf(l.name, l.info), heals: potionPower(l.name)}
 }
 
 // labelled 由地上的名稱找出是哪一種道具，找不到時是 nil；地上的東西沒有背包圖示可以比對。
