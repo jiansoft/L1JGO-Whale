@@ -537,10 +537,8 @@ func (s *EquipSystem) updateArmorSetOnEquip(player *world.PlayerInfo, itemID int
 			}
 		}
 		if count >= len(set.Items) && player.ActiveSetID != set.ID {
-			if player.ActiveSetID != 0 {
-				if old := armorSets.GetByID(player.ActiveSetID); old != nil {
-					oldPolyID = old.PolyID
-				}
+			if old := armorSets.GetByID(player.ActiveSetID); old != nil {
+				oldPolyID = old.PolyID
 			}
 			player.ActiveSetID = set.ID
 			return set.PolyID, oldPolyID

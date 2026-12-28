@@ -175,7 +175,7 @@ func (s *SkillSystem) callOfNatureResurrectNpc(npc *world.NpcInfo) bool {
 }
 
 func (s *SkillSystem) resurrectNpcWithHP(npc *world.NpcInfo, hp int32) bool {
-	if npc == nil || !npc.Dead || npc.Impl == "L1Tower" || s.isNpcCantResurrect(npc) {
+	if npc == nil || !npc.Dead || npc.Impl == "L1Tower" || npc.CantResurrect {
 		return false
 	}
 	if hp <= 0 {
@@ -196,18 +196,6 @@ func (s *SkillSystem) resurrectNpcWithHP(npc *world.NpcInfo, hp int32) bool {
 	return true
 }
 
-func (s *SkillSystem) isNpcCantResurrect(npc *world.NpcInfo) bool {
-	if npc.CantResurrect {
-		return true
-	}
-	if s.deps != nil && s.deps.Npcs != nil {
-		if tmpl := s.deps.Npcs.Get(npc.NpcID); tmpl != nil && tmpl.CantResurrect {
-			return true
-		}
-	}
-	return false
-}
-
 func (s *SkillSystem) callOfNatureResurrectPet(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, pet *world.PetInfo) bool {
 	return s.resurrectPetWithHP(sess, player, skill, pet, pet.MaxHP)
 }
@@ -223,11 +211,8 @@ func (s *SkillSystem) resurrectPetWithHP(sess *net.Session, player *world.Player
 		handler.SendServerMessage(sess, 592)
 		return true
 	}
-	if hp <= 0 {
-		hp = 1
-	}
 	pet.Dead = false
-	pet.HP = hp
+	pet.HP = max(hp, 1)
 	pet.Status = world.PetStatusRest
 	pet.AggroTarget = 0
 	pet.AggroPetID = 0

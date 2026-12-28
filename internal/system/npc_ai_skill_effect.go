@@ -81,11 +81,7 @@ func calcNpcHealingLikeJava(npc *world.NpcInfo, skill *data.SkillInfo, leverage 
 	if leverage <= 0 {
 		leverage = 10
 	}
-	heal = int32(float64(heal) * (float64(leverage) / 10.0))
-	if heal < 0 {
-		return 0
-	}
-	return heal
+	return int32(float64(heal) * (float64(leverage) / 10.0))
 }
 
 func applyNpcMagicHealingModifiersLikeJava(target *world.NpcInfo, heal int32) int32 {

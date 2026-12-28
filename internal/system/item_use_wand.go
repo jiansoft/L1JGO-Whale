@@ -205,9 +205,7 @@ func (s *ItemUseSystem) useLightningWand(sess *net.Session, player *world.Player
 				return
 			}
 			// 安全區檢查
-			if eitherInSafetyZone(s.deps, targetPlayer.MapID, player.X, player.Y, targetPlayer.X, targetPlayer.Y) {
-				// 安全區內不可攻擊
-			} else {
+			if !eitherInSafetyZone(s.deps, targetPlayer.MapID, player.X, player.Y, targetPlayer.X, targetPlayer.Y) {
 				sendWandAction()
 				// 閃電效果
 				effectData := handler.BuildSkillEffect(targetPlayer.CharID, lightningGfx)

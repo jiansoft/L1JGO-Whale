@@ -25,12 +25,9 @@ func (s *SkillSystem) applyThunderGrabBind(caster, target *world.PlayerInfo) {
 	bindSeconds := world.RandInt(4) + 1
 	if old := target.GetBuff(skillThunderGrab); old != nil {
 		// `cha.getSkillEffectTimeSec(192)` 殘餘秒數（Go buff.TicksLeft 為 0.2 秒精度，÷5 換算秒）
-		remainingSec := int(old.TicksLeft / 5)
-		bindSeconds += remainingSec
+		bindSeconds += old.TicksLeft / 5
 	}
-	if bindSeconds > 4 {
-		bindSeconds = 4
-	}
+	bindSeconds = min(bindSeconds, 4)
 	buff := &world.ActiveBuff{
 		SkillID:      skillThunderGrab,
 		TicksLeft:    bindSeconds * 5,

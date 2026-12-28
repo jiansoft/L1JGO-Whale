@@ -118,10 +118,8 @@ func (s *CompanionAISystem) hierarchAutoBuff(h *world.HierarchInfo, master *worl
 		}
 
 		// 檢查主人是否已有此 buff
-		if master.ActiveBuffs != nil {
-			if _, hasBuff := master.ActiveBuffs[skillID]; hasBuff {
-				continue // 已有，跳過
-			}
+		if master.HasBuff(skillID) {
+			continue // 已有，跳過
 		}
 
 		// 施放 buff（使用 GM buff 繞過消耗驗證）
@@ -143,10 +141,7 @@ func (s *CompanionAISystem) hierarchAutoBuff(h *world.HierarchInfo, master *worl
 		if master.HP < threshold {
 			// 回復量 = 30 + 隨機 0-75（Java: lawful + random(75)）
 			heal := int32(30 + world.RandInt(76))
-			master.HP += heal
-			if master.HP > master.MaxHP {
-				master.HP = master.MaxHP
-			}
+			master.HP = min(master.HP+heal, master.MaxHP)
 			h.MP -= 15
 
 			// 更新主人 HP + 治療特效

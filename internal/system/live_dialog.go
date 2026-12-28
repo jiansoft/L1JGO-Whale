@@ -33,7 +33,7 @@ func (s *LiveDialogSystem) Update(_ time.Duration) {
 	}
 	now := time.Now().Unix()
 	s.world.AllPlayers(func(p *world.PlayerInfo) {
-		if p == nil || p.LiveDialog == nil || p.Session == nil {
+		if p.LiveDialog == nil {
 			return
 		}
 		ld := p.LiveDialog

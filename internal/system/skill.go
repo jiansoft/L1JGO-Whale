@@ -1,6 +1,7 @@
 package system
 
 import (
+	"maps"
 	"slices"
 	"time"
 
@@ -78,10 +79,7 @@ func calcPlayerBaseIntLikeJava(player *world.PlayerInfo) int {
 	for _, buff := range player.ActiveBuffs {
 		base -= int(buff.DeltaIntel)
 	}
-	if base < 0 {
-		return 0
-	}
-	return base
+	return max(base, 0)
 }
 
 // SkillSystem processes queued skill requests in Phase 2.
@@ -170,16 +168,7 @@ func (s *SkillSystem) GMClearAllStatuses(target *world.PlayerInfo) {
 	needInvisRemove := false
 
 	if target.ActiveBuffs != nil {
-		// 先快照 key 避免 range-while-mutating 的隱晦行為
-		ids := make([]int32, 0, len(target.ActiveBuffs))
-		for id := range target.ActiveBuffs {
-			ids = append(ids, id)
-		}
-		for _, skillID := range ids {
-			buff, ok := target.ActiveBuffs[skillID]
-			if !ok {
-				continue
-			}
+		for skillID, buff := range maps.Clone(target.ActiveBuffs) { // 過程中會刪掉，用副本
 			s.revertBuffStats(target, buff)
 			delete(target.ActiveBuffs, skillID)
 			s.cancelBuffIcon(target, skillID)

@@ -51,11 +51,6 @@ func StartNpcChat(npc *world.NpcInfo, timing int, chatTable *data.NpcChatTable) 
 		npc.ChatFirstAttack = true
 	}
 
-	ids := chat.ChatIDs()
-	if len(ids) == 0 {
-		return
-	}
-
 	npc.ChatActive = true
 	npc.ChatTiming = timing
 	npc.ChatStep = 0
@@ -102,10 +97,6 @@ func (s *NpcChatSystem) tickNpcChat(npc *world.NpcInfo) {
 	}
 
 	ids := chat.ChatIDs()
-	if len(ids) == 0 {
-		npc.ChatActive = false
-		return
-	}
 
 	// 首次延遲倒數
 	if npc.ChatDelayTicks > 0 {

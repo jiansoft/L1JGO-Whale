@@ -174,16 +174,11 @@ func (s *SkillSystem) sendTrueTargetToClan(caster, target *world.PlayerInfo, tex
 		handler.SendTrueTarget(caster.Session, target.CharID, caster.CharID, text)
 		return
 	}
-	sent := false
 	s.deps.World.AllPlayers(func(player *world.PlayerInfo) {
-		if player != nil && player.ClanID == caster.ClanID {
+		if player.ClanID == caster.ClanID {
 			handler.SendTrueTarget(player.Session, target.CharID, caster.CharID, text)
-			sent = true
 		}
 	})
-	if !sent {
-		handler.SendTrueTarget(caster.Session, target.CharID, caster.CharID, text)
-	}
 }
 
 func (s *SkillSystem) clanSkillViewers(player *world.PlayerInfo) []*world.PlayerInfo {

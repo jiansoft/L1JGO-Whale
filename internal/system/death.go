@@ -184,11 +184,7 @@ func (s *DeathSystem) ProcessRestart(sess *net.Session, player *world.PlayerInfo
 	handler.SendPlayerStatus(sess, player)
 
 	// 重置 Known 集合
-	if player.Known == nil {
-		player.Known = world.NewKnownEntities()
-	} else {
-		player.Known.Reset()
-	}
+	player.Known.Reset()
 
 	// 發送附近玩家 + 填入 Known
 	newNearby := s.deps.World.GetNearbyPlayersInShow(rx, ry, rmap, sess.ID, player.ShowID)

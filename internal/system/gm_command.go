@@ -181,13 +181,7 @@ func (s *GMCommandSystem) BreakWeapon(player *world.PlayerInfo, amount int8) (st
 	if weapon == nil {
 		return "", false
 	}
-	if amount < 1 {
-		amount = 1
-	}
-	if amount > 127 {
-		amount = 127
-	}
-	weapon.Durability = amount
+	weapon.Durability = max(amount, 1)
 	handler.SendItemCountUpdate(player.Session, weapon)
 	player.Dirty = true
 	return weapon.Name, true

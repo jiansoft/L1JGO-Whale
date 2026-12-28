@@ -539,9 +539,6 @@ func (s *SkillSystem) executeAttackSkill(sess *net.Session, player *world.Player
 			if npcBlocksSkillTargetLikeJava(other, skill.SkillID) {
 				continue
 			}
-			if !s.canSkillReachTarget(player, skill, other.MapID, other.X, other.Y) {
-				continue
-			}
 			r := s.deps.Scripting.CalcSkillDamage(s.skillContextOnNpc(player, other, skill))
 			hits = append(hits, hitTarget{npc: other, dmg: int32(r.Damage), drainMP: int32(r.DrainMP)})
 		}
@@ -800,11 +797,6 @@ func (s *SkillSystem) executeTurnUndead(sess *net.Session, player *world.PlayerI
 	// 成功：傷害 = 目標當前 HP（即死）
 	dmg := npc.HP
 	npc.HP = 0
-
-	// 受傷時解除睡眠
-	if npc.Sleeped {
-		BreakNpcSleep(npc, ws)
-	}
 
 	// 即死傷害累加仇恨
 	AddPlayerHateLikeJava(ws, npc, player, dmg)

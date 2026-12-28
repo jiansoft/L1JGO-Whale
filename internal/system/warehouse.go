@@ -556,7 +556,8 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 
 		// 先改記憶體背包（收費、放入道具），交易內寫入的就是取出後的背包；失敗時全部還原。
 		var feeItem *world.InvItem
-		feeRemoved, undoFee := false, func() {}
+		var undoFee func()
+		feeRemoved := false
 		if fee > 0 {
 			feeItem = player.Inv.FindByItemID(feeItemID)
 			if feeItem == nil || feeItem.Count < fee {
@@ -570,7 +571,9 @@ func (s *WarehouseSystem) handleWarehouseWithdraw(sess *net.Session, r *packet.R
 		fullyRemoved, err := s.deps.WarehouseRepo.WithdrawWithInventory(ctx, wc.DbID, qty, inventorySnapshot(s.deps.World, player))
 		if err != nil {
 			undoAdd()
-			undoFee()
+			if undoFee != nil {
+				undoFee()
+			}
 			s.deps.Log.Error("倉庫取出失敗", zap.Error(err))
 			continue
 		}

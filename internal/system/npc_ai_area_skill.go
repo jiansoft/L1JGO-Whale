@@ -110,10 +110,7 @@ func (s *NpcAISystem) calcNpcWeaponBreakDurabilityDamageLikeJava(npc *world.NpcI
 			maxDamage = int(template.INT) / 3
 		}
 	}
-	if maxDamage < 1 {
-		maxDamage = 1
-	}
-	return int8(world.RandInt(maxDamage) + 1)
+	return int8(world.RandInt(max(maxDamage, 1)) + 1)
 }
 
 func (s *NpcAISystem) executeNpcAreaPotionTurnToDamageLikeJava(npc *world.NpcInfo, actID int) bool {
@@ -224,9 +221,6 @@ func (s *NpcAISystem) executeNpcAreaDecayPotionLikeJava(npc *world.NpcInfo, actI
 		return false
 	}
 	skill := s.deps.Skills.Get(71)
-	if skill == nil {
-		return false
-	}
 	nearby := s.world.GetNearbyPlayersInShow(npc.X, npc.Y, npc.MapID, 0, npc.ShowID)
 	for _, p := range nearby {
 		if p == nil || p.HasBuff(71) {

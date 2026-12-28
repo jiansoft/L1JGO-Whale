@@ -319,18 +319,10 @@ func (s *MailSystem) BulkDelete(sess *net.Session, player *world.PlayerInfo, sub
 
 // chargeMailFee 扣除寄信費，金幣用完時移除整疊。
 func chargeMailFee(sess *net.Session, player *world.PlayerInfo, cost int32) {
-	adena := player.Inv.FindByItemID(world.AdenaItemID)
-	if adena == nil || cost <= 0 {
-		return
+	if adena := player.Inv.FindByItemID(world.AdenaItemID); adena != nil && cost > 0 {
+		player.Dirty = true
+		consumeStack(sess, player, adena, cost)
 	}
-	player.Dirty = true
-	if adena.Count <= cost {
-		player.Inv.RemoveItem(adena.ObjectID, adena.Count)
-		handler.SendRemoveInventoryItem(sess, adena.ObjectID)
-		return
-	}
-	adena.Count -= cost
-	handler.SendItemCountUpdate(sess, adena)
 }
 
 // parseMailText 拆分原始信件 bytes 為主旨和內文。

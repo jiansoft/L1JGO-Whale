@@ -88,6 +88,9 @@ func (s *SkillSystem) executeTeleportSpell(sess *net.Session, player *world.Play
 // （Java: L1Location.randomLocation(200, true)）。城牆裡有出不來的小空間，不避開會被困住。
 func randomTeleportPoint(deps *handler.Deps, player *world.PlayerInfo) (x, y int32) {
 	maps := deps.MapData
+	if maps == nil {
+		return player.X, player.Y
+	}
 	minX, maxX := player.X-200, player.X+200
 	minY, maxY := player.Y-200, player.Y+200
 	if mi := maps.GetInfo(player.MapID); mi != nil {

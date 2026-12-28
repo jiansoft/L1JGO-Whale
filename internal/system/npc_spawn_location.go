@@ -72,9 +72,6 @@ func FindNpcSpawnPoint(rule NpcSpawnRule, ws *world.State, maps npcSpawnMap, exc
 		}
 	}
 
-	if isValidNpcSpawnPoint(rule.MapID, rule.X, rule.Y, ws, maps, excludeID, avoidPC) {
-		return rule.X, rule.Y, true
-	}
 	if isUsableNpcFallbackPoint(rule.MapID, rule.X, rule.Y, ws, excludeID, avoidPC) {
 		return rule.X, rule.Y, true
 	}

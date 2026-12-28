@@ -47,15 +47,29 @@ func TestShipDockNeedsTicket(t *testing.T) {
 	if dock, _ := CheckShipDock(0, 0, 0, p); dock {
 		t.Fatal("非碼頭")
 	}
-	for key, info := range shipDocks {
-		p.Inv = world.NewInventory()
-		if dock, allowed := CheckShipDock(key.x, key.y, key.mapID, p); !dock || allowed {
-			t.Fatalf("%+v：沒有船票不可通行", key)
+	now := world.GameTimeNow().Seconds() / 3600 % 24
+	t.Cleanup(func() { world.SetGameTimeOffset(now) })
+	open := map[shipScheduleGroup]int{} // 一天裡有幾個整點能搭
+	for hour := range 24 {
+		world.SetGameTimeOffset(hour)
+		for key, info := range shipDocks {
+			p.Inv = world.NewInventory()
+			if dock, allowed := CheckShipDock(key.x, key.y, key.mapID, p); !dock || allowed {
+				t.Fatalf("%+v：沒有船票不可通行", key)
+			}
+			p.Inv.AddItem(info.ticketID, 1, "船票", 0, 0, false, 1)
+			if _, allowed := CheckShipDock(key.x, key.y, key.mapID, p); allowed != isShipScheduleOpen(info.group) {
+				t.Fatalf("%d 點 %+v：通行=%v", hour, key, allowed)
+			}
 		}
-		p.Inv.AddItem(info.ticketID, 1, "船票", 0, 0, false, 1)
-		if _, allowed := CheckShipDock(key.x, key.y, key.mapID, p); allowed != isShipScheduleOpen(info.group) {
-			t.Fatalf("%+v：通行=%v", key, allowed)
+		for _, group := range []shipScheduleGroup{shipGroupA, shipGroupB} {
+			if isShipScheduleOpen(group) {
+				open[group]++
+			}
 		}
+	}
+	if open[shipGroupA] == 0 || open[shipGroupB] == 0 || open[shipGroupA] == 24 || open[shipGroupB] == 24 {
+		t.Errorf("往程與返程都要有開有關：%v", open)
 	}
 }
 

@@ -78,10 +78,7 @@ func (s *ItemUseSystem) GiveDrops(killer *world.PlayerInfo, npc *world.NpcInfo) 
 		}
 
 		if drop.ItemID == world.AdenaItemID && goldRate > 0 {
-			qty = int32(float64(qty) * goldRate)
-			if qty <= 0 {
-				qty = 1
-			}
+			qty = max(int32(float64(qty)*goldRate), 1)
 		}
 
 		s.shareDrop(npc, takers, drop, qty)
@@ -116,12 +113,11 @@ func drawByHate(takers []dropTaker) *world.PlayerInfo {
 		return nil
 	}
 	roll := world.RandInt(total)
-	for _, t := range takers {
-		if roll -= t.hate; roll < 0 {
-			return t.player
-		}
+	i := 0
+	for ; roll >= takers[i].hate; i++ {
+		roll -= takers[i].hate
 	}
-	return nil
+	return takers[i].player
 }
 
 // shareDrop 決定一樣掉落物歸誰。抽到的人在自動分配的隊伍、數量又夠每人一份時平均分；

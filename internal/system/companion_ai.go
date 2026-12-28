@@ -346,10 +346,7 @@ func (s *CompanionAISystem) tickDollRegen(doll *world.DollInfo, master *world.Pl
 		if doll.RegenMPCounter >= doll.RegenMPInterval {
 			doll.RegenMPCounter = 0
 			if master.MP < master.MaxMP {
-				master.MP += int32(doll.RegenMPAmount)
-				if master.MP > master.MaxMP {
-					master.MP = master.MaxMP
-				}
+				master.MP = min(master.MP+int32(doll.RegenMPAmount), master.MaxMP)
 				handler.SendMpUpdate(master.Session, master)
 			}
 		}
@@ -390,10 +387,6 @@ func (s *CompanionAISystem) tickFollowers() {
 	var toRemove, arrived []int32
 
 	ws.AllFollowers(func(f *world.FollowerInfo) {
-		if f.Dead {
-			return
-		}
-
 		master := ws.GetByCharID(f.OwnerCharID)
 		if master == nil || master.Dead {
 			toRemove = append(toRemove, f.ID)
@@ -498,9 +491,6 @@ func (s *CompanionAISystem) companionMoveToward(objID int32, curX, curY int32, m
 	ws := s.world
 
 	for _, c := range candidates {
-		if c.x == curX && c.y == curY {
-			continue
-		}
 		h := calcNpcHeading(curX, curY, c.x, c.y)
 		if !maps.IsPassable(mapID, curX, curY, int(h)) {
 			continue

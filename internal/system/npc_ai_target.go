@@ -74,12 +74,6 @@ func (s *NpcAISystem) npcHasMoveDirectionToTargetLikeJava(npc *world.NpcInfo, ta
 		return true
 	}
 	for _, c := range npcStepCandidatesToward(npc, target.X, target.Y) {
-		if c.x == npc.X && c.y == npc.Y {
-			continue
-		}
-		if !s.deps.MapData.IsInMap(npc.MapID, c.x, c.y) {
-			continue
-		}
 		h := calcNpcHeading(npc.X, npc.Y, c.x, c.y)
 		if !s.deps.MapData.IsPassable(npc.MapID, npc.X, npc.Y, int(h)) {
 			continue
@@ -104,9 +98,6 @@ func (s *NpcAISystem) npcHasTargetSightLikeJava(npc *world.NpcInfo, target *worl
 }
 
 func (s *NpcAISystem) npcCanUseMobSkillAgainstTargetLikeJava(npc *world.NpcInfo, target *world.PlayerInfo) bool {
-	if npc == nil || target == nil || target.HP <= 0 || target.Dead || target.MapID != npc.MapID || target.ShowID != npc.ShowID {
-		return false
-	}
 	// Java L1NpcInstance.attack(): _mobSkill.skillUse(target) 只會在攻擊位置成立，
 	// 或至少 glanceCheck(target.x, target.y) 成立時被呼叫。
 	if s.deps != nil && s.deps.MapData != nil {
@@ -119,17 +110,14 @@ func (s *NpcAISystem) npcRandomMobSkillTargetLikeJava(npc *world.NpcInfo, fallba
 	candidates := s.npcNearbyPlayersLikeJava(npc)
 	valid := make([]*world.PlayerInfo, 0, len(candidates))
 	for _, p := range candidates {
-		if p == nil || p.HP <= 0 || p.Dead || p.MapID != npc.MapID || p.ShowID != npc.ShowID || isGMInvisible(p) {
-			continue
-		}
-		if !npcHasHateTarget(npc, p) {
+		if p.Dead || isGMInvisible(p) || !npcHasHateTarget(npc, p) {
 			continue
 		}
 		distance := chebyshev32(npc.X, npc.Y, p.X, p.Y)
 		if !mobSkillTriggerDistanceLikeJava(triggerRange, distance) {
 			continue
 		}
-		if s != nil && s.deps != nil && s.deps.MapData != nil && !s.deps.MapData.HasLineOfSight(npc.MapID, npc.X, npc.Y, p.X, p.Y) {
+		if s.deps.MapData != nil && !s.deps.MapData.HasLineOfSight(npc.MapID, npc.X, npc.Y, p.X, p.Y) {
 			continue
 		}
 		valid = append(valid, p)

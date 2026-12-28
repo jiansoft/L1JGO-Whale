@@ -42,14 +42,7 @@ func processDollSkillProc(player *world.PlayerInfo, npc *world.NpcInfo, nearby [
 		if skillInfo.DamageDice > 0 {
 			dmg += int32(world.RandInt(skillInfo.DamageDice + 1))
 		}
-		if dmg > 200 {
-			dmg = 200
-		}
-		if dmg < 1 {
-			dmg = 1
-		}
-
-		totalDmg += dmg
+		totalDmg += min(max(dmg, 1), 200)
 
 		// 廣播技能特效（序列化一次，發送多次）
 		if skillInfo.CastGfx > 0 {

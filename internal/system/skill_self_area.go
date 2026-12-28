@@ -1,6 +1,8 @@
 package system
 
 import (
+	"cmp"
+
 	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/net"
@@ -86,9 +88,6 @@ func (s *SkillSystem) calcSelfAreaSkillNpcDamage(player *world.PlayerInfo, npc *
 }
 
 func (s *SkillSystem) applySelfAreaSkillDamageToNpcNoVisual(sess *net.Session, player *world.PlayerInfo, skill *data.SkillInfo, npc *world.NpcInfo, dmg int32, nearby []*world.PlayerInfo) {
-	if dmg < 0 {
-		dmg = 0
-	}
 	dmg = playerDamageToNpc(player, npc, dmg)
 	if dmg > 0 && !(skill.DamageValue == 0 && skill.DamageDice == 0) {
 		dmg = s.applyNpcKirtasMirrorMagicDamageLikeJava(player, npc, dmg, nearby)
@@ -124,10 +123,7 @@ func (s *SkillSystem) applySelfAreaSkillDamageToNpcNoVisual(sess *net.Session, p
 
 	if skill.SkillID == 80 && !npc.Paralyzed && !npc.HasDebuff(50) && !npc.HasDebuff(80) {
 		if s.rollNpcStatus(player, npc, skill) {
-			dur := skill.BuffDuration
-			if dur <= 0 {
-				dur = 16
-			}
+			dur := cmp.Or(skill.BuffDuration, 16)
 			npc.Paralyzed = true
 			npc.AddDebuff(80, (dur+1)*5)
 			handler.BroadcastToPlayers(nearby, handler.BuildPoison(npc.ID, 2))

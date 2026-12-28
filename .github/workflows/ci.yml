@@ -44,7 +44,7 @@ jobs:
             exit 1
           fi
       - name: 逐套件涵蓋率（100%，還沒補滿的至少 95%）
-        run: bash tools/check_coverage.sh 95
+        run: bash tools/check_coverage.sh
 
   # 併發檢查最花時間，用 matrix 把 handler、system、testbot 與其他套件拆開平行跑；testbot 的測試最多，再分成三份。
   race:

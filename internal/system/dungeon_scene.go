@@ -143,9 +143,6 @@ func (s *QuestWorldSystem) broadcastSceneJob(inst *world.QuestInstance, job worl
 		return
 	}
 
-	if pkt == nil {
-		return
-	}
 	// 廣播給副本內所有玩家（用 ShowID 過濾，副本內可見）
 	for _, charID := range inst.Players() {
 		p := s.ws.GetByCharID(charID)

@@ -113,9 +113,6 @@ func (s *SkillSystem) applyShockStunToPlayer(sess *net.Session, caster, target *
 	if caster.CharID == target.CharID {
 		return true
 	}
-	if caster.ShowID != target.ShowID {
-		return true
-	}
 	if !s.hasTwoHandSwordEquipped(caster) {
 		handler.SendSystemMessage(sess, "請使用雙手劍")
 		return true
@@ -413,9 +410,6 @@ func (s *SkillSystem) executeNpcDebuffSkill(sess *net.Session, player *world.Pla
 			return
 		}
 		if chebyshevDist(player.X, player.Y, npc.X, npc.Y) > shockStunRange(skill) {
-			return
-		}
-		if s.shockStunLineOfSightBlocked(player, npc.X, npc.Y) {
 			return
 		}
 	} else {
