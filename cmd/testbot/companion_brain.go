@@ -500,7 +500,7 @@ func (b *companion) winnable(id int32, now time.Time) bool {
 	if a.foe == nil {
 		return a.level <= b.preyLimit()
 	}
-	if b.afraid(a.foe) {
+	if b.avoids(a.foe, now) {
 		return false
 	}
 	group := b.gang(id, now)

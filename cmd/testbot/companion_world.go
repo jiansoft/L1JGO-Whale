@@ -430,9 +430,8 @@ func (b *companion) observe(raw []byte) {
 	case packet.S_OPCODE_WAR:
 		b.onDeclare(r.ReadC(), r.ReadS(), r.ReadS())
 	case packet.S_OPCODE_ATTACK:
-		_ = r.ReadC() // 動作
-		attacker, victim := r.ReadD(), r.ReadD()
-		b.learnHit(attacker, victim, int32(r.ReadH()))
+		action, attacker, victim := r.ReadC(), r.ReadD(), r.ReadD()
+		b.learnHit(action, attacker, victim, int32(r.ReadH()))
 		b.seeAttack(attacker, victim)
 	case packet.S_OPCODE_CHANGE_DESC:
 		if id, weapon := r.ReadD(), r.ReadC(); id == b.id {

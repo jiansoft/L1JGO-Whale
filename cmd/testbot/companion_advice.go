@@ -628,6 +628,8 @@ func (b *companion) reluctance(now time.Time) string {
 		return fmt.Sprintf("我血只剩 %d%% 先休息一下", b.hp*100/max(b.maxHP, 1))
 	case b.afraid(near.foe):
 		return "剛剛被" + near.foe.Name + "打倒過 我怕怕的"
+	case b.crew.duds.known(near.foe.NpcID, now):
+		return near.foe.Name + "怎麼打都沒有傷害 不理牠"
 	case b.contested(nearID, near, now):
 		return near.foe.Name + "有人在打了 不搶"
 	case !b.winnable(nearID, now):

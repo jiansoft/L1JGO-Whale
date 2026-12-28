@@ -38,7 +38,7 @@ func (t tally) blend(expected float64) float64 {
 func (t tally) add(damage int32) tally { return tally{t.swings + 1, t.damage + float64(damage)} }
 
 // learnHit 記下一次實際的攻擊。
-func (b *companion) learnHit(attacker, victim, damage int32) {
+func (b *companion) learnHit(action byte, attacker, victim, damage int32) {
 	if b.actors[attacker].name == b.crew.cfg.owner {
 		b.ownerHits = b.ownerHits.add(damage)
 	}
@@ -53,9 +53,22 @@ func (b *companion) learnHit(attacker, victim, damage int32) {
 		}
 	case attacker:
 		if t := b.actors[victim].foe; t != nil {
-			key, _ := b.strike(t)
-			b.dealt[key] = b.dealt[key].add(damage)
+			b.learnStrike(t, action, damage)
 		}
+	}
+}
+
+// learnStrike 記下自己打這種怪物一下的結果。
+func (b *companion) learnStrike(t *data.NpcTemplate, action byte, damage int32) {
+	key, _ := b.strike(t)
+	if action != actionSpell { // 魔法照公式算；混在一起會以為揮一下法杖也這麼痛，沒有魔力時去打太強的怪
+		b.dealt[key] = b.dealt[key].add(damage)
+	}
+	if damage == 0 && (action == actionSpell || b.rates[key] < 1) { // 被抵抗，或自己本來就幾乎打不傷牠，不能證明什麼
+		return
+	}
+	if b.crew.duds.struck(t.NpcID, damage, time.Now()) {
+		fmt.Printf("⚠ %s怎麼打都沒有傷害，大家先不理牠\n", t.Name)
 	}
 }
 
@@ -187,7 +200,7 @@ func (b *companion) raid(now time.Time) (int32, bool) {
 	}
 	best, bestExp := int32(0), int32(0)
 	for id, a := range b.actors {
-		if !a.monster || a.foe == nil || a.foe.Exp <= bestExp || b.at.distance(a.at) > raidRange ||
+		if !a.monster || a.foe == nil || a.foe.Exp <= bestExp || b.crew.duds.known(a.foe.NpcID, now) || b.at.distance(a.at) > raidRange ||
 			now.Before(b.skip[id]) || b.contested(id, a, now) {
 			continue
 		}

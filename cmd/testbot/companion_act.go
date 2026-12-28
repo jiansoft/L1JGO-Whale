@@ -688,6 +688,9 @@ func (b *companion) preyLimit() byte {
 
 // fight 打目前的目標；沒有目標或打不到時 ok 是 false。
 func (b *companion) fight(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if t := b.actors[b.target].foe; t != nil && b.crew.duds.known(t.NpcID, now) {
+		b.skip[b.target], b.target = now.Add(time.Minute), 0
+	}
 	if b.target == 0 {
 		id, found := b.nextFoe(now)
 		if !found {

@@ -80,6 +80,11 @@ func TestRaidsStrongMonstersTogether(t *testing.T) {
 	if !ok || id != mobID {
 		t.Fatal("三個人應該敢一起打狼人")
 	}
+	b.crew.duds.mark(wolfID, now.Add(time.Minute))
+	if _, ok := b.raid(now); ok {
+		t.Error("怎麼打都沒有傷害的，不用找大家來")
+	}
+	b.crew.duds.mark(wolfID, now)
 	b.engage(id, false)
 	b.raiding = true
 	b.report(now)

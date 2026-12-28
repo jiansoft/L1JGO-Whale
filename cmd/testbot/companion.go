@@ -229,6 +229,7 @@ type crew struct {
 	fund     fund           // 血盟倉庫的帳本
 	scars    scars          // 誰在大洞穴倒下過
 	graves   graves         // 哪些地監太危險，見 companion_graves.go
+	duds     duds           // 哪些怪物怎麼打都沒有傷害
 	seals    map[place]bool // 走不進去的門，見 sealed
 	sealOnce sync.Once
 
