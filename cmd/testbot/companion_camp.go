@@ -20,7 +20,7 @@ type camp struct {
 	field  place  // 練功的地方不在村莊附近時，是那裡的入口。在村裡湊齊一隊才去，見 companion_delve.go
 	title  string // 那裡叫什麼；空白時用地圖的名稱
 	least  int    // 沒有高手帶時，至少幾個人才去；0 代表照 delveLeast
-	water  int32  // 平均每人要帶幾瓶水才出發；0 代表照 delveWater
+	water  int32  // 平均每人要帶幾瓶水才出發，有錢的多帶一倍；0 代表照 delveWater
 	prime  bool   // 實測經驗最多的地方，有位子就先去
 	harsh  bool   // 怪物打得很痛，血少的法師來不及喝水就倒下了
 	calm   bool   // 怪物不會主動打人，或弱得多：輪到自己練的人一個人也能去
@@ -47,8 +47,8 @@ var camps = []camp{
 	{place: place{4, point{32745, 32445}}, from: tutorBelow + 4, room: 50},                                                              // 燃柳村：村外都是會叫同伴的妖魔，17 級以下的隊伍走不出村子，8～10 級每分鐘只有 2～22 經驗
 	{place: rally, from: 20, room: 240, field: place{307, point{32761, 32822}}, calm: true},                                             // 拉斯塔巴德地下洞穴一樓：19～25 級的歐姆，不會主動打人；從風木村旁邊走進去。這三層的怪物倒下二十秒就重生
 	{place: place{4, point{33722, 32494}}, from: 28, room: 40, field: place{4, point{33480, 32480}}, title: "龍之谷", least: 5, tutors: 4}, // 龍之谷：兩百多隻 27 級的骷髏，會主動打人；離每個村莊都有四百多步，在威頓湊齊一隊才走過去。以前寫六個人才去，一隊最多卻只有五個，七十幾個人一直在村外等；高手帶的話是最好的地方
-	{place: rally, from: 24, room: 450, field: place{308, point{32751, 32823}}, calm: true},                                             // 二樓：26～33 級，也不會主動打人，每分鐘約 33 萬經驗；兩百六十人時只用掉一半
-	{place: rally, from: 30, room: 200, field: place{309, point{32757, 32836}}, tutors: 4, prime: true},                                 // 三樓：28～45 級，兩成會主動打人，每分鐘約 65 萬經驗
+	{place: rally, from: 24, room: 450, field: place{308, point{32751, 32823}}, calm: true, water: 30},                                  // 二樓：26～33 級，也不會主動打人，每分鐘約 33 萬經驗；兩百六十人時只用掉一半
+	{place: rally, from: 30, room: 200, field: place{309, point{32757, 32836}}, tutors: 4, prime: true, water: 40},                      // 三樓：28～45 級，兩成會主動打人，每分鐘約 65 萬經驗
 	{place: place{4, point{32610, 32762}}, from: 14, to: 19, room: 24, field: place{7, point{32811, 32724}}},                            // 古魯丁地監一樓：6～16 級的骷髏，八成會主動打人；從古魯丁村走進去，離村莊一百七十步。裡面的經驗和同等級在地面差不多，所以每一樓只放幾隊人
 	{place: place{4, point{32610, 32762}}, from: 19, to: 24, room: 24, field: place{8, point{32751, 32798}}},                            // 二樓：6～22 級
 	{place: place{4, point{32610, 32762}}, from: 24, to: 29, room: 20, field: place{9, point{32801, 32755}}, least: 5},                  // 三樓：6～22 級，平均 14 級
