@@ -224,6 +224,7 @@ type crew struct {
 	maps     *data.MapDataTable
 	sprites  *data.SprTable
 	batters  sync.Map // batterKey → 平均傷害；同職業同等級的人共用，不用每個人都擲一次骰
+	spells   sync.Map // spellKey → 魔法平均傷害；只看能力值和怪物，全體共用
 	book     *handbook
 	war      warroom        // 攻城的戰況與各血盟的目標
 	fund     fund           // 血盟倉庫的帳本
