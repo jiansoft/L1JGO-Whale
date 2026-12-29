@@ -101,6 +101,7 @@ type spellKey struct {
 	skill, npcID int32
 	intel, sp    int
 	magic        int // 武器的魔法傷害加成
+	wis          int // 只有心靈破壞看精神
 }
 
 // undying 是起死回生術對這種怪物有效的機率。
@@ -141,6 +142,13 @@ func (b *companion) spellPower(s *data.SkillInfo, t *data.NpcTemplate) float64 {
 	return b.spellHurt(s, t, b.intel, b.sp, magic)
 }
 
+// 傷害照固定算式、不用擲骰的魔法，和還要看精神的魔法。
+const (
+	mindBreakID    = 207
+	joyOfPainID    = 218
+	criticalBlowID = 108
+)
+
 // spellHurt 是智力 intel、魔攻 sp、武器魔法加成 magic 時，這個魔法打這種怪物的平均傷害。
 func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp, magic int) float64 {
 	key := spellKey{skill: s.SkillID, intel: intel, sp: sp, magic: magic}
@@ -155,7 +163,13 @@ func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp,
 		ctx.TargetMR, ctx.TargetMP = int(t.MR), int(t.MP)
 		ctx.TargetFireRes, ctx.TargetWaterRes, ctx.TargetWindRes, ctx.TargetEarthRes = int(t.FireRes), int(t.WaterRes), int(t.WindRes), int(t.EarthRes)
 	}
-	power, ok := b.spellRates.load(key)
+	switch s.SkillID {
+	case joyOfPainID, criticalBlowID: // 看當下的血量、魔力，算一次就是答案
+		return float64(combat.SkillDamage(ctx).Damage)
+	case mindBreakID:
+		key.wis = b.wis
+	}
+	power, ok := b.crew.spells.Load(key)
 	if !ok {
 		const rolls = 2000 // 要分得出差一點點的兩把法杖；結果會記住，不會一直算
 		total := 0
@@ -163,9 +177,9 @@ func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp,
 			total += combat.SkillDamage(ctx).Damage
 		}
 		power = float64(total) / rolls
-		b.spellRates.store(key, power)
+		b.crew.spells.Store(key, power)
 	}
-	return power
+	return power.(float64)
 }
 
 // spellRate 是用魔法打這種怪物平均每秒的傷害；魔力連放三次都不夠的不算。
@@ -189,7 +203,10 @@ func (b *companion) manaFor(t *data.NpcTemplate) float64 {
 	}
 	cheapest := math.Inf(1)
 	for _, s := range b.crew.book.attacks {
-		if power := b.spellPower(s, t); b.knows(s) && power > 0 {
+		if !b.knows(s) {
+			continue
+		}
+		if power := b.spellPower(s, t); power > 0 {
 			cheapest = min(cheapest, float64(s.MpConsume)*math.Ceil(float64(t.HP)/power))
 		}
 	}

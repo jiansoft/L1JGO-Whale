@@ -136,7 +136,6 @@ type companion struct {
 
 	foes       map[int32]foe            // 正在打自己或主人的怪物
 	rates      memo[strikeKey, float64] // 公式算出的每次平均傷害
-	spellRates memo[spellKey, float64]  // 公式算出的魔法平均傷害
 	dealt      map[strikeKey]tally      // 實際打出的傷害
 	taken      map[int32]tally          // 怪物編號 → 實際受到的傷害
 	blows      memo[blowKey, float64]   // 公式算出的怪物每次平均傷害
