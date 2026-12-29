@@ -395,8 +395,7 @@ func TestSlowClassDrillsWhenNothingToHunt(t *testing.T) {
 	b.onTerrain(t)
 	stats := companionStats(classIllusionist)
 	b.str, b.dex, b.wis, b.hp, b.maxHP, b.mp, b.maxMP = int(stats[0]), int(stats[1]), 17, 30, 30, 20, 20
-	b.give(t, 900, 147, 1, " ($9)") // 象牙塔斧頭
-	b.haste = 1
+	b.give(t, 900, 147, 1, " ($9)") // 象牙塔斧頭；不加速，擲骰估的打靶速度才不會超過門檻
 	b.tutored, b.earnedAt = 1, now
 	if pace := b.pace(); pace < barely || pace >= fastEnough {
 		t.Fatalf("每秒打中木人 %.2f 下，和這個測試要看的情形不一樣", pace)
