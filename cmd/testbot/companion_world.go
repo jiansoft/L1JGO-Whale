@@ -134,16 +134,16 @@ type companion struct {
 	mr        int // 抗魔
 	ac        int
 
-	foes       map[int32]foe         // 正在打自己或主人的怪物
-	rates      map[strikeKey]float64 // 公式算出的每次平均傷害
-	spellRates map[spellKey]float64  // 公式算出的魔法平均傷害
-	dealt      map[strikeKey]tally   // 實際打出的傷害
-	taken      map[int32]tally       // 怪物編號 → 實際受到的傷害
-	blows      map[blowKey]float64   // 公式算出的怪物每次平均傷害
-	ownerHits  tally                 // 主人實際打出的傷害
-	fears      map[int32]fear        // 怪物編號 → 剛被牠打倒過
-	raiding    bool                  // 正在找隊友合力打 target
-	markAt     point                 // 用來判斷有沒有卡住
+	foes       map[int32]foe            // 正在打自己或主人的怪物
+	rates      memo[strikeKey, float64] // 公式算出的每次平均傷害
+	spellRates memo[spellKey, float64]  // 公式算出的魔法平均傷害
+	dealt      map[strikeKey]tally      // 實際打出的傷害
+	taken      map[int32]tally          // 怪物編號 → 實際受到的傷害
+	blows      memo[blowKey, float64]   // 公式算出的怪物每次平均傷害
+	ownerHits  tally                    // 主人實際打出的傷害
+	fears      map[int32]fear           // 怪物編號 → 剛被牠打倒過
+	raiding    bool                     // 正在找隊友合力打 target
+	markAt     point                    // 用來判斷有沒有卡住
 	marked     time.Time
 	strode     time.Time      // 上次往前走的時間
 	wayOut     []byte         // 陷在牆裡時，還要往哪些方向走才出得來
@@ -212,7 +212,7 @@ type companion struct {
 	loose     bool                 // 主人要大家站開一點
 	willing   bool                 // 自己跟上主人的，不是他叫的
 	offDuty   bool                 // 主人停很久，先在附近練功
-	dreaded   map[dread]bool       // 會主動攻擊又打不贏的怪物
+	dreaded   memo[dread, bool]    // 會主動攻擊又打不贏的怪物
 	waitSince time.Time            // 帶路時從什麼時候開始等主人
 	told      place                // 帶路時已經說明過的傳送點
 	toldAt    time.Time
@@ -345,7 +345,7 @@ func newCompanion(tc *TestClient, c *crew, class int) *companion {
 		actors: map[int32]actor{}, litter: map[int32]leftover{}, skip: map[int32]time.Time{}, distant: map[int32]time.Time{},
 		tried: map[int32]time.Time{}, cleansed: map[int32]bool{}, lessons: map[int32]time.Time{}, buffed: map[cast]time.Time{},
 		noWay: map[place]time.Time{}, kept: map[int32]time.Time{},
-		dreaded: map[dread]bool{}, foes: map[int32]foe{}, rates: map[strikeKey]float64{}, spellRates: map[spellKey]float64{}, dealt: map[strikeKey]tally{}, taken: map[int32]tally{}, blows: map[blowKey]float64{}, fears: map[int32]fear{}, str: 10, dex: 10, ac: 10,
+		foes: map[int32]foe{}, dealt: map[strikeKey]tally{}, taken: map[int32]tally{}, fears: map[int32]fear{}, str: 10, dex: 10, ac: 10,
 		nextTrip:    time.Now().Add(20 * time.Second), // 剛上線先看看附近
 		nextFarShop: time.Now().Add(farShopEvery / 3),
 	}

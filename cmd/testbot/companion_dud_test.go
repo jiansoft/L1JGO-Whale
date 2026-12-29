@@ -112,8 +112,8 @@ func TestDudsNeedProof(t *testing.T) {
 	if known() {
 		t.Error("魔法可能是被抵抗，不能算")
 	}
-	for key := range b.rates {
-		b.rates[key] = 0.5
+	for key := range b.rates.fresh {
+		b.rates.store(key, 0.5)
 	}
 	b.flails(mobID, 300)
 	if known() {
