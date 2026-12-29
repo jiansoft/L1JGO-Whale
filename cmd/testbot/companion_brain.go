@@ -246,7 +246,7 @@ func (b *companion) hitDamage(t *data.NpcTemplate) float64 {
 		return float64(b.level)/2 + 5
 	}
 	key, strike := b.strike(t)
-	perHit, ok := b.rates[key]
+	perHit, ok := b.rates.load(key)
 	if i := b.wearing(world.SlotWeapon); i >= 0 && chants(b.bag[i].info) {
 		perHit, ok = b.chant(b.bag[i].info, b.bag[i].enchant, b.intel+b.sp)*(1-min(float64(t.MR), 100)/200), true
 	}
@@ -257,7 +257,7 @@ func (b *companion) hitDamage(t *data.NpcTemplate) float64 {
 			total += max(0, strike.Attack().Damage-int(t.DamageReduction))
 		}
 		perHit = float64(total) / rolls
-		b.rates[key] = perHit
+		b.rates.store(key, perHit)
 	}
 	return b.dealt[key].blend(perHit)
 }
@@ -276,10 +276,10 @@ func (b *companion) hurtRate(t *data.NpcTemplate) float64 {
 		return 0
 	}
 	key := blowKey{t.NpcID, b.ac, b.mr, int(b.crowd)}
-	perHit, ok := b.blows[key]
+	perHit, ok := b.blows.load(key)
 	if !ok {
 		perHit = b.blow(t)
-		b.blows[key] = perHit
+		b.blows.store(key, perHit)
 	}
 	return b.taken[t.NpcID].blend(perHit) * 1000 / float64(max(int(t.AtkSpeed), 400))
 }

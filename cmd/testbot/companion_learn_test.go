@@ -218,7 +218,7 @@ func TestExplainsItself(t *testing.T) {
 		t.Errorf("回答「%s」", got)
 	}
 	b.level, b.hp, b.maxHP, b.mode = 5, 30, 30, modeFollow
-	clear(b.rates)
+	b.rates = memo[strikeKey, float64]{}
 	b.warn(now)
 	if len(b.tasks) == 0 || !b.nextWarn.After(now) {
 		t.Error("主人要打太強的怪時應該提醒")

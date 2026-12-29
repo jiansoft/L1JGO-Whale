@@ -262,7 +262,7 @@ func (b *companion) force(info *data.ItemInfo, enchant int) float64 {
 // mauled 是防禦 ac、抗魔 mr 時，附近差不多強的怪物打自己一下的平均傷害。
 func (b *companion) mauled(ac, mr int) float64 {
 	key := blowKey{npcID: -int32(b.level), ac: ac, mr: mr}
-	if v, ok := b.blows[key]; ok {
+	if v, ok := b.blows.load(key); ok {
 		return v
 	}
 	defer func(ac, mr int, crowd float64) { b.ac, b.mr, b.crowd = ac, mr, crowd }(b.ac, b.mr, b.crowd)
@@ -272,7 +272,7 @@ func (b *companion) mauled(ac, mr int) float64 {
 		total += b.blow(t)
 	}
 	v := total / float64(len(peers))
-	b.blows[key] = v
+	b.blows.store(key, v)
 	return v
 }
 

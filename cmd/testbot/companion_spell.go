@@ -155,7 +155,7 @@ func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp,
 		ctx.TargetMR, ctx.TargetMP = int(t.MR), int(t.MP)
 		ctx.TargetFireRes, ctx.TargetWaterRes, ctx.TargetWindRes, ctx.TargetEarthRes = int(t.FireRes), int(t.WaterRes), int(t.WindRes), int(t.EarthRes)
 	}
-	power, ok := b.spellRates[key]
+	power, ok := b.spellRates.load(key)
 	if !ok {
 		const rolls = 2000 // 要分得出差一點點的兩把法杖；結果會記住，不會一直算
 		total := 0
@@ -163,7 +163,7 @@ func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp,
 			total += combat.SkillDamage(ctx).Damage
 		}
 		power = float64(total) / rolls
-		b.spellRates[key] = power
+		b.spellRates.store(key, power)
 	}
 	return power
 }

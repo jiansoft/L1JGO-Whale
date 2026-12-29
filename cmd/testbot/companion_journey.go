@@ -186,14 +186,14 @@ func (b *companion) dreads(t *data.NpcTemplate) bool {
 		help = math.Floor(b.crowd)
 	}
 	key := dread{t.NpcID, b.level, b.ac, int(help)}
-	v, known := b.dreaded[key]
+	v, known := b.dreaded.load(key)
 	if !known {
 		group := []actor{{foe: t, hp: 100}}
 		if t.AgroFamily > 0 {
 			group = append(group, group[0], group[0])
 		}
 		v = !b.survives(group, int32(float64(b.maxHP)*b.shared(help)), help)
-		b.dreaded[key] = v
+		b.dreaded.store(key, v)
 	}
 	return v
 }
