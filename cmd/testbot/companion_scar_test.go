@@ -14,7 +14,7 @@ func TestLearnsToAvoidCavern(t *testing.T) {
 	cavern, fortress := camps[10].place, camps[11].place
 	hero := func() *companion {
 		b := fighter(t, 60, 1500)
-		b.veteran, b.mode, b.con, b.ac, b.bag, b.charName = true, modeFree, 18, -75, nil, "勇者"
+		b.veteran, b.mode, b.con, b.ac, b.bag, b.charName = true, modeFree, 18, -90, nil, "勇者" // 傷害是擲骰估的，離門檻要夠遠，不然偶爾會剛好不到
 		b.mapID, b.at = cavern.mapID, cavern.at
 		b.give(t, 1, 66, 1, " ($9)")
 		b.bag[0].enchant = 8

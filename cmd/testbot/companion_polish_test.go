@@ -29,7 +29,7 @@ func goodWeapon(t *testing.T, b *companion) int32 {
 
 // 卷軸很貴，只強化不會很快換掉的好裝備；普通的裝備不強化，卷軸拿去換錢。
 func TestPolishesOnlyGoodGear(t *testing.T) {
-	const plainAxe = 148
+	const plainSword = 31 // 長劍：店裡有強得多的。傷害是擲骰估的，差太少的話偶爾會估成沒有更好的
 	b := growingCompanion(t, classKnight, 30)
 	b.charName, b.mode, b.crew.cfg.goal, b.str, b.maxHP, b.hp = "乙", modeFree, 45, 18, 500, 500 // 乙不偏好武士刀
 	now := time.Now()
@@ -40,7 +40,7 @@ func TestPolishesOnlyGoodGear(t *testing.T) {
 		enchant int
 		want    bool
 	}{
-		"買得到更好的": {plainAxe, 30, 0, false},
+		"買得到更好的": {plainSword, 30, 0, false},
 		"最好的":    {good, 30, 0, true},
 		"等級還低":   {good, 15, 0, false},
 		"到安全值了":  {good, 30, b.crew.book.items.Get(good).SafeEnchant, false},

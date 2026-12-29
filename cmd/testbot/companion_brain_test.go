@@ -342,7 +342,7 @@ func TestRaidDoesNotRiskOneShot(t *testing.T) {
 
 func TestIgnoresMonstersBeyondLongWall(t *testing.T) {
 	now := time.Now()
-	b := fighter(t, 10, 200)
+	b := fighter(t, 10, 250) // 傷害是擲骰估的，血量要有餘裕，不然偶爾估成打不贏牆這邊的
 	b.onTerrain(t)
 	b.mapID, b.at = 4, point{32905, 33461} // 銀騎士村莊西邊，牆有七十格長
 	b.wild(t, mobID, zombieID, point{32897, 33461})

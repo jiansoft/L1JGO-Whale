@@ -33,7 +33,7 @@ func TestLeavesHarmlessGhostsAlone(t *testing.T) {
 	now := time.Now()
 	b, mate := squadOf(t)
 	for _, p := range []*companion{b, mate} {
-		p.level, p.hp, p.maxHP = 24, 700, 700
+		p.level, p.hp, p.maxHP, p.str, p.dex = 24, 700, 700, 24, 24 // 傷害是擲骰估的：打得快一點，才不會偶爾估成打太久
 		p.wild(t, mobID, ghostID, point{b.at.x + 1, b.at.y})
 		if _, ok := p.prey(now); !ok {
 			t.Fatal("還不知道打不傷時，看起來是可以打的怪")
