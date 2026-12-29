@@ -82,8 +82,9 @@ type wardrobe struct {
 	goldSeen int32
 	goldMade int64 // 上線後賺了多少錢
 
-	coveted   int32 // 隊友用不到、自己穿了更好的裝備
+	coveted   []int32 // 盟友用不到、自己用得到的東西
 	nextCovet time.Time
+	shown     map[int32]time.Time // 用不到的東西 → 從什麼時候開始問盟友要不要
 
 	peers   []*data.NpcTemplate // 和自己差不多強、最常見的怪物
 	peersAt byte
@@ -592,36 +593,4 @@ func (b *companion) soldAt(mapID int16) bool {
 	return b.desire.item != 0 && slices.ContainsFunc(b.crew.book.wares, func(w ware) bool {
 		return w.info.ItemID == b.desire.item && slices.Contains(w.maps, mapID)
 	})
-}
-
-// ---------- 隊友與盟友互相讓裝備 ----------
-
-// covet 找出隊友與附近盟友用不到、自己換上去進步最多的裝備；讓給自己比賣給商店有用。
-func (b *companion) covet(now time.Time) int32 {
-	if b.crew.book == nil || b.mentor || !b.squadding() {
-		return 0
-	}
-	if now.Before(b.nextCovet) {
-		return b.coveted
-	}
-	b.nextCovet, b.coveted = now.Add(covetEvery), 0
-	most := 0
-	consider := func(spares []int32) {
-		for _, id := range spares {
-			info := b.crew.book.items.Get(id)
-			if info == nil || !info.Tradeable || b.owns(info) {
-				continue
-			}
-			if g := b.gain(info, 0); g > most || g == most && g > 0 && id < b.coveted {
-				most, b.coveted = g, id
-			}
-		}
-	}
-	for _, p := range b.squad(squadStray) {
-		consider(p.spares)
-	}
-	for _, p := range b.kin(kinNear) {
-		consider(p.spares)
-	}
-	return b.coveted
 }

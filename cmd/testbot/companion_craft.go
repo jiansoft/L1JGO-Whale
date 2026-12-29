@@ -16,7 +16,8 @@ import (
 // ============================================================
 // 找工匠換東西：血盟倉庫裡的材料湊滿了，就由一個人領出來，拿去找收這些材料的 NPC。
 // 寶石換卡立普的袋子，打開有藥水和材料；做得出更好的裝備也去做。自己打到的任務道具，
-// 夠換自己職業的裝備時也去換。配方照伺服器的資料，哪個 NPC 收什麼則寫在 artisans。
+// 夠換自己職業的裝備時也去換。自己用不到但盟友想要的也做，做好放進血盟倉庫給他領。
+// 配方照伺服器的資料，哪個 NPC 收什麼則寫在 artisans。
 // ============================================================
 
 const (
@@ -135,9 +136,12 @@ func (h *handbook) learnTrades() error {
 		a := &h.artisans[i]
 		a.trades = slices.DeleteFunc(a.trades, func(t *trade) bool { return t == nil })
 		for _, t := range a.trades {
-			if box := h.items.Get(t.makes); box.ItemType == "treasure_box" {
+			box := h.items.Get(t.makes)
+			if box.ItemType == "treasure_box" {
 				h.boxes[t.makes] = true
 				h.boxes[h.named(box.Name, uint16(box.InvGfx), byte(box.Bless)).ItemID] = true // 有名稱與圖示都一樣的任務道具，會認成那一種
+			} else if box.Category != data.CategoryEtcItem && box.Tradeable && t.classes == "" {
+				h.crafts = append(h.crafts, t.makes)
 			}
 		}
 	}
@@ -249,7 +253,7 @@ func (b *companion) propose(a artisan, goods map[int32]int32, now time.Time) *ba
 				continue
 			}
 			boxes += n
-		} else if n = min(n, 1); n == 0 || b.owns(product) || b.useless(bagItem{info: product, count: 1}) {
+		} else if n = min(n, 1); n == 0 || b.owns(product) || b.sheds(bagItem{info: product}) && !b.treats(t, product, spent) {
 			continue
 		} else {
 			gear = true
@@ -270,7 +274,7 @@ func (b *companion) propose(a artisan, goods map[int32]int32, now time.Time) *ba
 
 // seekTrade 決定要不要去找工匠；一個血盟一次只有一個人去，才不會搶同一批材料。
 func (b *companion) seekTrade(now time.Time) *bargain {
-	if now.Before(b.nextTrade) || b.level < tradeLevel || b.crew.book == nil || !b.squadding() || b.levy > 0 || b.draw > 0 || b.crew.war.raging.Load() {
+	if now.Before(b.nextTrade) || b.level < tradeLevel || b.crew.book == nil || !b.squadding() || b.parcel != nil || b.levy > 0 || b.draw > 0 || b.crew.war.raging.Load() {
 		return nil
 	}
 	b.nextTrade = now.Add(jitter(tradeLook))
@@ -288,6 +292,17 @@ func (b *companion) seekTrade(now time.Time) *bargain {
 		}
 	}
 	return nil
+}
+
+// treats 判斷要不要請工匠把自己用不到的 product 做給盟友：有人想要，付了工錢以後自己還很有錢。
+func (b *companion) treats(t *trade, product *data.ItemInfo, spent map[int32]int32) bool {
+	gold := b.count(adenaID) - spent[adenaID]
+	for _, l := range t.needs {
+		if l.item == adenaID {
+			gold -= l.count
+		}
+	}
+	return gold >= richKeep && b.bespoken(bagItem{info: product})
 }
 
 // ---------- 去換 ----------

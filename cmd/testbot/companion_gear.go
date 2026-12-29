@@ -116,6 +116,7 @@ type handbook struct {
 	relics    map[int32]relic     // 不能交易的任務道具
 	boxes     map[int32]bool      // 工匠給的袋子
 	artisans  []artisan           // 見 companion_craft.go
+	crafts    []int32             // 找工匠做得出來、任何人都能拿的裝備
 }
 
 // foeKey 是畫面上看得出怪物種類的特徵。同名同外型的怪物在不同地圖可能習性不同，
@@ -639,21 +640,50 @@ func (b *companion) enchant(now time.Time) *packet.Writer {
 		return nil
 	}
 	b.nextEnchant = now.Add(3 * time.Second)
+	apply := func(scroll bagItem, id int32, info *data.ItemInfo, enchant int) *packet.Writer {
+		if b.growing() {
+			fmt.Printf("✦ %s（%d 級）強化 %s（原本 +%d）\n", b.charName, b.level, info.Name, enchant)
+		}
+		w := useItem(scroll.id)
+		w.WriteD(id)
+		return w
+	}
 	for _, scroll := range b.bag {
 		kind := scroll.kind()
+		if _, ivory := ivoryScrolls[kind]; ivory {
+			if p := b.temper(kind); p.id != 0 {
+				return apply(scroll, p.id, p.info, p.enchant)
+			}
+			continue
+		}
 		if !enchants(kind) || kind == scroll.info.ItemID && b.useless(scroll) {
 			continue // 要賣掉換錢的；祝福的沒有人收，自己用
 		}
 		if target, ok := b.enchantTarget(kind); ok {
-			if b.growing() {
-				fmt.Printf("✦ %s（%d 級）強化 %s（原本 +%d）\n", b.charName, b.level, target.info.Name, target.enchant)
-			}
-			w := useItem(scroll.id)
-			w.WriteD(target.id)
-			return w
+			return apply(scroll, target.id, target.info, target.enchant)
 		}
 	}
 	return nil
+}
+
+// itemName 是背包裡這一疊東西的名稱。
+func (b *companion) itemName(id int32) string {
+	for _, it := range b.bag {
+		if it.id == id && it.info != nil {
+			return it.info.Name
+		}
+	}
+	return "東西"
+}
+
+// stack 是背包裡這一疊還有幾個，不在了就是 0。
+func (b *companion) stack(id int32) int32 {
+	for _, it := range b.bag {
+		if it.id == id {
+			return max(it.count, 1)
+		}
+	}
+	return 0
 }
 
 // count 是背包裡某種道具的數量。

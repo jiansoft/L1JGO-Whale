@@ -332,17 +332,6 @@ func fits(info *data.ItemInfo, class int) bool {
 	return allowed[class] || !slices.Contains(allowed[:], true)
 }
 
-// spares 是背包裡自己用不到的裝備。
-func (b *companion) spares() []int32 {
-	var ids []int32
-	for _, it := range b.bag {
-		if !it.equipped && !it.gift && !b.banned(it) && it.info != nil && it.info.Category != data.CategoryEtcItem && b.gain(it.info, it.enchant) <= 0 {
-			ids = append(ids, it.info.ItemID)
-		}
-	}
-	return ids
-}
-
 // gearWords 是裝備種類的說法，由上往下比對。
 var gearWords = []struct {
 	words []string
@@ -381,7 +370,7 @@ func (b *companion) aboutSpares(q question, now time.Time) string {
 	for _, name := range slices.Sorted(maps.Keys(posts)) {
 		for _, id := range posts[name].spares {
 			info := b.crew.book.items.Get(id)
-			if info == nil || !gearWords[i].match(info) || who.classKnown && !fits(info, who.class) {
+			if info == nil || info.Category == data.CategoryEtcItem || !gearWords[i].match(info) || who.classKnown && !fits(info, who.class) {
 				continue
 			}
 			if best == nil || score(info, 0) > score(best, 0) {

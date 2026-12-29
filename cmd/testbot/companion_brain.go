@@ -58,8 +58,8 @@ type post struct {
 	spells spellbook
 	heals  bool    // 會補血
 	cures  bool    // 會解毒
-	spares []int32 // 自己用不到的裝備
-	asks   int32   // 想要隊友讓給自己的裝備
+	spares []int32 // 自己用不到的裝備與技能書
+	asks   []int32 // 想要盟友讓給自己的；發佈之後不再修改
 	clan   string
 	rank   int16           // 在血盟裡的階級
 	water  int32           // 治癒藥水剩幾瓶
@@ -115,6 +115,7 @@ func (b *companion) report(now time.Time) {
 	}
 	if b.squadding() && b.crew.book != nil {
 		p.room, p.scroll, p.purse, p.hastes = b.canCarry(), b.homeScroll() != 0, b.purse(), b.hastes()
+		b.grant = b.relief(now)
 		p.refill, p.saving, p.pocket = b.refill(), b.saving(), b.pocket()
 	}
 	if b.trip.why == whyHunt {

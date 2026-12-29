@@ -174,7 +174,7 @@ func (b *companion) heirloom(p *post) (bagItem, bool) {
 		if it.info == nil || it.equipped || it.gift || b.banned(it) {
 			continue
 		}
-		if it.info.ItemID == p.asks && b.gain(it.info, it.enchant) <= 0 {
+		if slices.Contains(p.asks, it.info.ItemID) && b.sheds(it) {
 			it.count = 1
 			return it, true
 		}
@@ -186,7 +186,7 @@ func (b *companion) heirloom(p *post) (bagItem, bool) {
 	return bagItem{}, false
 }
 
-// passDown 把自己用不到的東西拿去放在附近盟友的腳邊；ok 是 false 代表沒有要給的。
+// passDown 把水、錢或自己用不到的東西拿去放在附近盟友的腳邊；ok 是 false 代表沒有要給的。
 func (b *companion) passDown(now time.Time) (*packet.Writer, time.Duration, bool) {
 	if b.clan == "" || !b.squadding() || now.Before(b.nextKin) || !b.idles(now) {
 		return nil, 0, false
@@ -196,7 +196,7 @@ func (b *companion) passDown(now time.Time) (*packet.Writer, time.Duration, bool
 		if p.hp <= 0 || p.hunted {
 			continue
 		}
-		if _, ok := b.heirloom(p); ok {
+		if id, _ := b.present(name, *p); id != 0 {
 			wish[name] = p
 		}
 	}
@@ -215,10 +215,10 @@ func (b *companion) passDown(now time.Time) (*packet.Writer, time.Duration, bool
 			}
 			continue
 		}
-		if it, _ := b.heirloom(p); b.crew.leaveFor(name, place{b.mapID, b.at}, now) {
+		if id, count := b.present(name, *p); b.crew.leaveFor(name, place{b.mapID, b.at}, now) {
 			b.nextKin, b.kinBy = now.Add(almsEvery), time.Time{}
-			fmt.Printf("◆ %s「%s」把%s送給盟友「%s」\n", now.Format(time.TimeOnly), b.charName, it.info.Name, name)
-			return b.putDown(it.id, it.count), thinkEvery, true
+			fmt.Printf("◆ %s「%s」把%s×%d送給盟友「%s」\n", now.Format(time.TimeOnly), b.charName, b.itemName(id), count, name)
+			return b.putDown(id, count), thinkEvery, true
 		}
 	}
 	b.nextKin, b.kinBy = now.Add(kinAgain), time.Time{}

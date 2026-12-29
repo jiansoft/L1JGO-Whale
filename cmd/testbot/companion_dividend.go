@@ -13,7 +13,7 @@ import (
 
 // ============================================================
 // 血盟倉庫：城主把領到的稅金存進自己的血盟倉庫，給自己的盟員買守城的水和裝備，不分給別的血盟。
-// 別的血盟倉庫裡還有錢時，缺錢的盟員也可以去領。最低階級的盟員不能用倉庫，盟主要先幫他們升階。
+// 別的血盟由有錢的盟員存一些進去，缺錢的盟員去領（companion_kinship.go）。最低階級的盟員不能用倉庫，盟主要先幫他們升階。
 // ============================================================
 
 const (
@@ -22,8 +22,8 @@ const (
 	vaultHold   = 10 * time.Second
 	vaultRest   = 5 * time.Minute
 
-	doleBelow = 1500 // 錢比這個少的盟員才去領
-	doleMost  = 1500
+	doleBelow = 1500 // 錢比這個少的盟員就去領
+	doleMost  = 2500 // 夠買一次魔法袋
 	doleLeast = 100
 	dolePart  = 5 // 一次最多領倉庫的幾分之一
 	doleRest  = 2 * time.Hour
@@ -61,7 +61,9 @@ type teller struct {
 	ordered   bool // 已經說了要存或領多少
 	nextVault time.Time
 
-	nextDole time.Time
+	nextDole    time.Time
+	nextTribute time.Time
+	grant       int32 // 回到村裡以後可以向血盟倉庫領多少錢來買水
 
 	parcel    *parcel // 這次要放或領的是材料，不是錢
 	nextStash time.Time
@@ -114,10 +116,10 @@ func (f *fund) pot(clan string) int32 {
 func (f *fund) report() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.Doled+f.Stored+f.Traded == 0 {
+	if f.Doled+f.Stored+f.Traded+f.Given+f.Left+f.Claimed == 0 {
 		return ""
 	}
-	return fmt.Sprintf("◎ 血盟倉庫 盟員一共領走 %d 元，放進 %d 個材料，換了 %d 份東西", f.Doled, f.Stored, f.Traded)
+	return fmt.Sprintf("◎ 血盟倉庫 盟員一共領走 %d 元，放進 %d 個材料，換了 %d 份東西，存進 %d 元，留給盟友 %d 件，領走 %d 件", f.Doled, f.Stored, f.Traded, f.Given, f.Left, f.Claimed)
 }
 
 // eachMember 看過每一個在線上、有血盟的人。
@@ -276,7 +278,9 @@ func (b *companion) closeVault(now time.Time, done bool) {
 	f := &b.crew.fund
 	switch {
 	case !done:
-		b.nextVault = now.Add(vaultRest)
+		if b.nextVault = now.Add(vaultRest); b.draw > 0 { // 沒領到，等一下再來
+			b.nextDole = b.nextVault
+		}
 	case b.parcel != nil:
 		if len(b.parcel.take) == 0 {
 			b.stow(now)
@@ -292,6 +296,8 @@ func (b *companion) closeVault(now time.Time, done bool) {
 		b.levy = max(b.levy+moved, 0)
 		if b.keep != 0 {
 			fmt.Printf("♜ %s 把稅金 %d 存進血盟倉庫\n", b.charName, -moved)
+		} else {
+			f.give(int64(-moved))
 		}
 	}
 	f.release(b.clan, b.charName)
@@ -344,8 +350,11 @@ func (b *companion) onVault(r *packet.Reader) {
 	b.later(jitter(time.Second), w)
 }
 
-// bank 把要存的錢放進血盟倉庫。城主會特地去，其他人等自己回村的時候再存；ok 是 false 代表不用。
-func (b *companion) bank(now time.Time) (*packet.Writer, time.Duration, bool) {
+// bank 把要存的錢放進血盟倉庫。城主會特地去存稅金，有錢的盟員在村裡時順便存一些；ok 是 false 代表不用。
+func (b *companion) bank(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.levy == 0 && b.parcel == nil && b.openedAt.IsZero() {
+		b.levy = b.tribute(now)
+	}
 	if b.openedAt.IsZero() && b.levy > 0 {
 		b.draw = 0
 	}
@@ -353,15 +362,18 @@ func (b *companion) bank(now time.Time) (*packet.Writer, time.Duration, bool) {
 		return nil, 0, false
 	}
 	if b.keep == 0 && !b.atBase(townNear) {
+		b.levy, b.openedAt, b.ordered = 0, time.Time{}, false
 		return nil, 0, false
 	}
-	return b.visitVault(now)
+	if pkt, wait, ok = b.visitVault(now); !ok && b.keep == 0 {
+		b.levy = 0 // 沒存成的下次再說，不要擋住別的事
+	}
+	return pkt, wait, ok
 }
 
-// dole 讓缺錢的盟員在村裡時去血盟倉庫領一點；有城堡的血盟照每個人的需要領。ok 是 false 代表不用。
+// dole 讓缺錢的盟員在村裡時去血盟倉庫領一點，見 allowance；ok 是 false 代表不用。
 func (b *companion) dole(now time.Time) (*packet.Writer, time.Duration, bool) {
-	rich := b.endowed()
-	if b.elite() && !rich || !b.mayBank() || b.levy > 0 || b.parcel != nil || !b.squadding() || now.Before(b.nextVault) {
+	if !b.mayBank() || b.levy > 0 || b.parcel != nil || !b.squadding() || now.Before(b.nextVault) {
 		return nil, 0, false
 	}
 	if !b.atBase(townNear) {
@@ -369,19 +381,14 @@ func (b *companion) dole(now time.Time) (*packet.Writer, time.Duration, bool) {
 		return nil, 0, false
 	}
 	if b.draw == 0 {
-		gold := b.count(adenaID)
-		if gold >= doleBelow && !rich || gold < vaultFee || now.Before(b.nextDole) {
+		if b.count(adenaID) < vaultFee || now.Before(b.nextDole) {
 			return nil, 0, false
 		}
-		pot, rest := b.crew.fund.pot(b.clan), doleRest
-		most := min(pot/dolePart, doleMost)
-		if rich {
-			most, rest = min(pot/keepPart, b.shortfall()), keepRest
-		}
-		if most < doleLeast {
+		gold, rest := b.allowance()
+		if gold < doleLeast {
 			return nil, 0, false
 		}
-		b.draw, b.nextDole = most, now.Add(rest)
+		b.draw, b.nextDole = gold, now.Add(rest)
 	}
 	return b.visitVault(now)
 }

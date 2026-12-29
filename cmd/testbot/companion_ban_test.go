@@ -93,7 +93,7 @@ func TestEliteDiscardsGrantedWeapons(t *testing.T) {
 	if len(b.spares()) != 0 || b.excess(b.bag[0]) != 0 {
 		t.Error("給的武器不能當成多的賣掉或給人")
 	}
-	if _, ok := b.heirloom(&post{asks: 217, class: classKnight, level: 60}); ok {
+	if _, ok := b.heirloom(&post{asks: []int32{217}, class: classKnight, level: 60}); ok {
 		t.Error("給的武器不能送人")
 	}
 	b.class, b.gains = classKnight, nil

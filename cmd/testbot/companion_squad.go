@@ -712,12 +712,13 @@ func bottles(gold, water, room int32) int32 {
 	return max(min(gold/bottleGold, room, full-water), 0)
 }
 
-// refill 是現在回村裡大約補得到幾瓶水。
+// refill 是現在回村裡大約補得到幾瓶水，血盟倉庫領得到的錢也算進去。
 func (b *companion) refill() int32 {
-	if b.saving() && b.purse() >= potionBagGold {
+	gold := b.purse() + b.grant
+	if b.saving() && gold >= potionBagGold {
 		return caseBottles
 	}
-	return bottles(b.purse(), b.potions(), b.canCarry())
+	return bottles(gold, b.potions(), b.canCarry())
 }
 
 // worthRestock 判斷整隊現在回村買水划不划算：買得到的水要夠多，補的血也要比同樣的時間坐著回的多。

@@ -457,6 +457,7 @@ func (b *companion) search(now time.Time) (*packet.Writer, time.Duration) {
 
 // roam 自由活動：打怪、補給、換地方練功，偶爾散步、休息、找人。
 func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
+	b.waiting = false
 	if pkt, wait, ok := b.unwedge(now); ok {
 		return pkt, wait
 	}
@@ -512,7 +513,7 @@ func (b *companion) roam(now time.Time) (*packet.Writer, time.Duration) {
 	if b.scattered() && len(b.attackers(now)) == 0 && now.After(b.waitTill.Add(squadWait)) {
 		b.waitTill = now.Add(squadWait)
 	}
-	if now.Before(b.waitTill) && b.scattered() {
+	if b.waiting = now.Before(b.waitTill) && b.scattered(); b.waiting {
 		return b.idle(now)
 	}
 	if b.trip.why != "" && b.trip.far { // 路還很遠，先趕路
@@ -573,7 +574,7 @@ func (b *companion) errands(now time.Time) (*packet.Writer, time.Duration, bool)
 	if pkt, wait, ok := b.reunite(now); ok {
 		return pkt, wait, true
 	}
-	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.hail, b.bank, b.dole, b.sponsor, b.inquire, b.reclaim, b.lyra, b.barter, b.stash} { // 先存先領，再去買東西
+	for _, task := range []func(time.Time) (*packet.Writer, time.Duration, bool){b.hail, b.bank, b.dole, b.claim, b.sponsor, b.inquire, b.reclaim, b.lyra, b.barter, b.stash} { // 先存先領，再去買東西
 		if pkt, wait, ok := task(now); ok {
 			return pkt, wait, true
 		}
