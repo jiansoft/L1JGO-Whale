@@ -35,7 +35,7 @@ func TestLearnsToAvoidCavern(t *testing.T) {
 	}
 	b.mapID = 401
 	b.learnDeath(now)
-	if weak := b.weakCamps(now); !slices.Contains(weak, cavern) || !slices.Contains(weak, fortress) || slices.Contains(weak, camps[24].place) {
+	if weak := b.weakCamps(now); !slices.Contains(weak, cavern) || !slices.Contains(weak, fortress) || slices.Contains(weak, camps[24].place) || slices.Contains(weak, rally) {
 		t.Errorf("倒下過就不去大洞穴與要塞，大陸照樣可以：%v", weak)
 	}
 

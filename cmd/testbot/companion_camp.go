@@ -99,9 +99,17 @@ var camps = []camp{
 	{place: place{4, point{33062, 32780}}, from: 17, to: 21, room: 60, field: place{4, point{33140, 32940}}, title: "肯特南邊的野外", least: 4},    // 5～28 級的石頭高崙、夏洛伯、蜥蜴人
 	{place: place{4, point{33062, 32780}}, from: 16, to: 20, room: 50, field: place{4, point{33140, 32620}}, title: "肯特東北的野外", least: 4},    // 5～15 級的侏儒、狼人、石頭高崙、歐熊
 	{place: place{4, point{32633, 33201}}, from: 17, to: 22, room: 50, field: place{4, point{32760, 33440}}, title: "風木南邊的野外", least: 4},    // 7～26 級的蜥蜴人、漂浮之眼、石頭高崙
+	// 以下是高手（strongFrom 級以上）的出征地點，位子和低等級的分開算。原本高手都住在奇岩、歐瑞、威頓的村外，一半的時間在
+	// 找怪，每人每分只有 490～620 經驗；大陸上肥的地方都已經是出征地點了，地下三樓的怪物一百多人還打不完。
+	{place: rally, from: strongFrom, room: 120, field: place{309, point{32757, 32836}}, title: "拉斯塔巴德地下洞穴 3樓（高手）", water: 30},
+	{place: place{4, point{34055, 32285}}, from: strongFrom, room: 60, field: place{4, point{34220, 32280}}, title: "歐瑞東邊的雪原（高手）"},
+	{place: place{4, point{33613, 33249}}, from: strongFrom, room: 60, field: place{4, point{33810, 32970}}, title: "奇岩東邊的野外（高手）"},
+	{place: place{4, point{33613, 33249}}, from: strongFrom, room: 40, field: place{4, point{33810, 33330}}, title: "亞丁西邊的野外（高手）"},
+	{place: place{4, point{33722, 32494}}, from: strongFrom, room: 40, field: place{4, point{33660, 32260}}, title: "火龍窟外面（高手）"},
 }
 
 // 很強的人練功的地方。裝備夠好時去大洞穴，留在大陸只會搶走別人的怪物；打不動那裡的怪物時才留在大陸，見 weakCamps。
+// 住在大陸村外的人，再從村裡整隊出征到 camps 最後面那幾個地方。
 const (
 	strongFrom  = 45   // 幾級以後去
 	lostIsland  = 70   // 遺忘之島：搭船要等時刻與船票，機器人不搭，所以只有本來就在島上的人用得到
@@ -203,7 +211,8 @@ const (
 	gearCheck = 20 * time.Minute // 多久看一次自己的裝備打得動哪裡
 )
 
-// weakCamps 是照現在的裝備還打不動的地方：很強的人去的基地裡，好處不到最好那裡 fairPart 的。
+// weakCamps 是照現在的裝備還打不動的地方：很強的人住的基地裡，好處不到最好那裡 fairPart 的。
+// 出征的地方不在村莊附近，不用這樣比；太危險的話倒下幾次就不去了。
 // 只看等級的話，換回普通裝備的人會一直在大洞穴找不到打得贏的怪物。
 func (b *companion) weakCamps(now time.Time) []place {
 	if b.level < strongFrom || !b.squadding() || b.crew.book == nil || b.maxHP == 0 || len(b.bag) == 0 {
@@ -217,7 +226,7 @@ func (b *companion) weakCamps(now time.Time) []place {
 	b.crowd = 0
 	gains, best := map[place]float64{}, 0.0
 	for _, k := range camps {
-		if k.from < strongFrom || !k.reaches(b.mapID) {
+		if k.from < strongFrom || k.deep() || !k.reaches(b.mapID) {
 			continue
 		}
 		var values []float64

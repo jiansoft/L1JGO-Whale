@@ -17,10 +17,11 @@ import (
 // ============================================================
 
 const (
-	graveFor  = time.Hour     // 多久以內倒下的才算
-	graveBan  = 6 * time.Hour // 太危險的地監多久不去
-	strayMost = 4             // 連續幾隊走不到，就先不去
-	strayBan  = 2 * time.Hour // 走不到的地方多久不去
+	graveFor    = time.Hour     // 多久以內倒下的才算
+	graveBan    = 6 * time.Hour // 太危險的地監多久不去
+	strayMost   = 4             // 連續幾隊走不到，就先不去
+	strayBan    = 2 * time.Hour // 走不到的地方多久不去
+	strongGrave = 3             // 高手倒下一次要練兩天才補得回來，一小時倒下這麼多次就先不去
 )
 
 // graves 是各個地監的隊伍倒下的紀錄。
@@ -74,8 +75,15 @@ func (b *companion) buried(now time.Time) {
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()
 	b.crew.bequeath(b.charName, now)
-	if seats := b.crew.seats.at(b.camp); b.delving && camps[b.camp].deep() && b.crew.graves.bury(b.camp, seats, now) {
-		fmt.Printf("☠ %s 去%s的隊伍一小時倒下 %d 次，先不去了\n", now.Format(time.TimeOnly), b.crew.pitName(b.camp), seats)
+	if !b.delving || !camps[b.camp].deep() {
+		return
+	}
+	most := b.crew.seats.at(b.camp)
+	if camps[b.camp].from >= strongFrom {
+		most = strongGrave
+	}
+	if b.crew.graves.bury(b.camp, most, now) {
+		fmt.Printf("☠ %s 去%s的隊伍一小時倒下 %d 次，先不去了\n", now.Format(time.TimeOnly), b.crew.pitName(b.camp), most)
 	}
 }
 
