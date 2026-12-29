@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -47,7 +48,7 @@ type crop struct{ won, owed, people float64 }
 func (c crop) fade() crop { return crop{c.won / 2, c.owed / 2, c.people / 2} }
 
 // takings 是各個等級一共賺了多少、有幾個人。
-type takings [strongFrom]struct {
+type takings [math.MaxUint8 + 1]struct {
 	exp    float64
 	people int
 }
@@ -89,7 +90,7 @@ func (c *crew) measurePits(h *headcount, now time.Time) {
 	last := s.start
 	s.since, s.start = now, map[string]stake{}
 	for who, p := range c.present() {
-		if home, had := c.lodgings[who]; had && !p.mentor && p.exp > 0 && p.level >= sailLevel && p.level < strongFrom {
+		if home, had := c.lodgings[who]; had && !p.mentor && p.exp > 0 && p.level >= sailLevel {
 			s.start[who] = stake{home.camp, p.level, p.exp}
 		}
 	}

@@ -282,9 +282,13 @@ const pitClimb = 4 // 已經有地下的基地時，要難幾級以上的地方�
 
 // pit 替等級夠的人挑一個地下的基地，先去最空的，到處都有人；一樣空時去越深的。不用換或沒有位子時是 -1。
 // 他多半帶著等級低的人，或跟著他們，整隊去不了，所以自己離隊去和差不多強的人集合。呼叫端要持有 mu。
+// 高手只有住在大陸村外、大洞穴那些地方又打不動的才出征，而且只去高手的出征地點。
 func (c *crew) pit(name string, me post, now time.Time) int {
 	home, had := c.lodgings[name]
-	if me.level >= strongFrom || had && now.Sub(home.since) < campStay || me.founding || me.desk != 0 || !now.After(c.idled[name]) {
+	if had && now.Sub(home.since) < campStay || me.founding || me.desk != 0 || !now.After(c.idled[name]) {
+		return -1
+	}
+	if me.level >= strongFrom && (!had || camps[home.camp].mapID != rally.mapID || abroad(me)) {
 		return -1
 	}
 	if me.mapID == camps[islandCamp].mapID && seafarer(me.level, me.class) { // 島上的經驗比較多，不用特地搭船去
@@ -309,7 +313,7 @@ func (c *crew) pit(name string, me post, now time.Time) int {
 	best := -1
 	for _, i := range pitOrder {
 		k := camps[i]
-		if k.from < lowest || !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) || lodged[i] >= c.seats.at(i) || c.graves.shuns(i, now) || k.penniless(me) {
+		if k.from < lowest || me.level >= strongFrom && k.from < strongFrom || !k.takes(me.level) || !k.suits(me) || !k.reaches(me.mapID) || lodged[i] >= c.seats.at(i) || c.graves.shuns(i, now) || k.penniless(me) {
 			continue
 		}
 		if best < 0 || full(i) < full(best) {
@@ -358,6 +362,13 @@ func (c *crew) surplus(name, captain string) bool {
 		return false
 	}
 	return slices.Max(slices.Collect(maps.Keys(band))) == name
+}
+
+// abroad 判斷大陸以外有沒有高手打得動、也去得了的地方：遺忘之島、大洞穴、要塞。
+func abroad(me post) bool {
+	return slices.ContainsFunc(camps, func(k camp) bool {
+		return !k.deep() && k.from >= strongFrom && k.mapID != rally.mapID && k.takes(me.level) && k.suits(me) && k.reaches(me.mapID)
+	})
 }
 
 // penniless 判斷 p 付不付得起去那裡的傳送費；整隊會因為一個人沒錢而走不了。還沒點過東西的先當作付得起。
