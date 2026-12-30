@@ -157,3 +157,39 @@ func TestSavesForScrollLast(t *testing.T) {
 		t.Error("錢不夠，不能買")
 	}
 }
+
+// 超過安定值失敗會整件消失：有備品或錢夠再買一件的人才衝，最多多衝三級。
+func TestGamblesOnlyWhenBacked(t *testing.T) {
+	b := growingCompanion(t, classKnight, 30)
+	b.charName, b.mode, b.crew.cfg.goal, b.str, b.maxHP, b.hp = "乙", modeFree, 45, 18, 500, 500
+	good := goodWeapon(t, b)
+	safe := b.crew.book.items.Get(good).SafeEnchant
+	for name, c := range map[string]struct {
+		enchant int
+		gold    int32
+		spare   bool
+		gift    bool
+		want    bool
+	}{
+		"沒有本錢":      {enchant: safe},
+		"有備品":       {enchant: safe, spare: true, want: true},
+		"錢夠再買":      {enchant: safe, gold: 50_000_000, want: true},
+		"最後一級":      {enchant: safe + gambleSteps - 1, spare: true, want: true},
+		"到上限了":      {enchant: safe + gambleSteps, gold: 50_000_000, spare: true},
+		"主人給的不賭":    {enchant: safe, gold: 50_000_000, spare: true, gift: true},
+		"安定值以內不用本錢": {enchant: safe - 1, want: true},
+	} {
+		b.bag, b.gains = nil, nil
+		b.give(t, 900, good, 1, " ($9)")
+		b.bag[0].enchant, b.bag[0].gift = c.enchant, c.gift
+		if c.spare {
+			b.give(t, 902, good, 1, "")
+		}
+		if c.gold > 0 {
+			b.give(t, 903, adenaID, c.gold, "")
+		}
+		if target, ok := b.enchantTarget(weaponScrollID); ok != c.want || ok && target.id != 900 {
+			t.Errorf("%s：要強化 %v（目標 %d）", name, ok, target.id)
+		}
+	}
+}
