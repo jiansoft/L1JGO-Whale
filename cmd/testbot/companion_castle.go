@@ -27,6 +27,8 @@ const (
 	depositGold = 1000
 
 	msgTreasury, msgGiven, msgGateFixed = 309, 143, 990
+
+	whyKeep = "走回城裡辦事"
 )
 
 // keepStaff 是一座城裡城主會找的人；沒有地監的城 porter 是 0。
@@ -105,13 +107,16 @@ func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration
 			return nil, 0, false
 		}
 		scroll, beside := b.find(clanScrollID), b.nearKeep(now)
-		if !beside && (scroll == 0 || b.townScroll() == 0) {
+		// 困在村莊又沒有卷軸的城主沒辦法買，只能自己走回去：不回城就領不到錢，永遠出不來
+		onFoot := !beside && (scroll == 0 || b.townScroll() == 0) && b.stranded() &&
+			(scroll != 0 || b.plot([]int32{keepStaffs[b.keep].chamberlain}, whyKeep, now))
+		if !onFoot && !beside && (scroll == 0 || b.townScroll() == 0) {
 			return nil, 0, false
 		}
 		b.dropPlans()
 		b.captain, b.hosting, b.desk = "", false, 0
 		b.steward = steward{keep: b.keep, nextAudit: b.returnBy(now), auditBy: now.Add(auditFor)}
-		if beside {
+		if beside || scroll == 0 {
 			return nil, thinkEvery, true
 		}
 		return useItem(scroll), 3 * time.Second, true
@@ -141,6 +146,9 @@ func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration
 	case b.left:
 		return b.leaveKeep(now)
 	case b.chore < len(chores):
+		if pkt, wait, ok = b.towardKeep(staff.chamberlain, now); ok {
+			return pkt, wait, true
+		}
 		return b.consult(staff.chamberlain, now)
 	case staff.porter == 0:
 		return b.leaveKeep(now)
@@ -167,6 +175,19 @@ func (b *companion) audit(now time.Time) (pkt *packet.Writer, wait time.Duration
 	}
 	b.askedAt = now
 	return npcAction(id, staff.action), 2 * time.Second, true
+}
+
+// towardKeep 在別的地圖時走去侍從長那裡；ok 是 false 代表已經在同一張地圖，或是走不過去。
+func (b *companion) towardKeep(npc int32, now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if _, near := b.standNear(npc, now); near {
+		b.dropTrip(whyKeep)
+		return nil, 0, false
+	}
+	if b.trip.why != whyKeep && !b.plot([]int32{npc}, whyKeep, now) {
+		return nil, 0, false
+	}
+	b.auditBy = latest(b.auditBy, b.trip.by.Add(auditFor)) // 走路的時間不算在辦事裡
+	return b.travel(now)
 }
 
 // nearKeep 判斷侍從長是不是就在附近，走過去就好，不用花錢買卷軸：侏儒城和怪物在同一張地圖。

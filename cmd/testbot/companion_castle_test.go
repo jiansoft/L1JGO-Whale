@@ -282,3 +282,34 @@ func TestLordTravelsForScroll(t *testing.T) {
 		t.Error("已經有了，不用再去")
 	}
 }
+
+// 困在歐姆地監、沒有錢也沒有卷軸的城主走路回城辦事，不然永遠領不到稅金。
+func TestStrandedLordWalksHome(t *testing.T) {
+	b := fighter(t, 49, 500)
+	b.onTerrain(t)
+	now := time.Now()
+	b.class, b.mode, b.mapID, b.at, b.keep = classRoyal, modeFree, oumMap, point{32818, 32806}, diad
+	b.nextAudit = now.Add(-time.Second)
+	pkt, _, ok := b.audit(now)
+	if !ok || pkt != nil || !b.auditing() {
+		t.Fatalf("要開始走回城：ok %v", ok)
+	}
+	if pkt, _, ok = b.audit(now); !ok || pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_MOVE {
+		t.Fatal("要往地監的出口走")
+	}
+	if b.trip.why != whyKeep || len(b.trip.legs) == 0 {
+		t.Fatalf("要搭出口回城：%q %d 道門", b.trip.why, len(b.trip.legs))
+	}
+	if !b.auditBy.After(b.trip.by) {
+		t.Error("還在路上不能算逾時")
+	}
+	chamberlain := b.crew.book.helpers[keepStaffs[diad].chamberlain][0]
+	b.mapID, b.at = chamberlain.mapID, point{chamberlain.at.x + 1, chamberlain.at.y}
+	b.actors[960] = actor{at: chamberlain.at, name: chamberlain.nameID}
+	if pkt, _, ok = b.audit(now); !ok || pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_DIALOG {
+		t.Errorf("到了就和侍從長說話，卻是 %v", ok)
+	}
+	if b.trip.why == whyKeep {
+		t.Error("到了就不用再走")
+	}
+}
