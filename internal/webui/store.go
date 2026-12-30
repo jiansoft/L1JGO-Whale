@@ -75,15 +75,16 @@ func (s *store) levelCounts(ctx context.Context) ([]countRow, error) {
 }
 
 type charSummary struct {
-	ID        int32
-	Name      string
-	Account   string
-	ClassType int16
-	Level     int16
-	Exp       int64
-	MapID     int16
-	ClanName  string
-	Online    bool
+	ID                             int32
+	Name                           string
+	Account                        string
+	ClassType                      int16
+	Level                          int16
+	Exp                            int64
+	Str, Dex, Con, Wis, Intel, Cha int16
+	MapID                          int16
+	ClanName                       string
+	Online                         bool
 }
 
 const defaultCharOrder = "a.online DESC, c.level DESC, c.exp DESC, c.id"
@@ -103,6 +104,12 @@ var charSortCols = []charSortSpec{
 	{Key: "class", Label: "職業", DefaultDir: "asc", orderBy: func(d string) string { return "c.class_type " + d + ", c.level DESC, c.exp DESC, c.id" }},
 	{Key: "level", Label: "等級", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.level " + d + ", c.exp " + d + ", c.id" }},
 	{Key: "exp", Label: "經驗值", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.exp " + d + ", c.id" }},
+	{Key: "str", Label: "力量", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.str " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "dex", Label: "敏捷", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.dex " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "con", Label: "體質", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.con " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "wis", Label: "精神", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.wis " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "intel", Label: "智力", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.intel " + d + ", c.level DESC, c.exp DESC, c.id" }},
+	{Key: "cha", Label: "魅力", Right: true, DefaultDir: "desc", orderBy: func(d string) string { return "c.cha " + d + ", c.level DESC, c.exp DESC, c.id" }},
 	{Key: "map", Label: "所在地圖", DefaultDir: "asc", orderBy: func(d string) string { return "c.map_id " + d + ", c.level DESC, c.exp DESC, c.id" }},
 	{Key: "clan", Label: "血盟", DefaultDir: "asc", orderBy: func(d string) string { return "c.clan_name " + d + ", c.level DESC, c.exp DESC, c.id" }},
 	{Key: "online", Label: "狀態", DefaultDir: "desc", orderBy: func(d string) string { return "a.online " + d + ", c.level DESC, c.exp DESC, c.id" }},
@@ -148,6 +155,7 @@ func (s *store) characterCount(ctx context.Context, q string) (int, error) {
 func (s *store) characters(ctx context.Context, q, sortKey, sortDir string, limit, offset int) ([]charSummary, error) {
 	_, _, orderBy := normalizeCharSort(sortKey, sortDir)
 	return queryAll[charSummary](ctx, s, `SELECT c.id, c.name, c.account_name, c.class_type, c.level, c.exp,
+			c.str, c.dex, c.con, c.wis, c.intel, c.cha,
 			c.map_id, c.clan_name, a.online
 		FROM characters c JOIN accounts a ON a.name = c.account_name
 		WHERE c.deleted_at IS NULL

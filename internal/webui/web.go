@@ -507,11 +507,45 @@ func buildCharSortHeaders(q, activeSort, activeDir string) []sortHeader {
 	return buildSortHeaders("/characters", charSortCols, q, activeSort, activeDir)
 }
 
+func buildListURL(basePath string, q url.Values, page int) string {
+	v := make(url.Values, len(q)+1)
+	for k, vals := range q {
+		v[k] = vals
+	}
+	if page > 1 {
+		v.Set("page", strconv.Itoa(page))
+	}
+	if len(v) == 0 {
+		return basePath
+	}
+	return basePath + "?" + v.Encode()
+}
+
+func backTarget(target string) string {
+	if target == "" || target == "/characters" {
+		return ""
+	}
+	return target
+}
+
+// safeBackURL 只允許站內的角色名冊或血盟成員清單路徑，避免開放重導向。
+func safeBackURL(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme != "" || u.Host != "" {
+		return "/characters"
+	}
+	if u.Path != "/characters" && !strings.HasPrefix(u.Path, "/clans/") {
+		return "/characters"
+	}
+	return u.RequestURI()
+}
+
 type charactersPage struct {
 	Q           string
 	Sort        string
 	Dir         string
 	SortHeaders []sortHeader
+	BackTarget  string
 	Rows        []charView
 	Total       int
 	Pager       pager
@@ -546,6 +580,7 @@ func (a *app) characterList(ctx context.Context, r *http.Request) (string, view,
 	return "characters", view{Title: "角色", Nav: "characters", Data: charactersPage{
 		Q: q, Sort: sortKey, Dir: sortDir,
 		SortHeaders: buildCharSortHeaders(q, sortKey, sortDir),
+		BackTarget:  backTarget(buildListURL("/characters", pagerQuery, pg.Page)),
 		Rows:        a.charViews(rows), Total: total, Pager: pg,
 	}}, nil
 }
@@ -581,6 +616,8 @@ func (a *app) characterDetail(ctx context.Context, r *http.Request) (string, vie
 	}
 	page := buildCharacterPage(a.data, c, inv, wh, buffs, quests, pets)
 	page.ID = c.ID
+	page.BackURL = safeBackURL(r.URL.Query().Get("back"))
+	page.BackTarget = backTarget(page.BackURL)
 	if a.writer != nil {
 		page.Add = a.newAddForm(r.URL.Query())
 		page.Edit = a.newStatForm(c, r.URL.Query())
@@ -624,6 +661,7 @@ type clanDetailPage struct {
 	Sort        string
 	Dir         string
 	SortHeaders []sortHeader
+	BackTarget  string
 	Members     []clanMemberView
 	Total       int
 	OnlineCount int
@@ -673,6 +711,7 @@ func (a *app) clanDetail(ctx context.Context, r *http.Request) (string, view, er
 		Sort:        sortKey,
 		Dir:         sortDir,
 		SortHeaders: buildSortHeaders(basePath, clanMemberSortCols, "", sortKey, sortDir),
+		BackTarget:  backTarget(buildListURL(basePath, pagerQuery, pg.Page)),
 		Members:     members,
 		Total:       total,
 		OnlineCount: online,

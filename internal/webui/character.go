@@ -108,6 +108,8 @@ type characterPage struct {
 	Warehouse              []itemView
 	WarehouseGroups        []groupChip
 	ID                     int32
+	BackURL                string
+	BackTarget             string
 	Add                    *addItemForm // nil = 未啟用新增功能
 	Edit                   *statForm    // nil = 未啟用修改功能
 	Ban                    *banForm     // nil = 未啟用封鎖功能
@@ -128,7 +130,7 @@ func barPercent(cur, top int) int {
 func buildCharacterPage(gd *gameData, c character, inv []itemRow, wh []warehouseRow,
 	buffs []buffRow, quests []questRow, pets []petRow,
 ) characterPage {
-	p := characterPage{C: c, MapName: lookup(gd.maps, int32(c.MapID))}
+	p := characterPage{C: c, MapName: lookup(gd.maps, int32(c.MapID)), BackURL: "/characters"}
 	if pct, ok := gd.expPercent(int(c.Level), c.Exp); ok {
 		p.ExpPercent = fmt.Sprintf("%.2f%%", pct)
 		p.ExpBar = min(max(int(pct+0.5), 0), 100)

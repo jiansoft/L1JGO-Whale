@@ -5,9 +5,10 @@
   <div class="grid-toolbar">
     <form class="toolbar" action="/characters/{{.C.ID}}/itemflow" method="get" style="flex:1">
       <input type="search" name="q" value="{{.Q}}" placeholder="輸入道具名稱篩選…">
+      {{if .BackTarget}}<input type="hidden" name="back" value="{{.BackTarget}}">{{end}}
       <button type="submit">篩選</button>
-      {{if .Q}}<a class="btn-ghost" href="/characters/{{.C.ID}}/itemflow">清除條件</a>{{end}}
-      <a class="btn-ghost" href="/characters/{{.C.ID}}">返回角色</a>
+      {{if .Q}}<a class="btn-ghost" href="/characters/{{.C.ID}}/itemflow{{if .BackTarget}}?back={{.BackTarget}}{{end}}">清除條件</a>{{end}}
+      <a class="btn-ghost" href="/characters/{{.C.ID}}{{if .BackTarget}}?back={{.BackTarget}}{{end}}">返回角色</a>
     </form>
     <span class="delta gold">顯示 {{len .Rows}} 筆{{if .Truncated}}（上限 {{.Limit}}）{{end}}</span>
   </div>

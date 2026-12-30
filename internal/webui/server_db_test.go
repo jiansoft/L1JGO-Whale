@@ -216,10 +216,22 @@ func TestRunEndToEnd(t *testing.T) {
 
 	hero := fmt.Sprintf("/characters/%d", heroID)
 	contains(get("/", 200), "端到端伺服器", "端到端勇者")
-	contains(get("/characters", 200), "端到端勇者", "邪惡路人")
+	contains(get("/characters", 200), "端到端勇者", "邪惡路人", "力量", "敏捷", "體質", "精神", "智力", "魅力")
 	contains(get("/characters?sort=level&dir=asc&page=1", 200), "端到端勇者", "邪惡路人")
+	strDesc := get("/characters?sort=str&dir=desc&page=1", 200)
+	if strings.Index(strDesc, "端到端勇者") > strings.Index(strDesc, "邪惡路人") {
+		t.Fatalf("sort=str&dir=desc 順序錯誤")
+	}
+	conAsc := get("/characters?sort=con&dir=asc&page=1", 200)
+	if strings.Index(conAsc, "邪惡路人") > strings.Index(conAsc, "端到端勇者") {
+		t.Fatalf("sort=con&dir=asc 順序錯誤")
+	}
 	contains(get("/characters?q="+url.QueryEscape("勇者"), 200), "端到端勇者")
-	contains(get(hero, 200), "端到端勇者", "1,234,567", "小狼")
+	contains(get(hero, 200), "端到端勇者", "1,234,567", "小狼", `href="/characters"`, "返回清單")
+	backTarget := "/characters?dir=desc&q=" + url.QueryEscape("勇者") + "&sort=str"
+	backParam := url.Values{"back": {backTarget}}.Encode()
+	contains(get(hero+"?"+backParam, 200), "返回清單", `dir=desc&amp;q=%E5%8B%87%E8%80%85&amp;sort=str`)
+	contains(get(hero+"/itemflow?"+backParam, 200), "返回角色", `back=`)
 	contains(get("/clans", 200), "端到端血盟")
 	var clanID int32
 	if err := db.Pool.QueryRow(ctx, `SELECT clan_id FROM clans WHERE clan_name = '端到端血盟'`).Scan(&clanID); err != nil {

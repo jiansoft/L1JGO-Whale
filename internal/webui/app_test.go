@@ -1,6 +1,7 @@
 package webui
 
 import (
+	"bytes"
 	"io"
 	"log/slog"
 	"net/http"
@@ -37,10 +38,11 @@ func TestCharSortNormalizationAndHeaders(t *testing.T) {
 		}
 	}
 	headers := buildCharSortHeaders("勇者", "level", "desc")
-	if len(headers) != 8 {
-		t.Fatalf("got %d headers, want 8", len(headers))
+	if len(headers) != 14 {
+		t.Fatalf("got %d headers, want 14", len(headers))
 	}
 	var foundLevel, foundName bool
+	foundStats := map[string]bool{}
 	for _, h := range headers {
 		if !strings.Contains(h.Href, "q=%E5%8B%87%E8%80%85") {
 			t.Fatalf("header %q dropped q param: %s", h.Label, h.Href)
@@ -57,9 +59,46 @@ func TestCharSortNormalizationAndHeaders(t *testing.T) {
 				t.Fatalf("name header=%+v", h)
 			}
 		}
+		switch h.Label {
+		case "力量", "敏捷", "體質", "精神", "智力", "魅力":
+			foundStats[h.Label] = true
+			if !h.Right || h.Active || h.Dir != "" || !strings.Contains(h.Href, "dir=desc") {
+				t.Fatalf("stat header=%+v", h)
+			}
+		}
 	}
-	if !foundLevel || !foundName {
-		t.Fatalf("missing expected headers: level=%v name=%v", foundLevel, foundName)
+	if !foundLevel || !foundName || len(foundStats) != 6 {
+		t.Fatalf("missing expected headers: level=%v name=%v stats=%v", foundLevel, foundName, foundStats)
+	}
+}
+
+func TestCharListBackURLHelpers(t *testing.T) {
+	if got := buildListURL("/characters", nil, 1); got != "/characters" {
+		t.Fatalf("buildListURL empty = %q", got)
+	}
+	q := url.Values{"q": {"勇者"}, "sort": {"str"}, "dir": {"desc"}}
+	listURL := buildListURL("/characters", q, 2)
+	if !strings.Contains(listURL, "/characters?") || !strings.Contains(listURL, "page=2") || !strings.Contains(listURL, "sort=str") || !strings.Contains(listURL, "dir=desc") || !strings.Contains(listURL, "q=%E5%8B%87%E8%80%85") {
+		t.Fatalf("buildListURL = %q", listURL)
+	}
+	if got := backTarget(""); got != "" {
+		t.Fatalf("backTarget empty = %q", got)
+	}
+	if got := backTarget("/characters"); got != "" {
+		t.Fatalf("backTarget default = %q", got)
+	}
+	if got := backTarget(listURL); got != listURL {
+		t.Fatalf("backTarget listURL = %q, want %q", got, listURL)
+	}
+	for _, bad := range []string{"", "://bad", "https://evil.example/characters", "//evil.example/characters", "/items", "/clans"} {
+		if got := safeBackURL(bad); got != "/characters" {
+			t.Errorf("safeBackURL(%q) = %q, want /characters", bad, got)
+		}
+	}
+	for _, ok := range []string{"/characters", listURL, "/clans/3?dir=desc&page=2&sort=level"} {
+		if got := safeBackURL(ok); got != ok {
+			t.Errorf("safeBackURL(%q) = %q, want %q", ok, got, ok)
+		}
 	}
 }
 
@@ -162,10 +201,22 @@ func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := a.pages["character"].Execute(io.Discard, view{Data: page}); err != nil {
+	var charBuf bytes.Buffer
+	page.BackURL = "/characters?dir=desc&page=2&q=%E4%BA%9E%E4%B8%81&sort=str"
+	page.BackTarget = backTarget(page.BackURL)
+	if err := a.pages["character"].Execute(&charBuf, view{Data: page}); err != nil {
 		t.Fatal(err)
 	}
-	sampleChars := []charView{{charSummary: charSummary{ID: 1, Name: "亞丁騎士", Account: "acc", ClassType: 1, Level: 52, Exp: 12345, ClanName: "王族血盟", Online: true}, MapName: "說話之島"}}
+	for _, want := range []string{`← 返回清單`, `href="/characters?dir=desc&amp;page=2&amp;q=%E4%BA%9E%E4%B8%81&amp;sort=str"`, `/itemflow?back=%2fcharacters`} {
+		if !strings.Contains(strings.ToLower(charBuf.String()), strings.ToLower(want)) {
+			t.Fatalf("character page missing %q", want)
+		}
+	}
+	sampleChars := []charView{{charSummary: charSummary{
+		ID: 1, Name: "亞丁騎士", Account: "acc", ClassType: 1, Level: 52, Exp: 12345,
+		Str: 21, Dex: 14, Con: 18, Wis: 11, Intel: 9, Cha: 12,
+		ClanName: "王族血盟", Online: true,
+	}, MapName: "說話之島"}}
 	donut, total := buildClassDonut([]countRow{{Key: 1, Count: 5}})
 	if err := a.pages["overview"].Execute(io.Discard, view{Nav: "overview", Data: overviewPage{
 		GameUp: true, GameAddr: "127.0.0.1:2000",
@@ -179,13 +230,21 @@ func TestCharacterTemplateRendersAndSumsStats(t *testing.T) {
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.pages["characters"].Execute(io.Discard, view{Nav: "characters", Data: charactersPage{
-		Q: "亞丁", Sort: "level", Dir: "asc",
-		SortHeaders: buildCharSortHeaders("亞丁", "level", "asc"),
+	var charsBuf bytes.Buffer
+	backT := backTarget(buildListURL("/characters", url.Values{"q": {"亞丁"}, "sort": {"str"}, "dir": {"desc"}}, 2))
+	if err := a.pages["characters"].Execute(&charsBuf, view{Nav: "characters", Data: charactersPage{
+		Q: "亞丁", Sort: "str", Dir: "desc",
+		SortHeaders: buildCharSortHeaders("亞丁", "str", "desc"),
+		BackTarget:  backT,
 		Rows:        sampleChars, Total: 65,
-		Pager: newPagerSized("/characters", url.Values{"q": {"亞丁"}, "sort": {"level"}, "dir": {"asc"}}, 2, 65, charPageSize),
+		Pager: newPagerSized("/characters", url.Values{"q": {"亞丁"}, "sort": {"str"}, "dir": {"desc"}}, 2, 65, charPageSize),
 	}}); err != nil {
 		t.Fatal(err)
+	}
+	for _, want := range []string{"力量", "敏捷", "體質", "精神", "智力", "魅力", "sort=str", "sort=con", `>21<`, `>18<`, `/characters/1?back=%2fcharacters`} {
+		if !strings.Contains(strings.ToLower(charsBuf.String()), strings.ToLower(want)) {
+			t.Fatalf("characters page missing %q", want)
+		}
 	}
 	if err := a.pages["clans"].Execute(io.Discard, view{Nav: "clans", Data: []clanRow{
 		{ID: 1, Name: "王族血盟", Leader: "君主", Castle: 4, House: 262145, Members: 28},

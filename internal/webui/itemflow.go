@@ -52,14 +52,15 @@ func (v itemFlowView) Change() string {
 }
 
 type itemFlowPage struct {
-	C         character
-	Q         string
-	Rows      []itemFlowView
-	Truncated bool
-	Limit     int
-	Admin     bool // 已設定管理密碼，可以補回道具
-	Message   string
-	OK        bool
+	C          character
+	Q          string
+	BackTarget string
+	Rows       []itemFlowView
+	Truncated  bool
+	Limit      int
+	Admin      bool // 已設定管理密碼，可以補回道具
+	Message    string
+	OK         bool
 }
 
 // itemIDsByName 回傳名稱包含 q 的道具編號；沒有符合時回傳空的清單而不是 nil。
@@ -91,7 +92,10 @@ func (a *app) characterItemFlow(ctx context.Context, r *http.Request) (string, v
 	if err != nil {
 		return "", view{}, err
 	}
-	page := itemFlowPage{C: c, Q: q, Truncated: len(rows) == itemFlowLimit, Limit: itemFlowLimit, Admin: a.writer != nil}
+	page := itemFlowPage{
+		C: c, Q: q, BackTarget: backTarget(safeBackURL(r.URL.Query().Get("back"))),
+		Truncated: len(rows) == itemFlowLimit, Limit: itemFlowLimit, Admin: a.writer != nil,
+	}
 	if page.Admin {
 		msg := r.URL.Query().Get("msg")
 		page.Message, page.OK = restoreMessages[msg], msg == msgFlowRestored

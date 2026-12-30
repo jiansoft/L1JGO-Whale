@@ -16,7 +16,7 @@
   </div>
 
   <div class="table-scroll">
-    <table class="chars">
+    <table class="chars-roster">
       <thead>
         <tr>
         {{range .SortHeaders}}
@@ -24,7 +24,26 @@
         {{end}}
         </tr>
       </thead>
-      {{template "chartable_body" .Rows}}
+      <tbody>
+      {{range .Rows}}
+      <tr>
+        <td class="c-name"><a href="/characters/{{.ID}}{{if $.Data.BackTarget}}?back={{$.Data.BackTarget}}{{end}}"><b>{{.Name}}</b></a></td>
+        <td class="c-acct mut">{{.Account}}</td>
+        <td class="c-cls"><span class="cbadge {{classCode .ClassType}}">{{className .ClassType}}</span></td>
+        <td class="c-lv r"><span class="lv-pill">Lv.{{.Level}}</span></td>
+        <td class="c-exp r num">{{num .Exp}}</td>
+        <td class="c-stat r num">{{.Str}}</td>
+        <td class="c-stat r num">{{.Dex}}</td>
+        <td class="c-stat r num">{{.Con}}</td>
+        <td class="c-stat r num">{{.Wis}}</td>
+        <td class="c-stat r num">{{.Intel}}</td>
+        <td class="c-stat r num">{{.Cha}}</td>
+        <td class="c-map">{{.MapName}}</td>
+        <td class="c-clan">{{if .ClanName}}<span class="clan-tag">{{.ClanName}}</span>{{else}}<span class="mut">—</span>{{end}}</td>
+        <td class="c-st">{{if .Online}}<span class="pill on"><i class="dot"></i>在線</span>{{else}}<span class="pill off">離線</span>{{end}}</td>
+      </tr>
+      {{else}}<tr><td colspan="14" class="mut">目前沒有符合條件的角色紀錄</td></tr>{{end}}
+      </tbody>
     </table>
   </div>
 

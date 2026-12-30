@@ -48,7 +48,7 @@
       <tbody>
       {{range .Members}}
       <tr>
-        <td class="c-name"><a href="/characters/{{.ID}}"><b>{{.Name}}</b></a></td>
+        <td class="c-name"><a href="/characters/{{.ID}}{{if $.Data.BackTarget}}?back={{$.Data.BackTarget}}{{end}}"><b>{{.Name}}</b></a></td>
         <td class="c-rank"><span class="pill {{clanRankClass .Rank}}">{{clanRankName .Rank}}</span></td>
         <td class="c-acct mut">{{.Account}}</td>
         <td class="c-cls"><span class="cbadge {{classCode .ClassType}}">{{className .ClassType}}</span></td>

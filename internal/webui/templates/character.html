@@ -17,9 +17,10 @@
         </div>
       </div>
       <div class="profile-actions">
+        <a class="btn-ghost" href="{{.BackURL}}">← 返回清單</a>
         {{if .Edit}}<button type="button" class="open-dlg" data-dialog="edit-dlg">✎ 修改角色</button>{{end}}
         {{if .Ban}}<button type="button" class="open-dlg{{if not .C.Banned}} danger{{end}}" data-dialog="ban-dlg">{{if .C.Banned}}解除封鎖{{else}}封鎖帳號{{end}}</button>{{end}}
-        <a class="btn-ghost" href="/characters/{{.C.ID}}/itemflow">道具流向</a>
+        <a class="btn-ghost" href="/characters/{{.C.ID}}/itemflow{{if .BackTarget}}?back={{.BackTarget}}{{end}}">道具流向</a>
       </div>
     </div>
 

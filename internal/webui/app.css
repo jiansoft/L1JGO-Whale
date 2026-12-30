@@ -335,8 +335,8 @@ th a.sort-link .sort-ico { font-size: 10px; opacity: 0.42; line-height: 1; }
 th a.sort-link.on .sort-ico { opacity: 1; }
 
 /* Fixed column widths */
-table.chars, table.clan-members { table-layout: fixed; }
-table.chars th, table.chars td, table.clan-members th, table.clan-members td { overflow: hidden; text-overflow: ellipsis; }
+table.chars, table.chars-roster, table.clan-members { table-layout: fixed; }
+table.chars th, table.chars td, table.chars-roster th, table.chars-roster td, table.clan-members th, table.clan-members td { overflow: hidden; text-overflow: ellipsis; }
 table.chars th:nth-child(1), table.clan-members th:nth-child(1) { width: 15%; }
 table.chars th:nth-child(2) { width: 14%; }
 table.chars th:nth-child(3) { width: 10%; }
@@ -345,6 +345,23 @@ table.chars th:nth-child(5) { width: 13%; }
 table.chars th:nth-child(6) { width: 18%; }
 table.chars th:nth-child(7) { width: 13%; }
 table.chars th:nth-child(8) { width: 9%; }
+table.chars-roster { min-width: 1240px; }
+table.chars-roster th, table.chars-roster td { padding-left: 10px; padding-right: 10px; }
+table.chars-roster th:nth-child(1) { width: 11.5%; }
+table.chars-roster th:nth-child(2) { width: 9.5%; }
+table.chars-roster th:nth-child(3) { width: 8%; }
+table.chars-roster th:nth-child(4) { width: 6.5%; }
+table.chars-roster th:nth-child(5) { width: 11%; }
+table.chars-roster th:nth-child(6),
+table.chars-roster th:nth-child(7),
+table.chars-roster th:nth-child(8),
+table.chars-roster th:nth-child(9),
+table.chars-roster th:nth-child(10),
+table.chars-roster th:nth-child(11) { width: 4.8%; padding-left: 6px; padding-right: 6px; }
+table.chars-roster td.c-stat { padding-left: 6px; padding-right: 6px; }
+table.chars-roster th:nth-child(12) { width: 10.7%; }
+table.chars-roster th:nth-child(13) { width: 7.5%; }
+table.chars-roster th:nth-child(14) { width: 6.5%; }
 table.clan-members th:nth-child(2) { width: 12%; }
 table.clan-members th:nth-child(3) { width: 14%; }
 table.clan-members th:nth-child(4) { width: 10%; }
