@@ -20,7 +20,8 @@ const (
 	guardEarly = 25 * time.Minute // 開戰前多久進城
 	stockEarly = 3 * time.Hour    // 開戰前多久開始多帶水
 	lateStart  = 2 * time.Minute  // 過了時間還沒開戰，當作時間改了
-	lastAudit  = 75 * time.Minute // 開戰前多久再去領一次錢；攻城開始時金庫會歸零
+	// lastAudit 是開戰前多久再去領一次錢，攻城開始時金庫會歸零。越晚領越多，但要在大家進城守城以前辦完
+	lastAudit = guardEarly + auditFor + 3*time.Minute
 
 	siegeLow  = 40 // 快開戰時，水少於幾瓶就去買
 	siegeFull = 120

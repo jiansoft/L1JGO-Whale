@@ -227,7 +227,7 @@ func (tc *TestClient) receiveAll(handle func(data []byte)) error {
 	if err := tc.conn.SetReadDeadline(time.Time{}); err != nil {
 		return err
 	}
-	in := bufio.NewReaderSize(tc.conn, 32<<10)
+	in := bufio.NewReaderSize(tc.conn, 8<<10) // 上萬條連線各有一個；大的封包 io.ReadFull 會直接讀進 buf
 	var header [2]byte
 	var buf []byte
 	for {
