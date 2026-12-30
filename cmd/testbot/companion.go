@@ -220,19 +220,25 @@ var (
 
 // crew 是同一批機器人共用的東西。
 type crew struct {
-	cfg      companionConfig
-	maps     *data.MapDataTable
-	sprites  *data.SprTable
-	batters  sync.Map // batterKey → 平均傷害；同職業同等級的人共用，不用每個人都擲一次骰
-	spells   sync.Map // spellKey → 魔法平均傷害；只看能力值和怪物，全體共用
-	book     *handbook
-	war      warroom        // 攻城的戰況與各血盟的目標
-	fund     fund           // 血盟倉庫的帳本
-	scars    scars          // 誰在大洞穴倒下過
-	graves   graves         // 哪些地監太危險，見 companion_graves.go
-	duds     duds           // 哪些怪物怎麼打都沒有傷害
-	seals    map[place]bool // 走不進去的門，見 sealed
-	sealOnce sync.Once
+	cfg     companionConfig
+	maps    *data.MapDataTable
+	sprites *data.SprTable
+	batters sync.Map // batterKey → 平均傷害；同職業同等級的人共用，不用每個人都擲一次骰
+	// 下面這些估值只看鍵裡的條件，全體共用；dealt 是大家實際打出的傷害。
+	spells        shelf[spellKey, float64]
+	rates         shelf[batterKey, float64] // 公式算出的每次平均傷害
+	dealt         shelf[batterKey, tally]
+	blows         shelf[blowKey, float64] // 公式算出的怪物每次平均傷害
+	hexes         shelf[hexKey, float64]  // 怪物的魔法打自己的平均傷害
+	blasts, jolts shelf[hurtKey, float64] // 範圍魔法、最痛的一次魔法
+	book          *handbook
+	war           warroom        // 攻城的戰況與各血盟的目標
+	fund          fund           // 血盟倉庫的帳本
+	scars         scars          // 誰在大洞穴倒下過
+	graves        graves         // 哪些地監太危險，見 companion_graves.go
+	duds          duds           // 哪些怪物怎麼打都沒有傷害
+	seals         map[place]bool // 走不進去的門，見 sealed
+	sealOnce      sync.Once
 
 	mu       sync.Mutex
 	members  map[string]*companion // 角色名稱 → 機器人

@@ -320,7 +320,7 @@ func TestIllusionistLearnsOgre(t *testing.T) {
 	average := func() (total float64) { // 一次只擲兩百次骰子，多算幾次才不會剛好偏高或偏低
 		const times = 50
 		for range times {
-			b.rates = memo[strikeKey, float64]{}
+			b.crew.rates = shelf[batterKey, float64]{}
 			total += b.hitDamage(foe) / times
 		}
 		return total

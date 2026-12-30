@@ -392,7 +392,7 @@ func (b *companion) scorch(t *data.NpcTemplate) float64 {
 		return 0
 	}
 	key := hurtKey{t.NpcID, b.softest}
-	if hurt, known := b.blasts[key]; known {
+	if hurt, known := b.crew.blasts.load(key); known {
 		return hurt
 	}
 	defer b.asSoftest()()
@@ -402,10 +402,7 @@ func (b *companion) scorch(t *data.NpcTemplate) float64 {
 			hurt = max(hurt, b.magicHurt(trick))
 		}
 	}
-	if b.blasts == nil {
-		b.blasts = map[hurtKey]float64{}
-	}
-	b.blasts[key] = hurt
+	b.crew.blasts.store(key, hurt)
 	return hurt
 }
 
@@ -415,7 +412,7 @@ func (b *companion) jolt(t *data.NpcTemplate) float64 {
 		return 0
 	}
 	key := hurtKey{t.NpcID, b.softest}
-	if hurt, known := b.jolts[key]; known {
+	if hurt, known := b.crew.jolts.load(key); known {
 		return hurt
 	}
 	defer b.asSoftest()()
@@ -425,10 +422,7 @@ func (b *companion) jolt(t *data.NpcTemplate) float64 {
 			hurt = max(hurt, b.magicHurt(trick))
 		}
 	}
-	if b.jolts == nil {
-		b.jolts = map[hurtKey]float64{}
-	}
-	b.jolts[key] = hurt
+	b.crew.jolts.store(key, hurt)
 	return hurt
 }
 
