@@ -246,7 +246,8 @@ func (b *companion) hitDamage(t *data.NpcTemplate) float64 {
 		return float64(b.level)/2 + 5
 	}
 	key, strike := b.strike(t)
-	perHit, ok := b.rates.load(key)
+	shared := batterKey{key, b.class}
+	perHit, ok := b.crew.rates.load(shared)
 	if i := b.wearing(world.SlotWeapon); i >= 0 && chants(b.bag[i].info) {
 		perHit, ok = b.chant(b.bag[i].info, b.bag[i].enchant, b.intel+b.sp)*(1-min(float64(t.MR), 100)/200), true
 	}
@@ -257,9 +258,10 @@ func (b *companion) hitDamage(t *data.NpcTemplate) float64 {
 			total += max(0, strike.Attack().Damage-int(t.DamageReduction))
 		}
 		perHit = float64(total) / rolls
-		b.rates.store(key, perHit)
+		b.crew.rates.store(shared, perHit)
 	}
-	return b.dealt[key].blend(perHit)
+	dealt, _ := b.crew.dealt.load(shared)
+	return dealt.blend(perHit)
 }
 
 // damageRate 是打這種怪物平均每秒的傷害，魔法比較強時用魔法算。
@@ -275,11 +277,11 @@ func (b *companion) hurtRate(t *data.NpcTemplate) float64 {
 	if harmless(t) {
 		return 0
 	}
-	key := blowKey{t.NpcID, b.ac, b.mr, int(b.crowd)}
-	perHit, ok := b.blows.load(key)
+	key := blowKey{t.NpcID, b.ac, b.mr, int(b.crowd), b.class}
+	perHit, ok := b.crew.blows.load(key)
 	if !ok {
 		perHit = b.blow(t)
-		b.blows.store(key, perHit)
+		b.crew.blows.store(key, perHit)
 	}
 	return b.taken[t.NpcID].blend(perHit) * 1000 / float64(max(int(t.AtkSpeed), 400))
 }
@@ -288,6 +290,7 @@ type blowKey struct {
 	npcID  int32
 	ac, mr int
 	crowd  int // 範圍魔法會打到旁邊的隊友
+	class  int // 盾牌格擋看職業
 }
 
 // blow 是這種怪物出手一次的平均傷害，普通攻擊與技能依出現的機率混合。
@@ -341,7 +344,7 @@ func (b *companion) magicHurt(trick data.MobSkill) float64 {
 		return 0
 	}
 	key := hexKey{int(s.SkillID), b.mr}
-	hurt, ok := b.hexes[key]
+	hurt, ok := b.crew.hexes.load(key)
 	if !ok {
 		const rolls = 200
 		total := 0
@@ -352,10 +355,7 @@ func (b *companion) magicHurt(trick data.MobSkill) float64 {
 			}).Damage
 		}
 		hurt = float64(total) / rolls
-		if b.hexes == nil {
-			b.hexes = map[hexKey]float64{}
-		}
-		b.hexes[key] = hurt
+		b.crew.hexes.store(key, hurt)
 	}
 	hurt *= float64(cmp.Or(trick.Leverage, 10)) / 10
 	if s.Area != 0 { // 範圍魔法會打到站在一起的每個人，沒辦法分擔

@@ -60,7 +60,7 @@ func (b *companion) learnHit(action byte, attacker, victim, damage int32) {
 
 // formula 是先前用公式算的這一下平均傷害，沒算過是 0。
 func (b *companion) formula(key strikeKey) float64 {
-	v, _ := b.rates.load(key)
+	v, _ := b.crew.rates.load(batterKey{key, b.class})
 	return v
 }
 
@@ -68,7 +68,7 @@ func (b *companion) formula(key strikeKey) float64 {
 func (b *companion) learnStrike(t *data.NpcTemplate, action byte, damage int32) {
 	key, _ := b.strike(t)
 	if action != actionSpell { // 魔法照公式算；混在一起會以為揮一下法杖也這麼痛，沒有魔力時去打太強的怪
-		b.dealt[key] = b.dealt[key].add(damage)
+		b.crew.dealt.update(batterKey{key, b.class}, func(t tally) tally { return t.add(damage) })
 	}
 	if damage == 0 && (action == actionSpell || b.formula(key) < 1) { // 被抵抗，或自己本來就幾乎打不傷牠，不能證明什麼
 		return

@@ -134,15 +134,12 @@ type companion struct {
 	mr        int // 抗魔
 	ac        int
 
-	foes       map[int32]foe            // 正在打自己或主人的怪物
-	rates      memo[strikeKey, float64] // 公式算出的每次平均傷害
-	dealt      map[strikeKey]tally      // 實際打出的傷害
-	taken      map[int32]tally          // 怪物編號 → 實際受到的傷害
-	blows      memo[blowKey, float64]   // 公式算出的怪物每次平均傷害
-	ownerHits  tally                    // 主人實際打出的傷害
-	fears      map[int32]fear           // 怪物編號 → 剛被牠打倒過
-	raiding    bool                     // 正在找隊友合力打 target
-	markAt     point                    // 用來判斷有沒有卡住
+	foes       map[int32]foe   // 正在打自己或主人的怪物
+	taken      map[int32]tally // 怪物編號 → 實際受到的傷害
+	ownerHits  tally           // 主人實際打出的傷害
+	fears      map[int32]fear  // 怪物編號 → 剛被牠打倒過
+	raiding    bool            // 正在找隊友合力打 target
+	markAt     point           // 用來判斷有沒有卡住
 	marked     time.Time
 	strode     time.Time      // 上次往前走的時間
 	wayOut     []byte         // 陷在牆裡時，還要往哪些方向走才出得來
@@ -287,18 +284,16 @@ type companion struct {
 	fetching     int32          // 正要去撿哪一樣
 	grabbed      int32          // 剛說要撿起來的東西
 	grabbedAt    time.Time
-	nextKin      time.Time           // 什麼時候再看盟友要不要自己用不到的裝備
-	kinBy        time.Time           // 追不上要給的盟友時，什麼時候放棄
-	nextChip     time.Time           // 什麼時候可以再拿錢去湊魔法袋
-	crowd        float64             // 旁邊的隊員合計的戰力，以自己為 1
-	frail        int32               // 隊伍裡血最少的人滿血是多少；沒有隊伍時是 0
-	softest      int                 // 隊伍裡最低的魔防
-	blasts       map[hurtKey]float64 // 怪物編號 → 放一次範圍魔法的傷害
-	jolts        map[hurtKey]float64 // 每種怪物最痛的一次魔法
-	captain      string              // 一起練功的隊長，自己是隊長或沒有編隊時是空的
-	camp         int                 // 自己這一隊的基地（camps 的位置）
-	weaned       bool                // 新手區太擠，還不到 13 級就離開了
-	nextEnlist   time.Time           // 什麼時候再確認隊長、去找隊長、邀隊員
+	nextKin      time.Time // 什麼時候再看盟友要不要自己用不到的裝備
+	kinBy        time.Time // 追不上要給的盟友時，什麼時候放棄
+	nextChip     time.Time // 什麼時候可以再拿錢去湊魔法袋
+	crowd        float64   // 旁邊的隊員合計的戰力，以自己為 1
+	frail        int32     // 隊伍裡血最少的人滿血是多少；沒有隊伍時是 0
+	softest      int       // 隊伍裡最低的魔防
+	captain      string    // 一起練功的隊長，自己是隊長或沒有編隊時是空的
+	camp         int       // 自己這一隊的基地（camps 的位置）
+	weaned       bool      // 新手區太擠，還不到 13 級就離開了
+	nextEnlist   time.Time // 什麼時候再確認隊長、去找隊長、邀隊員
 	nextMarch    time.Time
 	ownPrey      int32 // 自己挑來打的怪物，不是隊長選的
 	called       int32 // 叫大家一起來打的怪物
@@ -344,7 +339,7 @@ func newCompanion(tc *TestClient, c *crew, class int) *companion {
 		actors: map[int32]actor{}, litter: map[int32]leftover{}, skip: map[int32]time.Time{}, distant: map[int32]time.Time{},
 		tried: map[int32]time.Time{}, cleansed: map[int32]bool{}, lessons: map[int32]time.Time{}, buffed: map[cast]time.Time{},
 		noWay: map[place]time.Time{}, kept: map[int32]time.Time{},
-		foes: map[int32]foe{}, dealt: map[strikeKey]tally{}, taken: map[int32]tally{}, fears: map[int32]fear{}, str: 10, dex: 10, ac: 10,
+		foes: map[int32]foe{}, taken: map[int32]tally{}, fears: map[int32]fear{}, str: 10, dex: 10, ac: 10,
 		nextTrip:    time.Now().Add(20 * time.Second), // 剛上線先看看附近
 		nextFarShop: time.Now().Add(farShopEvery / 3),
 	}

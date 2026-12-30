@@ -88,7 +88,6 @@ type wardrobe struct {
 
 	peers   []*data.NpcTemplate // 和自己差不多強、最常見的怪物
 	peersAt byte
-	hexes   map[hexKey]float64 // 怪物的魔法打自己的平均傷害
 }
 
 type (
@@ -261,8 +260,8 @@ func (b *companion) force(info *data.ItemInfo, enchant int) float64 {
 
 // mauled 是防禦 ac、抗魔 mr 時，附近差不多強的怪物打自己一下的平均傷害。
 func (b *companion) mauled(ac, mr int) float64 {
-	key := blowKey{npcID: -int32(b.level), ac: ac, mr: mr}
-	if v, ok := b.blows.load(key); ok {
+	key := blowKey{npcID: -int32(b.level), ac: ac, mr: mr, class: b.class}
+	if v, ok := b.crew.blows.load(key); ok {
 		return v
 	}
 	defer func(ac, mr int, crowd float64) { b.ac, b.mr, b.crowd = ac, mr, crowd }(b.ac, b.mr, b.crowd)
@@ -272,7 +271,7 @@ func (b *companion) mauled(ac, mr int) float64 {
 		total += b.blow(t)
 	}
 	v := total / float64(len(peers))
-	b.blows.store(key, v)
+	b.crew.blows.store(key, v)
 	return v
 }
 

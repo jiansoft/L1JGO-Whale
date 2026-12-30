@@ -169,7 +169,7 @@ func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp,
 	case mindBreakID:
 		key.wis = b.wis
 	}
-	power, ok := b.crew.spells.Load(key)
+	power, ok := b.crew.spells.load(key)
 	if !ok {
 		const rolls = 2000 // 要分得出差一點點的兩把法杖；結果會記住，不會一直算
 		total := 0
@@ -177,9 +177,9 @@ func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp,
 			total += combat.SkillDamage(ctx).Damage
 		}
 		power = float64(total) / rolls
-		b.crew.spells.Store(key, power)
+		b.crew.spells.store(key, power)
 	}
-	return power.(float64)
+	return power
 }
 
 // spellRate 是用魔法打這種怪物平均每秒的傷害；魔力連放三次都不夠的不算。

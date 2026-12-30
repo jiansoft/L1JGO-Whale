@@ -112,9 +112,10 @@ func TestDudsNeedProof(t *testing.T) {
 	if known() {
 		t.Error("魔法可能是被抵抗，不能算")
 	}
-	for key := range b.rates.fresh {
-		b.rates.store(key, 0.5)
-	}
+	b.crew.rates.current().Range(func(key, _ any) bool {
+		b.crew.rates.store(key.(batterKey), 0.5)
+		return true
+	})
 	b.flails(mobID, 300)
 	if known() {
 		t.Error("本來就幾乎打不傷的人，打再多下也不能算")
