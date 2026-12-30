@@ -120,6 +120,12 @@ func run() (runErr error) {
 	}()
 	warnUnknownKeys(log, cfgPath, cfg.UnknownKeys)
 
+	_, stopProfiling, err := serveProfiling(os.Getenv(pprofEnv), log)
+	if err != nil {
+		return err
+	}
+	defer stopProfiling()
+
 	printBanner(cfg.Server.Name, cfg.Server.ID)
 
 	// 3. Connect to PostgreSQL and run migrations
