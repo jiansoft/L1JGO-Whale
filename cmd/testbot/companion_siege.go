@@ -375,6 +375,7 @@ type campaign struct {
 // warroom 是攻城的共用資料；零值就能用。
 type warroom struct {
 	mu        sync.Mutex
+	picking   sync.Mutex // 盟主一次一個挑城；同時挑會看到同一份人數，全擠到同一座
 	battles   map[int32]battle
 	campaigns map[string]campaign              // 血盟 → 目標
 	avoid     map[string]map[int32]time.Time   // 血盟 → 城堡 → 這個時間之前不考慮
@@ -733,6 +734,8 @@ func (b *companion) pickCastle(troops []string, now time.Time) (best *stronghold
 	might := b.crew.might(troops)
 	strong := might >= elite*len(troops)
 	reached := b.explore(farthest, int64(b.count(adenaID)), now)
+	w.picking.Lock()
+	defer w.picking.Unlock()
 	w.mu.Lock()
 	rivals := map[int32]int{}
 	for clan, c := range w.campaigns {
@@ -777,6 +780,9 @@ func (b *companion) pickCastle(troops []string, now time.Time) (best *stronghold
 		if best == nil || cost < least {
 			best, enemy, least = h, s.owner, cost
 		}
+	}
+	if best != nil {
+		w.assign(b.clan, campaign{castle: best.id}) // 先佔住，下一個挑的人才算得到；完整的目標由呼叫端記
 	}
 	return best, enemy, best != nil
 }

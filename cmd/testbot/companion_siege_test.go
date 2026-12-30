@@ -717,3 +717,48 @@ func TestWalledInGetsOut(t *testing.T) {
 		t.Errorf("應該打破一兩道門走到城外 %v，實際打破 %v，人在 %v", keep.muster, broken, b.at)
 	}
 }
+
+// 開戰的那一刻所有盟主一起挑城，要分散開來，不能看著同一份人數全擠到同一座城。
+func TestLordsSpreadOverCastles(t *testing.T) {
+	now := time.Now()
+	first := army(t, "盟0", 26, siegeLeast)
+	shared := first[0].crew
+	lords := []*companion{first[0]}
+	for i := 1; i < 100; i++ {
+		troops := army(t, fmt.Sprintf("盟%d", i), 26, siegeLeast)
+		for _, b := range troops {
+			b.crew = shared
+			shared.members[b.charName] = b
+			b.report(now)
+		}
+		lords = append(lords, troops[0])
+	}
+	open := []int32{kent, 2, 3, giran, heine, dwarf}
+	for _, id := range open {
+		lords[0].observe(warNews(eventWarBegin, id))
+		shared.war.change(id, func(s *battle) { s.owner, s.ownerAt = fmt.Sprintf("守%d", id), now })
+	}
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for _, lord := range lords {
+		wg.Go(func() {
+			<-start
+			lord.command(now)
+		})
+	}
+	close(start)
+	wg.Wait()
+	count := map[int32]int{}
+	for _, lord := range lords {
+		c, ok := shared.war.campaign(lord.clan)
+		if !ok {
+			t.Fatalf("%s 沒有目標", lord.clan)
+		}
+		count[c.castle]++
+	}
+	for _, id := range open {
+		if n := count[id]; n < len(lords)/len(open) || n > len(lords)/len(open)+1 {
+			t.Fatalf("%d 個血盟應該平均分到 %d 座城，實際 %v", len(lords), len(open), count)
+		}
+	}
+}
