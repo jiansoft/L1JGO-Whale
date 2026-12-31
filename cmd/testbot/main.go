@@ -773,6 +773,7 @@ func main() {
 	notes := flag.String("notes", "", "陪玩機器人記錄各地練功效率的檔案，下次執行會接著用；空的代表不存檔")
 	join := flag.Duration("join", joinEvery, "每隔多久讓下一個陪玩機器人上線")
 	settle := flag.Duration("settle", settleIn, "剛建立新帳號時，隔多久才讓下一個陪玩機器人上線；伺服器不限制登入次數時可以調短")
+	secede := flag.String("secede", "", "很強的機器人所在的血盟與留下的盟主，格式「血盟:盟主」用逗號分開；那裡其他的王族退團自己創血盟")
 	flag.Parse()
 
 	if *play > 0 {
@@ -780,6 +781,7 @@ func main() {
 		cfg.goal, cfg.status, cfg.notes, cfg.join, cfg.settle, cfg.titles, cfg.lone = *goal, *status, *notes, *join, *settle, strings.Split(*titles, ","), *lone
 		cfg.skip, cfg.mentors, cfg.mentorPrefix = *skip, *mentors, *mentorPrefix
 		cfg.wardens, cfg.wardenPrefix, cfg.escort = *wardens, *wardenPrefix, *escort
+		cfg.secede = leadersOf(*secede)
 		if err := cfg.validate(flagGiven("addr")); err != nil {
 			fmt.Println("❌", err)
 			os.Exit(2)

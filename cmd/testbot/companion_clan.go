@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"fmt"
 	"iter"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/l1jgo/server/internal/net/packet"
@@ -56,8 +58,43 @@ var (
 // lateHeads 是後來才加的王族用的前段，個數也和後段互質。
 var lateHeads = []string{"蒼穹", "赤焰", "冰霜", "破曉", "狂風", "落雷", "幻夜"}
 
+// leadersOf 解讀 -secede：「血盟:盟主」用逗號分開。
+func leadersOf(list string) map[string]string {
+	leaders := map[string]string{}
+	for _, pair := range strings.Split(list, ",") {
+		if clan, leader, ok := strings.Cut(pair, ":"); ok && clan != "" && leader != "" {
+			leaders[clan] = leader
+		}
+	}
+	return leaders
+}
+
+// secession 讓很強的人裡不是盟主的王族改當一般人：退團、自己創血盟、收人。
+func (b *companion) secession() {
+	leaders := b.crew.cfg.secede
+	if len(leaders) == 0 || !b.veteran || b.class != classRoyal || slices.Contains(slices.Collect(maps.Values(leaders)), b.charName) {
+		return
+	}
+	b.veteran, b.mentor, b.warden, b.seceder = false, false, false, true
+}
+
+// secede 讓要自創血盟的王族退出原本的血盟；盟主退出會解散血盟，所以不送。
+func (b *companion) secede(now time.Time) *packet.Writer {
+	leader := b.crew.cfg.secede[b.clan]
+	if !b.seceder || leader == "" || leader == b.charName || b.standing == world.ClanRankPrince || now.Before(b.nextFound) {
+		return nil
+	}
+	b.nextFound = now.Add(callAgain)
+	w := packet.NewWriterWithOpcode(packet.C_OPCODE_LEAVE_PLEDGE)
+	w.WriteS(b.clan)
+	return w
+}
+
 // clanName 是第 number 個機器人創的血盟的名稱；tries 是前面幾個名稱已經有人用。
 func (b *companion) clanName(tries int) string {
+	if b.seceder { // 用自己的名字，不會和別人撞
+		return b.charName + clanTails[(b.number+tries)%len(clanTails)]
+	}
 	k, heads := b.number/len(companionClasses), clanHeads
 	if b.number >= royalAgain {
 		k, heads = (b.number-royalAgain)/clanMost, lateHeads
@@ -83,6 +120,7 @@ type call struct {
 type clanlife struct {
 	clan    string // 自己的血盟，沒有時是空的
 	number  int    // 第幾個機器人
+	seceder bool   // 很強的王族：退出原本的血盟自己創一個
 	partner string // 正在和誰交易
 
 	call     call
@@ -123,7 +161,7 @@ func (b *companion) joinClan(clan string) {
 	default:
 		b.standing = world.ClanRankPublic
 	}
-	if b.elite() { // 他們的血盟不收這裡的人，不算進名冊
+	if b.elite() || b.crew.cfg.secede[clan] != "" { // 他們的血盟不收這裡的人，不算進名冊
 		return
 	}
 	b.crew.enroll(b.charName, clan)
@@ -160,7 +198,17 @@ func (c companionConfig) royals() int {
 			n++
 		}
 	}
-	return n
+	if len(c.secede) == 0 {
+		return n
+	}
+	for _, strong := range []int{c.mentors, c.wardens} {
+		for i := range strong {
+			if classFor(i) == classRoyal {
+				n++
+			}
+		}
+	}
+	return n - len(c.secede) // 盟主留在原本的血盟
 }
 
 // clanRoom 是一個血盟現在最多收幾個人（包括盟主）：先平均分，王族都創好以後才收到滿。呼叫端要持有 mu。
@@ -236,7 +284,11 @@ func canvass(posts iter.Seq2[string, post], size map[string]int, room int, now t
 		people[p.camp]++
 		switch {
 		case p.founding:
-			g.founders[p.camp] = append(g.founders[p.camp], who)
+			home := p.camp
+			if p.desk > 0 { // 到別的村莊等的
+				home = p.desk - 1
+			}
+			g.founders[home] = append(g.founders[home], who)
 			gold[who] = p.stock[adenaID]
 		case p.clan == "" && p.class != classRoyal:
 			g.loose[p.camp]++
@@ -521,6 +573,9 @@ func (b *companion) host(now time.Time) (pkt *packet.Writer, wait time.Duration,
 	if b.class != classRoyal || len(b.attackers(now)) > 0 {
 		return nil, 0, false
 	}
+	if pkt := b.secede(now); pkt != nil {
+		return pkt, thinkEvery, true
+	}
 	if b.founding() && b.count(adenaID) >= clanCost && now.After(b.nextFound) {
 		b.nextFound = now.Add(callAgain)
 		w := packet.NewWriterWithOpcode(packet.C_OPCODE_CREATE_PLEDGE)
@@ -557,7 +612,15 @@ func (b *companion) review(now time.Time) {
 		return
 	}
 	gold := b.count(adenaID)
-	waiting := b.founding() && now.After(b.nextHost) && slices.Contains(b.crew.pledges(now).founders[b.camp], b.charName)
+	g := b.crew.pledges(now)
+	if b.seceder && b.desk == 0 && b.founding() && now.After(b.nextHost) { // 住的地方沒有一般人，到還沒有血盟的人多的村莊等，他們才拿得到錢給他
+		b.desk = g.deskFor(b.camp, b.mapID, b.level, gold) + 1
+	}
+	home := b.camp
+	if b.desk > 0 {
+		home = b.desk - 1
+	}
+	waiting := b.founding() && now.After(b.nextHost) && slices.Contains(g.founders[home], b.charName)
 	if waiting && (!b.hosting || gold > b.fund) {
 		b.hostBy = now.Add(hostFor)
 	}
@@ -567,6 +630,9 @@ func (b *companion) review(now time.Time) {
 	}
 	if waiting && !b.hosting { // 自己留在村裡，隊友先跟別人走
 		b.captain = ""
+	}
+	if b.hosting && !waiting { // 等完了，下次重新挑村莊
+		b.desk = 0
 	}
 	b.hosting = waiting
 }

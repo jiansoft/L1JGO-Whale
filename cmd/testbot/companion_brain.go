@@ -132,6 +132,8 @@ func (b *companion) report(now time.Time) {
 	p.leaving, p.trapped = b.trip.why == whyLeave, b.trapped
 	if b.hosting && b.clan != "" {
 		p.desk = cmp.Or(b.desk, b.camp+1)
+	} else if p.founding && b.seceder {
+		p.desk = b.desk
 	}
 	p.alone, p.calls = b.target != 0 && b.target == b.ownPrey, b.target != 0 && b.target == b.called
 	p.rushing, p.seeking = b.rushing(), b.seeking()

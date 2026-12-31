@@ -40,7 +40,7 @@ const (
 
 // growing 判斷是不是還沒練到指定的等級，而且主人沒有另外交代事情。
 func (b *companion) growing() bool {
-	return b.level > 0 && (b.elite() || int(b.level) < b.crew.cfg.goal) && b.onOwn()
+	return b.level > 0 && (b.elite() || b.seceder || int(b.level) < b.crew.cfg.goal) && b.onOwn()
 }
 
 // graduating 判斷該不該回新手村領修練場管理員的第二次升級。他送的是升下一級要的經驗，
