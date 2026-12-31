@@ -222,3 +222,28 @@ func TestSharesOnlyScrollsThatWork(t *testing.T) {
 		t.Error("分一張回家卷軸給他")
 	}
 }
+
+// 困在出不去的空地、身上只有隱藏之谷的卷軸：12 級以下的用它離開；超過的等同血盟的王族叫。
+func TestLeavesPocketWithoutHomeScroll(t *testing.T) {
+	now := time.Now()
+	for _, c := range []struct {
+		level  byte
+		leaves bool
+	}{{10, true}, {27, false}} {
+		b := growingCompanion(t, classWizard, c.level)
+		b.onTerrain(t)
+		b.mode, b.mapID, b.at, b.clan = modeFree, 4, point{32613, 33507}, "冰霜之翼"
+		b.give(t, 922, valleyScrollID, 4, " (4)")
+		b.crew.hails.attend(b.clan, now)
+		pkt, _, _ := b.unwedge(now)
+		if !b.trapped {
+			t.Fatalf("%d 級：這塊空地走不出去", c.level)
+		}
+		if (used(pkt) == 922) != c.leaves {
+			t.Errorf("%d 級：用卷軸 %v，應該是 %v", c.level, used(pkt) == 922, c.leaves)
+		}
+		if b.stayed.Equal(now) == c.leaves {
+			t.Errorf("%d 級：等人叫 %v", c.level, b.stayed.Equal(now))
+		}
+	}
+}
