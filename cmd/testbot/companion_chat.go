@@ -726,7 +726,7 @@ func (b *companion) answer(question uint16, from string) {
 	case askTrade:
 		yes = fromOwner || b.hosting && b.crew.member(from) != nil // 隊友拿錢來給自己創盟
 	case askJoinClan:
-		yes = fromOwner || b.crew.member(from) != nil
+		yes = fromOwner || b.crew.member(from) != nil && !b.crew.filled(b.clan) // 同時好幾個人申請時不能超收
 	case askCallClan: // 視窗裡沒有說是誰叫的；困住了，或跟著主人時才去
 		yes = time.Since(b.stayed) < hailAlive || b.mode == modeFollow
 	case askReclaim:

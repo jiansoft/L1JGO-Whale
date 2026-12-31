@@ -161,7 +161,8 @@ func (b *companion) joinClan(clan string) {
 	default:
 		b.standing = world.ClanRankPublic
 	}
-	if b.elite() || b.crew.cfg.secede[clan] != "" { // 他們的血盟不收這裡的人，不算進名冊
+	// 騎士團的血盟不收這裡的人，不算進名冊；分到其他血盟的騎士團成員要算。
+	if b.elite() && len(b.crew.cfg.secede) == 0 || b.crew.cfg.secede[clan] != "" {
 		return
 	}
 	b.crew.enroll(b.charName, clan)
@@ -188,6 +189,13 @@ func (c *crew) enroll(name, clan string) {
 		c.clans = map[string]string{}
 	}
 	c.clans[name] = clan
+}
+
+// filled 判斷 clan 是不是已經有 clanMost 個人。
+func (c *crew) filled(clan string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.roster()[clan] >= clanMost
 }
 
 // royals 是這一批機器人裡有幾個王族。
@@ -421,7 +429,8 @@ func (b *companion) visitRoyal(now time.Time) (pkt *packet.Writer, wait time.Dur
 		}
 		b.snubs[c.to] = now.Add(snubFor)
 	}
-	if failed || !there || !b.crew.knock(c.to, b.charName, now) {
+	filled := c.gold == 0 && b.crew.pledges(now).full(p.clan) // 走過去的期間別人先收滿了
+	if failed || !there || filled || !b.crew.knock(c.to, b.charName, now) {
 		b.hangUp()
 		return nil, 0, false
 	}

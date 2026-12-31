@@ -441,3 +441,39 @@ func TestSecederWaitsWhereTheClanlessAre(t *testing.T) {
 		t.Errorf("應該算在去等的村莊：%v", g.founders)
 	}
 }
+
+// 同時好幾個人申請時，收滿了盟主要拒絕，走到一半的人也不用再問。
+func TestFullClanTurnsAway(t *testing.T) {
+	royal, elf := court(t)
+	now := time.Now()
+	royal.observe(clanPacket(royal.id, "蒼狼騎士團", true))
+	royal.report(now)
+	elf.report(now)
+	if _, _, ok := elf.visitRoyal(now); !ok {
+		t.Fatal("看到盟主要過去申請加入")
+	}
+	for i := range clanMost {
+		royal.crew.enroll(fmt.Sprint("盟員", i), "蒼狼騎士團")
+	}
+	royal.observe(askPacket(askJoinClan, elf.charName))
+	if answered(t, royal) {
+		t.Error("收滿了還同意，會超收")
+	}
+	if pkt, _, ok := elf.visitRoyal(now.Add(callAgain)); ok || pkt != nil || elf.call.to != "" {
+		t.Error("對方已經收滿，不用再問")
+	}
+}
+
+// 分到一般血盟的騎士團成員也算人數；騎士團自己的血盟不算。
+func TestSpreadEliteCounts(t *testing.T) {
+	royal, elf := court(t)
+	royal.crew.cfg.secede = leadersOf("諸神殿堂:宙斯")
+	royal.mentor, elf.mentor = true, true
+	royal.joinClan("諸神殿堂")
+	elf.joinClan("蒼狼騎士團")
+	royal.crew.mu.Lock()
+	defer royal.crew.mu.Unlock()
+	if size := royal.crew.roster(); size["蒼狼騎士團"] != 1 || size["諸神殿堂"] != 0 {
+		t.Errorf("名冊是 %v", size)
+	}
+}
