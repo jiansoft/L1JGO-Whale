@@ -19,14 +19,10 @@ func TestDialogTakeItemUpdatesClient(t *testing.T) {
 	p := &world.PlayerInfo{Session: sess, Inv: world.NewInventory()}
 	sent := func() (opcodes []byte) {
 		sess.FlushOutput()
-		for {
-			select {
-			case b := <-sess.OutQueue:
-				opcodes = append(opcodes, b[0])
-			default:
-				return opcodes
-			}
+		for b := sess.OutQueue.Pop(); b != nil; b = sess.OutQueue.Pop() {
+			opcodes = append(opcodes, b[0])
 		}
+		return opcodes
 	}
 	has := func(ops []byte, op byte) bool {
 		for _, o := range ops {

@@ -55,7 +55,7 @@ func TestRaceDoorsShoutAndNpcChat(t *testing.T) {
 		chat.broadcastNpcChat(npc, &data.NpcChat{IsShout: true}, "$1")
 		chat.broadcastNpcChat(npc, &data.NpcChat{}, "$1")
 		p.Session.FlushOutput()
-		if len(p.Session.OutQueue) == 0 {
+		if p.Session.OutQueue.Len() == 0 {
 			t.Fatal("附近玩家應收到喊話")
 		}
 	}

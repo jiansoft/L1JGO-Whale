@@ -69,8 +69,8 @@ func TestEchoesArriveInOrder(t *testing.T) {
 		}
 		store.FlushAll()
 		for i, p := range players {
-			for len(p.Session.OutQueue) > 0 {
-				got[i] = append(got[i], string(<-p.Session.OutQueue))
+			for p.Session.OutQueue.Len() > 0 {
+				got[i] = append(got[i], string(p.Session.OutQueue.Pop()))
 			}
 			if !slices.Equal(got[i], want[i]) {
 				at := 0

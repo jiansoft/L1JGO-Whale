@@ -48,7 +48,7 @@ type Session struct {
 	state  atomic.Int32 // 以原子整數儲存 packet.SessionState，供主迴圈與 I/O 安全讀寫
 
 	InQueue  chan []byte // 已解密的輸入封包佇列；主迴圈取出後交由 DispatchInput 處理並歸還物件池
-	OutQueue chan []byte // 待加密送出的封包佇列；由 writeLoop 單一消費者讀取
+	OutQueue *OutQueue   // 待加密送出的封包佇列；由 writeLoop 單一消費者讀取
 
 	IP          string
 	AccountName string
@@ -88,7 +88,7 @@ func NewSession(conn net.Conn, id uint64, inSize, outSize, pktPerSec int, log *z
 		ID:        id,
 		conn:      conn,
 		InQueue:   make(chan []byte, inSize),
-		OutQueue:  make(chan []byte, outSize),
+		OutQueue:  NewOutQueue(outSize),
 		IP:        ip,
 		closeCh:   make(chan struct{}),
 		pktPerSec: pktPerSec,
@@ -195,18 +195,9 @@ func (s *Session) FlushOutput() {
 		s.outBuf = s.outBuf[:0]
 		return
 	}
-	sent := 0
-flush:
-	for _, data := range s.outBuf {
-		select {
-		case s.OutQueue <- data:
-			sent++
-		default:
-			break flush
-		}
-	}
+	sent := s.OutQueue.Push(s.outBuf...)
 	left := copy(s.outBuf, s.outBuf[sent:])
-	if left > maxBacklog*cap(s.OutQueue) {
+	if left > maxBacklog*s.OutQueue.Cap() {
 		s.log.Warn("累積太多還沒送出的封包，斷開慢速連線", zap.Int("packets", left))
 		s.Close()
 		left = 0
@@ -336,12 +327,15 @@ func (s *Session) writeLoop() {
 		s.conn.Close() // CloseAfterFlush 把斷線留到這裡；一般關閉時重複呼叫無害
 	}()
 
+	var spare [][]byte
 	for {
 		select {
-		case data := <-s.OutQueue:
-			if !s.writeBatch(data) {
+		case <-s.OutQueue.ready:
+			packets := s.OutQueue.take(spare)
+			if !s.writeBatch(packets) {
 				return
 			}
+			spare = recycle(packets)
 		case <-s.closeCh:
 			if s.drain {
 				s.drainOutput()
@@ -353,11 +347,11 @@ func (s *Session) writeLoop() {
 
 // drainOutput 送完關閉前留下的封包；關閉後不會再有新的。
 func (s *Session) drainOutput() {
-	if len(s.OutQueue) > 0 && !s.writeBatch(<-s.OutQueue) {
+	if !s.writeBatch(s.OutQueue.take(nil)) {
 		return
 	}
 	for _, data := range s.rest {
-		if !s.writeBatch(data) {
+		if !s.writeBatch([][]byte{data}) {
 			return
 		}
 	}
@@ -370,20 +364,21 @@ const (
 	maxBatchBytes    = 16 << 10 // 單次合併寫入上限（16KB），兼顧減少系統呼叫與每連線常駐記憶體上限
 )
 
-// writeBatch 將當前已排隊的封包依序加密並合併於同一緩衝區後一次寫出（vectored batching）。
+// writeBatch 將封包依序加密並合併於同一緩衝區後一次寫出（vectored batching）。
 // 若單一封包超過 maxBatchBytes 則獨立寫出，且不會長期留存超大緩衝區。
-func (s *Session) writeBatch(first []byte) bool {
-	batch := s.appendFrame(s.writeBuf[:0], first)
-	// writeLoop 是 OutQueue 的唯一消費者，len(s.OutQueue) 可安全取得當下可立即合併的封包數量。
-	for range len(s.OutQueue) {
-		more := <-s.OutQueue
-		if len(batch)+2+len(more) > maxBatchBytes {
+func (s *Session) writeBatch(packets [][]byte) bool {
+	if len(packets) == 0 {
+		return true
+	}
+	batch := s.writeBuf[:0]
+	for _, data := range packets {
+		if len(batch) > 0 && len(batch)+2+len(data) > maxBatchBytes {
 			if !s.writeFrames(batch) {
 				return false
 			}
 			batch = s.writeBuf[:0]
 		}
-		batch = s.appendFrame(batch, more)
+		batch = s.appendFrame(batch, data)
 	}
 	return s.writeFrames(batch)
 }

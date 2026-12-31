@@ -188,15 +188,15 @@ func TestFlushAll(t *testing.T) {
 	store.FlushAll()
 	for id, s := range store.Raw() {
 		if id%10 == 0 {
-			if len(s.OutQueue) != 0 {
-				t.Fatalf("%d 沒有東西要送，卻送了 %d 個", id, len(s.OutQueue))
+			if s.OutQueue.Len() != 0 {
+				t.Fatalf("%d 沒有東西要送，卻送了 %d 個", id, s.OutQueue.Len())
 			}
 			continue
 		}
-		if len(s.OutQueue) != 1 || len(s.outBuf) != 0 {
-			t.Fatalf("%d 送出 %d 個、剩下 %d 個，應該是 1 與 0", id, len(s.OutQueue), len(s.outBuf))
+		if s.OutQueue.Len() != 1 || len(s.outBuf) != 0 {
+			t.Fatalf("%d 送出 %d 個、剩下 %d 個，應該是 1 與 0", id, s.OutQueue.Len(), len(s.outBuf))
 		}
-		if p := <-s.OutQueue; p[0] != byte(id) || p[1] != byte(id>>8) {
+		if p := s.OutQueue.Pop(); p[0] != byte(id) || p[1] != byte(id>>8) {
 			t.Fatalf("%d 收到別人的封包 %v", id, p)
 		}
 	}
@@ -216,12 +216,12 @@ func TestFlushAll(t *testing.T) {
 		if want%4 == 0 {
 			store.FlushAll()
 		}
-		if got := receive(t, busy.OutQueue); got[0] != want {
+		if got := busy.OutQueue.Pop(); got[0] != want {
 			t.Fatalf("第 %d 個收到 %v", want, got)
 		}
 	}
-	if len(quick.OutQueue) != 2 || len(store.due.list) != 0 || busy.queued || quick.queued {
-		t.Errorf("各送一次就好：佇列 %d 個，還在名單上的 %d 條", len(quick.OutQueue), len(store.due.list))
+	if quick.OutQueue.Len() != 2 || len(store.due.list) != 0 || busy.queued || quick.queued {
+		t.Errorf("各送一次就好：佇列 %d 個，還在名單上的 %d 條", quick.OutQueue.Len(), len(store.due.list))
 	}
 }
 
@@ -244,8 +244,8 @@ func TestSendTogether(t *testing.T) {
 		})
 		store.FlushAll()
 		for id, s := range crowd {
-			if len(s.OutQueue) != round+1 {
-				t.Fatalf("第 %d 次，%d 收到 %d 個封包", round+1, id, len(s.OutQueue))
+			if s.OutQueue.Len() != round+1 {
+				t.Fatalf("第 %d 次，%d 收到 %d 個封包", round+1, id, s.OutQueue.Len())
 			}
 		}
 	}
@@ -418,7 +418,7 @@ func TestSessionEmptyAndClosedFlush(t *testing.T) {
 	s := NewSession(conn, 77, 2, 2, 0, zap.NewNop())
 	// 空佇列 FlushOutput 應安全無副作用
 	s.FlushOutput()
-	if len(s.OutQueue) != 0 || s.IsClosed() {
+	if s.OutQueue.Len() != 0 || s.IsClosed() {
 		t.Fatal("空佇列 FlushOutput 狀態異常")
 	}
 	s.Close()

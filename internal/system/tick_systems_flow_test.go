@@ -226,8 +226,8 @@ func TestInputSystemCosts(t *testing.T) {
 			names = append(names, c.Name)
 		}
 	}
-	if !slices.Equal(names, []string{"走路", "轉向", "攻擊"}) || len(sess.OutQueue) != 3 {
-		t.Errorf("要照花的時間排：%v；送出 %d 個封包", names, len(sess.OutQueue))
+	if !slices.Equal(names, []string{"走路", "轉向", "攻擊"}) || sess.OutQueue.Len() != 3 {
+		t.Errorf("要照花的時間排：%v；送出 %d 個封包", names, sess.OutQueue.Len())
 	}
 	for _, c := range in.TakeCosts() {
 		if c.Spent != 0 {

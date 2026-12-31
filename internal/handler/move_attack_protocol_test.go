@@ -118,7 +118,7 @@ func TestHandlerLevelOverPacket(t *testing.T) {
 		t.Fatal("超過上限不可使用")
 	}
 	sess.FlushOutput()
-	got := <-sess.OutQueue
+	got := sess.OutQueue.Pop()
 	if len(got) < 4 || got[0] != packet.S_OPCODE_EVENT || got[1] != 12 || got[2] != 0 || got[3] != 20 {
 		t.Fatalf("封包=% x", got)
 	}
@@ -141,7 +141,7 @@ func TestAttackBlockedWhenOverweight(t *testing.T) {
 		t.Fatal("超重時不可攻擊")
 	}
 	sess.FlushOutput()
-	if got := <-sess.OutQueue; got[0] != packet.S_OPCODE_MESSAGE_CODE || got[1] != byte(msgTooHeavyToFight) {
+	if got := sess.OutQueue.Pop(); got[0] != packet.S_OPCODE_MESSAGE_CODE || got[1] != byte(msgTooHeavyToFight) {
 		t.Fatalf("要回 110：% x", got)
 	}
 	heavy.Weight = 0

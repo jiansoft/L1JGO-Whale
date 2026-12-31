@@ -44,7 +44,7 @@ func TestKillBroadcastRespectsMinimumLevel(t *testing.T) {
 			w.drain()
 			s.broadcastKillMessage(killer, victim)
 			victim.Session.FlushOutput()
-			if got := len(victim.Session.OutQueue); got != c.want {
+			if got := victim.Session.OutQueue.Len(); got != c.want {
 				t.Fatalf("門檻 %d：公告 %d 次", c.min, got)
 			}
 		}

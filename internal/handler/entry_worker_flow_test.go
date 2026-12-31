@@ -66,7 +66,7 @@ func TestEnterWorldLoadsInBackground(t *testing.T) {
 	if p == nil || p.Name != "勇者" || p.X != f.row.X || sess.CharName != "勇者" || !p.Dirty {
 		t.Fatalf("進入世界的角色 %+v", p)
 	}
-	if len(sess.OutQueue) == 0 {
+	if sess.OutQueue.Len() == 0 {
 		t.Error("進入世界的封包要馬上送出")
 	}
 	f.waitOnline(t, true)

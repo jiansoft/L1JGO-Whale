@@ -10,7 +10,7 @@ import (
 // 先記下來的封包照順序放回當時的位置；佇列放不下的留到下一次，也不會被後來的插隊。
 func TestInsertKeepsOrder(t *testing.T) {
 	store := NewSessionStore()
-	s := &Session{ID: 1, OutQueue: make(chan []byte, 5), log: zap.NewNop()}
+	s := &Session{ID: 1, OutQueue: NewOutQueue(5), log: zap.NewNop()}
 	store.Add(s)
 	var clock uint64
 	var late []Late
@@ -38,8 +38,8 @@ func TestInsertKeepsOrder(t *testing.T) {
 	s.Send([]byte("e"))
 	var got []string
 	take := func() {
-		for len(s.OutQueue) > 0 {
-			got = append(got, string(<-s.OutQueue))
+		for s.OutQueue.Len() > 0 {
+			got = append(got, string(s.OutQueue.Pop()))
 		}
 	}
 	take()

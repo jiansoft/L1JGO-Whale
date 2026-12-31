@@ -200,16 +200,12 @@ func newResurrectionTestSession(t *testing.T, id uint64) *l1net.Session {
 }
 
 func outQueueHasOpcode(sess *l1net.Session, opcode byte) bool {
-	for {
-		select {
-		case data := <-sess.OutQueue:
-			if len(data) > 0 && data[0] == opcode {
-				return true
-			}
-		default:
-			return false
+	for data := sess.OutQueue.Pop(); data != nil; data = sess.OutQueue.Pop() {
+		if len(data) > 0 && data[0] == opcode {
+			return true
 		}
 	}
+	return false
 }
 
 func hasHandlerOpcode(packets [][]byte, opcode byte) bool {

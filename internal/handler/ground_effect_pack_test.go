@@ -25,7 +25,7 @@ func TestSendGroundEffectPackUsesOwnerNameAndLawfulForTomb(t *testing.T) {
 	SendGroundEffectPack(sess, tomb)
 	sess.FlushOutput()
 
-	data := <-sess.OutQueue
+	data := sess.OutQueue.Pop()
 	if data[0] != packet.S_OPCODE_PUT_OBJECT {
 		t.Fatalf("墓碑應使用 S_NPCPack_Eff 相容的 PUT_OBJECT，opcode=%d", data[0])
 	}
