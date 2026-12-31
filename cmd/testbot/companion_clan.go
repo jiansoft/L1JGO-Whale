@@ -284,7 +284,11 @@ func canvass(posts iter.Seq2[string, post], size map[string]int, room int, now t
 		people[p.camp]++
 		switch {
 		case p.founding:
-			g.founders[p.camp] = append(g.founders[p.camp], who)
+			home := p.camp
+			if p.desk > 0 { // 到別的村莊等的
+				home = p.desk - 1
+			}
+			g.founders[home] = append(g.founders[home], who)
 			gold[who] = p.stock[adenaID]
 		case p.clan == "" && p.class != classRoyal:
 			g.loose[p.camp]++
@@ -608,7 +612,15 @@ func (b *companion) review(now time.Time) {
 		return
 	}
 	gold := b.count(adenaID)
-	waiting := b.founding() && now.After(b.nextHost) && slices.Contains(b.crew.pledges(now).founders[b.camp], b.charName)
+	g := b.crew.pledges(now)
+	if b.seceder && b.desk == 0 && b.founding() && now.After(b.nextHost) { // 住的地方沒有一般人，到還沒有血盟的人多的村莊等，他們才拿得到錢給他
+		b.desk = g.deskFor(b.camp, b.mapID, b.level, gold) + 1
+	}
+	home := b.camp
+	if b.desk > 0 {
+		home = b.desk - 1
+	}
+	waiting := b.founding() && now.After(b.nextHost) && slices.Contains(g.founders[home], b.charName)
 	if waiting && (!b.hosting || gold > b.fund) {
 		b.hostBy = now.Add(hostFor)
 	}
@@ -618,6 +630,9 @@ func (b *companion) review(now time.Time) {
 	}
 	if waiting && !b.hosting { // 自己留在村裡，隊友先跟別人走
 		b.captain = ""
+	}
+	if b.hosting && !waiting { // 等完了，下次重新挑村莊
+		b.desk = 0
 	}
 	b.hosting = waiting
 }

@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -181,9 +183,9 @@ func TestGoesToPledge(t *testing.T) {
 }
 
 func TestLateCompanionsAreNotRoyal(t *testing.T) {
-	cfg := companionConfig{bots: maxCompanions}
-	if n := cfg.royals(); n != 181 || n*clanMost != maxCompanions {
-		t.Errorf("王族有 %d 個，每盟 %d 人，應該剛好是 %d 個人", n, clanMost, maxCompanions)
+	cfg := companionConfig{bots: royalEnd}
+	if n := cfg.royals(); n != 181 || n*clanMost != royalEnd {
+		t.Errorf("王族有 %d 個，每盟 %d 人，應該剛好是 %d 個人", n, clanMost, royalEnd)
 	}
 	if n := (companionConfig{bots: royalAgain}).royals(); n != 143 || n*clanMost != royalAgain {
 		t.Errorf("前 %d 個裡有 %d 個王族，應該是 143 個", royalAgain, n)
@@ -427,5 +429,15 @@ func TestSeceding(t *testing.T) {
 	b.joinClan("")
 	if !strings.HasPrefix(b.clanName(0), "奧丁") {
 		t.Errorf("血盟名稱 %s", b.clanName(0))
+	}
+}
+
+// 退團的王族到還沒有血盟的人多的村莊等，那裡的人才拿得到錢給他。
+func TestSecederWaitsWhereTheClanlessAre(t *testing.T) {
+	now := time.Now()
+	posts := map[string]post{"奧丁": {class: classRoyal, grown: true, founding: true, camp: 5, desk: 2, hp: 100, when: now}}
+	g := canvass(maps.All(posts), map[string]int{}, clanMost, now)
+	if !slices.Contains(g.founders[1], "奧丁") || len(g.founders[5]) != 0 {
+		t.Errorf("應該算在去等的村莊：%v", g.founders)
 	}
 }
