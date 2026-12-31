@@ -15,16 +15,16 @@ import (
 func TestLoopsStopWhenConnectionEnds(t *testing.T) {
 	broken := func(rest ...[]byte) *Session {
 		conn, _ := net.Pipe()
-		return &Session{conn: &batchConn{Conn: conn, dst: failWriter{}}, cipher: NewCipher(42), OutQueue: make(chan []byte, 2), closeCh: make(chan struct{}), log: zap.NewNop(), drain: true, rest: rest}
+		return &Session{conn: &batchConn{Conn: conn, dst: failWriter{}}, cipher: NewCipher(42), OutQueue: NewOutQueue(2), closeCh: make(chan struct{}), log: zap.NewNop(), drain: true, rest: rest}
 	}
 	writing := broken()
-	writing.OutQueue <- []byte("寫不出去")
+	writing.OutQueue.Push([]byte("寫不出去"))
 	if writing.writeLoop(); !writing.IsClosed() {
 		t.Error("寫不出去就要斷線")
 	}
 
 	queued := broken([]byte("後面的"))
-	queued.OutQueue <- []byte("寫不出去")
+	queued.OutQueue.Push([]byte("寫不出去"))
 	queued.drainOutput()
 	left := broken([]byte("寫不出去"), []byte("後面的"))
 	left.drainOutput()

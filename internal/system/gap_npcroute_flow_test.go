@@ -134,7 +134,7 @@ on_action:
 			return -1
 		}
 		p.Session.FlushOutput()
-		return len(p.Session.OutQueue)
+		return p.Session.OutQueue.Len()
 	}
 	if talk(5) != 0 || talk(15) != 0 {
 		t.Fatal("缺模板或渲染失敗不可送出對話")

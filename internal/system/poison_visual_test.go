@@ -45,14 +45,10 @@ func newPoisonVisualTestPlayer(t *testing.T, ws *world.State, poisonType byte, t
 func drainPoisonTestPackets(p *world.PlayerInfo) [][]byte {
 	p.Session.FlushOutput()
 	var packets [][]byte
-	for {
-		select {
-		case pkt := <-p.Session.OutQueue:
-			packets = append(packets, pkt)
-		default:
-			return packets
-		}
+	for pkt := p.Session.OutQueue.Pop(); pkt != nil; pkt = p.Session.OutQueue.Pop() {
+		packets = append(packets, pkt)
 	}
+	return packets
 }
 
 func hasParalysisSubtype(packets [][]byte, subtype byte) bool {

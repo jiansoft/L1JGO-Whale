@@ -105,12 +105,12 @@ func TestInputAnswersFirstThenBystanders(t *testing.T) {
 	store.FlushedAt = time.Now().Add(time.Hour) // 剛送過
 	mover.Session.Receive([]byte{packet.C_OPCODE_ATTR})
 	in.Update(0)
-	if a, b := len(mover.Session.OutQueue), len(watcher.Session.OutQueue); a != 1 || b != 0 {
+	if a, b := mover.Session.OutQueue.Len(), watcher.Session.OutQueue.Len(); a != 1 || b != 0 {
 		t.Errorf("送封包的人收到 %d 個、旁邊的人收到 %d 個，應該是 1 與 0", a, b)
 	}
 	store.FlushedAt = time.Now().Add(-flushInterval)
 	in.Update(0)
-	if n := len(watcher.Session.OutQueue); n != 1 || time.Since(store.FlushedAt) > time.Minute {
+	if n := watcher.Session.OutQueue.Len(); n != 1 || time.Since(store.FlushedAt) > time.Minute {
 		t.Errorf("時間到了，旁邊的人收到 %d 個，應該是 1", n)
 	}
 }

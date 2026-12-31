@@ -94,11 +94,11 @@ func drainSkillTestPackets(sess *l1net.Session) [][]byte {
 	var packets [][]byte
 	for { // 佇列放不下的要再送一次才拿得到
 		sess.FlushOutput()
-		if len(sess.OutQueue) == 0 {
+		if sess.OutQueue.Len() == 0 {
 			return packets
 		}
-		for range len(sess.OutQueue) {
-			packets = append(packets, <-sess.OutQueue)
+		for range sess.OutQueue.Len() {
+			packets = append(packets, sess.OutQueue.Pop())
 		}
 	}
 }

@@ -24,14 +24,10 @@ func builderSession(t *testing.T, id uint64) *gonet.Session {
 
 func sent(sess *gonet.Session) (out [][]byte) {
 	sess.FlushOutput()
-	for {
-		select {
-		case p := <-sess.OutQueue:
-			out = append(out, p)
-		default:
-			return out
-		}
+	for p := sess.OutQueue.Pop(); p != nil; p = sess.OutQueue.Pop() {
+		out = append(out, p)
 	}
+	return out
 }
 
 func d32(v int32) []byte { return binary.LittleEndian.AppendUint32(nil, uint32(v)) }

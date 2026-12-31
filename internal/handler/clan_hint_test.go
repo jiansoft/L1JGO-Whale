@@ -47,13 +47,12 @@ func TestClanHint(t *testing.T) {
 			sendClanHint(sess, p, deps)
 			sess.FlushOutput()
 			var got uint16
-			select {
-			case b := <-sess.OutQueue:
+			if b := sess.OutQueue.Pop(); b != nil {
 				if b[0] != packet.S_OPCODE_MESSAGE_CODE {
 					t.Fatalf("收到 % x", b)
 				}
 				got = uint16(b[1]) | uint16(b[2])<<8
-			default:
+			} else {
 			}
 			if got != c.want {
 				t.Fatalf("訊息=%d，預期 %d", got, c.want)

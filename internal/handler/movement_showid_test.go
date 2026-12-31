@@ -26,14 +26,10 @@ func newMovementShowIDTestSession(t *testing.T, id uint64) *l1net.Session {
 func drainMovementShowIDPackets(sess *l1net.Session) [][]byte {
 	sess.FlushOutput()
 	var packets [][]byte
-	for {
-		select {
-		case pkt := <-sess.OutQueue:
-			packets = append(packets, pkt)
-		default:
-			return packets
-		}
+	for pkt := sess.OutQueue.Pop(); pkt != nil; pkt = sess.OutQueue.Pop() {
+		packets = append(packets, pkt)
 	}
+	return packets
 }
 
 func hasMovementShowIDPutObjectPacket(packets [][]byte, objectID int32) bool {

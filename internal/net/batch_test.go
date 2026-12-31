@@ -29,14 +29,12 @@ func (c *batchConn) Write(p []byte) (int, error) {
 func TestWriteBatch(t *testing.T) {
 	var wire bytes.Buffer
 	conn := &batchConn{dst: &wire}
-	s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: make(chan []byte, 2), log: zap.NewNop()}
+	s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: NewOutQueue(2), log: zap.NewNop()}
 	peer := NewCipher(42)
 	shared := []byte("broadcast")
 	for i, size := range []int{4, 4096, 1, 32} {
 		last := bytes.Repeat([]byte{7}, size)
-		s.OutQueue <- []byte("x")
-		s.OutQueue <- last
-		if !s.writeBatch(shared) || conn.writes != i+1 {
+		if !s.writeBatch([][]byte{shared, []byte("x"), last}) || conn.writes != i+1 {
 			t.Fatalf("batch %d: writes=%d", i, conn.writes)
 		}
 		for _, want := range [][]byte{[]byte("broadcast"), []byte("x"), last} {
@@ -58,14 +56,13 @@ func TestWriteBatchBoundaries(t *testing.T) {
 		sizes = append(sizes, len(p))
 		return wire.Write(p)
 	})}
-	s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: make(chan []byte, 6), log: zap.NewNop()}
+	s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: NewOutQueue(6), log: zap.NewNop()}
 	var frames [][]byte
 	for i, n := range []int{8190, 8190, 5, 65533, 8191, 8190} {
 		p := bytes.Repeat([]byte{byte(i)}, n)
 		frames = append(frames, p)
-		s.OutQueue <- p
 	}
-	if !s.writeBatch(<-s.OutQueue) || !slices.Equal(sizes, []int{16384, 7, 65535, 8193, 8192}) {
+	if !s.writeBatch(frames) || !slices.Equal(sizes, []int{16384, 7, 65535, 8193, 8192}) {
 		t.Fatalf("write sizes %v", sizes)
 	}
 	peer := NewCipher(42)
@@ -86,10 +83,8 @@ func (w writerFunc) Write(p []byte) (int, error) { return w(p) }
 
 func TestWriteBatchStopsOnError(t *testing.T) {
 	conn := &batchConn{dst: failWriter{}}
-	s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: make(chan []byte, 2), log: zap.NewNop()}
-	s.OutQueue <- []byte("next")
-	s.OutQueue <- []byte("last")
-	if s.writeBatch(make([]byte, maxBatchBytes-2)) || conn.writes != 1 || len(s.OutQueue) != 1 {
+	s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: NewOutQueue(2), log: zap.NewNop()}
+	if s.writeBatch([][]byte{make([]byte, maxBatchBytes-2), []byte("next"), []byte("last")}) || conn.writes != 1 {
 		t.Fatal("expected immediate stop after first failed write")
 	}
 }
@@ -98,14 +93,12 @@ func BenchmarkWriteBatch(b *testing.B) {
 	for _, count := range []int{1, 50, 2048} {
 		b.Run(fmt.Sprintf("%d_frames", count), func(b *testing.B) {
 			conn := &batchConn{dst: io.Discard}
-			s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: make(chan []byte, count), log: zap.NewNop()}
+			s := &Session{conn: conn, cipher: NewCipher(42), OutQueue: NewOutQueue(count), log: zap.NewNop()}
 			data := bytes.Repeat([]byte{42}, 64)
+			packets := slices.Repeat([][]byte{data}, count)
 			b.ReportAllocs()
 			for b.Loop() {
-				for i := 1; i < count; i++ {
-					s.OutQueue <- data
-				}
-				if !s.writeBatch(data) {
+				if !s.writeBatch(packets) {
 					b.Fatal("write failed")
 				}
 			}
@@ -126,14 +119,14 @@ func TestFlushOutputReleasesPackets(t *testing.T) {
 				s.Send([]byte(value))
 			}
 			s.FlushOutput()
-			if s.IsClosed() || len(s.OutQueue) != limit || len(s.outBuf) != 3-limit {
+			if s.IsClosed() || s.OutQueue.Len() != limit || len(s.outBuf) != 3-limit {
 				t.Fatal("unexpected queue or connection state")
 			}
 			for _, want := range []string{"first", "second", "third"} { // 放不下的下一次再送，順序不變
-				if len(s.OutQueue) == 0 {
+				if s.OutQueue.Len() == 0 {
 					s.FlushOutput()
 				}
-				if got := string(<-s.OutQueue); got != want {
+				if got := string(s.OutQueue.Pop()); got != want {
 					t.Fatalf("got %q, want %q", got, want)
 				}
 			}
@@ -175,7 +168,7 @@ func TestCloseAfterFlushSendsBacklog(t *testing.T) {
 
 func BenchmarkFlushOutput(b *testing.B) {
 	const count = 50
-	s := &Session{OutQueue: make(chan []byte, count), outBuf: make([][]byte, 0, count)}
+	s := &Session{OutQueue: NewOutQueue(count), outBuf: make([][]byte, 0, count)}
 	var packets [count][]byte
 	for i := range packets {
 		packets[i] = make([]byte, 64)
@@ -187,7 +180,7 @@ func BenchmarkFlushOutput(b *testing.B) {
 		}
 		s.FlushOutput()
 		for range count {
-			<-s.OutQueue
+			s.OutQueue.Pop()
 		}
 	}
 	var refs int

@@ -24,10 +24,9 @@ func newPoisonPackTestSession(t *testing.T) *l1net.Session {
 func readFlushedPacket(t *testing.T, sess *l1net.Session) []byte {
 	t.Helper()
 	sess.FlushOutput()
-	select {
-	case pkt := <-sess.OutQueue:
+	if pkt := sess.OutQueue.Pop(); pkt != nil {
 		return pkt
-	default:
+	} else {
 		t.Fatal("預期 session 有封包輸出")
 		return nil
 	}

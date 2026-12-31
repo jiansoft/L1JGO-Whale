@@ -109,14 +109,10 @@ func newPlayer(t *testing.T, deps *handler.Deps, id int32, name string) (*world.
 // drain 取出並回傳目前已送出的封包。
 func drain(sess *l1net.Session) (packets [][]byte) {
 	sess.FlushOutput()
-	for {
-		select {
-		case p := <-sess.OutQueue:
-			packets = append(packets, p)
-		default:
-			return packets
-		}
+	for p := sess.OutQueue.Pop(); p != nil; p = sess.OutQueue.Pop() {
+		packets = append(packets, p)
 	}
+	return packets
 }
 
 // request 組出客戶端封包內容；參數型別決定寫入寬度。
