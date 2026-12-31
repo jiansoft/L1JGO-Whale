@@ -337,30 +337,18 @@ func TestSomeKnightsPreferKatana(t *testing.T) {
 	}
 }
 
-// 龍騎士一半用鎖鏈劍、一半用雙手劍：手上有強化過的巨斧也會換。
+// 龍騎士不拿斧頭：手上有強化過的巨斧也會換成雙手劍。
 func TestDragonKnightsDropAxes(t *testing.T) {
-	const axe, greatsword, chain = 148, 52, 273
-	for name, whips := range map[string]bool{"甲": true, "乙": false} {
-		b := growingCompanion(t, classDragonKnight, 25)
-		b.charName, b.str, b.dex, b.con = name, 18, 12, 18
-		if b.half() != whips {
-			t.Fatalf("%s 的喜好應該是 %v", name, whips)
-		}
-		b.give(t, 1, axe, 1, " ($9)")
-		b.bag[len(b.bag)-1].enchant = 6
-		liked, other := int32(greatsword), int32(chain)
-		if whips {
-			liked, other = other, liked
-		}
-		if b.gain(b.crew.book.items.Get(liked), 0) <= 0 {
-			t.Errorf("%s 拿著 +6 巨斧，應該想換成喜歡的武器", name)
-		}
-		if b.gain(b.crew.book.items.Get(other), 0) > 0 {
-			t.Errorf("%s 不該把 +6 巨斧換成另一半的武器", name)
-		}
-		if !slices.ContainsFunc(b.crew.book.wares, func(w ware) bool { return w.info.ItemID == liked }) {
-			t.Errorf("%s 喜歡的武器沒有地方買", name)
-		}
+	const axe, greatsword = 148, 52
+	b := growingCompanion(t, classDragonKnight, 25)
+	b.str, b.dex, b.con = 18, 12, 18
+	b.give(t, 1, axe, 1, " ($9)")
+	b.bag[len(b.bag)-1].enchant = 6
+	if b.gain(b.crew.book.items.Get(greatsword), 0) <= 0 {
+		t.Error("拿著 +6 巨斧，應該想換成雙手劍")
+	}
+	if !slices.ContainsFunc(b.crew.book.wares, func(w ware) bool { return w.info.ItemID == greatsword }) {
+		t.Error("雙手劍沒有地方買")
 	}
 }
 

@@ -104,15 +104,10 @@ func TestIdentifyItems(t *testing.T) {
 	if level, rest := splitEnchant("-1 長劍"); level != -1 || rest != "長劍" {
 		t.Errorf("拆成 %d %q", level, rest)
 	}
-	stall := false
 	for _, m := range b.crew.book.merchants {
 		if m.shop.NpcID == 81003 {
 			t.Error("不該去測試用的古代商人買東西")
 		}
-		stall = stall || m.shop.NpcID == chainStallID
-	}
-	if !stall {
-		t.Error("鎖鏈劍只有古代鎖鏈劍商人有賣")
 	}
 }
 

@@ -325,9 +325,8 @@ func loadHandbook() (*handbook, error) {
 			}
 			book.grounds = append(book.grounds, ground{at, span, s.MapID, max(count, 1), npc})
 		}
-		// 「古代」商人是測試用的 1 金幣商店，機器人不去那裡買。
-		// 只有鎖鏈劍例外：別的地方沒有賣，而且他只賣兩把龍騎士的鎖鏈劍。
-		if strings.HasPrefix(npc.Name, "古代") && npc.NpcID != chainStallID {
+		// 「古代」商人是測試用的 1 金幣商店，機器人不去那裡買
+		if strings.HasPrefix(npc.Name, "古代") {
 			continue
 		}
 		book.register(npc, shop, place{s.MapID, point{s.X, s.Y}})
