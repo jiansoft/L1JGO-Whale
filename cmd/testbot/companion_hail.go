@@ -102,13 +102,13 @@ func (h *hails) wanted(clan string, now time.Time) bool {
 
 // ---------- 等的人 ----------
 
-// awaitCall 判斷要不要在洞裡的村莊等同血盟的王族叫自己出去。
+// awaitCall 判斷要不要原地等同血盟的王族叫自己出去。
 func (b *companion) awaitCall(now time.Time) bool {
 	if !b.crew.hails.wait(b.charName, b.clan, now) {
 		return false
 	}
 	if now.Sub(b.stayed) > hailAlive {
-		fmt.Printf("⛏ %s 沒有水，在大洞穴的村莊等「%s」的王族叫他出去\n", b.charName, b.clan)
+		fmt.Printf("⛏ %s 自己出不去，等「%s」的王族叫他出去\n", b.charName, b.clan)
 	}
 	b.stayed = now
 	return true

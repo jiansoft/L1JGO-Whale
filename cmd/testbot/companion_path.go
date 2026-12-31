@@ -92,7 +92,7 @@ func (b *companion) cutOff() bool {
 	return here != 0 && b.crew.enclosed(isle{b.mapID, here})
 }
 
-// breakOut 離開走不出去的地方：有卷軸就用掉，沒有就等別人給；ok 是 false 代表現在沒有辦法。
+// breakOut 離開走不出去的地方：有卷軸就用掉，沒有就等別人給或叫他出去；ok 是 false 代表現在沒有辦法。
 func (b *companion) breakOut(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
 	if pkt := b.lendScroll(now); pkt != nil {
 		return pkt, thinkEvery, true
@@ -100,6 +100,11 @@ func (b *companion) breakOut(now time.Time) (pkt *packet.Writer, wait time.Durat
 	if pkt := b.vanishFrom(now); pkt != nil {
 		return pkt, 2 * time.Second, true
 	}
+	if pkt := b.enterValley(now); pkt != nil { // 12 級以下還有隱藏之谷的卷軸
+		b.trip = journey{}
+		return pkt, 2 * time.Second, true
+	}
+	b.awaitCall(now) // 同血盟的王族可以呼喚他出去
 	return b.collect(now)
 }
 
