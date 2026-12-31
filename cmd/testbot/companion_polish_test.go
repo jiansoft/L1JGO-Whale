@@ -193,3 +193,13 @@ func TestGamblesOnlyWhenBacked(t *testing.T) {
 		}
 	}
 }
+
+// 修練者系列名稱沒有「象牙塔」，一般卷軸一樣沒有效果，不能一直拿去試。
+func TestNoPlainScrollOnNoviceGear(t *testing.T) {
+	const gloves = 20173
+	b := growingCompanion(t, classKnight, 30)
+	b.give(t, 1, gloves, 1, " ($117)")
+	if _, ok := b.enchantTarget(armorScrollID); ok {
+		t.Error("修練者皮手套不能用一般卷軸強化")
+	}
+}
