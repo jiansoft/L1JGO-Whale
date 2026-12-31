@@ -155,7 +155,8 @@ func TestMageReplacesLostStaff(t *testing.T) {
 // 有了目標就存錢，不把錢花在差一點點的東西上；存夠了就去買。買不到時換別的目標。
 func TestSavesForBetterGear(t *testing.T) {
 	now := time.Now()
-	b := trainee(t, classDragonKnight, 24)
+	b := trainee(t, classKnight, 24)
+	b.charName = "乙" // 不偏好武士刀
 	b.str, b.dex = 16, 11
 	b.give(t, 1, ivoryAxe, 1, " ($9)")
 	b.give(t, 2, potionBagID, 1, "")
@@ -333,6 +334,21 @@ func TestSomeKnightsPreferKatana(t *testing.T) {
 	}
 	if b := growingCompanion(t, classRoyal, 25); b.swordsman() {
 		t.Error("只有騎士才這樣")
+	}
+}
+
+// 龍騎士不拿斧頭：手上有強化過的巨斧也會換成雙手劍。
+func TestDragonKnightsDropAxes(t *testing.T) {
+	const axe, greatsword = 148, 52
+	b := growingCompanion(t, classDragonKnight, 25)
+	b.str, b.dex, b.con = 18, 12, 18
+	b.give(t, 1, axe, 1, " ($9)")
+	b.bag[len(b.bag)-1].enchant = 6
+	if b.gain(b.crew.book.items.Get(greatsword), 0) <= 0 {
+		t.Error("拿著 +6 巨斧，應該想換成雙手劍")
+	}
+	if !slices.ContainsFunc(b.crew.book.wares, func(w ware) bool { return w.info.ItemID == greatsword }) {
+		t.Error("雙手劍沒有地方買")
 	}
 }
 

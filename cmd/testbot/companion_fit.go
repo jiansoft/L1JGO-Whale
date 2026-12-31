@@ -194,8 +194,14 @@ func (b *companion) swordsman() bool {
 }
 
 // taste 是對這把武器的喜好，乘在傷害上：習慣拿盾牌的騎士不愛雙手武器，有強得多的單手武器時才換掉武士刀。
+// 龍騎士用雙手劍，斧頭就算傷害高一些也會換掉；鎖鏈劍只有古代商人有賣，不能去買。
 func (b *companion) taste(info *data.ItemInfo) float64 {
 	switch {
+	case info != nil && b.class == classDragonKnight:
+		if info.Type != "tohandsword" && info.Type != "chainsword" {
+			return 0.5
+		}
+		return 1
 	case info == nil || !b.swordsman():
 		return 1
 	case info.Type == "bow" || world.IsTwoHanded(info.Type):
