@@ -28,6 +28,7 @@ const (
 	maxCompanions = 4706
 	royalCrew     = 1000 // 前面這麼多個每七個有一個王族；再多的都是盟員，先把血盟收滿
 	royalAgain    = 3718 // 前面的血盟到這裡剛好收滿，再多的每一盟的人有一個王族
+	royalEnd      = 4706 // 再多的全是盟員，收進退團自創血盟的王族那裡
 	// sameIP 是伺服器預設的同一 IP 連線上限。全部用掉時，同一台電腦的玩家自己會連不進去。
 	sameIP    = 20
 	roomyTeam = 15 // 超過這麼多個就提醒連線數不夠用
@@ -74,6 +75,8 @@ type companionConfig struct {
 	wardens      int    // 再另外幾個很強的人，跟著別的隊伍保護他們
 	wardenPrefix string // 他們的帳號開頭
 	escort       bool   // 那些很強的人要不要帶隊與保護別人；不用時自己練功
+
+	secede map[string]string // 血盟 → 留下的盟主；那裡其他很強的王族退團自己創血盟。空的代表沒有人退
 }
 
 func (c companionConfig) validate(addrGiven bool) error {
@@ -144,7 +147,7 @@ func classFor(i int) int {
 	if i < royalCrew {
 		return companionClasses[i%len(companionClasses)]
 	}
-	if i >= royalAgain && (i-royalAgain)%clanMost == 0 {
+	if i >= royalAgain && i < royalEnd && (i-royalAgain)%clanMost == 0 {
 		return classRoyal
 	}
 	common := slices.DeleteFunc(slices.Clone(companionClasses), func(class int) bool { return class == classRoyal })
@@ -554,6 +557,7 @@ func (b *companion) enter(account, password, name string, sex byte) error {
 	if len(b.classes) > 0 { // 照角色真正的職業，不是照編號猜的
 		b.class = b.classes[0]
 	}
+	b.secession()
 	w := packet.NewWriterWithOpcode(packet.C_OPCODE_ENTER_WORLD)
 	w.WriteS(b.charName)
 	return b.sendPacket(w)

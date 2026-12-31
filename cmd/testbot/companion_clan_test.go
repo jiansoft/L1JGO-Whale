@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/l1jgo/server/internal/net/packet"
+	"github.com/l1jgo/server/internal/world"
 )
 
 func clanPacket(id int32, clan string, joined bool) []byte {
@@ -378,5 +379,53 @@ func TestJoinsRandomClan(t *testing.T) {
 	}
 	if picked["丁"] > 0 || len(picked) != 3 || picked["乙"] < 50 || picked["丙"] < 50 || picked[royal.charName] < 50 {
 		t.Errorf("挑到的次數是 %v", picked)
+	}
+}
+
+// 很強的王族退團自創血盟：王族從 181 個變 222 個，多出來的位子由 4706 之後的新人補，新人裡沒有王族。
+func TestSeceding(t *testing.T) {
+	cfg := companionConfig{bots: 5731, mentors: 20, wardens: 279, secede: leadersOf("諸神殿堂:宙斯,神之騎士團:亞瑟,壞掉的")}
+	if n := cfg.royals(); n != 222 {
+		t.Errorf("王族 %d 個，應該是 222 個", n)
+	}
+	if cfg.bots+41 != 222*clanMost {
+		t.Errorf("%d 人填不滿 222 個血盟", cfg.bots+41)
+	}
+	for i := royalEnd; i < cfg.bots; i++ {
+		if classFor(i) == classRoyal {
+			t.Fatalf("第 %d 個是王族", i)
+		}
+	}
+
+	now := time.Now()
+	b := growingCompanion(t, classRoyal, 60)
+	b.crew.cfg.secede, b.crew.cfg.goal = cfg.secede, 45
+	b.charName, b.veteran = "宙斯", true
+	if b.secession(); b.seceder || !b.veteran {
+		t.Error("盟主不能退")
+	}
+	b.charName = "奧丁"
+	if b.secession(); !b.seceder || b.elite() || !b.growing() {
+		t.Error("改當一般人，60 級也照樣自己練功")
+	}
+	b.joinClan("諸神殿堂")
+	if len(b.crew.roster()) != 0 {
+		t.Error("原本的血盟不算進名冊")
+	}
+	b.standing = world.ClanRankPrince
+	if b.secede(now) != nil {
+		t.Error("盟主退出會解散血盟")
+	}
+	b.standing = world.ClanRankPublic
+	pkt := b.secede(now)
+	if pkt == nil || pkt.RawBytes()[0] != packet.C_OPCODE_LEAVE_PLEDGE || packet.NewReader(pkt.RawBytes()).ReadS() != "諸神殿堂" {
+		t.Fatal("應該退團")
+	}
+	if b.secede(now) != nil {
+		t.Error("不要一直送")
+	}
+	b.joinClan("")
+	if !strings.HasPrefix(b.clanName(0), "奧丁") {
+		t.Errorf("血盟名稱 %s", b.clanName(0))
 	}
 }
