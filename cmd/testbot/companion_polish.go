@@ -2,7 +2,6 @@ package main
 
 import (
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/l1jgo/server/internal/data"
@@ -29,13 +28,18 @@ const (
 // enchants 判斷是不是強化武器或盔甲的卷軸。
 func enchants(itemID int32) bool { return itemID == weaponScrollID || itemID == armorScrollID }
 
+// ivory 判斷這件是不是只能用象牙塔卷軸強化。
+func ivory(itemID int32) bool {
+	return slices.Contains(ivoryWeapons, itemID) || slices.Contains(ivoryArmors, itemID)
+}
+
 // enchantTarget 是這種卷軸最值得強化的一件裝備，最高到 ceiling；沒有時 ok 是 false。
 // 自己練功的人只強化值得留著的；跟著主人的，主人給卷軸就用。
 func (b *companion) enchantTarget(scrollID int32) (best bagItem, ok bool) {
 	most := 0
 	for _, it := range b.bag {
-		// 象牙塔裝備要用專用的卷軸
-		if !it.equipped || it.info == nil || it.enchant >= b.ceiling(it) || strings.HasPrefix(it.info.Name, "象牙塔") {
+		// 象牙塔系的裝備（含修練者系列）要用專用的卷軸，一般卷軸用了沒有任何事情發生
+		if !it.equipped || it.info == nil || it.enchant >= b.ceiling(it) || ivory(it.info.ItemID) {
 			continue
 		}
 		if (it.info.Category == data.CategoryWeapon) != (scrollID == weaponScrollID) || b.growing() && !b.keeps(it, scrollID) {
