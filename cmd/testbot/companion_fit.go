@@ -186,16 +186,32 @@ func (b *companion) prowess(set []bagItem, lesson *data.SkillInfo) float64 {
 	return damage * math.Sqrt(life/hurt)
 }
 
-// swordsman 判斷這個騎士是不是習慣武士刀配盾牌的那一半；同一個人每次都一樣。
-func (b *companion) swordsman() bool {
+// chainStallID 是銀騎士村莊的古代鎖鏈劍商人。
+const chainStallID = 81241
+
+// half 把同一個職業的人分成兩半，各有各的喜好；同一個人每次都一樣。
+func (b *companion) half() bool {
 	h := fnv.New32a()
 	h.Write([]byte(b.charName))
-	return b.class == classKnight && h.Sum32()%2 == 0
+	return h.Sum32()%2 == 0
 }
 
+// swordsman 判斷這個騎士是不是習慣武士刀配盾牌的那一半。
+func (b *companion) swordsman() bool { return b.class == classKnight && b.half() }
+
 // taste 是對這把武器的喜好，乘在傷害上：習慣拿盾牌的騎士不愛雙手武器，有強得多的單手武器時才換掉武士刀。
+// 龍騎士一半用鎖鏈劍、一半用雙手劍，別種武器就算傷害高一些也會換掉。
 func (b *companion) taste(info *data.ItemInfo) float64 {
 	switch {
+	case info != nil && b.class == classDragonKnight:
+		favoured := "tohandsword"
+		if b.half() {
+			favoured = "chainsword"
+		}
+		if info.Type != favoured {
+			return 0.5
+		}
+		return 1
 	case info == nil || !b.swordsman():
 		return 1
 	case info.Type == "bow" || world.IsTwoHanded(info.Type):
