@@ -156,7 +156,7 @@ func (b *companion) excess(it bagItem) int32 {
 	if b.penned() && b.redeemable(it) {
 		return max(it.count, 1)
 	}
-	if it.info != nil && !it.gift && b.growing() {
+	if it.info != nil && !it.gift && b.provident() {
 		if keep, spare := idle[it.info.ItemID]; spare {
 			return max(it.count-keep, 0)
 		}

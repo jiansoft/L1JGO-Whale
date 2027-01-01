@@ -40,15 +40,18 @@ const (
 	chokeFor = 10 * time.Minute // 沒水又重到背不動這麼久，用不到的東西就不等賣了
 )
 
-// growing 判斷是不是要自己練功：還沒練到指定的等級，或練到了但是主人不在，而且主人沒有另外交代事情。
-// 練到了就不再編隊、也不照練功的量帶水的話，主人不在時最強的那些人只會一直倒下，等級停在那裡。
+// growing 判斷是不是還沒練到指定的等級，而且主人沒有另外交代事情。
 func (b *companion) growing() bool {
-	return b.level > 0 && (b.elite() || b.seceder || int(b.level) < b.crew.cfg.goal || b.orphaned()) && b.onOwn()
+	return b.level > 0 && (b.elite() || b.seceder || int(b.level) < b.crew.cfg.goal) && b.onOwn()
 }
+
+// provident 判斷要不要照練功的量帶水、清掉用不到的重東西：自己練功時，以及練到指定的等級了但是主人不在時。
+// 後面這種人自己到處打怪，經驗比編隊多一倍，所以不算 growing，只有水要多帶：以前平均只有九瓶，喝完就一直倒下。
+func (b *companion) provident() bool { return b.growing() || b.orphaned() && b.onOwn() }
 
 // orphaned 判斷是不是練到指定的等級了，卻不知道主人在哪裡，沒有人可以找。
 func (b *companion) orphaned() bool {
-	if b.crew.cfg.goal == 0 {
+	if b.crew.cfg.goal == 0 || int(b.level) < b.crew.cfg.goal {
 		return false
 	}
 	_, known := b.crew.whereabouts(time.Now())
@@ -166,14 +169,14 @@ func (b *companion) thirstyBelow() int32 {
 		return b.ration()
 	case b.squadding() && !b.delving && camps[b.camp].water > 0: // 要走很久才到，出發前先買夠
 		return camps[b.camp].water
-	case b.growing() && b.level >= leaveLevel:
+	case b.provident() && b.level >= leaveLevel:
 		return stockLow
 	}
 	return potionsLow
 }
 
 func (b *companion) stockUpTo() int32 {
-	if b.growing() && b.level >= leaveLevel && b.count(adenaID) > stockGold {
+	if b.provident() && b.level >= leaveLevel && b.count(adenaID) > stockGold {
 		if b.realm().castle != 0 { // 守城要很多水
 			return siegeFull
 		}
@@ -482,7 +485,7 @@ func (b *companion) unburden(now time.Time) *packet.Writer {
 // choked 判斷是不是快沒水了，卻重到背不動，而且已經有 chokeFor 這麼久。
 // 這時用不到的東西不等賣了，強化過的也不留：倒下一次的損失大多了。
 func (b *companion) choked(now time.Time) bool {
-	if b.crew.book == nil || !b.squadding() || b.potions() > potionsLow || b.canCarry() >= fewWater {
+	if b.crew.book == nil || !b.squadding() && !b.orphaned() || b.potions() > potionsLow || b.canCarry() >= fewWater {
 		b.chokedAt = time.Time{}
 		return false
 	}

@@ -32,7 +32,6 @@ func (b *companion) flails(victim int32, times int) {
 func TestLeavesHarmlessGhostsAlone(t *testing.T) {
 	now := time.Now()
 	b, mate := squadOf(t)
-	b.crew.expect(place{b.mapID, b.at}, now) // 主人在，練到了就不挑經驗多的
 	for _, p := range []*companion{b, mate} {
 		p.level, p.hp, p.maxHP, p.str, p.dex = 24, 700, 700, 24, 24 // 傷害是擲骰估的：打得快一點，才不會偶爾估成打太久
 		p.wild(t, mobID, ghostID, point{b.at.x + 1, b.at.y})
