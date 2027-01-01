@@ -140,9 +140,10 @@ const isleTop = 16
 // isleMax 是這個職業最高幾級可以待在說話之島。賣水的商人旁邊的頭目克特會主動打王族與黑暗妖精，11 級以後倒下會扣經驗，不要留。
 // 法師與幻術師沒有水就打不動，沒錢買水又走不了：正式伺服器上那 46 個法師的經驗越練越少，同樣等級在大陸的幾乎不會倒下。
 // 妖精也一樣：島上那 12 個有 11 個經驗越練越少，三個多小時倒下 64 次；大陸上同樣等級的四十幾個一次都沒有。
+// 龍騎士也一樣：島上最後一個一天倒下三十幾次，大陸上差不多等級的八個一次都沒有。
 func isleMax(class int) byte {
 	switch class {
-	case classRoyal, classDarkElf, classElf, classWizard, classIllusionist:
+	case classRoyal, classDarkElf, classElf, classWizard, classDragonKnight, classIllusionist:
 		return sailLevel - 1
 	}
 	return isleTop

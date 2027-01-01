@@ -469,11 +469,11 @@ func TestRecognizesMimics(t *testing.T) {
 	}
 }
 
-// 法師、幻術師與妖精沒有水就打不動，11 級起不留在說話之島；湊到船資就走。
+// 法師、幻術師與妖精沒有水就打不動，龍騎士打不過，11 級起不留在說話之島；湊到船資就走。
 func TestCastersLeaveTheIsland(t *testing.T) {
 	for class, want := range map[int]byte{
 		classRoyal: sailLevel - 1, classDarkElf: sailLevel - 1, classWizard: sailLevel - 1, classIllusionist: sailLevel - 1,
-		classElf: sailLevel - 1, classKnight: isleTop, classDragonKnight: isleTop,
+		classElf: sailLevel - 1, classDragonKnight: sailLevel - 1, classKnight: isleTop,
 	} {
 		if got := isleMax(class); got != want {
 			t.Errorf("職業 %d 最多待到 %d 級，卻是 %d", class, want, got)
