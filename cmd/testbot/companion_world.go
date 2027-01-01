@@ -22,13 +22,15 @@ const (
 )
 
 // actor 是畫面內的一個玩家、怪物或 NPC。
+//
+// 不要重排欄位把它縮到 128 位元組以內：超過 128 時 map 只放指標，
+// 沒超過就整份放在 map 裡，空位也照樣佔，六千隻的 actors 會多用 110 MB。
 type actor struct {
 	at       point
-	name     string
 	heading  byte
+	name     string
 	level    byte
 	gfx      uint16
-	struck   int32 // 看著牠受了多少傷害
 	clan     string
 	player   bool
 	monster  bool
@@ -42,6 +44,7 @@ type actor struct {
 
 	foughtBy int32 // 最後打牠的玩家
 	foughtAt time.Time
+	struck   int32     // 看著牠受了多少傷害
 	roused   time.Time // 怪物最近一次打人或被打
 }
 

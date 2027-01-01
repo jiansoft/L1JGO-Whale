@@ -370,7 +370,41 @@ type pathScratch struct {
 	tops  []int32    // 第 i 層（預估總代價為 base+i）最後放的那一格是 nodes 的第 tops[i]-1 個
 }
 
-var pathScratches = sync.Pool{New: func() any { return new(pathScratch) }}
+// wideCells 是超過幾格就算大範圍。大範圍的一份有好幾 MB，又很少用到；
+// sync.Pool 會替每個核心各留兩份，所以另外放，最多只留幾份。
+const wideCells = 1 << 16
+
+var (
+	pathScratches = sync.Pool{New: func() any { return new(pathScratch) }}
+	wideScratch   = make(chan *pathScratch, 4)
+)
+
+// borrowScratch 拿一份夠找 cells 格的暫存空間，用完要呼叫 giveBack。
+func borrowScratch(cells int) *pathScratch {
+	var s *pathScratch
+	if cells <= wideCells {
+		s = pathScratches.Get().(*pathScratch)
+	} else {
+		select {
+		case s = <-wideScratch:
+		default:
+			s = new(pathScratch)
+		}
+	}
+	s.reset(cells)
+	return s
+}
+
+func (s *pathScratch) giveBack() {
+	if cap(s.costs) <= wideCells {
+		pathScratches.Put(s)
+		return
+	}
+	select {
+	case wideScratch <- s:
+	default: // 已經留夠了
+	}
+}
 
 // reset 準備好 cells 格的空間，每一格都還沒走到，也沒有等著看的格子。
 func (s *pathScratch) reset(cells int) {
@@ -412,9 +446,8 @@ func findPathWithin(from, goal point, reach, pad int32, open func(from point, he
 		dx, dy := max(p.x-goal.x, goal.x-p.x), max(p.y-goal.y, goal.y-p.y)
 		return stepCost*max(max(dx, dy)-reach, 0) + max(min(dx, dy)-reach, 0)
 	}
-	scratch := pathScratches.Get().(*pathScratch)
-	defer pathScratches.Put(scratch)
-	scratch.reset(int(w * h))
+	scratch := borrowScratch(int(w * h))
+	defer scratch.giveBack()
 	costs, came := scratch.costs, scratch.came
 	base := left(from)
 	scratch.push(0, from, 1)
