@@ -25,6 +25,8 @@ const (
 	hailFresh   = 10 * time.Minute // 這麼久沒有聽說會叫人的王族在線上，就不等了
 	hailAlive   = time.Minute      // 等的人這麼久沒有出聲，就是走了或下線了
 	hailPatient = 6 * time.Hour    // 最多等多久
+	hailOffer   = time.Minute      // 會叫人的王族隔多久說一次自己在線上
+	rescueAgain = 30 * time.Minute // 專程回村莊叫人，隔多久才再跑一趟
 )
 
 // hails 是等著被叫出去的人，以及哪些血盟有人會叫；零值就能用。
@@ -104,6 +106,9 @@ func (h *hails) wanted(clan string, now time.Time) bool {
 
 // awaitCall 判斷要不要原地等同血盟的王族叫自己出去。
 func (b *companion) awaitCall(now time.Time) bool {
+	if b.callsClan() != nil { // 血盟裡會叫人的就是自己，沒有人可以等
+		return false
+	}
 	if !b.crew.hails.wait(b.charName, b.clan, now) {
 		return false
 	}
@@ -130,6 +135,33 @@ func (b *companion) callsClan() *data.SkillInfo {
 // hoarding 判斷王族要不要先把魔力留著：平常一有魔力就拿去放衝擊士氣，永遠湊不到叫人的三十點。
 func (b *companion) hoarding(now time.Time) bool {
 	return b.callsClan() != nil && b.crew.hails.wanted(b.clan, now)
+}
+
+// volunteer 讓大家知道自己在線上、會叫人。只在村莊裡才說的話，帶隊出門十分鐘以後，困住的人以為沒有人會叫，就自己衝出去倒下。
+func (b *companion) volunteer(now time.Time) {
+	if now.Before(b.nextOffer) {
+		return
+	}
+	b.nextOffer = now.Add(jitter(hailOffer))
+	if b.callsClan() != nil {
+		b.crew.hails.attend(b.clan, now)
+	}
+}
+
+// rescue 讓在野外的王族專程回村莊叫人：水很多的時候幾個小時才回去一次，困住的人等不了那麼久。ok 是 false 代表不用，或還不能回去。
+func (b *companion) rescue(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if now.Before(b.rescueAt) || !b.hoarding(now) || !b.squadding() || b.sieging || b.mapID != rally.mapID || b.mp < int32(b.callsClan().MpConsume) || len(b.attackers(now)) > 0 {
+		return nil, 0, false
+	}
+	if b.receives(now) {
+		return b.hail(now)
+	}
+	if pkt = b.vanishFrom(now); pkt == nil {
+		return nil, 0, false
+	}
+	b.rescueAt = now.Add(rescueAgain)
+	fmt.Printf("⛏ %s 回村莊呼喚盟友\n", b.charName)
+	return pkt, 2 * time.Second, true
 }
 
 // hail 讓王族把困住的盟友叫到身邊；ok 是 false 代表沒有人在等，或這裡不能叫。

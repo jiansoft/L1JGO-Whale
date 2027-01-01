@@ -32,6 +32,7 @@ const (
 	arrowsMost  = 1000 // 太重時最多留幾支箭
 	hastesMost  = 20   // 太重時最多留幾瓶自我加速藥水
 	sundryMost  = 10   // 太重時，其他的藥水與卷軸每種最多留幾個
+	lightArm    = 60   // 備用武器超過這個重量就算重：一把一百二十的戰斧等於少背十五瓶水
 
 	worthSelling = 300 // 太重時，用不到的東西加起來賣得到這麼多錢才特地跑一趟
 
@@ -342,6 +343,9 @@ func (b *companion) useless(it bagItem) bool {
 		case blindPotionID:
 			return true
 		}
+		if e := tonic(it); e != nil && e.Type == "brave" && !braves(e, b.class) && b.load >= loadComfort { // 喝了沒有用，不重的時候留著給隊友
+			return true
+		}
 		return it.info.ItemID == quiverID && b.class != classElf
 	}
 	if b.gain(it.info, it.enchant) > 0 || b.tempering(it) || b.bespoken(it) {
@@ -366,14 +370,18 @@ func (b *companion) wantsBook(it bagItem) bool {
 	return false
 }
 
-// sidearm 判斷是不是妖精箭用完時要拿的武器；一樣好的只留一把。
+// sidearm 判斷是不是妖精箭用完時要拿的武器，只留一把：先挑輕的，再挑打得痛的。只有重的時，背得動才留著。
 func (b *companion) sidearm(it bagItem) bool {
 	if b.class != classElf || it.info.Type == "bow" || !usable(it.info, b.class, b.level) {
 		return false
 	}
+	heavy := func(it bagItem) bool { return it.info.Weight > lightArm*1000 }
+	if heavy(it) && !it.equipped && b.load >= loadComfort {
+		return false
+	}
 	return !slices.ContainsFunc(b.bag, func(other bagItem) bool {
 		return other.id != it.id && other.info != nil && other.info.Category == data.CategoryWeapon && other.info.Type != "bow" && usable(other.info, b.class, b.level) &&
-			cmp.Or(cmp.Compare(b.force(other.info, other.enchant), b.force(it.info, it.enchant)), cmp.Compare(it.id, other.id)) > 0
+			cmp.Or(compareBool(heavy(it), heavy(other)), cmp.Compare(b.force(other.info, other.enchant), b.force(it.info, it.enchant)), cmp.Compare(it.id, other.id)) > 0
 	})
 }
 
