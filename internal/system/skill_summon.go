@@ -98,7 +98,7 @@ var summonRingTable = map[int32]summonRingEntry{
 }
 
 // specialSummonNpcIDs 不能與其他寵物/召喚共存的特殊召喚。
-// Java: 變形怪(81238), 黑豹(81239), 巨大牛人(81240)
+// 變形怪首領(81238)、巨大牛人(81239)、黑豹(81240)
 var specialSummonNpcIDs = map[int32]bool{
 	81238: true,
 	81239: true,
