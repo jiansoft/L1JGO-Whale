@@ -11,7 +11,7 @@ import (
 // ============================================================
 // 強化裝備：卷軸比大部分的裝備還貴，普通的裝備很快就會換掉，強化了也是白花錢。
 // 所以只強化值得一直穿下去的；要不要存錢買卷軸，和其他想買的東西一起比哪個划算。
-// 超過安定值失敗會整件消失，有本錢重來的人才衝。
+// 超過安定值失敗會整件消失，背包裡有差不多好的備品才衝。
 // ============================================================
 
 const (
@@ -23,6 +23,7 @@ const (
 	gambleSteps = 3    // 超過安定值最多再衝幾級
 	gambleCeil  = 9    // 最高衝到 +9：+10 的裝備是要丟掉的
 	gambleOdds  = 3    // 超過安定值大約三次成功一次，划不划算要打折
+	spareWorth  = 0.95 // 換上備品還有現在的幾成本事，才算差不多好
 )
 
 // enchants 判斷是不是強化武器或盔甲的卷軸。
@@ -70,25 +71,42 @@ func (b *companion) prospect(it bagItem) int {
 	return g
 }
 
-// ceiling 是這件裝備最高衝到幾。超過安定值要有本錢：背包裡有同一款備品，或身上的錢夠再買一件。
+// ceiling 是這件裝備最高衝到幾。超過安定值要有備品。
 // 跟著主人的人，和主人親手給的裝備，只衝到安定值。
 func (b *companion) ceiling(it bagItem) int {
 	safe := it.info.SafeEnchant
-	if safe < 0 || !b.growing() || it.gift || !b.backed(it) {
+	if safe < 0 || !b.growing() || it.gift || it.enchant >= safe && !b.backed(it) {
 		return safe
 	}
 	return max(safe, min(safe+gambleSteps, gambleCeil))
 }
 
-// backed 判斷這件爆掉了還有沒有得用。
+// backed 判斷穿著的這件爆掉了還有沒有得用。錢夠再買一件不算：買回來的沒有強化過，以前有人因此把 +6 的弓換成 +0 的。
 func (b *companion) backed(it bagItem) bool {
-	for _, o := range b.bag {
-		if o.id != it.id && o.info == it.info {
-			return true
-		}
+	return slices.ContainsFunc(b.bag, func(o bagItem) bool { return b.standsIn(o, it) })
+}
+
+// standsIn 判斷背包裡的 o 能不能代替穿著的 it：換上去的本事差不多。
+func (b *companion) standsIn(o, it bagItem) bool {
+	if o.id == it.id || o.equipped || !it.equipped || o.info == nil || it.info == nil || o.info.Category == data.CategoryEtcItem ||
+		slotOf(o.info) != slotOf(it.info) || !usable(o.info, b.class, b.level) || b.banned(o) {
+		return false
 	}
-	gold := b.count(adenaID)
-	return slices.ContainsFunc(b.crew.book.wares, func(w ware) bool { return w.info == it.info && w.price <= gold })
+	least := b.prowess(b.worn(), nil) * spareWorth
+	return slices.ContainsFunc(b.refits(o.info, o.enchant), func(set []bagItem) bool {
+		return !slices.ContainsFunc(set, func(w bagItem) bool { return w.id == it.id }) && b.prowess(set, nil) >= least
+	})
+}
+
+// staked 判斷 o 是不是要留著的備品：穿著的那件到了安定值、還能再衝，有它在才敢衝。不留的話一撿到就送給盟友，永遠沒有備品。
+func (b *companion) staked(o bagItem) bool {
+	if o.equipped || b.load >= loadComfort || b.level < polishFrom || !b.growing() {
+		return false
+	}
+	return slices.ContainsFunc(b.bag, func(it bagItem) bool {
+		return it.equipped && it.info != nil && !it.gift && it.info.SafeEnchant >= 0 && it.enchant >= it.info.SafeEnchant &&
+			it.enchant < min(it.info.SafeEnchant+gambleSteps, gambleCeil) && !ivory(it.info.ItemID) && b.standsIn(o, it)
+	})
 }
 
 // makeshift 判斷是不是沒有箭才暫時拿的武器，買到箭就會換回弓。

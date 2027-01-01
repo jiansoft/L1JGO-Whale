@@ -158,7 +158,7 @@ func TestSavesForScrollLast(t *testing.T) {
 	}
 }
 
-// 超過安定值失敗會整件消失：有備品或錢夠再買一件的人才衝，最多多衝三級。
+// 超過安定值失敗會整件消失：背包裡有差不多好的備品才衝，最多多衝三級。錢再多也不算。
 func TestGamblesOnlyWhenBacked(t *testing.T) {
 	b := growingCompanion(t, classKnight, 30)
 	b.charName, b.mode, b.crew.cfg.goal, b.str, b.maxHP, b.hp = "乙", modeFree, 45, 18, 500, 500
@@ -168,15 +168,17 @@ func TestGamblesOnlyWhenBacked(t *testing.T) {
 		enchant int
 		gold    int32
 		spare   bool
+		plus    int // 備品強化到幾
 		gift    bool
 		want    bool
 	}{
 		"沒有本錢":      {enchant: safe},
-		"有備品":       {enchant: safe, spare: true, want: true},
-		"錢夠再買":      {enchant: safe, gold: 50_000_000, want: true},
-		"最後一級":      {enchant: safe + gambleSteps - 1, spare: true, want: true},
-		"到上限了":      {enchant: safe + gambleSteps, gold: 50_000_000, spare: true},
-		"主人給的不賭":    {enchant: safe, gold: 50_000_000, spare: true, gift: true},
+		"有備品":       {enchant: safe, spare: true, plus: safe, want: true},
+		"備品沒強化過":    {enchant: safe, spare: true},
+		"錢夠再買":      {enchant: safe, gold: 50_000_000},
+		"最後一級":      {enchant: safe + gambleSteps - 1, spare: true, plus: safe + gambleSteps - 1, want: true},
+		"到上限了":      {enchant: safe + gambleSteps, gold: 50_000_000, spare: true, plus: safe + gambleSteps},
+		"主人給的不賭":    {enchant: safe, gold: 50_000_000, spare: true, plus: safe, gift: true},
 		"安定值以內不用本錢": {enchant: safe - 1, want: true},
 	} {
 		b.bag, b.gains = nil, nil
@@ -184,6 +186,10 @@ func TestGamblesOnlyWhenBacked(t *testing.T) {
 		b.bag[0].enchant, b.bag[0].gift = c.enchant, c.gift
 		if c.spare {
 			b.give(t, 902, good, 1, "")
+			b.bag[1].enchant = c.plus
+			if kept := !b.sheds(b.bag[1]); kept != (c.want && c.enchant >= safe) && !c.gift {
+				t.Errorf("%s：備品留著是 %v", name, kept)
+			}
 		}
 		if c.gold > 0 {
 			b.give(t, 903, adenaID, c.gold, "")
