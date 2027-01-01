@@ -56,6 +56,7 @@ type teller struct {
 	standing  int16 // 在血盟裡的階級
 	recalled  bool  // 上線後查過帳了
 	draw      int32 // 正要從倉庫領多少；0 代表要存
+	advance   bool  // 領的是離開歐姆地監的旅費，見 ransom
 	openedAt  time.Time
 	goldWas   int32
 	ordered   bool // 已經說了要存或領多少
@@ -358,7 +359,10 @@ func (b *companion) bank(now time.Time) (pkt *packet.Writer, wait time.Duration,
 	if b.openedAt.IsZero() && b.levy > 0 {
 		b.draw = 0
 	}
-	if b.levy = min(b.levy, b.count(adenaID)); b.levy == 0 || b.parcel != nil || !b.mayBank() || now.Before(b.nextVault) || b.crew.war.raging.Load() {
+	if b.openedAt.IsZero() { // 倉庫已經打開的，要讓它辦完、換別人用
+		b.levy = min(b.levy, max(b.count(adenaID)-b.fareHome(), 0))
+	}
+	if b.levy == 0 || b.parcel != nil || !b.mayBank() || now.Before(b.nextVault) || b.crew.war.raging.Load() {
 		return nil, 0, false
 	}
 	if b.keep == 0 && !b.atBase(townNear) {
