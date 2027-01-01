@@ -164,7 +164,8 @@ type exodus struct {
 // wait 是一個人從什麼時候開始等，上次說還在等是什麼時候。
 type wait struct{ since, seen time.Time }
 
-// join 說自己準備好了，回傳是不是該出發了：人夠了，剛剛有人出發，或是已經等很久。
+// join 說自己準備好了，回傳是不是該出發了：人夠了，剛剛有人出發，或是已經等很久而且至少有一個伴。
+// 只有自己一個人時一直等：到洞口要走一百四十格，有人每次都在六十格左右倒下，一天倒了十次。
 func (s *exodus) join(name string, now time.Time) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -179,7 +180,7 @@ func (s *exodus) join(name string, now time.Time) bool {
 	me.seen = now
 	s.ready[name] = me
 	late := !now.Before(s.off) && now.Sub(s.off) < exodusGrace
-	if !late && len(s.ready) < exodusCrew && now.Sub(me.since) < exodusWait {
+	if !late && (len(s.ready) < 2 || len(s.ready) < exodusCrew && now.Sub(me.since) < exodusWait) {
 		return false
 	}
 	if !late {

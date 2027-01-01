@@ -54,13 +54,21 @@ func (h *hails) attend(clan string, now time.Time) {
 	h.callers[clan] = now
 }
 
-// wait 說 name 還困著，回傳值不值得等：血盟裡有人會叫，也還沒有等太久。
-func (h *hails) wait(name, clan string, now time.Time) bool {
+// manned 判斷 clan 最近有沒有會叫人的王族在線上。
+func (h *hails) manned(clan string, now time.Time) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if seen, ok := h.callers[clan]; !ok || now.Sub(seen) > hailFresh {
+	seen, ok := h.callers[clan]
+	return ok && now.Sub(seen) <= hailFresh
+}
+
+// wait 說 name 還困著，回傳值不值得等：血盟裡有人會叫，也還沒有等太久。
+func (h *hails) wait(name, clan string, now time.Time) bool {
+	if !h.manned(clan, now) {
 		return false
 	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
 	if h.waiting == nil {
 		h.waiting = map[string]castaway{}
 	}

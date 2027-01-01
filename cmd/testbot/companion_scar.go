@@ -98,10 +98,11 @@ func (b *companion) scarred(now time.Time) {
 }
 
 // offLimits 是吃過虧以後不再去的基地。大家都說危險時還沒去的人不要去，已經在裡面而且撐得住的不用急著出來：出來的路也很危險。
+// 血盟裡沒有王族會呼喚盟友的也不要去：水喝完就出不來了。
 func (b *companion) offLimits(now time.Time) []place {
 	var bad []place
 	inside := slices.Contains(deepWilds, b.mapID)
-	if b.crew.scars.has(b.charName, now) || !inside && b.crew.scars.has(everyone, now) {
+	if b.crew.scars.has(b.charName, now) || !inside && (b.crew.scars.has(everyone, now) || !b.crew.hails.manned(b.clan, now)) {
 		for _, k := range camps {
 			if slices.Contains(deepWilds, k.mapID) {
 				bad = append(bad, k.place)
