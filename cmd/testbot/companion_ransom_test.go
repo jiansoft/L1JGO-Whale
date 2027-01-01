@@ -42,7 +42,7 @@ func TestSellsScrollsToLeaveOum(t *testing.T) {
 	}
 	lord.give(t, 942, adenaID, 2108, " (2108)")
 	lord.ransom(now) // 賣完了，離開商店
-	if _, _, ok := lord.ransom(now); !ok || lord.trip.why != whyRansom || lord.trip.legs[0].stepped() || lord.trip.legs[0].toMap != rally.mapID {
+	if _, _, ok := lord.ransom(now); !ok || lord.trip.why != whyRansom || lord.trip.legs[0].stepped() || !lord.sheltered(lord.trip.legs[0]) {
 		t.Fatalf("要請傳送師送走，卻是 %q %v", lord.trip.why, lord.trip.legs)
 	}
 	if lord.auditing() {
@@ -52,6 +52,20 @@ func TestSellsScrollsToLeaveOum(t *testing.T) {
 	lord.mapID, lord.at = to.toMap, to.to
 	if _, _, ok := lord.ransom(now); ok || lord.penned() {
 		t.Error("出來了就照平常的做")
+	}
+}
+
+// 只付得起送到野外的，先養好血再走。
+func TestHealsBeforeLeavingForTheWild(t *testing.T) {
+	now := time.Now()
+	lord := pennedLord(t, now)
+	lord.give(t, 942, adenaID, 500, " (500)")
+	if _, _, ok := lord.ransom(now); !ok || lord.trip.why == whyRansom {
+		t.Error("血只剩兩成，先在村裡養血")
+	}
+	lord.hp = lord.maxHP
+	if _, _, ok := lord.ransom(now); !ok || lord.trip.why != whyRansom {
+		t.Error("血養好了就走")
 	}
 }
 

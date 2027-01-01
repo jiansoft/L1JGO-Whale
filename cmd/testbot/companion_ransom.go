@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"time"
 
@@ -39,13 +40,17 @@ func (b *companion) ransom(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		if pkt, wait, ok = b.shopping(now, shopRange); ok {
 			return pkt, wait, true
 		}
-		way, found := b.cheapestWayOut()
+		way, found := b.wayOutOfOum()
 		if !found {
 			if b.awaitCall(now) {
 				pkt, wait = b.idle(now)
 				return pkt, wait, true
 			}
 			return nil, 0, false
+		}
+		if !b.sheltered(way) && b.recuperate(now) { // 送到村外的，先把血養好
+			pkt, wait = b.idle(now)
+			return pkt, wait, true
 		}
 		trip, found := b.tripTo(place{way.toMap, way.to}, townNear, whyRansom, now)
 		if !found || len(trip.legs) == 0 {
@@ -60,11 +65,19 @@ func (b *companion) ransom(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	return b.travel(now)
 }
 
-// cheapestWayOut 是村裡的傳送師送人去大陸的選項裡，身上的錢付得起、最便宜的一個。
-func (b *companion) cheapestWayOut() (best gate, found bool) {
+// sheltered 判斷這道門是不是送到村莊裡；有的選項送到村外的野外。
+func (b *companion) sheltered(g gate) bool {
+	return b.crew.maps.IsSafetyZone(g.toMap, g.to.x, g.to.y)
+}
+
+// wayOutOfOum 是村裡的傳送師送人去大陸的選項裡，身上的錢付得起的一個：送到村莊裡的優先，再來是便宜的。
+func (b *companion) wayOutOfOum() (best gate, found bool) {
 	for _, i := range b.crew.book.gatesOn[oumMap] {
 		g := b.crew.book.gates[i]
-		if !g.stepped() && g.toMap == rally.mapID && g.price <= b.count(adenaID) && (!found || g.price < best.price) {
+		if g.stepped() || g.toMap != rally.mapID || g.price > b.count(adenaID) {
+			continue
+		}
+		if !found || cmp.Or(compareBool(b.sheltered(best), b.sheltered(g)), cmp.Compare(g.price, best.price)) < 0 {
 			best, found = g, true
 		}
 	}
