@@ -40,9 +40,19 @@ const (
 	chokeFor = 10 * time.Minute // 沒水又重到背不動這麼久，用不到的東西就不等賣了
 )
 
-// growing 判斷是不是還沒練到指定的等級，而且主人沒有另外交代事情。
+// growing 判斷是不是要自己練功：還沒練到指定的等級，或練到了但是主人不在，而且主人沒有另外交代事情。
+// 練到了就不再編隊、也不照練功的量帶水的話，主人不在時最強的那些人只會一直倒下，等級停在那裡。
 func (b *companion) growing() bool {
-	return b.level > 0 && (b.elite() || b.seceder || int(b.level) < b.crew.cfg.goal) && b.onOwn()
+	return b.level > 0 && (b.elite() || b.seceder || int(b.level) < b.crew.cfg.goal || b.orphaned()) && b.onOwn()
+}
+
+// orphaned 判斷是不是練到指定的等級了，卻不知道主人在哪裡，沒有人可以找。
+func (b *companion) orphaned() bool {
+	if b.crew.cfg.goal == 0 {
+		return false
+	}
+	_, known := b.crew.whereabouts(time.Now())
+	return !known
 }
 
 // graduating 判斷該不該回新手村領修練場管理員的第二次升級。他送的是升下一級要的經驗，
