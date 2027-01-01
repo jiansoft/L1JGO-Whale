@@ -1,7 +1,9 @@
 package main
 
 import (
+	"math/rand/v2"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 )
@@ -34,6 +36,38 @@ func TestPathGoesAroundWalls(t *testing.T) {
 	}
 	if steps := findPath(start, start, 0, open, noToll); len(steps) != 0 {
 		t.Error("已經到了還在走")
+	}
+}
+
+// 暫存空間給下一次用的時候，不可以看到上一次留下來的東西。
+func TestPathIgnoresLeftovers(t *testing.T) {
+	type search struct {
+		from, goal point
+		walls      map[point]bool
+	}
+	rng := rand.New(rand.NewPCG(1, 2))
+	searches := make([]search, 60)
+	for i := range searches {
+		s := search{goal: point{rng.Int32N(80) - 40, rng.Int32N(80) - 40}, walls: map[point]bool{}}
+		for range rng.IntN(4000) {
+			s.walls[point{rng.Int32N(160) - 80, rng.Int32N(160) - 80}] = true
+		}
+		searches[i] = s
+	}
+	find := func(s search) []byte {
+		return findPath(s.from, s.goal, 1, func(at point, h byte) bool { return !s.walls[at.step(h)] }, noToll)
+	}
+	fresh := make([][]byte, len(searches))
+	for i, s := range searches {
+		pathScratches = sync.Pool{New: func() any { return new(pathScratch) }}
+		fresh[i] = find(s)
+	}
+	for range 3 {
+		for _, i := range rng.Perm(len(searches)) {
+			if got := find(searches[i]); !slices.Equal(got, fresh[i]) {
+				t.Fatalf("第 %d 條路用過的空間走 %v，全新的空間走 %v", i, got, fresh[i])
+			}
+		}
 	}
 }
 
