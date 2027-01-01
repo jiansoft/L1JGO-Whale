@@ -37,6 +37,7 @@ const (
 	worthSelling = 300 // 太重時，用不到的東西加起來賣得到這麼多錢才特地跑一趟
 
 	expStall = 10 * time.Minute // 這麼久沒有經驗就提醒
+	chokeFor = 10 * time.Minute // 沒水又重到背不動這麼久，用不到的東西就不等賣了
 )
 
 // growing 判斷是不是還沒練到指定的等級，而且主人沒有另外交代事情。
@@ -394,7 +395,7 @@ var idle = map[int32]int32{morphScrollID: 0, wisePotionID: 0, reviveScrollID: 1,
 
 // surplus 是這一疊裡多出來、可以丟掉的數量。
 func (b *companion) surplus(it bagItem) int32 {
-	if b.useless(it) {
+	if b.useless(it) || b.choking && b.ballast(it) {
 		return max(it.count, 1)
 	}
 	if it.info == nil || it.gift || b.load < heavyLoad && !b.squadding() {
@@ -433,8 +434,9 @@ func (b *companion) potionsAbove(power int32) (total int32) {
 }
 
 // unburden 背太重時把一樣用不到的東西丟進垃圾桶，先丟最重又最不值錢的；不用丟時是 nil。
-// 賣得掉的留著拿去商店，重到不能回血又賣不到多少錢，或重到快不能攻擊時才丟。
+// 賣得掉的留著拿去商店，重到不能回血又賣不到多少錢、重到快不能攻擊，或佔掉背水的位子時才丟。
 func (b *companion) unburden(now time.Time) *packet.Writer {
+	b.choking = b.choked(now)
 	comfort := byte(loadComfort)
 	if b.squadding() {
 		comfort = loadTidy
@@ -450,7 +452,7 @@ func (b *companion) unburden(now time.Time) *packet.Writer {
 			continue
 		}
 		price := b.crew.book.price[it.info.ItemID] * max(it.count, 1)
-		if price > 0 && (b.load < loadNoRegen || b.load < loadNoFight && b.useless(b.bag[i]) && b.laden()) {
+		if price > 0 && !(b.choking && price < haul && (b.useless(b.bag[i]) || b.ballast(b.bag[i]))) && (b.load < loadNoRegen || b.load < loadNoFight && b.useless(b.bag[i]) && b.laden()) {
 			continue
 		}
 		if v := float64(weightOf(it)) / float64(price+10); v > most {
@@ -465,6 +467,25 @@ func (b *companion) unburden(now time.Time) *packet.Writer {
 	w.WriteD(b.bag[worst].id)
 	w.WriteD(b.surplus(b.bag[worst]))
 	return w
+}
+
+// choked 判斷是不是快沒水了，卻重到背不動，而且已經有 chokeFor 這麼久。
+// 這時用不到的東西不等賣了，強化過的也不留：倒下一次的損失大多了。
+func (b *companion) choked(now time.Time) bool {
+	if b.crew.book == nil || !b.squadding() || b.potions() > potionsLow || b.canCarry() >= fewWater {
+		b.chokedAt = time.Time{}
+		return false
+	}
+	if b.chokedAt.IsZero() {
+		b.chokedAt = now
+	}
+	return now.Sub(b.chokedAt) >= chokeFor
+}
+
+// ballast 判斷是不是用不到的重裝備。useless 不算強化過的，平常留著給血盟的人；沒水又背不動時只是佔位子。
+func (b *companion) ballast(it bagItem) bool {
+	return it.info != nil && !it.equipped && !it.gift && it.info.Category != data.CategoryEtcItem && it.info.Weight > lightArm*1000 &&
+		b.gain(it.info, it.enchant) <= 0 && !b.tempering(it) && !b.bespoken(it) && !b.sidearm(it)
 }
 
 // style 替自己設稱號；已經有稱號就不改，那可能是盟主或主人取的。

@@ -613,6 +613,41 @@ func TestElfCarriesALightSidearm(t *testing.T) {
 	}
 }
 
+// 快沒水又背不動很久時，強化過但是用不到的重裝備也丟；還有水就照舊留著給血盟的人。
+func TestDropsJunkToMakeRoomForWater(t *testing.T) {
+	now := time.Now()
+	b := fighter(t, 46, 600)
+	b.onTerrain(t)
+	b.class, b.crew.cfg.goal, b.mode, b.load, b.bag = classElf, 60, modeFree, 117, nil
+	b.mapID, b.at = rally.mapID, rally.at
+	b.give(t, 500, 169, 1, " ($9)") // 獵人之弓
+	b.give(t, 501, 143, 1, "")      // 戰斧
+	b.give(t, 503, giftArrowID, 500, "")
+	b.str, b.dex = 12, 35
+	b.bag[1].enchant = 6
+	if b.unburden(now) != nil {
+		t.Error("先等一陣子，看血盟裡有沒有人要")
+	}
+	now = now.Add(chokeFor)
+	pkt := b.unburden(now)
+	if pkt == nil {
+		t.Fatal("沒有水又背不動，要丟掉戰斧")
+	}
+	if r := packet.NewReader(pkt.Bytes()); r.ReadD() != 501 {
+		t.Error("丟的應該是戰斧")
+	}
+	b.kept = map[int32]time.Time{}
+	b.load = 105
+	if b.unburden(now.Add(time.Minute)) != nil {
+		t.Error("還背得動水，留著")
+	}
+	b.load = 117
+	b.give(t, 502, healPotionID, 30, "")
+	if b.unburden(now.Add(chokeFor*2)) != nil {
+		t.Error("還有水，留著")
+	}
+}
+
 func TestStrongOnesStillFight(t *testing.T) {
 	now := time.Now()
 	b := fighter(t, 60, 2300) // 升一級要三千多萬經驗，照兩個小時算的話什麼怪物都看不上
