@@ -359,13 +359,15 @@ func findPath(from, goal point, reach int32, open func(from point, heading byte)
 type pathNode struct {
 	at   point
 	cost int32
+	next int32 // 同一層裡比它早放的那一格是 nodes 的第 next-1 個，0 代表沒有了
 }
 
 // pathScratch 是找一次路要用的暫存空間。六千隻一直在找路，用完放回去給下一次用。
 type pathScratch struct {
-	costs []int32      // 從起點走到每一格的代價加 1，0 代表還沒走到
-	came  []byte       // 走進每一格的方向；沒走到的格子留著上一次的值，不可以看
-	queue [][]pathNode // 第 i 層是預估總代價為 base+i 的格子
+	costs []int32    // 從起點走到每一格的代價加 1，0 代表還沒走到
+	came  []byte     // 走進每一格的方向；沒走到的格子留著上一次的值，不可以看
+	nodes []pathNode // 放過的每一格，所有的層共用，才不會每一層各留一塊空間
+	tops  []int32    // 第 i 層（預估總代價為 base+i）最後放的那一格是 nodes 的第 tops[i]-1 個
 }
 
 var pathScratches = sync.Pool{New: func() any { return new(pathScratch) }}
@@ -375,21 +377,27 @@ func (s *pathScratch) reset(cells int) {
 	if cap(s.costs) < cells {
 		s.costs, s.came = make([]int32, cells), make([]byte, cells)
 	}
-	s.costs, s.came, s.queue = s.costs[:cells], s.came[:cells], s.queue[:0]
+	s.costs, s.came, s.nodes, s.tops = s.costs[:cells], s.came[:cells], s.nodes[:0], s.tops[:0]
 	clear(s.costs)
 }
 
-// push 把一格放進第 layer 層。
-func (s *pathScratch) push(layer int, n pathNode) {
-	for len(s.queue) <= layer {
-		if len(s.queue) == cap(s.queue) {
-			s.queue = append(s.queue, nil)
-			continue
-		}
-		s.queue = s.queue[:len(s.queue)+1] // 上次用過的那一層，留著它的空間
-		s.queue[len(s.queue)-1] = s.queue[len(s.queue)-1][:0]
+// push 把代價是 cost 的 at 放進第 layer 層。
+func (s *pathScratch) push(layer int, at point, cost int32) {
+	for len(s.tops) <= layer {
+		s.tops = append(s.tops, 0)
 	}
-	s.queue[layer] = append(s.queue[layer], n)
+	s.nodes = append(s.nodes, pathNode{at, cost, s.tops[layer]})
+	s.tops[layer] = int32(len(s.nodes))
+}
+
+// pop 拿出第 layer 層最後放的那一格。
+func (s *pathScratch) pop(layer int) (n pathNode, ok bool) {
+	if s.tops[layer] == 0 {
+		return pathNode{}, false
+	}
+	n = s.nodes[s.tops[layer]-1]
+	s.tops[layer] = n.next
+	return n, true
 }
 
 // findPathWithin 和 findPath 一樣，但由呼叫端決定長方形要往外幾格。
@@ -409,15 +417,16 @@ func findPathWithin(from, goal point, reach, pad int32, open func(from point, he
 	scratch.reset(int(w * h))
 	costs, came := scratch.costs, scratch.came
 	base := left(from)
-	scratch.push(0, pathNode{from, 1})
+	scratch.push(0, from, 1)
 	costs[cell(from)] = 1
 	nearest, best := from, base
 search:
-	for i := 0; i < len(scratch.queue); i++ {
-		for len(scratch.queue[i]) > 0 {
-			layer := scratch.queue[i]
-			n := layer[len(layer)-1] // 後放的先看，沿著同一個方向往前
-			scratch.queue[i] = layer[:len(layer)-1]
+	for i := 0; i < len(scratch.tops); i++ {
+		for {
+			n, ok := scratch.pop(i) // 後放的先看，沿著同一個方向往前
+			if !ok {
+				break
+			}
 			if n.cost > costs[cell(n.at)] {
 				continue // 後來找到更短的走法
 			}
@@ -439,7 +448,7 @@ search:
 					continue
 				}
 				costs[cell(next)], came[cell(next)] = cost, heading
-				scratch.push(int(cost-1+left(next)-base), pathNode{next, cost})
+				scratch.push(int(cost-1+left(next)-base), next, cost)
 			}
 		}
 	}
