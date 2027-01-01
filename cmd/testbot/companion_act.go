@@ -79,6 +79,7 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	}
 	b.restartAt = time.Time{}
 	b.report(now)
+	b.volunteer(now)
 	if b.trading {
 		if now.Before(b.confirmAt) {
 			return nil, thinkEvery
@@ -112,6 +113,9 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 	}
 	if !b.storming() && b.recuperate(now) {
 		return b.idle(now)
+	}
+	if pkt, wait, ok := b.rescue(now); ok {
+		return pkt, wait
 	}
 	if pkt, wait, ok := b.siege(now); ok {
 		return pkt, wait

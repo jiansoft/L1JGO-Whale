@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -579,6 +580,36 @@ func TestElfDropsWeaponsAndBooksSheCannotUse(t *testing.T) {
 	}
 	if len(swords) != 1 {
 		t.Errorf("備用武器只留一把，現在留了 %v", swords)
+	}
+}
+
+// 備用武器挑輕的；只有重的時，背太重就不留。喝了沒有用的勇敢藥水，背太重時也不留。
+func TestElfCarriesALightSidearm(t *testing.T) {
+	b := fighter(t, 45, 580)
+	b.onTerrain(t)
+	b.class, b.crew.cfg.goal, b.mode, b.load, b.bag = classElf, 60, modeFree, 90, nil
+	b.give(t, 501, 143, 1, "") // 戰斧：一百二十
+	b.give(t, 502, bravePotionID, 10, "")
+	kept := func(id int32) bool {
+		i := slices.IndexFunc(b.bag, func(it bagItem) bool { return it.id == id })
+		return !b.useless(b.bag[i])
+	}
+	if it := b.bag[0]; !b.sidearm(it) || !kept(502) {
+		t.Error("背得動時，重的也留著")
+	}
+	b.load = 121
+	if it := b.bag[0]; b.sidearm(it) || kept(502) {
+		t.Error("背太重時不要留著戰斧和喝不了的勇敢藥水，要空出來背水")
+	}
+	b.load = 90
+	b.give(t, 503, 4, 1, "") // 匕首
+	if b.sidearm(b.bag[0]) || !b.sidearm(b.bag[2]) {
+		t.Error("有輕的就留輕的")
+	}
+	b.class = classKnight
+	b.load = 121
+	if !kept(502) {
+		t.Error("騎士喝得了，要留著")
 	}
 }
 

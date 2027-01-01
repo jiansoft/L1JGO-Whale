@@ -217,3 +217,40 @@ func TestLeavesCavernBelowVeteranLevel(t *testing.T) {
 		t.Error("基地在大陸的人不該留在大洞穴")
 	}
 }
+
+// 王族在外面帶隊時也要讓大家知道會叫人；有人在等、魔力也夠了，就用卷軸回村莊叫，叫不到也不要一直來回跑。
+func TestRoyalComesBackToCall(t *testing.T) {
+	now := time.Now()
+	b := cavern(t)
+	b.clan, b.hp = "甲盟", b.maxHP
+	royal := prince(t, b)
+	royal.at, royal.crew.cfg.goal = point{33700, 32400}, 70 // 還在練功
+	royal.give(t, 940, homeScrollID, 3, "")
+	royal.volunteer(now)
+	if _, _, ok := royal.rescue(now); ok {
+		t.Fatal("沒有人在等，不用回去")
+	}
+	if _, _, ok := b.evacuate(now); !ok || !b.stayed.Equal(now) {
+		t.Fatal("王族在外面，困住的人也要知道他會來叫")
+	}
+	royal.mp = 29
+	if _, _, ok := royal.rescue(now); ok {
+		t.Error("魔力還不夠，先不要回去")
+	}
+	royal.mp = 30
+	pkt, _, ok := royal.rescue(now)
+	if !ok || pkt.RawBytes()[0] != packet.C_OPCODE_USE_ITEM {
+		t.Fatal("魔力夠了，用卷軸回村莊")
+	}
+	if _, _, ok := royal.rescue(now.Add(hailAlive / 2)); ok {
+		t.Error("剛回去過，不要一直來回跑")
+	}
+	royal.at, royal.rescueAt = point{33084, 33391}, time.Time{}
+	if _, _, ok := royal.rescue(now); !ok || royal.hailed() != b.charName {
+		t.Errorf("在村莊裡就直接叫，卻叫了 %q", royal.hailed())
+	}
+	royal.volunteer(now.Add(hailOffer / 2))
+	if royal.awaitCall(now) {
+		t.Error("會叫人的就是自己，不要等")
+	}
+}
