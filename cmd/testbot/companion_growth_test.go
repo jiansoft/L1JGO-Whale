@@ -34,12 +34,13 @@ func TestGrowsBeforeJoiningOwner(t *testing.T) {
 		t.Error("已經練到了")
 	}
 	b.crew.ownerSeen, b.crew.toldBy = time.Time{}, time.Time{}
-	if !b.growing() {
-		t.Error("主人不在，繼續練功")
+	b.give(t, 990, adenaID, 50000, " (50000)")
+	if b.growing() || b.stockUpTo() != stockFull || b.thirstyBelow() != stockLow {
+		t.Error("主人不在，不用編隊，但是水要照練功的量帶")
 	}
 	b.crew.cfg.goal = 0
-	if b.growing() {
-		t.Error("沒有指定等級的，照舊不用自己練")
+	if b.stockUpTo() != potionsFull || b.thirstyBelow() != potionsLow {
+		t.Error("沒有指定等級的照舊")
 	}
 }
 
