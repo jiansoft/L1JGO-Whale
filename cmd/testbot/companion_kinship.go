@@ -57,7 +57,7 @@ func (b *companion) sheds(it bagItem) bool {
 	if it.info.Category == data.CategoryEtcItem {
 		return it.info.ItemType == "spellbook" && !b.wantsBook(it)
 	}
-	return b.gain(it.info, it.enchant) <= 0
+	return b.gain(it.info, it.enchant) <= 0 && !b.staked(it)
 }
 
 // spares 是背包裡自己用不到的裝備與技能書。

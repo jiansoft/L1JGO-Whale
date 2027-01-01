@@ -362,7 +362,7 @@ func (b *companion) useless(it bagItem) bool {
 		}
 		return it.info.ItemID == quiverID && b.class != classElf
 	}
-	if b.gain(it.info, it.enchant) > 0 || b.tempering(it) || b.bespoken(it) {
+	if b.gain(it.info, it.enchant) > 0 || b.tempering(it) || b.bespoken(it) || b.staked(it) {
 		return false
 	}
 	return it.info.Category != data.CategoryWeapon || !b.sidearm(it) && !b.studying()
