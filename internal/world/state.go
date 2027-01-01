@@ -40,6 +40,7 @@ type ChannelsOff struct {
 // Accessed only from the game loop goroutine — no locks needed.
 type PlayerInfo struct {
 	// 找附近的人、廣播時每個人都要讀的欄位放在一起，剛好一條快取線（64 位元組），不要從中間插入別的欄位。
+	// 每個人一份，整個結構剛好 2,048 位元組（Go 配置記憶體的一級），再大就會多佔 256；小的欄位請補進同樣大小的那一組。
 	SessionID uint64
 	Session   *net.Session
 	CharID    int32 // DB ID, used as object ID in packets
@@ -56,8 +57,8 @@ type PlayerInfo struct {
 	Known     *KnownEntities
 
 	Name                      string
-	Lawful                    int32
 	Title                     string
+	Lawful                    int32
 	ClanID                    int32
 	ClanName                  string
 	ClanRank                  int16
@@ -93,8 +94,8 @@ type PlayerInfo struct {
 	BowHitMod                 int16                 // bow hit bonus from buffs
 	BowDmgMod                 int16                 // bow damage bonus from buffs
 	DollDmgAdd                int16                 // 魔法娃娃機率增傷量（Yiwei: dmgAdd）
-	DollDmgAddChance          int                   // 魔法娃娃機率增傷機率百分比
 	SP                        int16                 // spell power bonus from buffs
+	DollDmgAddChance          int                   // 魔法娃娃機率增傷機率百分比
 	HPR                       int16                 // HP regen bonus from buffs (per regen tick)
 	MPR                       int16                 // MP regen bonus from buffs (per regen tick)
 	FireRes                   int16                 // fire resistance
@@ -111,37 +112,38 @@ type PlayerInfo struct {
 	MagicCritical             int16                 // 魔法爆擊加成
 	Initial                   charcalc.InitialStats // 創角時分配的能力，零值是沒有紀錄的舊角色
 	InitBonus                 charcalc.InitialBonus // 創角能力的加成，用 SetInitial 更新
-	DollDmgReduceRandom       int16                 // 魔法娃娃機率減傷量（Yiwei: dmgDowe）
 	DollDmgReduceRandomChance int                   // 魔法娃娃機率減傷機率百分比
+	DollDmgReduceRandom       int16                 // 魔法娃娃機率減傷量（Yiwei: dmgDowe）
 	Food                      int16                 // satiety 0-225 (225=full); sent in S_STATUS
-	FoodFullTime              int64                 // 飽食度達 225 的時刻（Unix 秒）；-1=未滿（Java: _h_time，生存吶喊用）
 	AccessLevel               int16                 // GM 等級（0=一般玩家, ≥200=GM）
+	FoodFullTime              int64                 // 飽食度達 225 的時刻（Unix 秒）；-1=未滿（Java: _h_time，生存吶喊用）
 	PKCount                   int32                 // PK kill count
 	HellTime                  int32                 // 剩餘的地獄刑期（秒，Java: HellTime）
-	HellBound                 bool                  // 剛被判刑，等著送進地獄
 	HomeTownID                int32                 // 居住的村莊，-1 = 本月退出（Java: HomeTownID）
 	Contribution              int32                 // 本月的村莊貢獻度
 	TownPay                   int32                 // 還沒領的村莊福利金（Java: Pay）
-	Chasers                   []Chaser              // 武器觸發、還沒打完的追擊
 	MonsKill                  int32                 // 狩獵數量（狀態視窗顯示，只放記憶體，重新登入歸零；Java: monsKill）
 	HighLevel                 int16                 // 曾經達到的最高等級
 	ExpRes                    int16                 // 1 = 死亡扣過經驗，可找回一次（Java: ExpRes）
 	Novice                    bool                  // 目前顯示新手保護圖示（Java: STATUS_NOVICE）
+	HellBound                 bool                  // 剛被判刑，等著送進地獄
 	GresValid                 bool                  // 這次死亡有扣經驗，終極返生術可找回（Java: isGresValid，不存檔）
 	KillCount                 int32                 // PvP 擊殺累計（排名用）
 	DeathCount                int32                 // PvP 死亡累計（排名用）
 	PartnerID                 int32                 // 配偶角色 ID（0=未婚；結婚系統用）
 	MarriageRingID            int32                 // 結婚時使用的戒指物品 ID（Java: QUEST_MARRY step）
 	TempID                    int32                 // 暫存目標 ID（Java: pc.setTempID）— 寵物改名等用途
+	WarehousePassword         int32                 // 倉庫密碼（0=未設定, >0=6位數密碼）。從帳號載入。
+	Chasers                   []Chaser              // 武器觸發、還沒打完的追擊
 
 	// 武器吸血/吸魔累計值（Java: L1PcInstance dice_hp/sucking_hp/dice_mp/sucking_mp）
 	DrainDiceHP       int   // 所有裝備累計的 HP 吸取機率
 	DrainSuckingHP    int   // 所有裝備累計的 HP 吸取量
 	DrainDiceMP       int   // 所有裝備累計的 MP 吸取機率
 	DrainSuckingMP    int   // 所有裝備累計的 MP 吸取量
-	WeaknessLevel     int16 // 龍騎士弱點曝光階段，0=無，1-3=階段
 	WeaknessTargetID  int32 // 目前弱點曝光鎖定目標；切換目標會清除階段
 	FoeSlayerBonusDmg int32 // 屠宰者額外傷害加成來源，例如娃娃效果
+	WeaknessLevel     int16 // 龍騎士弱點曝光階段，0=無，1-3=階段
 
 	// 釣魚系統
 	Fishing     bool  // 是否正在釣魚
@@ -154,17 +156,16 @@ type PlayerInfo struct {
 	LastPK    *time.Time // 上次殺害無辜玩家的時間，nil 是沒有或已經抵銷，見 Wanted
 	LastElfPK *time.Time // 上次殺害同族妖精的時間，見 ElfWanted
 
-	Karma             int32 // 善惡值（Java: L1Karma）— 正=善, 負=惡
-	PinkName          bool  // temporary red name (180 seconds after attacking blue player)
-	PinkNameTicks     int   // remaining ticks for pink name timer
-	FightId           int32 // 0=無決鬥, >0=決鬥對手角色 ID（Java: L1PcInstance.fightId）
-	WarehousePassword int32 // 倉庫密碼（0=未設定, >0=6位數密碼）。從帳號載入。
-	RegenHPAcc        int   // 回血累積的點數，每秒加 RegenPoints 點
-	RegenMPAcc        int   // 回魔累積的點數
-	RegenPace         int   // 這一秒做過最累的動作剩下的回復點數，0 = 沒有動作
+	Karma         int32 // 善惡值（Java: L1Karma）— 正=善, 負=惡
+	FightId       int32 // 0=無決鬥, >0=決鬥對手角色 ID（Java: L1PcInstance.fightId）
+	PinkNameTicks int   // remaining ticks for pink name timer
+	RegenHPAcc    int   // 回血累積的點數，每秒加 RegenPoints 點
+	RegenMPAcc    int   // 回魔累積的點數
+	RegenPace     int   // 這一秒做過最累的動作剩下的回復點數，0 = 沒有動作
 
 	// 角色重置（洗點）暫存欄位（Java: tempMaxLevel, tempLevel, tempElixirstats 等）
 	InCharReset      bool  // true=正在重置中（凍結操作）
+	PinkName         bool  // temporary red name (180 seconds after attacking blue player)
 	ResetTempLevel   int16 // 重置過程中的臨時等級（從 1 開始逐級升）
 	ResetMaxLevel    int16 // 重置目標等級（當前等級）
 	ResetElixirStats int16 // 萬能藥額外點數
@@ -174,9 +175,9 @@ type PlayerInfo struct {
 	ResetInitial  charcalc.InitialStats // 重新分配的初始能力，完成時套用
 
 	PendingResSkill  int32       // 待同意的復活技能 ID（61/75），0=無待復活
-	PendingResGres   bool        // 待確認的復活來自終極返生術技能，可找回經驗（Java: isGres）
 	PendingResCaster int32       // 施法者 CharID
 	TombEffectID     int32       // 死亡時生成的墓碑 GroundEffect ID（Java: pc.get_tomb）
+	PendingResGres   bool        // 待確認的復活來自終極返生術技能，可找回經驗（Java: isGres）
 	Paralyzed        bool        // true when frozen/stunned/bound
 	Sleeped          bool        // true when under sleep effect
 	Silenced         bool        // 沉默狀態（沉默毒 / silence 技能）— 禁止施法
@@ -206,8 +207,8 @@ type PlayerInfo struct {
 
 	AmmoItemID  int32 // 玩家選擇的箭或飛刀，0=用背包裡的第一種
 	TempCharGfx int32 // 0=use ClassID; >0=current polymorph GFX sprite
-	PolyID      int32 // current polymorph poly_id (for equip/skill checks; 0=not polymorphed)
 	ActiveSetID int   // armor set ID currently active (0=none); cleared when set is incomplete
+	PolyID      int32 // current polymorph poly_id (for equip/skill checks; 0=not polymorphed)
 
 	// Summon selection mode: true when "summonlist" dialog is open, waiting for player to pick a summon.
 	// Set by executeSummonMonster when ring equipped; cleared by HandleNpcAction on numeric response.
@@ -230,17 +231,17 @@ type PlayerInfo struct {
 	CurrentWeapon byte
 
 	// Pending teleport destination (set by teleport scroll/spell, executed by C_TELEPORT)
+	HasTeleport     bool // true when a teleport is prepared and waiting for C_TELEPORT confirmation
+	TeleportMapID   int16
 	TeleportX       int32
 	TeleportY       int32
-	TeleportMapID   int16
 	TeleportHeading int16
-	HasTeleport     bool // true when a teleport is prepared and waiting for C_TELEPORT confirmation
+	ScrollTPMap     int16
+	ScrollTPX       int32
+	ScrollTPY       int32
 
 	// 卷軸延遲傳送：特效發出後延遲 1 tick 再執行（模擬 Java Thread.sleep(196ms)）
 	ScrollTPTick int // >0 = 剩餘等待 tick 數；每 tick -1，到 0 時執行傳送
-	ScrollTPX    int32
-	ScrollTPY    int32
-	ScrollTPMap  int16
 
 	// Teleport bookmarks
 	Bookmarks []Bookmark
@@ -257,53 +258,48 @@ type PlayerInfo struct {
 	// Warehouse: temporary cache while warehouse UI is open
 	WarehouseItems []*WarehouseCache // loaded from DB on open, nil when closed
 	WarehouseType  int16             // 3=personal, 4=elf, 5=clan
+	PartyLeader    bool
 
 	// Party
-	PartyID     int32 // 0=not in party
-	PartyLeader bool
+	PartyID int32 // 0=not in party
 
 	// Trade
 	TradePartnerID  int32      // CharID of trade partner (0 = not trading)
 	TradeWindowOpen bool       // true after target accepted trade (windows are open)
 	TradeOk         bool       // true when this side has pressed confirm
-	TradeItems      []*InvItem // items offered in trade
 	TradeGold       int32      // gold offered in trade
+	TradeItems      []*InvItem // items offered in trade
 
 	// 個人商店（擺攤）
-	PrivateShop       bool               // true = 正在擺攤中
 	ShopSellList      []*PrivateShopSell // 出售清單
 	ShopBuyList       []*PrivateShopBuy  // 收購清單
 	ShopChat          []byte             // 商店標語（Big5 原始位元組）
-	ShopTradingLocked bool               // true = 有人正在購買中，防止併發
 	ShopPartnerCount  int                // 對方商店的商品數量快取（Java: partnersPrivateShopItemCount）
 	ChatLines         int                // 洗頻檢查：從 ChatSince 起說了幾句
 	ChatSince         time.Time          // 洗頻檢查：第一句的時間
 	NoAskMassTeleport bool               // true=關閉集體傳送詢問；false=Java 預設會詢問
+	PrivateShop       bool               // true = 正在擺攤中
+	ShopTradingLocked bool               // true = 有人正在購買中，防止併發
 
 	// 光源（Java turnOnOffLight: 0=無光, 14=日光術, 最大值=角色周圍亮光圈半徑）
 	LightSize byte
 
 	// --- 中毒系統（Java L1Poison）---
 	// PoisonType: 0=無, 1=傷害毒, 2=沉默毒, 3=麻痺毒延遲中, 4=麻痺毒已麻痺
-	PoisonType             byte
+	PoisonType byte
+	// --- 詛咒麻痺系統（Java L1CurseParalysis，與毒系統獨立）---
+	// CurseType: 0=無, 1=詛咒延遲中, 2=詛咒已麻痺
+	CurseType              byte
+	PoisonDmgAmount        int16  // 傷害毒每次扣血量（NPC攻擊:20, 毒咒:5）
 	PoisonTicksLeft        int    // 毒剩餘 ticks（傷害毒:150, 麻痺延遲:100, 麻痺:80）
 	PoisonDmgTimer         int    // 傷害毒：距下次扣血的 tick 計數（每 15 tick 扣一次）
 	PoisonDmgIntervalTicks int    // 傷害毒扣血間隔；0 表示使用 Java 一般預設 15 ticks
-	PoisonDmgAmount        int16  // 傷害毒每次扣血量（NPC攻擊:20, 毒咒:5）
 	PoisonParalysisTicks   int    // 麻痺毒延遲後的麻痺持續 ticks；0 表示使用 Java 一般預設 80 ticks
 	PoisonAttacker         uint64 // 施毒者 SessionID（傷害毒歸屬用）
 
-	// --- 詛咒麻痺系統（Java L1CurseParalysis，與毒系統獨立）---
-	// CurseType: 0=無, 1=詛咒延遲中, 2=詛咒已麻痺
-	CurseType      byte
 	CurseTicksLeft int // 詛咒剩餘 ticks（延遲:25, 麻痺:20）
 
 	// AOI 可見性追蹤（VisibilitySystem 使用）
-
-	// GM 的顯示開關（.findinvis、.hpbar、.showtrap），由 VisibilitySystem 套用到畫面，不存檔
-	FindInvis bool // 看得到隱身的玩家
-	HPBars    bool // 顯示附近怪物與玩家的血條
-	ShowTraps bool // 顯示陷阱
 
 	// .tospawn 找到的重生點與目前停在第幾個，不存檔
 	SpawnTour      []data.SpawnEntry
@@ -311,11 +307,10 @@ type PlayerInfo struct {
 
 	// Pending yes/no dialog (S_Message_YN response tracking)
 	PendingYesNoType int16 // 0=none, 252=trade confirm, 953=party invite, etc.
-	PendingYesNoData int32 // related charID (trade partner or party inviter)
-
 	// Party invite context: what type of party the inviter wants to create
 	// Java: pc.setPartyType(type) — 0=normal, 1=auto-share
-	PartyInviteType byte
+	PartyInviteType  byte
+	PendingYesNoData int32 // related charID (trade partner or party inviter)
 
 	// Party position refresh: Java L1PartyRefresh runs every 25 seconds.
 	// Counter decrements each tick; at 0, sends position refresh and resets.
@@ -329,13 +324,13 @@ type PlayerInfo struct {
 	// 火神工匠系統：玩家選擇配方後，儲存當前選中的配方 action key 和 NPC 物件 ID。
 	// "confirm craft" 時用這些資訊找到對應配方。
 	PendingCraftKey   string // 當前選中的配方 action key（如 "A", "B"... "a1"...）
-	PendingCraftNpcID int32  // 當前互動的 NPC ID（非物件 ID）
 	PendingCraftIndex int    // ItemBlend 配方瀏覽的目前索引（cancel craft 循環用）
 
 	// 交易視窗延遲發送：S_Trade 先開視窗，延遲 1 tick 再發 S_TradeAddItem。
 	// 3.80C 客戶端在同一 tick 收到 S_Trade + S_TradeAddItem 時，交易視窗尚未初始化完成，
 	// 導致物品不顯示。正常交易中物品是玩家手動拖入的，自然有延遲。
-	CraftTradeTick int // >0 = 剩餘等待 tick 數；每 tick -1，到 0 時發送交易物品
+	CraftTradeTick    int   // >0 = 剩餘等待 tick 數；每 tick -1，到 0 時發送交易物品
+	PendingCraftNpcID int32 // 當前互動的 NPC ID（非物件 ID）
 
 	// 火神精煉：當玩家開啟精煉介面時，記住 NPC 物件 ID，以便 C_Result 攔截。
 	// 0 = 未開啟精煉介面。
@@ -349,11 +344,15 @@ type PlayerInfo struct {
 	PendingInnNpcObjID int32 // 旅館 NPC 物件 ID（0=無待處理）
 	PendingInnRoomNum  int32 // 選中的房間號碼
 	PendingInnHall     bool  // 是否租會議室
+	// GM 的顯示開關（.findinvis、.hpbar、.showtrap），由 VisibilitySystem 套用到畫面，不存檔
+	FindInvis    bool  // 看得到隱身的玩家
+	HPBars       bool  // 顯示附近怪物與玩家的血條
+	ShowTraps    bool  // 顯示陷阱
+	TeleNpcObjID int32 // NPC object ID for the teleport dialog
 
 	// Paginated teleport (Npc_Teleport): current browsing state
 	TelePage     int    // current page (0-based)
 	TeleCategory string // current category key (e.g., "A", "B", "H01")
-	TeleNpcObjID int32  // NPC object ID for the teleport dialog
 
 	// Buddy/friend list (persisted to DB, loaded on enter world)
 	Buddies []BuddyEntry
@@ -410,16 +409,16 @@ type WarehouseCache struct {
 	Stackable        bool
 	Identified       bool
 	UseType          byte // 0=etcitem, 1=weapon, 2=armor
-	ChargeCount      int16
 	LastUsedAt       int64
+	ChargeCount      int16
 	Durability       int8
 	AttrEnchantKind  int8
 	AttrEnchantLevel int8
+	InnHall          bool
+	InnDueTime       int64
 	Acc              AccessoryBonus
 	InnKeyID         int32
 	InnNpcID         int32
-	InnHall          bool
-	InnDueTime       int64
 	RemainTime       int32
 	Name             string
 	InvGfx           int32
@@ -446,8 +445,8 @@ type PrivateShopBuy struct {
 
 // ActiveBuff tracks a single active buff/debuff on a player.
 type ActiveBuff struct {
-	SkillID   int32
 	TicksLeft int // remaining ticks (0 = permanent until cancelled)
+	SkillID   int32
 	// Stat deltas applied when buff started (reversed on removal)
 	DeltaAC            int16
 	DeltaStr           int16
@@ -614,8 +613,8 @@ func (k *KnownEntities) Reset() {
 
 // Bookmark is a saved teleport location for a player.
 type Bookmark struct {
-	ID    int32  // unique bookmark ID (auto-increment from DB)
 	Name  string // display name
+	ID    int32  // unique bookmark ID (auto-increment from DB)
 	X     int32
 	Y     int32
 	MapID int16
@@ -694,8 +693,6 @@ func (g *EntityGrid) OccupantAt(mapID int16, x, y int32) int32 {
 type State struct {
 	Kills int // 打倒的怪物數，TakeKills 時歸零
 
-	WorldChatOff bool // GM 關閉全體聊天（世界與交易頻道）
-
 	bySession map[uint64]*PlayerInfo // SessionID → PlayerInfo
 	byCharID  map[int32]*PlayerInfo  // CharID → PlayerInfo
 	byName    map[string]*PlayerInfo // CharName → PlayerInfo
@@ -724,9 +721,10 @@ type State struct {
 	groundEffects map[int32]*GroundEffect // ground skill effect object ID → GroundEffect
 	furnitureNpcs map[int32]int32         // 道具 objectID → NPC objectID
 
-	Parties     *PartyManager
-	ChatParties *ChatPartyManager
-	Clans       *ClanManager
+	Parties      *PartyManager
+	ChatParties  *ChatPartyManager
+	Clans        *ClanManager
+	WorldChatOff bool // GM 關閉全體聊天（世界與交易頻道）
 
 	// Weather & game time (accessed from game loop only)
 	Weather byte // current weather type (0=clear, 1-3=snow, 17-19=rain)

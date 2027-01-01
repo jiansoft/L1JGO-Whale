@@ -18,7 +18,6 @@ const (
 
 // NpcChat NPC 定時聊天定義。
 type NpcChat struct {
-	NpcID          int32  `yaml:"npc_id"`
 	ChatTiming     int    `yaml:"chat_timing"`
 	Note           string `yaml:"note"`
 	StartDelayTime int    `yaml:"start_delay_time"` // 首次延遲 ms
@@ -27,7 +26,8 @@ type NpcChat struct {
 	ChatID3        string `yaml:"chat_id3"`
 	ChatID4        string `yaml:"chat_id4"`
 	ChatID5        string `yaml:"chat_id5"`
-	ChatInterval   int    `yaml:"chat_interval"`   // 對話間隔 ms
+	ChatInterval   int    `yaml:"chat_interval"` // 對話間隔 ms
+	NpcID          int32  `yaml:"npc_id"`
 	IsShout        bool   `yaml:"is_shout"`        // 大喊（全地圖）
 	IsWorldChat    bool   `yaml:"is_world_chat"`   // 世界聊天
 	IsRepeat       bool   `yaml:"is_repeat"`       // 是否重複

@@ -252,6 +252,7 @@ type crew struct {
 	sealOnce      sync.Once
 
 	mu       sync.Mutex
+	drawing  atomic.Bool           // 有人正在重畫快照
 	members  map[string]*companion // 角色名稱 → 機器人
 	claims   map[string]claim
 	founded  atomic.Pointer[time.Time]  // 最近一次建立新帳號
@@ -288,11 +289,11 @@ type crew struct {
 	ownerSeen time.Time
 	ownerStir time.Time            // 主人最近一次走動、說話或動手
 	keeper    string               // 主人停下來時留在他身邊的機器人
-	dismissed bool                 // 主人說過自由活動，看到他時不要自己跟上
 	partySeen time.Time            // 最近一次由隊伍通報得知主人的位置
+	dismissed bool                 // 主人說過自由活動，看到他時不要自己跟上
 	online    bool                 // 上次查詢時主人在線上
-	askedAt   time.Time            // 上次問主人在哪
 	toldAt    place                // 主人說過自己在這裡
+	askedAt   time.Time            // 上次問主人在哪
 	toldBy    time.Time            // 到什麼時候以前算數
 	looked    map[string]time.Time // 村莊 → 上次有人去那裡找主人
 	offer     offer                // 等主人答應的提議
@@ -305,7 +306,6 @@ type crew struct {
 	notes     []note                // 請隊友轉達給主人的話
 	choices   map[string]choice     // 每件事說好由誰做
 	board     atomic.Pointer[board] // 人多時看的近況快照，見 glimpse
-	drawing   atomic.Bool           // 有人正在重畫快照
 	lastCount *headcount            // 全體的統計，見 count
 	cave      gauge                 // 隱藏之谷地監要開幾個位子
 	isle      gauge                 // 說話之島要讓幾個人留下來

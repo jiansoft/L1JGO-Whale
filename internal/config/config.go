@@ -110,9 +110,9 @@ type CharacterConfig struct {
 	DefaultSlots         int    `toml:"default_slots"`
 	AutoCreateAccounts   bool   `toml:"auto_create_accounts"`
 	Delete7Days          bool   `toml:"delete_7_days"`
+	ChangeTitleByOneself bool   `toml:"change_title_by_oneself"`
 	Delete7DaysMinLevel  int    `toml:"delete_7_days_min_level"`
 	ClientLanguageCode   string `toml:"client_language_code"`
-	ChangeTitleByOneself bool   `toml:"change_title_by_oneself"`
 }
 
 // GameplayConfig holds tunable game constants that server admins may want to adjust.

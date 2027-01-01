@@ -49,11 +49,11 @@ type fund struct {
 
 // teller 是一個機器人和血盟倉庫有關的狀態。
 type teller struct {
-	standing    int16 // 在血盟裡的階級
 	nextPromote time.Time
 
 	levy      int32 // 身上要存進血盟倉庫的錢
 	carried   int32 // 帳上記著自己帶了多少
+	standing  int16 // 在血盟裡的階級
 	recalled  bool  // 上線後查過帳了
 	draw      int32 // 正要從倉庫領多少；0 代表要存
 	openedAt  time.Time

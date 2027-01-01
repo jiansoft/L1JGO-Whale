@@ -54,11 +54,11 @@ type Session struct {
 	AccountName string
 	CharName    string
 
-	Held       bool      // 正在背景讀角色資料，讀好之前送來的封包先留在佇列裡（僅主迴圈存取）
-	LastActive time.Time // 最後一次操作的時間（僅主迴圈存取），閒置斷線用
+	Held       bool        // 正在背景讀角色資料，讀好之前送來的封包先留在佇列裡（僅主迴圈存取）
+	waiting    atomic.Bool // 已經在 ready 裡，不用再排一次
+	LastActive time.Time   // 最後一次操作的時間（僅主迴圈存取），閒置斷線用
 
-	ready   atomic.Pointer[sessionList] // 有事要主迴圈處理時排進這裡；加入 SessionStore 之後才有
-	waiting atomic.Bool                 // 已經在 ready 裡，不用再排一次
+	ready atomic.Pointer[sessionList] // 有事要主迴圈處理時排進這裡；加入 SessionStore 之後才有
 
 	writeBuf []byte // writeLoop 專用的批次合併寫入緩衝區，僅在同步 Write 返回後重用
 

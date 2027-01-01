@@ -40,35 +40,27 @@ func SetItemObjIDStart(v int32) {
 
 // InvItem represents a single item instance in a player's inventory.
 type InvItem struct {
-	ObjectID    int32  // unique per instance
-	ItemID      int32  // template ID
-	Name        string // display name
-	InvGfx      int32  // inventory graphic ID
-	Count       int32  // stack count (1 for non-stackable)
-	Identified  bool
-	EnchantLvl  int8
-	Bless       byte // 0=normal, 1=blessed, 2=cursed, >=128=sealed
-	Stackable   bool
-	Weight      int32 // per-unit weight
+	// 伺服器上數量最多的結構之一，欄位照大小排到沒有空洞（128 位元組）；新欄位請放進同樣大小的那一組。
+	ObjectID   int32  // unique per instance
+	ItemID     int32  // template ID
+	Name       string // display name
+	InvGfx     int32  // inventory graphic ID
+	Count      int32  // stack count (1 for non-stackable)
+	Identified bool
+	EnchantLvl int8
+	Bless      byte // 0=normal, 1=blessed, 2=cursed, >=128=sealed
+	Stackable  bool
+	Weight     int32 // per-unit weight
+
 	UseType     byte
-	ChargeCount int16 // 魔杖充能次數（0=無限制或不適用；>0=剩餘使用次數）
 	Equipped    bool  // true if currently worn/wielded
-	LastUsedAt  int64 // delay_effect 專用上次使用時間（Unix 秒，0=未使用）
+	ChargeCount int16 // 魔杖充能次數（0=無限制或不適用；>0=剩餘使用次數）
 	Lit         bool  // 照明道具（燈、燈籠、蠟燭）是否點亮中，只存在記憶體，不存檔（Java: isNowLighting）
-	LightFuel   int32 // 照明道具剩餘燃料秒數：0=尚未初始化（首次點亮自動填滿）、>0=剩餘秒數、<0=已耗盡（魔法燈籠 40004 無限燃料）
 
 	// Weapon durability: 0 = perfect, higher = more damaged (range 0-127).
 	// Effective enchant = EnchantLvl - Durability (Java: L1Attack line 328).
 	// Repair NPC sets to 0; combat damage increments by 1 with probability check.
 	Durability int8
-
-	// NPC enchant spell temporary bonuses (item-level, not character-level).
-	// Java: L1ItemInstance.setSkillWeaponEnchant / setSkillArmorEnchant
-	DmgByMagic     int16 // +damage from weapon enchant magic
-	HitByMagic     int16 // +hit from weapon enchant magic
-	DmgMagicExpiry int   // ticks remaining (0 = no effect)
-	AcByMagic      int16 // AC bonus from BLESSED_ARMOR (skill 21), typically 3 (applied as -3 AC)
-	AcMagicExpiry  int   // ticks remaining (0 = no effect)
 
 	// 元素屬性強化（Java: L1ItemInstance.attrEnchantKind / attrEnchantLevel）
 	// Kind: 0=無, 1=地, 2=火, 4=水, 8=風
@@ -76,17 +68,29 @@ type InvItem struct {
 	AttrEnchantKind  int8
 	AttrEnchantLevel int8
 
+	LastUsedAt int64 // delay_effect 專用上次使用時間（Unix 秒，0=未使用）
+	LightFuel  int32 // 照明道具剩餘燃料秒數：0=尚未初始化（首次點亮自動填滿）、>0=剩餘秒數、<0=已耗盡（魔法燈籠 40004 無限燃料）
+
+	// NPC enchant spell temporary bonuses (item-level, not character-level).
+	// Java: L1ItemInstance.setSkillWeaponEnchant / setSkillArmorEnchant
+	DmgByMagic     int16 // +damage from weapon enchant magic
+	HitByMagic     int16 // +hit from weapon enchant magic
+	DmgMagicExpiry int   // ticks remaining (0 = no effect)
+	AcMagicExpiry  int   // ticks remaining (0 = no effect)
+	AcByMagic      int16 // AC bonus from BLESSED_ARMOR (skill 21), typically 3 (applied as -3 AC)
+
 	// 飾品強化卷軸累積的個別加成（Java: L1ItemInstance.earthMr/addHp/... 等欄位）
 	Acc AccessoryBonus
 
 	// 旅館鑰匙額外欄位（Java: L1ItemInstance.keyId / innNpcId / isHall / dueTime）
-	InnKeyID   int32 // 鑰匙 ID（= 物品 ObjectID，用於匹配房間）
-	InnNpcID   int32 // 旅館 NPC 模板 ID
-	InnHall    bool  // 是否為會議室鑰匙
-	InnDueTime int64 // 租約到期時間（Unix 秒，0=非旅館鑰匙）
+	InnHall  bool  // 是否為會議室鑰匙
+	InnKeyID int32 // 鑰匙 ID（= 物品 ObjectID，用於匹配房間）
+	InnNpcID int32 // 旅館 NPC 模板 ID
 
 	// 時限裝備剩餘秒數，只在穿戴時減少；0 = 還沒開始計算（Java: L1ItemInstance.remainingTime）
 	RemainTime int32
+
+	InnDueTime int64 // 租約到期時間（Unix 秒，0=非旅館鑰匙）
 }
 
 // Inventory holds a player's in-memory item list.

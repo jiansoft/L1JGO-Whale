@@ -13,9 +13,6 @@ import (
 // camp 是可以當基地的村莊：賣治癒藥水、有旅人諮詢員，回家卷軸也會送到附近。
 type camp struct {
 	place
-	from byte // 整隊都到了幾級才去
-	to   byte // 超過這一級就該離開；0 代表不限
-	room int  // 適合多少人一起練功；人多時照比例放大，見 crowding
 
 	field  place  // 練功的地方不在村莊附近時，是那裡的入口。在村裡湊齊一隊才去，見 companion_delve.go
 	title  string // 那裡叫什麼；空白時用地圖的名稱
@@ -23,6 +20,9 @@ type camp struct {
 	water  int32  // 平均每人要帶幾瓶水才出發，有錢的多帶一倍；0 代表照 delveWater
 	prime  bool   // 實測經驗最多的地方，有位子就先去
 	harsh  bool   // 怪物打得很痛，血少的法師來不及喝水就倒下了
+	from   byte   // 整隊都到了幾級才去
+	to     byte   // 超過這一級就該離開；0 代表不限
+	room   int    // 適合多少人一起練功；人多時照比例放大，見 crowding
 	tutors int    // 適合幾個高手在這裡帶人；0 代表不適合：一般隊伍多的地方只會搶走他們的怪物
 }
 

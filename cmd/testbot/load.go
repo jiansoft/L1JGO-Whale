@@ -132,12 +132,12 @@ type loadBot struct {
 	stats *loadStats
 
 	mu       sync.Mutex
-	entered  bool            // 收到自己的外觀後才開始動作
+	entered  bool // 收到自己的外觀後才開始動作
+	dead     bool
 	self     point           // 自己的座標
 	selfID   int32           // 自己的角色編號
 	others   map[int32]point // 畫面內的玩家、怪物與 NPC
-	dead     bool
-	spokenAt time.Time // 上一句話送出的時間；零值代表沒有在等
+	spokenAt time.Time       // 上一句話送出的時間；零值代表沒有在等
 
 	nextAttack time.Time // 下一次可以攻擊的時間；只有 act 會用到
 }

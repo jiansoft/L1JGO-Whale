@@ -15,8 +15,8 @@ type HierarchInfo struct {
 
 	X       int32
 	Y       int32
-	MapID   int16
 	ShowID  int32
+	MapID   int16
 	Heading int16
 
 	HP    int32

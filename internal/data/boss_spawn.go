@@ -74,8 +74,8 @@ func (c *BossCycle) init(startup time.Time) error {
 
 // BossSpawn 是一個 Boss 重生點。
 type BossSpawn struct {
-	NpcID         int32  `yaml:"npc_id"`
 	Cycle         string `yaml:"cycle"`
+	NpcID         int32  `yaml:"npc_id"`
 	MapID         int16  `yaml:"map_id"`
 	MapRandom     int    `yaml:"map_random"` // >1 時在 MapID..MapID+MapRandom-1 隨機選一張
 	X             int32  `yaml:"x"`
@@ -90,8 +90,8 @@ type BossSpawn struct {
 	Heading       int16  `yaml:"heading"`
 	GroupID       int32  `yaml:"group_id"`
 	Percentage    int    `yaml:"percentage"`        // 每一輪出現的機率（%）
-	RespawnScreen bool   `yaml:"respawn_screen"`    // false = 附近有玩家時延後出現
 	RoamLimit     int32  `yaml:"movement_distance"` // 離出生點超過這個距離就傳回去，0 = 不限
+	RespawnScreen bool   `yaml:"respawn_screen"`    // false = 附近有玩家時延後出現
 	StandStill    bool   `yaml:"rest"`              // 沒有目標時站著不動
 }
 

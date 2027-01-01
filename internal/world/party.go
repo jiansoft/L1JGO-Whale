@@ -15,8 +15,8 @@ const (
 
 // PartyInfo tracks a group of players.
 type PartyInfo struct {
-	LeaderID  int32     // CharID of party leader
 	Members   []int32   // CharIDs of all members (including leader)
+	LeaderID  int32     // CharID of party leader
 	PartyType PartyType // 0=normal, 1=auto-share
 }
 

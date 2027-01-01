@@ -7,8 +7,8 @@ import (
 
 // ClanRow represents a row from the clans table.
 type ClanRow struct {
-	ClanID       int32
 	ClanName     string
+	ClanID       int32
 	LeaderID     int32
 	LeaderName   string
 	FoundDate    int32

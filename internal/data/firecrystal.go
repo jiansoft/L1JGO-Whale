@@ -10,8 +10,8 @@ import (
 // FireCrystalEntry 火結晶表條目 — 每個道具在各強化等級下可分解出的結晶數量。
 // Java: L1FireCrystal / L1FireSmithCrystalTable
 type FireCrystalEntry struct {
-	ItemID        int32  `yaml:"item_id"`
 	Note          string `yaml:"note"`
+	ItemID        int32  `yaml:"item_id"`
 	EnchantLevels [15]int32
 }
 

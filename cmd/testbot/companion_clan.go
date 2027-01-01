@@ -110,28 +110,28 @@ func (b *companion) clanName(tries int) string {
 type call struct {
 	to    string
 	gold  int32
+	given bool      // 錢已經放進交易視窗
 	by    time.Time // 到時候還沒辦好就算了
 	asked time.Time
 	asks  int
-	given bool // 錢已經放進交易視窗
 }
 
 // clanlife 是一個機器人和血盟有關的狀態。
 type clanlife struct {
 	clan    string // 自己的血盟，沒有時是空的
 	number  int    // 第幾個機器人
-	seceder bool   // 很強的王族：退出原本的血盟自己創一個
 	partner string // 正在和誰交易
 
 	call     call
 	nextCall time.Time
 	snubs    map[string]time.Time // 找不成的王族，這個時間之前不再找
+	seceder  bool                 // 很強的王族：退出原本的血盟自己創一個
 
-	hosting    bool // 王族：正在村裡等大家
+	hosting    bool  // 王族：正在村裡等大家
+	fund       int32 // 上次看的時候有多少錢
 	hostBy     time.Time
 	nextHost   time.Time // 什麼時候可以再等
 	nextReview time.Time
-	fund       int32 // 上次看的時候有多少錢
 	nextFound  time.Time
 	nameTries  int
 

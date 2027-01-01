@@ -25,8 +25,8 @@ import (
 
 // profile 是知道的主人的事。
 type profile struct {
-	level      byte // 他說過自己幾級，0 代表不知道
 	class      int
+	level      byte // 他說過自己幾級，0 代表不知道
 	classKnown bool
 }
 

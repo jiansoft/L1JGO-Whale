@@ -21,11 +21,11 @@ type NpcServiceTable struct {
 // HealerDef defines a healer NPC's behavior.
 type HealerDef struct {
 	NpcID    int32
+	Cost     int32
 	HealType string // "random" or "full"
 	HealMin  int    // only for "random"
 	HealMax  int    // only for "random"
 	Target   string // "hp" or "hp_mp"
-	Cost     int32
 	Gfx      int32
 	MsgID    uint16
 }
@@ -47,15 +47,15 @@ type HasteDef struct {
 
 // WeaponEnchantDef defines weapon enchant NPC parameters.
 type WeaponEnchantDef struct {
-	DmgBonus    int16
 	DurationSec int
+	DmgBonus    int16
 	Gfx         int32
 }
 
 // ArmorEnchantDef defines armor enchant NPC parameters.
 type ArmorEnchantDef struct {
-	AcBonus     int16
 	DurationSec int
+	AcBonus     int16
 	Gfx         int32
 }
 
@@ -109,14 +109,14 @@ type healerYAML struct {
 }
 
 type cancelYAML struct {
-	NpcID    int32 `yaml:"npc_id"`
 	MaxLevel int   `yaml:"max_level"`
+	NpcID    int32 `yaml:"npc_id"`
 	Gfx      int32 `yaml:"gfx"`
 }
 
 type hasteYAML struct {
-	NpcID       int32 `yaml:"npc_id"`
 	DurationSec int   `yaml:"duration_sec"`
+	NpcID       int32 `yaml:"npc_id"`
 	Gfx         int32 `yaml:"gfx"`
 	MsgID       int   `yaml:"msg_id"`
 }

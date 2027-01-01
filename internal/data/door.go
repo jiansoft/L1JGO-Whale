@@ -23,9 +23,9 @@ type DoorSpawn struct {
 	X         int32 `yaml:"x"`
 	Y         int32 `yaml:"y"`
 	MapID     int16 `yaml:"map_id"`
+	IsOpening bool  `yaml:"is_opening"` // initial state
 	HP        int32 `yaml:"hp"`         // 0 = indestructible
 	Keeper    int32 `yaml:"keeper"`     // clan keeper NPC ID, 0 = public
-	IsOpening bool  `yaml:"is_opening"` // initial state
 }
 
 // DoorTable holds all door GFX templates and spawn data.

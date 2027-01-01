@@ -13,12 +13,12 @@ import (
 // WarehouseItem represents a single item stored in the warehouse.
 type WarehouseItem struct {
 	ID               int32
-	AccountName      string
-	CharName         string
-	WhType           int16 // 3=personal, 4=elf, 5=clan, 6=character
 	ItemObjID        int32
 	ItemID           int32
 	Count            int32
+	AccountName      string
+	CharName         string
+	WhType           int16 // 3=personal, 4=elf, 5=clan, 6=character
 	EnchantLvl       int16
 	Bless            int16
 	Identified       bool
@@ -30,9 +30,9 @@ type WarehouseItem struct {
 	InnKeyID         int32
 	InnNpcID         int32
 	InnHall          bool
+	RemainTime       int32 // 時限裝備剩餘秒數
 	InnDueTime       int64
 	LastUsedAt       int64
-	RemainTime       int32 // 時限裝備剩餘秒數
 }
 
 type WarehouseRepo struct {

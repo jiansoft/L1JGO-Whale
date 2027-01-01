@@ -30,11 +30,11 @@ type errand struct {
 	item   int32
 	count  int32
 	buy    bool      // 不夠的先去買
+	given  bool      // 已經放進交易視窗
 	by     time.Time // 到時候還沒辦好就算了
 	asked  time.Time // 上次提出交易
 	asks   int
 	warned time.Time // 上次提醒主人轉過來
-	given  bool      // 已經放進交易視窗
 }
 
 // waters 是給得出去的補血藥水；主人只說「水」時，有哪種就給哪種。

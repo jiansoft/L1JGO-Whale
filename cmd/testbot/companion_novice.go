@@ -216,8 +216,8 @@ func (b *companion) mayEscape() bool {
 
 // tempo 是拿這把武器打木人，沒有加速時平均每秒打中幾下。
 func (b *companion) tempo(info *data.ItemInfo, enchant int) float64 {
-	key := strikeKey{weapon: info.ItemID, enchant: enchant, str: b.str, dex: b.dex, level: b.level}
-	shared := batterKey{key, b.class}
+	key := strikeKey{weapon: info.ItemID, enchant: int16(enchant), str: int16(b.str), dex: int16(b.dex), level: b.level}
+	shared := batterKey{key, int8(b.class)}
 	if v, ok := b.crew.rates.load(shared); ok {
 		return v
 	}

@@ -18,9 +18,9 @@ import (
 type echo struct {
 	net.Late
 	x, y   int32
-	showID int32
 	from   uint64 // 做動作的人的 SessionID
-	hidden bool   // 隱身，只有 seer 看得到
+	showID int32
+	hidden bool // 隱身，只有 seer 看得到
 	gm     bool
 }
 

@@ -15,9 +15,9 @@ type AttackRequest struct {
 	AttackerSessionID uint64
 	TargetID          int32
 	IsMelee           bool  // true=melee (C_ATTACK), false=ranged (C_FAR_ATTACK)
+	FromClient        bool  // true=玩家的攻擊封包；false=系統內部產生的攻擊
 	TargetX           int32 // 客戶端封包附帶的目標座標（目標不存在或已死亡時朝這裡空揮）
 	TargetY           int32
-	FromClient        bool // true=玩家的攻擊封包；false=系統內部產生的攻擊
 }
 
 // CombatQueue accepts attack requests from handlers for deferred Phase 2 processing.
@@ -742,8 +742,8 @@ type CastleManager interface {
 
 // CastleInfo 城堡運行時狀態。
 type CastleInfo struct {
-	CastleID    int32
 	Name        string
+	CastleID    int32
 	TaxRate     int32
 	PublicMoney int64
 	WarTime     time.Time

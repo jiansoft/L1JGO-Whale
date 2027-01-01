@@ -9,8 +9,8 @@ import (
 
 // Town 是有居民制度的村莊（Java: L1TownLocation）。
 type Town struct {
-	ID      int32      `yaml:"id"`
 	Name    string     `yaml:"name"`
+	ID      int32      `yaml:"id"`
 	MapID   int16      `yaml:"map_id"`
 	Return  [][2]int32 `yaml:"return"`  // 傳送回村莊的落點
 	Master  int32      `yaml:"master"`  // 村莊管理人

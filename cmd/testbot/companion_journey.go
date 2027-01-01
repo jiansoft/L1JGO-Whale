@@ -54,8 +54,8 @@ type gate struct {
 	nameID string // 傳送師在畫面上的名稱
 	action string // 空的代表是用踩的
 	at     point
-	mapID  int16
 	to     point
+	mapID  int16
 	toMap  int16
 	price  int32
 }
@@ -172,8 +172,8 @@ func (c *crew) surveyAround(from place, limit float64, usable func(gate) bool, s
 type dread struct {
 	npcID int32
 	level byte
-	ac    int
-	help  int // 有幾個幫手
+	help  uint8 // 有幾個幫手
+	ac    int16
 }
 
 // dreads 判斷這種怪物是不是會主動攻擊、又打不贏；會叫同伴的當成三隻一起來。和隊伍一起走時用整隊的實力算。
@@ -185,7 +185,7 @@ func (b *companion) dreads(t *data.NpcTemplate) bool {
 	if b.squadding() {
 		help = math.Floor(b.crowd)
 	}
-	key := dread{t.NpcID, b.level, b.ac, int(help)}
+	key := dread{t.NpcID, b.level, uint8(help), int16(b.ac)}
 	v, known := b.dreaded.load(key)
 	if !known {
 		group := []actor{{foe: t, hp: 100}}
@@ -236,13 +236,13 @@ const mostPeril = 2 // 路上估計會遇到超過這麼多隻就不去
 
 // journey 是正要去的地方：先搭完 legs 的每一道門，再走到 at 的 reach 格以內。
 type journey struct {
-	paced place // 已經照實際要走幾步算過時間的地方
-	legs  []gate
+	legs []gate
 	place
 	reach int32
 	why   string    // 去做什麼；空的代表沒有要去哪裡
 	who   string    // 要去找的 NPC 名稱
 	spot  int       // 去練功時是 handbook.spots 的位置，其他是 -1
+	paced place     // 已經照實際要走幾步算過時間的地方
 	far   bool      // 要走很遠，路上不找怪打
 	apart bool      // 自己去就好，不要整隊跟著
 	sure  bool      // 要找的 NPC 就在附近，確認過真的走得到
@@ -948,8 +948,8 @@ func (b *companion) favorite(s spot, goal taste) *data.NpcTemplate {
 
 // town 是一個村莊。
 type town struct {
-	ID    int32      `yaml:"id"`
 	Name  string     `yaml:"name"`
+	ID    int32      `yaml:"id"`
 	MapID int16      `yaml:"map_id"`
 	Back  [][2]int32 `yaml:"return"`
 }

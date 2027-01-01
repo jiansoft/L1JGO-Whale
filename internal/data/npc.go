@@ -23,14 +23,15 @@ const (
 // NpcTemplate holds static data for an NPC type loaded from YAML.
 type NpcTemplate struct {
 	NpcID          int32  `yaml:"npc_id"`
+	RandomLawful   int32  `yaml:"random_lawful"`
 	Name           string `yaml:"name"`
 	NameID         string `yaml:"nameid"`
 	Impl           string `yaml:"impl"` // L1Monster, L1Merchant, L1Guard, etc.
 	GfxID          int32  `yaml:"gfx_id"`
 	Level          int16  `yaml:"level"`
+	AC             int16  `yaml:"ac"`
 	HP             int32  `yaml:"hp"`
 	MP             int32  `yaml:"mp"`
-	AC             int16  `yaml:"ac"`
 	STR            int16  `yaml:"str"`
 	DEX            int16  `yaml:"dex"`
 	CON            int16  `yaml:"con"`
@@ -45,10 +46,10 @@ type NpcTemplate struct {
 	AtkSpeed       int16  `yaml:"atk_speed"`
 	AtkMagicSpeed  int16  `yaml:"atk_magic_speed"`
 	SubMagicSpeed  int16  `yaml:"sub_magic_speed"`
+	TurnUndeadable *bool  `yaml:"turn_undeadable"`
 	PassiveSpeed   int16  `yaml:"passive_speed"`
 	Undead         bool   `yaml:"undead"`
-	UndeadType     int16  `yaml:"undead_type"` // 不死系種類，見 Undead*
-	TurnUndeadable *bool  `yaml:"turn_undeadable"`
+	UndeadType     int16  `yaml:"undead_type"`  // 不死系種類，見 Undead*
 	EraseImmune    bool   `yaml:"erase_immune"` // 緩速、魔力奪取、地面障礙、風之枷鎖無效
 	Agro           bool   `yaml:"agro"`
 	Family         string `yaml:"family"`
@@ -60,10 +61,10 @@ type NpcTemplate struct {
 	// 行為
 	AgroPoly     bool    `yaml:"agro_poly"`     // 主動攻擊變身中的玩家（只有 agro 的怪物不理會變身的玩家）
 	AgroInvis    bool    `yaml:"agro_invis"`    // 看得到隱身的玩家
+	PickupItem   bool    `yaml:"pickup_item"`   // 會撿走地上的道具，打倒牠才能拿回來
 	AgroGfx      []int32 `yaml:"agro_gfx"`      // 主動攻擊特定職業（0=王族 1=騎士 2=妖精 3=法師 4=黑暗妖精）或特定外型編號
 	TransformID  int32   `yaml:"transform_id"`  // 被打倒後變成這種怪物繼續戰鬥，不給經驗也不掉寶
 	TransformGfx int32   `yaml:"transform_gfx"` // 變身時的特效
-	PickupItem   bool    `yaml:"pickup_item"`   // 會撿走地上的道具，打倒牠才能拿回來
 	DigestItem   int     `yaml:"digest_item"`   // 撿走的道具幾秒後消化掉（0=不會）
 	Teleport     bool    `yaml:"teleport"`      // 會瞬移到目標身邊
 	Doppel       bool    `yaml:"doppel"`        // 變形怪：變成目標玩家的樣子
@@ -82,16 +83,15 @@ type NpcTemplate struct {
 	// 自動回復：每隔 interval 毫秒回復一次，沒滿血魔就會持續回復
 	HPR         int32 `yaml:"hpr"`
 	HPRInterval int   `yaml:"hpr_interval"`
-	MPR         int32 `yaml:"mpr"`
 	MPRInterval int   `yaml:"mpr_interval"`
+	MPR         int32 `yaml:"mpr"`
 
 	// 等級範圍：每次出生從 level～random_level 抽一個等級，其他數值按比例落在各自的範圍內（0=固定）
-	RandomLevel  int16 `yaml:"random_level"`
-	RandomHP     int32 `yaml:"random_hp"`
-	RandomMP     int32 `yaml:"random_mp"`
-	RandomAC     int16 `yaml:"random_ac"`
-	RandomLawful int32 `yaml:"random_lawful"`
-	RandomExp    bool  `yaml:"random_exp"` // 經驗值改為 等級² + 1
+	RandomLevel int16 `yaml:"random_level"`
+	RandomHP    int32 `yaml:"random_hp"`
+	RandomMP    int32 `yaml:"random_mp"`
+	RandomAC    int16 `yaml:"random_ac"`
+	RandomExp   bool  `yaml:"random_exp"` // 經驗值改為 等級² + 1
 
 	// WeaponRequired 副本怪武器需求：玩家必須裝備指定 item_id 的右手武器才能造成傷害（0=不要求）。
 	// 對應火龍窟副本「必須裝備真死亡騎士烈炎之劍」機制；範圍涵蓋玩家近戰、技能、武器 proc。
@@ -112,6 +112,7 @@ func (n *NpcTemplate) EffectiveTurnUndeadable() bool {
 type SpawnEntry struct {
 	NpcID         int32  `yaml:"npc_id"`
 	MapID         int16  `yaml:"map_id"`
+	Heading       int16  `yaml:"heading"`
 	X             int32  `yaml:"x"`
 	Y             int32  `yaml:"y"`
 	Count         int    `yaml:"count"`
@@ -121,12 +122,11 @@ type SpawnEntry struct {
 	LocY1         int32  `yaml:"locy1"`
 	LocX2         int32  `yaml:"locx2"`
 	LocY2         int32  `yaml:"locy2"`
-	Heading       int16  `yaml:"heading"`
 	RespawnDelay  int    `yaml:"respawn_delay"` // 重生秒數，0=屍體消失後馬上重生
 	RespawnMin    int    `yaml:"respawn_min"`   // 最短重生秒數，實際在最短與 RespawnDelay 之間隨機；0=固定用 RespawnDelay
-	MobGroupID    int32  `yaml:"mob_group_id"`  // 怪物群體 ID（0=無群體）
-	RespawnScreen bool   `yaml:"respawn_screen"`
 	MovementDist  int    `yaml:"movement_distance"`
+	MobGroupID    int32  `yaml:"mob_group_id"` // 怪物群體 ID（0=無群體）
+	RespawnScreen bool   `yaml:"respawn_screen"`
 	Rest          bool   `yaml:"rest"`
 	AvoidPC       bool   `yaml:"avoid_pc"`    // 玩家看得到的地方不重生
 	NearPlayer    bool   `yaml:"near_player"` // 在同地圖隨機一位玩家的附近重生

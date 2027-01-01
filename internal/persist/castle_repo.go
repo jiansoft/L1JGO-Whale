@@ -8,8 +8,8 @@ import (
 
 // CastleState 城堡動態狀態（從 DB 載入）。
 type CastleState struct {
-	CastleID    int32
 	CastleName  string
+	CastleID    int32
 	TaxRate     int32
 	PublicMoney int64
 	WarTime     time.Time

@@ -5,8 +5,8 @@ import "context"
 // RaceRound 食人妖精賽跑一場的結果。
 type RaceRound struct {
 	Round    int32
-	Winner   int16 // 優勝選手編號（1–20），0 = 未完成
 	Payout   int32 // 押中優勝者的彩券每張派彩
+	Winner   int16 // 優勝選手編號（1–20），0 = 未完成
 	Finished bool
 }
 

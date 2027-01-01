@@ -121,8 +121,8 @@ func MaterialToID(s string) byte {
 // ItemInfo holds item template data needed for game logic.
 // Flat struct — fields that don't apply to a category are zero-valued.
 type ItemInfo struct {
-	ItemID   int32
 	Name     string
+	ItemID   int32
 	InvGfx   int32
 	GrdGfx   int32
 	Weight   int32
@@ -173,10 +173,9 @@ type ItemInfo struct {
 	RegistBlind   int
 
 	// Special combat (weapon + armor)
-	DmgReduction    int  // 傷害減免
-	DoubleDmgChance int  // 雙擊率
-	Greater         int  // 飾品加成類型 (0=耐性, 1=熱情, 2=意志)
-	HasteItem       bool // Java weapon/armor.haste_item
+	DmgReduction    int // 傷害減免
+	DoubleDmgChance int // 雙擊率
+	Greater         int // 飾品加成類型 (0=耐性, 1=熱情, 2=意志)
 
 	// 武器吸血/吸魔（Java: ItemPowerTable — dice_hp/sucking_hp/dice_mp/sucking_mp）
 	DiceHP    int // HP 吸取觸發機率 (0-100%)
@@ -189,10 +188,10 @@ type ItemInfo struct {
 	MagicDmgMod     int // 武器的魔法傷害加成（Java: magicdmgmodifier）
 
 	SafeEnchant  int
-	Graded       bool // 可用飾品強化卷軸（Java armor.grade != -1）
-	Grade        int  // 飾品等級：0=上等 1=中等 2=初等（Graded 為真時有意義）
-	CanBeDamaged bool
+	Grade        int // 飾品等級：0=上等 1=中等 2=初等（Graded 為真時有意義）
 	Bless        int
+	Graded       bool // 可用飾品強化卷軸（Java armor.grade != -1）
+	CanBeDamaged bool
 	Tradeable    bool
 	CantDelete   bool  // 不能刪除（Java: cant_delete）
 	MaxUseTime   int32 // 時限裝備可以穿戴的總秒數，0 = 沒有時限（Java: max_use_time）
@@ -217,11 +216,13 @@ type ItemInfo struct {
 	DelayID        int
 	DelayTime      int
 	DelayEffect    int
+	HasteItem      bool // Java weapon/armor.haste_item
 
 	// Client use_type byte (integer mapping of UseType string).
 	// Sent in S_ADD_INVENTORY_BATCH / S_ADD_ITEM packets.
 	// Determines client-side interaction behavior (e.g. 7=show target cursor for identify).
 	UseTypeID byte
+	LocY      int32
 
 	// Identify description
 	ItemDescID int // itemdesc_id for S_IdentifyDesc packet
@@ -229,7 +230,6 @@ type ItemInfo struct {
 	// Fixed teleport destination (etcitem only — for 指定傳送卷軸).
 	// If LocX != 0, this item teleports the player to (LocX, LocY, LocMapID) on use.
 	LocX     int32
-	LocY     int32
 	LocMapID int16
 }
 
@@ -298,10 +298,10 @@ func LoadItemTable(weaponPath, armorPath, etcitemPath string) (*ItemTable, error
 
 type weaponEntry struct {
 	ItemID          int32  `yaml:"item_id"`
+	Weight          int32  `yaml:"weight"`
 	Name            string `yaml:"name"`
 	Type            string `yaml:"type"`
 	Material        string `yaml:"material"`
-	Weight          int32  `yaml:"weight"`
 	InvGfx          int32  `yaml:"inv_gfx"`
 	GrdGfx          int32  `yaml:"grd_gfx"`
 	ItemDescID      int    `yaml:"itemdesc_id"`
@@ -343,12 +343,12 @@ type weaponEntry struct {
 	RegistBlind     int    `yaml:"regist_blind"`
 	DoubleDmgChance int    `yaml:"double_dmg_chance"`
 	MagicDmgMod     int    `yaml:"magic_dmg_modifier"`
-	HasteItem       bool   `yaml:"haste_item"`
 	DiceHP          int    `yaml:"dice_hp"`
 	SuckingHP       int    `yaml:"sucking_hp"`
 	DiceMP          int    `yaml:"dice_mp"`
 	SuckingMP       int    `yaml:"sucking_mp"`
 	Bless           int    `yaml:"bless"`
+	HasteItem       bool   `yaml:"haste_item"`
 	Tradeable       bool   `yaml:"tradeable"`
 	CantDelete      bool   `yaml:"cant_delete"`
 	MaxUseTime      int32  `yaml:"max_use_time"`
@@ -444,10 +444,10 @@ func loadWeapons(t *ItemTable, path string) error {
 
 type armorEntry struct {
 	ItemID          int32  `yaml:"item_id"`
+	Weight          int32  `yaml:"weight"`
 	Name            string `yaml:"name"`
 	Type            string `yaml:"type"`
 	Material        string `yaml:"material"`
-	Weight          int32  `yaml:"weight"`
 	InvGfx          int32  `yaml:"inv_gfx"`
 	GrdGfx          int32  `yaml:"grd_gfx"`
 	ItemDescID      int    `yaml:"itemdesc_id"`
@@ -491,8 +491,8 @@ type armorEntry struct {
 	WeightReduction int    `yaml:"weight_reduction"`
 	DoubleDmgChance int    `yaml:"double_dmg_chance"`
 	Greater         int    `yaml:"greater"`
-	HasteItem       bool   `yaml:"haste_item"`
 	Bless           int    `yaml:"bless"`
+	HasteItem       bool   `yaml:"haste_item"`
 	Tradeable       bool   `yaml:"tradeable"`
 	CantDelete      bool   `yaml:"cant_delete"`
 	MaxUseTime      int32  `yaml:"max_use_time"`
@@ -582,15 +582,14 @@ func loadArmors(t *ItemTable, path string) error {
 // --- etcitem loading ---
 
 type etcItemEntry struct {
-	ItemID         int32  `yaml:"item_id"`
 	Name           string `yaml:"name"`
 	ItemType       string `yaml:"item_type"`
 	UseType        string `yaml:"use_type"`
 	Material       string `yaml:"material"`
 	Weight         int32  `yaml:"weight"`
 	InvGfx         int32  `yaml:"inv_gfx"`
-	GrdGfx         int32  `yaml:"grd_gfx"`
 	ItemDescID     int    `yaml:"itemdesc_id"`
+	GrdGfx         int32  `yaml:"grd_gfx"`
 	Stackable      bool   `yaml:"stackable"`
 	MaxChargeCount int    `yaml:"max_charge_count"`
 	DmgSmall       int    `yaml:"dmg_small"`
@@ -599,8 +598,9 @@ type etcItemEntry struct {
 	MaxLevel       int    `yaml:"max_level"`
 	LocX           int32  `yaml:"loc_x"`
 	LocY           int32  `yaml:"loc_y"`
-	MapID          int16  `yaml:"map_id"`
 	Bless          int    `yaml:"bless"`
+	ItemID         int32  `yaml:"item_id"`
+	MapID          int16  `yaml:"map_id"`
 	Tradeable      bool   `yaml:"tradeable"`
 	CantDelete     bool   `yaml:"cant_delete"`
 	DelayID        int    `yaml:"delay_id"`

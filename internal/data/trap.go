@@ -11,8 +11,8 @@ import (
 // TrapTemplate 陷阱範本定義（從 YAML 載入）。
 // Java: L1Trap — 6 種類型：傷害/治療/怪物/中毒/技能/傳送。
 type TrapTemplate struct {
-	TrapID        int32  `yaml:"trap_id"`
 	Note          string `yaml:"note,omitempty"`
+	TrapID        int32  `yaml:"trap_id"`
 	Type          int32  `yaml:"type"`                    // 1=傷害 2=治療 3=怪物 4=中毒 5=技能 6=傳送
 	GfxID         int32  `yaml:"gfx_id"`                  // 客戶端動畫 ID（0=無動畫）
 	Detectionable bool   `yaml:"detectionable,omitempty"` // Java: isDetectionable，DETECTION 只對 true 顯示特效

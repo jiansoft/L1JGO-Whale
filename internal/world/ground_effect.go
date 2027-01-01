@@ -40,9 +40,9 @@ type GroundEffect struct {
 	NpcID         int32
 	GfxID         int32
 	Type          GroundEffectType
+	MapID         int16
 	X             int32
 	Y             int32
-	MapID         int16
 	ShowID        int32
 	Heading       int16
 	LightSize     byte

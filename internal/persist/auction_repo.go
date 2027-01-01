@@ -11,15 +11,15 @@ import (
 
 // AuctionEntry 拍賣佈告欄的一筆記錄（血盟小屋拍賣）。
 type AuctionEntry struct {
-	HouseID    int32
 	HouseName  string
+	HouseID    int32
 	HouseArea  int32
 	Deadline   time.Time
 	Price      int64
 	Location   string
 	OldOwner   string
-	OldOwnerID int32
 	Bidder     string
+	OldOwnerID int32
 	BidderID   int32
 }
 

@@ -51,25 +51,25 @@ func IsClanOfficer(rank int16) bool {
 
 // ClanMember holds data for a single clan member.
 type ClanMember struct {
-	CharID   int32
 	CharName string
+	CharID   int32
 	Rank     int16  // ClanRankPrince, ClanRankPublic, etc.
 	Notes    []byte // up to 62 bytes Big5 encoded
 }
 
 // ClanInfo holds in-memory data for a clan.
 type ClanInfo struct {
-	ClanID       int32
 	ClanName     string
+	ClanID       int32
 	LeaderID     int32
 	LeaderName   string
 	FoundDate    int32 // Unix timestamp in seconds
 	HasCastle    int32
-	HasHouse     int32
 	Announcement []byte // up to 478 bytes Big5 encoded
 	EmblemID     int32
 	EmblemStatus int16
 	Members      map[int32]*ClanMember // charID → member
+	HasHouse     int32
 
 	// 血盟倉庫單人使用鎖定（Java: L1Clan._warehouse）
 	// 0 = 無人使用；>0 = 該角色 ID 正在使用血盟倉庫。

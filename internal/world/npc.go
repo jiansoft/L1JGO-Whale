@@ -107,49 +107,46 @@ type NpcInfo struct {
 	HPRegen                NpcRegen
 	MPRegen                NpcRegen
 
-	Fed               map[int32]int32 // 玩家餵給怪物的道具與數量，打倒牠時取回
-	Stock             map[int32]int32 // 守護神還能給出的材料
-	RefillAt          time.Time       // 材料給完後可以補滿的時間
-	BornNpcID         int32           // 出生時的模板；被打倒後變身的怪物重生時要變回來
-	LightSize         byte            // 光源半徑（路燈 NPC 用，0=無光源）
-	Name              string
-	NameID            string // client string table key (e.g. "$936")
-	Level             int16
-	AC                int16
-	STR               int16
-	DEX               int16
-	Intel             int16
-	Exp               int32 // exp reward on kill
-	Lawful            int32
-	Size              string // "small" or "large"
-	MR                int16
-	Undead            bool
-	UndeadType        int16
-	TurnUndeadable    bool
-	TurnUndeadableSet bool
-	EraseImmune       bool // 緩速、魔力奪取、地面障礙、風之枷鎖無效
-	Hard              bool
-	CantResurrect     bool
-	Resurrected       bool // 這次出生之後被復活過
-	Agro              bool // true = aggressive, attacks players on sight
-	Family            string
-	AgroFamily        int16
-	AtkDmg            int32 // damage per attack (simplified: Level + STR/3)
-	Ranged            int16 // attack range (1 = melee, >1 = ranged attacker)
-	AtkSpeed          int16 // attack animation speed (ms, 0 = default)
-	AtkMagicSpeed     int16 // attack magic animation delay (ms, 0 = fallback)
-	SubMagicSpeed     int16 // non-directional magic animation delay (ms, 0 = fallback)
-	PoisonAtk         byte  // 怪物施毒能力（從模板載入）: 0=無, 1=傷害毒, 2=沉默毒, 4=麻痺毒
-	FireRes           int16 // 火抗
-	WaterRes          int16 // 水抗
-	WindRes           int16 // 風抗
-	EarthRes          int16 // 地抗
-	WeakAttr          int16 // 害怕屬性 bitmask：1=地, 2=火, 4=水, 8=風
-	DamageReduction   int32 // 每次受到的物理傷害固定減少的點數
-	HitBonus          int16 // 普攻命中加成（等級有範圍的怪物抽到高等時）
-	DmgBonus          int16 // 普攻傷害加成
-	WeaponRequired    int32 // 副本武器需求：玩家右手裝備 item_id 必須等於此值才能造成傷害（0=不限）
-	Behavior          NpcBehavior
+	Fed             map[int32]int32 // 玩家餵給怪物的道具與數量，打倒牠時取回
+	Stock           map[int32]int32 // 守護神還能給出的材料
+	RefillAt        time.Time       // 材料給完後可以補滿的時間
+	BornNpcID       int32           // 出生時的模板；被打倒後變身的怪物重生時要變回來
+	LightSize       byte            // 光源半徑（路燈 NPC 用，0=無光源）
+	Level           int16
+	Name            string
+	NameID          string // client string table key (e.g. "$936")
+	AC              int16
+	STR             int16
+	DEX             int16
+	Intel           int16
+	Exp             int32 // exp reward on kill
+	Lawful          int32
+	Size            string // "small" or "large"
+	MR              int16
+	Undead          bool
+	EraseImmune     bool // 緩速、魔力奪取、地面障礙、風之枷鎖無效
+	Hard            bool
+	CantResurrect   bool
+	Resurrected     bool // 這次出生之後被復活過
+	Agro            bool // true = aggressive, attacks players on sight
+	Family          string
+	AgroFamily      int16
+	AtkSpeed        int16 // attack animation speed (ms, 0 = default)
+	AtkMagicSpeed   int16 // attack magic animation delay (ms, 0 = fallback)
+	SubMagicSpeed   int16 // non-directional magic animation delay (ms, 0 = fallback)
+	PoisonAtk       byte  // 怪物施毒能力（從模板載入）: 0=無, 1=傷害毒, 2=沉默毒, 4=麻痺毒
+	FireRes         int16 // 火抗
+	WaterRes        int16 // 水抗
+	WindRes         int16 // 風抗
+	EarthRes        int16 // 地抗
+	WeakAttr        int16 // 害怕屬性 bitmask：1=地, 2=火, 4=水, 8=風
+	DamageReduction int32 // 每次受到的物理傷害固定減少的點數
+	HitBonus        int16 // 普攻命中加成（等級有範圍的怪物抽到高等時）
+	DmgBonus        int16 // 普攻傷害加成
+	WeaponRequired  int32 // 副本武器需求：玩家右手裝備 item_id 必須等於此值才能造成傷害（0=不限）
+	Behavior        NpcBehavior
+	AtkDmg          int32 // damage per attack (simplified: Level + STR/3)
+	Ranged          int16 // attack range (1 = melee, >1 = ranged attacker)
 
 	// Spawn data for respawning
 	SpawnMapID   int16
@@ -158,8 +155,8 @@ type NpcInfo struct {
 	HomeX, HomeY int32 // 最初的出生點，重生時回到這附近；0=在整個出沒範圍重新挑
 	MobGroupID   int32 // 群體 ID（隊長記憶，重生時重新建立群體）
 	SpawnBaseX   int32 // spawnlist 原始中心 X
-	SpawnBaseY   int32 // spawnlist 原始中心 Y
 	SpawnCount   int
+	SpawnBaseY   int32 // spawnlist 原始中心 Y
 	SpawnRandomX int32
 	SpawnRandomY int32
 	SpawnLocX1   int32
@@ -175,33 +172,33 @@ type NpcInfo struct {
 	Summoned           bool // 臨時召喚的怪物（道具、陷阱、怪物技能、GM），屍體消失後從世界移除
 	StressTest         bool // GM 壓力測試生的，.cleartest 只清這些
 	NoDrop             bool // 不掉落模板設定的道具（Java: _storeDroped）；吃下或撿走的道具仍會掉
-	RespawnTimer       int  // ticks remaining until respawn
 	Provoked           bool // 已經有人動手打過，第一擊的額外仇恨只給一次
+	RespawnTimer       int  // ticks remaining until respawn
 	HiddenStatus       int  // Java L1NpcInstance.HIDDEN_STATUS_*，0=none, 1=sink
-	HiddenActionStatus byte // Java setStatus() for hidden NPC packs; 0 uses the default mapping.
 	BuriedTicks        int  // 受傷鑽進地下多久了，以 tick 計；不會自己回血的怪物才算
 	KirtasBarrierTicks int  // Java KIRTAS_Timer _barrierTime，以 200ms tick 計數。
 
 	// AI state — 仇恨系統
-	StuckTicks   int  // consecutive ticks blocked by another entity (for stuck detection)
-	Docile       bool // 不主動攻擊任何人，見 Pacify
-	Teleported   bool // 已經用過第一次瞬移
-	WeaponStatus byte // 手上拿著武器時的動作狀態（變形怪模仿玩家時），0=空手
-	PickupSteps  int  // 還願意為這件道具走幾步
+	StuckTicks         int   // consecutive ticks blocked by another entity (for stuck detection)
+	HiddenActionStatus byte  // Java setStatus() for hidden NPC packs; 0 uses the default mapping.
+	Docile             bool  // 不主動攻擊任何人，見 Pacify
+	Teleported         bool  // 已經用過第一次瞬移
+	WeaponStatus       byte  // 手上拿著武器時的動作狀態（變形怪模仿玩家時），0=空手
+	ManaDrained        int32 // 玩家已經從這隻怪物吸走多少魔力，見 DrainMana
+	PickupSteps        int   // 還願意為這件道具走幾步
 
 	MobSkillUseCounts map[int]int // mobskill act_no -> successful uses (Java: _skillUseCount)
 
 	// Idle wandering state (Java: _randomMoveDistance / _randomMoveDirection)
 	WanderDist  int   // remaining tiles to walk in current wander direction
-	WanderDir   int16 // current wander heading (0-7)
 	WanderTimer int   // ticks until next wander step
+	WanderDir   int16 // current wander heading (0-7)
 
 	// 負面狀態（debuff）
 	Paralyzed    bool // 麻痺/凍結/暈眩 — 跳過所有 AI 行為
 	Sleeped      bool // 睡眠 — 跳過所有 AI 行為，受傷時解除
 	WeaponBroken bool // 壞物術狀態；Java L1NpcInstance.isWeaponBreaked()
 
-	ManaDrained           int32 // 玩家已經從這隻怪物吸走多少魔力，見 DrainMana
 	ElementalFallDownAttr int16 // 弱化屬性降低的屬性：1=地, 2=火, 4=水, 8=風
 	PolyOriginalGfxID     int32 // 變形術作用於 NPC 時保存原始 GFX，0=未變形
 
@@ -213,16 +210,19 @@ type NpcInfo struct {
 	PoisonAttackerSID uint64 // 施毒者 SessionID（仇恨歸屬用）
 
 	// NPC 聊天計時器（Java: L1NpcChatTimer）
-	ChatTiming        int  // 目前啟用的聊天時機（0=出現, 1=死亡, 4=被攻擊）
-	ChatDelayTicks    int  // 首次延遲剩餘 ticks（0=已開始）
-	ChatStep          int  // 目前播放到第幾個 chatId (0-based)
-	ChatIntervalTicks int  // 對話間隔剩餘 ticks
-	ChatRepeatTicks   int  // 重複間隔剩餘 ticks
-	ChatFirstAttack   bool // 是否已觸發過首次被攻擊聊天
+	ChatTiming        int // 目前啟用的聊天時機（0=出現, 1=死亡, 4=被攻擊）
+	ChatDelayTicks    int // 首次延遲剩餘 ticks（0=已開始）
+	ChatStep          int // 目前播放到第幾個 chatId (0-based)
+	ChatIntervalTicks int // 對話間隔剩餘 ticks
+	ChatRepeatTicks   int // 重複間隔剩餘 ticks
 
 	// 怪物群體系統（Java: L1MobGroupInfo）
-	GroupInfo *MobGroupInfo // 所屬群體資訊（nil=不屬於任何群體）
-	IsMinion  bool          // true=隊員（不獨立重生）
+	GroupInfo         *MobGroupInfo // 所屬群體資訊（nil=不屬於任何群體）
+	UndeadType        int16
+	TurnUndeadable    bool
+	TurnUndeadableSet bool
+	ChatFirstAttack   bool // 是否已觸發過首次被攻擊聊天
+	IsMinion          bool // true=隊員（不獨立重生）
 
 	// ShowID 副本實例隔離標籤（對應 Java L1NpcInstance.set_showId）。
 	// 0 = 主世界（預設）；>=100 = 副本實例 ID。

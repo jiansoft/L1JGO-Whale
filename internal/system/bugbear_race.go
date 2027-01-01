@@ -58,15 +58,15 @@ type raceRunner struct {
 	npc       *world.NpcInfo
 	nameID    string // 樣板的 nameid（狀態頁、廣播用）
 	number    int32  // 選手編號 1–20
-	segment   int    // Java _runnerStatus
-	condition int    // -1 不佳、0 普通、1 良好
-	winRate   float64
 	bets      int32
+	segment   int // Java _runnerStatus
+	condition int // -1 不佳、0 普通、1 良好
+	winRate   float64
 	payout    int32 // 押中時每張彩券的派彩
 	brave     bool
+	done      bool // 已跑完全程
 	interval  time.Duration
 	moveAcc   time.Duration
-	done      bool // 已跑完全程
 }
 
 // raceResult 已決定的場次：finished=false 表示作廢（伺服器重啟、選手卡住），彩券以原價收回。
