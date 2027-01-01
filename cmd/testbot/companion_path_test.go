@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 func TestPathGoesAroundWalls(t *testing.T) {
@@ -43,23 +44,28 @@ func TestPathGoesAroundWalls(t *testing.T) {
 func TestPathIgnoresLeftovers(t *testing.T) {
 	type search struct {
 		from, goal point
+		pad        int32 // 大範圍和小範圍的暫存空間分開放，兩種都要試
 		walls      map[point]bool
 	}
 	rng := rand.New(rand.NewPCG(1, 2))
 	searches := make([]search, 60)
 	for i := range searches {
-		s := search{goal: point{rng.Int32N(80) - 40, rng.Int32N(80) - 40}, walls: map[point]bool{}}
+		s := search{goal: point{rng.Int32N(80) - 40, rng.Int32N(80) - 40}, pad: padMin, walls: map[point]bool{}}
+		if i%4 == 0 {
+			s.pad = 150
+		}
 		for range rng.IntN(4000) {
 			s.walls[point{rng.Int32N(160) - 80, rng.Int32N(160) - 80}] = true
 		}
 		searches[i] = s
 	}
 	find := func(s search) []byte {
-		return findPath(s.from, s.goal, 1, func(at point, h byte) bool { return !s.walls[at.step(h)] }, noToll)
+		return findPathWithin(s.from, s.goal, 1, s.pad, func(at point, h byte) bool { return !s.walls[at.step(h)] }, noToll)
 	}
 	fresh := make([][]byte, len(searches))
 	for i, s := range searches {
 		pathScratches = sync.Pool{New: func() any { return new(pathScratch) }}
+		wideScratch = make(chan *pathScratch, cap(wideScratch))
 		fresh[i] = find(s)
 	}
 	for range 3 {
@@ -317,5 +323,12 @@ func TestQueuesAtCrowdedEntrance(t *testing.T) {
 	}
 	if !gaveUp {
 		t.Error("一直擠不進去，應該放棄")
+	}
+}
+
+// 超過 128 位元組時 map 只放指標；縮到以內會整份放進去，反而更佔記憶體。
+func TestActorStaysOutOfMap(t *testing.T) {
+	if size := unsafe.Sizeof(actor{}); size <= 128 {
+		t.Errorf("actor 只有 %d 位元組，map 會連空位都預留整份", size)
 	}
 }
