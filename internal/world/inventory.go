@@ -48,7 +48,7 @@ type InvItem struct {
 	Count      int32  // stack count (1 for non-stackable)
 	Identified bool
 	EnchantLvl int8
-	Bless      byte // 0=normal, 1=blessed, 2=cursed, >=128=sealed
+	Bless      byte // 0=祝福, 1=普通, 2=詛咒, >=128=封印
 	Stackable  bool
 	Weight     int32 // per-unit weight
 
