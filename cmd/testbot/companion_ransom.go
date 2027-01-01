@@ -1,0 +1,72 @@
+package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/l1jgo/server/internal/data"
+	"github.com/l1jgo/server/internal/net/packet"
+)
+
+// ============================================================
+// 困在歐姆地監的村莊：在狄亞得要塞倒下會回到那裡，回家的卷軸也只送得到那裡，沒有賣水，離開至少要四百元。
+// 沒有錢的人以前養好血就走出村莊，被圍毆倒下又回到村裡，經驗一直掉。所以先把用不到的消耗品賣給村裡的雜貨商，
+// 湊到傳送費就離開，花光也划算；沒有東西可以賣的，等同血盟的王族叫他出去。
+// ============================================================
+
+const whyRansom = "離開歐姆地監"
+
+// penned 判斷是不是困在歐姆地監的村莊：水快喝完了，錢又不夠照平常的方式搭傳送。
+func (b *companion) penned() bool {
+	return b.mapID == oumMap && b.squadding() && !b.sieging && b.stranded() && b.potions() <= potionsLow &&
+		b.crew.book != nil && b.crew.maps != nil && b.crew.maps.IsSafetyZone(b.mapID, b.at.x, b.at.y)
+}
+
+// redeemable 判斷困住時能不能賣掉換傳送費：卷軸、藥水這些消耗品，補血的留著。
+func (b *companion) redeemable(it bagItem) bool {
+	return it.info != nil && !it.equipped && !it.gift && it.heals == 0 && it.info.Category == data.CategoryEtcItem && it.info.ItemID != adenaID
+}
+
+// ransom 讓困在歐姆地監的人湊錢離開；ok 是 false 代表沒有困住，或現在沒有辦法。
+func (b *companion) ransom(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if !b.penned() || len(b.attackers(now)) > 0 {
+		return nil, 0, false
+	}
+	if b.trip.why != whyRansom {
+		if b.store.shop == nil && b.trip.why != "" { // 正要走出村莊去別的地方，先放下
+			b.dropPlans()
+		}
+		if pkt, wait, ok = b.shopping(now, shopRange); ok {
+			return pkt, wait, true
+		}
+		way, found := b.cheapestWayOut()
+		if !found {
+			if b.awaitCall(now) {
+				pkt, wait = b.idle(now)
+				return pkt, wait, true
+			}
+			return nil, 0, false
+		}
+		trip, found := b.tripTo(place{way.toMap, way.to}, townNear, whyRansom, now)
+		if !found || len(trip.legs) == 0 {
+			return nil, 0, false
+		}
+		b.dropPlans()
+		b.steward = steward{keep: b.keep, nextAudit: b.nextAudit} // 城主先出去買水，再回城辦事
+		trip.apart = true
+		b.trip = trip
+		fmt.Printf("⛏ %s 湊到 %d 元，搭傳送離開歐姆地監\n", b.charName, b.count(adenaID))
+	}
+	return b.travel(now)
+}
+
+// cheapestWayOut 是村裡的傳送師送人去大陸的選項裡，身上的錢付得起、最便宜的一個。
+func (b *companion) cheapestWayOut() (best gate, found bool) {
+	for _, i := range b.crew.book.gatesOn[oumMap] {
+		g := b.crew.book.gates[i]
+		if !g.stepped() && g.toMap == rally.mapID && g.price <= b.count(adenaID) && (!found || g.price < best.price) {
+			best, found = g, true
+		}
+	}
+	return best, found
+}
