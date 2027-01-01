@@ -436,4 +436,9 @@ func TestEnchantSkillAndCursedGear(t *testing.T) {
 	if p.Equip.Get(world.SlotArmor) != suit {
 		t.Fatal("詛咒的盔甲脫不下來")
 	}
+	suit.Bless, suit.ItemID = 1, 99999999
+	w.deps.Polymorph.(*PolymorphSystem).forceUnequipIncompat(p, &data.PolymorphInfo{})
+	if p.Equip.Get(world.SlotArmor) != suit {
+		t.Fatal("道具表沒有的裝備不處理")
+	}
 }

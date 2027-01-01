@@ -10,9 +10,9 @@ import (
 // PetItemInfo holds static data for a pet equipment item loaded from YAML.
 type PetItemInfo struct {
 	ItemID   int32
+	IsHigher bool
 	Name     string
 	UseType  int // 0 = armor, 1 = tooth (weapon)
-	IsHigher bool
 	Hit      int
 	Dmg      int
 	AC       int
@@ -52,9 +52,9 @@ func (t *PetItemTable) Count() int {
 
 type petItemEntry struct {
 	ItemID   int32  `yaml:"item_id"`
+	IsHigher bool   `yaml:"is_higher"`
 	Name     string `yaml:"name"`
 	UseType  string `yaml:"use_type"` // "tooth" or "armor"
-	IsHigher bool   `yaml:"is_higher"`
 	Hit      int    `yaml:"hit"`
 	Dmg      int    `yaml:"dmg"`
 	AC       int    `yaml:"ac"`

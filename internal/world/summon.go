@@ -23,6 +23,7 @@ type SummonInfo struct {
 	NameID      string // Client string table key (e.g. "$936")
 	Name        string // Display name
 	Level       int16
+	AtkSpeed    int16 // attack animation speed (ms, 0 = default)
 	HP          int32
 	MaxHP       int32
 	MP          int32
@@ -32,28 +33,25 @@ type SummonInfo struct {
 	DEX         int16
 	MR          int16
 	AtkDmg      int32 // 解散後變回怪物時的攻擊力；召喚獸自己的傷害由等級與力量決定
-	AtkSpeed    int16 // attack animation speed (ms, 0 = default)
 	MoveSpd     int16 // passive/move speed (ms, 0 = default)
 	Ranged      int16 // attack range (1 = melee, >1 = ranged)
 	Lawful      int32
 	Size        string // "small" or "large"
 
-	DamageReduction int32 // 每次受到的物理傷害固定減少的點數
-	StrongerAtNight bool  // 不死系在夜晚打得比較痛
-	HPRegen         NpcRegen
-	MPRegen         NpcRegen
+	HPRegen NpcRegen
+	MPRegen NpcRegen
 
 	X       int32
 	Y       int32
-	MapID   int16
 	ShowID  int32
+	MapID   int16
 	Heading int16
 
 	Status     SummonStatus // current AI behavior mode
-	Tamed      bool         // true if tamed monster (vs pure summon skill)
 	PetCost    int          // CHA cost for this summon (Java: petcost); default 6
-	NoPetCost  bool         // GM 召喚的不佔魅力
 	TimerTicks int          // remaining ticks alive (3600s * 5 = 18000 ticks)；死亡後是屍體剩下的時間
+	Tamed      bool         // true if tamed monster (vs pure summon skill)
+	NoPetCost  bool         // GM 召喚的不佔魅力
 
 	// AI state
 	AggroTarget int32 // 正在打的對象：怪物、玩家、別人的寵物或召喚獸的 ID（0 = 無）
@@ -63,8 +61,10 @@ type SummonInfo struct {
 	HomeX       int32 // alert mode anchor position
 	HomeY       int32
 
-	Statuses     map[int32]int // 身上的狀態：技能編號 → 剩餘 ticks
-	WeaponBroken bool          // 中了壞物術，物理傷害減半，直到魔法相消術解除
+	Statuses        map[int32]int // 身上的狀態：技能編號 → 剩餘 ticks
+	DamageReduction int32         // 每次受到的物理傷害固定減少的點數
+	StrongerAtNight bool          // 不死系在夜晚打得比較痛
+	WeaponBroken    bool          // 中了壞物術，物理傷害減半，直到魔法相消術解除
 
 	Dead bool
 }

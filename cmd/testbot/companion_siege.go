@@ -106,17 +106,17 @@ func squeezed(maps *data.MapDataTable, mapID int16, at point) bool {
 
 // stronghold 是一座城堡的地形。
 type stronghold struct {
-	id        int32
 	name      string
+	id        int32
 	mapID     int16
 	low, high point // 旗子圍起來的範圍
 	tower     point
 	subs      []point // 要先打倒三座的子塔，只有亞丁城有
 	muster    point   // 旗子外面集合的地方
 	inner     int16   // 城裡面是哪張地圖
+	tough     bool    // 只有很強的血盟打得進去
 	gates     []*bulwark
 	posts     [][]point // 守每一道城門時站的地方，和 gates 同樣順序
-	tough     bool      // 只有很強的血盟打得進去
 }
 
 // holds 判斷這個位置是不是在旗子裡面。
@@ -361,15 +361,15 @@ type battle struct {
 
 // campaign 是一個血盟正在打或正在守哪一座城。
 type campaign struct {
-	castle   int32
 	enemy    string // 要宣戰的對象；空的代表不用宣戰
+	castle   int32
 	declared bool
 	defend   bool
+	muster   bool // 要先到旗子外面集合
 	since    time.Time
 	arrived  time.Time // 盟主什麼時候到集合點的
 	asked    time.Time
 	asks     int
-	muster   bool // 要先到旗子外面集合
 }
 
 // warroom 是攻城的共用資料；零值就能用。
@@ -866,8 +866,6 @@ func crestOf(clan string) []byte {
 
 // siegework 是一個機器人和攻城有關的狀態。
 type siegework struct {
-	sieging  bool
-	crested  bool // 盟主：這次上線設過盟徽了
 	nextPlan time.Time
 	benched  time.Time          // 這個時間之前不參加（找不到路）
 	troopAt  time.Time          // 什麼時候再確認自己有沒有被點到
@@ -877,6 +875,8 @@ type siegework struct {
 	rooted   time.Time          // 站不到自己的位置時，這個時間之前先不動
 	doors    map[int32]*bulwark // 看得到的城門
 	fallen   map[point]bool     // 已經倒下的子塔
+	sieging  bool
+	crested  bool // 盟主：這次上線設過盟徽了
 
 	walled     bool // 沒有在攻城，卻被關在城牆裡
 	nextWall   time.Time

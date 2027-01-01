@@ -10,8 +10,8 @@ import (
 // ResolventEntry 是溶解劑可轉換的物品設定。
 // Java: resolvent.item_id / crystal_count
 type ResolventEntry struct {
-	ItemID       int32  `yaml:"item_id"`
 	Note         string `yaml:"note"`
+	ItemID       int32  `yaml:"item_id"`
 	CrystalCount int32  `yaml:"crystal_count"`
 }
 

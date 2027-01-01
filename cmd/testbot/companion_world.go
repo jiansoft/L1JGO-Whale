@@ -24,10 +24,11 @@ const (
 // actor 是畫面內的一個玩家、怪物或 NPC。
 type actor struct {
 	at       point
-	heading  byte
 	name     string
+	heading  byte
 	level    byte
 	gfx      uint16
+	struck   int32 // 看著牠受了多少傷害
 	clan     string
 	player   bool
 	monster  bool
@@ -41,7 +42,6 @@ type actor struct {
 
 	foughtBy int32 // 最後打牠的玩家
 	foughtAt time.Time
-	struck   int32     // 看著牠受了多少傷害
 	roused   time.Time // 怪物最近一次打人或被打
 }
 
@@ -82,6 +82,8 @@ type companion struct {
 	mentor    bool                 // 帶別人練功的人，包括護衛
 	veteran   bool                 // 另外的那些很強的人，不管有沒有在帶別人
 	warden    bool                 // 護衛：跟著別的隊伍保護他們，不入隊
+	guided    bool                 // 現在的隊長是帶隊的人
+	hemmed    bool                 // 被旁邊的人圍住，走不出去
 	ward      string               // 護衛：現在負責的隊伍的隊長
 	assaults  map[int32]assault    // 護衛：正在打別人的怪物
 	avoid     map[string]time.Time // 護衛：去不了的隊伍，到什麼時候以後再考慮
@@ -91,13 +93,11 @@ type companion struct {
 	penance   penance              // 付錢找回倒下時扣掉的經驗，見 companion_reclaim.go
 	stayed    time.Time            // 上次說自己在大洞穴等盟友叫是什麼時候，見 companion_hail.go
 	nextHail  time.Time            // 王族：什麼時候再看有沒有盟友等著被叫
-	guided    bool                 // 現在的隊長是帶隊的人
 	nextFetch time.Time            // 什麼時候再看有沒有人在村裡等
 	fetched   time.Time            // 上次回村接人的時間
 
 	stillAt    point     // 站著不動的位置
 	stillSince time.Time // 從什麼時候開始沒有動
-	hemmed     bool      // 被旁邊的人圍住，走不出去
 	nextHem    time.Time // 什麼時候再檢查一次
 	asideTill  time.Time // 讓路給別人，這之前不要走回去
 	nextAside  time.Time // 什麼時候再看有沒有擋到人
@@ -106,15 +106,15 @@ type companion struct {
 	tasks   []task
 
 	mu        sync.Mutex
-	entered   bool
 	title     string // 現在的稱號
 	honor     string // 想要的稱號
 	nextHonor time.Time
 	held      bool // 麻痺、暈眩或被固定，送出移動也沒用
 	poisoned  bool
-	id        int32
 	mapID     int16
+	id        int32
 	at        point
+	entered   bool
 	heading   byte
 	gfx       uint16
 	weapon    byte
@@ -138,15 +138,12 @@ type companion struct {
 	taken      map[int32]tally // 怪物編號 → 實際受到的傷害
 	ownerHits  tally           // 主人實際打出的傷害
 	fears      map[int32]fear  // 怪物編號 → 剛被牠打倒過
-	raiding    bool            // 正在找隊友合力打 target
 	markAt     point           // 用來判斷有沒有卡住
 	marked     time.Time
 	strode     time.Time      // 上次往前走的時間
 	wayOut     []byte         // 陷在牆裡時，還要往哪些方向走才出得來
-	wayAt      place          // 走到這裡了
 	rations    map[int]ration // 每組限時地圖今天還剩多久
-	clocked    bool           // 進了這張地圖以後，已經收過剩餘時間
-	healBy     time.Time      // 倒下後在村裡養血，最多養到什麼時候
+	wayAt      place          // 走到這裡了
 	luring     int32          // 正在等哪一隻躲起來的怪物出來
 	lureBy     time.Time
 	nextReveal time.Time
@@ -157,13 +154,16 @@ type companion struct {
 	gashes     []gash // 最近幾次掉的血
 	ran        lap    // 離開大洞穴時跑到哪裡了
 	nextVanish time.Time
-	trapped    bool      // 在走不出去的地方，只能用卷軸離開
 	restUntil  time.Time // 坐下休息到什麼時候，零值代表沒有在休息
 	nextRest   time.Time
 	nextBoost  time.Time
-	nocked     int32   // 選了哪一種箭
-	trip       journey // 正要去的地方
-	jumped     bool    // 剛被傳送到別的地方
+	trip       journey   // 正要去的地方
+	nocked     int32     // 選了哪一種箭
+	trapped    bool      // 在走不出去的地方，只能用卷軸離開
+	jumped     bool      // 剛被傳送到別的地方
+	raiding    bool      // 正在找隊友合力打 target
+	clocked    bool      // 進了這張地圖以後，已經收過剩餘時間
+	healBy     time.Time // 倒下後在村裡養血，最多養到什麼時候
 	nextTrip   time.Time
 	nextPeek   time.Time // 什麼時候再看看遠處有沒有好很多的練功點
 	nextChart  time.Time // 什麼時候可以再放大範圍找路
@@ -210,22 +210,22 @@ type companion struct {
 	offDuty   bool                 // 主人停很久，先在附近練功
 	dreaded   memo[dread, bool]    // 會主動攻擊又打不贏的怪物
 	waitSince time.Time            // 帶路時從什麼時候開始等主人
-	told      place                // 帶路時已經說明過的傳送點
 	toldAt    time.Time
+	told      place              // 帶路時已經說明過的傳送點
 	heardOn   byte               // 主人剛剛在哪個頻道說話
 	serving   bool               // 正在回答主人，可以順便提議幫忙
 	stock     map[int32]int32    // 給隊友看的背包內容
 	litter    map[int32]leftover // 地上的道具
 
 	actors   map[int32]actor
-	ownerObj int32     // 主人最近一次出現時的編號
+	ownerObj int32 // 主人最近一次出現時的編號
+	spells   spellbook
 	nextLook time.Time // 什麼時候再看主人是不是不見了
 	bag      []bagItem
 	load     byte  // 負重，滿載是 242
 	food     int32 // 飽食度，見 foodFull；伺服器還沒說之前當作吃飽了
 	nextBite time.Time
 	meal     meal
-	spells   spellbook
 	mode     mode
 
 	store        merchant // 正要去的商店，shop 是 nil 代表沒有要買東西
@@ -246,6 +246,9 @@ type companion struct {
 	lessons      map[int32]time.Time   // 買過的魔法，這個時間之前不再買
 	buffed       map[cast]time.Time    // 輔助魔法什麼時候要補
 	blessings    map[blessed]time.Time // 替隊友放的魔法什麼時候要補
+	lostSince    time.Time             // 什麼時候開始看不到主人
+	ownerLeft    time.Time             // 主人最近一次離開畫面
+	target       int32                 // 正在打的怪物
 	pledge       int32                 // 留給隊友加持的魔力，不拿去打怪
 	nextEnchant  time.Time
 	nextDiscard  time.Time
@@ -253,10 +256,10 @@ type companion struct {
 	promise      float64 // 現在這個練功的地方，照估計每秒有多少好處
 	harvestExp   int64   // 上次記錄練功效率時的經驗與時間
 	harvestAt    time.Time
-	kiteHP       int32 // 上次記錄邊退邊打時的血量與時間
 	kiteAt       time.Time
 	nextTonic    time.Time // 什麼時候可以再為了加速去找新手導師
 	rallyBy      time.Time // 隊長：在村裡集合到什麼時候
+	kiteHP       int32     // 上次記錄邊退邊打時的血量與時間
 	delving      bool      // 正和隊伍去地下練功，見 companion_delve.go
 	arrived      bool      // 隊長：這一趟已經走到了
 	lone         bool      // 這一陣子自己練功，見 companion_lone.go
@@ -268,6 +271,7 @@ type companion struct {
 	nextCope     time.Time // 什麼時候重算
 	crossedAt    time.Time // 出征時上次全隊都在一起、過傳送點或出發的時間
 	passed       place     // 出征時上次想事情的位置，用來看出剛被傳送
+	jinxed       bool      // 剛才想換裝備時，伺服器說穿著的受了詛咒
 	ralliedAt    time.Time // 隊長：什麼時候到村裡的
 	nextRally    time.Time
 	noReturn     time.Time // 隊長：回不了村裡，到什麼時候才再找路
@@ -278,7 +282,6 @@ type companion struct {
 	nextBail     time.Time      // 什麼時候可以再用卷軸保命
 	nextScavenge time.Time      // 什麼時候再看地上有沒有要撿的
 	nextRenounce time.Time      // 什麼時候再看有沒有不准拿的武器
-	jinxed       bool           // 剛才想換裝備時，伺服器說穿著的受了詛咒
 	nextUncurse  time.Time      // 什麼時候可以再用解除詛咒的卷軸
 	cleansed     map[int32]bool // 用過解除詛咒的卷軸時，身上穿著哪些
 	fetching     int32          // 正要去撿哪一樣
@@ -289,10 +292,11 @@ type companion struct {
 	nextChip     time.Time // 什麼時候可以再拿錢去湊魔法袋
 	crowd        float64   // 旁邊的隊員合計的戰力，以自己為 1
 	frail        int32     // 隊伍裡血最少的人滿血是多少；沒有隊伍時是 0
+	weaned       bool      // 新手區太擠，還不到 13 級就離開了
+	waiting      bool      // 正停下來等
 	softest      int       // 隊伍裡最低的魔防
 	captain      string    // 一起練功的隊長，自己是隊長或沒有編隊時是空的
 	camp         int       // 自己這一隊的基地（camps 的位置）
-	weaned       bool      // 新手區太擠，還不到 13 級就離開了
 	nextEnlist   time.Time // 什麼時候再確認隊長、去找隊長、邀隊員
 	nextMarch    time.Time
 	ownPrey      int32 // 自己挑來打的怪物，不是隊長選的
@@ -300,28 +304,24 @@ type companion struct {
 	nextForage   time.Time
 	nextMuster   time.Time
 	waitTill     time.Time // 隊長等落後的隊員等到什麼時候
-	waiting      bool      // 正停下來等
 	prizedAt     time.Time
 	kept         map[int32]time.Time // 丟過的道具，這個時間之前不再丟
 	deaths       int                 // 上線後倒下幾次
 	nextGrowth   time.Time
 
-	ownerHP    int32     // 主人的血量百分比；不知道時是 100
-	lostAt     point     // 主人消失前要去的那一格
-	catching   bool      // 正在走去主人身邊
-	chasing    bool      // 正在走去 lostAt
-	lostSince  time.Time // 什麼時候開始看不到主人
-	ownerLeft  time.Time // 主人最近一次離開畫面
-	target     int32     // 正在打的怪物
+	ownerHP    int32 // 主人的血量百分比；不知道時是 100
+	lostAt     point // 主人消失前要去的那一格
+	catching   bool  // 正在走去主人身邊
+	chasing    bool  // 正在走去 lostAt
+	assisting  bool  // 目標是主人或怪物自己找上門的，不看等級
+	trading    bool
 	chaseBy    time.Time // 到這時候還碰不到目標就放棄
 	targetBy   time.Time
-	assisting  bool                // 目標是主人或怪物自己找上門的，不看等級
 	skip       map[int32]time.Time // 打不到或打不死的怪物，這個時間之前不再找牠
 	distant    map[int32]time.Time // 要繞太遠才碰得到的怪物，這個時間之前不去找牠；牠自己打過來時照樣還手
 	activity   activity
 	activeTill time.Time
 	goal       point
-	trading    bool
 	tradeUntil time.Time // 這個時間之前收到的裝備是主人給的
 	confirmAt  time.Time
 	restartAt  time.Time

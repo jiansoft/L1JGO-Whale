@@ -51,8 +51,8 @@ type post struct {
 	hunted bool  // 正在被怪物打
 	life   int32 // 滿血是多少
 	level  byte
-	exp    int64
 	raid   bool // 一個人打不贏 target，需要幫忙
+	exp    int64
 	class  int
 	buffs  int // 會幾種能放在別人身上的輔助魔法
 	spells spellbook
@@ -69,16 +69,16 @@ type post struct {
 	stock  map[int32]int32 // 背包裡每種道具的數量；發佈之後不再修改
 	purse  int32           // 錢，加上在集合的村莊賣得掉的東西
 	refill int32           // 現在回村大約補得到幾瓶水
-	saving bool            // 正在存錢買魔法袋
 	pocket int32           // 湊錢給別人時，自己要留多少
+	saving bool            // 正在存錢買魔法袋
 	broke  bool            // 沒錢搬去別的基地
 	hastes int32           // 有幾瓶加速藥水
 	lone   bool            // 這一陣子自己練功
 	fast   bool            // 正在加速
 
+	leading bool // 正在替主人帶路
+	partied bool // 已經有隊伍
 	mode    mode
-	leading bool  // 正在替主人帶路
-	partied bool  // 已經有隊伍
 	hunting int   // 正要去哪一區練功（handbook.spots 的位置），沒有時是 -1
 	squad   bool  // 可以編隊
 	follows bool  // 正要去找隊長，不是在忙別的
@@ -86,18 +86,18 @@ type post struct {
 	calls   bool  // target 要大家一起打
 	rushing bool  // 正在趕去很遠的地方
 	seeking bool  // 隊長：正在附近找怪
-	camp    int   // 哪一個基地（camps 的位置）
 	delving bool  // 正和隊伍去地下練功
+	camp    int   // 哪一個基地（camps 的位置）
 	spent   []int // 今天時間不夠、不能再去的限時地圖組別
 	when    time.Time
 
+	weak     []place   // 裝備還不夠好、打不動的基地；發佈之後不再修改
+	crossed  time.Time // 出征時上次全隊都在一起、過傳送點或出發的時間
+	mr       int       // 魔防
 	grown    bool      // 不靠隱藏之谷了，會用到基地
 	mentor   bool      // 帶別人練功的人，包括護衛
 	elite    bool      // 另外的那些很強的人，有自己的血盟
-	weak     []place   // 裝備還不夠好、打不動的基地；發佈之後不再修改
-	crossed  time.Time // 出征時上次全隊都在一起、過傳送點或出發的時間
 	stuck    bool      // 剛發現去別的基地只能用走的
-	mr       int       // 魔防
 	hemmed   bool      // 被旁邊的人圍住，走不出去
 	founding bool      // 王族：要在村裡等大家拿錢來創立血盟
 	leaving  bool      // 正要離開大洞穴
@@ -175,21 +175,22 @@ func (b *companion) report(now time.Time) {
 
 // ---------- 勝算 ----------
 
+// 估值快取的鍵有幾百萬筆，欄位用放得下的最小型別。
 type strikeKey struct {
 	npcID             int32
 	weapon, arrow     int32
-	enchant, str, dex int
+	enchant, str, dex int16
 	level             byte
 	ogre              bool // 放了「幻覺：歐吉」
 }
 
 // strike 是用手上的武器打這種怪物的條件。
 func (b *companion) strike(t *data.NpcTemplate) (strikeKey, combat.PlayerStrike) {
-	key := strikeKey{npcID: t.NpcID, str: b.str, dex: b.dex, level: b.level}
+	key := strikeKey{npcID: t.NpcID, str: int16(b.str), dex: int16(b.dex), level: b.level}
 	strike := combat.PlayerStrike{Class: b.class, Level: int(b.level), STR: b.str, DEX: b.dex, Fist: true, TargetAC: int(t.AC)}
 	if i := b.wearing(world.SlotWeapon); i >= 0 {
 		w := b.bag[i]
-		key.weapon, key.enchant = w.info.ItemID, w.enchant
+		key.weapon, key.enchant = w.info.ItemID, int16(w.enchant)
 		strike.Fist, strike.Ranged = false, w.info.Type == "bow"
 		strike.Hit, strike.WeaponBonus = w.info.HitMod+w.enchant/2, w.info.DmgMod+w.enchant
 		strike.WeaponDice = w.info.DmgSmall
@@ -248,7 +249,7 @@ func (b *companion) hitDamage(t *data.NpcTemplate) float64 {
 		return float64(b.level)/2 + 5
 	}
 	key, strike := b.strike(t)
-	shared := batterKey{key, b.class}
+	shared := batterKey{key, int8(b.class)}
 	perHit, ok := b.crew.rates.load(shared)
 	if i := b.wearing(world.SlotWeapon); i >= 0 && chants(b.bag[i].info) {
 		perHit, ok = b.chant(b.bag[i].info, b.bag[i].enchant, b.intel+b.sp)*(1-min(float64(t.MR), 100)/200), true
@@ -279,7 +280,7 @@ func (b *companion) hurtRate(t *data.NpcTemplate) float64 {
 	if harmless(t) {
 		return 0
 	}
-	key := blowKey{t.NpcID, b.ac, b.mr, int(b.crowd), b.class}
+	key := blowKey{t.NpcID, int16(b.ac), int16(b.mr), int16(b.crowd), int8(b.class)}
 	perHit, ok := b.crew.blows.load(key)
 	if !ok {
 		perHit = b.blow(t)
@@ -290,9 +291,9 @@ func (b *companion) hurtRate(t *data.NpcTemplate) float64 {
 
 type blowKey struct {
 	npcID  int32
-	ac, mr int
-	crowd  int // 範圍魔法會打到旁邊的隊友
-	class  int // 盾牌格擋看職業
+	ac, mr int16
+	crowd  int16 // 範圍魔法會打到旁邊的隊友
+	class  int8  // 盾牌格擋看職業
 }
 
 // blow 是這種怪物出手一次的平均傷害，普通攻擊與技能依出現的機率混合。
@@ -345,7 +346,7 @@ func (b *companion) magicHurt(trick data.MobSkill) float64 {
 	if s == nil || s.DamageValue == 0 && s.DamageDice == 0 {
 		return 0
 	}
-	key := hexKey{int(s.SkillID), b.mr}
+	key := hexKey{s.SkillID, int16(b.mr)}
 	hurt, ok := b.crew.hexes.load(key)
 	if !ok {
 		const rolls = 200

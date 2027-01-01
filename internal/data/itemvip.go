@@ -9,8 +9,7 @@ import (
 
 // ItemVIP VIP 物品屬性定義。
 type ItemVIP struct {
-	ItemID int32 `yaml:"item_id"`
-	Type   int   `yaml:"type"`
+	Type int `yaml:"type"`
 
 	// 六維加成
 	AddStr int16 `yaml:"add_str"`
@@ -50,7 +49,8 @@ type ItemVIP struct {
 	AddBlind   int16 `yaml:"add_blind"`
 
 	// 經驗 & 死亡保護
-	AddExp     float64 `yaml:"add_exp"`     // 經驗倍率加成
+	AddExp     float64 `yaml:"add_exp"` // 經驗倍率加成
+	ItemID     int32   `yaml:"item_id"`
 	DeathExp   bool    `yaml:"death_exp"`   // 死亡經驗保護
 	DeathItem  bool    `yaml:"death_item"`  // 死亡物品保護
 	DeathSkill bool    `yaml:"death_skill"` // 死亡技能保護

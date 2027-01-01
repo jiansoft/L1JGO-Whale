@@ -14,8 +14,8 @@ type ChatLogRow struct {
 	CharID   int32
 	CharName string
 	ClanName string
-	Channel  int16  // 頻道編號，見 migrations/044_chat_log.sql
 	Target   string // 密語的對象
+	Channel  int16  // 頻道編號，見 migrations/044_chat_log.sql
 	MapID    int32
 	X, Y     int32
 	Text     string

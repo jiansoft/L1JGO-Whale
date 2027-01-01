@@ -10,8 +10,8 @@ import (
 
 // PlayerSave 是存一位玩家時要寫入的全部內容。
 type PlayerSave struct {
-	CharID    int32
 	Character *CharacterRow
+	CharID    int32
 	Offline   bool // 同時記錄角色下線
 	Inventory *world.Inventory
 	Equip     *world.Equipment

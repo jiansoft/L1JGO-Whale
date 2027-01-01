@@ -7,8 +7,8 @@ import (
 
 // HouseState 住宅動態狀態（從 DB 載入）。
 type HouseState struct {
-	HouseID            int32
 	HouseName          string
+	HouseID            int32
 	HouseArea          int32
 	Location           string
 	KeeperID           int32

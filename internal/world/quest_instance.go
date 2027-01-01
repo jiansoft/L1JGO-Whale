@@ -31,10 +31,10 @@ import (
 type QuestInstance struct {
 	ID      int32 // 副本流水號（WorldQuest.nextId）
 	QuestID int32 // 副本任務 ID（DungeonDef.ID）
-	MapID   int16 // 副本地圖 ID
 
 	StartTick int64 // 入場 tick（時間限制計算基準）
 	TimeLimit int32 // 時間限制（秒，-1=不限）
+	MapID     int16 // 副本地圖 ID
 
 	OutStop bool // 一人離開即整副本結束
 	Info    bool // 是否廣播剩餘怪物訊息（預設 true，對應 Java _info）

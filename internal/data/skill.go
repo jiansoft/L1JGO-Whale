@@ -10,6 +10,7 @@ import (
 // SkillInfo holds a single skill template.
 type SkillInfo struct {
 	SkillID          int32
+	Through          bool // pierces obstacles
 	Name             string
 	SkillLevel       int // 1-based level group (wizard 1-10, knight 11-12, etc.)
 	SkillNumber      int // 0-7 position within level group
@@ -31,7 +32,6 @@ type SkillInfo struct {
 	Lawful           int   // alignment requirement
 	Ranged           int   // -1=touch, 0=self, positive=range
 	Area             int   // 0=single, >0=radius, -1=screen
-	Through          bool  // pierces obstacles
 	ActionID         int   // cast animation action
 	CastGfx          int32 // visual effect GFX ID
 	CastGfx2         int32

@@ -10,8 +10,8 @@ type NpcBehavior struct {
 	AttacksGfx    []int32 // 主動攻擊的職業（0～4）或外型編號，變身與否都算
 	TransformID   int32   // 被打倒後變成這種怪物繼續戰鬥，0=直接死亡
 	TransformGfx  int32   // 變身時的特效
+	DigestTicks   int     // 撿走的道具經過這麼久就消化掉，0=一直留著
 	PicksUpItems  bool
-	DigestTicks   int  // 撿走的道具經過這麼久就消化掉，0=一直留著
 	Teleports     bool // 會瞬移到目標身邊
 	Mimics        bool // 變形怪：鎖定玩家後變成對方的樣子
 	Brave         bool // 二段加速

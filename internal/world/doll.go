@@ -8,14 +8,13 @@ type DollInfo struct {
 	OwnerCharID int32  // CharID of the player who summoned this doll
 	ItemObjID   int32  // Inventory item objectID that spawned this doll
 	DollTypeID  int32  // Doll template ID (from dolls.yaml)
-	GfxID       int32  // Sprite ID
 	NameID      string // Client string table key
 	Name        string // Display name
 
 	X       int32
 	Y       int32
-	MapID   int16
 	ShowID  int32
+	MapID   int16
 	Heading int16
 
 	TimerTicks int // remaining ticks alive
@@ -59,11 +58,12 @@ type DollInfo struct {
 	// 週期性回復狀態（hp_regen_tick / mp_regen_tick）。
 	// 對應 Java DollHprTimer / DollMprTimer：每 IntervalTicks 個 tick 回復 Amount 點。
 	RegenHPAmount   int16 // 每次回 HP 量（0=未啟用）
-	RegenHPInterval int   // 觸發間隔（ticks，5 ticks≈1 秒）
-	RegenHPCounter  int   // 累計 tick（達 Interval 即觸發並歸零）
 	RegenMPAmount   int16
+	RegenHPInterval int // 觸發間隔（ticks，5 ticks≈1 秒）
+	RegenHPCounter  int // 累計 tick（達 Interval 即觸發並歸零）
 	RegenMPInterval int
 	RegenMPCounter  int
+	GfxID           int32 // Sprite ID
 
 	// Doll active skill (optional — some dolls can cast skills).
 	SkillID     int32 // 0 = no skill

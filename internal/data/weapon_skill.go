@@ -11,16 +11,16 @@ import (
 // 攻擊命中時以 Probability 機率觸發，造成額外傷害並播放 GFX。
 type WeaponSkillInfo struct {
 	WeaponID     int32  // 武器 item_id（主鍵）
+	ArrowType    bool   // 是否為投射物類型 GFX
 	Note         string // 備註名稱
 	Probability  int    // 觸發機率（1-100%）
 	FixDamage    int    // 固定傷害
 	RandomDamage int    // 隨機傷害上限（0 ~ 此值）
 	Area         int    // AoE 範圍（0=單體, -1=全範圍, >0=格數）
-	SkillID      int32  // 附加 buff 技能 ID（0=無）
 	SkillTime    int    // buff 持續秒數
+	SkillID      int32  // 附加 buff 技能 ID（0=無）
 	EffectID     int32  // GFX 特效 ID（0=無特效）
 	EffectTarget int    // 特效目標（0=敵人, 1=自己）
-	ArrowType    bool   // 是否為投射物類型 GFX
 	Attr         int    // 屬性（0=無, 1=地, 2=火, 4=水, 8=風）
 }
 
@@ -49,16 +49,16 @@ func (t *WeaponSkillTable) Count() int {
 
 type weaponSkillEntry struct {
 	WeaponID     int32  `yaml:"weapon_id"`
+	ArrowType    bool   `yaml:"arrow_type"`
 	Note         string `yaml:"note"`
 	Probability  int    `yaml:"probability"`
 	FixDamage    int    `yaml:"fix_damage"`
 	RandomDamage int    `yaml:"random_damage"`
 	Area         int    `yaml:"area"`
-	SkillID      int32  `yaml:"skill_id"`
 	SkillTime    int    `yaml:"skill_time"`
+	SkillID      int32  `yaml:"skill_id"`
 	EffectID     int32  `yaml:"effect_id"`
 	EffectTarget int    `yaml:"effect_target"`
-	ArrowType    bool   `yaml:"arrow_type"`
 	Attr         int    `yaml:"attr"`
 }
 

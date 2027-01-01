@@ -21,3 +21,20 @@ func TestHotFieldsShareCacheLines(t *testing.T) {
 		t.Errorf("判斷 NPC 有沒有事做要讀的欄位到第 %d 位元組，要在 %d 以內", end, 2*line)
 	}
 }
+
+// 數量最多的幾個結構不可以悄悄變大：Go 照固定的級距配置記憶體，超過一級就每一個都多佔一截。
+// 加欄位後超過時，先把小的欄位補進空洞；真的放不下再調高這裡的數字。
+func TestCommonStructsStaySmall(t *testing.T) {
+	for _, s := range []struct {
+		name      string
+		size, top uintptr
+	}{
+		{"InvItem", unsafe.Sizeof(InvItem{}), 128},
+		{"NpcInfo", unsafe.Sizeof(NpcInfo{}), 768},
+		{"PlayerInfo", unsafe.Sizeof(PlayerInfo{}), 2048},
+	} {
+		if s.size > s.top {
+			t.Errorf("%s 是 %d 位元組，不可以超過 %d", s.name, s.size, s.top)
+		}
+	}
+}

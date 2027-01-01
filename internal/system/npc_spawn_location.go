@@ -16,8 +16,8 @@ type npcSpawnMap interface {
 type NpcSpawnRule struct {
 	MapID         int16
 	X             int32
-	Y             int32
 	Count         int
+	Y             int32
 	RandomX       int32
 	RandomY       int32
 	LocX1         int32

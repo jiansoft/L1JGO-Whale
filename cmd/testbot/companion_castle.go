@@ -67,11 +67,11 @@ type steward struct {
 	auditBy   time.Time  // 正在回城辦事，到這時候為止
 	chore     int        // 辦到 chores 的第幾件
 	askedAt   time.Time  // 這一件是什麼時候說的
-	replied   bool       // 伺服器回應了
 	goldAt    int32      // 說的時候身上有多少錢
+	replied   bool       // 伺服器回應了
 	left      bool       // 用過卷軸了
-	delveBy   time.Time  // 在地監裡待到什麼時候
 	delved    bool       // 進過地監了，可能一進去就被怪物趕出來
+	delveBy   time.Time  // 在地監裡待到什麼時候
 	gate      *bulwark   // 正在請守門人開的城門
 	gateAt    time.Time  // 什麼時候請的
 	refused   []*bulwark // 請了也不開，或守門人走不到的

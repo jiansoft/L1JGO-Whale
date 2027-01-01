@@ -15,8 +15,8 @@ const (
 
 // CombatResult 是一次攻擊判定的結果。
 type CombatResult struct {
-	IsHit  bool
 	Damage int
+	IsHit  bool
 	Effect byte // 0 = 沒有特效
 }
 

@@ -80,14 +80,14 @@ type wardrobe struct {
 	shunned map[int32]time.Time // 買不到的東西，這個時間之前先想別的
 
 	goldSeen int32
+	peersAt  byte
 	goldMade int64 // 上線後賺了多少錢
 
 	coveted   []int32 // 盟友用不到、自己用得到的東西
 	nextCovet time.Time
 	shown     map[int32]time.Time // 用不到的東西 → 從什麼時候開始問盟友要不要
 
-	peers   []*data.NpcTemplate // 和自己差不多強、最常見的怪物
-	peersAt byte
+	peers []*data.NpcTemplate // 和自己差不多強、最常見的怪物
 }
 
 type (
@@ -95,18 +95,21 @@ type (
 		item    int32
 		enchant int
 	}
-	hexKey    struct{ skill, mr int }
+	hexKey struct {
+		skill int32
+		mr    int16
+	}
 	batterKey struct {
 		strikeKey
-		class int
+		class int8
 	}
 
 	// fitting 是會影響裝備好壞的狀態。
 	fitting struct {
-		level                    byte
 		str, dex, intel, wis, sp int
 		mr, ac                   int
 		maxHP, maxMP             int32
+		level                    byte
 		spells                   spellbook
 		armed, drilling          bool
 		worn, shields            int64
@@ -225,7 +228,7 @@ func (b *companion) stamina() float64 {
 func (b *companion) wield(info *data.ItemInfo, enchant, str, dex, wit int) float64 {
 	switch {
 	case info == nil:
-		return b.batter(combat.PlayerStrike{Fist: true}, strikeKey{npcID: -1, str: str, dex: dex, level: b.level})
+		return b.batter(combat.PlayerStrike{Fist: true}, strikeKey{npcID: -1, str: int16(str), dex: int16(dex), level: b.level})
 	case chants(info):
 		return b.chant(info, enchant, wit) / b.swing(info).Seconds()
 	case info.Type == "bow" && b.arrows() == 0:
@@ -239,16 +242,16 @@ func (b *companion) wield(info *data.ItemInfo, enchant, str, dex, wit int) float
 		strike.AmmoDice, edge = 6, rangedEdge
 	}
 	lucky(&strike, info)
-	return edge * b.batter(strike, strikeKey{npcID: -1, weapon: info.ItemID, enchant: enchant, str: str, dex: dex, level: b.level}) / b.swing(info).Seconds()
+	return edge * b.batter(strike, strikeKey{npcID: -1, weapon: info.ItemID, enchant: int16(enchant), str: int16(str), dex: int16(dex), level: b.level}) / b.swing(info).Seconds()
 }
 
 // batter 是打和自己差不多強的怪物一下的平均傷害。
 func (b *companion) batter(strike combat.PlayerStrike, key strikeKey) float64 {
-	shared := batterKey{key, b.class}
+	shared := batterKey{key, int8(b.class)}
 	if v, ok := b.crew.batters.Load(shared); ok {
 		return v.(float64)
 	}
-	strike.Class, strike.Level, strike.STR, strike.DEX, strike.TargetAC = b.class, int(b.level), key.str, key.dex, 10-int(b.level)
+	strike.Class, strike.Level, strike.STR, strike.DEX, strike.TargetAC = b.class, int(b.level), int(key.str), int(key.dex), 10-int(b.level)
 	const rolls = 40_000 // 要分得出差一點點的兩把
 	total := 0
 	for range rolls {
@@ -266,7 +269,7 @@ func (b *companion) force(info *data.ItemInfo, enchant int) float64 {
 
 // mauled 是防禦 ac、抗魔 mr 時，附近差不多強的怪物打自己一下的平均傷害。
 func (b *companion) mauled(ac, mr int) float64 {
-	key := blowKey{npcID: -int32(b.level), ac: ac, mr: mr, class: b.class}
+	key := blowKey{npcID: -int32(b.level), ac: int16(ac), mr: int16(mr), class: int8(b.class)}
 	if v, ok := b.crew.blows.load(key); ok {
 		return v
 	}

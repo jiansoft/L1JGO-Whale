@@ -84,11 +84,11 @@ type DungeonEntrySpec struct {
 	MinLevel          int32                      `yaml:"min_level,omitempty"`
 	MaxLevel          int32                      `yaml:"max_level,omitempty"`           // 0=不限
 	ClassMask         int32                      `yaml:"class_mask,omitempty"`          // 0=不限；位元和上限 127（3.80C 無戰士）
+	RejectMessage     int32                      `yaml:"reject_message,omitempty"`      // 拒絕時送 S_ServerMessage(N)
 	RequiredItems     []DungeonRequiredItem      `yaml:"required_items,omitempty"`      // 全部必須持有
 	RequiredQuestStep []DungeonRequiredQuestStep `yaml:"required_quest_step,omitempty"` // 全部必須符合
 	ForbiddenBuffs    []int32                    `yaml:"forbidden_buffs,omitempty"`     // 持有任一即拒絕
 	TeleportTo        *DungeonEntryDest          `yaml:"teleport_to,omitempty"`         // 進場座標（map_id 隱含為副本 map_id）
-	RejectMessage     int32                      `yaml:"reject_message,omitempty"`      // 拒絕時送 S_ServerMessage(N)
 }
 
 // DungeonRequiredItem 進場需持有的物品。
@@ -136,8 +136,8 @@ type DungeonReward struct {
 
 // DungeonRound 單一輪次的出生規則。
 type DungeonRound struct {
-	ID      int32          `yaml:"id"`                // -1=入場、>=0=後續
 	Trigger RoundTrigger   `yaml:"trigger,omitempty"` // 預設：id=-1 時 on_enter，其他需明確指定
+	ID      int32          `yaml:"id"`                // -1=入場、>=0=後續
 	Timer   int32          `yaml:"timer,omitempty"`   // trigger=on_timer 時的秒數
 	Spawns  []DungeonSpawn `yaml:"spawns"`
 
@@ -153,10 +153,10 @@ type DungeonRound struct {
 type DungeonSpawn struct {
 	NpcID   int32   `yaml:"npc_id"`
 	Count   int32   `yaml:"count"`
-	Area    []int32 `yaml:"area,omitempty"`  // [x1, y1, x2, y2]
-	Fixed   []int32 `yaml:"fixed,omitempty"` // [x, y]
-	Heading int16   `yaml:"heading,omitempty"`
+	Area    []int32 `yaml:"area,omitempty"`     // [x1, y1, x2, y2]
+	Fixed   []int32 `yaml:"fixed,omitempty"`    // [x, y]
 	GroupID int32   `yaml:"group_id,omitempty"` // 0=無隊伍
+	Heading int16   `yaml:"heading,omitempty"`
 
 	// Auxiliary 標記非戰鬥 NPC（商人 / 任務 / 對話）：仍生成於副本內並對玩家可見，
 	// 但不計入 round clear 統計（避免不可擊殺的 NPC 永遠卡住下一輪出生）。

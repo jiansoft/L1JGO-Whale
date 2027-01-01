@@ -39,8 +39,8 @@ type DoorInfo struct {
 	MapID     int16
 	MaxHP     int32 // 0 = indestructible
 	HP        int32
-	KeeperID  int32 // clan keeper NPC ID (0 = public door)
 	Direction int   // 0 = "/" (NE-SW), 1 = "\" (NW-SE)
+	KeeperID  int32 // clan keeper NPC ID (0 = public door)
 
 	// Multi-tile edge locations (absolute coordinates, not offsets)
 	LeftEdge  int32 // left edge coordinate (X if dir=0, Y if dir=1)

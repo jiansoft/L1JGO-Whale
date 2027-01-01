@@ -28,8 +28,8 @@ type ItemRow struct {
 	InnKeyID         int32   // 旅館鑰匙 ID（0=非鑰匙）
 	InnNpcID         int32   // 旅館 NPC 模板 ID
 	InnHall          bool    // 是否為會議室鑰匙
-	InnDueTime       int64   // 租約到期時間（Unix 秒）
 	ChargeCount      int16   // 魔杖充能次數
+	InnDueTime       int64   // 租約到期時間（Unix 秒）
 	AccBonus         []int16 // 飾品強化卷軸加成（空=無）
 	LastUsedAt       int64   // delay_effect 上次使用時間（Unix 秒）
 	RemainTime       int32   // 時限裝備剩餘秒數（0=還沒開始計算）

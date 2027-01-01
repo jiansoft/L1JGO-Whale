@@ -88,17 +88,16 @@ type PetInfo struct {
 	MaxMP       int32
 	Exp         int32
 	Lawful      int32
-	Food        int16 // 飽食度 0～100；0 的時候只會休息，不聽命令
-	FoodTimer   int   // 幾個 tick 之後又餓一點；0 = 沒有在計時
+	Food        int16  // 飽食度 0～100；0 的時候只會休息，不聽命令
+	FoodTimer   int    // 幾個 tick 之後又餓一點；0 = 沒有在計時
+	NameID      string // client string table key (e.g. "$1554")
 
 	// Appearance (from NPC template)
-	GfxID  int32
-	NameID string // client string table key (e.g. "$1554")
+	GfxID int32
 
 	X       int32
 	Y       int32
 	MapID   int16
-	ShowID  int32
 	Heading int16
 
 	Status PetStatus // current AI behavior mode
@@ -147,7 +146,8 @@ type PetInfo struct {
 	HomeY       int32
 
 	Statuses     map[int32]int // 身上的狀態：技能編號 → 剩餘 ticks
-	WeaponBroken bool          // 中了壞物術，物理傷害減半，直到魔法相消術解除
+	ShowID       int32
+	WeaponBroken bool // 中了壞物術，物理傷害減半，直到魔法相消術解除
 
 	Dead  bool
 	Dirty bool // needs persistence

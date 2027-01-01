@@ -99,9 +99,9 @@ func (b *companion) knows(s *data.SkillInfo) bool { return b.spells.has(s) }
 // spellKey 是估算魔法傷害的條件。
 type spellKey struct {
 	skill, npcID int32
-	intel, sp    int
-	magic        int // 武器的魔法傷害加成
-	wis          int // 只有心靈破壞看精神
+	intel, sp    int16
+	magic        int16 // 武器的魔法傷害加成
+	wis          int16 // 只有心靈破壞看精神
 }
 
 // undying 是起死回生術對這種怪物有效的機率。
@@ -151,7 +151,7 @@ const (
 
 // spellHurt 是智力 intel、魔攻 sp、武器魔法加成 magic 時，這個魔法打這種怪物的平均傷害。
 func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp, magic int) float64 {
-	key := spellKey{skill: s.SkillID, intel: intel, sp: sp, magic: magic}
+	key := spellKey{skill: s.SkillID, intel: int16(intel), sp: int16(sp), magic: int16(magic)}
 	ctx := combat.SkillDamageContext{
 		SkillID: int(s.SkillID), SkillLevel: s.SkillLevel, Attr: s.Attr,
 		DamageValue: s.DamageValue, DamageDice: s.DamageDice, DamageDiceCount: s.DamageDiceCount,
@@ -167,7 +167,7 @@ func (b *companion) spellHurt(s *data.SkillInfo, t *data.NpcTemplate, intel, sp,
 	case joyOfPainID, criticalBlowID: // 看當下的血量、魔力，算一次就是答案
 		return float64(combat.SkillDamage(ctx).Damage)
 	case mindBreakID:
-		key.wis = b.wis
+		key.wis = int16(b.wis)
 	}
 	power, ok := b.crew.spells.load(key)
 	if !ok {

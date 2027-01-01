@@ -12,8 +12,8 @@ type ClanListing struct {
 // ClanApply 是一筆加入血盟的申請。
 type ClanApply struct {
 	PCName   string
-	PCObjID  int32
 	ClanName string
+	PCObjID  int32
 	ClanID   int32
 }
 

@@ -21,9 +21,9 @@ type foe struct {
 	id, x, y                 int32
 	mapID                    int16
 	showID                   int32
+	reduction                int32
 	level, ac, mr            int
 	fire, water, wind, earth int
-	reduction                int32
 }
 
 func npcFoe(npc *world.NpcInfo) foe {

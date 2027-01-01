@@ -125,20 +125,20 @@ type companion struct {
 	id, ownerID  int32
 	npcID, gfxID int32
 	x, y         int32
-	mapID        int16
 	showID       int32
+	mapID        int16
 	level        int16
 	ac, mr       int
-	reduction    int32
 	hp, mp       *int32
+	reduction    int32
 	maxHP        int32
 	strike       npcStrike
 	dex          int
 	ranged       int16
 	atkSpeed     int16
 	hasted       bool
-	target       *int32 // 正在打的對象
 	countersHits bool   // 目前的指令允不允許還手
+	target       *int32 // 正在打的對象
 	weaponBroken *bool
 	body         *world.NpcInfo // 換算成怪物的樣子，見 petBody
 

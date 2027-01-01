@@ -25,8 +25,8 @@ type BoxItem struct {
 type BoxAllItem struct {
 	BoxItemID int32 `yaml:"box_item_id"`
 	GetItemID int32 `yaml:"get_item_id"`
-	Count     int32 `yaml:"count"`
 	UseType   int   `yaml:"use_type"` // 職業位元限制（0=不限）
+	Count     int32 `yaml:"count"`
 	Bless     int8  `yaml:"bless"`
 	Enchant   int8  `yaml:"enchant"`
 	Broadcast bool  `yaml:"broadcast"`

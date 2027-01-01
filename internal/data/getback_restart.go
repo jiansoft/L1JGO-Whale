@@ -10,9 +10,9 @@ import (
 // LoginRelocation 是在某張地圖登出後，下次登入的位置（Java: getback_restart）。
 type LoginRelocation struct {
 	Area  int16 `yaml:"area"`
+	MapID int16 `yaml:"map_id"`
 	X     int32 `yaml:"x"`
 	Y     int32 `yaml:"y"`
-	MapID int16 `yaml:"map_id"`
 }
 
 // LoginRelocationTable 以登出地圖查詢登入位置。

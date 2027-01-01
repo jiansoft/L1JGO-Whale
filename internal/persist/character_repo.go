@@ -34,11 +34,12 @@ type CharacterRow struct {
 	Y            int32
 	MapID        int16
 	Heading      int16
-	Lawful       int32
 	Title        string
+	Lawful       int32
 	ClanID       int32
 	ClanName     string
 	ClanRank     int16
+	Food         int16
 	PKCount      int32
 	LastPK       *time.Time // 上次殺害無辜玩家的時間，nil 是沒有
 	LastElfPK    *time.Time // 上次殺害同族妖精的時間，nil 是沒有
@@ -50,7 +51,6 @@ type CharacterRow struct {
 	BonusStats   int16
 	ElixirStats  int16
 	PartnerID    int32
-	Food         int16
 	HighLevel    int16
 	ExpRes       int16 // 1 = 死亡扣過經驗，可找回一次
 	ElfAttr      int16 // 妖精屬性：0=無、1=地、2=火、4=水、8=風
@@ -226,8 +226,8 @@ func characterValues(c *CharacterRow) []any {
 
 // BookmarkRow represents a single bookmark in the JSONB bookmarks column.
 type BookmarkRow struct {
-	ID    int32  `json:"id"`
 	Name  string `json:"name"`
+	ID    int32  `json:"id"`
 	X     int32  `json:"x"`
 	Y     int32  `json:"y"`
 	MapID int16  `json:"map_id"`

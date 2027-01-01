@@ -13,7 +13,6 @@ import (
 
 // MapInfo holds metadata for a single map, loaded from map_list.yaml.
 type MapInfo struct {
-	MapID         int16   `yaml:"map_id"`
 	Name          string  `yaml:"name"`
 	StartX        int32   `yaml:"start_x"`
 	EndX          int32   `yaml:"end_x"`
@@ -21,6 +20,7 @@ type MapInfo struct {
 	EndY          int32   `yaml:"end_y"`
 	MonsterAmount float64 `yaml:"monster_amount"`
 	DropRate      float64 `yaml:"drop_rate"`
+	MapID         int16   `yaml:"map_id"`
 	Underwater    bool    `yaml:"underwater"`
 	Markable      bool    `yaml:"markable"`
 	Teleportable  bool    `yaml:"teleportable"`

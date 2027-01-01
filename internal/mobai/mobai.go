@@ -45,7 +45,6 @@ type AIContext struct {
 	AtkSpeed  int // ms
 	MoveSpeed int // ms
 	Ranged    int // 1=近戰，>1=遠程射程
-	Agro      bool
 
 	// 目標（由 Go 偵測；0 = 沒有目標）
 	TargetID    int
@@ -54,6 +53,7 @@ type AIContext struct {
 	TargetDist  int // 切比雪夫距離
 	TargetAC    int
 	TargetLevel int
+	Agro        bool
 
 	// 冷卻狀態
 	CanAttack bool

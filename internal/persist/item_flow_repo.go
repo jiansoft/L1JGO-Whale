@@ -14,6 +14,7 @@ import (
 type ItemFlowRow struct {
 	At          time.Time
 	CharID      int32
+	MapID       int32
 	CharName    string
 	ObjID       int32
 	ItemID      int32
@@ -24,7 +25,6 @@ type ItemFlowRow struct {
 	Enchant     int16
 	Reason      string
 	Other       string // 對象（交易對方、怪物等）
-	MapID       int32
 	X, Y        int32
 }
 

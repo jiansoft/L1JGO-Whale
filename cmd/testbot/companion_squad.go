@@ -375,7 +375,7 @@ func (b *companion) strength(p post) float64 {
 // hurtKey 是估算過的魔法傷害：哪一種怪物、打在魔防多少的人身上。
 type hurtKey struct {
 	npcID int32
-	mr    int
+	mr    int16
 }
 
 // asSoftest 讓接下來的估算只算一個人受的傷，而且是隊伍裡魔防最低的那個人；回傳的函式會還原。
@@ -391,7 +391,7 @@ func (b *companion) scorch(t *data.NpcTemplate) float64 {
 	if t == nil || b.crew.book == nil {
 		return 0
 	}
-	key := hurtKey{t.NpcID, b.softest}
+	key := hurtKey{t.NpcID, int16(b.softest)}
 	if hurt, known := b.crew.blasts.load(key); known {
 		return hurt
 	}
@@ -411,7 +411,7 @@ func (b *companion) jolt(t *data.NpcTemplate) float64 {
 	if t == nil || b.crew.book == nil {
 		return 0
 	}
-	key := hurtKey{t.NpcID, b.softest}
+	key := hurtKey{t.NpcID, int16(b.softest)}
 	if hurt, known := b.crew.jolts.load(key); known {
 		return hurt
 	}

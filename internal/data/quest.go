@@ -10,8 +10,8 @@ import (
 // QuestTemplate 任務範本定義（從 YAML 載入）。
 // Java: L1Quest + QuestExecutor 的 Go 資料驅動等價物。
 type QuestTemplate struct {
-	QuestID    int32  `yaml:"quest_id"`
 	Name       string `yaml:"name"`
+	QuestID    int32  `yaml:"quest_id"`
 	MinLevel   int32  `yaml:"min_level"`
 	ClassMask  int32  `yaml:"class_mask"` // 允許的職業位元遮罩：1=王族 2=騎士 4=精靈 8=法師 16=黑妖 32=龍騎 64=幻術 128=戰士
 	Repeatable bool   `yaml:"repeatable"` // 是否可重複
@@ -58,10 +58,10 @@ type QuestAction struct {
 	RequiresStep int32              `yaml:"requires_step,omitempty"` // 需要的任務步驟（0=不檢查）
 	MinLevel     int32              `yaml:"min_level,omitempty"`     // 最低等級（0=不檢查）
 	ClassMask    int32              `yaml:"class_mask,omitempty"`    // 職業限制（0=不限）
+	GiveExp      int32              `yaml:"give_exp,omitempty"`      // 給予經驗值
 	RequireItems []QuestItemRef     `yaml:"require_items,omitempty"` // 需持有的物品
 	ConsumeItems []QuestItemRef     `yaml:"consume_items,omitempty"` // 扣除的物品
 	GiveItems    []QuestItemRef     `yaml:"give_items,omitempty"`    // 給予的物品
-	GiveExp      int32              `yaml:"give_exp,omitempty"`      // 給予經驗值
 	GiveGold     int32              `yaml:"give_gold,omitempty"`     // 給予金幣
 	SetStep      int32              `yaml:"set_step,omitempty"`      // 設定新步驟（0=不變）
 	SuccessHtml  string             `yaml:"success_html,omitempty"`  // 成功後顯示的 htmlid

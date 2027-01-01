@@ -26,7 +26,6 @@ type CraftOutput struct {
 // CraftRecipe defines a single NPC crafting recipe.
 type CraftRecipe struct {
 	Action          string `yaml:"action"`           // 動作字串（"craft0", "craft1"...）
-	NpcID           int32  `yaml:"npc_id"`           // NPC ID（0 = any NPC）
 	Note            string `yaml:"note"`             // 配方名稱（顯示在清單中）
 	AmountInputable bool   `yaml:"amount_inputable"` // 是否支援批量輸入
 	AllInOnce       bool   `yaml:"all_in_once"`      // 批量時只判定一次機率
@@ -43,6 +42,7 @@ type CraftRecipe struct {
 	// 輸入/輸出
 	Items     []CraftOutput   `yaml:"items"`     // 成品
 	Materials []CraftMaterial `yaml:"materials"` // 材料
+	NpcID     int32           `yaml:"npc_id"`    // NPC ID（0 = any NPC）
 
 	// 成功時額外獎勵
 	BonusItemID    int32 `yaml:"bonus_item_id"`    // 額外獎勵物品 ID（0 = 無）

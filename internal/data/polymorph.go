@@ -11,11 +11,11 @@ import (
 // PolymorphInfo holds a single polymorph form definition.
 type PolymorphInfo struct {
 	PolyID      int32  // GFX sprite ID (also used as lookup key)
+	CanUseSkill bool   // false = cannot cast spells while polymorphed
 	Name        string // monster name for monlist lookup
 	MinLevel    int    // minimum player level required
 	WeaponEquip int    // weapon bitmask (0 = all weapons forbidden)
 	ArmorEquip  int    // armor bitmask (0 = all armor forbidden)
-	CanUseSkill bool   // false = cannot cast spells while polymorphed
 	Cause       int    // trigger bitmask: 1=magic, 2=GM, 4=NPC, 8=keplisha
 }
 
@@ -149,11 +149,11 @@ func (t *PolymorphTable) Count() int {
 
 type polymorphEntry struct {
 	PolyID      int32  `yaml:"poly_id"`
+	CanUseSkill bool   `yaml:"can_use_skill"`
 	Name        string `yaml:"name"`
 	MinLevel    int    `yaml:"min_level"`
 	WeaponEquip int    `yaml:"weapon_equip"`
 	ArmorEquip  int    `yaml:"armor_equip"`
-	CanUseSkill bool   `yaml:"can_use_skill"`
 	Cause       int    `yaml:"cause"`
 }
 
