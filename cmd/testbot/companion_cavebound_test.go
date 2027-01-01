@@ -119,8 +119,11 @@ func TestLeavesCavernTogether(t *testing.T) {
 			t.Fatal("還可以再等一下", past)
 		}
 	}
-	if !e.join("一", now.Add(exodusWait)) {
-		t.Error("一直沒有別人，自己走")
+	if e.join("一", now.Add(exodusWait)) {
+		t.Error("一個人走不到洞口，繼續等")
+	}
+	if e.join("二", now.Add(exodusWait)) || !e.join("一", now.Add(exodusWait)) {
+		t.Error("等很久了，有一個伴就走")
 	}
 }
 
@@ -241,6 +244,10 @@ func TestCavernWarnsEveryone(t *testing.T) {
 	b := cavern(t)
 	b.mapID, b.at = rally.mapID, rally.at
 	den := camps[10].place
+	if b.clan = "甲盟"; !slices.Contains(b.offLimits(now), den) {
+		t.Error("血盟裡沒有王族會呼喚，進去就出不來，不要去")
+	}
+	b.crew.hails.attend(b.clan, now)
 	for i, name := range []string{"一", "二", "三"} {
 		b.crew.scars.add(name, now.Add(time.Duration(i-2)*50*time.Minute))
 	}
@@ -259,6 +266,7 @@ func TestCavernWarnsEveryone(t *testing.T) {
 		t.Error("在裡面撐得住的不用急著出來")
 	}
 	b.mapID = rally.mapID
+	b.crew.hails.attend(b.clan, now.Add(scarFor))
 	if len(b.offLimits(now.Add(scarFor+time.Minute))) > 0 {
 		t.Error("過了幾天可以再試")
 	}
