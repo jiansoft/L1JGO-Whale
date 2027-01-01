@@ -97,6 +97,8 @@ type companion struct {
 	stayed    time.Time            // 上次說自己在大洞穴等盟友叫是什麼時候，見 companion_hail.go
 	nextHail  time.Time            // 王族：什麼時候再看有沒有盟友等著被叫
 	nextOffer time.Time            // 王族：什麼時候再說一次自己會叫人
+	chokedAt  time.Time            // 從什麼時候開始沒水又重到背不動
+	choking   bool                 // 已經這樣很久了
 	rescueAt  time.Time            // 王族：什麼時候可以再專程回村莊叫人
 	nextFetch time.Time            // 什麼時候再看有沒有人在村裡等
 	fetched   time.Time            // 上次回村接人的時間
