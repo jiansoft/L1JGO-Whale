@@ -67,6 +67,39 @@ func (w *fullWorld) strike(p *world.PlayerInfo, targetID, x, y int32, shoot bool
 	w.drain()
 }
 
+// 別張地圖的目標打不到；揮空也會解除絕對屏障與隱身。
+func TestSwingEdges(t *testing.T) {
+	d := newDuel(t)
+	p := d.caster
+	if d.combat.canPhysicalAttackReachTarget(nil, p.MapID, p.X, p.Y) || d.combat.canPhysicalAttackReachTarget(p, p.MapID+1, p.X, p.Y) {
+		t.Error("不在同一張地圖還打得到")
+	}
+	p.AbsoluteBarrier, p.Invisible = true, true
+	p.AddBuff(&world.ActiveBuff{SkillID: 78, TicksLeft: 1000, SetAbsoluteBarrier: true})
+	p.AddBuff(&world.ActiveBuff{SkillID: 60, TicksLeft: 1000, SetInvisible: true})
+	swing := handler.AttackRequest{AttackerSessionID: p.SessionID, TargetID: 987654, TargetX: p.X + 1, TargetY: p.Y, IsMelee: true, FromClient: true}
+	if !d.combat.swingAtEmptyTarget(swing) { // 直接送封包時隱身中不能攻擊；這是排隊後才隱身
+		t.Error("沒有目標要揮空")
+	}
+	d.drain()
+	if p.AbsoluteBarrier || p.Invisible {
+		t.Errorf("揮空後 絕對屏障=%v 隱身=%v", p.AbsoluteBarrier, p.Invisible)
+	}
+}
+
+// 脫掉加魔力的裝備後，魔力不可以超過新的上限。
+func TestUnequipCapsMP(t *testing.T) {
+	w := newFullWorld(t)
+	p := w.player(t, 1, "甲")
+	p.EquipBonuses.AddMP, p.EquipBonuses.AddHP = 30, 40
+	p.MaxHP, p.MaxMP = 140, 130
+	p.HP, p.MP = 140, 130
+	applyEquipStats(p, w.deps.Items, w.deps.ArmorSets, w.deps.ItemPowers)
+	if p.HP != 100 || p.MP != 100 {
+		t.Errorf("HP=%d MP=%d，都應降到 100", p.HP, p.MP)
+	}
+}
+
 // 強化過的弓每一箭都更痛。
 func TestEnchantedBowShootsHarder(t *testing.T) {
 	d := newDuel(t)

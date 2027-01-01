@@ -285,12 +285,19 @@ func TestPoisonEdges(t *testing.T) {
 	if !shouldStayParalyzed(p, false, false) || shouldStayParalyzed(p, false, true) {
 		t.Error("詛咒麻痺中不能動")
 	}
-	p.CurseType = 0
+	p.CurseType, p.PoisonType = 0, 4
+	if !shouldStayParalyzed(p, false, false) || shouldStayParalyzed(p, true, false) {
+		t.Error("毒發麻痺中不能動")
+	}
+	p.PoisonType = 0
 	if poisonTicksFromMillis(0, 7) != 7 || poisonTicksFromMillis(1, 7) != 1 {
 		t.Error("沒寫時間用預設，太短至少一圈")
 	}
 	if !GMApplyPoison(p, 2, d.deps) || !p.Silenced || p.PoisonType != 2 {
 		t.Error("GM 可以下沉默毒")
+	}
+	if !GMApplyPoison(d.caster, 4, d.deps) || d.caster.PoisonType != 3 {
+		t.Errorf("GM 可以下麻痺毒，實際 %d", d.caster.PoisonType)
 	}
 	d.drain()
 }

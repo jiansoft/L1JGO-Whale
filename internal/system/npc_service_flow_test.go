@@ -138,6 +138,14 @@ func TestFireSmithCraftMaterialsAndBonus(t *testing.T) {
 	if total(p, data.FireSmithCrystalItemID) != 0 || total(p, 2) != 0 {
 		t.Fatal("失敗應扣材料且沒有成品")
 	}
+	// 成功率低於 0 當作 0
+	supply(5, 2, 3)
+	never := *recipe
+	never.SuccessRate = -50
+	svc.FireSmithCraft(p.Session, p, &never, 0, 0)
+	if total(p, data.FireSmithCrystalItemID) != 0 || total(p, 2) != 0 {
+		t.Fatal("成功率是負的也只會失敗")
+	}
 	for _, plusID := range []int32{data.FireSmithTearItemID, data.FireSmithHammerItemID} {
 		supply(5, 2, 3)
 		plus := give(t, w.deps, p, plusID, 2)

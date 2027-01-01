@@ -40,6 +40,12 @@ func TestGiveItemRefusals(t *testing.T) {
 	sword.Equipped = false
 	offer(npcObj, sealed.ObjectID)
 	keep("封印")
+	info := deps.Items.Get(sword.ItemID)
+	tradeable := info.Tradeable
+	info.Tradeable = false
+	offer(npcObj, sword.ObjectID)
+	info.Tradeable = tradeable
+	keep("不可交易")
 	offer(npcObj, 987654)
 	offer(424242, potion.ObjectID)
 	keep("目標或道具不存在")

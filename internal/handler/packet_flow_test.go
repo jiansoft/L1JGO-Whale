@@ -360,6 +360,7 @@ func TestMailAndAuctionPackets(t *testing.T) {
 		{byte(0x00)}, {byte(0x01)}, {byte(0x10), int32(1)}, {byte(0x11)},
 		{byte(0x20), uint16(0), "乙", byte(1), byte(0)}, {byte(0x21), uint16(0), "月光", byte(1), byte(0)},
 		{byte(0x30), int32(1)}, {byte(0x40), int32(1)}, {byte(0x60), int32(2), int32(1), int32(2)},
+		{byte(0x60), int32(0)}, {byte(0x61), int32(101)}, // 沒有要刪的、一次太多封都不理會
 	} {
 		handler.HandleMail(sess, request(req...), deps)
 	}

@@ -19,10 +19,12 @@ func TestCharResetLimits(t *testing.T) {
 		t.Fatalf("目標等級應是目前的 20 級：%d", p.ResetMaxLevel)
 	}
 	p.ResetTempLevel = 20
-	dex := p.ResetStats.Dex
-	s.ResetStage2(p.Session, p, 0x04)
-	if p.ResetStats.Dex != dex {
-		t.Fatal("已經升滿，加的點要退回")
+	before := p.ResetStats
+	for stat := range byte(6) {
+		s.ResetStage2(p.Session, p, stat+1)
+	}
+	if p.ResetStats != before {
+		t.Fatalf("已經升滿，加的點要退回：%+v，應為 %+v", p.ResetStats, before)
 	}
 	drainSkillTestPackets(p.Session)
 	s.ResetStage2(p.Session, p, 0x08)
