@@ -960,6 +960,9 @@ func (b *companion) shopping(now time.Time, reach int32) (pkt *packet.Writer, wa
 		b.aspire(now)
 		m, trip, found := b.planShopping(reach, now)
 		if !found {
+			if pkt := b.waterRun(now); pkt != nil {
+				return pkt, 2 * time.Second, true
+			}
 			return nil, 0, false
 		}
 		b.store, b.trip, b.dealsLeft, b.bids = m, trip, 12, nil
@@ -988,6 +991,24 @@ func (b *companion) shopping(now time.Time, reach int32) (pkt *packet.Writer, wa
 		}
 	}
 	return pkt, wait, ok
+}
+
+// waterRun 讓快沒水、又沒有安全的路去買的人，用卷軸回最近的村莊；用不到時是 nil。
+// 以前只有會送回自己的基地才用：有人錢夠、也有卷軸，卻因為每條路都要經過打不贏的怪物，一直沒水練了四十幾分鐘。
+func (b *companion) waterRun(now time.Time) *packet.Writer {
+	if b.mode != modeFree || b.offDuty || b.sieging || !b.squadding() || b.teamed() || b.level < leaveLevel || b.potions() > fewWater || b.canCarry() < fewWater ||
+		b.count(adenaID) < stockGold || b.islanded() || b.penned() || len(b.attackers(now)) > 0 {
+		return nil
+	}
+	town := b.nearestTown()
+	if !slices.ContainsFunc(b.crew.book.merchants, func(m merchant) bool { return town.within(m.mapID, m.at, 2*townNear) && sells(m.shop, healPotionID) }) { // 肯特的商人離落點 68 格
+		return nil
+	}
+	pkt := b.vaultScroll(town, now)
+	if pkt != nil {
+		b.nextShop = time.Time{} // 到了馬上去買
+	}
+	return pkt
 }
 
 // trade 和旁邊的商人做下一筆買賣。

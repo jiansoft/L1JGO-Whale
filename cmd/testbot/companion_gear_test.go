@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"slices"
 	"sync"
@@ -502,5 +503,37 @@ func TestCarriesHomeScroll(t *testing.T) {
 	b.bag = b.bag[:len(b.bag)-1]
 	if n := b.wanted(homeScrollID, nil); n != 0 {
 		t.Errorf("沒有編隊又沒什麼錢，先不買，卻要買 %d 張", n)
+	}
+}
+
+// 一個人快沒水、每條路都要經過打不贏的怪物時，用卷軸回最近的村莊買水，就算不是自己的基地。
+func TestScrollsForWaterWhenCutOff(t *testing.T) {
+	now := time.Now()
+	for name, c := range map[string]struct {
+		spoil func(b *companion)
+		want  bool
+	}{
+		"沒有安全的路": {func(*companion) {}, true},
+		"肯特附近":   {func(b *companion) { b.at = point{33236, 32652} }, true},
+		"還有水":    {func(b *companion) { b.give(t, 905, healPotionID, fewWater+1, fmt.Sprintf(" (%d)", fewWater+1)) }, false},
+		"沒有卷軸":   {func(b *companion) { b.bag = b.bag[:1] }, false},
+		"錢不夠買":   {func(b *companion) { b.bag[0].count = stockGold - 1 }, false},
+		"太重背不動":  {func(b *companion) { b.load = loadNoRegen }, false},
+		"剛用過卷軸":  {func(b *companion) { b.nextHome = now.Add(time.Minute) }, false},
+		"已經在村莊裡": {func(b *companion) { b.at = b.nearestTown().at }, false},
+	} {
+		b := fighter(t, 41, 800)
+		b.onTerrain(t)
+		b.mode, b.crew.cfg.goal, b.camp, b.load, b.bag = modeFree, 45, 50, 56, nil
+		b.mapID, b.at = 4, point{34036, 32930} // 正式伺服器上有人在這裡沒水練了四十幾分鐘
+		b.give(t, 901, adenaID, 17547, " (17547)")
+		b.give(t, 902, homeScrollID, 6, " (6)")
+		if b.homeScroll() != 0 {
+			t.Fatal("這裡的卷軸不會送回自己的基地")
+		}
+		c.spoil(b)
+		if pkt := b.waterRun(now); (pkt != nil) != c.want {
+			t.Errorf("%s：用卷軸是 %v", name, pkt != nil)
+		}
 	}
 }
