@@ -12,10 +12,21 @@ import (
 // ============================================================
 // 困在歐姆地監的村莊：在狄亞得要塞倒下會回到那裡，回家的卷軸也只送得到那裡，沒有賣水，離開至少要四百元。
 // 沒有錢的人以前養好血就走出村莊，被圍毆倒下又回到村裡，經驗一直掉。所以先把用不到的消耗品賣給村裡的雜貨商，
-// 湊到傳送費就離開，花光也划算；沒有東西可以賣的，等同血盟的王族叫他出去。
+// 湊到傳送費就離開，花光也划算；沒有東西可以賣的向血盟倉庫領旅費，倉庫也沒有錢就等同血盟的王族叫他出去。
 // ============================================================
 
-const whyRansom = "離開歐姆地監"
+const (
+	whyRansom = "離開歐姆地監"
+	oumPurse  = 10_000 // 從那裡出來要留多少錢：照平常的方式搭傳送，再買水
+)
+
+// fareHome 是把稅金存進倉庫時自己要留多少。從狄亞得城出來會到歐姆地監的村莊，那裡就有倉庫；全部存進去就付不起傳送費了。
+func (b *companion) fareHome() int32 {
+	if b.mapID == oumMap {
+		return oumPurse
+	}
+	return 0
+}
 
 // penned 判斷是不是困在歐姆地監的村莊：水快喝完了，錢又不夠照平常的方式搭傳送。
 func (b *companion) penned() bool {
@@ -30,6 +41,12 @@ func (b *companion) redeemable(it bagItem) bool {
 
 // ransom 讓困在歐姆地監的人湊錢離開；ok 是 false 代表沒有困住，或現在沒有辦法。
 func (b *companion) ransom(now time.Time) (pkt *packet.Writer, wait time.Duration, ok bool) {
+	if b.advance { // 正在倉庫領旅費
+		if pkt, wait, ok = b.visitVault(now); ok {
+			return pkt, wait, true
+		}
+		b.advance, b.draw = false, 0
+	}
 	if !b.penned() || len(b.attackers(now)) > 0 {
 		return nil, 0, false
 	}
@@ -42,6 +59,10 @@ func (b *companion) ransom(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		}
 		way, found := b.wayOutOfOum()
 		if !found {
+			if gold := min(b.crew.fund.pot(b.clan), oumPurse); gold >= oumFare && b.mayBank() && b.count(adenaID) >= vaultFee && b.parcel == nil && !now.Before(b.nextVault) {
+				b.levy, b.draw, b.advance = 0, gold, true // 錢都不在身上了，沒有稅金要存
+				return b.visitVault(now)
+			}
 			if b.awaitCall(now) {
 				pkt, wait = b.idle(now)
 				return pkt, wait, true

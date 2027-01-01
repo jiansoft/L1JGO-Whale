@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -52,6 +53,64 @@ func TestSellsScrollsToLeaveOum(t *testing.T) {
 	lord.mapID, lord.at = to.toMap, to.to
 	if _, _, ok := lord.ransom(now); ok || lord.penned() {
 		t.Error("出來了就照平常的做")
+	}
+}
+
+// 城主把稅金存進歐姆地監村莊裡的倉庫時，留一點當旅費。
+func TestLordKeepsFareWhenBanking(t *testing.T) {
+	zeus, _, _, _, now := temple(t)
+	zeus.onTerrain(t)
+	zeus.crew.war.crown(diad, templeName, time.Time{})
+	zeus.keep, zeus.mapID, zeus.at, zeus.levy = diad, oumMap, zeus.oumVault(t), 100_000
+	zeus.holds(t, 100_000)
+	pkt, _, _ := zeus.bank(now)
+	if _, _, _, qty := zeus.opens(t, pkt, 200); qty != 100_000-oumPurse {
+		t.Fatalf("要留 %d 元，卻存了 %d", oumPurse, qty)
+	}
+	zeus.holds(t, oumPurse)
+	if _, _, ok := zeus.bank(now); ok || zeus.levy != 0 || !zeus.openedAt.IsZero() {
+		t.Errorf("存好了要讓別人用倉庫，卻還有 %d 要存", zeus.levy)
+	}
+	if zeus.penned() {
+		t.Error("留了旅費就不會困住")
+	}
+}
+
+// oumVault 是歐姆地監村莊的倉庫管理員旁邊，並讓他出現在畫面上。
+func (b *companion) oumVault(t *testing.T) point {
+	t.Helper()
+	for _, s := range b.crew.book.helpers[vaultKeeper] {
+		if s.mapID == oumMap {
+			b.actors[900] = actor{at: s.at, name: s.nameID}
+			return point{s.at.x + 1, s.at.y + 1}
+		}
+	}
+	t.Fatal("那裡應該有倉庫")
+	return point{}
+}
+
+// 已經把錢全部存進去、又沒有東西可以賣的人，向血盟倉庫領旅費。
+func TestBorrowsFareFromVault(t *testing.T) {
+	zeus, _, _, _, now := temple(t)
+	zeus.onTerrain(t)
+	for _, it := range slices.Clone(zeus.bag) {
+		if !it.equipped {
+			zeus.lose(it.id)
+		}
+	}
+	zeus.mode, zeus.mapID, zeus.at, zeus.levy = modeFree, oumMap, zeus.oumVault(t), 17_000_000
+	zeus.holds(t, 103)
+	zeus.crew.fund.see(templeName, 1_000_000)
+	if !zeus.penned() {
+		t.Fatal("這樣就是困住了")
+	}
+	pkt, _, _ := zeus.ransom(now)
+	if kind, _, _, qty := zeus.opens(t, pkt, 1_000_000); kind != vaultTake || qty != oumPurse {
+		t.Fatalf("要領 %d 元，卻是 %d：%d", oumPurse, kind, qty)
+	}
+	zeus.holds(t, 103-vaultFee+oumPurse)
+	if _, _, ok := zeus.ransom(now); ok || zeus.penned() || zeus.advance || zeus.draw != 0 || zeus.levy != 0 || !zeus.openedAt.IsZero() {
+		t.Error("領到了就照平常的方式離開")
 	}
 }
 
