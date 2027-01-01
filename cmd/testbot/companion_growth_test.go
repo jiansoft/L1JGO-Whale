@@ -33,6 +33,14 @@ func TestGrowsBeforeJoiningOwner(t *testing.T) {
 	if b.growing() {
 		t.Error("已經練到了")
 	}
+	b.crew.ownerSeen, b.crew.toldBy = time.Time{}, time.Time{}
+	if !b.growing() {
+		t.Error("主人不在，繼續練功")
+	}
+	b.crew.cfg.goal = 0
+	if b.growing() {
+		t.Error("沒有指定等級的，照舊不用自己練")
+	}
 }
 
 func TestStaysInValleyUntilThirteen(t *testing.T) {
@@ -618,7 +626,7 @@ func TestDropsJunkToMakeRoomForWater(t *testing.T) {
 	now := time.Now()
 	b := fighter(t, 46, 600)
 	b.onTerrain(t)
-	b.class, b.crew.cfg.goal, b.mode, b.load, b.bag = classElf, 60, modeFree, 117, nil
+	b.class, b.crew.cfg.goal, b.mode, b.load, b.bag = classElf, 45, modeFree, 117, nil // 練到指定的等級了，主人不在
 	b.mapID, b.at = rally.mapID, rally.at
 	b.give(t, 500, 169, 1, " ($9)") // 獵人之弓
 	b.give(t, 501, 143, 1, "")      // 戰斧
