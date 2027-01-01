@@ -334,7 +334,8 @@ func nearestAround(reached []arrival, to place, shut map[stretch]bool) (index in
 // tripTo 安排從現在的位置去 to 的走法。
 func (b *companion) tripTo(to place, reach int32, why string, now time.Time) (journey, bool) {
 	purse := int64(b.count(adenaID))
-	sails := why == whyLeave || why == whyClan && to.mapID != b.mapID // 出發前已經看過錢夠不夠；困在大洞穴的，花光也要出來
+	// 出發前已經看過錢夠不夠；困住的，花光也要出來
+	sails := why == whyLeave || why == whyRansom || why == whyClan && to.mapID != b.mapID
 	if !sails && (!b.astray() || why != whyHunt && why != whySquad) { // 搬去基地或找隊長時，錢全部拿去付傳送費也划算
 		purse /= fareShare
 	}

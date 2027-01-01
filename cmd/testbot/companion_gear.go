@@ -719,7 +719,7 @@ func (b *companion) deal(shop *data.Shop, npc int32) *packet.Writer {
 	if w := b.sellSpare(shop, npc); w != nil {
 		return w
 	}
-	if b.islanded() { // 該離開說話之島了，錢全部留著付船資；以前一有零錢就買肉，永遠湊不到五十元
+	if b.islanded() || b.penned() { // 該離開說話之島或歐姆地監了，錢全部留著付船資與傳送費；以前一有零錢就買肉，永遠湊不到五十元
 		return nil
 	}
 	refused := func(itemID int32) bool { return npc != 0 && slices.Contains(b.bids, b.bidOn(itemID)) }
@@ -871,7 +871,7 @@ func (b *companion) planShopping(reach int32, now time.Time) (merchant, journey,
 	stroll := float64(reach) * detourRate // 順路就會去的距離
 	limit := stroll
 	gold := b.count(adenaID)
-	thirsty := b.potions() < b.thirstyBelow() && b.canCarry() >= fewWater && gold >= 200 && !b.islanded()
+	thirsty := b.potions() < b.thirstyBelow() && b.canCarry() >= fewWater && gold >= 200 && !b.islanded() && !b.penned()
 	parched := thirsty && (!b.teamed() || b.captain != "" && b.potions() == 0) // 有隊伍時等隊長帶大家一起回村買水，喝完了就自己去
 	treasure := b.treasure(now)
 	if thirsty || b.hp*10 < b.maxHP*8 { // 別的村莊外面怪物很強，先買水、把血補回來再去

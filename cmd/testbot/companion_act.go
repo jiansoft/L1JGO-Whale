@@ -107,6 +107,9 @@ func (b *companion) decide(now time.Time) (pkt *packet.Writer, wait time.Duratio
 			return pkt, wait
 		}
 	}
+	if pkt, wait, ok := b.ransom(now); ok {
+		return pkt, wait
+	}
 	if !b.storming() && b.recuperate(now) {
 		return b.idle(now)
 	}
