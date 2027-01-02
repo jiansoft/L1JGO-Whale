@@ -156,7 +156,7 @@ func TestSkipsSealedGates(t *testing.T) {
 		from place
 		to   int16
 		want bool
-	}{{place{4, point{32970, 33511}}, 25, true}, {place{4, point{32927, 33515}}, 26, true}, {place{4, point{32880, 33511}}, 27, true}, {place{453, point{32765, 32832}}, 454, true}, {place{554, point{32783, 32820}}, 551, false}} {
+	}{{place{4, point{32970, 33511}}, 25, true}, {place{4, point{32927, 33515}}, 26, true}, {place{4, point{32880, 33511}}, 27, true}, {place{453, point{32765, 32832}}, 454, true}, {place{554, point{32748, 32870}}, 557, false}} {
 		if got := b.suitable(gate{mapID: tt.from.mapID, at: tt.from.at, toMap: tt.to}); got != tt.want {
 			t.Errorf("從 %v 進圖 %d 應該是 %v", tt.from, tt.to, tt.want)
 		}
