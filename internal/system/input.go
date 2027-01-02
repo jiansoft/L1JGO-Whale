@@ -22,12 +22,12 @@ import (
 const maxDisconnectTime = 20 * time.Millisecond
 
 const (
-	flushInterval = 20 * time.Millisecond // 旁邊的人看到別人動作的封包，等多久一起送出
-	flushSlowest  = 60 * time.Millisecond // 人再多也不會等更久
-	flushRate     = 80_000                // 一秒大約替大家送幾次；每一次都要呼叫作業系統，幾千人時伺服器大半的 CPU 都花在這裡
+	flushInterval = 20 * time.Millisecond  // 旁邊的人看到別人動作的封包，等多久一起送出
+	flushSlowest  = 105 * time.Millisecond // 人再多也不會等更久；每 200 毫秒的一圈本來就會送一次，這樣中間剛好再送一次
+	flushRate     = 55_000                 // 一秒大約替大家送幾次；每一次都要呼叫作業系統，幾千人時伺服器大半的 CPU 都花在這裡
 )
 
-// flushEvery 是有 n 條連線時，隔多久一起送一次。1,600 人以內都是 flushInterval。
+// flushEvery 是有 n 條連線時，隔多久一起送一次。1,100 人以內都是 flushInterval。
 func flushEvery(n int) time.Duration {
 	return min(max(flushInterval, time.Duration(n)*time.Second/flushRate), flushSlowest)
 }
