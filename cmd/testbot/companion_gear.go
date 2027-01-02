@@ -93,6 +93,7 @@ type handbook struct {
 	gatesOn   map[int16][]int          // 地圖 → 從那裡出發的門在 gates 的位置
 	entered   map[int16]bool           // 有門可以從別的地圖進去的地圖
 	portals   map[int16]map[point]bool // 踩上去就會被送走的格子
+	odd       map[int16]*sieve         // 地圖 → portals、seams、cracks 的格子，見 flag
 	drops     *data.DropTable
 	tricks    *data.MobSkillTable // 怪物的技能
 	towns     []town

@@ -145,9 +145,11 @@ func (b *companion) fitted() fitting {
 	return f
 }
 
+const mostWorn = 14 // 身上最多大約穿幾件，先留好空間
+
 // worn 是身上穿著的裝備。
 func (b *companion) worn() []bagItem {
-	var set []bagItem
+	set := make([]bagItem, 0, mostWorn)
 	for _, it := range b.bag {
 		if it.equipped && it.info != nil {
 			set = append(set, it)

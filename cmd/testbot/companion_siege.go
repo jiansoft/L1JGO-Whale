@@ -187,6 +187,7 @@ func (h *handbook) fortify(maps *data.MapDataTable) error {
 		}
 	}
 	slices.SortFunc(h.holds, func(p, q *stronghold) int { return int(p.id - q.id) })
+	h.flag()
 	return nil
 }
 

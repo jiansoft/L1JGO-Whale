@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"iter"
 	"slices"
 	"time"
 
@@ -286,20 +287,40 @@ func compareBool(a, b bool) int {
 
 // band 是跟著自己的所有隊員，不管在哪裡；自己不是隊長時是空的。
 func (b *companion) band() map[string]post {
-	if !b.squadding() || b.captain != "" {
-		return nil
-	}
 	all := map[string]post{}
-	if bd := b.crew.glimpse(); bd != nil {
-		if _, follows := bd.squads[b.charName]; !follows { // 剛接手帶隊時，快照還以為自己跟著別人；要看最新的名冊，不然會以為只剩自己一個人
-			for _, who := range bd.bands[b.charName] {
-				if p := bd.posts[who]; p != nil {
-					all[who] = p.post
+	for who, p := range b.followers() {
+		all[who] = *p
+	}
+	return all
+}
+
+// followers 一個一個看 band 的人，不另外抄一份；看到的是大家共用的快照，不可以修改。
+func (b *companion) followers() iter.Seq2[string, *post] {
+	return func(yield func(string, *post) bool) {
+		if !b.squadding() || b.captain != "" {
+			return
+		}
+		if bd := b.crew.glimpse(); bd != nil {
+			if _, follows := bd.squads[b.charName]; !follows { // 剛接手帶隊時，快照還以為自己跟著別人；要看最新的名冊，不然會以為只剩自己一個人
+				for _, who := range bd.bands[b.charName] {
+					if p := bd.posts[who]; p != nil && !yield(who, &p.post) {
+						return
+					}
 				}
+				return
 			}
-			return all
+		}
+		for who, p := range b.enrolled() {
+			if !yield(who, &p) {
+				return
+			}
 		}
 	}
+}
+
+// enrolled 是最新名冊上跟著自己的人；抄一份，看的時候才不用拿著鎖。
+func (b *companion) enrolled() map[string]post {
+	all := map[string]post{}
 	b.crew.mu.Lock()
 	defer b.crew.mu.Unlock()
 	for who := range b.crew.bands[b.charName] {
@@ -312,19 +333,48 @@ func (b *companion) band() map[string]post {
 
 // squad 是和自己同一隊、在 reach 格內的隊友；沒有編隊時是空的。
 func (b *companion) squad(reach int32) map[string]post {
-	if !b.squadding() {
-		return nil
-	}
 	near := map[string]post{}
-	if bd := b.crew.glimpse(); bd != nil {
+	for name, p := range b.beside(reach) {
+		near[name] = *p
+	}
+	return near
+}
+
+// beside 一個一個看 squad 的人，隊長在第一個。一次決定要看好幾遍，所以不另外抄一份；
+// 看到的是大家共用的快照，不可以修改。
+func (b *companion) beside(reach int32) iter.Seq2[string, *post] {
+	return func(yield func(string, *post) bool) {
+		if !b.squadding() {
+			return
+		}
+		bd := b.crew.glimpse()
+		if bd == nil {
+			for name, p := range b.huddle(reach) {
+				if !yield(name, &p) {
+					return
+				}
+			}
+			return
+		}
+		meet := func(name string) bool {
+			p := bd.posts[name]
+			return p == nil || name == b.charName || p.mapID != b.mapID || b.at.distance(p.at) > reach || yield(name, &p.post)
+		}
 		captain, band := bd.team(b.charName)
-		for _, name := range append([]string{captain}, band...) {
-			if p := bd.posts[name]; p != nil && name != b.charName && p.mapID == b.mapID && b.at.distance(p.at) <= reach {
-				near[name] = p.post
+		if !meet(captain) {
+			return
+		}
+		for _, name := range band {
+			if !meet(name) {
+				return
 			}
 		}
-		return near
 	}
+}
+
+// huddle 是人少、沒有快照時的 squad：從最新的名冊抄一份，看的時候才不用拿著鎖。
+func (b *companion) huddle(reach int32) map[string]post {
+	near := map[string]post{}
 	join := func(name string) {
 		p, ok := b.crew.posts[name]
 		if ok && name != b.charName && b.crew.members[name] != nil && p.mapID == b.mapID && b.at.distance(p.at) <= reach {
@@ -347,7 +397,7 @@ func (b *companion) squad(reach int32) map[string]post {
 // squadHelp 是 reach 格內的隊友加起來有自己的幾倍強。隊長的火力比較強，隊員保守一點算。
 func (b *companion) squadHelp(reach int32) float64 {
 	help := 0.0
-	for _, p := range b.squad(reach) {
+	for _, p := range b.beside(reach) {
 		if p.hp < 50 {
 			continue
 		}
@@ -361,7 +411,7 @@ func (b *companion) squadHelp(reach int32) float64 {
 }
 
 // strength 是一個隊友大約有自己的幾倍強。
-func (b *companion) strength(p post) float64 {
+func (b *companion) strength(p *post) float64 {
 	power := 0.5
 	if leads(p.class) {
 		power = 1
@@ -469,7 +519,7 @@ func (b *companion) blown(group []actor) bool {
 // weakest 是整隊滿血時血最少的人有多少血，以及最低的魔防。
 func (b *companion) weakest() (least int32, mr int) {
 	least, mr = b.maxHP, b.mr
-	for _, p := range b.band() {
+	for _, p := range b.followers() {
 		if p.life > 0 {
 			least = min(least, p.life)
 			mr = min(mr, p.mr)
@@ -486,7 +536,7 @@ func (b *companion) orders(now time.Time) (int32, bool) {
 	if id, ok := b.captainFoe(now); ok {
 		return id, true
 	}
-	for _, p := range b.squad(followFar) {
+	for _, p := range b.beside(followFar) {
 		if a, seen := b.actors[p.target]; seen && (p.hunted || p.calls) && a.monster && !now.Before(b.skip[p.target]) && !now.Before(b.distant[p.target]) {
 			return p.target, true
 		}
@@ -628,7 +678,7 @@ func (b *companion) muster(now time.Time) {
 	if b.captain != "" || now.Before(b.nextMuster) || !b.squadding() {
 		return
 	}
-	for _, p := range b.squad(partyRange) {
+	for _, p := range b.beside(partyRange) {
 		if !p.partied {
 			b.nextMuster = now.Add(squadParty)
 			b.recruitBy, b.invited = now.Add(recruitFor), map[int32]invitation{}
@@ -642,18 +692,28 @@ func (b *companion) recruits(name string) bool {
 	if !b.squadding() {
 		return true
 	}
-	_, ok := b.squad(partyRange)[name]
-	return ok
+	for mate := range b.beside(partyRange) {
+		if mate == name {
+			return true
+		}
+	}
+	return false
 }
 
 // teamed 判斷自己是不是在一支隊伍裡。
 func (b *companion) teamed() bool {
-	return b.squadding() && (b.captain != "" || len(b.band()) > 0)
+	if !b.squadding() || b.captain != "" {
+		return b.squadding()
+	}
+	for range b.followers() {
+		return true
+	}
+	return false
 }
 
 // scattered 判斷有沒有隊員落後：隊長先等一下再去找下一隻。出征的路上，正在打怪或休息的也要等，不然走到一半就散了。
 func (b *companion) scattered() bool {
-	for _, p := range b.band() {
+	for _, p := range b.followers() {
 		d := b.at.distance(p.at)
 		if p.mapID == b.mapID && d > squadLag && d <= squadStray && (b.delving || p.follows && p.hp >= 50) {
 			return true

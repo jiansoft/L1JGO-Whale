@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/l1jgo/server/internal/data"
@@ -130,12 +131,71 @@ func (c *crew) survey(from place, limit float64, usable func(gate) bool) []arriv
 	return c.surveyAround(from, limit, usable, nil)
 }
 
+// queue 是等著去看的門，最近的排在第一個；第 i 個的下面是第 2i+1 和 2i+2 個，都不會比它近。
+type queue []arrival
+
+// nearer 判斷 p 是不是該先看；一樣近的照固定的順序，每次才會走同一條路。
+func nearer(p, q *arrival) bool {
+	return p.cost < q.cost || p.cost == q.cost && p.gate < q.gate
+}
+
+func (q *queue) push(a arrival) {
+	all := append(*q, a)
+	for i := len(all) - 1; i > 0; {
+		up := (i - 1) / 2
+		if !nearer(&all[i], &all[up]) {
+			break
+		}
+		all[i], all[up] = all[up], all[i]
+		i = up
+	}
+	*q = all
+}
+
+// pop 拿出最近的一個。
+func (q *queue) pop() arrival {
+	all := *q
+	first, last := all[0], len(all)-1
+	all[0] = all[last]
+	all = all[:last]
+	for i := 0; 2*i+1 < last; {
+		down := 2*i + 1
+		if down+1 < last && nearer(&all[down+1], &all[down]) {
+			down++
+		}
+		if !nearer(&all[down], &all[i]) {
+			break
+		}
+		all[i], all[down] = all[down], all[i]
+		i = down
+	}
+	*q = all
+	return first
+}
+
+// surveyScratch 是 surveyAround 用的暫存空間，用完給下一次用。
+type surveyScratch struct {
+	least  []float64 // 搭到每一道門最少要走幾格；0 是還沒有走法
+	offers queue     // 還沒去看過的門
+}
+
+var surveys = sync.Pool{New: func() any { return new(surveyScratch) }}
+
+func (s *surveyScratch) reset(gates int) ([]float64, queue) {
+	s.least = slices.Grow(s.least[:0], gates)[:gates]
+	clear(s.least)
+	return s.least, s.offers[:0]
+}
+
 // surveyAround 和 survey 相同，但不走 shut 裡的路段。
 // 隔著山壁或海、走不到的門不算：大洞穴的通道分成三塊，直線最近的出口常常在另外一塊。
 func (c *crew) surveyAround(from place, limit float64, usable func(gate) bool, shut map[stretch]bool) []arrival {
-	reached := []arrival{{-1, -1, from, 0}}
-	least := make([]float64, len(c.book.gates)) // 搭到每一道門最少要走幾格；0 是還沒有走法
-	var offers []arrival                        // 還沒去看過的門
+	reached := make([]arrival, 1, 16)
+	reached[0] = arrival{-1, -1, from, 0}
+	s := surveys.Get().(*surveyScratch)
+	defer surveys.Put(s)
+	least, offers := s.reset(len(c.book.gates))
+	defer func() { s.offers = offers }()
 	for i := 0; i < len(reached); i++ {
 		here := reached[i]
 		ground := c.lands.of(c.maps, here.mapID)
@@ -148,20 +208,12 @@ func (c *crew) surveyAround(from place, limit float64, usable func(gate) bool, s
 				continue
 			}
 			least[g] = cost
-			offers = append(offers, arrival{g, i, place{way.toMap, way.to}, cost})
+			offers.push(arrival{g, i, place{way.toMap, way.to}, cost})
 		}
 		for len(offers) > 0 && len(reached) == i+1 {
-			next, last := 0, len(offers)-1
-			for k := range offers {
-				if offers[k].cost < offers[next].cost {
-					next = k
-				}
-			}
-			if o := offers[next]; o.cost == least[o.gate] { // 不相等的，是後來找到更近的走法
+			if o := offers.pop(); o.cost == least[o.gate] { // 不相等的，是後來找到更近的走法
 				reached = append(reached, o)
 			}
-			offers[next] = offers[last]
-			offers = offers[:last]
 		}
 	}
 	return reached
@@ -287,7 +339,7 @@ func (b *companion) outings(limit float64, now time.Time) []arrival {
 	if b.oneWay(now) {
 		return []arrival{{-1, -1, place{b.mapID, b.at}, 0}}
 	}
-	for _, p := range b.band() {
+	for _, p := range b.followers() {
 		if p.mapID == b.mapID && b.at.distance(p.at) <= squadStray { // 帶著隊伍時只走不用錢的路，免得有人付不起而走散
 			return b.explore(limit, 0, now)
 		}
@@ -739,8 +791,9 @@ func (b *companion) worth(s spot, goal taste) float64 {
 	const most = 12 // 同族最多算幾隻
 	refill := b.roundTrip(place{s.mapID, point{s.at.x + blockSize/2, s.at.y + blockSize/2}})
 	gained, spent, prey, risk := 0.0, 0.0, 0.0, 0.0
+	group := make([]actor, 0, most) // 每一種怪物輪流用
 	for _, h := range s.herds {
-		group := []actor{{foe: h.foe, hp: 100}}
+		group = append(group[:0], actor{foe: h.foe, hp: 100})
 		for _, other := range s.herds { // 同族會來幫忙
 			if kin(h.foe, other.foe) {
 				for range min(int(other.count*kinShare+0.5), most-len(group)) {

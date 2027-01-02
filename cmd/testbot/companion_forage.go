@@ -49,7 +49,7 @@ func (b *companion) forage(now time.Time) (int32, bool) {
 
 // squadBusy 判斷隊裡有沒有人在打不是自己包辦的怪物；一次只叫大家打一隻。
 func (b *companion) squadBusy() bool {
-	for _, p := range b.squad(squadStray) {
+	for _, p := range b.beside(squadStray) {
 		if p.target != 0 && !p.alone {
 			return true
 		}
@@ -70,7 +70,7 @@ func (b *companion) covered(id int32) bool {
 		return false
 	}
 	power := 0.0
-	for _, p := range b.squad(followFar) {
+	for _, p := range b.beside(followFar) {
 		switch {
 		case p.target != id:
 			continue
