@@ -238,7 +238,7 @@ func TestTownTaxAndSales(t *testing.T) {
 		sales, tax, fix int64
 	}{{70010, 10_000, 0, 200}, {70010, 50, 0, 0}, {70018, 10_000, 500, 200}, {70018, 50, 1, 1}} {
 		s.AddSales(tt.npc, tt.sales)
-		if store.sales != tt.sales || store.tax != tt.tax || store.base != tt.fix {
+		if s.SaveSales(); store.sales != tt.sales || store.tax != tt.tax || store.base != tt.fix {
 			t.Errorf("%+v：%d %d %d", tt, store.sales, store.tax, store.base)
 		}
 	}
@@ -246,18 +246,29 @@ func TestTownTaxAndSales(t *testing.T) {
 	s.AddSales(70018, 7)
 	s.AddSales(1, 999)
 	s.AddSales(70018, 0)
-	if store.sales != 7 {
+	if s.SaveSales(); store.sales != 7 {
 		t.Fatal("不屬於村莊或沒有營業額時不記錄")
+	}
+	store.err = nil // 寫不進去的留著，和後來的一起寫；隔一段時間才寫一次
+	s.AddSales(70018, 100)
+	for range taxEvery - 1 {
+		s.Update(0)
+	}
+	if store.sales != 7 {
+		t.Errorf("還沒到時間就寫了 %d", store.sales)
+	}
+	if s.Update(0); store.sales != 107 || len(s.sold) != 0 {
+		t.Errorf("應該一起寫入 107，卻是 %d", store.sales)
 	}
 
 	// 商店扣款含村莊稅，營業額是未稅價
-	store.err = nil
 	p := w.player(t, 1, "甲")
 	p.Str, p.Con = 100, 100
 	give(t, w.deps, p, world.AdenaItemID, 10_000)
 	npc := &world.NpcInfo{NpcID: 70018, X: 1, Y: 1, MapID: 4}
 	shop := w.deps.Shop.(*ShopSystem)
 	shop.BuyFromNpc(p.Session, dwords(1, 1), 1, p, flowShop, npc)
+	s.SaveSales()
 	rate := shop.TaxRate(npc)
 	if rate < warTaxRate+7 || countOf(p, world.AdenaItemID) != 10_000-1000-10*rate || store.sales != 1000 {
 		t.Fatalf("稅率 %d 剩 %d 營業額 %d", rate, countOf(p, world.AdenaItemID), store.sales)

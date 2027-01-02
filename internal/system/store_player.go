@@ -20,6 +20,8 @@ type playerStore struct {
 	items *persist.ItemRepo
 	buffs *persist.BuffRepo
 	log   *zap.Logger
+
+	relaxed bool // 見 persist.PlayerSave.Relaxed
 }
 
 // store 寫入一位玩家；inventory 是要寫入的背包，offline 代表同時記錄角色下線。
@@ -28,7 +30,7 @@ type playerStore struct {
 // 角色或背包沒存到才回傳錯誤，其他的只寫日誌。
 func (s playerStore) store(p *world.PlayerInfo, inventory *world.Inventory, offline bool) error {
 	row := &persist.PlayerSave{
-		CharID: p.CharID, Offline: offline, Character: handler.CharacterSaveRow(p), Inventory: inventory, Equip: &p.Equip,
+		CharID: p.CharID, Offline: offline, Relaxed: s.relaxed, Character: handler.CharacterSaveRow(p), Inventory: inventory, Equip: &p.Equip,
 		Bookmarks: bookmarksToRows(p.Bookmarks), Spells: p.KnownSpells, MapTimes: p.MapTimeUsed, Buffs: handler.BuffRowsFromPlayer(p),
 	}
 	if s.items != nil && s.buffs != nil {

@@ -653,6 +653,7 @@ func run() (runErr error) {
 	}
 	if cfg.ItemFlow.Enabled {
 		deps.ItemFlow = itemflow.New(persist.NewItemFlowRepo(db), log, cfg.ItemFlow.RetentionDays)
+		deps.ItemFlow.Skip = system.RoutineFlow(itemTable)
 	}
 	if cfg.ChatLog.Enabled {
 		deps.ChatLog = chatlog.New(persist.NewChatLogRepo(db), log, cfg.ChatLog.Whispers, cfg.ChatLog.RetentionDays)
@@ -971,7 +972,11 @@ func run() (runErr error) {
 			handler.Announce(worldState, "[公告] 伺服器關閉中。")
 			sessStore.ForEach(func(s *gonet.Session) { s.FlushOutput() })
 		},
-		save:    persistSys.SaveAllPlayers,
+		save: func() {
+			persistSys.SaveAllPlayers()
+			castleSys.SaveTaxes()
+			townSys.SaveSales()
+		},
 		online:  worldState.PlayerCount,
 		kills:   worldState.TakeKills,
 		packets: inputSys.TakeCosts,

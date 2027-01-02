@@ -9,6 +9,30 @@ import (
 	"github.com/l1jgo/server/internal/world"
 )
 
+// 定期存檔不等資料庫寫進硬碟，但寫的內容一樣，也不影響同一條連線之後的交易。
+func TestRelaxedSaveIsStillSaved(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+	if _, err := NewAccountRepo(db).Create(ctx, "relaxed", "pw-123456", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	chars := NewCharacterRepo(db)
+	c := &CharacterRow{AccountName: "relaxed", Name: "不急", Level: 1}
+	ok(t, chars.Create(ctx, c))
+	c.Level = 33
+	ok(t, chars.SavePlayer(ctx, &PlayerSave{CharID: c.ID, Character: c, Relaxed: true, Inventory: world.NewInventory(), Equip: &world.Equipment{}}))
+	if got := must[*CharacterRow](t)(chars.LoadByName(ctx, c.Name)); got.Level != 33 {
+		t.Errorf("等級 %d", got.Level)
+	}
+	for range 20 { // 連線池裡的每一條都看看
+		var mode string
+		ok(t, db.Pool.QueryRow(ctx, `SHOW synchronous_commit`).Scan(&mode))
+		if mode != "on" {
+			t.Fatalf("之後的交易變成 %s", mode)
+		}
+	}
+}
+
 // 一次寫完的結果要和一項一項寫完全一樣；其中一項失敗時，全部都不可以寫進去。
 func TestSavePlayerInOneTrip(t *testing.T) {
 	db := testDB(t)

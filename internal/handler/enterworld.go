@@ -751,7 +751,7 @@ func loadAndRestoreBuffs(player *world.PlayerInfo, deps *Deps, rows []persist.Bu
 		}
 	}
 
-	deps.Log.Info(fmt.Sprintf("恢復buff  角色=%s  數量=%d", player.Name, len(rows)))
+	deps.Log.Debug(fmt.Sprintf("恢復buff  角色=%s  數量=%d", player.Name, len(rows)))
 }
 
 func skipRestoredMoveSpeedBuffForHasteItem(player *world.PlayerInfo, skillID int32, setMoveSpeed byte) bool {

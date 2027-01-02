@@ -21,6 +21,8 @@ type CastleSystem struct {
 	deps    *handler.Deps
 	castles map[int32]*handler.CastleInfo // castle_id → 運行時狀態
 	warEnd  map[int32]time.Time           // castle_id → 攻城戰結束時間
+	taxed   map[int32]bool                // castle_id → 收了稅，還沒寫進資料庫
+	taxWait int                           // 再過幾個 tick 寫入稅收
 }
 
 // NewCastleSystem 建立城堡管理系統，從 DB 載入城堡狀態。
@@ -29,6 +31,7 @@ func NewCastleSystem(deps *handler.Deps) *CastleSystem {
 		deps:    deps,
 		castles: make(map[int32]*handler.CastleInfo, 8),
 		warEnd:  make(map[int32]time.Time, 8),
+		taxed:   make(map[int32]bool, 8),
 	}
 	s.loadFromDB()
 	return s
@@ -265,12 +268,27 @@ func (s *CastleSystem) AddPublicMoney(castleID int32, amount int64) {
 		return
 	}
 	ci.PublicMoney += amount
-	if s.deps.CastleRepo != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		if err := s.deps.CastleRepo.UpdatePublicMoney(ctx, castleID, ci.PublicMoney); err != nil {
+	s.taxed[castleID] = true
+}
+
+// taxEvery 是隔幾個 tick 把稅收一起寫進資料庫（10 秒）。每賣一樣東西就寫一次的話，
+// 主迴圈每次都要等資料庫寫進硬碟，六千人在線時一天要寫幾十萬次。
+const taxEvery = 50
+
+// SaveTaxes 把收到的稅寫進資料庫；寫不進去的下次再試。關閉伺服器前也要呼叫。
+func (s *CastleSystem) SaveTaxes() {
+	s.taxWait = taxEvery
+	if s.deps.CastleRepo == nil || len(s.taxed) == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	for castleID := range s.taxed {
+		if err := s.deps.CastleRepo.UpdatePublicMoney(ctx, castleID, s.castles[castleID].PublicMoney); err != nil {
 			s.deps.Log.Error("城堡稅收寫入失敗", zap.Int32("castle_id", castleID), zap.Error(err))
+			continue
 		}
+		delete(s.taxed, castleID)
 	}
 }
 
@@ -314,6 +332,9 @@ func (s *CastleSystem) TransferCastle(castleID int32, newClanID int32) {
 // TickWar 攻城戰排程 tick。
 func (s *CastleSystem) TickWar() {
 	now := time.Now()
+	if s.taxWait--; s.taxWait <= 0 {
+		s.SaveTaxes()
+	}
 
 	for i := int32(1); i <= 8; i++ {
 		ci := s.castles[i]

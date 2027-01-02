@@ -59,6 +59,9 @@ type stackKey struct {
 // Recorder 比對背包並在背景寫入紀錄。除了背景寫入之外，所有方法都只能由遊戲主迴圈呼叫。
 // nil 的 Recorder 可以直接使用，代表不記錄。
 type Recorder struct {
+	// Skip 回報這種變動不用記錄（例如喝水）；nil 代表全部都記。開始使用之前設定，之後不可以改。
+	Skip func(reason string, itemID int32) bool
+
 	store     Store
 	log       *zap.Logger
 	retention time.Duration // 不大於 0 代表永久保留
@@ -172,6 +175,9 @@ func same(old []snap, items []*world.InvItem) bool {
 }
 
 func (r *Recorder) add(p *world.PlayerInfo, now time.Time, s snap, delta int64, after int32, enchantFrom int8, reason, other string) {
+	if r.Skip != nil && r.Skip(reason, s.itemID) {
+		return
+	}
 	row := persist.ItemFlowRow{
 		At: now, CharID: p.CharID, CharName: p.Name, ObjID: s.objID, ItemID: s.itemID, ItemName: s.name,
 		Delta: delta, CountAfter: after, EnchantFrom: int16(enchantFrom), Enchant: int16(s.enchant),

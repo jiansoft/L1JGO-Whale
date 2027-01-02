@@ -27,7 +27,7 @@ func TestStorePlayerKeepsTheRest(t *testing.T) {
 	give(t, w.deps, p, world.AdenaItemID, 500)
 	p.Bookmarks = []world.Bookmark{{ID: 1, Name: "\x00"}} // JSONB 不接受 NUL
 	core, logs := observer.New(zap.WarnLevel)
-	store := playerStore{chars, items, buffs, zap.New(core)}
+	store := playerStore{chars: chars, items: items, buffs: buffs, log: zap.New(core)}
 
 	if err := store.store(p, p.Inv, true); err != nil {
 		t.Fatalf("角色和背包都存到了，不算失敗：%v", err)

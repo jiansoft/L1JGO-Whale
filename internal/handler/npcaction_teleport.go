@@ -99,7 +99,7 @@ func handleTeleport(sess *net.Session, player *world.PlayerInfo, npcID int32, ac
 		deps.NpcSvc.NpcTeleportWithCost(sess, player, dest, 0)
 	}
 
-	deps.Log.Info(fmt.Sprintf("玩家傳送  角色=%s  動作=%s  x=%d  y=%d  地圖=%d  花費=%d", player.Name, action, dest.X, dest.Y, dest.MapID, dest.Price))
+	deps.Log.Debug(fmt.Sprintf("玩家傳送  角色=%s  動作=%s  x=%d  y=%d  地圖=%d  花費=%d", player.Name, action, dest.X, dest.Y, dest.MapID, dest.Price))
 }
 
 // teleportPlayer moves a player to a new location with full AOI updates.

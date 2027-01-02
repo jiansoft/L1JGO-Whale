@@ -116,7 +116,7 @@ func (s *InputSystem) dispatch(sess *net.Session, data []byte) error {
 		sess.LastActive = start
 	}
 	err := sess.DispatchInput(s.registry, data)
-	if s.itemFlow != nil {
+	if s.itemFlow != nil && !keepsBag(opcode) {
 		s.itemFlow.Record(s.worldState.GetBySession(sess.ID), packetReason(opcode), "")
 	}
 	spent := time.Since(start)
@@ -125,6 +125,12 @@ func (s *InputSystem) dispatch(sess *net.Session, data []byte) error {
 		s.log.Warn("處理一個封包太久", zap.String("packet", packetName(opcode)), zap.String("account", sess.AccountName), zap.Duration("spent", spent))
 	}
 	return err
+}
+
+// keepsBag 回報這種封包不會改變背包。走路佔了大部分的封包，不用每走一步就比對一次；
+// 真的有變動時，ItemFlowSystem 在同一個 tick 結束時還會再比對。
+func keepsBag(opcode byte) bool {
+	return opcode == packet.C_OPCODE_MOVE || opcode == packet.C_OPCODE_CHANGE_DIRECTION || opcode == packet.C_OPCODE_ALIVE
 }
 
 // TakeCosts 回傳上次呼叫到現在各種封包花的時間，花最多的在前面，並重新開始算。
@@ -529,7 +535,7 @@ func (s *InputSystem) LeaveWorld(sess *net.Session) *world.PlayerInfo {
 		broadcastDisconnectRemoveObject(player, s.worldState, sess.ID)
 
 		// 存檔失敗會寫日誌；角色已經離開，這裡沒有別的補救辦法
-		_ = playerStore{s.charRepo, s.itemRepo, s.buffRepo, s.log}.store(player, player.Inv, true)
+		_ = playerStore{chars: s.charRepo, items: s.itemRepo, buffs: s.buffRepo, log: s.log}.store(player, player.Inv, true)
 	}
 	return player
 }
