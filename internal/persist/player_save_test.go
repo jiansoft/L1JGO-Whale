@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/l1jgo/server/internal/world"
 )
@@ -121,5 +123,51 @@ func TestSavePlayerInOneTrip(t *testing.T) {
 	cancel()
 	if chars.SavePlayer(gone, good) == nil {
 		t.Error("取消後要回傳錯誤")
+	}
+}
+
+// 增益存檔：還在的更新、新的加入、沒有的刪掉；還在的不可以刪掉重寫。
+func TestBuffsAreUpdatedInPlace(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+	if _, err := NewAccountRepo(db).Create(ctx, "buffs", "pw-123456", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	c := &CharacterRow{AccountName: "buffs", Name: "增益", Level: 1}
+	ok(t, NewCharacterRepo(db).Create(ctx, c))
+	repo := NewBuffRepo(db)
+	ok(t, repo.SaveBuffs(ctx, c.ID, []BuffRow{{SkillID: 1, RemainingTime: 100}, {SkillID: 2, RemainingTime: 50}}))
+	for _, sql := range []string{
+		`CREATE FUNCTION no_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '還在的增益被刪掉重寫'; END $$`,
+		`CREATE TRIGGER keep BEFORE DELETE ON character_buffs FOR EACH ROW WHEN (OLD.skill_id = 1) EXECUTE FUNCTION no_delete()`,
+	} {
+		if _, err := db.Pool.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	full := BuffRow{CharID: c.ID, SkillID: 1, RemainingTime: 40, PolyID: 2, DeltaAC: 3, DeltaStr: 4, DeltaDex: 5, DeltaCon: 6, DeltaWis: 7, DeltaIntel: 8, DeltaCha: 9,
+		DeltaMaxHP: 10, DeltaMaxMP: 11, DeltaHitMod: 12, DeltaDmgMod: 13, DeltaSP: 14, DeltaMR: 15, DeltaHPR: 16, DeltaMPR: 17, DeltaBowHit: 18, DeltaBowDmg: 19,
+		DeltaFireRes: 20, DeltaWaterRes: 21, DeltaWindRes: 22, DeltaEarthRes: 23, DeltaDodge: 24, SetMoveSpeed: 1, SetBraveSpeed: 2}
+	ok(t, repo.SaveBuffs(ctx, c.ID, []BuffRow{full, {SkillID: 3, RemainingTime: 9}}))
+	got := must[[]BuffRow](t)(repo.LoadByCharID(ctx, c.ID))
+	slices.SortFunc(got, func(a, b BuffRow) int { return int(a.SkillID - b.SkillID) })
+	if want := []BuffRow{full, {CharID: c.ID, SkillID: 3, RemainingTime: 9}}; !slices.Equal(got, want) {
+		t.Errorf("存到 %+v\n應該是 %+v", got, want)
+	}
+}
+
+// 只清過期的血盟倉庫紀錄，不管是哪個血盟的。
+func TestPurgeClanWarehouseHistory(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+	if _, err := db.Pool.Exec(ctx, `INSERT INTO clan_warehouse_history (clan_id, char_name, type, item_name, item_count, record_time)
+		SELECT clan, '甲', 0, '水', 1, NOW() - days * INTERVAL '1 day' FROM unnest(ARRAY[1, 2]) AS clan, unnest(ARRAY[0, 6, 8, 30]) AS days`); err != nil {
+		t.Fatal(err)
+	}
+	if n := must[int64](t)(NewWarehouseRepo(db).PurgeClanWarehouseHistory(ctx, time.Now().AddDate(0, 0, -7))); n != 4 {
+		t.Errorf("清了 %d 筆", n)
+	}
+	if left := count(t, db, `SELECT COUNT(*) FROM clan_warehouse_history`); left != 4 {
+		t.Errorf("剩 %d 筆", left)
 	}
 }

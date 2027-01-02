@@ -84,6 +84,7 @@ type wardrobe struct {
 	goldMade int64 // 上線後賺了多少錢
 
 	coveted   []int32 // 盟友用不到、自己用得到的東西
+	assets    assets  // 公佈給隊友看的家當
 	nextCovet time.Time
 	shown     map[int32]time.Time // 用不到的東西 → 從什麼時候開始問盟友要不要
 

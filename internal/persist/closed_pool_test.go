@@ -85,6 +85,7 @@ func TestRepositoriesReportClosedPool(t *testing.T) {
 		"倉庫存取並存背包": func() error { return wh.Move(ctx, &WarehouseVisit{Snap: snap}) },
 		"倉庫角色讀取":   func() error { _, e := wh.LoadByCharName(ctx, "x", 3); return e },
 		"血盟倉庫紀錄":   func() error { _, e := wh.LoadClanWarehouseHistory(ctx, 1); return e },
+		"清血盟倉庫紀錄":  func() error { _, e := wh.PurgeClanWarehouseHistory(ctx, time.Now()); return e },
 	}
 	for name, call := range calls {
 		if err := call(); err == nil {

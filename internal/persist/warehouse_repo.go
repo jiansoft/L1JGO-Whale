@@ -3,6 +3,7 @@ package persist
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -229,6 +230,13 @@ func (r *WarehouseRepo) LoadClanWarehouseHistory(ctx context.Context, clanID int
 		        EXTRACT(EPOCH FROM (NOW() - record_time))::int / 60 AS minutes_ago
 		 FROM clan_warehouse_history WHERE clan_id = $1 ORDER BY id DESC`,
 		clanID)
+}
+
+// PurgeClanWarehouseHistory 刪掉所有血盟在 before 之前的倉庫紀錄，回傳刪了幾筆。
+// 遊戲裡只在有人打開紀錄時清那一個血盟的，沒有人看的會一直留著。
+func (r *WarehouseRepo) PurgeClanWarehouseHistory(ctx context.Context, before time.Time) (int64, error) {
+	tag, err := r.db.Pool.Exec(ctx, `DELETE FROM clan_warehouse_history WHERE record_time < $1`, before)
+	return tag.RowsAffected(), err
 }
 
 // nonNilBonus 保證寫入的飾品加成不是 NULL（欄位為 NOT NULL）。

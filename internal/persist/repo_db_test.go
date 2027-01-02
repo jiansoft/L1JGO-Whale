@@ -222,8 +222,11 @@ func TestRepositories(t *testing.T) {
 	if b := must[[]BuffRow](t)(buffs.LoadByCharID(ctx, hero.ID)); len(b) != 2 {
 		t.Fatalf("buff=%+v", b)
 	}
-	if err := buffs.SaveBuffs(ctx, hero.ID, []BuffRow{{SkillID: 1}, {SkillID: 1}}); err == nil {
-		t.Fatal("重複技能應整批失敗")
+	if _, err := db.Pool.Exec(ctx, `ALTER TABLE character_buffs ADD CONSTRAINT refuse CHECK (skill_id <> 9)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := buffs.SaveBuffs(ctx, hero.ID, []BuffRow{{SkillID: 1}, {SkillID: 9}}); err == nil {
+		t.Fatal("有一項寫不進去時應整批失敗")
 	}
 	if len(must[[]BuffRow](t)(buffs.LoadByCharID(ctx, hero.ID))) != 2 {
 		t.Fatal("失敗時不可刪掉原本的 buff")

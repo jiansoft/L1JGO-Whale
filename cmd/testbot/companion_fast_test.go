@@ -200,3 +200,21 @@ func BenchmarkSurvey(b *testing.B) {
 		c.crew.survey(from, farthest, all)
 	}
 }
+
+// 人多時家當一秒盤點一次，人少時馬上反應。
+func TestShowGoodsOncePerSecond(t *testing.T) {
+	now := time.Now()
+	for _, people := range []int{boardFrom, boardFrom + 50} {
+		b := bigSquad(people, now)
+		b.crew.redraw()
+		b.showGoods(now)
+		b.assets.gifts = -1
+		b.showGoods(now.Add(stockFor / 2))
+		if kept := b.assets.gifts == -1; kept != (people > boardFrom) {
+			t.Errorf("%d 人：半秒後沒有重看 %v", people, kept)
+		}
+		if b.showGoods(now.Add(2 * stockFor)); b.assets.gifts == -1 {
+			t.Errorf("%d 人：過了一秒要重看", people)
+		}
+	}
+}
