@@ -14,6 +14,31 @@ import (
 
 const giftArrowID = 49310 // 象牙塔的箭
 
+// 45 級以後，整隊比較快的職業繼續編隊，自己練比較快的妖精與黑暗妖精自己去。
+func TestStrongElvesTrainAlone(t *testing.T) {
+	for _, tt := range []struct {
+		class  int
+		level  byte
+		grows  bool
+		reason string
+	}{
+		{classKnight, strongFrom, true, "騎士要繼續編隊"},
+		{classDragonKnight, strongFrom, true, "龍騎士要繼續編隊"},
+		{classElf, strongFrom - 1, true, "還不到等級的妖精要編隊"},
+		{classElf, strongFrom, false, "妖精自己練"},
+		{classDarkElf, strongFrom, false, "黑暗妖精自己練"},
+	} {
+		b := growingCompanion(t, tt.class, tt.level)
+		b.crew.cfg.goal = 60
+		if b.growing() != tt.grows || b.orphaned() == tt.grows {
+			t.Errorf("%s：編隊 %v、自己練 %v", tt.reason, b.growing(), b.orphaned())
+		}
+		if b.seceder = true; !b.growing() {
+			t.Error("自創血盟的要帶自己的人，不受職業影響")
+		}
+	}
+}
+
 func TestGrowsBeforeJoiningOwner(t *testing.T) {
 	b := fighter(t, 8, 100)
 	b.crew.cfg.goal = 20

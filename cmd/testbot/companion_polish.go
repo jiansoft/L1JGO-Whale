@@ -43,7 +43,7 @@ func (b *companion) enchantTarget(scrollID int32) (best bagItem, ok bool) {
 		if !it.equipped || it.info == nil || it.enchant >= b.ceiling(it) || ivory(it.info.ItemID) {
 			continue
 		}
-		if (it.info.Category == data.CategoryWeapon) != (scrollID == weaponScrollID) || b.growing() && !b.keeps(it, scrollID) {
+		if (it.info.Category == data.CategoryWeapon) != (scrollID == weaponScrollID) || b.provident() && !b.keeps(it, scrollID) {
 			continue
 		}
 		if g := b.prospect(it); !ok || g > most || g == most && b.crew.book.price[it.info.ItemID] > b.crew.book.price[best.info.ItemID] {
@@ -75,7 +75,7 @@ func (b *companion) prospect(it bagItem) int {
 // 跟著主人的人，和主人親手給的裝備，只衝到安定值。
 func (b *companion) ceiling(it bagItem) int {
 	safe := it.info.SafeEnchant
-	if safe < 0 || !b.growing() || it.gift || it.enchant >= safe && !b.backed(it) {
+	if safe < 0 || !b.provident() || it.gift || it.enchant >= safe && !b.backed(it) {
 		return safe
 	}
 	return max(safe, min(safe+gambleSteps, gambleCeil))
@@ -100,7 +100,7 @@ func (b *companion) standsIn(o, it bagItem) bool {
 
 // staked 判斷 o 是不是要留著的備品：穿著的那件到了安定值、還能再衝，有它在才敢衝。不留的話一撿到就送給盟友，永遠沒有備品。
 func (b *companion) staked(o bagItem) bool {
-	if o.equipped || b.load >= loadComfort || b.level < polishFrom || !b.growing() {
+	if o.equipped || b.load >= loadComfort || b.level < polishFrom || !b.provident() {
 		return false
 	}
 	return slices.ContainsFunc(b.bag, func(it bagItem) bool {

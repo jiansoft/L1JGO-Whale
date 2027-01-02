@@ -69,6 +69,7 @@ func TestWeighsWholeOutfit(t *testing.T) {
 	b.give(t, 1, ivoryAxe, 1, " ($9)")
 	b.give(t, 2, greatShield, 1, " ($117)")
 	open := trainee(t, classRoyal, 30)
+	open.crew = b.crew // 傷害是擲骰估的，共用同一份結果才比得準
 	open.str, open.dex = 17, 10
 	open.give(t, 1, ivoryAxe, 1, " ($9)")
 	if with, without := b.gainOf(bigAxe), open.gainOf(bigAxe); with <= 0 || without <= with {

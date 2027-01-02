@@ -40,9 +40,18 @@ const (
 	chokeFor = 10 * time.Minute // 沒水又重到背不動這麼久，用不到的東西就不等賣了
 )
 
+// squadUntil 是跟大家一起練到幾級。妖精與黑暗妖精練到 strongFrom 級以後，自己到處練比較快：
+// 正式伺服器上整隊出征時，妖精的經驗少三成、黑暗妖精少兩成；騎士與龍騎士相反，整隊比較快。
+func (b *companion) squadUntil() int {
+	if b.class == classElf || b.class == classDarkElf {
+		return min(b.crew.cfg.goal, strongFrom)
+	}
+	return b.crew.cfg.goal
+}
+
 // growing 判斷是不是還沒練到指定的等級，而且主人沒有另外交代事情。
 func (b *companion) growing() bool {
-	return b.level > 0 && (b.elite() || b.seceder || int(b.level) < b.crew.cfg.goal) && b.onOwn()
+	return b.level > 0 && (b.elite() || b.seceder || int(b.level) < b.squadUntil()) && b.onOwn()
 }
 
 // provident 判斷要不要照練功的量帶水、清掉用不到的重東西：自己練功時，以及練到指定的等級了但是主人不在時。
@@ -51,7 +60,7 @@ func (b *companion) provident() bool { return b.growing() || b.orphaned() && b.o
 
 // orphaned 判斷是不是練到指定的等級了，卻不知道主人在哪裡，沒有人可以找。
 func (b *companion) orphaned() bool {
-	if b.crew.cfg.goal == 0 || int(b.level) < b.crew.cfg.goal {
+	if b.crew.cfg.goal == 0 || int(b.level) < b.squadUntil() {
 		return false
 	}
 	_, known := b.crew.whereabouts(time.Now())
