@@ -2,6 +2,8 @@ package main
 
 import (
 	"cmp"
+	"maps"
+	"math/bits"
 	"slices"
 	"sync"
 	"time"
@@ -320,24 +322,87 @@ func (b *companion) opening(goal point, taken map[point]bool) func(point, byte) 
 	return b.openingOn(b.mapID, goal, taken)
 }
 
+// sieve 記住一些格子，用來很快判斷某一格「一定不在裡面」；說在裡面時不一定真的在，要再查一次。
+// 找一次路要看幾千格，幾乎每一格都不特別，不用每次都查好幾張表。
+type sieve struct {
+	bits  []uint64
+	shift uint8
+}
+
+// newSieve 準備放 n 格的空間；每一格至少分到 32 個位元，看錯的機會在百分之三以內。
+func newSieve(n int) *sieve {
+	width := max(bits.Len(uint(n))+5, 6)
+	return &sieve{make([]uint64, 1<<(width-6)), uint8(32 - width)}
+}
+
+// hash 是這一格用第幾個位元；相鄰的格子也會散開。
+func (s *sieve) hash(p point) uint32 {
+	h := uint32(p.x)*2654435769 ^ uint32(p.y)*2246822519
+	h = (h ^ h>>15) * 2869860233
+	return (h ^ h>>13) * 3266489917 >> s.shift
+}
+
+func (s *sieve) add(p point) {
+	h := s.hash(p)
+	s.bits[h/64] |= 1 << (h % 64)
+}
+
+func (s *sieve) has(p point) bool {
+	h := s.hash(p)
+	return s.bits[h/64]>>(h%64)&1 != 0
+}
+
+// flag 整理出每張地圖特別的格子，讓 openingOn 大多時候不用查表。
+func (h *handbook) flag() {
+	cells := map[int16][]point{}
+	for id, m := range h.portals {
+		cells[id] = slices.AppendSeq(cells[id], maps.Keys(m))
+	}
+	for id, m := range h.cracks {
+		cells[id] = slices.AppendSeq(cells[id], maps.Keys(m))
+	}
+	for id, m := range h.seams {
+		cells[id] = slices.AppendSeq(cells[id], maps.Keys(m))
+	}
+	h.odd = map[int16]*sieve{}
+	for id, all := range cells {
+		h.odd[id] = newSieve(len(all))
+		for _, p := range all {
+			h.odd[id].add(p)
+		}
+	}
+}
+
 // openingOn 和 opening 相同，但可以是別的地圖。
 func (b *companion) openingOn(mapID int16, goal point, taken map[point]bool) func(point, byte) bool {
 	var portals map[point]bool
 	var seams map[point][]*bulwark
 	var cracks map[point]bool
+	var odd *sieve
 	if b.crew.book != nil {
+		odd = b.crew.book.odd[mapID]
 		portals, seams = b.crew.book.portals[mapID], b.crew.book.seams[mapID]
 		if b.sieging {
 			cracks = b.crew.book.cracks[mapID]
 		}
 	}
 	terrain := b.crew.lands.of(b.crew.maps, mapID)
+	crowd := newSieve(len(taken))
+	for p := range taken {
+		crowd.add(p)
+	}
 	return func(from point, h byte) bool {
 		to := from.step(h)
 		if to == goal && portals[to] {
 			return true
 		}
-		if !terrain.open(from, h) || taken[to] || portals[to] || cracks[to] {
+		if !terrain.open(from, h) || crowd.has(to) && taken[to] {
+			return false
+		}
+		if odd != nil && !odd.has(to) && !odd.has(from) {
+			return true
+		}
+		if portals[to] || cracks[to] {
 			return false
 		}
 		for _, w := range seams[from] { // 關著的城門

@@ -376,7 +376,7 @@ func (b *companion) wantsBook(it bagItem) bool {
 	if s, _ := b.crew.book.lesson(it, b.class); s != nil && !b.knows(s) {
 		return true
 	}
-	for _, p := range b.band() {
+	for _, p := range b.followers() {
 		if b.serves(it, p.class, p.level, p.spells) {
 			return true
 		}
