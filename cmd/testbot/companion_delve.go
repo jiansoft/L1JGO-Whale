@@ -34,9 +34,9 @@ const (
 // deep 判斷這是不是「在村裡集合、到別的地方練功」的基地。
 func (c camp) deep() bool { return c.field.mapID != 0 }
 
-// open 判斷是不是要走到大陸上開闊的野外：輪到自己練的人，打得動就一個人去。
+// open 判斷是不是要走到大陸上開闊的野外：輪到自己練的人，打得動就一個人去；怪物會叫同伴、一個人打不贏的地方不算。
 // 地下的地方小，怪物要沒有人看得到才會重生，一個一個散開會把整層都看住，所以一定整隊去。
-func (c camp) open() bool { return c.deep() && c.field.mapID == c.mapID }
+func (c camp) open() bool { return c.deep() && c.field.mapID == c.mapID && !c.pack }
 
 // covers 判斷 at 是不是在出征的地方裡面；和村莊在同一張地圖時，離村莊比較近的不算。
 func (c camp) covers(mapID int16, at point) bool {
