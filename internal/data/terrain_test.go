@@ -86,9 +86,7 @@ func TestTerrainFollowsClient(t *testing.T) {
 // 洞口、傳送師與回村莊的落點都要走得出來，洞口本身也要在地圖裡。
 func TestArrivalsAreOpen(t *testing.T) {
 	maps := terrain(t)
-	misfit := []int16{ // 拉斯塔巴德城、船舶之墓與古代人空間：3.81C 客戶端改過地形，整組洞口差一兩格，見 docs/todo.md 第 205 項
-		452, 453, 454, 455, 456, 461, 462, 463, 465, 466, 470, 471, 473, 475, 476, 477, 490, 493, 495, 530, 536, 553, 554, 2003,
-	}
+	misfit := []int16{553, 554, 2003} // 船舶之墓與古代人空間：3.81C 客戶端改過地形，洞口要重新找，見 docs/todo.md 第 205 項
 	check := func(from string, mapID int16, x, y int32) {
 		t.Helper()
 		if maps.GetInfo(mapID) == nil || slices.Contains(misfit, mapID) {
@@ -110,6 +108,58 @@ func TestArrivalsAreOpen(t *testing.T) {
 	for _, town := range load(t, LoadTownTable, "town_list.yaml").byID {
 		for _, at := range town.Return {
 			check(town.Name, town.MapID, at[0], at[1])
+		}
+	}
+}
+
+// 洞穴村的伊莉絲把人送進拉斯塔巴德城；從她送到的地方，城裡每一張圖都要走得到。
+func TestLastabadCastleIsOpen(t *testing.T) {
+	const elise, village = 71126, 450
+	maps := terrain(t)
+	var castle []int16
+	for _, r := range [][2]int16{{451, 457}, {460, 468}, {470, 478}, {490, 496}, {530, 534}, {536, 536}} {
+		for m := r[0]; m <= r[1]; m++ {
+			castle = append(castle, m)
+		}
+	}
+	teleports := load(t, LoadTeleportTable, "teleport_list.yaml")
+	var queue []*PortalEntry
+	for _, action := range []string{"0", "1", "2", "3", "4"} {
+		dest := teleports.Get(elise, action)
+		if dest == nil || !slices.Contains(castle, dest.MapID) {
+			t.Fatalf("伊莉絲的第 %s 個選項應該送進城裡：%+v", action, dest)
+		}
+		queue = append(queue, &PortalEntry{DstX: dest.X, DstY: dest.Y, DstMapID: dest.MapID})
+	}
+	portals := load(t, LoadPortalTable, "portal_list.yaml").portals
+	entered, home := map[int16]bool{}, false
+	for ; len(queue) > 0; queue = queue[1:] {
+		at := queue[0]
+		if home = home || at.DstMapID == village; entered[at.DstMapID] || at.DstMapID == village {
+			continue
+		}
+		entered[at.DstMapID] = true
+		for _, p := range portals {
+			if p.SrcMapID != at.DstMapID {
+				continue
+			}
+			if !walks(maps, p.SrcMapID, [2]int32{at.DstX, at.DstY}, [2]int32{p.SrcX, p.SrcY}) {
+				t.Errorf("圖 %d 從 (%d,%d) 走不到洞口 (%d,%d)", p.SrcMapID, at.DstX, at.DstY, p.SrcX, p.SrcY)
+			}
+			queue = append(queue, p)
+		}
+	}
+	for _, m := range castle {
+		if maps.GetInfo(m) != nil && !entered[m] {
+			t.Errorf("城裡的圖 %d 進不去", m)
+		}
+	}
+	if !home {
+		t.Error("城裡應該走得回洞穴村")
+	}
+	for _, s := range load(t, LoadSpawnList, "spawn_list.yaml") {
+		if s.MapID == village && s.X != 0 && !walks(maps, village, [2]int32{32683, 32804}, [2]int32{s.X, s.Y}) {
+			t.Errorf("洞穴村走不到 %d 站的 (%d,%d)", s.NpcID, s.X, s.Y)
 		}
 	}
 }

@@ -7806,6 +7806,34 @@ teleports:
       map_id: 451
       heading: 5
       price: 0
+    - action: "1" # 伊莉絲：冥法軍入口附近
+      npc_id: 71126
+      x: 32781
+      "y": 32867
+      map_id: 473
+      heading: 5
+      price: 0
+    - action: "2" # 伊莉絲：法令軍入口附近
+      npc_id: 71126
+      x: 32792
+      "y": 32866
+      map_id: 460
+      heading: 5
+      price: 0
+    - action: "3" # 伊莉絲：魔獸軍入口附近
+      npc_id: 71126
+      x: 32723
+      "y": 32851
+      map_id: 453
+      heading: 5
+      price: 0
+    - action: "4" # 伊莉絲：暗殺軍入口附近
+      npc_id: 71126
+      x: 32682
+      "y": 32742
+      map_id: 491
+      heading: 5
+      price: 0
     - action: "2"
       npc_id: 80047
       x: 32700

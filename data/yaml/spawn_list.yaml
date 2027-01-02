@@ -132335,114 +132335,25 @@ spawns:
       rest: false
       avoid_pc: false
       spread: point
-    - npc_id: 45254
+    - npc_id: 50079
       map_id: 450
-      x: 32820
-      "y": 32899
-      count: 10
+      x: 32687
+      "y": 32801
+      count: 1
       randomx: 0
       randomy: 0
-      locx1: 32710
-      locy1: 32869
-      locx2: 32809
-      locy2: 32930
-      heading: 0
-      respawn_delay: 20
+      locx1: 0
+      locy1: 0
+      locx2: 0
+      locy2: 0
+      heading: 4
+      respawn_delay: 0
       mob_group_id: 0
       respawn_screen: false
-      movement_distance: 60
+      movement_distance: 0
       rest: false
-      avoid_pc: true
-    - npc_id: 45256
-      map_id: 450
-      x: 32820
-      "y": 32899
-      count: 10
-      randomx: 0
-      randomy: 0
-      locx1: 32710
-      locy1: 32869
-      locx2: 32809
-      locy2: 32930
-      heading: 0
-      respawn_delay: 20
-      mob_group_id: 0
-      respawn_screen: false
-      movement_distance: 60
-      rest: false
-      avoid_pc: true
-    - npc_id: 45287
-      map_id: 450
-      x: 32820
-      "y": 32899
-      count: 15
-      randomx: 0
-      randomy: 0
-      locx1: 32710
-      locy1: 32869
-      locx2: 32809
-      locy2: 32930
-      heading: 0
-      respawn_delay: 20
-      mob_group_id: 0
-      respawn_screen: false
-      movement_distance: 60
-      rest: false
-      avoid_pc: true
-    - npc_id: 45397
-      map_id: 450
-      x: 32820
-      "y": 32899
-      count: 10
-      randomx: 0
-      randomy: 0
-      locx1: 32710
-      locy1: 32869
-      locx2: 32809
-      locy2: 32930
-      heading: 0
-      respawn_delay: 20
-      mob_group_id: 0
-      respawn_screen: false
-      movement_distance: 60
-      rest: false
-      avoid_pc: true
-    - npc_id: 45398
-      map_id: 450
-      x: 32820
-      "y": 32899
-      count: 10
-      randomx: 0
-      randomy: 0
-      locx1: 32710
-      locy1: 32869
-      locx2: 32809
-      locy2: 32930
-      heading: 0
-      respawn_delay: 20
-      mob_group_id: 0
-      respawn_screen: false
-      movement_distance: 60
-      rest: false
-      avoid_pc: true
-    - npc_id: 46047
-      map_id: 450
-      x: 32820
-      "y": 32899
-      count: 10
-      randomx: 0
-      randomy: 0
-      locx1: 32710
-      locy1: 32869
-      locx2: 32809
-      locy2: 32930
-      heading: 0
-      respawn_delay: 20
-      mob_group_id: 0
-      respawn_screen: false
-      movement_distance: 60
-      rest: false
-      avoid_pc: true
+      avoid_pc: false
+      spread: point
     - npc_id: 71126
       map_id: 450
       x: 32685
