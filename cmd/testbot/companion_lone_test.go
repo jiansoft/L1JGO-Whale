@@ -377,7 +377,7 @@ func TestGiantsTakeATeam(t *testing.T) {
 	}
 	giants := int32(0)
 	for _, g := range b.crew.book.grounds {
-		if g.foe.Name == "巨人" && camps[i].field.within(g.mapID, g.at, 200) {
+		if g.foe.Name == "巨人" && camps[i].covers(g.mapID, g.at) {
 			giants += g.count
 		}
 	}
