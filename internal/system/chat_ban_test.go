@@ -75,7 +75,7 @@ func TestIdleTimeout(t *testing.T) {
 
 // 人越多隔越久才送一次，但有上限。
 func TestFlushEvery(t *testing.T) {
-	for n, want := range map[int]time.Duration{0: 20, 1600: 20, 2400: 30, 4000: 50, 20000: 60} {
+	for n, want := range map[int]time.Duration{0: 20, 1100: 20, 2200: 40, 4400: 80, 6000: 105, 20000: 105} {
 		if got := flushEvery(n); got != want*time.Millisecond {
 			t.Errorf("%d 條連線隔 %v 送一次，應該是 %d 毫秒", n, got, want)
 		}
