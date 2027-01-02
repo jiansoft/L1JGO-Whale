@@ -82,6 +82,23 @@ func TestGameLoopAlwaysSaves(t *testing.T) {
 	}
 }
 
+// 超時的那一圈要寫下最花時間的幾個系統，和上次記憶體回收是多久以前。
+func TestSlowFields(t *testing.T) {
+	got := zapcore.NewMapObjectEncoder()
+	now := time.Unix(1000, 0)
+	slow := coresys.SlowTick{Total: 150 * time.Millisecond}
+	for i := range paceTop + 1 {
+		slow.Costs = append(slow.Costs, coresys.Cost{Name: fmt.Sprint("S", i), Spent: time.Duration(100-i) * time.Millisecond})
+	}
+	for _, f := range slowFields(slow, now.Add(-time.Second), now) {
+		f.AddTo(got)
+	}
+	top, _ := got.Fields["top"].([]any)
+	if got.Fields["total_ms"] != 150.0 || got.Fields["since_gc_ms"] != 1000.0 || len(top) != paceTop || top[0] != "S0 100.0" {
+		t.Errorf("內容錯誤：%v", got.Fields)
+	}
+}
+
 // 每五分鐘算一次平均與最長，之後重新開始算。
 func TestPace(t *testing.T) {
 	var p pace

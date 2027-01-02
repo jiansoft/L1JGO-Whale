@@ -21,6 +21,7 @@ type Runner struct {
 type timed struct {
 	System
 	spent time.Duration
+	last  time.Duration // 最近一次花的時間
 }
 
 // Cost 是一個 System 花的時間。
@@ -31,11 +32,19 @@ type Cost struct {
 
 // TakeCosts 回傳上次呼叫到現在各 System 花的時間，花最多的在前面，並重新開始算。
 func (r *Runner) TakeCosts() []Cost {
-	costs := make([]Cost, len(r.systems))
+	costs := costsOf(r.systems, func(s *timed) time.Duration { return s.spent })
 	for i := range r.systems {
-		s := &r.systems[i]
-		costs[i] = Cost{strings.TrimPrefix(fmt.Sprintf("%T", s.System), "*system."), s.spent}
-		s.spent = 0
+		r.systems[i].spent = 0
+	}
+	return costs
+}
+
+// costsOf 列出各 System 花的時間，花最多的在前面。
+func costsOf(systems []timed, spent func(*timed) time.Duration) []Cost {
+	costs := make([]Cost, len(systems))
+	for i := range systems {
+		s := &systems[i]
+		costs[i] = Cost{strings.TrimPrefix(fmt.Sprintf("%T", s.System), "*system."), spent(s)}
 	}
 	SortCosts(costs)
 	return costs
@@ -46,12 +55,10 @@ func SortCosts(costs []Cost) {
 	slices.SortStableFunc(costs, func(a, b Cost) int { return cmp.Compare(b.Spent, a.Spent) })
 }
 
-// SlowTick 描述一次超時的 tick 或單一階段，附上最花時間的 System 方便直接定位瓶頸。
+// SlowTick 描述一次超時的 tick 或單一階段，附上各 System 花的時間方便直接定位瓶頸。
 type SlowTick struct {
-	Total        time.Duration // 整個 tick 或階段的耗時
-	Slowest      string        // 最慢 System 的型別名稱
-	SlowestPhase Phase         // 最慢 System 所在階段
-	SlowestSpent time.Duration // 最慢 System 的耗時
+	Total time.Duration // 整個 tick 或階段的耗時
+	Costs []Cost        // 這一次各 System 的耗時，花最多的在前面
 }
 
 // OnSlowTick 設定超時回呼：完整 tick 或 TickPhase 耗時超過 threshold 時呼叫 fn。
@@ -79,27 +86,22 @@ func (r *Runner) Tick(dt time.Duration) {
 
 // run 依序執行 systems，超時就回報。
 func (r *Runner) run(systems []timed, dt time.Duration) {
-	var slowest System
-	var slowestSpent time.Duration
 	start := time.Now()
 	last := start
 	for i := range systems {
 		s := &systems[i]
 		s.Update(dt)
 		now := time.Now()
-		spent := now.Sub(last)
-		s.spent += spent
-		if slowest == nil || spent > slowestSpent {
-			slowest, slowestSpent = s.System, spent
-		}
+		s.last = now.Sub(last)
+		s.spent += s.last
 		last = now
 	}
 	total := last.Sub(start)
-	if r.onSlowTick == nil || slowest == nil || total <= r.slowThreshold {
+	if r.onSlowTick == nil || total <= r.slowThreshold {
 		return
 	}
-	// 型別名稱只在超時時才組字串，正常 tick 不配置記憶體
-	r.onSlowTick(SlowTick{Total: total, Slowest: fmt.Sprintf("%T", slowest), SlowestPhase: slowest.Phase(), SlowestSpent: slowestSpent})
+	// 名稱只在超時時才組字串，正常 tick 不配置記憶體
+	r.onSlowTick(SlowTick{Total: total, Costs: costsOf(systems, func(s *timed) time.Duration { return s.last })})
 }
 
 // TickPhase 只執行指定 Phase 的 System。

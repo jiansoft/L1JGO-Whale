@@ -15,6 +15,7 @@ import (
 	"github.com/l1jgo/server/internal/persist"
 	"github.com/l1jgo/server/internal/world"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 func TestNpcChatSequence(t *testing.T) {
@@ -195,9 +196,10 @@ func TestInputSystemSpreadsMassDisconnect(t *testing.T) {
 	}
 }
 
-// 日誌要看得出哪種封包最花時間，回報過的不再算一次。
+// 日誌要看得出哪種封包最花時間，回報過的不再算一次；處理太久的封包馬上寫下來。
 func TestInputSystemCosts(t *testing.T) {
-	log := zap.NewNop()
+	core, logs := observer.New(zap.WarnLevel)
+	log := zap.New(core)
 	srv, err := l1net.NewServer("127.0.0.1:0", 16, 64, 0, log)
 	if err != nil {
 		t.Fatal(err)
@@ -228,6 +230,13 @@ func TestInputSystemCosts(t *testing.T) {
 	}
 	if !slices.Equal(names, []string{"走路", "轉向", "攻擊"}) || sess.OutQueue.Len() != 3 {
 		t.Errorf("要照花的時間排：%v；送出 %d 個封包", names, sess.OutQueue.Len())
+	}
+	slow := map[any]bool{}
+	for _, entry := range logs.FilterMessage("處理一個封包太久").All() {
+		slow[entry.ContextMap()["packet"]] = true
+	}
+	if !slow["走路"] || slow["攻擊"] {
+		t.Errorf("只有超過 %v 的要寫下來：%v", slowPacket, slow)
 	}
 	for _, c := range in.TakeCosts() {
 		if c.Spent != 0 {

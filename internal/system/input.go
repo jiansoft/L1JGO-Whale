@@ -32,6 +32,9 @@ func flushEvery(n int) time.Duration {
 	return min(max(flushInterval, time.Duration(n)*time.Second/flushRate), flushSlowest)
 }
 
+// slowPacket 是處理一個封包花多久就寫進日誌；這段時間所有人都在等。
+const slowPacket = 50 * time.Millisecond
+
 // InputSystem drains packet queues from all sessions and dispatches them
 // through the packet registry. Phase 0 (Input).
 type InputSystem struct {
@@ -116,7 +119,11 @@ func (s *InputSystem) dispatch(sess *net.Session, data []byte) error {
 	if s.itemFlow != nil {
 		s.itemFlow.Record(s.worldState.GetBySession(sess.ID), packetReason(opcode), "")
 	}
-	s.spent[opcode] += time.Since(start)
+	spent := time.Since(start)
+	s.spent[opcode] += spent
+	if spent > slowPacket {
+		s.log.Warn("處理一個封包太久", zap.String("packet", packetName(opcode)), zap.String("account", sess.AccountName), zap.Duration("spent", spent))
+	}
 	return err
 }
 
