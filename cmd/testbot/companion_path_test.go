@@ -269,6 +269,30 @@ func TestCrowdInNarrowPassIsWaitedOut(t *testing.T) {
 	}
 }
 
+// 隊長就在通道另一頭，直線不到二十格時也一樣：不要因為通道上站了人，就往西南繞四百多步去找 TA。
+func TestCrowdBeforeNearbyCaptainIsWaitedOut(t *testing.T) {
+	b := growingCompanion(t, classKnight, 33)
+	b.onTerrain(t)
+	captain, now := point{33657, 32461}, time.Now()
+	for _, from := range []point{{33661, 32477}, {33643, 32478}, {33675, 32473}} {
+		b.mapID, b.at, b.mode, b.path, b.nextChart = 4, from, modeFree, path{}, time.Time{}
+		b.trip = journey{why: whySquad, place: place{4, captain}, bound: captain}
+		direct := len(b.route(captain, squadNear, nil, noToll, now))
+		taken := map[point]bool{}
+		for x := int32(33650); x <= 33668; x++ { // 整條通道都站了人
+			taken[point{x, 32470}] = true
+		}
+		delete(taken, from)
+		for _, when := range []time.Time{now, now.Add(time.Second)} { // 過一下再找一次也一樣
+			b.path = path{}
+			way := b.route(captain, squadNear, taken, noToll, when)
+			if walked(from, way).distance(captain) > squadNear || len(way) > direct+mostDetour {
+				t.Errorf("從 %v 直接走要 %d 步，通道有人時卻走 %d 步，停在 %v", from, direct, len(way), walked(from, way))
+			}
+		}
+	}
+}
+
 // 很多隊伍同時走到地下洞穴的入口時，擠不進去的人在旁邊等，不要把入口當成不通、掉頭走別條路。
 func TestQueuesAtCrowdedEntrance(t *testing.T) {
 	b := growingCompanion(t, classKnight, 26)
