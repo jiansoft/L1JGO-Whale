@@ -8070,66 +8070,42 @@
   dst_map_id: 400
   dst_heading: 6
   note: 'ラスタバド城:正門->地下大空洞'
-- src_x: 32770
-  src_y: 32848
-  src_map_id: 450
-  dst_x: 32726
-  dst_y: 32847
-  dst_map_id: 451
-  dst_heading: 2
-  note: 'ラスタバド城:正門->1階集会場'
-- src_x: 32770
-  src_y: 32849
-  src_map_id: 450
-  dst_x: 32726
-  dst_y: 32848
-  dst_map_id: 451
-  dst_heading: 2
-  note: 'ラスタバド城:正門->1階集会場'
-- src_x: 32770
-  src_y: 32850
-  src_map_id: 450
-  dst_x: 32726
-  dst_y: 32849
-  dst_map_id: 451
-  dst_heading: 2
-  note: 'ラスタバド城:正門->1階集会場'
 - src_x: 32724
   src_y: 32848
   src_map_id: 451
-  dst_x: 32769
-  dst_y: 32849
+  dst_x: 32683
+  dst_y: 32804
   dst_map_id: 450
   dst_heading: 6
   note: 'ラスタバド城:1階集会場->正門'
-- src_x: 32813
+- src_x: 32812
   src_y: 32832
   src_map_id: 451
-  dst_x: 32723
+  dst_x: 32725
   dst_y: 32825
   dst_map_id: 452
   dst_heading: 2
   note: 'ラスタバド城:1階集会場->突撃訓練場'
-- src_x: 32813
+- src_x: 32812
   src_y: 32833
   src_map_id: 451
-  dst_x: 32723
+  dst_x: 32725
   dst_y: 32825
   dst_map_id: 452
   dst_heading: 2
   note: 'ラスタバド城:1階集会場->突撃訓練場'
-- src_x: 32813
+- src_x: 32812
   src_y: 32834
   src_map_id: 451
-  dst_x: 32723
+  dst_x: 32725
   dst_y: 32825
   dst_map_id: 452
   dst_heading: 2
   note: 'ラスタバド城:1階集会場->突撃訓練場'
-- src_x: 32813
+- src_x: 32812
   src_y: 32835
   src_map_id: 451
-  dst_x: 32723
+  dst_x: 32725
   dst_y: 32825
   dst_map_id: 452
   dst_heading: 2
@@ -8142,23 +8118,23 @@
   dst_map_id: 491
   dst_heading: 4
   note: 'ラスタバド城:1階集会場->地下通路'
-- src_x: 32722
+- src_x: 32724
   src_y: 32824
   src_map_id: 452
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32834
   dst_map_id: 451
   dst_heading: 6
   note: 'ラスタバド城:突撃訓練場->1階集会場'
-- src_x: 32722
+- src_x: 32724
   src_y: 32826
   src_map_id: 452
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32834
   dst_map_id: 451
   dst_heading: 6
   note: 'ラスタバド城:突撃訓練場->1階集会場'
-- src_x: 32811
+- src_x: 32810
   src_y: 32835
   src_map_id: 452
   dst_x: 32723
@@ -8166,7 +8142,7 @@
   dst_map_id: 453
   dst_heading: 2
   note: 'ラスタバド城:突撃訓練場->魔獣軍王の執務室'
-- src_x: 32811
+- src_x: 32810
   src_y: 32836
   src_map_id: 452
   dst_x: 32723
@@ -8174,7 +8150,7 @@
   dst_map_id: 453
   dst_heading: 2
   note: 'ラスタバド城:突撃訓練場->魔獣軍王の執務室'
-- src_x: 32811
+- src_x: 32810
   src_y: 32837
   src_map_id: 452
   dst_x: 32723
@@ -8182,7 +8158,7 @@
   dst_map_id: 453
   dst_heading: 2
   note: 'ラスタバド城:突撃訓練場->魔獣軍王の執務室'
-- src_x: 32811
+- src_x: 32810
   src_y: 32838
   src_map_id: 452
   dst_x: 32723
@@ -8190,103 +8166,111 @@
   dst_map_id: 453
   dst_heading: 2
   note: 'ラスタバド城:突撃訓練場->魔獣軍王の執務室'
-- src_x: 32722
+- src_x: 32723
   src_y: 32850
   src_map_id: 453
-  dst_x: 32811
+  dst_x: 32809
   dst_y: 32837
   dst_map_id: 452
   dst_heading: 6
   note: 'ラスタバド城:魔獣軍王の執務室->突撃訓練場'
-- src_x: 32722
+- src_x: 32723
   src_y: 32851
   src_map_id: 453
-  dst_x: 32811
+  dst_x: 32809
   dst_y: 32837
   dst_map_id: 452
   dst_heading: 6
   note: 'ラスタバド城:魔獣軍王の執務室->突撃訓練場'
-- src_x: 32722
+- src_x: 32723
   src_y: 32852
   src_map_id: 453
-  dst_x: 32811
+  dst_x: 32809
   dst_y: 32837
   dst_map_id: 452
   dst_heading: 6
   note: 'ラスタバド城:魔獣軍王の執務室->突撃訓練場'
-- src_x: 32722
+- src_x: 32723
   src_y: 32853
   src_map_id: 453
-  dst_x: 32811
+  dst_x: 32809
   dst_y: 32837
   dst_map_id: 452
   dst_heading: 6
   note: 'ラスタバド城:魔獣軍王の執務室->突撃訓練場'
-- src_x: 32766
-  src_y: 32830
+- src_x: 32765
+  src_y: 32832
   src_map_id: 453
   dst_x: 32729
-  dst_y: 32876
+  dst_y: 32874
+  dst_map_id: 454
+  dst_heading: 0
+  note: 'ラスタバド城:魔獣軍王の執務室->野獣調教室'
+- src_x: 32766
+  src_y: 32832
+  src_map_id: 453
+  dst_x: 32729
+  dst_y: 32874
   dst_map_id: 454
   dst_heading: 0
   note: 'ラスタバド城:魔獣軍王の執務室->野獣調教室'
 - src_x: 32767
-  src_y: 32830
+  src_y: 32832
   src_map_id: 453
   dst_x: 32729
-  dst_y: 32876
+  dst_y: 32874
   dst_map_id: 454
   dst_heading: 0
   note: 'ラスタバド城:魔獣軍王の執務室->野獣調教室'
 - src_x: 32768
-  src_y: 32830
+  src_y: 32832
   src_map_id: 453
   dst_x: 32729
-  dst_y: 32876
+  dst_y: 32874
   dst_map_id: 454
   dst_heading: 0
   note: 'ラスタバド城:魔獣軍王の執務室->野獣調教室'
-- src_x: 32769
-  src_y: 32830
-  src_map_id: 453
-  dst_x: 32729
-  dst_y: 32876
-  dst_map_id: 454
-  dst_heading: 0
-  note: 'ラスタバド城:魔獣軍王の執務室->野獣調教室'
-- src_x: 32793
-  src_y: 32851
-  src_map_id: 453
-  dst_x: 32751
-  dst_y: 32871
-  dst_map_id: 456
-  dst_heading: 2
-  note: 'ラスタバド城:魔獣軍王の執務室->魔獣召喚室'
-- src_x: 32793
+- src_x: 32791
   src_y: 32852
   src_map_id: 453
-  dst_x: 32751
+  dst_x: 32753
   dst_y: 32871
   dst_map_id: 456
   dst_heading: 2
   note: 'ラスタバド城:魔獣軍王の執務室->魔獣召喚室'
-- src_x: 32793
+- src_x: 32791
   src_y: 32853
   src_map_id: 453
-  dst_x: 32751
+  dst_x: 32753
   dst_y: 32871
   dst_map_id: 456
   dst_heading: 2
   note: 'ラスタバド城:魔獣軍王の執務室->魔獣召喚室'
-- src_x: 32793
+- src_x: 32791
   src_y: 32854
   src_map_id: 453
-  dst_x: 32751
+  dst_x: 32753
   dst_y: 32871
   dst_map_id: 456
   dst_heading: 2
   note: 'ラスタバド城:魔獣軍王の執務室->魔獣召喚室'
-- src_x: 32723
+- src_x: 32791
+  src_y: 32855
+  src_map_id: 453
+  dst_x: 32753
+  dst_y: 32871
+  dst_map_id: 456
+  dst_heading: 2
+  note: 'ラスタバド城:魔獣軍王の執務室->魔獣召喚室'
+- src_x: 32724
+  src_y: 32726
+  src_map_id: 453
+  dst_x: 32665
+  dst_y: 32852
+  dst_map_id: 457
+  dst_heading: 4
+  note: 'ラスタバド城:魔獣軍王の執務室->1階闇の結界'
+- src_x: 32724
   src_y: 32727
   src_map_id: 453
   dst_x: 32665
@@ -8294,106 +8278,98 @@
   dst_map_id: 457
   dst_heading: 4
   note: 'ラスタバド城:魔獣軍王の執務室->1階闇の結界'
-- src_x: 32723
-  src_y: 32728
-  src_map_id: 453
-  dst_x: 32665
-  dst_y: 32852
-  dst_map_id: 457
-  dst_heading: 4
-  note: 'ラスタバド城:魔獣軍王の執務室->1階闇の結界'
 - src_x: 32727
-  src_y: 32876
+  src_y: 32875
   src_map_id: 454
   dst_x: 32768
-  dst_y: 32830
+  dst_y: 32833
   dst_map_id: 453
   dst_heading: 4
   note: 'ラスタバド城:野獣調教室->魔獣軍王の執務室'
 - src_x: 32728
-  src_y: 32876
+  src_y: 32875
   src_map_id: 454
   dst_x: 32768
-  dst_y: 32830
+  dst_y: 32833
   dst_map_id: 453
   dst_heading: 4
   note: 'ラスタバド城:野獣調教室->魔獣軍王の執務室'
 - src_x: 32729
-  src_y: 32876
+  src_y: 32875
   src_map_id: 454
   dst_x: 32768
-  dst_y: 32830
+  dst_y: 32833
   dst_map_id: 453
   dst_heading: 4
   note: 'ラスタバド城:野獣調教室->魔獣軍王の執務室'
 - src_x: 32730
-  src_y: 32876
+  src_y: 32875
   src_map_id: 454
   dst_x: 32768
-  dst_y: 32830
+  dst_y: 32833
   dst_map_id: 453
   dst_heading: 4
   note: 'ラスタバド城:野獣調教室->魔獣軍王の執務室'
-- src_x: 32813
+- src_x: 32812
   src_y: 32821
   src_map_id: 454
-  dst_x: 32723
+  dst_x: 32725
   dst_y: 32853
   dst_map_id: 455
   dst_heading: 2
   note: 'ラスタバド城:野獣調教室->野獣訓練室'
-- src_x: 32813
+- src_x: 32812
   src_y: 32822
   src_map_id: 454
-  dst_x: 32723
+  dst_x: 32725
   dst_y: 32853
   dst_map_id: 455
   dst_heading: 2
   note: 'ラスタバド城:野獣調教室->野獣訓練室'
-- src_x: 32813
+- src_x: 32812
   src_y: 32823
   src_map_id: 454
-  dst_x: 32723
+  dst_x: 32725
   dst_y: 32853
   dst_map_id: 455
   dst_heading: 2
   note: 'ラスタバド城:野獣調教室->野獣訓練室'
-- src_x: 32813
+- src_x: 32812
   src_y: 32824
   src_map_id: 454
-  dst_x: 32723
+  dst_x: 32725
   dst_y: 32853
   dst_map_id: 455
   dst_heading: 2
   note: 'ラスタバド城:野獣調教室->野獣訓練室'
-- src_x: 32723
+- src_x: 32724
   src_y: 32851
   src_map_id: 455
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32823
   dst_map_id: 454
   dst_heading: 6
   note: 'ラスタバド城:野獣訓練室->野獣調教室'
-- src_x: 32723
+- src_x: 32724
   src_y: 32852
   src_map_id: 455
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32823
   dst_map_id: 454
   dst_heading: 6
   note: 'ラスタバド城:野獣訓練室->野獣調教室'
-- src_x: 32723
+- src_x: 32724
   src_y: 32853
   src_map_id: 455
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32823
   dst_map_id: 454
   dst_heading: 6
   note: 'ラスタバド城:野獣訓練室->野獣調教室'
-- src_x: 32723
+- src_x: 32724
   src_y: 32854
   src_map_id: 455
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32823
   dst_map_id: 454
   dst_heading: 6
@@ -8414,34 +8390,34 @@
   dst_map_id: 457
   dst_heading: 4
   note: 'ラスタバド城:野獣訓練室->1階闇の結界'
-- src_x: 32751
+- src_x: 32752
   src_y: 32869
   src_map_id: 456
-  dst_x: 32793
+  dst_x: 32790
   dst_y: 32853
   dst_map_id: 453
   dst_heading: 6
   note: 'ラスタバド城:魔獣召喚室->魔獣軍王の執務室'
-- src_x: 32751
+- src_x: 32752
   src_y: 32870
   src_map_id: 456
-  dst_x: 32793
+  dst_x: 32790
   dst_y: 32853
   dst_map_id: 453
   dst_heading: 6
   note: 'ラスタバド城:魔獣召喚室->魔獣軍王の執務室'
-- src_x: 32751
+- src_x: 32752
   src_y: 32871
   src_map_id: 456
-  dst_x: 32793
+  dst_x: 32790
   dst_y: 32853
   dst_map_id: 453
   dst_heading: 6
   note: 'ラスタバド城:魔獣召喚室->魔獣軍王の執務室'
-- src_x: 32751
+- src_x: 32752
   src_y: 32872
   src_map_id: 456
-  dst_x: 32793
+  dst_x: 32790
   dst_y: 32853
   dst_map_id: 453
   dst_heading: 6
@@ -8463,7 +8439,7 @@
   dst_heading: 4
   note: 'ラスタバド城:魔獣召喚室->1階闇の結界'
 - src_x: 32680
-  src_y: 32863
+  src_y: 32864
   src_map_id: 457
   dst_x: 32792
   dst_y: 32866
@@ -8471,14 +8447,14 @@
   dst_heading: 2
   note: 'ラスタバド城:1階闇の結界->黒魔法訓練場'
 - src_x: 32681
-  src_y: 32863
+  src_y: 32864
   src_map_id: 457
   dst_x: 32792
   dst_y: 32866
   dst_map_id: 460
   dst_heading: 2
   note: 'ラスタバド城:1階闇の結界->黒魔法訓練場'
-- src_x: 32685
+- src_x: 32684
   src_y: 32868
   src_map_id: 457
   dst_x: 32725
@@ -8486,7 +8462,7 @@
   dst_map_id: 464
   dst_heading: 2
   note: 'ラスタバド城:1階闇の結界->精霊召喚室'
-- src_x: 32685
+- src_x: 32684
   src_y: 32869
   src_map_id: 457
   dst_x: 32725
@@ -8502,194 +8478,194 @@
   dst_map_id: 457
   dst_heading: 4
   note: 'ラスタバド城:黒魔法訓練場->1階闇の結界'
-- src_x: 32814
+- src_x: 32813
   src_y: 32818
   src_map_id: 460
-  dst_x: 32658
+  dst_x: 32660
   dst_y: 32862
   dst_map_id: 461
   dst_heading: 2
   note: 'ラスタバド城:黒魔法訓練場->黒魔法研究室'
-- src_x: 32814
+- src_x: 32813
   src_y: 32819
   src_map_id: 460
-  dst_x: 32658
+  dst_x: 32660
   dst_y: 32862
   dst_map_id: 461
   dst_heading: 2
   note: 'ラスタバド城:黒魔法訓練場->黒魔法研究室'
-- src_x: 32814
+- src_x: 32813
   src_y: 32820
   src_map_id: 460
-  dst_x: 32658
+  dst_x: 32660
   dst_y: 32862
   dst_map_id: 461
   dst_heading: 2
   note: 'ラスタバド城:黒魔法訓練場->黒魔法研究室'
-- src_x: 32814
+- src_x: 32813
   src_y: 32821
   src_map_id: 460
-  dst_x: 32658
+  dst_x: 32660
   dst_y: 32862
   dst_map_id: 461
   dst_heading: 2
   note: 'ラスタバド城:黒魔法訓練場->黒魔法研究室'
-- src_x: 32658
+- src_x: 32659
+  src_y: 32860
+  src_map_id: 461
+  dst_x: 32812
+  dst_y: 32819
+  dst_map_id: 460
+  dst_heading: 6
+  note: 'ラスタバド城:黒魔法研究室->黒魔法訓練場'
+- src_x: 32659
   src_y: 32861
   src_map_id: 461
-  dst_x: 32814
+  dst_x: 32812
   dst_y: 32819
   dst_map_id: 460
   dst_heading: 6
   note: 'ラスタバド城:黒魔法研究室->黒魔法訓練場'
-- src_x: 32658
+- src_x: 32659
   src_y: 32862
   src_map_id: 461
-  dst_x: 32814
+  dst_x: 32812
   dst_y: 32819
   dst_map_id: 460
   dst_heading: 6
   note: 'ラスタバド城:黒魔法研究室->黒魔法訓練場'
-- src_x: 32658
+- src_x: 32659
   src_y: 32863
   src_map_id: 461
-  dst_x: 32814
+  dst_x: 32812
   dst_y: 32819
   dst_map_id: 460
   dst_heading: 6
   note: 'ラスタバド城:黒魔法研究室->黒魔法訓練場'
-- src_x: 32658
-  src_y: 32864
-  src_map_id: 461
-  dst_x: 32814
-  dst_y: 32819
-  dst_map_id: 460
-  dst_heading: 6
-  note: 'ラスタバド城:黒魔法研究室->黒魔法訓練場'
-- src_x: 32695
+- src_x: 32693
   src_y: 32796
   src_map_id: 461
-  dst_x: 32682
+  dst_x: 32683
   dst_y: 32833
   dst_map_id: 462
   dst_heading: 2
   note: 'ラスタバド城:黒魔法研究室->魔霊軍王の執務室'
-- src_x: 32695
+- src_x: 32693
   src_y: 32797
   src_map_id: 461
-  dst_x: 32682
+  dst_x: 32683
   dst_y: 32833
   dst_map_id: 462
   dst_heading: 2
   note: 'ラスタバド城:黒魔法研究室->魔霊軍王の執務室'
-- src_x: 32695
+- src_x: 32693
   src_y: 32798
   src_map_id: 461
-  dst_x: 32682
+  dst_x: 32683
   dst_y: 32833
   dst_map_id: 462
   dst_heading: 2
   note: 'ラスタバド城:黒魔法研究室->魔霊軍王の執務室'
-- src_x: 32695
+- src_x: 32693
   src_y: 32799
   src_map_id: 461
-  dst_x: 32682
+  dst_x: 32683
   dst_y: 32833
   dst_map_id: 462
   dst_heading: 2
   note: 'ラスタバド城:黒魔法研究室->魔霊軍王の執務室'
-- src_x: 32682
+- src_x: 32684
   src_y: 32832
   src_map_id: 462
-  dst_x: 32695
+  dst_x: 32692
   dst_y: 32797
   dst_map_id: 461
   dst_heading: 6
   note: 'ラスタバド城:魔霊軍王の執務室->黒魔法研究室'
-- src_x: 32682
+- src_x: 32684
   src_y: 32833
   src_map_id: 462
-  dst_x: 32695
+  dst_x: 32692
   dst_y: 32797
   dst_map_id: 461
   dst_heading: 6
   note: 'ラスタバド城:魔霊軍王の執務室->黒魔法研究室'
-- src_x: 32682
+- src_x: 32684
   src_y: 32834
   src_map_id: 462
-  dst_x: 32695
+  dst_x: 32692
   dst_y: 32797
   dst_map_id: 461
   dst_heading: 6
   note: 'ラスタバド城:魔霊軍王の執務室->黒魔法研究室'
-- src_x: 32682
+- src_x: 32684
   src_y: 32835
   src_map_id: 462
-  dst_x: 32695
+  dst_x: 32692
   dst_y: 32797
   dst_map_id: 461
   dst_heading: 6
   note: 'ラスタバド城:魔霊軍王の執務室->黒魔法研究室'
-- src_x: 32813
+- src_x: 32812
   src_y: 32864
   src_map_id: 462
-  dst_x: 32726
+  dst_x: 32728
   dst_y: 32821
   dst_map_id: 463
   dst_heading: 2
   note: 'ラスタバド城:魔霊軍王の執務室->魔霊軍王の書斎'
-- src_x: 32813
+- src_x: 32812
   src_y: 32865
   src_map_id: 462
-  dst_x: 32726
+  dst_x: 32728
   dst_y: 32821
   dst_map_id: 463
   dst_heading: 2
   note: 'ラスタバド城:魔霊軍王の執務室->魔霊軍王の書斎'
-- src_x: 32813
+- src_x: 32812
   src_y: 32866
   src_map_id: 462
-  dst_x: 32726
+  dst_x: 32728
   dst_y: 32821
   dst_map_id: 463
   dst_heading: 2
   note: 'ラスタバド城:魔霊軍王の執務室->魔霊軍王の書斎'
-- src_x: 32813
+- src_x: 32812
   src_y: 32867
   src_map_id: 462
-  dst_x: 32726
+  dst_x: 32728
   dst_y: 32821
   dst_map_id: 463
   dst_heading: 2
   note: 'ラスタバド城:魔霊軍王の執務室->魔霊軍王の書斎'
-- src_x: 32726
+- src_x: 32727
   src_y: 32820
   src_map_id: 463
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32865
   dst_map_id: 462
   dst_heading: 6
   note: 'ラスタバド城:魔霊軍王の書斎->魔霊軍王の執務室'
-- src_x: 32726
+- src_x: 32727
   src_y: 32821
   src_map_id: 463
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32865
   dst_map_id: 462
   dst_heading: 6
   note: 'ラスタバド城:魔霊軍王の書斎->魔霊軍王の執務室'
-- src_x: 32726
+- src_x: 32727
   src_y: 32822
   src_map_id: 463
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32865
   dst_map_id: 462
   dst_heading: 6
   note: 'ラスタバド城:魔霊軍王の書斎->魔霊軍王の執務室'
-- src_x: 32726
+- src_x: 32727
   src_y: 32823
   src_map_id: 463
-  dst_x: 32813
+  dst_x: 32811
   dst_y: 32865
   dst_map_id: 462
   dst_heading: 6
@@ -8710,130 +8686,130 @@
   dst_map_id: 457
   dst_heading: 6
   note: 'ラスタバド城:精霊召喚室->1階闇の結界'
-- src_x: 32806
+- src_x: 32805
   src_y: 32828
   src_map_id: 464
-  dst_x: 32721
-  dst_y: 32818
+  dst_x: 32723
+  dst_y: 32816
   dst_map_id: 465
   dst_heading: 2
   note: 'ラスタバド城:精霊召喚室->精霊の生息地'
-- src_x: 32806
+- src_x: 32805
   src_y: 32829
   src_map_id: 464
-  dst_x: 32721
-  dst_y: 32818
+  dst_x: 32723
+  dst_y: 32816
   dst_map_id: 465
   dst_heading: 2
   note: 'ラスタバド城:精霊召喚室->精霊の生息地'
-- src_x: 32806
+- src_x: 32805
   src_y: 32830
   src_map_id: 464
-  dst_x: 32721
-  dst_y: 32818
+  dst_x: 32723
+  dst_y: 32816
   dst_map_id: 465
   dst_heading: 2
   note: 'ラスタバド城:精霊召喚室->精霊の生息地'
-- src_x: 32806
+- src_x: 32805
   src_y: 32831
   src_map_id: 464
-  dst_x: 32721
-  dst_y: 32818
+  dst_x: 32723
+  dst_y: 32816
   dst_map_id: 465
   dst_heading: 2
   note: 'ラスタバド城:精霊召喚室->精霊の生息地'
-- src_x: 32721
+- src_x: 32723
   src_y: 32817
   src_map_id: 465
-  dst_x: 32806
+  dst_x: 32804
   dst_y: 32829
   dst_map_id: 464
   dst_heading: 6
   note: 'ラスタバド城:精霊の生息地->精霊召喚室'
-- src_x: 32721
+- src_x: 32723
   src_y: 32818
   src_map_id: 465
-  dst_x: 32806
+  dst_x: 32804
   dst_y: 32829
   dst_map_id: 464
   dst_heading: 6
   note: 'ラスタバド城:精霊の生息地->精霊召喚室'
-- src_x: 32721
+- src_x: 32723
   src_y: 32819
   src_map_id: 465
-  dst_x: 32806
+  dst_x: 32804
   dst_y: 32829
   dst_map_id: 464
   dst_heading: 6
   note: 'ラスタバド城:精霊の生息地->精霊召喚室'
-- src_x: 32721
+- src_x: 32723
   src_y: 32820
   src_map_id: 465
-  dst_x: 32806
+  dst_x: 32804
   dst_y: 32829
   dst_map_id: 464
   dst_heading: 6
   note: 'ラスタバド城:精霊の生息地->精霊召喚室'
-- src_x: 32811
+- src_x: 32810
   src_y: 32807
   src_map_id: 465
-  dst_x: 32722
+  dst_x: 32724
   dst_y: 32847
   dst_map_id: 466
   dst_heading: 2
   note: 'ラスタバド城:精霊の生息地->闇の精霊研究室'
-- src_x: 32811
+- src_x: 32810
   src_y: 32808
   src_map_id: 465
-  dst_x: 32722
+  dst_x: 32724
   dst_y: 32847
   dst_map_id: 466
   dst_heading: 2
   note: 'ラスタバド城:精霊の生息地->闇の精霊研究室'
-- src_x: 32811
+- src_x: 32810
   src_y: 32809
   src_map_id: 465
-  dst_x: 32722
+  dst_x: 32724
   dst_y: 32847
   dst_map_id: 466
   dst_heading: 2
   note: 'ラスタバド城:精霊の生息地->闇の精霊研究室'
-- src_x: 32811
+- src_x: 32810
   src_y: 32810
   src_map_id: 465
-  dst_x: 32722
+  dst_x: 32724
   dst_y: 32847
   dst_map_id: 466
   dst_heading: 2
   note: 'ラスタバド城:精霊の生息地->闇の精霊研究室'
-- src_x: 32722
+- src_x: 32723
   src_y: 32846
   src_map_id: 466
-  dst_x: 32811
+  dst_x: 32809
   dst_y: 32808
   dst_map_id: 465
   dst_heading: 6
   note: 'ラスタバド城:闇の精霊研究室->精霊の生息地'
-- src_x: 32722
+- src_x: 32723
   src_y: 32847
   src_map_id: 466
-  dst_x: 32811
+  dst_x: 32809
   dst_y: 32808
   dst_map_id: 465
   dst_heading: 6
   note: 'ラスタバド城:闇の精霊研究室->精霊の生息地'
-- src_x: 32722
+- src_x: 32723
   src_y: 32848
   src_map_id: 466
-  dst_x: 32811
+  dst_x: 32809
   dst_y: 32808
   dst_map_id: 465
   dst_heading: 6
   note: 'ラスタバド城:闇の精霊研究室->精霊の生息地'
-- src_x: 32722
+- src_x: 32723
   src_y: 32849
   src_map_id: 466
-  dst_x: 32811
+  dst_x: 32809
   dst_y: 32808
   dst_map_id: 465
   dst_heading: 6
@@ -8847,7 +8823,7 @@
   dst_heading: 4
   note: 'ラスタバド城:闇の精霊研究室->2階闇の結界'
 - src_x: 32663
-  src_y: 32847
+  src_y: 32849
   src_map_id: 467
   dst_x: 32665
   dst_y: 32852
@@ -8855,14 +8831,14 @@
   dst_heading: 4
   note: 'ラスタバド城:2階闇の結界->1階闇の結界'
 - src_x: 32664
-  src_y: 32847
+  src_y: 32849
   src_map_id: 467
   dst_x: 32665
   dst_y: 32852
   dst_map_id: 457
   dst_heading: 4
   note: 'ラスタバド城:2階闇の結界->1階闇の結界'
-- src_x: 32685
+- src_x: 32684
   src_y: 32852
   src_map_id: 467
   dst_x: 32723
@@ -8870,7 +8846,7 @@
   dst_map_id: 472
   dst_heading: 2
   note: 'ラスタバド城:2階闇の結界->傭兵訓練場'
-- src_x: 32685
+- src_x: 32684
   src_y: 32853
   src_map_id: 467
   dst_x: 32723
@@ -8878,147 +8854,147 @@
   dst_map_id: 472
   dst_heading: 2
   note: 'ラスタバド城:2階闇の結界->傭兵訓練場'
+- src_x: 32659
+  src_y: 32869
+  src_map_id: 468
+  dst_x: 32665
+  dst_y: 32852
+  dst_map_id: 457
+  dst_heading: 4
+  note: 'ラスタバド城:2階闇の結界->1階闇の結界'
 - src_x: 32660
-  src_y: 32868
+  src_y: 32869
   src_map_id: 468
   dst_x: 32665
   dst_y: 32852
   dst_map_id: 457
   dst_heading: 4
   note: 'ラスタバド城:2階闇の結界->1階闇の結界'
-- src_x: 32661
-  src_y: 32868
-  src_map_id: 468
-  dst_x: 32665
-  dst_y: 32852
-  dst_map_id: 457
-  dst_heading: 4
-  note: 'ラスタバド城:2階闇の結界->1階闇の結界'
-- src_x: 32683
+- src_x: 32682
   src_y: 32873
   src_map_id: 468
-  dst_x: 32722
-  dst_y: 32818
+  dst_x: 32723
+  dst_y: 32817
   dst_map_id: 470
   dst_heading: 2
   note: 'ラスタバド城:2階闇の結界->悪霊の祭壇'
-- src_x: 32683
+- src_x: 32682
   src_y: 32874
   src_map_id: 468
-  dst_x: 32722
-  dst_y: 32819
+  dst_x: 32723
+  dst_y: 32820
   dst_map_id: 470
   dst_heading: 2
   note: 'ラスタバド城:2階闇の結界->悪霊の祭壇'
-- src_x: 32722
+- src_x: 32723
   src_y: 32818
   src_map_id: 470
   dst_x: 32683
-  dst_y: 32873
+  dst_y: 32874
   dst_map_id: 468
   dst_heading: 6
   note: 'ラスタバド城:悪霊の祭壇->2階闇の結界'
-- src_x: 32722
+- src_x: 32723
   src_y: 32819
   src_map_id: 470
   dst_x: 32683
-  dst_y: 32873
+  dst_y: 32874
   dst_map_id: 468
   dst_heading: 6
   note: 'ラスタバド城:悪霊の祭壇->2階闇の結界'
 - src_x: 32815
-  src_y: 32806
+  src_y: 32807
   src_map_id: 470
   dst_x: 32782
-  dst_y: 32868
+  dst_y: 32866
   dst_map_id: 473
   dst_heading: 0
   note: 'ラスタバド城:悪霊の祭壇->冥法軍の訓練場'
 - src_x: 32816
-  src_y: 32806
+  src_y: 32807
   src_map_id: 470
   dst_x: 32782
-  dst_y: 32868
+  dst_y: 32866
   dst_map_id: 473
   dst_heading: 0
   note: 'ラスタバド城:悪霊の祭壇->冥法軍の訓練場'
 - src_x: 32817
-  src_y: 32806
+  src_y: 32807
   src_map_id: 470
   dst_x: 32782
-  dst_y: 32868
+  dst_y: 32866
   dst_map_id: 473
   dst_heading: 0
   note: 'ラスタバド城:悪霊の祭壇->冥法軍の訓練場'
 - src_x: 32818
-  src_y: 32806
+  src_y: 32807
   src_map_id: 470
   dst_x: 32782
-  dst_y: 32868
+  dst_y: 32866
   dst_map_id: 473
   dst_heading: 0
   note: 'ラスタバド城:悪霊の祭壇->冥法軍の訓練場'
-- src_x: 32755
-  src_y: 32878
-  src_map_id: 471
-  dst_x: 32745
-  dst_y: 32788
-  dst_map_id: 477
-  dst_heading: 4
-  note: 'ラスタバド城:デビルロードの祭壇->デビルロード傭兵室'
 - src_x: 32756
-  src_y: 32878
+  src_y: 32877
   src_map_id: 471
   dst_x: 32745
-  dst_y: 32788
+  dst_y: 32790
   dst_map_id: 477
   dst_heading: 4
   note: 'ラスタバド城:デビルロードの祭壇->デビルロード傭兵室'
 - src_x: 32757
-  src_y: 32878
+  src_y: 32877
   src_map_id: 471
   dst_x: 32745
-  dst_y: 32788
+  dst_y: 32790
   dst_map_id: 477
   dst_heading: 4
   note: 'ラスタバド城:デビルロードの祭壇->デビルロード傭兵室'
 - src_x: 32758
-  src_y: 32878
+  src_y: 32877
   src_map_id: 471
   dst_x: 32745
-  dst_y: 32788
+  dst_y: 32790
+  dst_map_id: 477
+  dst_heading: 4
+  note: 'ラスタバド城:デビルロードの祭壇->デビルロード傭兵室'
+- src_x: 32759
+  src_y: 32877
+  src_map_id: 471
+  dst_x: 32745
+  dst_y: 32790
   dst_map_id: 477
   dst_heading: 4
   note: 'ラスタバド城:デビルロードの祭壇->デビルロード傭兵室'
 - src_x: 32781
-  src_y: 32786
+  src_y: 32787
   src_map_id: 471
-  dst_x: 32719
-  dst_y: 32799
+  dst_x: 32718
+  dst_y: 32798
   dst_map_id: 536
   dst_heading: 0
   note: 'ラスタバド城:デビルロードの祭壇->3階闇の結界'
 - src_x: 32782
-  src_y: 32786
+  src_y: 32787
   src_map_id: 471
-  dst_x: 32719
-  dst_y: 32799
+  dst_x: 32718
+  dst_y: 32798
   dst_map_id: 536
   dst_heading: 0
   note: 'ラスタバド城:デビルロードの祭壇->3階闇の結界'
 - src_x: 32783
-  src_y: 32786
+  src_y: 32787
   src_map_id: 471
-  dst_x: 32719
-  dst_y: 32799
+  dst_x: 32718
+  dst_y: 32798
   dst_map_id: 536
   dst_heading: 0
   note: 'ラスタバド城:デビルロードの祭壇->3階闇の結界'
 - src_x: 32784
-  src_y: 32786
+  src_y: 32787
   src_map_id: 471
-  dst_x: 32719
-  dst_y: 32799
+  dst_x: 32718
+  dst_y: 32798
   dst_map_id: 536
   dst_heading: 0
   note: 'ラスタバド城:デビルロードの祭壇->3階闇の結界'
@@ -9026,76 +9002,76 @@
   src_y: 32797
   src_map_id: 472
   dst_x: 32685
-  dst_y: 32852
+  dst_y: 32853
   dst_map_id: 467
   dst_heading: 6
   note: 'ラスタバド城:傭兵訓練場->2階闇の結界'
-- src_x: 32808
+- src_x: 32807
   src_y: 32798
   src_map_id: 472
-  dst_x: 32780
+  dst_x: 32782
   dst_y: 32873
   dst_map_id: 477
   dst_heading: 2
   note: 'ラスタバド城:傭兵訓練場->デビルロード傭兵室'
-- src_x: 32808
+- src_x: 32807
   src_y: 32799
   src_map_id: 472
-  dst_x: 32780
+  dst_x: 32782
   dst_y: 32873
   dst_map_id: 477
   dst_heading: 2
   note: 'ラスタバド城:傭兵訓練場->デビルロード傭兵室'
-- src_x: 32808
+- src_x: 32807
   src_y: 32800
   src_map_id: 472
-  dst_x: 32780
+  dst_x: 32782
   dst_y: 32873
   dst_map_id: 477
   dst_heading: 2
   note: 'ラスタバド城:傭兵訓練場->デビルロード傭兵室'
-- src_x: 32808
+- src_x: 32807
   src_y: 32801
   src_map_id: 472
-  dst_x: 32780
+  dst_x: 32782
   dst_y: 32873
   dst_map_id: 477
   dst_heading: 2
   note: 'ラスタバド城:傭兵訓練場->デビルロード傭兵室'
 - src_x: 32781
-  src_y: 32868
+  src_y: 32867
   src_map_id: 473
   dst_x: 32816
-  dst_y: 32806
+  dst_y: 32808
   dst_map_id: 470
   dst_heading: 6
   note: 'ラスタバド城:冥法軍の訓練場->悪霊の祭壇'
 - src_x: 32782
-  src_y: 32868
+  src_y: 32867
   src_map_id: 473
   dst_x: 32816
-  dst_y: 32806
+  dst_y: 32808
   dst_map_id: 470
   dst_heading: 6
   note: 'ラスタバド城:冥法軍の訓練場->悪霊の祭壇'
 - src_x: 32783
-  src_y: 32868
+  src_y: 32867
   src_map_id: 473
   dst_x: 32816
-  dst_y: 32806
+  dst_y: 32808
   dst_map_id: 470
   dst_heading: 6
   note: 'ラスタバド城:冥法軍の訓練場->悪霊の祭壇'
 - src_x: 32784
-  src_y: 32868
+  src_y: 32867
   src_map_id: 473
   dst_x: 32816
-  dst_y: 32806
+  dst_y: 32808
   dst_map_id: 470
   dst_heading: 6
   note: 'ラスタバド城:冥法軍の訓練場->悪霊の祭壇'
 - src_x: 32831
-  src_y: 32792
+  src_y: 32793
   src_map_id: 473
   dst_x: 32742
   dst_y: 32858
@@ -9103,7 +9079,7 @@
   dst_heading: 0
   note: 'ラスタバド城:冥法軍の訓練場->立入禁止エリア'
 - src_x: 32832
-  src_y: 32792
+  src_y: 32793
   src_map_id: 473
   dst_x: 32742
   dst_y: 32858
@@ -9111,7 +9087,7 @@
   dst_heading: 0
   note: 'ラスタバド城:冥法軍の訓練場->立入禁止エリア'
 - src_x: 32833
-  src_y: 32792
+  src_y: 32793
   src_map_id: 473
   dst_x: 32742
   dst_y: 32858
@@ -9119,7 +9095,7 @@
   dst_heading: 0
   note: 'ラスタバド城:冥法軍の訓練場->立入禁止エリア'
 - src_x: 32834
-  src_y: 32792
+  src_y: 32793
   src_map_id: 473
   dst_x: 32742
   dst_y: 32858
@@ -9129,7 +9105,7 @@
 - src_x: 32724
   src_y: 32831
   src_map_id: 474
-  dst_x: 32750
+  dst_x: 32748
   dst_y: 32812
   dst_map_id: 478
   dst_heading: 6
@@ -9137,7 +9113,7 @@
 - src_x: 32724
   src_y: 32832
   src_map_id: 474
-  dst_x: 32750
+  dst_x: 32748
   dst_y: 32812
   dst_map_id: 478
   dst_heading: 6
@@ -9145,7 +9121,7 @@
 - src_x: 32724
   src_y: 32833
   src_map_id: 474
-  dst_x: 32750
+  dst_x: 32748
   dst_y: 32812
   dst_map_id: 478
   dst_heading: 6
@@ -9153,45 +9129,45 @@
 - src_x: 32724
   src_y: 32834
   src_map_id: 474
-  dst_x: 32750
+  dst_x: 32748
   dst_y: 32812
   dst_map_id: 478
   dst_heading: 6
   note: 'ラスタバド城:オーム実験室->立入禁止エリア'
-- src_x: 32673
+- src_x: 32675
   src_y: 32835
   src_map_id: 475
-  dst_x: 32805
+  dst_x: 32803
   dst_y: 32800
   dst_map_id: 476
   dst_heading: 6
   note: 'ラスタバド城:冥法軍王の執務室->中央コントロールルーム'
-- src_x: 32673
+- src_x: 32675
   src_y: 32836
   src_map_id: 475
-  dst_x: 32805
+  dst_x: 32803
   dst_y: 32800
   dst_map_id: 476
   dst_heading: 6
   note: 'ラスタバド城:冥法軍王の執務室->中央コントロールルーム'
-- src_x: 32673
+- src_x: 32675
   src_y: 32837
   src_map_id: 475
-  dst_x: 32805
+  dst_x: 32803
   dst_y: 32800
   dst_map_id: 476
   dst_heading: 6
   note: 'ラスタバド城:冥法軍王の執務室->中央コントロールルーム'
-- src_x: 32673
+- src_x: 32675
   src_y: 32838
   src_map_id: 475
-  dst_x: 32805
+  dst_x: 32803
   dst_y: 32800
   dst_map_id: 476
   dst_heading: 6
   note: 'ラスタバド城:冥法軍王の執務室->中央コントロールルーム'
 - src_x: 32778
-  src_y: 32807
+  src_y: 32809
   src_map_id: 475
   dst_x: 32742
   dst_y: 32814
@@ -9199,7 +9175,7 @@
   dst_heading: 0
   note: 'ラスタバド城:冥法軍王の執務室->3階闇の結界'
 - src_x: 32779
-  src_y: 32807
+  src_y: 32809
   src_map_id: 475
   dst_x: 32742
   dst_y: 32814
@@ -9207,7 +9183,7 @@
   dst_heading: 0
   note: 'ラスタバド城:冥法軍王の執務室->3階闇の結界'
 - src_x: 32780
-  src_y: 32807
+  src_y: 32809
   src_map_id: 475
   dst_x: 32742
   dst_y: 32814
@@ -9215,137 +9191,137 @@
   dst_heading: 0
   note: 'ラスタバド城:冥法軍王の執務室->3階闇の結界'
 - src_x: 32781
-  src_y: 32807
+  src_y: 32809
   src_map_id: 475
   dst_x: 32742
   dst_y: 32814
   dst_map_id: 536
   dst_heading: 0
   note: 'ラスタバド城:冥法軍王の執務室->3階闇の結界'
-- src_x: 32805
+- src_x: 32804
   src_y: 32799
   src_map_id: 476
-  dst_x: 32673
+  dst_x: 32674
   dst_y: 32836
   dst_map_id: 475
   dst_heading: 2
   note: 'ラスタバド城:中央コントロールルーム->冥法軍王の執務室'
-- src_x: 32805
+- src_x: 32804
   src_y: 32800
   src_map_id: 476
-  dst_x: 32673
+  dst_x: 32674
   dst_y: 32836
   dst_map_id: 475
   dst_heading: 2
   note: 'ラスタバド城:中央コントロールルーム->冥法軍王の執務室'
-- src_x: 32805
+- src_x: 32804
   src_y: 32801
   src_map_id: 476
-  dst_x: 32673
+  dst_x: 32674
   dst_y: 32836
   dst_map_id: 475
   dst_heading: 2
   note: 'ラスタバド城:中央コントロールルーム->冥法軍王の執務室'
-- src_x: 32805
+- src_x: 32804
   src_y: 32802
   src_map_id: 476
-  dst_x: 32673
+  dst_x: 32674
   dst_y: 32836
   dst_map_id: 475
   dst_heading: 2
   note: 'ラスタバド城:中央コントロールルーム->冥法軍王の執務室'
 - src_x: 32767
-  src_y: 32877
+  src_y: 32876
   src_map_id: 476
   dst_x: 32734
-  dst_y: 32786
+  dst_y: 32788
   dst_map_id: 478
   dst_heading: 4
   note: 'ラスタバド城:中央コントロールルーム->立入禁止エリア'
 - src_x: 32768
-  src_y: 32877
+  src_y: 32876
   src_map_id: 476
   dst_x: 32734
-  dst_y: 32786
+  dst_y: 32788
   dst_map_id: 478
   dst_heading: 4
   note: 'ラスタバド城:中央コントロールルーム->立入禁止エリア'
 - src_x: 32769
-  src_y: 32877
+  src_y: 32876
   src_map_id: 476
   dst_x: 32734
-  dst_y: 32786
+  dst_y: 32788
   dst_map_id: 478
   dst_heading: 4
   note: 'ラスタバド城:中央コントロールルーム->立入禁止エリア'
 - src_x: 32770
-  src_y: 32877
+  src_y: 32876
   src_map_id: 476
   dst_x: 32734
-  dst_y: 32786
+  dst_y: 32788
   dst_map_id: 478
   dst_heading: 4
   note: 'ラスタバド城:中央コントロールルーム->立入禁止エリア'
 - src_x: 32744
-  src_y: 32788
+  src_y: 32789
   src_map_id: 477
   dst_x: 32756
-  dst_y: 32878
+  dst_y: 32876
   dst_map_id: 471
   dst_heading: 0
   note: 'ラスタバド城:デビルロード傭兵室->デビルロードの祭壇'
 - src_x: 32745
-  src_y: 32788
+  src_y: 32789
   src_map_id: 477
   dst_x: 32756
-  dst_y: 32878
+  dst_y: 32876
   dst_map_id: 471
   dst_heading: 0
   note: 'ラスタバド城:デビルロード傭兵室->デビルロードの祭壇'
 - src_x: 32746
-  src_y: 32788
+  src_y: 32789
   src_map_id: 477
   dst_x: 32756
-  dst_y: 32878
+  dst_y: 32876
   dst_map_id: 471
   dst_heading: 0
   note: 'ラスタバド城:デビルロード傭兵室->デビルロードの祭壇'
 - src_x: 32747
-  src_y: 32788
+  src_y: 32789
   src_map_id: 477
   dst_x: 32756
-  dst_y: 32878
+  dst_y: 32876
   dst_map_id: 471
   dst_heading: 0
   note: 'ラスタバド城:デビルロード傭兵室->デビルロードの祭壇'
-- src_x: 32780
+- src_x: 32781
   src_y: 32872
   src_map_id: 477
-  dst_x: 32808
+  dst_x: 32806
   dst_y: 32799
   dst_map_id: 472
   dst_heading: 6
   note: 'ラスタバド城:デビルロード傭兵室->傭兵訓練場'
-- src_x: 32780
+- src_x: 32781
   src_y: 32873
   src_map_id: 477
-  dst_x: 32808
+  dst_x: 32806
   dst_y: 32799
   dst_map_id: 472
   dst_heading: 6
   note: 'ラスタバド城:デビルロード傭兵室->傭兵訓練場'
-- src_x: 32780
+- src_x: 32781
   src_y: 32874
   src_map_id: 477
-  dst_x: 32808
+  dst_x: 32806
   dst_y: 32799
   dst_map_id: 472
   dst_heading: 6
   note: 'ラスタバド城:デビルロード傭兵室->傭兵訓練場'
-- src_x: 32780
+- src_x: 32781
   src_y: 32875
   src_map_id: 477
-  dst_x: 32808
+  dst_x: 32806
   dst_y: 32799
   dst_map_id: 472
   dst_heading: 6
@@ -9354,7 +9330,7 @@
   src_y: 32858
   src_map_id: 478
   dst_x: 32832
-  dst_y: 32792
+  dst_y: 32794
   dst_map_id: 473
   dst_heading: 6
   note: 'ラスタバド城:立入禁止エリア->冥法軍の訓練場'
@@ -9362,7 +9338,7 @@
   src_y: 32858
   src_map_id: 478
   dst_x: 32832
-  dst_y: 32792
+  dst_y: 32794
   dst_map_id: 473
   dst_heading: 6
   note: 'ラスタバド城:立入禁止エリア->冥法軍の訓練場'
@@ -9370,7 +9346,7 @@
   src_y: 32858
   src_map_id: 478
   dst_x: 32832
-  dst_y: 32792
+  dst_y: 32794
   dst_map_id: 473
   dst_heading: 6
   note: 'ラスタバド城:立入禁止エリア->冥法軍の訓練場'
@@ -9378,11 +9354,11 @@
   src_y: 32858
   src_map_id: 478
   dst_x: 32832
-  dst_y: 32792
+  dst_y: 32794
   dst_map_id: 473
   dst_heading: 6
   note: 'ラスタバド城:立入禁止エリア->冥法軍の訓練場'
-- src_x: 32750
+- src_x: 32749
   src_y: 32811
   src_map_id: 478
   dst_x: 32724
@@ -9390,7 +9366,7 @@
   dst_map_id: 474
   dst_heading: 2
   note: 'ラスタバド城:立入禁止エリア->オーム実験室'
-- src_x: 32750
+- src_x: 32749
   src_y: 32812
   src_map_id: 478
   dst_x: 32724
@@ -9398,7 +9374,7 @@
   dst_map_id: 474
   dst_heading: 2
   note: 'ラスタバド城:立入禁止エリア->オーム実験室'
-- src_x: 32750
+- src_x: 32749
   src_y: 32813
   src_map_id: 478
   dst_x: 32724
@@ -9406,7 +9382,7 @@
   dst_map_id: 474
   dst_heading: 2
   note: 'ラスタバド城:立入禁止エリア->オーム実験室'
-- src_x: 32750
+- src_x: 32749
   src_y: 32814
   src_map_id: 478
   dst_x: 32724
@@ -9415,34 +9391,34 @@
   dst_heading: 2
   note: 'ラスタバド城:立入禁止エリア->オーム実験室'
 - src_x: 32733
-  src_y: 32786
+  src_y: 32787
   src_map_id: 478
   dst_x: 32768
-  dst_y: 32877
+  dst_y: 32875
   dst_map_id: 476
   dst_heading: 0
   note: 'ラスタバド城:立入禁止エリア->中央コントロールルーム'
 - src_x: 32734
-  src_y: 32786
+  src_y: 32787
   src_map_id: 478
   dst_x: 32768
-  dst_y: 32877
+  dst_y: 32875
   dst_map_id: 476
   dst_heading: 0
   note: 'ラスタバド城:立入禁止エリア->中央コントロールルーム'
 - src_x: 32735
-  src_y: 32786
+  src_y: 32787
   src_map_id: 478
   dst_x: 32768
-  dst_y: 32877
+  dst_y: 32875
   dst_map_id: 476
   dst_heading: 0
   note: 'ラスタバド城:立入禁止エリア->中央コントロールルーム'
 - src_x: 32736
-  src_y: 32786
+  src_y: 32787
   src_map_id: 478
   dst_x: 32768
-  dst_y: 32877
+  dst_y: 32875
   dst_map_id: 476
   dst_heading: 0
   note: 'ラスタバド城:立入禁止エリア->中央コントロールルーム'
@@ -9526,7 +9502,7 @@
   dst_map_id: 480
   dst_heading: 6
   note: 'カミーラの部屋->海族島後半部'
-- src_x: 32731
+- src_x: 32730
   src_y: 32809
   src_map_id: 490
   dst_x: 32785
@@ -9534,7 +9510,7 @@
   dst_map_id: 492
   dst_heading: 0
   note: 'ラスタバド城:地下訓練場->暗殺軍王の執務室'
-- src_x: 32731
+- src_x: 32730
   src_y: 32810
   src_map_id: 490
   dst_x: 32785
@@ -9542,7 +9518,7 @@
   dst_map_id: 492
   dst_heading: 0
   note: 'ラスタバド城:地下訓練場->暗殺軍王の執務室'
-- src_x: 32731
+- src_x: 32730
   src_y: 32811
   src_map_id: 490
   dst_x: 32785
@@ -9550,7 +9526,7 @@
   dst_map_id: 492
   dst_heading: 0
   note: 'ラスタバド城:地下訓練場->暗殺軍王の執務室'
-- src_x: 32731
+- src_x: 32730
   src_y: 32812
   src_map_id: 490
   dst_x: 32785
@@ -9558,71 +9534,71 @@
   dst_map_id: 492
   dst_heading: 0
   note: 'ラスタバド城:地下訓練場->暗殺軍王の執務室'
-- src_x: 32733
+- src_x: 32732
   src_y: 32859
   src_map_id: 491
-  dst_x: 32721
+  dst_x: 32723
   dst_y: 32861
   dst_map_id: 495
   dst_heading: 2
   note: 'ラスタバド城:地下通路->地下決闘場'
-- src_x: 32733
+- src_x: 32732
   src_y: 32860
   src_map_id: 491
-  dst_x: 32721
+  dst_x: 32723
   dst_y: 32861
   dst_map_id: 495
   dst_heading: 2
   note: 'ラスタバド城:地下通路->地下決闘場'
-- src_x: 32733
+- src_x: 32732
   src_y: 32861
   src_map_id: 491
-  dst_x: 32721
+  dst_x: 32723
   dst_y: 32861
   dst_map_id: 495
   dst_heading: 2
   note: 'ラスタバド城:地下通路->地下決闘場'
-- src_x: 32733
+- src_x: 32732
   src_y: 32862
   src_map_id: 491
-  dst_x: 32721
+  dst_x: 32723
   dst_y: 32861
   dst_map_id: 495
   dst_heading: 2
   note: 'ラスタバド城:地下通路->地下決闘場'
 - src_x: 32744
-  src_y: 32723
+  src_y: 32724
   src_map_id: 493
   dst_x: 32727
-  dst_y: 32858
+  dst_y: 32857
   dst_map_id: 490
   dst_heading: 0
   note: 'ラスタバド城:地下コントロールルーム->地下訓練場'
 - src_x: 32745
-  src_y: 32723
+  src_y: 32724
   src_map_id: 493
   dst_x: 32727
-  dst_y: 32858
+  dst_y: 32857
   dst_map_id: 490
   dst_heading: 0
   note: 'ラスタバド城:地下コントロールルーム->地下訓練場'
 - src_x: 32746
-  src_y: 32723
+  src_y: 32724
   src_map_id: 493
   dst_x: 32727
-  dst_y: 32858
+  dst_y: 32857
   dst_map_id: 490
   dst_heading: 0
   note: 'ラスタバド城:地下コントロールルーム->地下訓練場'
 - src_x: 32747
-  src_y: 32723
+  src_y: 32724
   src_map_id: 493
   dst_x: 32727
-  dst_y: 32858
+  dst_y: 32857
   dst_map_id: 490
   dst_heading: 0
   note: 'ラスタバド城:地下コントロールルーム->地下訓練場'
-- src_x: 32806
+- src_x: 32805
   src_y: 32769
   src_map_id: 493
   dst_x: 32790
@@ -9630,7 +9606,7 @@
   dst_map_id: 494
   dst_heading: 2
   note: 'ラスタバド城:地下コントロールルーム->地下処刑場'
-- src_x: 32806
+- src_x: 32805
   src_y: 32770
   src_map_id: 493
   dst_x: 32790
@@ -9638,7 +9614,7 @@
   dst_map_id: 494
   dst_heading: 2
   note: 'ラスタバド城:地下コントロールルーム->地下処刑場'
-- src_x: 32806
+- src_x: 32805
   src_y: 32771
   src_map_id: 493
   dst_x: 32790
@@ -9646,7 +9622,7 @@
   dst_map_id: 494
   dst_heading: 2
   note: 'ラスタバド城:地下コントロールルーム->地下処刑場'
-- src_x: 32806
+- src_x: 32805
   src_y: 32772
   src_map_id: 493
   dst_x: 32790
@@ -9655,38 +9631,38 @@
   dst_heading: 2
   note: 'ラスタバド城:地下コントロールルーム->地下処刑場'
 - src_x: 32771
-  src_y: 32785
+  src_y: 32786
   src_map_id: 495
   dst_x: 32797
-  dst_y: 32813
+  dst_y: 32812
   dst_map_id: 493
   dst_heading: 0
   note: 'ラスタバド城:地下決闘場->地下コントロールルーム'
 - src_x: 32772
-  src_y: 32785
+  src_y: 32786
   src_map_id: 495
   dst_x: 32797
-  dst_y: 32813
+  dst_y: 32812
   dst_map_id: 493
   dst_heading: 0
   note: 'ラスタバド城:地下決闘場->地下コントロールルーム'
 - src_x: 32773
-  src_y: 32785
+  src_y: 32786
   src_map_id: 495
   dst_x: 32797
-  dst_y: 32813
+  dst_y: 32812
   dst_map_id: 493
   dst_heading: 0
   note: 'ラスタバド城:地下決闘場->地下コントロールルーム'
 - src_x: 32774
-  src_y: 32785
+  src_y: 32786
   src_map_id: 495
   dst_x: 32797
-  dst_y: 32813
+  dst_y: 32812
   dst_map_id: 493
   dst_heading: 0
   note: 'ラスタバド城:地下決闘場->地下コントロールルーム'
-- src_x: 32815
+- src_x: 32814
   src_y: 32816
   src_map_id: 495
   dst_x: 32791
@@ -9694,7 +9670,7 @@
   dst_map_id: 496
   dst_heading: 2
   note: 'ラスタバド城:地下決闘場->地下牢'
-- src_x: 32815
+- src_x: 32814
   src_y: 32817
   src_map_id: 495
   dst_x: 32791
@@ -9702,7 +9678,7 @@
   dst_map_id: 496
   dst_heading: 2
   note: 'ラスタバド城:地下決闘場->地下牢'
-- src_x: 32815
+- src_x: 32814
   src_y: 32818
   src_map_id: 495
   dst_x: 32791
@@ -9710,7 +9686,7 @@
   dst_map_id: 496
   dst_heading: 2
   note: 'ラスタバド城:地下決闘場->地下牢'
-- src_x: 32815
+- src_x: 32814
   src_y: 32819
   src_map_id: 495
   dst_x: 32791
@@ -9742,7 +9718,7 @@
   dst_map_id: 522
   dst_heading: 2
   note: '影の神殿外部->影の神殿1F'
-- src_x: 32877
+- src_x: 32876
   src_y: 32817
   src_map_id: 530
   dst_x: 32727
@@ -9750,7 +9726,7 @@
   dst_map_id: 531
   dst_heading: 2
   note: 'ラスタバド城:大法官ケイナの部屋->大法官ビアタスの部屋'
-- src_x: 32877
+- src_x: 32876
   src_y: 32816
   src_map_id: 530
   dst_x: 32727
@@ -9758,7 +9734,7 @@
   dst_map_id: 531
   dst_heading: 2
   note: 'ラスタバド城:大法官ケイナの部屋->大法官ビアタスの部屋'
-- src_x: 32877
+- src_x: 32876
   src_y: 32819
   src_map_id: 530
   dst_x: 32727
@@ -9766,7 +9742,7 @@
   dst_map_id: 531
   dst_heading: 2
   note: 'ラスタバド城:大法官ケイナの部屋->大法官ビアタスの部屋'
-- src_x: 32877
+- src_x: 32876
   src_y: 32818
   src_map_id: 530
   dst_x: 32727
@@ -9775,7 +9751,7 @@
   dst_heading: 2
   note: 'ラスタバド城:大法官ケイナの部屋->大法官ビアタスの部屋'
 - src_x: 32740
-  src_y: 32880
+  src_y: 32879
   src_map_id: 530
   dst_x: 32746
   dst_y: 32785
@@ -9783,7 +9759,7 @@
   dst_heading: 4
   note: 'ラスタバド城:グランカインの神殿->3階闇の結界'
 - src_x: 32741
-  src_y: 32880
+  src_y: 32879
   src_map_id: 530
   dst_x: 32746
   dst_y: 32785
@@ -9822,7 +9798,7 @@
   dst_map_id: 530
   dst_heading: 6
   note: 'ラスタバド城:大法官ビアタスの部屋->大法官ケイナの部屋'
-- src_x: 32851
+- src_x: 32850
   src_y: 32871
   src_map_id: 531
   dst_x: 32843
@@ -9830,7 +9806,7 @@
   dst_map_id: 532
   dst_heading: 2
   note: 'ラスタバド城:大法官エンディアスの部屋->庭園広場'
-- src_x: 32851
+- src_x: 32850
   src_y: 32872
   src_map_id: 531
   dst_x: 32843
@@ -9838,7 +9814,7 @@
   dst_map_id: 532
   dst_heading: 2
   note: 'ラスタバド城:大法官エンディアスの部屋->庭園広場'
-- src_x: 32851
+- src_x: 32850
   src_y: 32873
   src_map_id: 531
   dst_x: 32843
@@ -9846,7 +9822,7 @@
   dst_map_id: 532
   dst_heading: 2
   note: 'ラスタバド城:大法官エンディアスの部屋->庭園広場'
-- src_x: 32851
+- src_x: 32850
   src_y: 32874
   src_map_id: 531
   dst_x: 32843
@@ -9887,7 +9863,7 @@
   dst_heading: 6
   note: 'ラスタバド城:庭園広場->大法官エンディアスの部屋'
 - src_x: 32775
-  src_y: 32791
+  src_y: 32792
   src_map_id: 532
   dst_x: 32868
   dst_y: 32943
@@ -9895,7 +9871,7 @@
   dst_heading: 0
   note: 'ラスタバド城:大法官イデアの部屋->大法官ティアメスの部屋'
 - src_x: 32776
-  src_y: 32791
+  src_y: 32792
   src_map_id: 532
   dst_x: 32868
   dst_y: 32943
@@ -9903,7 +9879,7 @@
   dst_heading: 0
   note: 'ラスタバド城:大法官イデアの部屋->大法官ティアメスの部屋'
 - src_x: 32777
-  src_y: 32791
+  src_y: 32792
   src_map_id: 532
   dst_x: 32868
   dst_y: 32943
@@ -9911,7 +9887,7 @@
   dst_heading: 0
   note: 'ラスタバド城:大法官イデアの部屋->大法官ティアメスの部屋'
 - src_x: 32778
-  src_y: 32791
+  src_y: 32792
   src_map_id: 532
   dst_x: 32868
   dst_y: 32943
@@ -9951,7 +9927,7 @@
   dst_heading: 6
   note: 'ラスタバド城:大法官ティアメスの部屋->大法官イデアの部屋'
 - src_x: 32725
-  src_y: 32797
+  src_y: 32798
   src_map_id: 533
   dst_x: 32732
   dst_y: 32876
@@ -9959,7 +9935,7 @@
   dst_heading: 0
   note: 'ラスタバド城:大法官バロードの部屋->長老会議場'
 - src_x: 32726
-  src_y: 32797
+  src_y: 32798
   src_map_id: 533
   dst_x: 32732
   dst_y: 32876
@@ -9967,7 +9943,7 @@
   dst_heading: 0
   note: 'ラスタバド城:大法官バロードの部屋->長老会議場'
 - src_x: 32727
-  src_y: 32797
+  src_y: 32798
   src_map_id: 533
   dst_x: 32732
   dst_y: 32876
@@ -9975,7 +9951,7 @@
   dst_heading: 0
   note: 'ラスタバド城:大法官バロードの部屋->長老会議場'
 - src_x: 32728
-  src_y: 32797
+  src_y: 32798
   src_map_id: 533
   dst_x: 32732
   dst_y: 32876
@@ -10015,7 +9991,7 @@
   dst_heading: 6
   note: 'ラスタバド城:長老会議場->大法官バロードの部屋'
 - src_x: 32719
-  src_y: 32799
+  src_y: 32798
   src_map_id: 536
   dst_x: 32663
   dst_y: 32850
@@ -10023,7 +9999,7 @@
   dst_heading: 5
   note: 'ラスタバド城:3階闇の結界->2階闇の結界'
 - src_x: 32720
-  src_y: 32799
+  src_y: 32798
   src_map_id: 536
   dst_x: 32663
   dst_y: 32850
@@ -10047,18 +10023,18 @@
   dst_heading: 5
   note: 'ラスタバド城:3階闇の結界->2階闇の結界'
 - src_x: 32746
-  src_y: 32785
+  src_y: 32786
   src_map_id: 536
-  dst_x: 32740
-  dst_y: 32880
+  dst_x: 32739
+  dst_y: 32879
   dst_map_id: 530
   dst_heading: 0
   note: 'ラスタバド城:3階闇の結界->グランカインの神殿'
 - src_x: 32747
-  src_y: 32785
+  src_y: 32786
   src_map_id: 536
-  dst_x: 32741
-  dst_y: 32880
+  dst_x: 32742
+  dst_y: 32879
   dst_map_id: 530
   dst_heading: 0
   note: 'ラスタバド城:3階闇の結界->グランカインの神殿'

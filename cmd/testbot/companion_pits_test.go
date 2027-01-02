@@ -148,7 +148,7 @@ func TestEveryPitIsReachable(t *testing.T) {
 	}
 }
 
-// 四面都是牆的門走不進去，不要排進路線：3.81C 客戶端把拉斯塔巴德城的好幾個門封起來了。
+// 四面都是牆的門走不進去，不要排進路線：3.81C 客戶端改過船舶之墓，好幾個門封起來了。
 func TestSkipsSealedGates(t *testing.T) {
 	team, _ := delvers(t, classElf, classDragonKnight, classDarkElf)
 	b := team[0]
@@ -156,7 +156,7 @@ func TestSkipsSealedGates(t *testing.T) {
 		from place
 		to   int16
 		want bool
-	}{{place{4, point{32970, 33511}}, 25, true}, {place{4, point{32927, 33515}}, 26, true}, {place{4, point{32880, 33511}}, 27, true}, {place{453, point{32766, 32830}}, 454, false}} {
+	}{{place{4, point{32970, 33511}}, 25, true}, {place{4, point{32927, 33515}}, 26, true}, {place{4, point{32880, 33511}}, 27, true}, {place{453, point{32765, 32832}}, 454, true}, {place{554, point{32783, 32820}}, 551, false}} {
 		if got := b.suitable(gate{mapID: tt.from.mapID, at: tt.from.at, toMap: tt.to}); got != tt.want {
 			t.Errorf("從 %v 進圖 %d 應該是 %v", tt.from, tt.to, tt.want)
 		}
