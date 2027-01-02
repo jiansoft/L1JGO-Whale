@@ -14,6 +14,7 @@ import (
 
 	"github.com/l1jgo/server/internal/backup"
 	"github.com/l1jgo/server/internal/config"
+	"github.com/l1jgo/server/internal/guard"
 	"github.com/l1jgo/server/internal/persist"
 	"go.uber.org/zap"
 )
@@ -82,4 +83,34 @@ func startBackups(cfg config.BackupConfig, db *persist.DB, log *zap.Logger) (sto
 		return func() {}
 	}
 	return backup.Schedule{Dir: cfg.Dir, Interval: cfg.Interval, KeepDays: cfg.KeepDays, Log: log}.Start(db.Pool)
+}
+
+// clanHistoryDays 是血盟倉庫的存取紀錄保留幾天；遊戲裡只看得到最近 3 天。
+const clanHistoryDays = 7
+
+// purgeClanHistory 每天清一次過期的血盟倉庫紀錄；回傳的函式停止並等正在清的做完。
+func purgeClanHistory(repo *persist.WarehouseRepo, log *zap.Logger) (stop func()) {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		tick := time.NewTicker(24 * time.Hour)
+		defer tick.Stop()
+		for {
+			guard.Run(log, "清除過期的血盟倉庫紀錄", func() {
+				n, err := repo.PurgeClanWarehouseHistory(ctx, time.Now().AddDate(0, 0, -clanHistoryDays))
+				if err != nil {
+					log.Error("清除過期的血盟倉庫紀錄失敗", zap.Error(err))
+				} else if n > 0 {
+					log.Info("已清除過期的血盟倉庫紀錄", zap.Int64("筆數", n))
+				}
+			})
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+			}
+		}
+	}()
+	return func() { cancel(); <-done }
 }

@@ -78,9 +78,13 @@ func (r *BuffRepo) SaveBuffs(ctx context.Context, charID int32, buffs []BuffRow)
 	return r.db.Pool.SendBatch(ctx, batch).Close() // 一次送出的語句是同一個交易
 }
 
-// queueBuffs 先刪掉舊的 buff 再寫入目前的。
+// queueBuffs 刪掉已經沒有的 buff，其他的更新或新增。還在身上的只改原本那一列，不用連索引都重寫。
 func queueBuffs(batch *pgx.Batch, charID int32, buffs []BuffRow) {
-	batch.Queue(`DELETE FROM character_buffs WHERE char_id = $1`, charID)
+	held := make([]int32, len(buffs))
+	for i := range buffs {
+		held[i] = buffs[i].SkillID
+	}
+	batch.Queue(`DELETE FROM character_buffs WHERE char_id = $1 AND skill_id <> ALL($2)`, charID, held)
 	for i := range buffs {
 		b := &buffs[i]
 		batch.Queue(
@@ -92,7 +96,15 @@ func queueBuffs(batch *pgx.Batch, charID int32, buffs []BuffRow) {
 				delta_bow_hit, delta_bow_dmg,
 				delta_fire_res, delta_water_res, delta_wind_res, delta_earth_res,
 				delta_dodge, set_move_speed, set_brave_speed
-			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)`,
+			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
+			ON CONFLICT (char_id, skill_id) DO UPDATE SET
+				remaining_time = EXCLUDED.remaining_time, poly_id = EXCLUDED.poly_id, delta_ac = EXCLUDED.delta_ac, delta_str = EXCLUDED.delta_str,
+				delta_dex = EXCLUDED.delta_dex, delta_con = EXCLUDED.delta_con, delta_wis = EXCLUDED.delta_wis, delta_intel = EXCLUDED.delta_intel,
+				delta_cha = EXCLUDED.delta_cha, delta_max_hp = EXCLUDED.delta_max_hp, delta_max_mp = EXCLUDED.delta_max_mp, delta_hit_mod = EXCLUDED.delta_hit_mod,
+				delta_dmg_mod = EXCLUDED.delta_dmg_mod, delta_sp = EXCLUDED.delta_sp, delta_mr = EXCLUDED.delta_mr, delta_hpr = EXCLUDED.delta_hpr,
+				delta_mpr = EXCLUDED.delta_mpr, delta_bow_hit = EXCLUDED.delta_bow_hit, delta_bow_dmg = EXCLUDED.delta_bow_dmg, delta_fire_res = EXCLUDED.delta_fire_res,
+				delta_water_res = EXCLUDED.delta_water_res, delta_wind_res = EXCLUDED.delta_wind_res, delta_earth_res = EXCLUDED.delta_earth_res, delta_dodge = EXCLUDED.delta_dodge,
+				set_move_speed = EXCLUDED.set_move_speed, set_brave_speed = EXCLUDED.set_brave_speed`,
 			charID, b.SkillID, b.RemainingTime, b.PolyID,
 			b.DeltaAC, b.DeltaStr, b.DeltaDex, b.DeltaCon, b.DeltaWis, b.DeltaIntel, b.DeltaCha,
 			b.DeltaMaxHP, b.DeltaMaxMP, b.DeltaHitMod, b.DeltaDmgMod,

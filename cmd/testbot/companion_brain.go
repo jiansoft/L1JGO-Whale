@@ -105,18 +105,41 @@ type post struct {
 	desk     int       // 盟主：在第幾個基地等人加入，從 1 算起；0 代表沒有在等
 }
 
+// stockFor 是人多時多久盤點一次自己有什麼給隊友看。隊友看到的是大家的快照，本來就晚一點。
+const stockFor = time.Second
+
+// assets 是公佈給隊友看的家當，要把整個背包看一遍才知道。
+type assets struct {
+	when                  time.Time
+	spares                []int32 // 已經公佈出去的不能改，每次都用新的
+	gifts                 int
+	purse, hastes, refill int32
+}
+
+// showGoods 盤點家當；人少時每次都看，馬上就會反應。
+func (b *companion) showGoods(now time.Time) {
+	if b.crew.board.Load() != nil && now.Sub(b.assets.when).Abs() < stockFor {
+		return
+	}
+	b.assets = assets{when: now, spares: b.spares(), gifts: b.gifts()}
+	if b.squadding() && b.crew.book != nil {
+		b.grant = b.relief(now)
+		b.assets.purse, b.assets.hastes, b.assets.refill = b.purse(), b.hastes(), b.refill()
+	}
+}
+
 // report 更新自己的近況。呼叫端要持有 mu。
 func (b *companion) report(now time.Time) {
+	b.showGoods(now)
 	p := post{
 		mapID: b.mapID, at: b.at, hp: 100, life: b.maxHP, target: b.target, hunted: b.pressure(now) > 0, level: b.level, exp: int64(b.exp), raid: b.raiding,
-		class: b.class, heals: b.bestHeal() != nil, water: b.potions(), stock: b.stock, buffs: b.gifts(), spells: b.spells, leading: b.leading,
-		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.spares(), asks: b.covet(now), clan: b.clan, rank: b.standing,
+		class: b.class, heals: b.bestHeal() != nil, water: b.potions(), stock: b.stock, buffs: b.assets.gifts, spells: b.spells, leading: b.leading,
+		partied: now.Sub(b.partyAt) < partyFresh, when: now, mode: b.mode, hunting: -1, cures: b.bestCure() != nil, spares: b.assets.spares, asks: b.covet(now), clan: b.clan, rank: b.standing,
 		homing: now.Before(b.rallyBy), fast: b.haste == 1, camp: b.camp, delving: b.delving, crossed: b.crossedAt, broke: b.broke(now),
 	}
 	if b.squadding() && b.crew.book != nil {
-		p.room, p.scroll, p.purse, p.hastes = b.canCarry(), b.homeScroll() != 0, b.purse(), b.hastes()
-		b.grant = b.relief(now)
-		p.refill, p.saving, p.pocket = b.refill(), b.saving(), b.pocket()
+		p.room, p.scroll, p.purse, p.hastes = b.canCarry(), b.homeScroll() != 0, b.assets.purse, b.assets.hastes
+		p.refill, p.saving, p.pocket = b.assets.refill, b.saving(), b.pocket()
 	}
 	if b.trip.why == whyHunt {
 		p.hunting = b.trip.spot

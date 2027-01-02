@@ -939,6 +939,7 @@ func run() (runErr error) {
 
 	// 在背景定期備份資料庫；放在關閉連線池之前停止
 	defer startBackups(cfg.Backup, db, log)()
+	defer purgeClanHistory(persist.NewWarehouseRepo(db), log)()
 	defer banWatch.Start()()
 
 	// 9. Start game loop
