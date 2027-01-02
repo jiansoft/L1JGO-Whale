@@ -20,6 +20,18 @@ const paceEvery = 5 * time.Minute
 // paceTop 是日誌裡列出最花時間的幾個系統、幾種封包。
 const paceTop = 6
 
+// slowTick 是一圈花多久就寫進日誌；平均約 20 毫秒，超過這麼多玩家可能感覺得到。
+const slowTick = 100 * time.Millisecond
+
+// slowFields 是超時那一圈要寫進日誌的內容。lastGC 是上次記憶體回收結束的時間，用來判斷是不是剛好碰到。
+func slowFields(t coresys.SlowTick, lastGC, now time.Time) []zap.Field {
+	var top []string
+	for _, c := range t.Costs[:min(len(t.Costs), paceTop)] {
+		top = append(top, fmt.Sprintf("%s %.1f", c.Name, ms(c.Spent)))
+	}
+	return []zap.Field{zap.Float64("total_ms", ms(t.Total)), zap.Strings("top", top), zap.Float64("since_gc_ms", ms(now.Sub(lastGC)))}
+}
+
 // pace 是一段時間內系統 tick 的快慢；平均接近 tickRate 就是快要撐不住了。
 type pace struct {
 	since        time.Time

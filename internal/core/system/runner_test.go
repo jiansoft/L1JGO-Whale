@@ -51,7 +51,7 @@ func TestRunnerReportsSlowTickWithSlowestSystem(t *testing.T) {
 		t.Fatalf("應回報一次，got=%v", got)
 	}
 	s := got[0]
-	if s.Slowest != "system.sleeper" || s.SlowestPhase != PhaseUpdate || s.SlowestSpent < 20*time.Millisecond || s.Total < s.SlowestSpent {
+	if len(s.Costs) != 2 || s.Costs[0].Name != "system.sleeper" || s.Costs[0].Spent < 20*time.Millisecond || s.Costs[1].Spent > s.Costs[0].Spent || s.Total < s.Costs[0].Spent {
 		t.Fatalf("內容錯誤：%+v", s)
 	}
 }
@@ -65,7 +65,7 @@ func TestRunnerReportsSlowPhase(t *testing.T) {
 	runner.OnSlowTick(10*time.Millisecond, func(s SlowTick) { got = append(got, s) })
 	runner.TickPhase(PhaseInput, 0)
 	runner.TickPhase(PhaseCleanup, 0) // 沒有這個階段的 System
-	if len(got) != 1 || got[0].SlowestPhase != PhaseInput || got[0].Total >= time.Second {
+	if len(got) != 1 || len(got[0].Costs) != 1 || got[0].Total >= time.Second {
 		t.Fatalf("應只回報輸入階段一次，got=%+v", got)
 	}
 }
