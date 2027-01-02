@@ -1,8 +1,13 @@
 package main
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"math"
+	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -29,10 +34,62 @@ const (
 
 // seating 是各個出征的地方現在開幾個位子，和這一輪開始時每個人的經驗。
 type seating struct {
+	path  string      // 存到哪裡，空的代表不存檔
 	room  map[int]int // 基地 → 開幾個；還沒調整過的照 camps 寫的
 	since time.Time
 	start map[string]stake
 	crops map[int]crop
+}
+
+func seatsPath(notes string) string { return filepath.Join(filepath.Dir(notes), "seats.json") }
+
+// seatKey 是存檔時用來認基地的名稱；camps 的順序每一版都可能不同，不能用第幾個。
+func seatKey(k camp) string {
+	return fmt.Sprintf("%d:%d,%d→%d:%d,%d %d級", k.mapID, k.at.x, k.at.y, k.field.mapID, k.field.at.x, k.field.at.y, k.from)
+}
+
+// roomWithin 是第 i 個基地最少與最多開幾個位子。
+func roomWithin(i int) (least, most int) {
+	room := camps[i].room
+	return max(room/seatHalf, min(seatFew, room)), room * seatMost
+}
+
+// open 讀回上次調整好的位子，之後有變動就存到 path。從頭調整很慢：一次只多開六分之一，巨人那裡花了七十分鐘才從 20 個回到 60 個。
+func (s *seating) open(path string) error {
+	var saved map[string]int
+	raw, err := os.ReadFile(path)
+	if err == nil {
+		err = json.Unmarshal(raw, &saved)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("讀取出征的地方開幾個位子 %s: %w", path, err)
+	}
+	s.path, s.room, s.crops = path, map[int]int{}, map[int]crop{}
+	for _, i := range pitOrder {
+		if n, ok := saved[seatKey(camps[i])]; ok {
+			least, most := roomWithin(i)
+			s.room[i] = min(max(n, least), most)
+		}
+	}
+	return nil
+}
+
+// save 把現在的位子存起來。
+func (s *seating) save() {
+	if s.path == "" {
+		return
+	}
+	kept := make(map[string]int, len(s.room))
+	for i, n := range s.room {
+		kept[seatKey(camps[i])] = n
+	}
+	raw, err := json.Marshal(kept)
+	if err == nil {
+		err = swapIn(s.path, raw)
+	}
+	if err != nil {
+		fmt.Println("⚠ 存不了出征的地方開幾個位子：", err)
+	}
 }
 
 // stake 是一個人在這一輪開始時的情況。
@@ -110,6 +167,7 @@ func (c *crew) measurePits(h *headcount, now time.Time) {
 	if s.room == nil {
 		s.room, s.crops = map[int]int{}, map[int]crop{}
 	}
+	moved := false
 	for _, i := range pitOrder {
 		mine, sum := &each[i], s.crops[i].fade()
 		for level, l := range mine {
@@ -125,16 +183,21 @@ func (c *crew) measurePits(h *headcount, now time.Time) {
 		}
 		before, worth := s.at(i), sum.won/max(sum.owed, 1)
 		step := max(before/seatStep, squadMost+1)
+		least, most := roomWithin(i)
 		switch {
 		case worth >= seatRich && h.lodged[i]*10 >= before*9: // 還有空位時先不用加
-			s.room[i] = min(before+step, camps[i].room*seatMost)
+			s.room[i] = min(before+step, most)
 		case worth <= seatPoor && h.lodged[i] <= before: // 上次收回的人還沒走完，先不再收
-			s.room[i] = max(before-step, camps[i].room/seatHalf, min(seatFew, camps[i].room))
+			s.room[i] = max(before-step, least)
 		}
 		if after := s.at(i); after != before {
+			moved = true
 			fmt.Printf("⌂ %s %s住 %d 人，%.0f%% 的怪物有人看著，多一個人去的好處是別處的 %.1f 倍：位子 %d → %d\n",
 				now.Format(time.TimeOnly), c.pitName(i), h.lodged[i], watched[i]*100, worth, before, after)
 		}
+	}
+	if moved {
+		s.save()
 	}
 }
 

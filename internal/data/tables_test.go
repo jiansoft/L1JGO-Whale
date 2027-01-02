@@ -324,6 +324,9 @@ func TestNpcRelatedTables(t *testing.T) {
 
 	shop := load(t, LoadShopTable, "shop_list.yaml")
 	eachKey(t, "shop", shop.shops, shop.Count(), func(k int32) bool { return shop.Get(k) != nil })
+	if axe, none := shop.BestOffer(143), shop.BestOffer(-1); axe <= 0 || none != -1 {
+		t.Errorf("戰斧最多收 %d 元，不存在的道具 %d 元", axe, none)
+	}
 
 	quests := load(t, LoadQuestTable, "quests.yaml")
 	eachKey(t, "quest", quests.templates, quests.Count(), func(k int32) bool { return quests.GetQuest(k) != nil })

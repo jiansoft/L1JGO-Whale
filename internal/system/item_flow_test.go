@@ -240,8 +240,46 @@ func TestRoutineFlow(t *testing.T) {
 		{reasonUse, 40033, false}, {reasonUse, 40087, false}, {reasonDrop, 40087, false}, // 萬能藥、對武器施法的卷軸
 		{reasonDestroy, 35, false}, {reasonDrop, 35, false}, {reasonUse, -1, false},
 	} {
-		if got := skip(tt.reason, tt.item); got != tt.want {
+		if got := skip(tt.reason, tt.item, -1); got != tt.want {
 			t.Errorf("%s %d：不用記=%v", tt.reason, tt.item, got)
+		}
+	}
+	for delta, want := range map[int64]bool{-90: true, -fareMost: false, 90: false} {
+		if got := skip(reasonNpcAction, world.AdenaItemID, delta); got != want {
+			t.Errorf("向 NPC 付 %d 元：不用記=%v", -delta, got)
+		}
+	}
+	if skip(reasonNpcAction, 35, -1) {
+		t.Error("交給 NPC 的道具要記")
+	}
+}
+
+func TestJunkFlow(t *testing.T) {
+	const dir = "../../data/yaml/"
+	items, err := data.LoadItemTable(dir+"weapon_list.yaml", dir+"armor_list.yaml", dir+"etcitem_list.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shops, err := data.LoadShopTable(dir + "shop_list.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	junk := JunkFlow(items, shops)
+	for _, tt := range []struct {
+		name   string
+		reason string
+		item   int32
+		want   bool
+	}{
+		{"戰斧", reasonDrop, 143, true}, {"戰斧", reasonDestroy, 143, true}, {"戰斧", reasonTrade, 143, false},
+		{"受詛咒的銀釘皮甲", reasonDrop, 220147, true}, {"祝福的銀釘皮甲", reasonDrop, 120147, false},
+		{"侏儒斗篷", reasonDrop, 20052, true}, {"歐西斯頭盔", reasonDestroy, 20034, true},
+		{"巨斧，商店收六千", reasonDrop, 148, false}, {"力量手套", reasonDrop, 20187, false},
+		{"魔法書(緩速術)，商店收七千", reasonDrop, 40174, false}, {"黑暗精靈水晶(暗隱術)，沒有商店收", reasonDrop, 40265, false}, {"歐西斯鏈甲", reasonDrop, 20136, true},
+		{"金幣", reasonDrop, world.AdenaItemID, false}, {"沒有這種道具", reasonDrop, -1, false},
+	} {
+		if got := junk(tt.reason, tt.item); got != tt.want {
+			t.Errorf("%s %s（%v）：不值錢=%v", tt.reason, tt.name, items.Get(tt.item), got)
 		}
 	}
 }

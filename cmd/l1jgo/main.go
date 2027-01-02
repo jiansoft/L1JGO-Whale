@@ -653,7 +653,7 @@ func run() (runErr error) {
 	}
 	if cfg.ItemFlow.Enabled {
 		deps.ItemFlow = itemflow.New(persist.NewItemFlowRepo(db), log, cfg.ItemFlow.RetentionDays)
-		deps.ItemFlow.Skip = system.RoutineFlow(itemTable)
+		deps.ItemFlow.Skip, deps.ItemFlow.Junk = system.RoutineFlow(itemTable), system.JunkFlow(itemTable, shopTable)
 	}
 	if cfg.ChatLog.Enabled {
 		deps.ChatLog = chatlog.New(persist.NewChatLogRepo(db), log, cfg.ChatLog.Whispers, cfg.ChatLog.RetentionDays)

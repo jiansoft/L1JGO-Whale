@@ -707,3 +707,38 @@ func TestKinshipItems(t *testing.T) {
 		}
 	}
 }
+
+// 練到指定的等級、自己到處練功的人沒有基地，路過有倉庫的村莊時也領得到錢買水，而且很快就能再領。
+func TestLoneVeteransDrawTheDole(t *testing.T) {
+	setup := func(t *testing.T) (*companion, time.Time) {
+		b, now := banker(t, classDragonKnight, 45)
+		b.crew.cfg.goal, b.camp = 45, 0
+		b.holds(t, 200)
+		b.crew.fund.see(wolfName, 50_000)
+		if b.squadding() || b.atBase(townNear) {
+			t.Fatal("前提是已經不編隊，也不在第一個基地旁邊")
+		}
+		return b, now
+	}
+	b, now := setup(t)
+	pkt, _, ok := b.dole(now)
+	if !ok {
+		t.Fatal("在倉庫旁邊，沒有去領")
+	}
+	if kind, _, _, qty := b.opens(t, pkt, 50_000); kind != vaultTake || qty != doleMost {
+		t.Errorf("領的是 %d：%d", kind, qty)
+	}
+	if gap := b.nextDole.Sub(now); gap != doleSoon {
+		t.Errorf("%v 後才能再領", gap)
+	}
+	b, now = setup(t)
+	b.holds(t, doleBelow+100)
+	if _, _, ok := b.dole(now); ok {
+		t.Error("還有錢，不用領")
+	}
+	b, now = setup(t)
+	b.at.x += 400
+	if _, _, ok := b.dole(now); ok {
+		t.Error("不在村裡，不用特地跑一趟")
+	}
+}

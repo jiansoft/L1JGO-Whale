@@ -2,8 +2,11 @@ package main
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -399,5 +402,44 @@ func TestSpotFloorsAreWalkable(t *testing.T) {
 	}
 	if n := len(spots); n < 1000 || bare > n/5 {
 		t.Errorf("%d 區裡有 %d 區一格都挑不到", n, bare)
+	}
+}
+
+// 調整好的位子要存起來，重新上線時接著用；太多、太少或已經沒有的基地不算。
+func TestSeatsSurviveRestart(t *testing.T) {
+	path := seatsPath(filepath.Join(t.TempDir(), "notes.json"))
+	giants := titled(t, "巨人出沒的野外")
+	var s seating
+	if err := s.open(path); err != nil || s.at(giants) != camps[giants].room {
+		t.Fatalf("還沒有存檔時照原本的：%d 個，%v", s.at(giants), err)
+	}
+	s.room[giants] = camps[giants].room * 2
+	s.save()
+	var again seating
+	if err := again.open(path); err != nil || again.at(giants) != camps[giants].room*2 || len(again.room) != 1 {
+		t.Errorf("存了 %d 個，讀回 %v，%v", camps[giants].room*2, again.room, err)
+	}
+	least, most := roomWithin(giants)
+	for saved, want := range map[int]int{0: least, 100000: most} {
+		raw, _ := json.Marshal(map[string]int{seatKey(camps[giants]): saved, "已經沒有的基地": 50})
+		if err := os.WriteFile(path, raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := again.open(path); err != nil || again.at(giants) != want || len(again.room) != 1 {
+			t.Errorf("存的是 %d，讀回 %v，應該是 %d，%v", saved, again.room, want, err)
+		}
+	}
+	seen := map[string]int{}
+	for _, i := range pitOrder {
+		if old, dup := seen[seatKey(camps[i])]; dup {
+			t.Errorf("第 %d 個和第 %d 個基地用同一個名稱：%s", i, old, seatKey(camps[i]))
+		}
+		seen[seatKey(camps[i])] = i
+	}
+	if err := os.WriteFile(path, []byte("壞掉"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := again.open(path); err == nil {
+		t.Error("檔案壞了要說")
 	}
 }

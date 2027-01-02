@@ -448,6 +448,9 @@ func (e exit) kept(b *companion, to place, now time.Time) bool {
 		return false
 	}
 	first := place{e.from, e.legs[0].at}
+	if to.mapID == b.mapID && b.at.distance(to.at) < b.at.distance(first.at) { // 要去的地方比傳送師還近，用走的
+		return false
+	}
 	return b.at.distance(first.at) <= e.gap+exitSlack && now.After(b.noWay[first]) &&
 		b.walkable(stretch{place{b.mapID, b.at}, first.at}, e.legs[0].within(), now)
 }
@@ -476,8 +479,12 @@ func (b *companion) travel(now time.Time) (pkt *packet.Writer, wait time.Duratio
 		return nil, thinkEvery, true
 	}
 	if len(b.trip.legs) > 0 && b.jumped && b.mapID == b.trip.legs[0].toMap && b.at.distance(b.trip.legs[0].to) <= 5 {
-		if e := &b.exit; len(e.legs) > 1 && e.legs[0] == b.trip.legs[0] { // 傳送過去以後從這裡接著走，不要又回去找傳送師
+		switch e := &b.exit; {
+		case len(e.legs) == 0 || e.legs[0] != b.trip.legs[0]:
+		case len(e.legs) > 1: // 傳送過去以後從這裡接著走，不要又回去找傳送師
 			e.from, e.gap, e.legs = b.mapID, b.at.distance(e.legs[1].at), e.legs[1:]
+		default: // 搭完最後一趟就到了
+			*e = exit{}
 		}
 		b.trip.legs, b.jumped = b.trip.legs[1:], false
 		b.trip.left, b.trip.wasted = 0, 0

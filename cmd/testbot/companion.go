@@ -417,7 +417,7 @@ func runCompanions(cfg companionConfig) error {
 		go team.watch(ctx.Done(), cfg.status)
 	}
 	if cfg.notes != "" {
-		if err := errors.Join(team.recallAll(cfg.notes), team.fund.open(ledgerPath(cfg.notes, cfg.prefix)), team.scars.open(scarsPath(cfg.notes))); err != nil {
+		if err := errors.Join(team.recallAll(cfg.notes), team.fund.open(ledgerPath(cfg.notes, cfg.prefix)), team.scars.open(scarsPath(cfg.notes)), team.seats.open(seatsPath(cfg.notes))); err != nil {
 			return err
 		}
 		stopNotes := team.jot(cfg.notes)
