@@ -43,11 +43,17 @@ type TownSystem struct {
 	today func() int // 遊戲中的日期
 	day   int        // 已處理過的日期
 	wait  int
+
+	sold     map[int32]townSales // 村莊 → 還沒寫進資料庫的營業額
+	soldWait int                 // 再過幾個 tick 寫入營業額
 }
+
+// townSales 是一個村莊的營業額與稅收。
+type townSales struct{ sales, tax, fixTax int64 }
 
 func NewTownSystem(ws *world.State, deps *handler.Deps, store TownStore) *TownSystem {
 	today := func() int { return world.GameTimeNow().Day() }
-	return &TownSystem{world: ws, deps: deps, store: store, today: today, day: today()}
+	return &TownSystem{world: ws, deps: deps, store: store, today: today, day: today(), sold: map[int32]townSales{}}
 }
 
 // Load 載入村長與稅率。
@@ -66,6 +72,9 @@ func (s *TownSystem) Load(ctx context.Context) error {
 func (s *TownSystem) Phase() coresys.Phase { return coresys.PhasePostUpdate }
 
 func (s *TownSystem) Update(_ time.Duration) {
+	if s.soldWait--; s.soldWait <= 0 {
+		s.SaveSales()
+	}
 	if s.wait > 0 {
 		s.wait--
 		return
@@ -76,6 +85,7 @@ func (s *TownSystem) Update(_ time.Duration) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	s.SaveSales() // 換日前賣的算在前一天
 	next := s.startDay
 	if day == townSettleDay {
 		next = s.settleMonth
@@ -146,10 +156,24 @@ func (s *TownSystem) AddSales(npcID int32, sales int64) {
 	if rate > 0 { // 有村莊稅時，零頭也至少收 1
 		tax, fixTax = max(tax, 1), max(fixTax, 1)
 	}
+	sum := s.sold[town.ID]
+	s.sold[town.ID] = townSales{sum.sales + sales, sum.tax + tax, sum.fixTax + fixTax}
+}
+
+// SaveSales 把累計的營業額寫進資料庫，和城堡的稅收一樣隔 taxEvery 一次；寫不進去的下次再試。關閉伺服器前也要呼叫。
+func (s *TownSystem) SaveSales() {
+	s.soldWait = taxEvery
+	if len(s.sold) == 0 {
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := s.store.AddSales(ctx, town.ID, sales, tax, fixTax); err != nil {
-		s.deps.Log.Error("記錄村莊營業額失敗", zap.Int32("town", town.ID), zap.Error(err))
+	for townID, sum := range s.sold {
+		if err := s.store.AddSales(ctx, townID, sum.sales, sum.tax, sum.fixTax); err != nil {
+			s.deps.Log.Error("記錄村莊營業額失敗", zap.Int32("town", townID), zap.Error(err))
+			continue
+		}
+		delete(s.sold, townID)
 	}
 }
 

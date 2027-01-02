@@ -6,6 +6,7 @@ import (
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/itemflow"
 	"github.com/l1jgo/server/internal/net/packet"
 	"github.com/l1jgo/server/internal/parallel"
@@ -33,7 +34,42 @@ const (
 	reasonTimeUp        = "使用時間用完"
 	reasonLeave         = "離線"
 	reasonSystem        = "系統處理"
+	reasonUse           = "使用道具"
+	reasonDestroy       = "刪除道具"
+	reasonShop          = "商店買賣"
 )
+
+// RoutineFlow 回報哪些變動天天都在發生、對查問題沒有幫助，不用寫進道具流向紀錄：打怪撿到的金幣，
+// 以及箭、食物、燈、一般藥水與傳送卷軸的掉落、使用、買賣與刪除。這些佔了一半以上的紀錄。
+// 交易、倉庫、丟棄、撿取不論是什麼都要記；金幣被漏記的部分，從下一筆的剩餘數量看得出來。
+func RoutineFlow(items *data.ItemTable) func(reason string, itemID int32) bool {
+	return func(reason string, itemID int32) bool {
+		switch reason {
+		case reasonDrop:
+			return itemID == world.AdenaItemID || everydayItem(items.Get(itemID))
+		case reasonShoot, reasonUse, reasonShop, reasonDestroy:
+			return everydayItem(items.Get(itemID))
+		}
+		return false
+	}
+}
+
+// everydayItem 回報 info 是不是用完再買就好的消耗品。藥水裡有萬能藥這種貴重的，所以只列一般的。
+func everydayItem(info *data.ItemInfo) bool {
+	if info == nil {
+		return false
+	}
+	switch info.Type {
+	case "arrow", "sting", "food", "light":
+		return true
+	}
+	switch id := info.ItemID % 100000; id { // 祝福與詛咒的藥水、卷軸編號多十萬、二十萬
+	case 40079, 40095, 40099, 40100: // 傳送回家、瞬間移動（含象牙塔的）
+		return true
+	default:
+		return id >= 40010 && id <= 40030 // 治癒藥水到象牙塔加速藥水
+	}
+}
 
 // packetReasons 是處理完各種封包後，背包有變動時的預設原因。
 var packetReasons = map[byte]string{
@@ -45,11 +81,11 @@ var packetReasons = map[byte]string{
 	packet.C_OPCODE_DIALOG:                 "NPC 對話",
 	packet.C_OPCODE_HACTION:                "NPC 動作",
 	packet.C_OPCODE_HYPERTEXT_INPUT_RESULT: "NPC 製作",
-	packet.C_OPCODE_BUY_SELL:               "商店買賣",
+	packet.C_OPCODE_BUY_SELL:               reasonShop,
 	packet.C_OPCODE_CHAT:                   "聊天指令",
 	packet.C_OPCODE_SAY:                    "聊天指令",
-	packet.C_OPCODE_USE_ITEM:               "使用道具",
-	packet.C_OPCODE_DESTROY_ITEM:           "刪除道具",
+	packet.C_OPCODE_USE_ITEM:               reasonUse,
+	packet.C_OPCODE_DESTROY_ITEM:           reasonDestroy,
 	packet.C_OPCODE_DROP:                   "丟棄",
 	packet.C_OPCODE_GET:                    reasonPickup,
 	packet.C_OPCODE_FIX:                    "修理武器",

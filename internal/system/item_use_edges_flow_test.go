@@ -68,6 +68,10 @@ func TestDissolutionAndWhetstoneEdges(t *testing.T) {
 	if sys.UseDissolutionWithRoll(p.Session, p, resolvent, 0, 50) || sys.UseDissolutionWithRoll(p.Session, nil, resolvent, 0, 50) {
 		t.Fatal("無目標應失敗")
 	}
+	gone := p.Inv.AddItemWithID(799999, 999999999, 1, "已刪除的道具", 0, 0, false, 1)
+	if sys.UseDissolutionWithRoll(p.Session, p, resolvent, gone.ObjectID, 50) || resolvent.Count != 10 {
+		t.Fatal("道具表裡沒有的道具不可溶解")
+	}
 	sword := give(t, w.deps, p, meltable, 1)
 	sword.EnchantLvl = 7
 	if sys.UseDissolutionWithRoll(p.Session, p, resolvent, sword.ObjectID, 50) || resolvent.Count != 10 {

@@ -13,6 +13,7 @@ type PlayerSave struct {
 	Character *CharacterRow
 	CharID    int32
 	Offline   bool // 同時記錄角色下線
+	Relaxed   bool // 不等資料庫寫進硬碟就回來，由資料庫稍後（不到一秒）一起寫；電腦當機時會回到上一次存檔
 	Inventory *world.Inventory
 	Equip     *world.Equipment
 	Bookmarks []BookmarkRow
@@ -37,6 +38,9 @@ func (r *CharacterRepo) SavePlayer(ctx context.Context, p *PlayerSave) error {
 		values = append(values, data)
 	}
 	batch := &pgx.Batch{}
+	if p.Relaxed {
+		batch.Queue(`SELECT set_config('synchronous_commit', 'off', true)`) // 只影響這個交易
+	}
 	batch.Queue(savePlayerSQL, append(values, len(p.MapTimes) == 0, p.Offline)...)
 	queueInventory(batch, p.CharID, p.Inventory, p.Equip)
 	queueBuffs(batch, p.CharID, p.Buffs)

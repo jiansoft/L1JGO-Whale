@@ -264,6 +264,12 @@ func TestClanMerge(t *testing.T) {
 	if a.PendingYesNoType == 97 {
 		t.Fatal("一般成員不能發起聯合血盟")
 	}
+	guest, sg := f.member(t, "寄居", 0)
+	guest.ClanID = small.ClanID
+	if f.s.canRequestMerge(sg, guest) {
+		t.Fatal("在別人血盟裡的王族不能代替盟主發起聯合血盟")
+	}
+	guest.ClanID = 0
 	f.s.JoinRequest(sp, prince)
 	f.s.JoinResponse(sk, king, prince.CharID, true)
 	if prince.ClanID == king.ClanID {

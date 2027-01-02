@@ -41,7 +41,7 @@ type PersistenceSystem struct {
 func NewPersistenceSystem(ws *world.State, charRepo *persist.CharacterRepo, itemRepo *persist.ItemRepo, buffRepo *persist.BuffRepo, walRepo *persist.WALRepo, log *zap.Logger, intervalTicks int) *PersistenceSystem {
 	return &PersistenceSystem{
 		world:    ws,
-		store:    playerStore{charRepo, itemRepo, buffRepo, log},
+		store:    playerStore{chars: charRepo, items: itemRepo, buffs: buffRepo, log: log},
 		walRepo:  walRepo,
 		log:      log,
 		interval: max(intervalTicks, 1),
@@ -146,7 +146,9 @@ func (s *PersistenceSystem) savePlayer(p *world.PlayerInfo, dirtyOnly bool) (wro
 	if dirtyOnly && !p.Dirty && fingerprint == p.SavedInventory {
 		return false, nil
 	}
-	if err := s.store.store(p, inventory, false); err != nil {
+	store := s.store
+	store.relaxed = dirtyOnly // 定期的自動存檔每幾分鐘就有下一次；關機前的一定要寫進硬碟
+	if err := store.store(p, inventory, false); err != nil {
 		return false, err
 	}
 	p.SavedInventory = fingerprint

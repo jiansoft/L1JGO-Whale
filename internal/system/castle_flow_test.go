@@ -75,6 +75,15 @@ func TestCastleTreasuryAndTax(t *testing.T) {
 	}
 
 	s.AddPublicMoney(castleID, 500)
+	if money, _ := stored(); money != 0 {
+		t.Errorf("稅收要等一下才一起寫，資料庫已經有 %d", money)
+	}
+	for range taxEvery {
+		s.TickWar()
+	}
+	if money, _ := stored(); money != 500 || len(s.taxed) != 0 {
+		t.Errorf("過了 %d 個 tick 資料庫應該有 500，卻是 %d", taxEvery, money)
+	}
 	if s.GetCastle(castleID).PublicMoney != 500 || s.GetCastleByOwnerClan(clanID) == nil || s.GetCastleByOwnerClan(1234) != nil {
 		t.Fatal("國庫或城主查詢錯誤")
 	}

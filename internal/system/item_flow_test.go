@@ -8,6 +8,7 @@ import (
 	"time"
 
 	coresys "github.com/l1jgo/server/internal/core/system"
+	"github.com/l1jgo/server/internal/data"
 	"github.com/l1jgo/server/internal/handler"
 	"github.com/l1jgo/server/internal/itemflow"
 	l1net "github.com/l1jgo/server/internal/net"
@@ -187,6 +188,7 @@ func TestItemFlowThroughPackets(t *testing.T) {
 		f.deps.ItemGround.PickupItem(p.Session, p, g.ID)
 	}
 	p.Inv.RemoveItem(p.Inv.FindByItemID(40010).ObjectID, 2)
+	send(p.Session, []byte{packet.C_OPCODE_MOVE}) // 走路不比對背包，留給 tick 結束時記
 	sys := NewItemFlowSystem(f.deps.ItemFlow, f.deps.World)
 	if sys.Phase() != coresys.PhasePersist {
 		t.Error("要在存檔階段執行")
@@ -215,5 +217,31 @@ func TestItemFlowThroughPackets(t *testing.T) {
 func TestPacketReason(t *testing.T) {
 	if packetReason(packet.C_OPCODE_USE_ITEM) != "使用道具" || packetReason(255) != "封包 255" {
 		t.Error("封包原因")
+	}
+}
+
+// 天天發生的消耗不記，貴重的、會換手的一定要記。
+func TestRoutineFlow(t *testing.T) {
+	const dir = "../../data/yaml/"
+	items, err := data.LoadItemTable(dir+"weapon_list.yaml", dir+"armor_list.yaml", dir+"etcitem_list.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	skip := RoutineFlow(items)
+	for _, tt := range []struct {
+		reason string
+		item   int32
+		want   bool
+	}{
+		{reasonDrop, world.AdenaItemID, true}, {reasonShop, world.AdenaItemID, false}, {reasonTrade, world.AdenaItemID, false},
+		{reasonUse, 40010, true}, {reasonUse, 140010, true}, {reasonShop, 40010, true}, {reasonDrop, 40010, true},
+		{reasonDestroy, 40056, true}, {reasonShoot, 40744, true}, {reasonUse, 140100, true}, {reasonUse, 40079, true},
+		{reasonPickup, 40010, false}, {reasonDeposit, 40744, false}, {reasonTrade, 40010, false}, {"丟棄", 40010, false},
+		{reasonUse, 40033, false}, {reasonUse, 40087, false}, {reasonDrop, 40087, false}, // 萬能藥、對武器施法的卷軸
+		{reasonDestroy, 35, false}, {reasonDrop, 35, false}, {reasonUse, -1, false},
+	} {
+		if got := skip(tt.reason, tt.item); got != tt.want {
+			t.Errorf("%s %d：不用記=%v", tt.reason, tt.item, got)
+		}
 	}
 }

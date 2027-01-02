@@ -350,3 +350,23 @@ func TestChangedTellsWhetherToRecord(t *testing.T) {
 		t.Error("沒有開或沒有背包時不用記錄")
 	}
 }
+
+// 不用記的變動要略過，但之後的紀錄還是要從略過之後的數量算起。
+func TestSkippedChangesAreNotStored(t *testing.T) {
+	st := &fakeStore{}
+	r := New(st, zap.NewNop(), 0)
+	r.Skip = func(reason string, itemID int32) bool { return reason == "喝水" && itemID == 40010 }
+	water := &world.InvItem{ObjectID: 1, ItemID: 40010, Name: "藥水", Count: 10, Stackable: true}
+	sword := &world.InvItem{ObjectID: 2, ItemID: 35, Name: "劍", Count: 1}
+	p := hero(water, sword)
+	r.Baseline(p)
+	water.Count = 7
+	sword.EnchantLvl = 1
+	r.Record(p, "喝水", "")
+	water.Count = 5
+	r.Record(p, "丟棄", "")
+	r.Close()
+	if len(st.rows) != 2 || st.rows[0].ItemName != "劍" || st.rows[1].Delta != -2 || st.rows[1].CountAfter != 5 {
+		t.Errorf("紀錄 %+v", st.rows)
+	}
+}

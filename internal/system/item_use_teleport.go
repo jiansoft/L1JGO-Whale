@@ -118,7 +118,7 @@ func (s *ItemUseSystem) UseHomeScroll(sess *net.Session, player *world.PlayerInf
 	player.ScrollTPTick = 2
 	player.ScrollTPX, player.ScrollTPY, player.ScrollTPMap = toX, toY, toMap
 
-	s.deps.Log.Info(fmt.Sprintf("回家卷軸  角色=%s  目標=(%d,%d) 地圖=%d", player.Name, toX, toY, toMap))
+	s.deps.Log.Debug(fmt.Sprintf("回家卷軸  角色=%s  目標=(%d,%d) 地圖=%d", player.Name, toX, toY, toMap))
 }
 
 // UseFixedTeleportScroll 處理指定傳送卷軸使用。

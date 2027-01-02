@@ -366,7 +366,7 @@ func (s *PartySystem) InviteResponse(player *world.PlayerInfo, inviterID int32, 
 	// 通知邀請者
 	handler.SendServerMessageArgs(inviter.Session, 424, player.Name) // %0 加入了您的隊伍。
 
-	s.deps.Log.Info(fmt.Sprintf("加入隊伍  邀請者=%s  加入者=%s", inviter.Name, player.Name))
+	s.deps.Log.Debug(fmt.Sprintf("加入隊伍  邀請者=%s  加入者=%s", inviter.Name, player.Name))
 }
 
 // ChatInviteResponse 處理聊天隊伍邀請的 Yes/No 回應（951）。

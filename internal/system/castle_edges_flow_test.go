@@ -49,7 +49,10 @@ func TestCastleEdges(t *testing.T) {
 	s.SetTaxRate(p.Session, p, 2, 20) // 別人的城
 	s.AddPublicMoney(99, 100)
 	d.CastleRepo = persist.NewCastleRepo(closedDB(t))
-	s.AddPublicMoney(1, 100) // 寫入失敗只記錄
+	s.AddPublicMoney(1, 100)
+	if s.SaveTaxes(); !s.taxed[1] { // 寫入失敗只記錄，下次再試
+		t.Error("沒有寫進資料庫的稅收要留著")
+	}
 	d.CastleRepo = nil
 
 	// 攻城戰開始：非城盟玩家傳出城；結束：下一場排在 7 天後
