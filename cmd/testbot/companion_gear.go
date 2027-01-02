@@ -642,7 +642,7 @@ func (b *companion) enchant(now time.Time) *packet.Writer {
 	}
 	b.nextEnchant = now.Add(3 * time.Second)
 	apply := func(scroll bagItem, id int32, info *data.ItemInfo, enchant int) *packet.Writer {
-		if b.growing() {
+		if b.provident() {
 			fmt.Printf("✦ %s（%d 級）強化 %s（原本 +%d）\n", b.charName, b.level, info.Name, enchant)
 		}
 		w := useItem(scroll.id)
