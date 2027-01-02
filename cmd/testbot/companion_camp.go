@@ -20,6 +20,7 @@ type camp struct {
 	water  int32  // 平均每人要帶幾瓶水才出發，有錢的多帶一倍；0 代表照 delveWater
 	prime  bool   // 實測經驗最多的地方，有位子就先去
 	harsh  bool   // 怪物打得很痛，血少的法師來不及喝水就倒下了
+	pack   bool   // 野外也一定要整隊去，輪到自己練的人不去
 	from   byte   // 整隊都到了幾級才去
 	to     byte   // 超過這一級就該離開；0 代表不限
 	room   int    // 適合多少人一起練功；人多時照比例放大，見 crowding
@@ -81,11 +82,11 @@ var camps = []camp{
 	{place: place{4, point{32745, 32445}}, from: 38, to: 44, room: 10, field: place{32, point{32657, 32872}}, least: 4}, // 龍之谷地監三樓：從燃柳村那邊的入口才走得到
 	{place: place{4, point{32745, 32445}}, from: 40, to: 44, room: 10, field: place{33, point{32670, 32868}}, least: 4}, // 龍之谷地監四樓：27～37 級
 	// 以下是大陸上怪物很多、卻幾乎沒有人的野外。玩家看得到的地方怪物不會重生，大家擠在村莊旁邊時，隊長有一半以上的時間找不到怪。
-	{place: place{4, point{33613, 33249}}, from: 34, to: 44, room: 20, field: place{4, point{33810, 33330}}, title: "亞丁西邊的野外", least: 5}, // 33 級的變形怪一百多隻；從海音傳送到亞丁，再走一百七十步
-	{place: place{4, point{33613, 33249}}, from: 32, to: 44, room: 40, field: place{4, point{33810, 32970}}, title: "奇岩東邊的野外", least: 5}, // 28～40 級的歐吉、格利芬、獨眼巨人；從海音走兩百八十步
-	{place: place{4, point{33613, 33249}}, from: 34, to: 44, room: 20, field: place{4, point{34170, 33030}}, title: "巨人出沒的野外", least: 5}, // 30～33 級的巨人；從亞丁往東北走四百八十步
-	{place: place{4, point{34055, 32285}}, from: 30, to: 44, room: 40, field: place{4, point{34220, 32280}}, title: "歐瑞東邊的雪原", least: 5}, // 26～35 級的冰人、雪怪、冰原老虎
-	{place: place{4, point{32633, 33201}}, from: 26, to: 34, room: 30, field: place{4, point{32840, 33360}}, title: "風木南邊的沙漠", least: 5}, // 15～26 級的蜥蜴人、巨大兵蟻、毒蠍
+	{place: place{4, point{33613, 33249}}, from: 34, to: 44, room: 20, field: place{4, point{33810, 33330}}, title: "亞丁西邊的野外", least: 5},                        // 33 級的變形怪一百多隻；從海音傳送到亞丁，再走一百七十步
+	{place: place{4, point{33613, 33249}}, from: 32, to: 44, room: 40, field: place{4, point{33810, 32970}}, title: "奇岩東邊的野外", least: 5},                        // 28～40 級的歐吉、格利芬、獨眼巨人；從海音走兩百八十步
+	{place: place{4, point{33613, 33249}}, from: 38, to: 44, room: 20, field: place{4, point{34275, 33250}}, title: "巨人出沒的野外", least: 5, water: 30, pack: true}, // 33 級的巨人兩百隻，會叫同伴：46 級一個人遇到兩隻就輸，五個人幾秒一隻；以前一個人也去，只敢在西邊的外圍繞
+	{place: place{4, point{34055, 32285}}, from: 30, to: 44, room: 40, field: place{4, point{34220, 32280}}, title: "歐瑞東邊的雪原", least: 5},                        // 26～35 級的冰人、雪怪、冰原老虎
+	{place: place{4, point{32633, 33201}}, from: 26, to: 34, room: 30, field: place{4, point{32840, 33360}}, title: "風木南邊的沙漠", least: 5},                        // 15～26 級的蜥蜴人、巨大兵蟻、毒蠍
 	// 以下是照每一格的怪物、機器人自己覺得打不打得贏、以及那裡現在有沒有人，算出來沒人用的經驗最多的地方。
 	// 18 級的一個人在大陸上打得動又沒人用的，每分鐘只有五萬經驗，五人一隊有三十四萬，所以整隊走遠一點。
 	// 實測在裡面的人每分鐘 190～300 經驗，同樣等級在村莊附近只有 25～110。

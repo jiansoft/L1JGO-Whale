@@ -77,8 +77,8 @@ func TestLonersLeaveTheirSquad(t *testing.T) {
 		t.Error("自己練的人不收隊員")
 	}
 	for i := range camps {
-		if lead.camp = i; lead.solo() != (camps[i].field.mapID == 0 || camps[i].field.mapID == 4) {
-			t.Errorf("第 %d 個基地（出征 %v）：自己練 %v；去地下一定要整隊", i, camps[i].field, lead.solo())
+		if lead.camp = i; lead.solo() != (camps[i].field.mapID == 0 || camps[i].field.mapID == 4 && !camps[i].pack) {
+			t.Errorf("第 %d 個基地（出征 %v）：自己練 %v；去地下或怪物會叫同伴的地方一定要整隊", i, camps[i].field, lead.solo())
 		}
 	}
 	lead.camp, lead.lone = 0, false
@@ -358,5 +358,30 @@ func TestLoneShareIsChecked(t *testing.T) {
 		if err := cfg.validate(true); (err == nil) != ok {
 			t.Errorf("-lone %d：%v", share, err)
 		}
+	}
+}
+
+// 巨人會叫同伴，一個人遇到兩隻就輸：那裡雖然是野外，輪到自己練的人也要跟隊伍去，而且練功點附近要真的有巨人。
+func TestGiantsTakeATeam(t *testing.T) {
+	i := titled(t, "巨人出沒的野外")
+	if !camps[i].deep() || camps[i].open() {
+		t.Fatal("巨人出沒的野外要整隊去")
+	}
+	if (post{lone: true, camp: i}).solo() {
+		t.Error("輪到自己練的人也不該一個人去打巨人")
+	}
+	b := fighter(t, 42, 800)
+	b.onTerrain(t)
+	if at := camps[i].field; !b.crew.maps.IsPassablePoint(at.mapID, at.at.x, at.at.y) {
+		t.Errorf("%v 站不上去", at)
+	}
+	giants := int32(0)
+	for _, g := range b.crew.book.grounds {
+		if g.foe.Name == "巨人" && camps[i].covers(g.mapID, g.at) {
+			giants += g.count
+		}
+	}
+	if giants < 150 {
+		t.Errorf("練功點附近只有 %d 隻巨人", giants)
 	}
 }
