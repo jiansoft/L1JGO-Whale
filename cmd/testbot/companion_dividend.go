@@ -27,6 +27,7 @@ const (
 	doleLeast = 100
 	dolePart  = 5 // 一次最多領倉庫的幾分之一
 	doleRest  = 2 * time.Hour
+	doleSoon  = 30 * time.Minute // 一個人練功的沒有隊友分水給他，這麼久就能再領
 
 	guardianLevel = 40 // 幾級以上可以當守護騎士
 
@@ -375,12 +376,21 @@ func (b *companion) bank(now time.Time) (pkt *packet.Writer, wait time.Duration,
 	return pkt, wait, ok
 }
 
+// doleHere 判斷現在能不能去血盟倉庫領錢：編隊的人回到基地時；練到指定的等級、自己到處練功的人沒有基地，路過有倉庫的村莊時。
+// 以前後面這種人領不到，龍騎士錢用完以後買不起水，打兩隻就要休息，賺到的經驗只有別人的四分之一。
+func (b *companion) doleHere() bool {
+	if b.squadding() {
+		return b.atBase(townNear)
+	}
+	return b.orphaned() && b.onOwn() && b.crew.book != nil && b.crew.book.vaultNear(place{b.mapID, b.at}, townNear)
+}
+
 // dole 讓缺錢的盟員在村裡時去血盟倉庫領一點，見 allowance；ok 是 false 代表不用。
 func (b *companion) dole(now time.Time) (*packet.Writer, time.Duration, bool) {
-	if !b.mayBank() || b.levy > 0 || b.parcel != nil || !b.squadding() || now.Before(b.nextVault) {
+	if !b.mayBank() || b.levy > 0 || b.parcel != nil || now.Before(b.nextVault) {
 		return nil, 0, false
 	}
-	if !b.atBase(townNear) {
+	if !b.doleHere() {
 		b.draw, b.openedAt, b.ordered = 0, time.Time{}, false
 		return nil, 0, false
 	}

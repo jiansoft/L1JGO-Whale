@@ -128,3 +128,36 @@ func TestTrailsAreSharedAndExpire(t *testing.T) {
 		t.Errorf("記了 %d 段", n)
 	}
 }
+
+// 搭完最後一趟傳送就到了，選好的路要忘掉：有人到了威頓以後，去追旁邊的隊長卻走回奇岩再搭一次傳送師，整隊就這樣散了。
+func TestForgetsExitOnArrival(t *testing.T) {
+	b := fighter(t, 40, 800)
+	b.onTerrain(t)
+	b.mode, b.camp, b.delving = modeFree, titled(t, "火龍窟外面"), true
+	b.give(t, 2, adenaID, 50000, " (50000)")
+	now := time.Now()
+	home := b.base()
+	b.mapID, b.at = 53, point{32735, 32800}
+	b.trip, _ = b.tripHome(home, squadNear, whySquad, now)
+	if len(b.trip.legs) < 2 {
+		t.Fatalf("要走出洞口再搭傳送師：%+v", b.trip.legs)
+	}
+	var last exit
+	for len(b.trip.legs) > 0 {
+		b.mapID, b.at, b.jumped = b.trip.legs[0].toMap, b.trip.legs[0].to, true
+		before := len(b.trip.legs)
+		last = b.exit
+		b.travel(now)
+		if len(b.trip.legs) >= before {
+			t.Fatalf("沒有接著走：%+v", b.trip)
+		}
+	}
+	if len(b.exit.legs) != 0 {
+		t.Errorf("已經到了，還記得 %+v", b.exit)
+	}
+	b.at, b.exit = point{33641, 32481}, last // 用別的方法回來的，還記得原本的路
+	captain := place{4, point{33667, 32447}}
+	if trip, ok := b.tripHome(captain, squadNear, whySquad, now); !ok || len(trip.legs) != 0 {
+		t.Errorf("隊長就在旁邊，卻要去搭 %+v", trip.legs)
+	}
+}

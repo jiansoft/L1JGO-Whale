@@ -33,6 +33,19 @@ func (t *ShopTable) Get(npcID int32) *Shop {
 	return t.shops[npcID]
 }
 
+// BestOffer 是商店收購這樣道具最多付多少錢；沒有商店收購時是 -1。
+func (t *ShopTable) BestOffer(itemID int32) int32 {
+	best := int32(-1)
+	for _, shop := range t.shops {
+		for _, it := range shop.PurchasingItems {
+			if it.ItemID == itemID {
+				best = max(best, it.PurchasingPrice)
+			}
+		}
+	}
+	return best
+}
+
 // Count returns the number of shops loaded.
 func (t *ShopTable) Count() int {
 	return len(t.shops)

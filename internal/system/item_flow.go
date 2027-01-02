@@ -37,14 +37,20 @@ const (
 	reasonUse           = "使用道具"
 	reasonDestroy       = "刪除道具"
 	reasonShop          = "商店買賣"
+	reasonNpcAction     = "NPC 動作"
 )
 
-// RoutineFlow 回報哪些變動天天都在發生、對查問題沒有幫助，不用寫進道具流向紀錄：打怪撿到的金幣，
+// fareMost 是付給 NPC 的錢不到多少就當成傳送費那類的零錢，不用記。
+const fareMost = 2000
+
+// RoutineFlow 回報哪些變動天天都在發生、對查問題沒有幫助，不用寫進道具流向紀錄：打怪撿到的金幣、傳送費，
 // 以及箭、食物、燈、一般藥水與傳送卷軸的掉落、使用、買賣與刪除。這些佔了一半以上的紀錄。
 // 交易、倉庫、丟棄、撿取不論是什麼都要記；金幣被漏記的部分，從下一筆的剩餘數量看得出來。
-func RoutineFlow(items *data.ItemTable) func(reason string, itemID int32) bool {
-	return func(reason string, itemID int32) bool {
+func RoutineFlow(items *data.ItemTable) func(reason string, itemID int32, delta int64) bool {
+	return func(reason string, itemID int32, delta int64) bool {
 		switch reason {
+		case reasonNpcAction:
+			return itemID == world.AdenaItemID && delta < 0 && delta > -fareMost
 		case reasonDrop:
 			return itemID == world.AdenaItemID || everydayItem(items.Get(itemID))
 		case reasonShoot, reasonUse, reasonShop, reasonDestroy:
@@ -52,6 +58,47 @@ func RoutineFlow(items *data.ItemTable) func(reason string, itemID int32) bool {
 		}
 		return false
 	}
+}
+
+// 不值錢的東西：商店最多付不到 junkOffer 元，或是沒有商店收購的裝備、防禦不超過 junkAC、傷害不超過 junkDmg，也沒有任何加成。
+const (
+	junkOffer = 5000
+	junkAC    = 5
+	junkDmg   = 10
+)
+
+// JunkFlow 回報撿到或刪除的是不是不值錢的東西，見 itemflow.Recorder.Junk。打到又馬上刪掉的裝備，佔了四成的紀錄。
+func JunkFlow(items *data.ItemTable, shops *data.ShopTable) func(reason string, itemID int32) bool {
+	known := map[int32]bool{}
+	return func(reason string, itemID int32) bool {
+		if reason != reasonDrop && reason != reasonDestroy {
+			return false
+		}
+		junk, seen := known[itemID]
+		if !seen {
+			junk = worthless(items.Get(itemID), shops)
+			known[itemID] = junk
+		}
+		return junk
+	}
+}
+
+// worthless 回報 info 是不是不值錢；祝福的，以及沒有商店收購的書和材料都算值錢。
+func worthless(info *data.ItemInfo, shops *data.ShopTable) bool {
+	if info == nil || info.Bless == 0 {
+		return false
+	}
+	if offer := shops.BestOffer(info.ItemID % 100000); offer >= 0 { // 受詛咒的編號多二十萬
+		return offer < junkOffer
+	}
+	if info.Category == data.CategoryEtcItem {
+		return false
+	}
+	bonus := info.AddStr | info.AddCon | info.AddDex | info.AddInt | info.AddWis | info.AddCha | info.AddHP | info.AddMP | info.AddHPR | info.AddMPR |
+		info.AddSP | info.MDef | info.DefFire | info.DefWater | info.DefWind | info.DefEarth | info.RegistStun | info.RegistStone | info.RegistSleep |
+		info.RegistFreeze | info.RegistSustain | info.RegistBlind | info.DmgReduction | info.DoubleDmgChance | info.DiceHP | info.DiceMP |
+		info.WeightReduction | info.MagicDmgMod | info.BowHitMod | info.BowDmgMod
+	return bonus == 0 && max(info.AC, -info.AC) <= junkAC && max(info.DmgSmall, info.DmgLarge) <= junkDmg
 }
 
 // everydayItem 回報 info 是不是用完再買就好的消耗品。藥水裡有萬能藥這種貴重的，所以只列一般的。
@@ -79,7 +126,7 @@ var packetReasons = map[byte]string{
 	packet.C_OPCODE_ATTACK:                 "攻擊",
 	packet.C_OPCODE_FAR_ATTACK:             "遠距攻擊",
 	packet.C_OPCODE_DIALOG:                 "NPC 對話",
-	packet.C_OPCODE_HACTION:                "NPC 動作",
+	packet.C_OPCODE_HACTION:                reasonNpcAction,
 	packet.C_OPCODE_HYPERTEXT_INPUT_RESULT: "NPC 製作",
 	packet.C_OPCODE_BUY_SELL:               reasonShop,
 	packet.C_OPCODE_CHAT:                   "聊天指令",

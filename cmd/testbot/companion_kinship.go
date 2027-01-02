@@ -237,6 +237,8 @@ func (b *companion) allowance() (gold int32, rest time.Duration) {
 		return min(pot/keepPart, b.shortfall()), keepRest
 	case b.elite():
 		return 0, doleRest
+	case b.count(adenaID) < doleBelow && !b.squadding():
+		return min(pot/part, doleMost), doleSoon
 	case b.count(adenaID) < doleBelow:
 		return min(pot/part, doleMost), doleRest
 	case lack <= pot/part:

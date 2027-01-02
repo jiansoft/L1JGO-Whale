@@ -355,7 +355,9 @@ func TestChangedTellsWhetherToRecord(t *testing.T) {
 func TestSkippedChangesAreNotStored(t *testing.T) {
 	st := &fakeStore{}
 	r := New(st, zap.NewNop(), 0)
-	r.Skip = func(reason string, itemID int32) bool { return reason == "喝水" && itemID == 40010 }
+	r.Skip = func(reason string, itemID int32, delta int64) bool {
+		return reason == "喝水" && itemID == 40010 && delta < 0
+	}
 	water := &world.InvItem{ObjectID: 1, ItemID: 40010, Name: "藥水", Count: 10, Stackable: true}
 	sword := &world.InvItem{ObjectID: 2, ItemID: 35, Name: "劍", Count: 1}
 	p := hero(water, sword)
@@ -368,5 +370,70 @@ func TestSkippedChangesAreNotStored(t *testing.T) {
 	r.Close()
 	if len(st.rows) != 2 || st.rows[0].ItemName != "劍" || st.rows[1].Delta != -2 || st.rows[1].CountAfter != 5 {
 		t.Errorf("紀錄 %+v", st.rows)
+	}
+}
+
+// 撿到不值錢的裝備又馬上刪掉的，兩筆都不記；留著的、強化過的、換了人的都要記。
+func TestJunkThrownAwayAtOnceIsNotStored(t *testing.T) {
+	const axe = 143
+	start := func() (*fakeStore, *Recorder) {
+		st := &fakeStore{}
+		r := New(st, zap.NewNop(), 0)
+		r.Junk = func(reason string, itemID int32) bool {
+			return itemID == axe && (reason == "掉落" || reason == "刪除")
+		}
+		return st, r
+	}
+	take := func(r *Recorder, p *world.PlayerInfo, id, item int32) *world.InvItem {
+		it := &world.InvItem{ObjectID: id, ItemID: item, Name: "斧", Count: 1}
+		p.Inv.Items = append(p.Inv.Items, it)
+		r.Record(p, "掉落", "")
+		return it
+	}
+	lose := func(r *Recorder, p *world.PlayerInfo, reason string) {
+		p.Inv.Items = nil
+		r.Record(p, reason, "")
+	}
+	for _, tt := range []struct {
+		name string
+		play func(r *Recorder, p *world.PlayerInfo)
+		want []string
+	}{
+		{"馬上刪掉", func(r *Recorder, p *world.PlayerInfo) { take(r, p, 1, axe); lose(r, p, "刪除") }, nil},
+		{"留著", func(r *Recorder, p *world.PlayerInfo) { take(r, p, 1, axe) }, []string{"掉落"}},
+		{"值錢的", func(r *Recorder, p *world.PlayerInfo) { take(r, p, 1, 35); lose(r, p, "刪除") }, []string{"掉落", "刪除"}},
+		{"丟在地上", func(r *Recorder, p *world.PlayerInfo) { take(r, p, 1, axe); lose(r, p, "丟棄") }, []string{"掉落", "丟棄"}},
+		{"強化過", func(r *Recorder, p *world.PlayerInfo) {
+			take(r, p, 1, axe).EnchantLvl = 1
+			r.Record(p, "強化", "")
+			lose(r, p, "刪除")
+		}, []string{"掉落", "強化", "刪除"}},
+		{"原本就有的", func(r *Recorder, p *world.PlayerInfo) {
+			p.Inv.Items = []*world.InvItem{{ObjectID: 9, ItemID: axe, Count: 1}}
+			r.Baseline(p)
+			lose(r, p, "刪除")
+		}, []string{"刪除"}},
+		{"放了很久才刪", func(r *Recorder, p *world.PlayerInfo) {
+			take(r, p, 1, axe)
+			r.collectJunk(time.Now().Add(-junkHold)) // 還沒到時間
+			if len(r.junk) != 1 {
+				t.Error("還沒到時間就寫入了")
+			}
+			r.collectJunk(time.Now())
+			lose(r, p, "刪除")
+		}, []string{"掉落", "刪除"}},
+	} {
+		st, r := start()
+		p := hero()
+		r.Baseline(p)
+		tt.play(r, p)
+		r.Close()
+		var got []string
+		for _, row := range st.rows {
+			got = append(got, row.Reason)
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s：記了 %v，應該是 %v", tt.name, got, tt.want)
+		}
 	}
 }

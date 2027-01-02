@@ -18,6 +18,7 @@ import (
 const (
 	rowInterval   = 5 * time.Second  // 不可堆疊道具的寫入間隔
 	stackInterval = time.Minute      // 可堆疊道具（箭、藥水、金幣）合併成一筆的時間
+	junkHold      = time.Minute      // 撿到不值錢的東西，等這麼久還沒丟掉才寫入
 	purgeInterval = time.Hour        // 資料一天丟一次；備份正在讀的時候丟不掉，下個小時再試
 	purgeTimeout  = 10 * time.Second // 等別人用完資料表最多等多久
 	writeTimeout  = 10 * time.Second
@@ -59,8 +60,11 @@ type stackKey struct {
 // Recorder 比對背包並在背景寫入紀錄。除了背景寫入之外，所有方法都只能由遊戲主迴圈呼叫。
 // nil 的 Recorder 可以直接使用，代表不記錄。
 type Recorder struct {
-	// Skip 回報這種變動不用記錄（例如喝水）；nil 代表全部都記。開始使用之前設定，之後不可以改。
-	Skip func(reason string, itemID int32) bool
+	// Skip 回報這種變動不用記錄（例如喝水），delta 是增減多少；nil 代表全部都記。開始使用之前設定，之後不可以改。
+	Skip func(reason string, itemID int32, delta int64) bool
+	// Junk 回報這是不值錢的東西被撿到或刪除：沒有強化過、junkHold 以內撿到又刪掉的，兩筆都不記。
+	// nil 代表全部都記。開始使用之前設定，之後不可以改。
+	Junk func(reason string, itemID int32) bool
 
 	store     Store
 	log       *zap.Logger
@@ -69,6 +73,7 @@ type Recorder struct {
 	snaps  map[int32][]snap // 各角色上次的背包內容
 	rows   []persist.ItemFlowRow
 	stacks map[stackKey]*persist.ItemFlowRow
+	junk   map[int32]persist.ItemFlowRow // 剛撿到的不值錢東西，道具編號 → 還沒寫入的紀錄
 
 	nextRows, nextStacks time.Time
 	batches              chan []persist.ItemFlowRow
@@ -82,6 +87,7 @@ func New(store Store, log *zap.Logger, retentionDays int) *Recorder {
 		store: store, log: log, retention: time.Duration(retentionDays) * 24 * time.Hour,
 		snaps:    make(map[int32][]snap),
 		stacks:   make(map[stackKey]*persist.ItemFlowRow),
+		junk:     make(map[int32]persist.ItemFlowRow),
 		nextRows: now.Add(rowInterval), nextStacks: now.Add(stackInterval),
 		batches: make(chan []persist.ItemFlowRow, 16),
 		done:    make(chan struct{}),
@@ -175,7 +181,7 @@ func same(old []snap, items []*world.InvItem) bool {
 }
 
 func (r *Recorder) add(p *world.PlayerInfo, now time.Time, s snap, delta int64, after int32, enchantFrom int8, reason, other string) {
-	if r.Skip != nil && r.Skip(reason, s.itemID) {
+	if r.Skip != nil && r.Skip(reason, s.itemID, delta) {
 		return
 	}
 	row := persist.ItemFlowRow{
@@ -184,6 +190,18 @@ func (r *Recorder) add(p *world.PlayerInfo, now time.Time, s snap, delta int64, 
 		Reason: reason, Other: other, MapID: int32(p.MapID), X: p.X, Y: p.Y,
 	}
 	if !s.stackable {
+		junk := s.enchant == 0 && r.Junk != nil && r.Junk(reason, s.itemID)
+		if junk && delta > 0 {
+			r.junk[s.objID] = row
+			return
+		}
+		if got, held := r.junk[s.objID]; held {
+			delete(r.junk, s.objID)
+			if junk && got.CharID == p.CharID {
+				return
+			}
+			r.rows = append(r.rows, got)
+		}
 		r.rows = append(r.rows, row)
 		return
 	}
@@ -206,6 +224,7 @@ func (r *Recorder) Update() {
 		return
 	}
 	r.nextRows = now.Add(rowInterval)
+	r.collectJunk(now.Add(-junkHold))
 	if !now.Before(r.nextStacks) {
 		r.nextStacks = now.Add(stackInterval)
 		r.collectStacks()
@@ -231,6 +250,16 @@ func (r *Recorder) collectStacks() {
 	clear(r.stacks)
 }
 
+// collectJunk 把 before 以前撿到、還留著的不值錢東西交出去寫入。
+func (r *Recorder) collectJunk(before time.Time) {
+	for id, row := range r.junk {
+		if !row.At.After(before) {
+			r.rows = append(r.rows, row)
+			delete(r.junk, id)
+		}
+	}
+}
+
 // Close 寫完剩下的紀錄並停止背景寫入，最多等待 closeTimeout。之後不可再使用。
 func (r *Recorder) Close() {
 	if r == nil {
@@ -238,6 +267,7 @@ func (r *Recorder) Close() {
 	}
 	timeout := time.After(closeTimeout)
 	r.collectStacks()
+	r.collectJunk(time.Now())
 	if len(r.rows) > 0 {
 		select {
 		case r.batches <- r.rows:
