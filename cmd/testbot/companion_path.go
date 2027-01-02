@@ -23,6 +23,7 @@ const (
 
 	mostDetour  = 60              // 趕路時為了繞過別人，最多願意多走幾步
 	crowdFar    = 20              // 目的地在這麼多格以內時，照旁邊站的人決定擠不擠得過去
+	crowdRing   = 4               // 停下來的地方離目的地還有這麼多格時，是路上被擋住，不是大家圍著目的地
 	detourSteps = 25              // 有人擋路或遇到危險時，只重算接下來的這幾步
 	rethink     = 2 * time.Second // 附近有危險的怪物時，多久重看一次路
 
@@ -244,9 +245,11 @@ func (b *companion) detour(taken map[point]bool, threats []point, now time.Time)
 func (b *companion) route(goal point, reach int32, taken map[point]bool, extra toll, now time.Time) []byte {
 	open := b.opening(goal, taken)
 	steps := findPath(b.at, goal, reach, open, extra)
-	if b.trip.why != "" && b.trip.bound == goal && len(taken) > 0 && b.at.distance(goal) > crowdFar {
-		arrives := walked(b.at, steps).distance(goal) <= reach
-		if !arrives || len(steps) > int(b.at.distance(goal))+mostDetour { // 窄路上剛好站了人：走到那裡時他們早就走開了，不要為此繞遠路
+	if b.trip.why != "" && b.trip.bound == goal && len(taken) > 0 {
+		short := walked(b.at, steps).distance(goal) - reach // 停下來的地方還差幾格
+		arrives := short <= 0
+		blocked := !arrives && (b.at.distance(goal) > crowdFar || short > crowdRing)
+		if blocked || arrives && len(steps) > int(b.at.distance(goal))+mostDetour { // 窄路上剛好站了人：走到那裡時他們早就走開了，不要為此繞遠路
 			direct := findPath(b.at, goal, reach, b.opening(goal, nil), extra)
 			if walked(b.at, direct).distance(goal) <= reach && (!arrives || len(steps) > len(direct)+mostDetour) {
 				return direct
@@ -266,6 +269,9 @@ func (b *companion) route(goal point, reach int32, taken map[point]bool, extra t
 	long := findPathWithin(b.at, goal, reach, padMax, open, extra)
 	if walked(b.at, long).distance(goal) > reach {
 		return steps
+	}
+	if direct := findPath(b.at, goal, reach, b.opening(goal, nil), extra); len(taken) > 0 && walked(b.at, direct).distance(goal) <= reach && len(long) > len(direct)+mostDetour {
+		return direct // 薄薄的牆只隔幾格，缺口剛好站了人
 	}
 	b.trip.left, b.trip.wasted = 0, 0
 	if by := now.Add(time.Duration(len(long)*3/2)*b.stepEvery() + time.Minute); by.After(b.trip.by) {
